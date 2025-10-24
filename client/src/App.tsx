@@ -12,6 +12,11 @@ import Invoices from "@/pages/Invoices";
 import Onboarding from "@/pages/Onboarding";
 import BusinessRules from "@/pages/BusinessRules";
 import AIInsights from "@/pages/AIInsights";
+import Suppliers from "@/pages/Suppliers";
+import PurchaseOrders from "@/pages/PurchaseOrders";
+import ChartOfAccounts from "@/pages/ChartOfAccounts";
+import TaxCodes from "@/pages/TaxCodes";
+import Settings from "@/pages/Settings";
 
 function Router() {
   return (
@@ -21,6 +26,11 @@ function Router() {
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/rules" component={BusinessRules} />
       <Route path="/insights" component={AIInsights} />
+      <Route path="/suppliers" component={Suppliers} />
+      <Route path="/purchase-orders" component={PurchaseOrders} />
+      <Route path="/chart-of-accounts" component={ChartOfAccounts} />
+      <Route path="/tax-codes" component={TaxCodes} />
+      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -28,19 +38,19 @@ function Router() {
 
 export default function App() {
   const style = {
-    "--sidebar-width": "16rem",
-    "--sidebar-width-icon": "3rem",
+    "--sidebar-width": "14rem",
+    "--sidebar-width-icon": "3.5rem",
   };
 
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SidebarProvider style={style as React.CSSProperties}>
+        <SidebarProvider style={style as React.CSSProperties} defaultOpen={true}>
           <div className="flex h-screen w-full">
             <AppSidebar />
             <div className="flex flex-col flex-1 overflow-hidden">
               <TopNav />
-              <main className="flex-1 overflow-y-auto p-8">
+              <main className="flex-1 overflow-y-auto p-6">
                 <Router />
               </main>
             </div>

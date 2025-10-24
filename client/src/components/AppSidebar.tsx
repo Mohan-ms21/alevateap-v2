@@ -3,12 +3,10 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
-  SidebarFooter,
 } from "@/components/ui/sidebar";
 import { 
   LayoutDashboard, 
@@ -20,10 +18,19 @@ import {
   Sparkles,
   Users,
   BookOpen,
-  Bot
+  Bot,
+  Package,
+  ShoppingCart,
+  DollarSign,
+  Receipt
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import serraLaLogoUrl from "@assets/generated_images/Serrala_enterprise_logo_design_851ffc91.png";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import serraLaLogoUrl from "@assets/image_1761264320691.png";
 
 const mainMenuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -32,6 +39,13 @@ const mainMenuItems = [
   { title: "Exceptions", url: "/exceptions", icon: AlertTriangle },
   { title: "AI Insights", url: "/insights", icon: Sparkles },
   { title: "Analytics", url: "/analytics", icon: BarChart3 },
+];
+
+const masterDataItems = [
+  { title: "Suppliers", url: "/suppliers", icon: Package },
+  { title: "Purchase Orders", url: "/purchase-orders", icon: ShoppingCart },
+  { title: "Chart of Accounts", url: "/chart-of-accounts", icon: DollarSign },
+  { title: "Tax Codes", url: "/tax-codes", icon: Receipt },
 ];
 
 const setupMenuItems = [
@@ -45,24 +59,28 @@ export function AppSidebar() {
   const [location] = useLocation();
 
   return (
-    <Sidebar data-testid="sidebar-main">
-      <SidebarHeader className="p-4 border-b">
-        <img src={serraLaLogoUrl} alt="Serrala" className="h-8 object-contain" />
-        <p className="text-sm font-medium mt-2">Alevate AP</p>
+    <Sidebar collapsible="icon" data-testid="sidebar-main">
+      <SidebarHeader className="p-3 border-b">
+        <img src={serraLaLogoUrl} alt="Serrala" className="h-6 object-contain group-data-[collapsible=icon]:hidden" />
+        <img src={serraLaLogoUrl} alt="Serrala" className="h-5 object-contain hidden group-data-[collapsible=icon]:block" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Main Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {mainMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                        <Link href={item.url}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{item.title}</TooltipContent>
+                  </Tooltip>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -70,26 +88,49 @@ export function AppSidebar() {
         </SidebarGroup>
         
         <SidebarGroup>
-          <SidebarGroupLabel>Configuration</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {masterDataItems.map((item) => (
+                <SidebarMenuItem key={item.title}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                        <Link href={item.url}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{item.title}</TooltipContent>
+                  </Tooltip>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
               {setupMenuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                        <Link href={item.url}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">{item.title}</TooltipContent>
+                  </Tooltip>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="p-4 border-t">
-        <p className="text-xs text-muted-foreground">Volterra Global</p>
-      </SidebarFooter>
     </Sidebar>
   );
 }

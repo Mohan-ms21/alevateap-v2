@@ -5,7 +5,7 @@ export default function TopNavExample() {
   return (
     <SidebarProvider>
       <div className="w-full">
-        <TopNav userName="Farah Cheaib" userEmail="fcheaib@serrala.com" notificationCount={3} />
+        <TopNav userName="Mohanraja Sivakumar" userEmail="mohanraja.sivakumar@serrala.com" notificationCount={3} />
       </div>
     </SidebarProvider>
   );
