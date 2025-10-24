@@ -14,24 +14,162 @@ export const users = pgTable("users", {
 export const invoices = pgTable("invoices", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   tenantId: varchar("tenant_id").notNull(),
+  
+  // Basic Invoice Info
   invoiceNumber: text("invoice_number").notNull(),
-  vendorName: text("vendor_name").notNull(),
-  vendorId: varchar("vendor_id"),
-  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  currency: text("currency").notNull().default('USD'),
-  invoiceDate: timestamp("invoice_date").notNull(),
-  dueDate: timestamp("due_date"),
+  documentNumber: text("document_number"),
   status: text("status").notNull(),
+  invoiceType: text("invoice_type"),
+  source: text("source"),
+  sourceName: text("source_name"),
+  
+  // Company & Organizational
+  companyCode: text("company_code"),
+  fiscalYear: text("fiscal_year"),
+  purchasingOrganization: text("purchasing_organization"),
+  purchasingGroup: text("purchasing_group"),
+  plant: text("plant"),
+  documentType: text("document_type"),
+  logicalSystem: text("logical_system"),
+  
+  // Supplier/Vendor Information
+  vendorName: text("vendor_name").notNull(),
+  vendorNumber: text("vendor_number"),
+  vendorId: varchar("vendor_id"),
+  supplierVatId: text("supplier_vat_id"),
+  
+  // Amounts & Financial
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  netAmount: decimal("net_amount", { precision: 12, scale: 2 }),
+  balanceAmount: decimal("balance_amount", { precision: 12, scale: 2 }),
+  taxAmount: decimal("tax_amount", { precision: 12, scale: 2 }),
+  discountAmount1: decimal("discount_amount_1", { precision: 12, scale: 2 }),
+  discountAmount2: decimal("discount_amount_2", { precision: 12, scale: 2 }),
+  currency: text("currency").notNull().default('USD'),
+  
+  // Dates
+  receiptDate: timestamp("receipt_date"),
+  receiptTime: text("receipt_time"),
+  documentDate: timestamp("document_date"),
+  invoiceDate: timestamp("invoice_date").notNull(),
+  postingDate: timestamp("posting_date"),
+  baselineDate: timestamp("baseline_date"),
+  dueDate1: timestamp("due_date_1"),
+  dueDate2: timestamp("due_date_2"),
+  netDueDate: timestamp("net_due_date"),
+  dueDate: timestamp("due_date"),
+  transactionDate: timestamp("transaction_date"),
+  clearingDate: timestamp("clearing_date"),
+  
+  // Tax Information
+  taxCode: text("tax_code"),
+  taxRate: decimal("tax_rate", { precision: 5, scale: 2 }),
+  buyerVatId: text("buyer_vat_id"),
+  
+  // Payment Information
+  paymentTerm: text("payment_term"),
+  paymentMethod: text("payment_method"),
+  paymentMethodSupplement: text("payment_method_supplement"),
+  paymentReference: text("payment_reference"),
+  iban: text("iban"),
+  checkNumber: text("check_number"),
+  
+  // Purchase Order & Logistics
   poNumber: text("po_number"),
-  glCode: text("gl_code"),
+  entrySheet: text("entry_sheet"),
+  deliveryNote: text("delivery_note"),
+  
+  // Document References
+  referenceNumber: text("reference_number"),
+  recordNumber: text("record_number"),
+  recordType: text("record_type"),
+  clearingDocument: text("clearing_document"),
+  
+  // Text & Descriptions
+  text: text("text"),
+  documentHeaderText: text("document_header_text"),
   description: text("description"),
+  
+  // SmartEye/OCR Fields
+  smarteyeDocumentId: text("smarteye_document_id"),
+  smarteyeOriginalFileName: text("smarteye_original_file_name"),
+  smarteyeMessageNumber: text("smarteye_message_number"),
+  image: text("image"),
+  imageUrl: text("image_url"),
+  
+  // System Fields
+  userName: text("user_name"),
+  erp: text("erp"),
+  reportingCountry: text("reporting_country"),
+  ticketType: text("ticket_type"),
+  expressProcessing: boolean("express_processing"),
+  
+  // GL & Cost Accounting
+  glCode: text("gl_code"),
+  
+  // Structured Data (JSONB)
   lineItems: jsonb("line_items").$type<Array<{
+    poNumber?: string;
+    poItemNumber?: string;
+    netValue: number;
     description: string;
+    companyCode?: string;
+    costCenter?: string;
+    orderNumber?: string;
+    glAccount?: string;
+    taxCode?: string;
+    taxJurisdiction?: string;
+    profitCenter?: string;
+    materialNumber?: string;
+    assetTransactionType?: string;
+    referenceDate?: string;
     quantity: number;
-    unitPrice: number;
-    amount: number;
-    glCode?: string;
+    unitOfMeasure?: string;
+    amountType?: string;
   }>>(),
+  
+  taxFields: jsonb("tax_fields").$type<{
+    standardTax?: Array<{
+      taxCode: string;
+      taxRate: number;
+      taxAmount: number;
+      baseAmount: number;
+    }>;
+    withholdingTax?: Array<{
+      taxCode: string;
+      taxRate: number;
+      taxAmount: number;
+      baseAmount: number;
+    }>;
+  }>(),
+  
+  attachments: jsonb("attachments").$type<Array<{
+    id: string;
+    fileName: string;
+    fileType: string;
+    fileSize: number;
+    uploadedAt: string;
+    url: string;
+  }>>(),
+  
+  links: jsonb("links").$type<Array<{
+    id: string;
+    type: string;
+    documentNumber: string;
+    description: string;
+    url: string;
+  }>>(),
+  
+  contactDetails: jsonb("contact_details").$type<{
+    name?: string;
+    email?: string;
+    phone?: string;
+    department?: string;
+  }>(),
+  
+  creditReason: text("credit_reason"),
+  
+  // AI & Workflow Fields
   aiConfidence: decimal("ai_confidence", { precision: 5, scale: 2 }),
   aiReasoning: text("ai_reasoning"),
   exceptionType: text("exception_type"),
