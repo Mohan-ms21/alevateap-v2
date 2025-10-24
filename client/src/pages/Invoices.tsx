@@ -71,32 +71,32 @@ export default function Invoices() {
   ];
 
   return (
-    <div className="space-y-6" data-testid="page-invoices">
+    <div className="space-y-5" data-testid="page-invoices">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold">Invoices</h1>
-          <p className="text-muted-foreground mt-1">Manage and process all invoices</p>
+          <h1 className="text-2xl font-semibold">Invoices</h1>
+          <p className="text-muted-foreground mt-0.5 text-sm">Manage and process all invoices</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" data-testid="button-export">
+          <Button variant="outline" size="sm" data-testid="button-export">
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Button data-testid="button-upload">
+          <Button size="sm" data-testid="button-upload">
             <Upload className="h-4 w-4 mr-2" />
             Upload Invoice
           </Button>
         </div>
       </div>
 
-      <div className="flex gap-4">
+      <div className="flex gap-3">
         <Input 
           placeholder="Search invoices..." 
-          className="max-w-sm"
+          className="max-w-sm h-9"
           data-testid="input-search-invoices"
         />
         <Select defaultValue="all">
-          <SelectTrigger className="w-[180px]" data-testid="select-status">
+          <SelectTrigger className="w-[160px] h-9" data-testid="select-status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -108,7 +108,7 @@ export default function Invoices() {
             <SelectItem value="posted">Posted</SelectItem>
           </SelectContent>
         </Select>
-        <Button variant="outline" data-testid="button-filter">
+        <Button variant="outline" size="sm" data-testid="button-filter">
           <Filter className="h-4 w-4 mr-2" />
           More Filters
         </Button>

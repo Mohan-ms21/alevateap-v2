@@ -56,13 +56,13 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="space-y-8" data-testid="page-dashboard">
+    <div className="space-y-6" data-testid="page-dashboard">
       <div>
-        <h1 className="text-3xl font-semibold">Dashboard</h1>
-        <p className="text-muted-foreground mt-1">Overview of your accounts payable operations</p>
+        <h1 className="text-2xl font-semibold">Dashboard</h1>
+        <p className="text-muted-foreground mt-0.5 text-sm">Overview of your accounts payable operations</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard 
           title="Total Invoices" 
           value="1,247" 
@@ -97,16 +97,16 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <TrendingUp className="h-4 w-4" />
               Invoice Volume Trend
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
+          <CardContent className="pt-0">
+            <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                 <XAxis dataKey="month" className="text-xs" />
@@ -120,14 +120,14 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5" />
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Clock className="h-4 w-4" />
               Average Processing Time
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={300}>
+          <CardContent className="pt-0">
+            <ResponsiveContainer width="100%" height={260}>
               <LineChart data={processingTimeData}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                 <XAxis dataKey="day" className="text-xs" />
@@ -140,13 +140,13 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <Tabs defaultValue="insights" className="space-y-6">
+      <Tabs defaultValue="insights" className="space-y-4">
         <TabsList>
           <TabsTrigger value="insights" data-testid="tab-insights">AI Insights</TabsTrigger>
           <TabsTrigger value="recent" data-testid="tab-recent">Recent Invoices</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="insights" className="space-y-4">
+        <TabsContent value="insights" className="space-y-3">
           <AIInsightCard 
             title="Vendor Consolidation Opportunity"
             description="Analysis shows you're using 3 different office supply vendors. Consolidating to a single vendor could save $12,000 annually through volume discounts."

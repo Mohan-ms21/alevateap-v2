@@ -4,19 +4,19 @@ import { Plus } from "lucide-react";
 
 export default function BusinessRules() {
   return (
-    <div className="space-y-8" data-testid="page-business-rules">
+    <div className="space-y-5" data-testid="page-business-rules">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold">Business Rules</h1>
-          <p className="text-muted-foreground mt-1">Manage automation rules and workflows</p>
+          <h1 className="text-2xl font-semibold">Business Rules</h1>
+          <p className="text-muted-foreground mt-0.5 text-sm">Manage automation rules and workflows</p>
         </div>
-        <Button data-testid="button-create-rule">
+        <Button size="sm" data-testid="button-create-rule">
           <Plus className="h-4 w-4 mr-2" />
           Create Rule
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <BusinessRuleCard 
           name="Auto-Approve Small Purchases"
           description="Automatically approve invoices under $500 from verified vendors with matching PO numbers."

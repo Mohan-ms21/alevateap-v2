@@ -43,16 +43,16 @@ export default function AIInsightCard({
 
   return (
     <Card className="border-l-4 border-l-primary" data-testid={`card-ai-insight-${category}`}>
-      <CardHeader className="pb-4">
+      <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <Icon className={`h-5 w-5 mt-0.5 ${config.color}`} />
+          <div className="flex items-start gap-2.5">
+            <Icon className={`h-4 w-4 mt-0.5 ${config.color}`} />
             <div className="flex-1">
-              <CardTitle className="text-lg font-medium">{title}</CardTitle>
-              <div className="flex items-center gap-2 mt-2">
+              <CardTitle className="text-base font-medium">{title}</CardTitle>
+              <div className="flex items-center gap-2 mt-1.5">
                 <Badge variant="outline" className="text-xs">
                   <Sparkles className="h-3 w-3 mr-1" />
-                  AI-Generated
+                  AI
                 </Badge>
                 <span className="text-xs text-muted-foreground">
                   {confidence}% confidence
@@ -62,11 +62,11 @@ export default function AIInsightCard({
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2.5 pt-0">
         <p className="text-sm text-foreground">{description}</p>
         
         {impact && (
-          <div className="bg-accent/50 rounded-md p-3">
+          <div className="bg-accent/50 rounded-md p-2.5">
             <p className="text-xs font-medium text-accent-foreground mb-1">Expected Impact</p>
             <p className="text-sm">{impact}</p>
           </div>
@@ -78,7 +78,7 @@ export default function AIInsightCard({
               {isOpen ? "Hide" : "Show"} AI Reasoning
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2">
-              <div className="bg-muted rounded-md p-3">
+              <div className="bg-muted rounded-md p-2.5">
                 <p className="text-sm">{recommendation}</p>
               </div>
             </CollapsibleContent>
@@ -86,7 +86,7 @@ export default function AIInsightCard({
         )}
       </CardContent>
       {(onAccept || onReject) && (
-        <CardFooter className="flex gap-2 border-t pt-4">
+        <CardFooter className="flex gap-2 border-t pt-3">
           {onAccept && (
             <Button size="sm" onClick={onAccept} data-testid="button-accept-insight">
               <Check className="h-4 w-4 mr-1" />

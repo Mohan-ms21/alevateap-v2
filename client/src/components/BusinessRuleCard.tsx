@@ -32,11 +32,11 @@ export default function BusinessRuleCard({
 }: BusinessRuleCardProps) {
   return (
     <Card data-testid={`card-rule-${name.toLowerCase().replace(/\s+/g, '-')}`}>
-      <CardHeader>
+      <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <CardTitle className="text-lg">{name}</CardTitle>
+            <div className="flex items-center gap-2 mb-1.5">
+              <CardTitle className="text-base">{name}</CardTitle>
               {aiGenerated && (
                 <Badge variant="outline" className="gap-1">
                   <Sparkles className="h-3 w-3" />
@@ -44,7 +44,7 @@ export default function BusinessRuleCard({
                 </Badge>
               )}
             </div>
-            <Badge variant="secondary" className="mb-2">{ruleType}</Badge>
+            <Badge variant="secondary" className="text-xs">{ruleType}</Badge>
           </div>
           <Switch 
             checked={isActive} 
@@ -53,11 +53,11 @@ export default function BusinessRuleCard({
           />
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-3 pt-0">
         <p className="text-sm text-muted-foreground">{description}</p>
         
         {performance && (
-          <div className="bg-accent/50 rounded-md p-3 space-y-2">
+          <div className="bg-accent/50 rounded-md p-2.5 space-y-1.5">
             <div className="flex items-center gap-2 text-sm">
               <TrendingUp className="h-4 w-4 text-green-600" />
               <span className="font-medium">{performance.invoicesProcessed} invoices</span>
@@ -69,7 +69,7 @@ export default function BusinessRuleCard({
           </div>
         )}
       </CardContent>
-      <CardFooter className="flex gap-2 border-t pt-4">
+      <CardFooter className="flex gap-2 border-t pt-3">
         <Button 
           variant="outline" 
           size="sm" 

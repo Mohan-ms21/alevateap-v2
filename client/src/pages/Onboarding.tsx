@@ -10,13 +10,13 @@ export default function Onboarding() {
   const [chatbotMinimized, setChatbotMinimized] = useState(false);
 
   return (
-    <div className="space-y-8" data-testid="page-onboarding">
+    <div className="space-y-6" data-testid="page-onboarding">
       <div>
-        <h1 className="text-3xl font-semibold">Self-Service Setup</h1>
-        <p className="text-muted-foreground mt-1">Configure your AP automation with AI assistance</p>
+        <h1 className="text-2xl font-semibold">Self-Service Setup</h1>
+        <p className="text-muted-foreground mt-0.5 text-sm">Configure your AP automation with AI assistance</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="hover-elevate cursor-pointer" data-testid="card-chat-setup">
           <CardHeader>
             <Sparkles className="h-8 w-8 text-primary mb-2" />
@@ -71,13 +71,13 @@ export default function Onboarding() {
         </Card>
       </div>
 
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold">AI-Generated Rules</h2>
-        <p className="text-muted-foreground">
+      <div className="space-y-3">
+        <h2 className="text-xl font-semibold">AI-Generated Rules</h2>
+        <p className="text-muted-foreground text-sm">
           These rules were created based on your historical data and uploaded documents. Review and activate them below.
         </p>
         
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <BusinessRuleCard 
             name="Auto-Approve Small Purchases"
             description="Automatically approve invoices under $500 from verified vendors with matching PO numbers."

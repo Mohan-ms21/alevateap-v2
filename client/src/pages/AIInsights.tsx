@@ -3,13 +3,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function AIInsights() {
   return (
-    <div className="space-y-8" data-testid="page-ai-insights">
+    <div className="space-y-5" data-testid="page-ai-insights">
       <div>
-        <h1 className="text-3xl font-semibold">AI Insights & Recommendations</h1>
-        <p className="text-muted-foreground mt-1">AI-powered analysis and actionable recommendations</p>
+        <h1 className="text-2xl font-semibold">AI Insights & Recommendations</h1>
+        <p className="text-muted-foreground mt-0.5 text-sm">AI-powered analysis and actionable recommendations</p>
       </div>
 
-      <Tabs defaultValue="all" className="space-y-6">
+      <Tabs defaultValue="all" className="space-y-4">
         <TabsList>
           <TabsTrigger value="all" data-testid="tab-all">All Insights</TabsTrigger>
           <TabsTrigger value="optimization" data-testid="tab-optimization">Optimization</TabsTrigger>
@@ -17,7 +17,7 @@ export default function AIInsights() {
           <TabsTrigger value="predictions" data-testid="tab-predictions">Predictions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="all" className="space-y-4">
+        <TabsContent value="all" className="space-y-3">
           <AIInsightCard 
             title="Vendor Consolidation Opportunity"
             description="Analysis shows you're using 3 different office supply vendors. Consolidating to a single vendor could save $12,000 annually through volume discounts."
@@ -60,7 +60,7 @@ export default function AIInsights() {
           />
         </TabsContent>
 
-        <TabsContent value="optimization" className="space-y-4">
+        <TabsContent value="optimization" className="space-y-3">
           <AIInsightCard 
             title="Vendor Consolidation Opportunity"
             description="Analysis shows you're using 3 different office supply vendors. Consolidating to a single vendor could save $12,000 annually through volume discounts."
@@ -73,7 +73,7 @@ export default function AIInsights() {
           />
         </TabsContent>
 
-        <TabsContent value="fraud" className="space-y-4">
+        <TabsContent value="fraud" className="space-y-3">
           <AIInsightCard 
             title="Potential Duplicate Invoice Detected"
             description="Invoice #INV-2024-0891 appears to be a duplicate of #INV-2024-0856 from the same vendor with identical amounts."
@@ -86,7 +86,7 @@ export default function AIInsights() {
           />
         </TabsContent>
 
-        <TabsContent value="predictions" className="space-y-4">
+        <TabsContent value="predictions" className="space-y-3">
           <AIInsightCard 
             title="Cash Flow Forecast Alert"
             description="Based on historical patterns and current pending invoices, cash outflow is predicted to spike 35% next month."
