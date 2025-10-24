@@ -9,6 +9,9 @@ import TopNav from "@/components/TopNav";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Invoices from "@/pages/Invoices";
+import Approvals from "@/pages/Approvals";
+import Exceptions from "@/pages/Exceptions";
+import Analytics from "@/pages/Analytics";
 import Onboarding from "@/pages/Onboarding";
 import BusinessRules from "@/pages/BusinessRules";
 import AIInsights from "@/pages/AIInsights";
@@ -16,6 +19,7 @@ import Suppliers from "@/pages/Suppliers";
 import PurchaseOrders from "@/pages/PurchaseOrders";
 import ChartOfAccounts from "@/pages/ChartOfAccounts";
 import TaxCodes from "@/pages/TaxCodes";
+import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 
 function Router() {
@@ -23,6 +27,9 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/invoices" component={Invoices} />
+      <Route path="/approvals" component={Approvals} />
+      <Route path="/exceptions" component={Exceptions} />
+      <Route path="/analytics" component={Analytics} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/rules" component={BusinessRules} />
       <Route path="/insights" component={AIInsights} />
@@ -30,6 +37,7 @@ function Router() {
       <Route path="/purchase-orders" component={PurchaseOrders} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />
       <Route path="/tax-codes" component={TaxCodes} />
+      <Route path="/users" component={Users} />
       <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
