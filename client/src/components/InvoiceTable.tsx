@@ -56,8 +56,13 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         </TableHeader>
         <TableBody>
           {invoices.map((invoice) => (
-            <TableRow key={invoice.id} className="hover-elevate" data-testid={`row-invoice-${invoice.id}`}>
-              <TableCell>
+            <TableRow 
+              key={invoice.id} 
+              className="hover-elevate cursor-pointer" 
+              data-testid={`row-invoice-${invoice.id}`}
+              onClick={() => onViewDetails?.(invoice.invoiceNumber)}
+            >
+              <TableCell onClick={(e) => e.stopPropagation()}>
                 <Checkbox data-testid={`checkbox-invoice-${invoice.id}`} />
               </TableCell>
               <TableCell className="font-mono font-medium">{invoice.invoiceNumber}</TableCell>
@@ -88,7 +93,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   </div>
                 )}
               </TableCell>
-              <TableCell>
+              <TableCell onClick={(e) => e.stopPropagation()}>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" data-testid={`button-actions-${invoice.id}`}>
@@ -96,7 +101,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onViewDetails?.(invoice.id)} data-testid={`action-view-${invoice.id}`}>
+                    <DropdownMenuItem onClick={() => onViewDetails?.(invoice.invoiceNumber)} data-testid={`action-view-${invoice.id}`}>
                       <Eye className="mr-2 h-4 w-4" />
                       View Details
                     </DropdownMenuItem>

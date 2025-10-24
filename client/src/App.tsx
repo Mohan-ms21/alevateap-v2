@@ -9,6 +9,8 @@ import TopNav from "@/components/TopNav";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Invoices from "@/pages/Invoices";
+import InvoiceDetail from "@/pages/InvoiceDetail";
+import DocumentComparison from "@/pages/DocumentComparison";
 import Approvals from "@/pages/Approvals";
 import Exceptions from "@/pages/Exceptions";
 import Analytics from "@/pages/Analytics";
@@ -27,6 +29,8 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/invoices" component={Invoices} />
+      <Route path="/invoices/:id/analyze" component={DocumentComparison} />
+      <Route path="/invoices/:id" component={InvoiceDetail} />
       <Route path="/approvals" component={Approvals} />
       <Route path="/exceptions" component={Exceptions} />
       <Route path="/analytics" component={Analytics} />

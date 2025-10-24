@@ -9,8 +9,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Upload, Filter, Download } from "lucide-react";
+import { useLocation } from "wouter";
 
 export default function Invoices() {
+  const [, setLocation] = useLocation();
   const mockInvoices = [
     {
       id: "1",
@@ -116,7 +118,7 @@ export default function Invoices() {
 
       <InvoiceTable 
         invoices={mockInvoices}
-        onViewDetails={(id) => console.log('View details:', id)}
+        onViewDetails={(invoiceNumber) => setLocation(`/invoices/${invoiceNumber}`)}
         onApprove={(id) => console.log('Approve:', id)}
         onReject={(id) => console.log('Reject:', id)}
       />
