@@ -2,7 +2,7 @@ import { useState } from "react";
 import { 
   Bot, Plus, Settings, Play, Pause, Trash2, Edit, Copy, 
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
-  FileCheck, Link2, Shield, Sparkles, ChevronRight, Save, X
+  FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
@@ -163,10 +163,11 @@ const mockAgents: AgentConfig[] = [
 
 export default function Agents() {
   const [agents, setAgents] = useState<AgentConfig[]>(mockAgents);
-  const [selectedAgent, setSelectedAgent] = useState<AgentConfig | null>(null);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dialogStep, setDialogStep] = useState<"select" | "configure">("select");
+  const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
+  const [selectedType, setSelectedType] = useState<AgentType | null>(null);
   const [activeTab, setActiveTab] = useState("all");
-  const [newAgentType, setNewAgentType] = useState<AgentType | null>(null);
 
   const filteredAgents = activeTab === "all" 
     ? agents 
@@ -188,6 +189,64 @@ export default function Agents() {
     }));
   };
 
+  const openCreateDialog = () => {
+    setEditingAgent(null);
+    setSelectedType(null);
+    setDialogStep("select");
+    setIsDialogOpen(true);
+  };
+
+  const openEditDialog = (agent: AgentConfig) => {
+    setEditingAgent(agent);
+    setSelectedType(agent.type);
+    setDialogStep("configure");
+    setIsDialogOpen(true);
+  };
+
+  const handleTypeSelect = (type: AgentType) => {
+    setSelectedType(type);
+  };
+
+  const handleContinueToConfig = () => {
+    if (selectedType) {
+      setEditingAgent({
+        id: `agent-new-${Date.now()}`,
+        name: "",
+        type: selectedType,
+        description: "",
+        status: "draft",
+        confidenceThreshold: 85,
+        autoExecute: false,
+        createdAt: new Date().toISOString().split('T')[0],
+        lastModified: new Date().toISOString().split('T')[0],
+        rulesCount: 0,
+        executionsToday: 0,
+        successRate: 0,
+      });
+      setDialogStep("configure");
+    }
+  };
+
+  const handleSaveAgent = (agent: AgentConfig) => {
+    setAgents(prev => {
+      const exists = prev.find(a => a.id === agent.id);
+      if (exists) {
+        return prev.map(a => a.id === agent.id ? agent : a);
+      }
+      return [...prev, agent];
+    });
+    setIsDialogOpen(false);
+    setEditingAgent(null);
+    setSelectedType(null);
+  };
+
+  const handleCloseDialog = () => {
+    setIsDialogOpen(false);
+    setEditingAgent(null);
+    setSelectedType(null);
+    setDialogStep("select");
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -198,76 +257,68 @@ export default function Agents() {
           </h1>
           <p className="text-muted-foreground mt-1">Configure and manage intelligent automation agents for your AP workflow</p>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-create-agent">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Agent
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Create New Agent</DialogTitle>
-              <DialogDescription>Select an agent type to configure for your business process</DialogDescription>
-            </DialogHeader>
-            <div className="grid grid-cols-2 gap-4 py-4">
-              {(Object.entries(agentTypeConfig) as [AgentType, typeof agentTypeConfig[AgentType]][]).map(([type, config]) => (
-                <Card 
-                  key={type} 
-                  className={`cursor-pointer hover-elevate transition-all ${newAgentType === type ? 'ring-2 ring-primary' : ''}`}
-                  onClick={() => setNewAgentType(type)}
-                  data-testid={`card-agent-type-${type}`}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className={`p-2 rounded-md ${config.color}`}>
-                        <config.icon className="h-5 w-5" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-sm">{config.label}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{config.description}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} data-testid="button-cancel-create">Cancel</Button>
-              <Button 
-                disabled={!newAgentType} 
-                onClick={() => {
-                  if (newAgentType) {
-                    setSelectedAgent({
-                      id: `agent-new-${Date.now()}`,
-                      name: "",
-                      type: newAgentType,
-                      description: "",
-                      status: "draft",
-                      confidenceThreshold: 85,
-                      autoExecute: false,
-                      createdAt: new Date().toISOString().split('T')[0],
-                      lastModified: new Date().toISOString().split('T')[0],
-                      rulesCount: 0,
-                      executionsToday: 0,
-                      successRate: 0,
-                    });
-                    setIsCreateDialogOpen(false);
-                    setNewAgentType(null);
-                  }
-                }}
-                data-testid="button-continue-create"
-              >
-                Continue
-                <ChevronRight className="h-4 w-4 ml-2" />
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button onClick={openCreateDialog} data-testid="button-create-agent">
+          <Plus className="h-4 w-4 mr-2" />
+          Create Agent
+        </Button>
       </div>
 
+      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+          {dialogStep === "select" ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Create New Agent</DialogTitle>
+                <DialogDescription>Select an agent type to configure for your business process</DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-4 py-4">
+                {(Object.entries(agentTypeConfig) as [AgentType, typeof agentTypeConfig[AgentType]][]).map(([type, config]) => (
+                  <Card 
+                    key={type} 
+                    className={`cursor-pointer hover-elevate transition-all ${selectedType === type ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => handleTypeSelect(type)}
+                    data-testid={`card-agent-type-${type}`}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start gap-3">
+                        <div className={`p-2 rounded-md ${config.color}`}>
+                          <config.icon className="h-5 w-5" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="font-medium text-sm">{config.label}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{config.description}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={handleCloseDialog} data-testid="button-cancel-create">Cancel</Button>
+                <Button 
+                  disabled={!selectedType} 
+                  onClick={handleContinueToConfig}
+                  data-testid="button-continue-create"
+                >
+                  Continue
+                  <ChevronRight className="h-4 w-4 ml-2" />
+                </Button>
+              </DialogFooter>
+            </>
+          ) : editingAgent ? (
+            <AgentConfigDialog 
+              agent={editingAgent}
+              isNew={!agents.find(a => a.id === editingAgent.id)}
+              onBack={() => setDialogStep("select")}
+              onSave={handleSaveAgent}
+              onClose={handleCloseDialog}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
       <div className="grid grid-cols-4 gap-4">
-        <Card className="hover-elevate cursor-pointer" onClick={() => setActiveTab("all")} data-testid="stat-card-total">
+        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-total">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -278,7 +329,7 @@ export default function Agents() {
             </div>
           </CardContent>
         </Card>
-        <Card className="hover-elevate cursor-pointer" onClick={() => setActiveTab("all")} data-testid="stat-card-active">
+        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-active">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -289,7 +340,7 @@ export default function Agents() {
             </div>
           </CardContent>
         </Card>
-        <Card className="hover-elevate cursor-pointer" onClick={() => setActiveTab("all")} data-testid="stat-card-paused">
+        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-paused">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -300,7 +351,7 @@ export default function Agents() {
             </div>
           </CardContent>
         </Card>
-        <Card className="hover-elevate cursor-pointer" onClick={() => setActiveTab("all")} data-testid="stat-card-draft">
+        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-draft">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -313,113 +364,94 @@ export default function Agents() {
         </Card>
       </div>
 
-      <div className="flex gap-6">
-        <div className="flex-1">
-          <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="mb-4">
-              <TabsTrigger value="all" data-testid="tab-all">All Agents</TabsTrigger>
-              <TabsTrigger value="matching" data-testid="tab-matching">Matching</TabsTrigger>
-              <TabsTrigger value="validation" data-testid="tab-validation">Validation</TabsTrigger>
-              <TabsTrigger value="exception" data-testid="tab-exception">Exception</TabsTrigger>
-              <TabsTrigger value="coding" data-testid="tab-coding">Coding</TabsTrigger>
-              <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor</TabsTrigger>
-              <TabsTrigger value="approval" data-testid="tab-approval">Approval</TabsTrigger>
-            </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="mb-4">
+          <TabsTrigger value="all" data-testid="tab-all">All Agents</TabsTrigger>
+          <TabsTrigger value="matching" data-testid="tab-matching">Matching</TabsTrigger>
+          <TabsTrigger value="validation" data-testid="tab-validation">Validation</TabsTrigger>
+          <TabsTrigger value="exception" data-testid="tab-exception">Exception</TabsTrigger>
+          <TabsTrigger value="coding" data-testid="tab-coding">Coding</TabsTrigger>
+          <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor</TabsTrigger>
+          <TabsTrigger value="approval" data-testid="tab-approval">Approval</TabsTrigger>
+        </TabsList>
 
-            <TabsContent value={activeTab} className="mt-0">
-              <div className="grid grid-cols-1 gap-4">
-                {filteredAgents.map((agent) => {
-                  const typeConfig = agentTypeConfig[agent.type];
-                  return (
-                    <Card 
-                      key={agent.id} 
-                      className={`hover-elevate cursor-pointer transition-all ${selectedAgent?.id === agent.id ? 'ring-2 ring-primary' : ''}`}
-                      onClick={() => setSelectedAgent(agent)}
-                      data-testid={`card-agent-${agent.id}`}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex items-start justify-between">
-                          <div className="flex items-start gap-4">
-                            <div className={`p-3 rounded-lg ${typeConfig.color}`}>
-                              <typeConfig.icon className="h-6 w-6" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <h3 className="font-semibold" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
-                                <Badge 
-                                  variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
-                                  data-testid={`badge-status-${agent.id}`}
-                                >
-                                  {agent.status === "active" && <CheckCircle className="h-3 w-3 mr-1" />}
-                                  {agent.status === "paused" && <Pause className="h-3 w-3 mr-1" />}
-                                  {agent.status}
-                                </Badge>
-                              </div>
-                              <p className="text-sm text-muted-foreground mt-1">{agent.description}</p>
-                              <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-                                <span>{agent.rulesCount} rules</span>
-                                <span>•</span>
-                                <span>{agent.executionsToday} runs today</span>
-                                <span>•</span>
-                                <span className={agent.successRate >= 90 ? "text-green-600" : agent.successRate >= 80 ? "text-amber-600" : "text-red-600"}>
-                                  {agent.successRate}% success
-                                </span>
-                              </div>
-                            </div>
-                          </div>
+        <TabsContent value={activeTab} className="mt-0">
+          <div className="grid grid-cols-1 gap-4">
+            {filteredAgents.map((agent) => {
+              const typeConfig = agentTypeConfig[agent.type];
+              return (
+                <Card 
+                  key={agent.id} 
+                  className="hover-elevate cursor-pointer transition-all"
+                  onClick={() => openEditDialog(agent)}
+                  data-testid={`card-agent-${agent.id}`}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-start gap-4">
+                        <div className={`p-3 rounded-lg ${typeConfig.color}`}>
+                          <typeConfig.icon className="h-6 w-6" />
+                        </div>
+                        <div>
                           <div className="flex items-center gap-2">
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); toggleAgentStatus(agent.id); }}
-                              data-testid={`button-toggle-${agent.id}`}
+                            <h3 className="font-semibold" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
+                            <Badge 
+                              variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
+                              data-testid={`badge-status-${agent.id}`}
                             >
-                              {agent.status === "active" ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                            </Button>
-                            <Button 
-                              variant="ghost" 
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); setSelectedAgent(agent); }}
-                              data-testid={`button-configure-${agent.id}`}
-                            >
-                              <Settings className="h-4 w-4" />
-                            </Button>
+                              {agent.status === "active" && <CheckCircle className="h-3 w-3 mr-1" />}
+                              {agent.status === "paused" && <Pause className="h-3 w-3 mr-1" />}
+                              {agent.status}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-1">{agent.description}</p>
+                          <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
+                            <span>{agent.rulesCount} rules</span>
+                            <span>•</span>
+                            <span>{agent.executionsToday} runs today</span>
+                            <span>•</span>
+                            <span className={agent.successRate >= 90 ? "text-green-600" : agent.successRate >= 80 ? "text-amber-600" : "text-red-600"}>
+                              {agent.successRate}% success
+                            </span>
                           </div>
                         </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </TabsContent>
-          </Tabs>
-        </div>
-
-        {selectedAgent && (
-          <AgentConfigPanel 
-            agent={selectedAgent} 
-            onClose={() => setSelectedAgent(null)}
-            onSave={(updated) => {
-              setAgents(prev => {
-                const exists = prev.find(a => a.id === updated.id);
-                if (exists) {
-                  return prev.map(a => a.id === updated.id ? updated : a);
-                }
-                return [...prev, updated];
-              });
-              setSelectedAgent(null);
-            }}
-          />
-        )}
-      </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={(e) => { e.stopPropagation(); toggleAgentStatus(agent.id); }}
+                          data-testid={`button-toggle-${agent.id}`}
+                        >
+                          {agent.status === "active" ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={(e) => { e.stopPropagation(); openEditDialog(agent); }}
+                          data-testid={`button-configure-${agent.id}`}
+                        >
+                          <Settings className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
 
-function AgentConfigPanel({ agent, onClose, onSave }: { 
-  agent: AgentConfig; 
-  onClose: () => void;
+function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: { 
+  agent: AgentConfig;
+  isNew: boolean;
+  onBack: () => void;
   onSave: (agent: AgentConfig) => void;
+  onClose: () => void;
 }) {
   const [config, setConfig] = useState<AgentConfig>(agent);
   const [activeSection, setActiveSection] = useState("general");
@@ -430,33 +462,33 @@ function AgentConfigPanel({ agent, onClose, onSave }: {
   };
 
   return (
-    <Card className="w-[450px] shrink-0" data-testid="panel-agent-config">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-md ${typeConfig.color}`}>
-              <typeConfig.icon className="h-5 w-5" />
-            </div>
-            <div>
-              <CardTitle className="text-base">{config.name || "New Agent"}</CardTitle>
-              <CardDescription>{typeConfig.label}</CardDescription>
-            </div>
+    <>
+      <DialogHeader>
+        <div className="flex items-center gap-3">
+          {isNew && (
+            <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back-to-select">
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+          )}
+          <div className={`p-2 rounded-md ${typeConfig.color}`}>
+            <typeConfig.icon className="h-5 w-5" />
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} data-testid="button-close-config">
-            <X className="h-4 w-4" />
-          </Button>
+          <div>
+            <DialogTitle>{isNew ? "Create New Agent" : "Configure Agent"}</DialogTitle>
+            <DialogDescription>{typeConfig.label}</DialogDescription>
+          </div>
         </div>
-      </CardHeader>
+      </DialogHeader>
       
-      <CardContent className="space-y-6">
-        <Tabs value={activeSection} onValueChange={setActiveSection}>
-          <TabsList className="grid w-full grid-cols-3">
+      <ScrollArea className="flex-1 -mx-6 px-6">
+        <Tabs value={activeSection} onValueChange={setActiveSection} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="general" data-testid="config-tab-general">General</TabsTrigger>
             <TabsTrigger value="behavior" data-testid="config-tab-behavior">Behavior</TabsTrigger>
             <TabsTrigger value="rules" data-testid="config-tab-rules">Rules</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="general" className="space-y-4 mt-4">
+          <TabsContent value="general" className="space-y-4 mt-0">
             <div className="space-y-2">
               <Label htmlFor="agent-name">Agent Name</Label>
               <Input 
@@ -494,7 +526,7 @@ function AgentConfigPanel({ agent, onClose, onSave }: {
               </Select>
             </div>
 
-            <Separator />
+            <Separator className="my-4" />
 
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
@@ -508,64 +540,50 @@ function AgentConfigPanel({ agent, onClose, onSave }: {
             </div>
           </TabsContent>
 
-          <TabsContent value="behavior" className="space-y-4 mt-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Auto-Execute</Label>
-                  <p className="text-xs text-muted-foreground mt-1">Automatically apply agent decisions without manual review</p>
-                </div>
-                <Switch 
-                  checked={config.autoExecute}
-                  onCheckedChange={(v) => updateConfig("autoExecute", v)}
-                  data-testid="switch-auto-execute"
-                />
+          <TabsContent value="behavior" className="space-y-4 mt-0">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label>Auto-Execute</Label>
+                <p className="text-xs text-muted-foreground mt-1">Automatically apply agent decisions without manual review</p>
               </div>
-
-              <Separator />
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label>Confidence Threshold</Label>
-                  <span className="text-sm font-mono font-medium" data-testid="text-confidence-value">{config.confidenceThreshold}%</span>
-                </div>
-                <Slider 
-                  value={[config.confidenceThreshold]}
-                  onValueChange={([v]) => updateConfig("confidenceThreshold", v)}
-                  min={50}
-                  max={100}
-                  step={5}
-                  data-testid="slider-confidence"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Agent will only auto-execute when confidence exceeds this threshold
-                </p>
-              </div>
-
-              <Separator />
-
-              {config.type === "matching" && (
-                <MatchingAgentConfig />
-              )}
-              {config.type === "validation" && (
-                <ValidationAgentConfig />
-              )}
-              {config.type === "exception" && (
-                <ExceptionAgentConfig />
-              )}
-              {config.type === "coding" && (
-                <CodingAgentConfig />
-              )}
-              {config.type === "vendor_communications" && (
-                <VendorAgentConfig />
-              )}
-              {config.type === "approval" && (
-                <ApprovalAgentConfig />
-              )}
+              <Switch 
+                checked={config.autoExecute}
+                onCheckedChange={(v) => updateConfig("autoExecute", v)}
+                data-testid="switch-auto-execute"
+              />
             </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>Confidence Threshold</Label>
+                <span className="text-sm font-mono font-medium" data-testid="text-confidence-value">{config.confidenceThreshold}%</span>
+              </div>
+              <Slider 
+                value={[config.confidenceThreshold]}
+                onValueChange={([v]) => updateConfig("confidenceThreshold", v)}
+                min={50}
+                max={100}
+                step={5}
+                data-testid="slider-confidence"
+              />
+              <p className="text-xs text-muted-foreground">
+                Agent will only auto-execute when confidence exceeds this threshold
+              </p>
+            </div>
+
+            <Separator />
+
+            {config.type === "matching" && <MatchingAgentConfig />}
+            {config.type === "validation" && <ValidationAgentConfig />}
+            {config.type === "exception" && <ExceptionAgentConfig />}
+            {config.type === "coding" && <CodingAgentConfig />}
+            {config.type === "vendor_communications" && <VendorAgentConfig />}
+            {config.type === "approval" && <ApprovalAgentConfig />}
           </TabsContent>
 
-          <TabsContent value="rules" className="space-y-4 mt-4">
+          <TabsContent value="rules" className="space-y-4 mt-0">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="font-medium">Agent Rules</p>
@@ -577,58 +595,56 @@ function AgentConfigPanel({ agent, onClose, onSave }: {
               </Button>
             </div>
 
-            <ScrollArea className="h-[300px]">
-              <div className="space-y-2">
-                {config.rulesCount > 0 ? (
-                  Array.from({ length: Math.min(config.rulesCount, 5) }).map((_, idx) => (
-                    <div key={idx} className="p-3 border rounded-md hover-elevate" data-testid={`rule-item-${idx}`}>
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Zap className="h-4 w-4 text-primary" />
-                          <span className="text-sm font-medium">Rule {idx + 1}</span>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button variant="ghost" size="icon" className="h-6 w-6">
-                            <Edit className="h-3 w-3" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6">
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+            <div className="space-y-2">
+              {config.rulesCount > 0 ? (
+                Array.from({ length: Math.min(config.rulesCount, 5) }).map((_, idx) => (
+                  <div key={idx} className="p-3 border rounded-md hover-elevate" data-testid={`rule-item-${idx}`}>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Zap className="h-4 w-4 text-primary" />
+                        <span className="text-sm font-medium">Rule {idx + 1}</span>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {config.type === "matching" && "Match invoices where PO amount matches within 2% tolerance"}
-                        {config.type === "validation" && "Validate supplier VAT ID format for EU transactions"}
-                        {config.type === "exception" && "Route price variance > 10% to category manager"}
-                        {config.type === "coding" && "Assign GL-5100 for IT equipment purchases"}
-                        {config.type === "vendor_communications" && "Send reminder after 3 days of pending clarification"}
-                        {config.type === "approval" && "Require CFO approval for amounts > $50,000"}
-                      </p>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" className="h-6 w-6" data-testid={`button-edit-rule-${idx}`}>
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" data-testid={`button-delete-rule-${idx}`}>
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Bot className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                    <p>No rules configured yet</p>
-                    <p className="text-xs mt-1">Add rules to define agent behavior</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {config.type === "matching" && "Match invoices where PO amount matches within 2% tolerance"}
+                      {config.type === "validation" && "Validate supplier VAT ID format for EU transactions"}
+                      {config.type === "exception" && "Route price variance > 10% to category manager"}
+                      {config.type === "coding" && "Assign GL-5100 for IT equipment purchases"}
+                      {config.type === "vendor_communications" && "Send reminder after 3 days of pending clarification"}
+                      {config.type === "approval" && "Require CFO approval for amounts > $50,000"}
+                    </p>
                   </div>
-                )}
-              </div>
-            </ScrollArea>
+                ))
+              ) : (
+                <div className="text-center py-8 text-muted-foreground border rounded-md">
+                  <Bot className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                  <p>No rules configured yet</p>
+                  <p className="text-xs mt-1">Add rules to define agent behavior</p>
+                </div>
+              )}
+            </div>
           </TabsContent>
         </Tabs>
-      </CardContent>
+      </ScrollArea>
 
-      <CardFooter className="flex gap-2">
-        <Button variant="outline" className="flex-1" onClick={onClose} data-testid="button-cancel-config">
+      <DialogFooter className="mt-6">
+        <Button variant="outline" onClick={onClose} data-testid="button-cancel-config">
           Cancel
         </Button>
-        <Button className="flex-1" onClick={() => onSave(config)} data-testid="button-save-agent">
+        <Button onClick={() => onSave(config)} data-testid="button-save-agent">
           <Save className="h-4 w-4 mr-2" />
-          Save Agent
+          {isNew ? "Create Agent" : "Save Changes"}
         </Button>
-      </CardFooter>
-    </Card>
+      </DialogFooter>
+    </>
   );
 }
 
