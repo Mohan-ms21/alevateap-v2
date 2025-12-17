@@ -20,6 +20,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
+interface AgentRule {
+  id: string;
+  name: string;
+  description: string;
+  conditionField: string;
+  conditionOperator: string;
+  conditionValue: string;
+  actionType: string;
+  actionValue: string;
+  isActive: boolean;
+}
+
 interface AgentConfig {
   id: string;
   name: string;
@@ -31,6 +43,7 @@ interface AgentConfig {
   createdAt: string;
   lastModified: string;
   rulesCount: number;
+  rules: AgentRule[];
   executionsToday: number;
   successRate: number;
   todayMetric: number;
@@ -89,7 +102,11 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-10",
     lastModified: "2024-01-15",
-    rulesCount: 12,
+    rulesCount: 2,
+    rules: [
+      { id: "r1", name: "Match PO amounts", description: "Match invoices where PO amount matches within 2% tolerance", conditionField: "invoice_amount", conditionOperator: "within_tolerance", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true },
+      { id: "r2", name: "Verify vendor", description: "Only process invoices from verified vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "verified", actionType: "proceed", actionValue: "", isActive: true }
+    ],
     executionsToday: 124,
     successRate: 98.0,
     todayMetric: 124,
@@ -105,7 +122,10 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-08",
     lastModified: "2024-01-14",
-    rulesCount: 28,
+    rulesCount: 1,
+    rules: [
+      { id: "r1", name: "GR validation", description: "Require goods receipt for matching", conditionField: "goods_receipt", conditionOperator: "exists", conditionValue: "", actionType: "require_match", actionValue: "", isActive: true }
+    ],
     executionsToday: 98,
     successRate: 97.8,
     todayMetric: 98,
@@ -121,7 +141,10 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-02",
     lastModified: "2024-01-10",
-    rulesCount: 45,
+    rulesCount: 1,
+    rules: [
+      { id: "r1", name: "IT Equipment coding", description: "Assign GL-5100 for IT equipment purchases", conditionField: "category", conditionOperator: "equals", conditionValue: "IT Equipment", actionType: "assign_gl", actionValue: "5100", isActive: true }
+    ],
     executionsToday: 112,
     successRate: 96.5,
     todayMetric: 112,
@@ -137,7 +160,8 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-05",
     lastModified: "2024-01-12",
-    rulesCount: 8,
+    rulesCount: 0,
+    rules: [],
     executionsToday: 34,
     successRate: 88.5,
     todayMetric: 34,
@@ -153,7 +177,10 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-08",
     lastModified: "2024-01-14",
-    rulesCount: 22,
+    rulesCount: 1,
+    rules: [
+      { id: "r1", name: "VAT validation", description: "Validate supplier VAT ID format for EU transactions", conditionField: "region", conditionOperator: "equals", conditionValue: "EU", actionType: "validate_vat", actionValue: "", isActive: true }
+    ],
     executionsToday: 156,
     successRate: 99.2,
     todayMetric: 156,
@@ -169,7 +196,10 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-01",
     lastModified: "2024-01-11",
-    rulesCount: 15,
+    rulesCount: 1,
+    rules: [
+      { id: "r1", name: "Reminder timing", description: "Send reminder after 3 days of pending clarification", conditionField: "days_pending", conditionOperator: "greater_than", conditionValue: "3", actionType: "send_reminder", actionValue: "", isActive: true }
+    ],
     executionsToday: 0,
     successRate: 82.4,
     todayMetric: 0,
@@ -185,7 +215,10 @@ const mockAgents: AgentConfig[] = [
     autoExecute: false,
     createdAt: "2024-01-14",
     lastModified: "2024-01-15",
-    rulesCount: 6,
+    rulesCount: 1,
+    rules: [
+      { id: "r1", name: "CFO approval", description: "Require CFO approval for amounts > $50,000", conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "50000", actionType: "require_approval", actionValue: "CFO", isActive: true }
+    ],
     executionsToday: 0,
     successRate: 0,
     todayMetric: 0,
@@ -260,6 +293,7 @@ export default function Agents() {
         createdAt: new Date().toISOString().split('T')[0],
         lastModified: new Date().toISOString().split('T')[0],
         rulesCount: 0,
+        rules: [],
         executionsToday: 0,
         successRate: 0,
         todayMetric: 0,
@@ -590,6 +624,95 @@ export default function Agents() {
   );
 }
 
+const agentFieldOptions: Record<AgentType, { value: string; label: string }[]> = {
+  matching: [
+    { value: "invoice_amount", label: "Invoice Amount" },
+    { value: "po_amount", label: "PO Amount" },
+    { value: "vendor_status", label: "Vendor Status" },
+    { value: "goods_receipt", label: "Goods Receipt" },
+    { value: "quantity_variance", label: "Quantity Variance" },
+    { value: "price_variance", label: "Price Variance" },
+  ],
+  validation: [
+    { value: "vat_number", label: "VAT Number" },
+    { value: "bank_details", label: "Bank Details" },
+    { value: "invoice_date", label: "Invoice Date" },
+    { value: "due_date", label: "Due Date" },
+    { value: "region", label: "Region" },
+    { value: "duplicate_check", label: "Duplicate Check" },
+  ],
+  exception: [
+    { value: "exception_type", label: "Exception Type" },
+    { value: "days_pending", label: "Days Pending" },
+    { value: "variance_amount", label: "Variance Amount" },
+    { value: "priority", label: "Priority" },
+  ],
+  coding: [
+    { value: "category", label: "Category" },
+    { value: "vendor_type", label: "Vendor Type" },
+    { value: "department", label: "Department" },
+    { value: "cost_center", label: "Cost Center" },
+  ],
+  vendor_communications: [
+    { value: "days_pending", label: "Days Pending" },
+    { value: "communication_type", label: "Communication Type" },
+    { value: "vendor_response", label: "Vendor Response" },
+  ],
+  approval: [
+    { value: "invoice_amount", label: "Invoice Amount" },
+    { value: "department", label: "Department" },
+    { value: "approval_level", label: "Approval Level" },
+    { value: "requester", label: "Requester" },
+  ],
+};
+
+const agentActionOptions: Record<AgentType, { value: string; label: string }[]> = {
+  matching: [
+    { value: "auto_match", label: "Auto-match" },
+    { value: "require_match", label: "Require manual match" },
+    { value: "skip", label: "Skip matching" },
+    { value: "proceed", label: "Proceed to next step" },
+  ],
+  validation: [
+    { value: "validate_vat", label: "Validate VAT" },
+    { value: "validate_bank", label: "Validate bank details" },
+    { value: "flag_error", label: "Flag validation error" },
+    { value: "approve", label: "Approve validation" },
+  ],
+  exception: [
+    { value: "auto_resolve", label: "Auto-resolve" },
+    { value: "escalate", label: "Escalate" },
+    { value: "hold", label: "Hold for review" },
+    { value: "notify", label: "Notify stakeholder" },
+  ],
+  coding: [
+    { value: "assign_gl", label: "Assign GL code" },
+    { value: "suggest_coding", label: "Suggest coding" },
+    { value: "use_default", label: "Use default code" },
+  ],
+  vendor_communications: [
+    { value: "send_reminder", label: "Send reminder" },
+    { value: "request_info", label: "Request information" },
+    { value: "send_confirmation", label: "Send confirmation" },
+  ],
+  approval: [
+    { value: "require_approval", label: "Require approval from" },
+    { value: "auto_approve", label: "Auto-approve" },
+    { value: "escalate", label: "Escalate to next level" },
+  ],
+};
+
+const operatorOptions = [
+  { value: "equals", label: "equals" },
+  { value: "not_equals", label: "does not equal" },
+  { value: "greater_than", label: "is greater than" },
+  { value: "less_than", label: "is less than" },
+  { value: "contains", label: "contains" },
+  { value: "exists", label: "exists" },
+  { value: "not_exists", label: "does not exist" },
+  { value: "within_tolerance", label: "within tolerance" },
+];
+
 function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: { 
   agent: AgentConfig;
   isNew: boolean;
@@ -600,10 +723,99 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
   const [config, setConfig] = useState<AgentConfig>(agent);
   const [activeSection, setActiveSection] = useState("general");
   const typeConfig = agentTypeConfig[config.type];
+  
+  const [isAddingRule, setIsAddingRule] = useState(false);
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [ruleName, setRuleName] = useState("");
+  const [ruleDescription, setRuleDescription] = useState("");
+  const [conditionField, setConditionField] = useState("");
+  const [conditionOperator, setConditionOperator] = useState("");
+  const [conditionValue, setConditionValue] = useState("");
+  const [actionType, setActionType] = useState("");
+  const [actionValue, setActionValue] = useState("");
 
   const updateConfig = <K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) => {
     setConfig(prev => ({ ...prev, [key]: value, lastModified: new Date().toISOString().split('T')[0] }));
   };
+
+  const resetRuleForm = () => {
+    setRuleName("");
+    setRuleDescription("");
+    setConditionField("");
+    setConditionOperator("");
+    setConditionValue("");
+    setActionType("");
+    setActionValue("");
+    setIsAddingRule(false);
+    setEditingRuleId(null);
+  };
+
+  const openAddRule = () => {
+    resetRuleForm();
+    setIsAddingRule(true);
+  };
+
+  const openEditRule = (rule: AgentRule) => {
+    setRuleName(rule.name);
+    setRuleDescription(rule.description);
+    setConditionField(rule.conditionField);
+    setConditionOperator(rule.conditionOperator);
+    setConditionValue(rule.conditionValue);
+    setActionType(rule.actionType);
+    setActionValue(rule.actionValue);
+    setEditingRuleId(rule.id);
+    setIsAddingRule(true);
+  };
+
+  const saveRule = () => {
+    if (!ruleName || !conditionField || !conditionOperator || !actionType) return;
+
+    const newRule: AgentRule = {
+      id: editingRuleId || `rule-${Date.now()}`,
+      name: ruleName,
+      description: ruleDescription || `If ${conditionField} ${conditionOperator} ${conditionValue}, then ${actionType}`,
+      conditionField,
+      conditionOperator,
+      conditionValue,
+      actionType,
+      actionValue,
+      isActive: true,
+    };
+
+    let updatedRules: AgentRule[];
+    if (editingRuleId) {
+      updatedRules = config.rules.map(r => r.id === editingRuleId ? newRule : r);
+    } else {
+      updatedRules = [...config.rules, newRule];
+    }
+
+    setConfig(prev => ({
+      ...prev,
+      rules: updatedRules,
+      rulesCount: updatedRules.length,
+      lastModified: new Date().toISOString().split('T')[0],
+    }));
+    resetRuleForm();
+  };
+
+  const deleteRule = (ruleId: string) => {
+    const updatedRules = config.rules.filter(r => r.id !== ruleId);
+    setConfig(prev => ({
+      ...prev,
+      rules: updatedRules,
+      rulesCount: updatedRules.length,
+      lastModified: new Date().toISOString().split('T')[0],
+    }));
+  };
+
+  const toggleRuleActive = (ruleId: string) => {
+    const updatedRules = config.rules.map(r => 
+      r.id === ruleId ? { ...r, isActive: !r.isActive } : r
+    );
+    setConfig(prev => ({ ...prev, rules: updatedRules }));
+  };
+
+  const canSaveRule = ruleName && conditionField && conditionOperator && actionType;
 
   return (
     <>
@@ -731,49 +943,191 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="font-medium">Agent Rules</p>
-                <p className="text-xs text-muted-foreground">{config.rulesCount} rules configured</p>
+                <p className="text-xs text-muted-foreground">{config.rules.length} rules configured</p>
               </div>
-              <Button size="sm" variant="outline" data-testid="button-add-rule">
-                <Plus className="h-4 w-4 mr-2" />
-                Add Rule
-              </Button>
+              {!isAddingRule && (
+                <Button size="sm" variant="outline" onClick={openAddRule} data-testid="button-add-rule">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Rule
+                </Button>
+              )}
             </div>
 
+            {isAddingRule && (
+              <Card className="border-primary/50" data-testid="card-rule-form">
+                <CardContent className="p-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <p className="font-medium text-sm flex items-center gap-2">
+                      <Zap className="h-4 w-4 text-primary" />
+                      {editingRuleId ? "Edit Rule" : "New Rule"}
+                    </p>
+                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetRuleForm} data-testid="button-cancel-rule">
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Rule Name</Label>
+                    <Input
+                      placeholder="e.g., Auto-approve verified vendors"
+                      value={ruleName}
+                      onChange={(e) => setRuleName(e.target.value)}
+                      data-testid="input-rule-name"
+                    />
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">IF (Condition)</Label>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Select value={conditionField} onValueChange={setConditionField}>
+                        <SelectTrigger className="w-[140px]" data-testid="select-condition-field">
+                          <SelectValue placeholder="Field" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {agentFieldOptions[config.type].map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Select value={conditionOperator} onValueChange={setConditionOperator}>
+                        <SelectTrigger className="w-[150px]" data-testid="select-condition-operator">
+                          <SelectValue placeholder="Operator" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {operatorOptions.map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {!["exists", "not_exists"].includes(conditionOperator) && (
+                        <Input
+                          placeholder="Value"
+                          className="flex-1 min-w-[100px]"
+                          value={conditionValue}
+                          onChange={(e) => setConditionValue(e.target.value)}
+                          data-testid="input-condition-value"
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">THEN (Action)</Label>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Select value={actionType} onValueChange={setActionType}>
+                        <SelectTrigger className="w-[180px]" data-testid="select-action-type">
+                          <SelectValue placeholder="Select action" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {agentActionOptions[config.type].map(opt => (
+                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        placeholder="Value (optional)"
+                        className="flex-1 min-w-[100px]"
+                        value={actionValue}
+                        onChange={(e) => setActionValue(e.target.value)}
+                        data-testid="input-action-value"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Description (optional)</Label>
+                    <Textarea
+                      placeholder="Describe what this rule does..."
+                      value={ruleDescription}
+                      onChange={(e) => setRuleDescription(e.target.value)}
+                      rows={2}
+                      className="resize-none"
+                      data-testid="input-rule-description"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <Button variant="outline" size="sm" onClick={resetRuleForm} data-testid="button-cancel-save">
+                      Cancel
+                    </Button>
+                    <Button size="sm" onClick={saveRule} disabled={!canSaveRule} data-testid="button-save-rule">
+                      <CheckCircle className="h-4 w-4 mr-2" />
+                      {editingRuleId ? "Update Rule" : "Save Rule"}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             <div className="space-y-2">
-              {config.rulesCount > 0 ? (
-                Array.from({ length: Math.min(config.rulesCount, 5) }).map((_, idx) => (
-                  <div key={idx} className="p-3 border rounded-md hover-elevate" data-testid={`rule-item-${idx}`}>
+              {config.rules.length > 0 ? (
+                config.rules.map((rule) => (
+                  <div 
+                    key={rule.id} 
+                    className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''}`} 
+                    data-testid={`rule-item-${rule.id}`}
+                  >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Zap className="h-4 w-4 text-primary" />
-                        <span className="text-sm font-medium">Rule {idx + 1}</span>
+                        <Zap className={`h-4 w-4 ${rule.isActive ? 'text-primary' : 'text-muted-foreground'}`} />
+                        <span className="text-sm font-medium">{rule.name}</span>
+                        {!rule.isActive && <Badge variant="secondary" className="text-xs">Disabled</Badge>}
                       </div>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" className="h-6 w-6" data-testid={`button-edit-rule-${idx}`}>
+                      <div className="flex gap-1 items-center">
+                        <Switch
+                          checked={rule.isActive}
+                          onCheckedChange={() => toggleRuleActive(rule.id)}
+                          className="scale-75"
+                          data-testid={`switch-rule-${rule.id}`}
+                        />
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6" 
+                          onClick={() => openEditRule(rule)}
+                          data-testid={`button-edit-rule-${rule.id}`}
+                        >
                           <Edit className="h-3 w-3" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-6 w-6" data-testid={`button-delete-rule-${idx}`}>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6" 
+                          onClick={() => deleteRule(rule.id)}
+                          data-testid={`button-delete-rule-${rule.id}`}
+                        >
                           <Trash2 className="h-3 w-3" />
                         </Button>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      {config.type === "matching" && "Match invoices where PO amount matches within 2% tolerance"}
-                      {config.type === "validation" && "Validate supplier VAT ID format for EU transactions"}
-                      {config.type === "exception" && "Route price variance > 10% to category manager"}
-                      {config.type === "coding" && "Assign GL-5100 for IT equipment purchases"}
-                      {config.type === "vendor_communications" && "Send reminder after 3 days of pending clarification"}
-                      {config.type === "approval" && "Require CFO approval for amounts > $50,000"}
-                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">{rule.description}</p>
+                    <div className="flex items-center gap-2 mt-2 text-xs">
+                      <Badge variant="outline" className="text-xs">
+                        IF {agentFieldOptions[config.type].find(f => f.value === rule.conditionField)?.label || rule.conditionField} {rule.conditionOperator} {rule.conditionValue}
+                      </Badge>
+                      <span className="text-muted-foreground">→</span>
+                      <Badge variant="secondary" className="text-xs">
+                        {agentActionOptions[config.type].find(a => a.value === rule.actionType)?.label || rule.actionType}
+                        {rule.actionValue && `: ${rule.actionValue}`}
+                      </Badge>
+                    </div>
                   </div>
                 ))
-              ) : (
+              ) : !isAddingRule ? (
                 <div className="text-center py-8 text-muted-foreground border rounded-md">
                   <Bot className="h-12 w-12 mx-auto mb-3 opacity-50" />
                   <p>No rules configured yet</p>
                   <p className="text-xs mt-1">Add rules to define agent behavior</p>
+                  <Button variant="outline" size="sm" className="mt-4" onClick={openAddRule} data-testid="button-add-first-rule">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Your First Rule
+                  </Button>
                 </div>
-              )}
+              ) : null}
             </div>
           </TabsContent>
         </Tabs>
