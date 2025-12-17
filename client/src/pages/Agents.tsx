@@ -35,6 +35,7 @@ interface AgentRule {
   actionValue: string;
   isActive: boolean;
   category?: "hard_stop" | "ai_guidance";
+  isSystem?: boolean;
 }
 
 interface KnowledgeConfig {
@@ -65,6 +66,8 @@ interface AgentConfig {
   isPreTrained?: boolean;
   naturalLanguageDirective?: string;
   knowledge?: KnowledgeConfig;
+  version?: string;
+  corePersona?: string;
 }
 
 type AgentType = "matching" | "validation" | "exception" | "coding" | "vendor_communications" | "approval";
@@ -160,8 +163,9 @@ const preTrainedAgents: AgentConfig[] = [
     lastModified: "2024-01-15",
     rulesCount: 5,
     rules: [
-      { id: "pt-m1", name: "Standard tolerance match", description: "Auto-match within 2% price and 5% quantity tolerance", conditionField: "price_variance", conditionOperator: "less_than", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true, category: "ai_guidance" },
-      { id: "pt-m2", name: "Strict new vendor match", description: "Require exact match for new vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "require_exact_match", actionValue: "", isActive: true, category: "hard_stop" },
+      { id: "pt-m1", name: "Standard tolerance match", description: "Auto-match within 2% price and 5% quantity tolerance", conditionField: "price_variance", conditionOperator: "less_than", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-m2", name: "Strict new vendor match", description: "Require exact match for new vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "require_exact_match", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-m3", name: "Block sanctioned vendors", description: "Block all invoices from sanctioned or blacklisted vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "sanctioned", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
     ],
     executionsToday: 245,
     successRate: 97.8,
@@ -170,6 +174,8 @@ const preTrainedAgents: AgentConfig[] = [
     isPreTrained: true,
     naturalLanguageDirective: "Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors. Prioritize preventing duplicate payments over speed.",
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    version: "v2.4",
+    corePersona: "I am an expert Matching Agent trained on AP best practices from 50,000+ enterprise invoices. I prioritize accuracy over speed and am especially vigilant about preventing duplicate payments. I understand 2-way, 3-way, and 4-way matching scenarios and intelligently apply tolerance thresholds based on vendor history and invoice characteristics.",
   },
   {
     id: "pretrained-coding",
@@ -183,7 +189,9 @@ const preTrainedAgents: AgentConfig[] = [
     lastModified: "2024-01-14",
     rulesCount: 4,
     rules: [
-      { id: "pt-c1", name: "IT Equipment default", description: "Assign GL-5100 for IT equipment categories", conditionField: "category", conditionOperator: "equals", conditionValue: "IT Equipment", actionType: "assign_gl", actionValue: "5100", isActive: true, category: "ai_guidance" },
+      { id: "pt-c1", name: "IT Equipment default", description: "Assign GL-5100 for IT equipment categories", conditionField: "category", conditionOperator: "equals", conditionValue: "IT Equipment", actionType: "assign_gl", actionValue: "5100", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-c2", name: "High-value CapEx review", description: "Force review for capital expenditures over $25,000", conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "25000", actionType: "force_review", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-c3", name: "Block unrecognized codes", description: "Block invoices with unrecognized GL codes", conditionField: "gl_status", conditionOperator: "equals", conditionValue: "unrecognized", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
     ],
     executionsToday: 189,
     successRate: 96.2,
@@ -192,6 +200,8 @@ const preTrainedAgents: AgentConfig[] = [
     isPreTrained: true,
     naturalLanguageDirective: "Prioritize historical patterns over vendor defaults. When uncertain, suggest top 3 options rather than auto-coding. Always flag unusual spending patterns.",
     knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: ["Misc One-Time Vendor"], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    version: "v2.3",
+    corePersona: "I am an expert GL Coding Agent trained on enterprise chart of accounts and historical coding patterns. I prioritize accuracy and consistency, learning from user corrections to improve over time. I understand cost center hierarchies and can predict appropriate codes based on invoice content and vendor history.",
   },
   {
     id: "pretrained-validation",
@@ -205,8 +215,9 @@ const preTrainedAgents: AgentConfig[] = [
     lastModified: "2024-01-13",
     rulesCount: 8,
     rules: [
-      { id: "pt-v1", name: "Block invalid VAT", description: "Block invoices with invalid VAT numbers", conditionField: "vat_status", conditionOperator: "equals", conditionValue: "invalid", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop" },
-      { id: "pt-v2", name: "Duplicate check", description: "Flag potential duplicates for review", conditionField: "duplicate_score", conditionOperator: "greater_than", conditionValue: "80", actionType: "force_review", actionValue: "", isActive: true, category: "ai_guidance" },
+      { id: "pt-v1", name: "Block invalid VAT", description: "Block invoices with invalid VAT numbers", conditionField: "vat_status", conditionOperator: "equals", conditionValue: "invalid", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-v2", name: "Duplicate check", description: "Flag potential duplicates for review", conditionField: "duplicate_score", conditionOperator: "greater_than", conditionValue: "80", actionType: "force_review", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-v3", name: "Block sanctioned regions", description: "Block invoices from sanctioned countries", conditionField: "vendor_country", conditionOperator: "equals", conditionValue: "sanctioned", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
     ],
     executionsToday: 312,
     successRate: 99.4,
@@ -215,6 +226,8 @@ const preTrainedAgents: AgentConfig[] = [
     isPreTrained: true,
     naturalLanguageDirective: "Never auto-approve invoices with compliance flags. Flag any invoice from sanctioned regions immediately. Validate all tax calculations for invoices over $10,000.",
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: false },
+    version: "v2.5",
+    corePersona: "I am an expert Compliance Validation Agent trained on global regulatory requirements across 50+ countries. I prioritize compliance and risk mitigation above all else. I understand VAT regulations, tax codes, bank validation, and anti-fraud measures. I never compromise on compliance, even at the cost of processing speed.",
   },
   {
     id: "pretrained-exception",
@@ -228,8 +241,9 @@ const preTrainedAgents: AgentConfig[] = [
     lastModified: "2024-01-12",
     rulesCount: 6,
     rules: [
-      { id: "pt-e1", name: "Auto-resolve minor variance", description: "Auto-resolve price variances under $10", conditionField: "variance_amount", conditionOperator: "less_than", conditionValue: "10", actionType: "auto_resolve", actionValue: "", isActive: true, category: "ai_guidance" },
-      { id: "pt-e2", name: "Escalate large discrepancies", description: "Escalate variances over $5000 to finance", conditionField: "variance_amount", conditionOperator: "greater_than", conditionValue: "5000", actionType: "escalate", actionValue: "Finance Director", isActive: true, category: "hard_stop" },
+      { id: "pt-e1", name: "Auto-resolve minor variance", description: "Auto-resolve price variances under $10", conditionField: "variance_amount", conditionOperator: "less_than", conditionValue: "10", actionType: "auto_resolve", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-e2", name: "Escalate large discrepancies", description: "Escalate variances over $5000 to finance", conditionField: "variance_amount", conditionOperator: "greater_than", conditionValue: "5000", actionType: "escalate", actionValue: "Finance Director", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-e3", name: "Priority aging exceptions", description: "Prioritize exceptions older than 7 days", conditionField: "days_aging", conditionOperator: "greater_than", conditionValue: "7", actionType: "set_priority_high", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
     ],
     executionsToday: 67,
     successRate: 91.3,
@@ -238,6 +252,8 @@ const preTrainedAgents: AgentConfig[] = [
     isPreTrained: true,
     naturalLanguageDirective: "Be conservative with auto-resolution. When in doubt, escalate. Prioritize resolution speed for aging exceptions over 7 days.",
     knowledge: { learnFromHistory: true, historyMonths: 6, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    version: "v2.2",
+    corePersona: "I am an expert Exception Resolution Agent trained on thousands of exception patterns and resolution workflows. I balance speed with accuracy, auto-resolving simple exceptions while intelligently routing complex cases to the right people. I learn from past resolutions to improve over time.",
   },
   {
     id: "pretrained-vendor",
@@ -251,7 +267,9 @@ const preTrainedAgents: AgentConfig[] = [
     lastModified: "2024-01-11",
     rulesCount: 4,
     rules: [
-      { id: "pt-vc1", name: "Auto-send reminders", description: "Send reminder after 3 days of no response", conditionField: "days_pending", conditionOperator: "greater_than", conditionValue: "3", actionType: "send_reminder", actionValue: "", isActive: true, category: "ai_guidance" },
+      { id: "pt-vc1", name: "Auto-send reminders", description: "Send reminder after 3 days of no response", conditionField: "days_pending", conditionOperator: "greater_than", conditionValue: "3", actionType: "send_reminder", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-vc2", name: "Escalate no response", description: "Escalate to AP manager after 10 days", conditionField: "days_pending", conditionOperator: "greater_than", conditionValue: "10", actionType: "escalate", actionValue: "AP Manager", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-vc3", name: "Limit reminder attempts", description: "Stop reminders after 3 attempts", conditionField: "reminder_count", conditionOperator: "greater_than", conditionValue: "3", actionType: "stop_reminders", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
     ],
     executionsToday: 28,
     successRate: 88.5,
@@ -260,6 +278,8 @@ const preTrainedAgents: AgentConfig[] = [
     isPreTrained: true,
     naturalLanguageDirective: "Maintain professional tone. Limit to 3 reminder attempts. Escalate to AP manager if no response after 10 days.",
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: false, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    version: "v2.1",
+    corePersona: "I am an expert Vendor Communications Agent trained on professional correspondence patterns. I maintain courteous yet firm communication with vendors, tracking response rates and escalating appropriately. I understand vendor relationships and tailor my tone based on vendor history and importance.",
   },
   {
     id: "pretrained-approval",
@@ -273,8 +293,9 @@ const preTrainedAgents: AgentConfig[] = [
     lastModified: "2024-01-10",
     rulesCount: 5,
     rules: [
-      { id: "pt-a1", name: "CFO approval threshold", description: "Require CFO approval for amounts over $50,000", conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "50000", actionType: "require_approval", actionValue: "CFO", isActive: true, category: "hard_stop" },
-      { id: "pt-a2", name: "Auto-approve recurring", description: "Auto-approve recurring utility invoices under $1000", conditionField: "vendor_type", conditionOperator: "equals", conditionValue: "utility", actionType: "auto_approve", actionValue: "", isActive: true, category: "ai_guidance" },
+      { id: "pt-a1", name: "CFO approval threshold", description: "Require CFO approval for amounts over $50,000", conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "50000", actionType: "require_approval", actionValue: "CFO", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-a2", name: "Auto-approve recurring", description: "Auto-approve recurring utility invoices under $1000", conditionField: "vendor_type", conditionOperator: "equals", conditionValue: "utility", actionType: "auto_approve", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
+      { id: "pt-a3", name: "OOO escalation", description: "Auto-escalate if approver is out of office for 48+ hours", conditionField: "approver_status", conditionOperator: "equals", conditionValue: "ooo_48h", actionType: "escalate", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
     ],
     executionsToday: 156,
     successRate: 98.1,
@@ -283,6 +304,8 @@ const preTrainedAgents: AgentConfig[] = [
     isPreTrained: true,
     naturalLanguageDirective: "Never skip approval levels. Auto-escalate if approver is OOO for more than 48 hours. Prioritize invoices with early payment discounts.",
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    version: "v2.4",
+    corePersona: "I am an expert Approval Routing Agent trained on enterprise approval hierarchies and delegation patterns. I ensure compliance with approval authority limits while optimizing for speed. I understand organizational structures, vacation handling, and early payment discount opportunities.",
   },
 ];
 
