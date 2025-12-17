@@ -483,13 +483,13 @@ export default function Agents() {
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
             <Cpu className="h-6 w-6" />
-            AI Agents Studio
+            Digital Workforce
           </h1>
-          <p className="text-muted-foreground mt-1">Build and configure intelligent automation agents for your AP workflow</p>
+          <p className="text-muted-foreground mt-1">Hire, train, and manage specialized AI agents to autonomously run your AP operations</p>
         </div>
         <Button onClick={openCreateDialog} data-testid="button-create-agent">
           <Plus className="h-4 w-4 mr-2" />
-          Create Agent
+          Hire new Agent
         </Button>
       </div>
 
@@ -498,7 +498,7 @@ export default function Agents() {
           {dialogStep === "select" ? (
             <>
               <DialogHeader>
-                <DialogTitle>Create New Agent</DialogTitle>
+                <DialogTitle>Hire New Agent</DialogTitle>
                 <DialogDescription>Select an agent type to configure for your business process</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-2 gap-4 py-4">
@@ -1370,7 +1370,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                       <SelectContent>
                         {ruleCategory === "hard_stop" ? (
                           <>
-                            <SelectItem value="" disabled className="text-xs text-muted-foreground font-medium">Hard Stops (Deterministic)</SelectItem>
+                            <div className="px-2 py-1.5 text-xs text-muted-foreground font-medium">Hard Stops (Deterministic)</div>
                             {hardStopActions.map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>
                                 <div className="flex items-center gap-2">
@@ -1382,7 +1382,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                           </>
                         ) : (
                           <>
-                            <SelectItem value="" disabled className="text-xs text-muted-foreground font-medium">AI Guidance (Influencing)</SelectItem>
+                            <div className="px-2 py-1.5 text-xs text-muted-foreground font-medium">AI Guidance (Influencing)</div>
                             {aiGuidanceActions.map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>
                                 <div className="flex items-center gap-2">
@@ -1392,7 +1392,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                               </SelectItem>
                             ))}
                             <Separator className="my-1" />
-                            <SelectItem value="" disabled className="text-xs text-muted-foreground font-medium">Standard Actions</SelectItem>
+                            <div className="px-2 py-1.5 text-xs text-muted-foreground font-medium">Standard Actions</div>
                             {standardActions[config.type].map(opt => (
                               <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                             ))}
@@ -1664,7 +1664,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
         </Button>
         <Button onClick={() => onSave(config)} data-testid="button-save-agent">
           <Save className="h-4 w-4 mr-2" />
-          {isNew ? "Create Agent" : "Save Changes"}
+          {isNew ? "Hire Agent" : "Save Changes"}
         </Button>
       </DialogFooter>
 
