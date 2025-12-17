@@ -2,7 +2,7 @@ import { useState } from "react";
 import { 
   Bot, Plus, Settings, Play, Pause, Trash2, Edit, Copy, 
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
-  FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X
+  FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X, Workflow
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -252,10 +252,10 @@ export default function Agents() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
-            <Bot className="h-6 w-6" />
-            AI Agents
+            <Workflow className="h-6 w-6" />
+            Agent Studio
           </h1>
-          <p className="text-muted-foreground mt-1">Configure and manage intelligent automation agents for your AP workflow</p>
+          <p className="text-muted-foreground mt-1">Build and configure intelligent automation agents for your AP workflow</p>
         </div>
         <Button onClick={openCreateDialog} data-testid="button-create-agent">
           <Plus className="h-4 w-4 mr-2" />
