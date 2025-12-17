@@ -23,6 +23,7 @@ import ChartOfAccounts from "@/pages/ChartOfAccounts";
 import TaxCodes from "@/pages/TaxCodes";
 import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
+import Agents from "@/pages/Agents";
 
 function Router() {
   return (
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/analytics" component={Analytics} />
       <Route path="/onboarding" component={Onboarding} />
       <Route path="/rules" component={BusinessRules} />
+      <Route path="/agents" component={Agents} />
       <Route path="/insights" component={AIInsights} />
       <Route path="/suppliers" component={Suppliers} />
       <Route path="/purchase-orders" component={PurchaseOrders} />
