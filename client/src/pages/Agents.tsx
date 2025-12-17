@@ -6,7 +6,8 @@ import {
   Cpu, Clock, Target, TrendingUp, Eye, Users, Database, 
   BookOpen, RefreshCw, Activity, Gauge, UserCheck, ArrowRight, Star,
   FileText, FlaskConical, Download, Ban, XCircle, HandMetal, Lightbulb,
-  GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck
+  GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck,
+  Lock, BadgeCheck, ExternalLink, Globe, Eraser
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1135,29 +1136,37 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
         <div className="flex-1 min-h-0 overflow-y-auto pr-2" style={{ maxHeight: 'calc(70vh - 180px)' }}>
 
           <TabsContent value="general" className="space-y-4 mt-0">
-            <Card className="border-primary/30 bg-primary/5">
-              <CardContent className="p-4">
-                <Label htmlFor="natural-language" className="flex items-center gap-2 mb-2">
-                  <Lightbulb className="h-4 w-4 text-primary" />
-                  Agent Instructions (Natural Language Directive)
-                </Label>
-                <Textarea 
-                  id="natural-language"
-                  value={config.naturalLanguageDirective || ""}
-                  onChange={(e) => updateConfig("naturalLanguageDirective", e.target.value)}
-                  placeholder="e.g., 'Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors. Prioritize preventing duplicate payments over speed.'"
-                  rows={4}
-                  className="resize-none bg-background"
-                  data-testid="input-natural-language"
-                />
-                <p className="text-xs text-muted-foreground mt-2">
-                  Describe how you want this agent to behave in plain English. The AI will interpret these instructions alongside your configured rules.
-                </p>
-              </CardContent>
-            </Card>
+            {config.isPreTrained && (
+              <Card className="border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/30">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-green-100 dark:bg-green-900/50">
+                        <BadgeCheck className="h-5 w-5 text-green-600" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-green-700 dark:text-green-400">Official Alevate AP Agent</span>
+                          <Badge variant="secondary" className="text-xs bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400">
+                            {config.version || "v2.0"} (Latest)
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-green-600/80 dark:text-green-400/80 mt-0.5">
+                          Verified, tested, and maintained by Serrala
+                        </p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="sm" className="text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50">
+                      <ExternalLink className="h-3 w-3 mr-1" />
+                      What's New
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             <div className="space-y-2">
-              <Label htmlFor="agent-name">Agent Name</Label>
+              <Label htmlFor="agent-name">Display Name</Label>
               <Input 
                 id="agent-name"
                 value={config.name}
@@ -1165,16 +1174,40 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                 placeholder="Enter agent name"
                 data-testid="input-agent-name"
               />
+              {config.isPreTrained && (
+                <p className="text-xs text-muted-foreground">You can customize the display name for your organization</p>
+              )}
             </div>
 
+            {config.isPreTrained && (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  Agent Type
+                  <Lock className="h-3 w-3 text-muted-foreground" />
+                </Label>
+                <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-md border">
+                  <div className={`p-1.5 rounded-md ${typeConfig.color}`}>
+                    <typeConfig.icon className="h-4 w-4" />
+                  </div>
+                  <span className="font-medium">{typeConfig.label}</span>
+                  <Badge variant="outline" className="text-xs ml-auto">Core Agent</Badge>
+                </div>
+              </div>
+            )}
+
             <div className="space-y-2">
-              <Label htmlFor="agent-description">Description</Label>
+              <Label htmlFor="agent-description" className="flex items-center gap-2">
+                Description
+                {config.isPreTrained && <Lock className="h-3 w-3 text-muted-foreground" />}
+              </Label>
               <Textarea 
                 id="agent-description"
                 value={config.description}
                 onChange={(e) => updateConfig("description", e.target.value)}
                 placeholder="Describe what this agent does"
                 rows={3}
+                className={config.isPreTrained ? "bg-muted/30" : ""}
+                readOnly={config.isPreTrained}
                 data-testid="input-agent-description"
               />
             </div>
@@ -1205,9 +1238,81 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                 <p className="font-medium">{config.lastModified}</p>
               </div>
             </div>
+
+            {config.isPreTrained && (
+              <>
+                <Separator className="my-4" />
+                <div className="flex items-center justify-between p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-md">
+                  <div className="flex items-center gap-2">
+                    <RotateCcw className="h-4 w-4 text-amber-600" />
+                    <div>
+                      <p className="text-sm font-medium text-amber-700 dark:text-amber-400">Reset to Factory Settings</p>
+                      <p className="text-xs text-amber-600/80 dark:text-amber-400/80">Revert all customizations to original defaults</p>
+                    </div>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                    onClick={() => {
+                      const original = preTrainedAgents.find(a => a.id === config.id);
+                      if (original) setConfig({ ...original });
+                    }}
+                    data-testid="button-reset-default"
+                  >
+                    <RotateCcw className="h-3 w-3 mr-1" />
+                    Reset
+                  </Button>
+                </div>
+              </>
+            )}
           </TabsContent>
 
           <TabsContent value="behavior" className="space-y-4 mt-0">
+            {config.isPreTrained && config.corePersona && (
+              <Card className="border-muted bg-muted/30">
+                <CardContent className="p-4">
+                  <Label className="flex items-center gap-2 mb-2 text-muted-foreground">
+                    <Lock className="h-3 w-3" />
+                    Core Persona (Read-Only)
+                  </Label>
+                  <p className="text-sm text-muted-foreground italic leading-relaxed">
+                    "{config.corePersona}"
+                  </p>
+                  <p className="text-xs text-muted-foreground/70 mt-2">
+                    This is the foundational persona that defines how the agent operates. It cannot be modified.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="p-4">
+                <Label htmlFor="managerial-directives" className="flex items-center gap-2 mb-2">
+                  <Lightbulb className="h-4 w-4 text-primary" />
+                  {config.isPreTrained ? "Managerial Directives (Editable)" : "Agent Instructions"}
+                </Label>
+                <Textarea 
+                  id="managerial-directives"
+                  value={config.naturalLanguageDirective || ""}
+                  onChange={(e) => updateConfig("naturalLanguageDirective", e.target.value)}
+                  placeholder={config.isPreTrained 
+                    ? "Add your specific instructions here... e.g., 'Be strict on PO dates for vendor XYZ' or 'Prioritize invoices from preferred suppliers'"
+                    : "e.g., 'Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors.'"
+                  }
+                  rows={4}
+                  className="resize-none bg-background"
+                  data-testid="input-natural-language"
+                />
+                <p className="text-xs text-muted-foreground mt-2">
+                  {config.isPreTrained 
+                    ? "These directives are layered on top of the core persona. Use them to customize behavior for your organization."
+                    : "Describe how you want this agent to behave in plain English."
+                  }
+                </p>
+              </CardContent>
+            </Card>
+
             <div className="flex items-center justify-between">
               <div>
                 <Label>Auto-Execute</Label>
@@ -1518,13 +1623,44 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
           </TabsContent>
 
           <TabsContent value="knowledge" className="space-y-4 mt-0">
-            <Card>
+            {config.isPreTrained && (
+              <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-blue-100 dark:bg-blue-900/50">
+                        <Globe className="h-5 w-5 text-blue-600" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-blue-700 dark:text-blue-400">Global Alevate Intelligence</span>
+                          <Lock className="h-3 w-3 text-blue-500" />
+                        </div>
+                        <p className="text-xs text-blue-600/80 dark:text-blue-400/80 mt-0.5">
+                          Pre-trained on 500,000+ enterprise invoices across industries
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400">
+                      Read-Only
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <Card className={config.isPreTrained ? "border-primary/30" : ""}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <History className="h-4 w-4 text-purple-600" />
-                  Training Data Source
+                  <Database className="h-4 w-4 text-purple-600" />
+                  {config.isPreTrained ? "Fine-tune on YOUR Data" : "Training Data Source"}
                 </CardTitle>
-                <CardDescription>Control what historical data this agent learns from</CardDescription>
+                <CardDescription>
+                  {config.isPreTrained 
+                    ? "Customize this agent with your organization's historical patterns"
+                    : "Control what historical data this agent learns from"
+                  }
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
@@ -1677,6 +1813,38 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                 </div>
               </CardContent>
             </Card>
+
+            {config.isPreTrained && (
+              <Card className="border-amber-200 dark:border-amber-800">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-full bg-amber-100 dark:bg-amber-900/50">
+                        <Eraser className="h-4 w-4 text-amber-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium text-sm text-amber-700 dark:text-amber-400">Clear Local Learning History</p>
+                        <p className="text-xs text-amber-600/80 dark:text-amber-400/80">
+                          Reset local fine-tuning if the agent learned undesired patterns. Global intelligence remains intact.
+                        </p>
+                      </div>
+                    </div>
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                      onClick={() => {
+                        updateKnowledge("excludedVendors", []);
+                      }}
+                      data-testid="button-clear-learning"
+                    >
+                      <Eraser className="h-3 w-3 mr-1" />
+                      Forget
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
           </TabsContent>
         </div>
       </Tabs>
@@ -1811,10 +1979,11 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
   onToggle: () => void;
 }) {
   const isHardStop = rule.category === "hard_stop";
+  const isSystem = rule.isSystem;
   
   return (
     <div 
-      className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''} ${isHardStop ? 'border-red-200 dark:border-red-800' : ''}`} 
+      className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''} ${isHardStop ? 'border-red-200 dark:border-red-800' : ''} ${isSystem ? 'bg-green-50/50 dark:bg-green-950/20' : ''}`} 
       data-testid={`guardrail-item-${rule.id}`}
     >
       <div className="flex items-center justify-between">
@@ -1825,6 +1994,17 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
             <Lightbulb className={`h-4 w-4 ${rule.isActive ? 'text-blue-600' : 'text-muted-foreground'}`} />
           )}
           <span className="text-sm font-medium">{rule.name}</span>
+          {isSystem && (
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-green-300 dark:border-green-700 text-green-700 dark:text-green-400 bg-green-100/50 dark:bg-green-900/30">
+              <Lock className="h-2 w-2 mr-0.5" />
+              System
+            </Badge>
+          )}
+          {!isSystem && (
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+              Custom
+            </Badge>
+          )}
           {!rule.isActive && <Badge variant="secondary" className="text-xs">Disabled</Badge>}
         </div>
         <div className="flex gap-1 items-center">
@@ -1834,24 +2014,28 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
             className="scale-75"
             data-testid={`switch-guardrail-${rule.id}`}
           />
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-6 w-6" 
-            onClick={onEdit}
-            data-testid={`button-edit-guardrail-${rule.id}`}
-          >
-            <Edit className="h-3 w-3" />
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-6 w-6" 
-            onClick={onDelete}
-            data-testid={`button-delete-guardrail-${rule.id}`}
-          >
-            <Trash2 className="h-3 w-3" />
-          </Button>
+          {!isSystem && (
+            <>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6" 
+                onClick={onEdit}
+                data-testid={`button-edit-guardrail-${rule.id}`}
+              >
+                <Edit className="h-3 w-3" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6" 
+                onClick={onDelete}
+                data-testid={`button-delete-guardrail-${rule.id}`}
+              >
+                <Trash2 className="h-3 w-3" />
+              </Button>
+            </>
+          )}
         </div>
       </div>
       <p className="text-xs text-muted-foreground mt-1">{rule.description}</p>
