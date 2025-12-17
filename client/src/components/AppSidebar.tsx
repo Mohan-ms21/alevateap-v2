@@ -23,7 +23,7 @@ import {
   ShoppingCart,
   DollarSign,
   Receipt,
-  Workflow
+  Cpu
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -51,7 +51,7 @@ const masterDataItems = [
 
 const setupMenuItems = [
   { title: "Self-Service Setup", url: "/onboarding", icon: Bot },
-  { title: "Agent Studio", url: "/agents", icon: Workflow },
+  { title: "AI Agents Studio", url: "/agents", icon: Cpu },
   { title: "Business Rules", url: "/rules", icon: BookOpen },
   { title: "Users & Roles", url: "/users", icon: Users },
   { title: "Settings", url: "/settings", icon: Settings },

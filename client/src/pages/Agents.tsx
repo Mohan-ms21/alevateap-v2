@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { 
-  Bot, Plus, Settings, Play, Pause, Trash2, Edit, Copy, 
+  Bot, Plus, Settings, Play, Pause, Trash2, Edit, 
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
-  FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X, Workflow
+  FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X, 
+  Cpu, Clock, Target, TrendingUp, FileCheck2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,8 @@ interface AgentConfig {
   rulesCount: number;
   executionsToday: number;
   successRate: number;
+  todayMetric: number;
+  todayMetricLabel: string;
 }
 
 type AgentType = "matching" | "validation" | "exception" | "coding" | "vendor_communications" | "approval";
@@ -77,20 +80,70 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
 const mockAgents: AgentConfig[] = [
   {
     id: "agent-1",
-    name: "Primary Invoice Matcher",
+    name: "Automated Invoice Processing",
     type: "matching",
-    description: "Handles 3-way matching for standard purchase order invoices",
+    description: "OCR extraction, data validation, and field mapping with 98% accuracy",
     status: "active",
     confidenceThreshold: 85,
     autoExecute: true,
     createdAt: "2024-01-10",
     lastModified: "2024-01-15",
     rulesCount: 12,
-    executionsToday: 156,
-    successRate: 94.2,
+    executionsToday: 124,
+    successRate: 98.0,
+    todayMetric: 124,
+    todayMetricLabel: "invoices",
   },
   {
     id: "agent-2",
+    name: "3-Way Matching Intelligence",
+    type: "matching",
+    description: "Automatically match invoices with POs and goods receipts using fuzzy matching",
+    status: "active",
+    confidenceThreshold: 90,
+    autoExecute: true,
+    createdAt: "2024-01-08",
+    lastModified: "2024-01-14",
+    rulesCount: 28,
+    executionsToday: 98,
+    successRate: 97.8,
+    todayMetric: 98,
+    todayMetricLabel: "matches",
+  },
+  {
+    id: "agent-3",
+    name: "Smart GL Code Assignment",
+    type: "coding",
+    description: "AI suggests account codes based on invoice content and historical patterns",
+    status: "active",
+    confidenceThreshold: 92,
+    autoExecute: true,
+    createdAt: "2024-01-02",
+    lastModified: "2024-01-10",
+    rulesCount: 45,
+    executionsToday: 112,
+    successRate: 96.5,
+    todayMetric: 112,
+    todayMetricLabel: "codes",
+  },
+  {
+    id: "agent-4",
+    name: "Exception Auto-Resolution",
+    type: "exception",
+    description: "Automatically resolve variances within defined tolerance levels",
+    status: "active",
+    confidenceThreshold: 80,
+    autoExecute: true,
+    createdAt: "2024-01-05",
+    lastModified: "2024-01-12",
+    rulesCount: 8,
+    executionsToday: 34,
+    successRate: 88.5,
+    todayMetric: 34,
+    todayMetricLabel: "exceptions",
+  },
+  {
+    id: "agent-5",
     name: "Compliance Validator",
     type: "validation",
     description: "Validates invoices against regulatory and internal compliance rules",
@@ -99,54 +152,30 @@ const mockAgents: AgentConfig[] = [
     autoExecute: true,
     createdAt: "2024-01-08",
     lastModified: "2024-01-14",
-    rulesCount: 28,
-    executionsToday: 234,
-    successRate: 97.8,
+    rulesCount: 22,
+    executionsToday: 156,
+    successRate: 99.2,
+    todayMetric: 156,
+    todayMetricLabel: "validations",
   },
   {
-    id: "agent-3",
-    name: "Exception Router",
-    type: "exception",
-    description: "Routes exceptions to appropriate handlers based on type and severity",
-    status: "active",
-    confidenceThreshold: 80,
-    autoExecute: false,
-    createdAt: "2024-01-05",
-    lastModified: "2024-01-12",
-    rulesCount: 8,
-    executionsToday: 42,
-    successRate: 88.5,
-  },
-  {
-    id: "agent-4",
-    name: "Smart GL Coder",
-    type: "coding",
-    description: "AI-powered account coding based on invoice content and historical patterns",
-    status: "paused",
-    confidenceThreshold: 92,
-    autoExecute: true,
-    createdAt: "2024-01-02",
-    lastModified: "2024-01-10",
-    rulesCount: 45,
-    executionsToday: 0,
-    successRate: 91.3,
-  },
-  {
-    id: "agent-5",
+    id: "agent-6",
     name: "Vendor Communication Hub",
     type: "vendor_communications",
     description: "Automated vendor outreach for missing information and disputes",
-    status: "active",
+    status: "paused",
     confidenceThreshold: 75,
     autoExecute: true,
     createdAt: "2024-01-01",
     lastModified: "2024-01-11",
     rulesCount: 15,
-    executionsToday: 28,
+    executionsToday: 0,
     successRate: 82.4,
+    todayMetric: 0,
+    todayMetricLabel: "messages",
   },
   {
-    id: "agent-6",
+    id: "agent-7",
     name: "Approval Orchestrator",
     type: "approval",
     description: "Multi-level approval routing with delegation and escalation",
@@ -158,6 +187,8 @@ const mockAgents: AgentConfig[] = [
     rulesCount: 6,
     executionsToday: 0,
     successRate: 0,
+    todayMetric: 0,
+    todayMetricLabel: "approvals",
   },
 ];
 
@@ -209,6 +240,14 @@ export default function Agents() {
 
   const handleContinueToConfig = () => {
     if (selectedType) {
+      const metricLabels: Record<AgentType, string> = {
+        matching: "matches",
+        validation: "validations",
+        exception: "exceptions",
+        coding: "codes",
+        vendor_communications: "messages",
+        approval: "approvals",
+      };
       setEditingAgent({
         id: `agent-new-${Date.now()}`,
         name: "",
@@ -222,6 +261,8 @@ export default function Agents() {
         rulesCount: 0,
         executionsToday: 0,
         successRate: 0,
+        todayMetric: 0,
+        todayMetricLabel: metricLabels[selectedType],
       });
       setDialogStep("configure");
     }
@@ -252,8 +293,8 @@ export default function Agents() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
-            <Workflow className="h-6 w-6" />
-            Agent Studio
+            <Cpu className="h-6 w-6" />
+            AI Agents Studio
           </h1>
           <p className="text-muted-foreground mt-1">Build and configure intelligent automation agents for your AP workflow</p>
         </div>
@@ -317,48 +358,81 @@ export default function Agents() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid grid-cols-4 gap-4">
-        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-total">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Agents</p>
-                <p className="text-2xl font-semibold" data-testid="text-total-agents">{agentCounts.all}</p>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+        <div className="grid grid-cols-4 gap-4">
+          <Card className="hover-elevate" data-testid="stat-card-total">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Agents</p>
+                  <p className="text-2xl font-semibold" data-testid="text-total-agents">{agentCounts.all}</p>
+                </div>
+                <Bot className="h-8 w-8 text-muted-foreground" />
               </div>
-              <Bot className="h-8 w-8 text-muted-foreground" />
+            </CardContent>
+          </Card>
+          <Card className="hover-elevate" data-testid="stat-card-active">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Active</p>
+                  <p className="text-2xl font-semibold text-green-600" data-testid="text-active-agents">{agentCounts.active}</p>
+                </div>
+                <Play className="h-8 w-8 text-green-600" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="hover-elevate" data-testid="stat-card-paused">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Paused</p>
+                  <p className="text-2xl font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</p>
+                </div>
+                <Pause className="h-8 w-8 text-amber-600" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="hover-elevate" data-testid="stat-card-draft">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Draft</p>
+                  <p className="text-2xl font-semibold text-muted-foreground" data-testid="text-draft-agents">{agentCounts.draft}</p>
+                </div>
+                <Edit className="h-8 w-8 text-muted-foreground" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card data-testid="card-ai-performance">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              AI Performance Today
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Invoices Processed</span>
+              <span className="text-lg font-semibold" data-testid="metric-invoices-processed">124</span>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-active">
-          <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Active</p>
-                <p className="text-2xl font-semibold text-green-600" data-testid="text-active-agents">{agentCounts.active}</p>
-              </div>
-              <Play className="h-8 w-8 text-green-600" />
+              <span className="text-sm text-muted-foreground">Auto-Approved</span>
+              <span className="text-lg font-semibold text-green-600" data-testid="metric-auto-approved">76</span>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-paused">
-          <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Paused</p>
-                <p className="text-2xl font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</p>
-              </div>
-              <Pause className="h-8 w-8 text-amber-600" />
+              <span className="text-sm text-muted-foreground">Exceptions Resolved</span>
+              <span className="text-lg font-semibold text-green-600" data-testid="metric-exceptions-resolved">34</span>
             </div>
-          </CardContent>
-        </Card>
-        <Card className="hover-elevate cursor-pointer" data-testid="stat-card-draft">
-          <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Draft</p>
-                <p className="text-2xl font-semibold text-muted-foreground" data-testid="text-draft-agents">{agentCounts.draft}</p>
-              </div>
-              <Edit className="h-8 w-8 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">Accuracy Rate</span>
+              <span className="text-lg font-semibold" data-testid="metric-accuracy">98.5%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Time Saved</span>
+              <span className="text-lg font-semibold text-green-600" data-testid="metric-time-saved">18.5 hrs</span>
             </div>
           </CardContent>
         </Card>
@@ -405,15 +479,10 @@ export default function Agents() {
                             </Badge>
                           </div>
                           <p className="text-sm text-muted-foreground mt-1">{agent.description}</p>
-                          <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-                            <span>{agent.rulesCount} rules</span>
-                            <span>•</span>
-                            <span>{agent.executionsToday} runs today</span>
-                            <span>•</span>
-                            <span className={agent.successRate >= 90 ? "text-green-600" : agent.successRate >= 80 ? "text-amber-600" : "text-red-600"}>
-                              {agent.successRate}% success
-                            </span>
-                          </div>
+                          <p className="text-sm mt-2" data-testid={`text-today-metric-${agent.id}`}>
+                            <span className="text-muted-foreground">Today:</span>{" "}
+                            <span className="font-semibold">{agent.todayMetric} {agent.todayMetricLabel}</span>
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
