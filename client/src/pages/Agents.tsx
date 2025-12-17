@@ -406,6 +406,9 @@ export default function Agents() {
     ? displayedAgents 
     : displayedAgents.filter(a => a.type === activeTab);
 
+  const coreAgents = filteredAgents.filter(a => a.isPreTrained);
+  const specializedAgents = filteredAgents.filter(a => !a.isPreTrained);
+
   const agentCounts = {
     all: agents.length,
     active: agents.filter(a => a.status === "active").length,
@@ -503,18 +506,12 @@ export default function Agents() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
-            <Cpu className="h-6 w-6" />
-            Digital Workforce
-          </h1>
-          <p className="text-muted-foreground mt-1">Hire, train, and manage specialized AI agents to autonomously run your AP operations</p>
-        </div>
-        <Button onClick={openCreateDialog} data-testid="button-create-agent">
-          <Plus className="h-4 w-4 mr-2" />
-          Hire new Agent
-        </Button>
+      <div>
+        <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
+          <Cpu className="h-6 w-6" />
+          Digital Workforce
+        </h1>
+        <p className="text-muted-foreground mt-1">Hire, train, and manage specialized AI agents to autonomously run your AP operations</p>
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) handleCloseDialog(); }}>
@@ -584,10 +581,10 @@ export default function Agents() {
           <span className="text-sm text-muted-foreground">Agents:</span>
           <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg" data-testid="stat-pretrained">
-          <Star className="h-4 w-4 text-primary" />
-          <span className="text-sm text-muted-foreground">Pre-trained:</span>
-          <span className="font-semibold text-primary" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
+        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg" data-testid="stat-pretrained">
+          <Shield className="h-4 w-4 text-blue-600" />
+          <span className="text-sm text-muted-foreground">Core:</span>
+          <span className="font-semibold text-blue-600" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
           <Play className="h-4 w-4 text-green-600" />
@@ -606,8 +603,8 @@ export default function Agents() {
             onClick={() => setShowPreTrainedOnly(!showPreTrainedOnly)}
             data-testid="button-filter-pretrained"
           >
-            <Star className="h-3 w-3 mr-1" />
-            Pre-trained Only
+            <Shield className="h-3 w-3 mr-1" />
+            Core Agents Only
           </Button>
         </div>
       </div>
@@ -731,104 +728,194 @@ export default function Agents() {
           <TabsTrigger value="approval" data-testid="tab-approval">Approval</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={activeTab} className="mt-0">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {filteredAgents.map((agent) => {
-              const typeConfig = agentTypeConfig[agent.type];
-              const isAutonomous = agent.autoExecute && agent.confidenceThreshold <= 85;
-              const skills = agentSkills[agent.type] || [];
-              return (
-                <Card 
-                  key={agent.id} 
-                  className="hover-elevate cursor-pointer transition-all"
-                  onClick={() => openEditDialog(agent)}
-                  data-testid={`card-agent-${agent.id}`}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start gap-3">
-                      <div className={`p-2 rounded-lg ${typeConfig.color}`}>
-                        <typeConfig.icon className="h-5 w-5" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
-                          {agent.isPreTrained && (
-                            <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-xs">
-                              <Star className="h-3 w-3 mr-1 fill-current" />
-                              Pre-trained
-                            </Badge>
-                          )}
-                          <Badge 
-                            variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
-                            className="text-xs"
-                            data-testid={`badge-status-${agent.id}`}
-                          >
-                            {agent.status}
-                          </Badge>
-                          {isAutonomous ? (
-                            <Badge variant="outline" className="text-xs text-green-600 border-green-200 dark:border-green-800">
-                              <Activity className="h-3 w-3 mr-1" />
-                              Autonomous
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 dark:border-blue-800">
-                              <UserCheck className="h-3 w-3 mr-1" />
-                              Human-in-Loop
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{agent.description}</p>
-                        
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {skills.map(skill => (
-                            <Badge key={skill.name} variant="secondary" className="text-[10px] px-1.5 py-0 bg-muted">
-                              <skill.icon className="h-2.5 w-2.5 mr-0.5" />
-                              {skill.name}
-                            </Badge>
-                          ))}
-                        </div>
+        <TabsContent value={activeTab} className="mt-0 space-y-6">
+          {coreAgents.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-blue-600" />
+                <h2 className="font-semibold">Core System Agents</h2>
+                <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+                  {coreAgents.length}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground -mt-1">
+                These agents power your fundamental AP operations. Pre-trained on 500K+ enterprise invoices.
+              </p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {coreAgents.map((agent) => (
+                  <AgentCard 
+                    key={agent.id} 
+                    agent={agent} 
+                    onEdit={openEditDialog} 
+                    onToggle={toggleAgentStatus}
+                    isCore={true}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
-                        <div className="flex items-center gap-4 mt-2 text-xs">
-                          <span className="text-muted-foreground">
-                            Today: <span className="font-medium text-foreground">{agent.todayMetric} {agent.todayMetricLabel}</span>
-                          </span>
-                          <span className="text-muted-foreground">
-                            Confidence: <span className="font-medium text-foreground">{agent.confidenceThreshold}%</span>
-                          </span>
-                          <span className={agent.successRate >= 90 ? "text-green-600" : "text-amber-600"}>
-                            {agent.successRate}% accuracy
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button 
-                          variant="ghost" 
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={(e) => { e.stopPropagation(); toggleAgentStatus(agent.id); }}
-                          data-testid={`button-toggle-${agent.id}`}
-                        >
-                          {agent.status === "active" ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={(e) => { e.stopPropagation(); openEditDialog(agent); }}
-                          data-testid={`button-configure-${agent.id}`}
-                        >
-                          <Settings className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+          {coreAgents.length > 0 && specializedAgents.length > 0 && (
+            <Separator className="my-6" />
+          )}
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-600" />
+                <h2 className="font-semibold">Specialized Agents</h2>
+                <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
+                  {specializedAgents.length}
+                </Badge>
+              </div>
+              <Button size="sm" onClick={openCreateDialog} data-testid="button-hire-specialized">
+                <Plus className="h-4 w-4 mr-2" />
+                Hire new Agent
+              </Button>
+            </div>
+            <p className="text-sm text-muted-foreground -mt-1">
+              Custom agents configured for your specific business logic and edge cases.
+            </p>
+            {specializedAgents.length > 0 ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {specializedAgents.map((agent) => (
+                  <AgentCard 
+                    key={agent.id} 
+                    agent={agent} 
+                    onEdit={openEditDialog} 
+                    onToggle={toggleAgentStatus}
+                    onDelete={(id) => setAgents(prev => prev.filter(a => a.id !== id))}
+                    isCore={false}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Card className="border-dashed">
+                <CardContent className="p-8 text-center">
+                  <Bot className="h-12 w-12 mx-auto mb-3 text-muted-foreground/50" />
+                  <p className="text-muted-foreground">No specialized agents yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Create custom agents to handle specific business logic and edge cases</p>
+                  <Button className="mt-4" onClick={openCreateDialog} data-testid="button-hire-first-agent">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Hire your first Specialized Agent
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
+  agent: AgentConfig;
+  onEdit: (agent: AgentConfig) => void;
+  onToggle: (id: string) => void;
+  onDelete?: (id: string) => void;
+  isCore: boolean;
+}) {
+  const typeConfig = agentTypeConfig[agent.type];
+  const isAutonomous = agent.autoExecute && agent.confidenceThreshold <= 85;
+  const skills = agentSkills[agent.type] || [];
+  
+  return (
+    <Card 
+      className={`hover-elevate cursor-pointer transition-all ${isCore ? 'border-blue-200 dark:border-blue-800/50 bg-blue-50/30 dark:bg-blue-950/10' : ''}`}
+      onClick={() => onEdit(agent)}
+      data-testid={`card-agent-${agent.id}`}
+    >
+      <CardContent className="p-4">
+        <div className="flex items-start gap-3">
+          <div className={`p-2 rounded-lg ${typeConfig.color}`}>
+            <typeConfig.icon className="h-5 w-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
+              {isCore && (
+                <Badge variant="secondary" className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 text-xs">
+                  <Shield className="h-3 w-3 mr-1" />
+                  Core Agent
+                </Badge>
+              )}
+              <Badge 
+                variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
+                className="text-xs"
+                data-testid={`badge-status-${agent.id}`}
+              >
+                {agent.status}
+              </Badge>
+              {isAutonomous ? (
+                <Badge variant="outline" className="text-xs text-green-600 border-green-200 dark:border-green-800">
+                  <Activity className="h-3 w-3 mr-1" />
+                  Autonomous
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 dark:border-blue-800">
+                  <UserCheck className="h-3 w-3 mr-1" />
+                  Human-in-Loop
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{agent.description}</p>
+            
+            <div className="flex flex-wrap gap-1 mt-2">
+              {skills.map(skill => (
+                <Badge key={skill.name} variant="secondary" className="text-[10px] px-1.5 py-0 bg-muted">
+                  <skill.icon className="h-2.5 w-2.5 mr-0.5" />
+                  {skill.name}
+                </Badge>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-4 mt-2 text-xs">
+              <span className="text-muted-foreground">
+                Today: <span className="font-medium text-foreground">{agent.todayMetric} {agent.todayMetricLabel}</span>
+              </span>
+              <span className="text-muted-foreground">
+                Confidence: <span className="font-medium text-foreground">{agent.confidenceThreshold}%</span>
+              </span>
+              <span className={agent.successRate >= 90 ? "text-green-600" : "text-amber-600"}>
+                {agent.successRate}% accuracy
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="h-8 w-8"
+              onClick={(e) => { e.stopPropagation(); onToggle(agent.id); }}
+              data-testid={`button-toggle-${agent.id}`}
+            >
+              {agent.status === "active" ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="h-8 w-8"
+              onClick={(e) => { e.stopPropagation(); onEdit(agent); }}
+              data-testid={`button-configure-${agent.id}`}
+            >
+              <Settings className="h-4 w-4" />
+            </Button>
+            {!isCore && onDelete && (
+              <Button 
+                variant="ghost" 
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                onClick={(e) => { e.stopPropagation(); onDelete(agent.id); }}
+                data-testid={`button-delete-${agent.id}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
