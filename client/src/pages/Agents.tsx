@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { 
-  Bot, Plus, Settings, Play, Pause, Trash2, Edit, 
+  Bot, Plus, Settings, Play, Pause, Edit, Trash2,
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
   FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X, 
-  Cpu, Clock, Target, TrendingUp, FileCheck2
+  Cpu, Clock, Target, TrendingUp, Eye, Users, Database, 
+  BookOpen, RefreshCw, Activity, Gauge, UserCheck, ArrowRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -358,85 +359,141 @@ export default function Agents() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
-        <div className="grid grid-cols-4 gap-4">
-          <Card className="hover-elevate" data-testid="stat-card-total">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Agents</p>
-                  <p className="text-2xl font-semibold" data-testid="text-total-agents">{agentCounts.all}</p>
-                </div>
-                <Bot className="h-8 w-8 text-muted-foreground" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="hover-elevate" data-testid="stat-card-active">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Active</p>
-                  <p className="text-2xl font-semibold text-green-600" data-testid="text-active-agents">{agentCounts.active}</p>
-                </div>
-                <Play className="h-8 w-8 text-green-600" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="hover-elevate" data-testid="stat-card-paused">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Paused</p>
-                  <p className="text-2xl font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</p>
-                </div>
-                <Pause className="h-8 w-8 text-amber-600" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="hover-elevate" data-testid="stat-card-draft">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Draft</p>
-                  <p className="text-2xl font-semibold text-muted-foreground" data-testid="text-draft-agents">{agentCounts.draft}</p>
-                </div>
-                <Edit className="h-8 w-8 text-muted-foreground" />
-              </div>
-            </CardContent>
-          </Card>
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg" data-testid="stat-total">
+          <Bot className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">Agents:</span>
+          <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
         </div>
+        <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
+          <Play className="h-4 w-4 text-green-600" />
+          <span className="text-sm text-muted-foreground">Active:</span>
+          <span className="font-semibold text-green-600" data-testid="text-active-agents">{agentCounts.active}</span>
+        </div>
+        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-lg" data-testid="stat-paused">
+          <Pause className="h-4 w-4 text-amber-600" />
+          <span className="text-sm text-muted-foreground">Paused:</span>
+          <span className="font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</span>
+        </div>
+        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg" data-testid="stat-draft">
+          <Edit className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">Draft:</span>
+          <span className="font-semibold text-muted-foreground" data-testid="text-draft-agents">{agentCounts.draft}</span>
+        </div>
+        <div className="ml-auto flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg" data-testid="stat-accuracy">
+          <Target className="h-4 w-4 text-primary" />
+          <span className="text-sm text-muted-foreground">Accuracy:</span>
+          <span className="font-semibold text-primary">98.5%</span>
+        </div>
+      </div>
 
-        <Card data-testid="card-ai-performance">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card data-testid="card-autonomy-control">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              AI Performance Today
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Cpu className="h-4 w-4 text-primary" />
+              Autonomy Control
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Invoices Processed</span>
-              <span className="text-lg font-semibold" data-testid="metric-invoices-processed">124</span>
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-green-600" />
+                <span className="text-sm">Fully Autonomous</span>
+              </div>
+              <Badge variant="default" className="bg-green-600">5 agents</Badge>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Auto-Approved</span>
-              <span className="text-lg font-semibold text-green-600" data-testid="metric-auto-approved">76</span>
+              <div className="flex items-center gap-2">
+                <UserCheck className="h-4 w-4 text-blue-600" />
+                <span className="text-sm">Human-in-Loop</span>
+              </div>
+              <Badge variant="secondary">2 agents</Badge>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Exceptions Resolved</span>
-              <span className="text-lg font-semibold text-green-600" data-testid="metric-exceptions-resolved">34</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Accuracy Rate</span>
-              <span className="text-lg font-semibold" data-testid="metric-accuracy">98.5%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Time Saved</span>
-              <span className="text-lg font-semibold text-green-600" data-testid="metric-time-saved">18.5 hrs</span>
+            <Separator className="my-2" />
+            <div className="text-xs text-muted-foreground">
+              Agents auto-learn from historical patterns and feedback
             </div>
           </CardContent>
         </Card>
+
+        <Card data-testid="card-human-oversight">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Eye className="h-4 w-4 text-amber-600" />
+              Human Review Queue
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Pending Review</span>
+              <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30">8 items</Badge>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Low Confidence</span>
+              <span className="text-sm font-medium">5</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Exception Escalation</span>
+              <span className="text-sm font-medium">3</span>
+            </div>
+            <Button variant="outline" size="sm" className="w-full mt-2" data-testid="button-view-queue">
+              <Users className="h-3 w-3 mr-2" />
+              View Queue
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-ai-performance">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              AI Performance Today
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+            <span className="text-muted-foreground">Processed</span>
+            <span className="font-medium text-right" data-testid="metric-invoices-processed">124</span>
+            <span className="text-muted-foreground">Auto-Approved</span>
+            <span className="font-medium text-green-600 text-right" data-testid="metric-auto-approved">76</span>
+            <span className="text-muted-foreground">Exceptions Fixed</span>
+            <span className="font-medium text-green-600 text-right" data-testid="metric-exceptions-resolved">34</span>
+            <span className="text-muted-foreground">Time Saved</span>
+            <span className="font-medium text-green-600 text-right" data-testid="metric-time-saved">18.5h</span>
+          </CardContent>
+        </Card>
       </div>
+
+      <Card data-testid="card-knowledge-base">
+        <CardContent className="py-3 px-4">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <Database className="h-4 w-4 text-purple-600" />
+                <span className="text-sm font-medium">Knowledge Sources</span>
+              </div>
+              <div className="flex items-center gap-4 text-sm">
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                  Historical Invoices (12.4K)
+                </span>
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                  Vendor Data (845)
+                </span>
+                <span className="flex items-center gap-1">
+                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                  Approval Patterns (2.1K)
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <RefreshCw className="h-3 w-3" />
+              Last trained: 2 hours ago
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-4">
@@ -450,9 +507,10 @@ export default function Agents() {
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-0">
-          <div className="grid grid-cols-1 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
             {filteredAgents.map((agent) => {
               const typeConfig = agentTypeConfig[agent.type];
+              const isAutonomous = agent.autoExecute && agent.confidenceThreshold <= 85;
               return (
                 <Card 
                   key={agent.id} 
@@ -461,34 +519,50 @@ export default function Agents() {
                   data-testid={`card-agent-${agent.id}`}
                 >
                   <CardContent className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-start gap-4">
-                        <div className={`p-3 rounded-lg ${typeConfig.color}`}>
-                          <typeConfig.icon className="h-6 w-6" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-semibold" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
-                            <Badge 
-                              variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
-                              data-testid={`badge-status-${agent.id}`}
-                            >
-                              {agent.status === "active" && <CheckCircle className="h-3 w-3 mr-1" />}
-                              {agent.status === "paused" && <Pause className="h-3 w-3 mr-1" />}
-                              {agent.status}
+                    <div className="flex items-start gap-3">
+                      <div className={`p-2 rounded-lg ${typeConfig.color}`}>
+                        <typeConfig.icon className="h-5 w-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
+                          <Badge 
+                            variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
+                            className="text-xs"
+                            data-testid={`badge-status-${agent.id}`}
+                          >
+                            {agent.status}
+                          </Badge>
+                          {isAutonomous ? (
+                            <Badge variant="outline" className="text-xs text-green-600 border-green-200 dark:border-green-800">
+                              <Activity className="h-3 w-3 mr-1" />
+                              Autonomous
                             </Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground mt-1">{agent.description}</p>
-                          <p className="text-sm mt-2" data-testid={`text-today-metric-${agent.id}`}>
-                            <span className="text-muted-foreground">Today:</span>{" "}
-                            <span className="font-semibold">{agent.todayMetric} {agent.todayMetricLabel}</span>
-                          </p>
+                          ) : (
+                            <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 dark:border-blue-800">
+                              <UserCheck className="h-3 w-3 mr-1" />
+                              Human-in-Loop
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{agent.description}</p>
+                        <div className="flex items-center gap-4 mt-2 text-xs">
+                          <span className="text-muted-foreground">
+                            Today: <span className="font-medium text-foreground">{agent.todayMetric} {agent.todayMetricLabel}</span>
+                          </span>
+                          <span className="text-muted-foreground">
+                            Confidence: <span className="font-medium text-foreground">{agent.confidenceThreshold}%</span>
+                          </span>
+                          <span className={agent.successRate >= 90 ? "text-green-600" : "text-amber-600"}>
+                            {agent.successRate}% accuracy
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1">
                         <Button 
                           variant="ghost" 
                           size="icon"
+                          className="h-8 w-8"
                           onClick={(e) => { e.stopPropagation(); toggleAgentStatus(agent.id); }}
                           data-testid={`button-toggle-${agent.id}`}
                         >
@@ -497,6 +571,7 @@ export default function Agents() {
                         <Button 
                           variant="ghost" 
                           size="icon"
+                          className="h-8 w-8"
                           onClick={(e) => { e.stopPropagation(); openEditDialog(agent); }}
                           data-testid={`button-configure-${agent.id}`}
                         >
