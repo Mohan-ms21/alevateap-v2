@@ -836,7 +836,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
         </div>
       </DialogHeader>
       
-      <ScrollArea className="flex-1 -mx-6 px-6">
+      <ScrollArea className="flex-1 -mx-6 px-6 max-h-[60vh]">
         <Tabs value={activeSection} onValueChange={setActiveSection} className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="general" data-testid="config-tab-general">General</TabsTrigger>
