@@ -729,8 +729,8 @@ export default function Agents() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
                           {agent.isPreTrained && (
-                            <Badge variant="default" className="bg-primary/90 text-xs">
-                              <Star className="h-3 w-3 mr-1" />
+                            <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 text-xs">
+                              <Star className="h-3 w-3 mr-1 fill-current" />
                               Pre-trained
                             </Badge>
                           )}
