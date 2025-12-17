@@ -836,13 +836,14 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
         </div>
       </DialogHeader>
       
-      <ScrollArea className="flex-1 -mx-6 px-6 max-h-[60vh]">
-        <Tabs value={activeSection} onValueChange={setActiveSection} className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6">
-            <TabsTrigger value="general" data-testid="config-tab-general">General</TabsTrigger>
-            <TabsTrigger value="behavior" data-testid="config-tab-behavior">Behavior</TabsTrigger>
-            <TabsTrigger value="rules" data-testid="config-tab-rules">Rules</TabsTrigger>
-          </TabsList>
+      <Tabs value={activeSection} onValueChange={setActiveSection} className="flex-1 flex flex-col min-h-0">
+        <TabsList className="grid w-full grid-cols-3 mb-4 flex-shrink-0">
+          <TabsTrigger value="general" data-testid="config-tab-general">General</TabsTrigger>
+          <TabsTrigger value="behavior" data-testid="config-tab-behavior">Behavior</TabsTrigger>
+          <TabsTrigger value="rules" data-testid="config-tab-rules">Rules</TabsTrigger>
+        </TabsList>
+        
+        <div className="flex-1 min-h-0 overflow-y-auto pr-2" style={{ maxHeight: 'calc(70vh - 180px)' }}>
 
           <TabsContent value="general" className="space-y-4 mt-0">
             <div className="space-y-2">
@@ -1130,8 +1131,8 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
               ) : null}
             </div>
           </TabsContent>
-        </Tabs>
-      </ScrollArea>
+        </div>
+      </Tabs>
 
       <DialogFooter className="mt-6">
         <Button variant="outline" onClick={onClose} data-testid="button-cancel-config">
