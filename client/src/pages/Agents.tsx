@@ -4,7 +4,9 @@ import {
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
   FileCheck, Link2, Shield, Sparkles, ChevronRight, ChevronLeft, Save, X, 
   Cpu, Clock, Target, TrendingUp, Eye, Users, Database, 
-  BookOpen, RefreshCw, Activity, Gauge, UserCheck, ArrowRight
+  BookOpen, RefreshCw, Activity, Gauge, UserCheck, ArrowRight, Star,
+  FileText, FlaskConical, Download, Ban, XCircle, HandMetal, Lightbulb,
+  GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +21,8 @@ import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface AgentRule {
   id: string;
@@ -30,6 +34,16 @@ interface AgentRule {
   actionType: string;
   actionValue: string;
   isActive: boolean;
+  category?: "hard_stop" | "ai_guidance";
+}
+
+interface KnowledgeConfig {
+  learnFromHistory: boolean;
+  historyMonths: number;
+  excludeVoidedInvoices: boolean;
+  excludedVendors: string[];
+  autoLearnFromCorrections: boolean;
+  feedbackLoopEnabled: boolean;
 }
 
 interface AgentConfig {
@@ -48,9 +62,51 @@ interface AgentConfig {
   successRate: number;
   todayMetric: number;
   todayMetricLabel: string;
+  isPreTrained?: boolean;
+  naturalLanguageDirective?: string;
+  knowledge?: KnowledgeConfig;
 }
 
 type AgentType = "matching" | "validation" | "exception" | "coding" | "vendor_communications" | "approval";
+
+const agentSkills: Record<AgentType, { name: string; icon: React.ComponentType<{ className?: string }> }[]> = {
+  matching: [
+    { name: "Semantic Matching", icon: Brain },
+    { name: "Multi-way Comparison", icon: Link2 },
+    { name: "Fuzzy Logic", icon: Sparkles },
+    { name: "Tolerance Analysis", icon: Target },
+  ],
+  validation: [
+    { name: "Duplicate Detection", icon: FileCheck },
+    { name: "Compliance Check", icon: Shield },
+    { name: "Data Integrity", icon: CheckCircle },
+    { name: "Pattern Recognition", icon: Eye },
+  ],
+  exception: [
+    { name: "Root Cause Analysis", icon: FlaskConical },
+    { name: "Auto-Resolution", icon: Zap },
+    { name: "Smart Routing", icon: ArrowRight },
+    { name: "Priority Scoring", icon: Gauge },
+  ],
+  coding: [
+    { name: "Historical Learning", icon: History },
+    { name: "Context Analysis", icon: Brain },
+    { name: "Multi-Code Prediction", icon: TrendingUp },
+    { name: "Confidence Scoring", icon: Target },
+  ],
+  vendor_communications: [
+    { name: "Natural Language", icon: MessageSquare },
+    { name: "Template Optimization", icon: FileText },
+    { name: "Response Tracking", icon: Clock },
+    { name: "Sentiment Analysis", icon: Eye },
+  ],
+  approval: [
+    { name: "Delegation Logic", icon: Users },
+    { name: "Hierarchical Routing", icon: Building2 },
+    { name: "SLA Monitoring", icon: Clock },
+    { name: "Risk Assessment", icon: Shield },
+  ],
+};
 
 const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentType<{ className?: string }>; color: string; description: string }> = {
   matching: { 
@@ -91,6 +147,201 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
   },
 };
 
+const preTrainedAgents: AgentConfig[] = [
+  {
+    id: "pretrained-matching",
+    name: "Smart Invoice Matcher",
+    type: "matching",
+    description: "Pre-trained on 50,000+ enterprise invoices. Handles 2-way, 3-way, and 4-way matching with intelligent tolerance management.",
+    status: "active",
+    confidenceThreshold: 90,
+    autoExecute: true,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-15",
+    rulesCount: 5,
+    rules: [
+      { id: "pt-m1", name: "Standard tolerance match", description: "Auto-match within 2% price and 5% quantity tolerance", conditionField: "price_variance", conditionOperator: "less_than", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true, category: "ai_guidance" },
+      { id: "pt-m2", name: "Strict new vendor match", description: "Require exact match for new vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "require_exact_match", actionValue: "", isActive: true, category: "hard_stop" },
+    ],
+    executionsToday: 245,
+    successRate: 97.8,
+    todayMetric: 245,
+    todayMetricLabel: "matches",
+    isPreTrained: true,
+    naturalLanguageDirective: "Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors. Prioritize preventing duplicate payments over speed.",
+    knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+  },
+  {
+    id: "pretrained-coding",
+    name: "Intelligent GL Coder",
+    type: "coding",
+    description: "Pre-trained on enterprise chart of accounts. Learns from historical coding patterns and user corrections.",
+    status: "active",
+    confidenceThreshold: 88,
+    autoExecute: true,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-14",
+    rulesCount: 4,
+    rules: [
+      { id: "pt-c1", name: "IT Equipment default", description: "Assign GL-5100 for IT equipment categories", conditionField: "category", conditionOperator: "equals", conditionValue: "IT Equipment", actionType: "assign_gl", actionValue: "5100", isActive: true, category: "ai_guidance" },
+    ],
+    executionsToday: 189,
+    successRate: 96.2,
+    todayMetric: 189,
+    todayMetricLabel: "codes assigned",
+    isPreTrained: true,
+    naturalLanguageDirective: "Prioritize historical patterns over vendor defaults. When uncertain, suggest top 3 options rather than auto-coding. Always flag unusual spending patterns.",
+    knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: ["Misc One-Time Vendor"], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+  },
+  {
+    id: "pretrained-validation",
+    name: "Compliance Validator Pro",
+    type: "validation",
+    description: "Pre-trained for global compliance. Validates VAT, tax codes, bank details, and regulatory requirements across 50+ countries.",
+    status: "active",
+    confidenceThreshold: 95,
+    autoExecute: true,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-13",
+    rulesCount: 8,
+    rules: [
+      { id: "pt-v1", name: "Block invalid VAT", description: "Block invoices with invalid VAT numbers", conditionField: "vat_status", conditionOperator: "equals", conditionValue: "invalid", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop" },
+      { id: "pt-v2", name: "Duplicate check", description: "Flag potential duplicates for review", conditionField: "duplicate_score", conditionOperator: "greater_than", conditionValue: "80", actionType: "force_review", actionValue: "", isActive: true, category: "ai_guidance" },
+    ],
+    executionsToday: 312,
+    successRate: 99.4,
+    todayMetric: 312,
+    todayMetricLabel: "validated",
+    isPreTrained: true,
+    naturalLanguageDirective: "Never auto-approve invoices with compliance flags. Flag any invoice from sanctioned regions immediately. Validate all tax calculations for invoices over $10,000.",
+    knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: false },
+  },
+  {
+    id: "pretrained-exception",
+    name: "Exception Resolver AI",
+    type: "exception",
+    description: "Pre-trained on exception resolution patterns. Auto-resolves common exceptions and intelligently routes complex cases.",
+    status: "active",
+    confidenceThreshold: 82,
+    autoExecute: true,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-12",
+    rulesCount: 6,
+    rules: [
+      { id: "pt-e1", name: "Auto-resolve minor variance", description: "Auto-resolve price variances under $10", conditionField: "variance_amount", conditionOperator: "less_than", conditionValue: "10", actionType: "auto_resolve", actionValue: "", isActive: true, category: "ai_guidance" },
+      { id: "pt-e2", name: "Escalate large discrepancies", description: "Escalate variances over $5000 to finance", conditionField: "variance_amount", conditionOperator: "greater_than", conditionValue: "5000", actionType: "escalate", actionValue: "Finance Director", isActive: true, category: "hard_stop" },
+    ],
+    executionsToday: 67,
+    successRate: 91.3,
+    todayMetric: 67,
+    todayMetricLabel: "resolved",
+    isPreTrained: true,
+    naturalLanguageDirective: "Be conservative with auto-resolution. When in doubt, escalate. Prioritize resolution speed for aging exceptions over 7 days.",
+    knowledge: { learnFromHistory: true, historyMonths: 6, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+  },
+  {
+    id: "pretrained-vendor",
+    name: "Vendor Communications Hub",
+    type: "vendor_communications",
+    description: "Pre-trained on vendor communication patterns. Drafts professional correspondence and tracks response rates.",
+    status: "active",
+    confidenceThreshold: 85,
+    autoExecute: true,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-11",
+    rulesCount: 4,
+    rules: [
+      { id: "pt-vc1", name: "Auto-send reminders", description: "Send reminder after 3 days of no response", conditionField: "days_pending", conditionOperator: "greater_than", conditionValue: "3", actionType: "send_reminder", actionValue: "", isActive: true, category: "ai_guidance" },
+    ],
+    executionsToday: 28,
+    successRate: 88.5,
+    todayMetric: 28,
+    todayMetricLabel: "messages sent",
+    isPreTrained: true,
+    naturalLanguageDirective: "Maintain professional tone. Limit to 3 reminder attempts. Escalate to AP manager if no response after 10 days.",
+    knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: false, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+  },
+  {
+    id: "pretrained-approval",
+    name: "Smart Approval Router",
+    type: "approval",
+    description: "Pre-trained on approval hierarchies. Routes invoices based on amount, department, and historical approval patterns.",
+    status: "active",
+    confidenceThreshold: 92,
+    autoExecute: true,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-10",
+    rulesCount: 5,
+    rules: [
+      { id: "pt-a1", name: "CFO approval threshold", description: "Require CFO approval for amounts over $50,000", conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "50000", actionType: "require_approval", actionValue: "CFO", isActive: true, category: "hard_stop" },
+      { id: "pt-a2", name: "Auto-approve recurring", description: "Auto-approve recurring utility invoices under $1000", conditionField: "vendor_type", conditionOperator: "equals", conditionValue: "utility", actionType: "auto_approve", actionValue: "", isActive: true, category: "ai_guidance" },
+    ],
+    executionsToday: 156,
+    successRate: 98.1,
+    todayMetric: 156,
+    todayMetricLabel: "routed",
+    isPreTrained: true,
+    naturalLanguageDirective: "Never skip approval levels. Auto-escalate if approver is OOO for more than 48 hours. Prioritize invoices with early payment discounts.",
+    knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+  },
+];
+
+const guardrailTemplates = [
+  {
+    id: "sanctioned-vendor",
+    name: "Sanctioned Vendor Block",
+    description: "Blocks all invoices from sanctioned or blacklisted vendors",
+    category: "hard_stop" as const,
+    rules: [
+      { conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "sanctioned", actionType: "block_invoice" },
+    ],
+  },
+  {
+    id: "high-value-capex",
+    name: "High-Value CapEx Review",
+    description: "Forces human review for capital expenditures over $25,000",
+    category: "ai_guidance" as const,
+    rules: [
+      { conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "25000", actionType: "force_review" },
+    ],
+  },
+  {
+    id: "new-vendor-strict",
+    name: "New Vendor Strict Mode",
+    description: "Sets confidence to 0% for new vendors, requiring manual review",
+    category: "ai_guidance" as const,
+    rules: [
+      { conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "set_confidence_zero" },
+    ],
+  },
+  {
+    id: "duplicate-block",
+    name: "Duplicate Payment Prevention",
+    description: "Blocks invoices with high duplicate probability",
+    category: "hard_stop" as const,
+    rules: [
+      { conditionField: "duplicate_score", conditionOperator: "greater_than", conditionValue: "90", actionType: "block_invoice" },
+    ],
+  },
+  {
+    id: "weekend-hold",
+    name: "Weekend Processing Hold",
+    description: "Holds all auto-approvals during weekends for Monday review",
+    category: "ai_guidance" as const,
+    rules: [
+      { conditionField: "day_of_week", conditionOperator: "equals", conditionValue: "weekend", actionType: "force_review" },
+    ],
+  },
+];
+
+const mockSimulationInvoices = [
+  { id: "INV-2024-001", vendor: "Acme Corp", amount: 12500, date: "2024-01-15", poNumber: "PO-45678" },
+  { id: "INV-2024-002", vendor: "Tech Solutions", amount: 45.00, date: "2024-01-14", poNumber: "PO-45679" },
+  { id: "INV-2024-003", vendor: "New Vendor LLC", amount: 8900, date: "2024-01-13", poNumber: "PO-45680" },
+  { id: "INV-2024-004", vendor: "Office Supplies Inc", amount: 156.78, date: "2024-01-12", poNumber: "PO-45681" },
+  { id: "INV-2024-005", vendor: "Global Services", amount: 67500, date: "2024-01-11", poNumber: "PO-45682" },
+];
+
 const mockAgents: AgentConfig[] = [
   {
     id: "agent-1",
@@ -104,145 +355,39 @@ const mockAgents: AgentConfig[] = [
     lastModified: "2024-01-15",
     rulesCount: 2,
     rules: [
-      { id: "r1", name: "Match PO amounts", description: "Match invoices where PO amount matches within 2% tolerance", conditionField: "invoice_amount", conditionOperator: "within_tolerance", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true },
-      { id: "r2", name: "Verify vendor", description: "Only process invoices from verified vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "verified", actionType: "proceed", actionValue: "", isActive: true }
+      { id: "r1", name: "Match PO amounts", description: "Match invoices where PO amount matches within 2% tolerance", conditionField: "invoice_amount", conditionOperator: "within_tolerance", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true, category: "ai_guidance" },
+      { id: "r2", name: "Verify vendor", description: "Only process invoices from verified vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "verified", actionType: "proceed", actionValue: "", isActive: true, category: "ai_guidance" }
     ],
     executionsToday: 124,
     successRate: 98.0,
     todayMetric: 124,
     todayMetricLabel: "invoices",
   },
-  {
-    id: "agent-2",
-    name: "3-Way Matching Intelligence",
-    type: "matching",
-    description: "Automatically match invoices with POs and goods receipts using fuzzy matching",
-    status: "active",
-    confidenceThreshold: 90,
-    autoExecute: true,
-    createdAt: "2024-01-08",
-    lastModified: "2024-01-14",
-    rulesCount: 1,
-    rules: [
-      { id: "r1", name: "GR validation", description: "Require goods receipt for matching", conditionField: "goods_receipt", conditionOperator: "exists", conditionValue: "", actionType: "require_match", actionValue: "", isActive: true }
-    ],
-    executionsToday: 98,
-    successRate: 97.8,
-    todayMetric: 98,
-    todayMetricLabel: "matches",
-  },
-  {
-    id: "agent-3",
-    name: "Smart GL Code Assignment",
-    type: "coding",
-    description: "AI suggests account codes based on invoice content and historical patterns",
-    status: "active",
-    confidenceThreshold: 92,
-    autoExecute: true,
-    createdAt: "2024-01-02",
-    lastModified: "2024-01-10",
-    rulesCount: 1,
-    rules: [
-      { id: "r1", name: "IT Equipment coding", description: "Assign GL-5100 for IT equipment purchases", conditionField: "category", conditionOperator: "equals", conditionValue: "IT Equipment", actionType: "assign_gl", actionValue: "5100", isActive: true }
-    ],
-    executionsToday: 112,
-    successRate: 96.5,
-    todayMetric: 112,
-    todayMetricLabel: "codes",
-  },
-  {
-    id: "agent-4",
-    name: "Exception Auto-Resolution",
-    type: "exception",
-    description: "Automatically resolve variances within defined tolerance levels",
-    status: "active",
-    confidenceThreshold: 80,
-    autoExecute: true,
-    createdAt: "2024-01-05",
-    lastModified: "2024-01-12",
-    rulesCount: 0,
-    rules: [],
-    executionsToday: 34,
-    successRate: 88.5,
-    todayMetric: 34,
-    todayMetricLabel: "exceptions",
-  },
-  {
-    id: "agent-5",
-    name: "Compliance Validator",
-    type: "validation",
-    description: "Validates invoices against regulatory and internal compliance rules",
-    status: "active",
-    confidenceThreshold: 90,
-    autoExecute: true,
-    createdAt: "2024-01-08",
-    lastModified: "2024-01-14",
-    rulesCount: 1,
-    rules: [
-      { id: "r1", name: "VAT validation", description: "Validate supplier VAT ID format for EU transactions", conditionField: "region", conditionOperator: "equals", conditionValue: "EU", actionType: "validate_vat", actionValue: "", isActive: true }
-    ],
-    executionsToday: 156,
-    successRate: 99.2,
-    todayMetric: 156,
-    todayMetricLabel: "validations",
-  },
-  {
-    id: "agent-6",
-    name: "Vendor Communication Hub",
-    type: "vendor_communications",
-    description: "Automated vendor outreach for missing information and disputes",
-    status: "paused",
-    confidenceThreshold: 75,
-    autoExecute: true,
-    createdAt: "2024-01-01",
-    lastModified: "2024-01-11",
-    rulesCount: 1,
-    rules: [
-      { id: "r1", name: "Reminder timing", description: "Send reminder after 3 days of pending clarification", conditionField: "days_pending", conditionOperator: "greater_than", conditionValue: "3", actionType: "send_reminder", actionValue: "", isActive: true }
-    ],
-    executionsToday: 0,
-    successRate: 82.4,
-    todayMetric: 0,
-    todayMetricLabel: "messages",
-  },
-  {
-    id: "agent-7",
-    name: "Approval Orchestrator",
-    type: "approval",
-    description: "Multi-level approval routing with delegation and escalation",
-    status: "draft",
-    confidenceThreshold: 95,
-    autoExecute: false,
-    createdAt: "2024-01-14",
-    lastModified: "2024-01-15",
-    rulesCount: 1,
-    rules: [
-      { id: "r1", name: "CFO approval", description: "Require CFO approval for amounts > $50,000", conditionField: "invoice_amount", conditionOperator: "greater_than", conditionValue: "50000", actionType: "require_approval", actionValue: "CFO", isActive: true }
-    ],
-    executionsToday: 0,
-    successRate: 0,
-    todayMetric: 0,
-    todayMetricLabel: "approvals",
-  },
 ];
 
 export default function Agents() {
-  const [agents, setAgents] = useState<AgentConfig[]>(mockAgents);
+  const [agents, setAgents] = useState<AgentConfig[]>([...preTrainedAgents, ...mockAgents]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<"select" | "configure">("select");
   const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
   const [selectedType, setSelectedType] = useState<AgentType | null>(null);
   const [activeTab, setActiveTab] = useState("all");
+  const [showPreTrainedOnly, setShowPreTrainedOnly] = useState(false);
+
+  const displayedAgents = showPreTrainedOnly 
+    ? agents.filter(a => a.isPreTrained)
+    : agents;
 
   const filteredAgents = activeTab === "all" 
-    ? agents 
-    : agents.filter(a => a.type === activeTab);
+    ? displayedAgents 
+    : displayedAgents.filter(a => a.type === activeTab);
 
   const agentCounts = {
     all: agents.length,
     active: agents.filter(a => a.status === "active").length,
     paused: agents.filter(a => a.status === "paused").length,
     draft: agents.filter(a => a.status === "draft").length,
+    preTrained: agents.filter(a => a.isPreTrained).length,
   };
 
   const toggleAgentStatus = (agentId: string) => {
@@ -298,6 +443,15 @@ export default function Agents() {
         successRate: 0,
         todayMetric: 0,
         todayMetricLabel: metricLabels[selectedType],
+        naturalLanguageDirective: "",
+        knowledge: {
+          learnFromHistory: true,
+          historyMonths: 12,
+          excludeVoidedInvoices: true,
+          excludedVendors: [],
+          autoLearnFromCorrections: true,
+          feedbackLoopEnabled: true,
+        },
       });
       setDialogStep("configure");
     }
@@ -339,7 +493,7 @@ export default function Agents() {
         </Button>
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={handleCloseDialog}>
+      <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) handleCloseDialog(); }}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
           {dialogStep === "select" ? (
             <>
@@ -363,6 +517,13 @@ export default function Agents() {
                         <div className="flex-1">
                           <p className="font-medium text-sm">{config.label}</p>
                           <p className="text-xs text-muted-foreground mt-1">{config.description}</p>
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {agentSkills[type].slice(0, 2).map(skill => (
+                              <Badge key={skill.name} variant="outline" className="text-[10px] px-1.5 py-0">
+                                {skill.name}
+                              </Badge>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </CardContent>
@@ -399,6 +560,11 @@ export default function Agents() {
           <span className="text-sm text-muted-foreground">Agents:</span>
           <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
         </div>
+        <div className="flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg" data-testid="stat-pretrained">
+          <Star className="h-4 w-4 text-primary" />
+          <span className="text-sm text-muted-foreground">Pre-trained:</span>
+          <span className="font-semibold text-primary" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
+        </div>
         <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
           <Play className="h-4 w-4 text-green-600" />
           <span className="text-sm text-muted-foreground">Active:</span>
@@ -409,15 +575,16 @@ export default function Agents() {
           <span className="text-sm text-muted-foreground">Paused:</span>
           <span className="font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</span>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg" data-testid="stat-draft">
-          <Edit className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Draft:</span>
-          <span className="font-semibold text-muted-foreground" data-testid="text-draft-agents">{agentCounts.draft}</span>
-        </div>
-        <div className="ml-auto flex items-center gap-2 px-3 py-2 bg-primary/10 rounded-lg" data-testid="stat-accuracy">
-          <Target className="h-4 w-4 text-primary" />
-          <span className="text-sm text-muted-foreground">Accuracy:</span>
-          <span className="font-semibold text-primary">98.5%</span>
+        <div className="ml-auto flex items-center gap-2">
+          <Button 
+            variant={showPreTrainedOnly ? "default" : "outline"} 
+            size="sm"
+            onClick={() => setShowPreTrainedOnly(!showPreTrainedOnly)}
+            data-testid="button-filter-pretrained"
+          >
+            <Star className="h-3 w-3 mr-1" />
+            Pre-trained Only
+          </Button>
         </div>
       </div>
 
@@ -487,13 +654,13 @@ export default function Agents() {
           </CardHeader>
           <CardContent className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
             <span className="text-muted-foreground">Processed</span>
-            <span className="font-medium text-right" data-testid="metric-invoices-processed">124</span>
+            <span className="font-medium text-right" data-testid="metric-invoices-processed">997</span>
             <span className="text-muted-foreground">Auto-Approved</span>
-            <span className="font-medium text-green-600 text-right" data-testid="metric-auto-approved">76</span>
+            <span className="font-medium text-green-600 text-right" data-testid="metric-auto-approved">842</span>
             <span className="text-muted-foreground">Exceptions Fixed</span>
-            <span className="font-medium text-green-600 text-right" data-testid="metric-exceptions-resolved">34</span>
+            <span className="font-medium text-green-600 text-right" data-testid="metric-exceptions-resolved">67</span>
             <span className="text-muted-foreground">Time Saved</span>
-            <span className="font-medium text-green-600 text-right" data-testid="metric-time-saved">18.5h</span>
+            <span className="font-medium text-green-600 text-right" data-testid="metric-time-saved">42.5h</span>
           </CardContent>
         </Card>
       </div>
@@ -545,6 +712,7 @@ export default function Agents() {
             {filteredAgents.map((agent) => {
               const typeConfig = agentTypeConfig[agent.type];
               const isAutonomous = agent.autoExecute && agent.confidenceThreshold <= 85;
+              const skills = agentSkills[agent.type] || [];
               return (
                 <Card 
                   key={agent.id} 
@@ -560,6 +728,12 @@ export default function Agents() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
+                          {agent.isPreTrained && (
+                            <Badge variant="default" className="bg-primary/90 text-xs">
+                              <Star className="h-3 w-3 mr-1" />
+                              Pre-trained
+                            </Badge>
+                          )}
                           <Badge 
                             variant={agent.status === "active" ? "default" : agent.status === "paused" ? "secondary" : "outline"}
                             className="text-xs"
@@ -580,6 +754,16 @@ export default function Agents() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{agent.description}</p>
+                        
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {skills.map(skill => (
+                            <Badge key={skill.name} variant="secondary" className="text-[10px] px-1.5 py-0 bg-muted">
+                              <skill.icon className="h-2.5 w-2.5 mr-0.5" />
+                              {skill.name}
+                            </Badge>
+                          ))}
+                        </div>
+
                         <div className="flex items-center gap-4 mt-2 text-xs">
                           <span className="text-muted-foreground">
                             Today: <span className="font-medium text-foreground">{agent.todayMetric} {agent.todayMetricLabel}</span>
@@ -632,41 +816,62 @@ const agentFieldOptions: Record<AgentType, { value: string; label: string }[]> =
     { value: "goods_receipt", label: "Goods Receipt" },
     { value: "quantity_variance", label: "Quantity Variance" },
     { value: "price_variance", label: "Price Variance" },
+    { value: "duplicate_score", label: "Duplicate Score" },
   ],
   validation: [
     { value: "vat_number", label: "VAT Number" },
+    { value: "vat_status", label: "VAT Status" },
     { value: "bank_details", label: "Bank Details" },
     { value: "invoice_date", label: "Invoice Date" },
     { value: "due_date", label: "Due Date" },
     { value: "region", label: "Region" },
-    { value: "duplicate_check", label: "Duplicate Check" },
+    { value: "duplicate_score", label: "Duplicate Score" },
+    { value: "day_of_week", label: "Day of Week" },
   ],
   exception: [
     { value: "exception_type", label: "Exception Type" },
     { value: "days_pending", label: "Days Pending" },
     { value: "variance_amount", label: "Variance Amount" },
     { value: "priority", label: "Priority" },
+    { value: "vendor_status", label: "Vendor Status" },
   ],
   coding: [
     { value: "category", label: "Category" },
     { value: "vendor_type", label: "Vendor Type" },
     { value: "department", label: "Department" },
     { value: "cost_center", label: "Cost Center" },
+    { value: "invoice_amount", label: "Invoice Amount" },
   ],
   vendor_communications: [
     { value: "days_pending", label: "Days Pending" },
     { value: "communication_type", label: "Communication Type" },
     { value: "vendor_response", label: "Vendor Response" },
+    { value: "reminder_count", label: "Reminder Count" },
   ],
   approval: [
     { value: "invoice_amount", label: "Invoice Amount" },
     { value: "department", label: "Department" },
     { value: "approval_level", label: "Approval Level" },
     { value: "requester", label: "Requester" },
+    { value: "vendor_type", label: "Vendor Type" },
+    { value: "vendor_status", label: "Vendor Status" },
   ],
 };
 
-const agentActionOptions: Record<AgentType, { value: string; label: string }[]> = {
+const hardStopActions = [
+  { value: "block_invoice", label: "Block Invoice", icon: Ban },
+  { value: "auto_reject", label: "Auto-Reject", icon: XCircle },
+  { value: "require_exact_match", label: "Require Exact Match", icon: Target },
+];
+
+const aiGuidanceActions = [
+  { value: "set_confidence_zero", label: "Set Confidence to 0%", icon: Gauge },
+  { value: "force_review", label: "Force Human Review", icon: Eye },
+  { value: "reduce_confidence", label: "Reduce Confidence by 50%", icon: TrendingUp },
+  { value: "flag_for_audit", label: "Flag for Audit", icon: AlertTriangle },
+];
+
+const standardActions: Record<AgentType, { value: string; label: string }[]> = {
   matching: [
     { value: "auto_match", label: "Auto-match" },
     { value: "require_match", label: "Require manual match" },
@@ -733,9 +938,22 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
   const [conditionValue, setConditionValue] = useState("");
   const [actionType, setActionType] = useState("");
   const [actionValue, setActionValue] = useState("");
+  const [ruleCategory, setRuleCategory] = useState<"hard_stop" | "ai_guidance">("ai_guidance");
+
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [showSimulation, setShowSimulation] = useState(false);
+  const [selectedSimInvoice, setSelectedSimInvoice] = useState<string | null>(null);
 
   const updateConfig = <K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) => {
     setConfig(prev => ({ ...prev, [key]: value, lastModified: new Date().toISOString().split('T')[0] }));
+  };
+
+  const updateKnowledge = (key: keyof KnowledgeConfig, value: KnowledgeConfig[keyof KnowledgeConfig]) => {
+    setConfig(prev => ({
+      ...prev,
+      knowledge: { ...prev.knowledge!, [key]: value },
+      lastModified: new Date().toISOString().split('T')[0],
+    }));
   };
 
   const resetRuleForm = () => {
@@ -746,6 +964,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
     setConditionValue("");
     setActionType("");
     setActionValue("");
+    setRuleCategory("ai_guidance");
     setIsAddingRule(false);
     setEditingRuleId(null);
   };
@@ -763,6 +982,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
     setConditionValue(rule.conditionValue);
     setActionType(rule.actionType);
     setActionValue(rule.actionValue);
+    setRuleCategory(rule.category || "ai_guidance");
     setEditingRuleId(rule.id);
     setIsAddingRule(true);
   };
@@ -780,6 +1000,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
       actionType,
       actionValue,
       isActive: true,
+      category: ruleCategory,
     };
 
     let updatedRules: AgentRule[];
@@ -815,7 +1036,47 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
     setConfig(prev => ({ ...prev, rules: updatedRules }));
   };
 
+  const loadTemplate = (template: typeof guardrailTemplates[0]) => {
+    const newRule: AgentRule = {
+      id: `rule-${Date.now()}`,
+      name: template.name,
+      description: template.description,
+      conditionField: template.rules[0].conditionField,
+      conditionOperator: template.rules[0].conditionOperator,
+      conditionValue: template.rules[0].conditionValue,
+      actionType: template.rules[0].actionType,
+      actionValue: "",
+      isActive: true,
+      category: template.category,
+    };
+
+    setConfig(prev => ({
+      ...prev,
+      rules: [...prev.rules, newRule],
+      rulesCount: prev.rules.length + 1,
+      lastModified: new Date().toISOString().split('T')[0],
+    }));
+    setShowTemplates(false);
+  };
+
   const canSaveRule = ruleName && conditionField && conditionOperator && actionType;
+
+  const hardStopRules = config.rules.filter(r => r.category === "hard_stop");
+  const aiGuidanceRules = config.rules.filter(r => r.category === "ai_guidance" || !r.category);
+
+  const getSimulationResult = (invoiceId: string) => {
+    const invoice = mockSimulationInvoices.find(i => i.id === invoiceId);
+    if (!invoice) return null;
+    
+    if (invoice.amount > 50000) {
+      return { action: "ESCALATED TO CFO", reason: "Invoice exceeds $50,000 threshold", confidence: 95 };
+    } else if (invoice.amount < 100) {
+      return { action: "AUTO-APPROVED", reason: "Low-value invoice with verified vendor", confidence: 98 };
+    } else if (invoice.vendor === "New Vendor LLC") {
+      return { action: "FLAGGED FOR REVIEW", reason: "New vendor requires manual verification", confidence: 72 };
+    }
+    return { action: "AUTO-APPROVED", reason: "All criteria met, no exceptions found", confidence: 94 };
+  };
 
   return (
     <>
@@ -829,23 +1090,49 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
           <div className={`p-2 rounded-md ${typeConfig.color}`}>
             <typeConfig.icon className="h-5 w-5" />
           </div>
-          <div>
+          <div className="flex-1">
             <DialogTitle>{isNew ? "Create New Agent" : "Configure Agent"}</DialogTitle>
             <DialogDescription>{typeConfig.label}</DialogDescription>
           </div>
+          <Button variant="outline" size="sm" onClick={() => setShowSimulation(true)} data-testid="button-test-behavior">
+            <FlaskConical className="h-4 w-4 mr-2" />
+            Test Behavior
+          </Button>
         </div>
       </DialogHeader>
       
       <Tabs value={activeSection} onValueChange={setActiveSection} className="flex-1 flex flex-col min-h-0">
-        <TabsList className="grid w-full grid-cols-3 mb-4 flex-shrink-0">
+        <TabsList className="grid w-full grid-cols-4 mb-4 flex-shrink-0">
           <TabsTrigger value="general" data-testid="config-tab-general">General</TabsTrigger>
           <TabsTrigger value="behavior" data-testid="config-tab-behavior">Behavior</TabsTrigger>
-          <TabsTrigger value="rules" data-testid="config-tab-rules">Rules</TabsTrigger>
+          <TabsTrigger value="guardrails" data-testid="config-tab-guardrails">Guardrails</TabsTrigger>
+          <TabsTrigger value="knowledge" data-testid="config-tab-knowledge">Knowledge</TabsTrigger>
         </TabsList>
         
         <div className="flex-1 min-h-0 overflow-y-auto pr-2" style={{ maxHeight: 'calc(70vh - 180px)' }}>
 
           <TabsContent value="general" className="space-y-4 mt-0">
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="p-4">
+                <Label htmlFor="natural-language" className="flex items-center gap-2 mb-2">
+                  <Lightbulb className="h-4 w-4 text-primary" />
+                  Agent Instructions (Natural Language Directive)
+                </Label>
+                <Textarea 
+                  id="natural-language"
+                  value={config.naturalLanguageDirective || ""}
+                  onChange={(e) => updateConfig("naturalLanguageDirective", e.target.value)}
+                  placeholder="e.g., 'Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors. Prioritize preventing duplicate payments over speed.'"
+                  rows={4}
+                  className="resize-none bg-background"
+                  data-testid="input-natural-language"
+                />
+                <p className="text-xs text-muted-foreground mt-2">
+                  Describe how you want this agent to behave in plain English. The AI will interpret these instructions alongside your configured rules.
+                </p>
+              </CardContent>
+            </Card>
+
             <div className="space-y-2">
               <Label htmlFor="agent-name">Agent Name</Label>
               <Input 
@@ -940,18 +1227,45 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
             {config.type === "approval" && <ApprovalAgentConfig />}
           </TabsContent>
 
-          <TabsContent value="rules" className="space-y-4 mt-0">
+          <TabsContent value="guardrails" className="space-y-4 mt-0">
+            <Card className="border-primary/30 bg-gradient-to-r from-primary/5 to-transparent">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-4 justify-center">
+                  <div className="flex items-center gap-2 px-3 py-2 bg-red-100 dark:bg-red-900/30 rounded-md border border-red-200 dark:border-red-800">
+                    <Shield className="h-4 w-4 text-red-600" />
+                    <span className="text-sm font-medium text-red-700 dark:text-red-400">Guardrails</span>
+                    <span className="text-xs text-red-600">(Checked First)</span>
+                  </div>
+                  <ArrowRight className="h-5 w-5 text-muted-foreground" />
+                  <div className="flex items-center gap-2 px-3 py-2 bg-blue-100 dark:bg-blue-900/30 rounded-md border border-blue-200 dark:border-blue-800">
+                    <Brain className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm font-medium text-blue-700 dark:text-blue-400">AI Inference</span>
+                    <span className="text-xs text-blue-600">(Checked Second)</span>
+                  </div>
+                </div>
+                <p className="text-xs text-center text-muted-foreground mt-3">
+                  Guardrails act as a safety net that overrides AI decisions. They are evaluated before the AI makes any inference.
+                </p>
+              </CardContent>
+            </Card>
+
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="font-medium">Agent Rules</p>
-                <p className="text-xs text-muted-foreground">{config.rules.length} rules configured</p>
+                <p className="font-medium">Policy Overrides</p>
+                <p className="text-xs text-muted-foreground">{config.rules.length} guardrails configured</p>
               </div>
-              {!isAddingRule && (
-                <Button size="sm" variant="outline" onClick={openAddRule} data-testid="button-add-rule">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Rule
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => setShowTemplates(true)} data-testid="button-load-template">
+                  <Download className="h-4 w-4 mr-2" />
+                  Load Template
                 </Button>
-              )}
+                {!isAddingRule && (
+                  <Button size="sm" onClick={openAddRule} data-testid="button-add-guardrail">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Guardrail
+                  </Button>
+                )}
+              </div>
             </div>
 
             {isAddingRule && (
@@ -959,8 +1273,8 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                 <CardContent className="p-4 space-y-4">
                   <div className="flex items-center justify-between">
                     <p className="font-medium text-sm flex items-center gap-2">
-                      <Zap className="h-4 w-4 text-primary" />
-                      {editingRuleId ? "Edit Rule" : "New Rule"}
+                      <Shield className="h-4 w-4 text-primary" />
+                      {editingRuleId ? "Edit Guardrail" : "New Guardrail"}
                     </p>
                     <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetRuleForm} data-testid="button-cancel-rule">
                       <X className="h-4 w-4" />
@@ -968,13 +1282,44 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Rule Name</Label>
+                    <Label>Guardrail Name</Label>
                     <Input
-                      placeholder="e.g., Auto-approve verified vendors"
+                      placeholder="e.g., Block Sanctioned Vendors"
                       value={ruleName}
                       onChange={(e) => setRuleName(e.target.value)}
                       data-testid="input-rule-name"
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Guardrail Type</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant={ruleCategory === "hard_stop" ? "default" : "outline"}
+                        className={ruleCategory === "hard_stop" ? "bg-red-600 hover:bg-red-700" : ""}
+                        onClick={() => { setRuleCategory("hard_stop"); setActionType(""); }}
+                        data-testid="button-category-hard-stop"
+                      >
+                        <Ban className="h-4 w-4 mr-2" />
+                        Hard Stop
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={ruleCategory === "ai_guidance" ? "default" : "outline"}
+                        className={ruleCategory === "ai_guidance" ? "bg-blue-600 hover:bg-blue-700" : ""}
+                        onClick={() => { setRuleCategory("ai_guidance"); setActionType(""); }}
+                        data-testid="button-category-ai-guidance"
+                      >
+                        <Lightbulb className="h-4 w-4 mr-2" />
+                        AI Guidance
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {ruleCategory === "hard_stop" 
+                        ? "Hard stops are deterministic blocks that prevent processing completely."
+                        : "AI guidance influences the AI's confidence and decision-making."}
+                    </p>
                   </div>
 
                   <Separator />
@@ -1018,31 +1363,57 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
 
                   <div className="space-y-3">
                     <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">THEN (Action)</Label>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Select value={actionType} onValueChange={setActionType}>
-                        <SelectTrigger className="w-[180px]" data-testid="select-action-type">
-                          <SelectValue placeholder="Select action" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {agentActionOptions[config.type].map(opt => (
-                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    <Select value={actionType} onValueChange={setActionType}>
+                      <SelectTrigger data-testid="select-action-type">
+                        <SelectValue placeholder="Select action" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ruleCategory === "hard_stop" ? (
+                          <>
+                            <SelectItem value="" disabled className="text-xs text-muted-foreground font-medium">Hard Stops (Deterministic)</SelectItem>
+                            {hardStopActions.map(opt => (
+                              <SelectItem key={opt.value} value={opt.value}>
+                                <div className="flex items-center gap-2">
+                                  <opt.icon className="h-3 w-3 text-red-600" />
+                                  {opt.label}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </>
+                        ) : (
+                          <>
+                            <SelectItem value="" disabled className="text-xs text-muted-foreground font-medium">AI Guidance (Influencing)</SelectItem>
+                            {aiGuidanceActions.map(opt => (
+                              <SelectItem key={opt.value} value={opt.value}>
+                                <div className="flex items-center gap-2">
+                                  <opt.icon className="h-3 w-3 text-blue-600" />
+                                  {opt.label}
+                                </div>
+                              </SelectItem>
+                            ))}
+                            <Separator className="my-1" />
+                            <SelectItem value="" disabled className="text-xs text-muted-foreground font-medium">Standard Actions</SelectItem>
+                            {standardActions[config.type].map(opt => (
+                              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                            ))}
+                          </>
+                        )}
+                      </SelectContent>
+                    </Select>
+                    {actionType === "require_approval" && (
                       <Input
-                        placeholder="Value (optional)"
-                        className="flex-1 min-w-[100px]"
+                        placeholder="Approver role (e.g., CFO, Finance Director)"
                         value={actionValue}
                         onChange={(e) => setActionValue(e.target.value)}
                         data-testid="input-action-value"
                       />
-                    </div>
+                    )}
                   </div>
 
                   <div className="space-y-2">
                     <Label>Description (optional)</Label>
                     <Textarea
-                      placeholder="Describe what this rule does..."
+                      placeholder="Describe what this guardrail does..."
                       value={ruleDescription}
                       onChange={(e) => setRuleDescription(e.target.value)}
                       rows={2}
@@ -1057,79 +1428,232 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     </Button>
                     <Button size="sm" onClick={saveRule} disabled={!canSaveRule} data-testid="button-save-rule">
                       <CheckCircle className="h-4 w-4 mr-2" />
-                      {editingRuleId ? "Update Rule" : "Save Rule"}
+                      {editingRuleId ? "Update Guardrail" : "Save Guardrail"}
                     </Button>
                   </div>
                 </CardContent>
               </Card>
             )}
 
-            <div className="space-y-2">
-              {config.rules.length > 0 ? (
-                config.rules.map((rule) => (
-                  <div 
+            {hardStopRules.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 mb-2">
+                  <Ban className="h-4 w-4 text-red-600" />
+                  <span className="text-sm font-medium">Hard Stops</span>
+                  <Badge variant="destructive" className="text-xs">{hardStopRules.length}</Badge>
+                </div>
+                {hardStopRules.map((rule) => (
+                  <GuardrailItem 
                     key={rule.id} 
-                    className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''}`} 
-                    data-testid={`rule-item-${rule.id}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Zap className={`h-4 w-4 ${rule.isActive ? 'text-primary' : 'text-muted-foreground'}`} />
-                        <span className="text-sm font-medium">{rule.name}</span>
-                        {!rule.isActive && <Badge variant="secondary" className="text-xs">Disabled</Badge>}
-                      </div>
-                      <div className="flex gap-1 items-center">
-                        <Switch
-                          checked={rule.isActive}
-                          onCheckedChange={() => toggleRuleActive(rule.id)}
-                          className="scale-75"
-                          data-testid={`switch-rule-${rule.id}`}
-                        />
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-6 w-6" 
-                          onClick={() => openEditRule(rule)}
-                          data-testid={`button-edit-rule-${rule.id}`}
-                        >
-                          <Edit className="h-3 w-3" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-6 w-6" 
-                          onClick={() => deleteRule(rule.id)}
-                          data-testid={`button-delete-rule-${rule.id}`}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">{rule.description}</p>
-                    <div className="flex items-center gap-2 mt-2 text-xs">
-                      <Badge variant="outline" className="text-xs">
-                        IF {agentFieldOptions[config.type].find(f => f.value === rule.conditionField)?.label || rule.conditionField} {rule.conditionOperator} {rule.conditionValue}
-                      </Badge>
-                      <span className="text-muted-foreground">→</span>
-                      <Badge variant="secondary" className="text-xs">
-                        {agentActionOptions[config.type].find(a => a.value === rule.actionType)?.label || rule.actionType}
-                        {rule.actionValue && `: ${rule.actionValue}`}
-                      </Badge>
-                    </div>
-                  </div>
-                ))
-              ) : !isAddingRule ? (
-                <div className="text-center py-8 text-muted-foreground border rounded-md">
-                  <Bot className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                  <p>No rules configured yet</p>
-                  <p className="text-xs mt-1">Add rules to define agent behavior</p>
-                  <Button variant="outline" size="sm" className="mt-4" onClick={openAddRule} data-testid="button-add-first-rule">
+                    rule={rule} 
+                    agentType={config.type}
+                    onEdit={() => openEditRule(rule)}
+                    onDelete={() => deleteRule(rule.id)}
+                    onToggle={() => toggleRuleActive(rule.id)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {aiGuidanceRules.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 mb-2">
+                  <Lightbulb className="h-4 w-4 text-blue-600" />
+                  <span className="text-sm font-medium">AI Guidance</span>
+                  <Badge variant="secondary" className="text-xs">{aiGuidanceRules.length}</Badge>
+                </div>
+                {aiGuidanceRules.map((rule) => (
+                  <GuardrailItem 
+                    key={rule.id} 
+                    rule={rule} 
+                    agentType={config.type}
+                    onEdit={() => openEditRule(rule)}
+                    onDelete={() => deleteRule(rule.id)}
+                    onToggle={() => toggleRuleActive(rule.id)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {config.rules.length === 0 && !isAddingRule && (
+              <div className="text-center py-8 text-muted-foreground border rounded-md">
+                <Shield className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <p>No guardrails configured yet</p>
+                <p className="text-xs mt-1">Add guardrails to create safety nets for your AI agent</p>
+                <div className="flex justify-center gap-2 mt-4">
+                  <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)} data-testid="button-load-template-empty">
+                    <Download className="h-4 w-4 mr-2" />
+                    Load Template
+                  </Button>
+                  <Button size="sm" onClick={openAddRule} data-testid="button-add-first-guardrail">
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Your First Rule
+                    Add Guardrail
                   </Button>
                 </div>
-              ) : null}
-            </div>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="knowledge" className="space-y-4 mt-0">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <History className="h-4 w-4 text-purple-600" />
+                  Training Data Source
+                </CardTitle>
+                <CardDescription>Control what historical data this agent learns from</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Checkbox 
+                      checked={config.knowledge?.learnFromHistory ?? true}
+                      onCheckedChange={(checked) => updateKnowledge("learnFromHistory", !!checked)}
+                      data-testid="checkbox-learn-history"
+                    />
+                    <div>
+                      <Label className="text-sm">Learn from Historical Invoices</Label>
+                      <p className="text-xs text-muted-foreground">Use past invoice patterns to improve decisions</p>
+                    </div>
+                  </div>
+                </div>
+
+                {config.knowledge?.learnFromHistory && (
+                  <div className="ml-7 space-y-3">
+                    <div className="flex items-center gap-4">
+                      <Label className="text-sm min-w-[120px]">Time Period:</Label>
+                      <Select 
+                        value={String(config.knowledge?.historyMonths || 12)} 
+                        onValueChange={(v) => updateKnowledge("historyMonths", parseInt(v))}
+                      >
+                        <SelectTrigger className="w-[180px]" data-testid="select-history-months">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="3">Last 3 months</SelectItem>
+                          <SelectItem value="6">Last 6 months</SelectItem>
+                          <SelectItem value="12">Last 12 months</SelectItem>
+                          <SelectItem value="24">Last 24 months</SelectItem>
+                          <SelectItem value="36">Last 36 months</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Checkbox 
+                      checked={config.knowledge?.excludeVoidedInvoices ?? true}
+                      onCheckedChange={(checked) => updateKnowledge("excludeVoidedInvoices", !!checked)}
+                      data-testid="checkbox-exclude-voided"
+                    />
+                    <div>
+                      <Label className="text-sm">Exclude Voided Invoices</Label>
+                      <p className="text-xs text-muted-foreground">Don't learn from cancelled or voided transactions</p>
+                    </div>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-3">
+                  <Label className="text-sm flex items-center gap-2">
+                    <Building2 className="h-4 w-4" />
+                    Excluded Vendors
+                  </Label>
+                  <p className="text-xs text-muted-foreground">Don't learn patterns from these vendors (e.g., one-time vendors with unusual patterns)</p>
+                  <div className="flex gap-2">
+                    <Input 
+                      placeholder="Add vendor name to exclude..."
+                      id="exclude-vendor-input"
+                      data-testid="input-exclude-vendor"
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => {
+                        const input = document.getElementById("exclude-vendor-input") as HTMLInputElement;
+                        if (input.value.trim()) {
+                          updateKnowledge("excludedVendors", [...(config.knowledge?.excludedVendors || []), input.value.trim()]);
+                          input.value = "";
+                        }
+                      }}
+                      data-testid="button-add-excluded-vendor"
+                    >
+                      Add
+                    </Button>
+                  </div>
+                  {config.knowledge?.excludedVendors && config.knowledge.excludedVendors.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {config.knowledge.excludedVendors.map((vendor, idx) => (
+                        <Badge key={idx} variant="secondary" className="gap-1">
+                          {vendor}
+                          <button 
+                            onClick={() => updateKnowledge("excludedVendors", config.knowledge!.excludedVendors.filter((_, i) => i !== idx))}
+                            className="ml-1 hover:text-destructive"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center gap-2">
+                  <RotateCcw className="h-4 w-4 text-green-600" />
+                  Feedback Loop
+                </CardTitle>
+                <CardDescription>Configure how the agent learns from corrections</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-sm">Auto-learn from Human Corrections</Label>
+                    <p className="text-xs text-muted-foreground">Automatically incorporate user corrections into training</p>
+                  </div>
+                  <Switch 
+                    checked={config.knowledge?.autoLearnFromCorrections ?? true}
+                    onCheckedChange={(checked) => updateKnowledge("autoLearnFromCorrections", checked)}
+                    data-testid="switch-auto-learn"
+                  />
+                </div>
+
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-sm">Enable Continuous Learning</Label>
+                    <p className="text-xs text-muted-foreground">Agent updates its model daily based on new patterns</p>
+                  </div>
+                  <Switch 
+                    checked={config.knowledge?.feedbackLoopEnabled ?? true}
+                    onCheckedChange={(checked) => updateKnowledge("feedbackLoopEnabled", checked)}
+                    data-testid="switch-feedback-loop"
+                  />
+                </div>
+
+                <div className="bg-muted/50 rounded-md p-3">
+                  <div className="flex items-center gap-2 text-sm">
+                    <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-muted-foreground">Last training update:</span>
+                    <span className="font-medium">2 hours ago</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm mt-1">
+                    <CircleCheck className="h-4 w-4 text-green-600" />
+                    <span className="text-muted-foreground">Corrections incorporated:</span>
+                    <span className="font-medium text-green-600">47 this week</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </div>
       </Tabs>
@@ -1143,7 +1667,184 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
           {isNew ? "Create Agent" : "Save Changes"}
         </Button>
       </DialogFooter>
+
+      <Sheet open={showTemplates} onOpenChange={setShowTemplates}>
+        <SheetContent>
+          <SheetHeader>
+            <SheetTitle>Guardrail Templates</SheetTitle>
+            <SheetDescription>Pre-built best practice guardrails ready to use</SheetDescription>
+          </SheetHeader>
+          <div className="mt-6 space-y-3">
+            {guardrailTemplates.map((template) => (
+              <Card key={template.id} className="cursor-pointer hover-elevate" onClick={() => loadTemplate(template)}>
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    {template.category === "hard_stop" ? (
+                      <div className="p-2 rounded-md bg-red-100 dark:bg-red-900/30">
+                        <Ban className="h-4 w-4 text-red-600" />
+                      </div>
+                    ) : (
+                      <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/30">
+                        <Lightbulb className="h-4 w-4 text-blue-600" />
+                      </div>
+                    )}
+                    <div>
+                      <p className="font-medium text-sm">{template.name}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{template.description}</p>
+                      <Badge variant={template.category === "hard_stop" ? "destructive" : "secondary"} className="mt-2 text-xs">
+                        {template.category === "hard_stop" ? "Hard Stop" : "AI Guidance"}
+                      </Badge>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={showSimulation} onOpenChange={setShowSimulation}>
+        <SheetContent className="sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <FlaskConical className="h-5 w-5 text-primary" />
+              Test Agent Behavior
+            </SheetTitle>
+            <SheetDescription>See how this agent would handle past invoices with your current settings</SheetDescription>
+          </SheetHeader>
+          <div className="mt-6 space-y-4">
+            <div>
+              <Label className="text-sm font-medium mb-2 block">Select an invoice to simulate:</Label>
+              <div className="space-y-2">
+                {mockSimulationInvoices.map((invoice) => (
+                  <div 
+                    key={invoice.id}
+                    className={`p-3 border rounded-md cursor-pointer hover-elevate ${selectedSimInvoice === invoice.id ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => setSelectedSimInvoice(invoice.id)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-medium text-sm">{invoice.id}</p>
+                        <p className="text-xs text-muted-foreground">{invoice.vendor}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-medium text-sm">${invoice.amount.toLocaleString()}</p>
+                        <p className="text-xs text-muted-foreground">{invoice.date}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {selectedSimInvoice && (
+              <Card className="border-primary/30">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Simulation Result
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {(() => {
+                    const result = getSimulationResult(selectedSimInvoice);
+                    if (!result) return null;
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Badge 
+                            variant={result.action.includes("APPROVED") ? "default" : result.action.includes("ESCALATED") ? "secondary" : "outline"}
+                            className={result.action.includes("APPROVED") ? "bg-green-600" : ""}
+                          >
+                            {result.action}
+                          </Badge>
+                          <span className="text-sm text-muted-foreground">
+                            Confidence: <span className="font-medium">{result.confidence}%</span>
+                          </span>
+                        </div>
+                        <p className="text-sm">{result.reason}</p>
+                        <Separator />
+                        <p className="text-xs text-muted-foreground">
+                          Based on your current agent settings and guardrails, this is how the agent would have processed this invoice.
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </>
+  );
+}
+
+function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
+  rule: AgentRule;
+  agentType: AgentType;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggle: () => void;
+}) {
+  const isHardStop = rule.category === "hard_stop";
+  
+  return (
+    <div 
+      className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''} ${isHardStop ? 'border-red-200 dark:border-red-800' : ''}`} 
+      data-testid={`guardrail-item-${rule.id}`}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          {isHardStop ? (
+            <Ban className={`h-4 w-4 ${rule.isActive ? 'text-red-600' : 'text-muted-foreground'}`} />
+          ) : (
+            <Lightbulb className={`h-4 w-4 ${rule.isActive ? 'text-blue-600' : 'text-muted-foreground'}`} />
+          )}
+          <span className="text-sm font-medium">{rule.name}</span>
+          {!rule.isActive && <Badge variant="secondary" className="text-xs">Disabled</Badge>}
+        </div>
+        <div className="flex gap-1 items-center">
+          <Switch
+            checked={rule.isActive}
+            onCheckedChange={onToggle}
+            className="scale-75"
+            data-testid={`switch-guardrail-${rule.id}`}
+          />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-6 w-6" 
+            onClick={onEdit}
+            data-testid={`button-edit-guardrail-${rule.id}`}
+          >
+            <Edit className="h-3 w-3" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-6 w-6" 
+            onClick={onDelete}
+            data-testid={`button-delete-guardrail-${rule.id}`}
+          >
+            <Trash2 className="h-3 w-3" />
+          </Button>
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground mt-1">{rule.description}</p>
+      <div className="flex items-center gap-2 mt-2 text-xs">
+        <Badge variant="outline" className="text-xs">
+          IF {agentFieldOptions[agentType].find(f => f.value === rule.conditionField)?.label || rule.conditionField} {rule.conditionOperator} {rule.conditionValue}
+        </Badge>
+        <span className="text-muted-foreground">→</span>
+        <Badge variant={isHardStop ? "destructive" : "secondary"} className="text-xs">
+          {[...hardStopActions, ...aiGuidanceActions].find(a => a.value === rule.actionType)?.label || 
+           standardActions[agentType].find(a => a.value === rule.actionType)?.label || 
+           rule.actionType}
+          {rule.actionValue && `: ${rule.actionValue}`}
+        </Badge>
+      </div>
+    </div>
   );
 }
 
