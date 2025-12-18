@@ -581,10 +581,10 @@ export default function Agents() {
           <span className="text-sm text-muted-foreground">Agents:</span>
           <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-lg" data-testid="stat-pretrained">
-          <Shield className="h-4 w-4 text-amber-600" />
+        <div className="flex items-center gap-2 px-3 py-2 bg-teal-50 dark:bg-teal-900/20 rounded-lg" data-testid="stat-pretrained">
+          <Shield className="h-4 w-4 text-teal-600" />
           <span className="text-sm text-muted-foreground">Core:</span>
-          <span className="font-semibold text-amber-600" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
+          <span className="font-semibold text-teal-600" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
           <Play className="h-4 w-4 text-green-600" />
@@ -595,17 +595,6 @@ export default function Agents() {
           <Pause className="h-4 w-4 text-amber-600" />
           <span className="text-sm text-muted-foreground">Paused:</span>
           <span className="font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</span>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <Button 
-            variant={showPreTrainedOnly ? "default" : "outline"} 
-            size="sm"
-            onClick={() => setShowPreTrainedOnly(!showPreTrainedOnly)}
-            data-testid="button-filter-pretrained"
-          >
-            <Shield className="h-3 w-3 mr-1" />
-            Core Agents Only
-          </Button>
         </div>
       </div>
 
@@ -717,65 +706,62 @@ export default function Agents() {
         </CardContent>
       </Card>
 
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Shield className="h-5 w-5 text-teal-600" />
+          <h2 className="font-semibold">Core System Agents</h2>
+          <Badge variant="secondary" className="bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
+            {agents.filter(a => a.isPreTrained).length}
+          </Badge>
+        </div>
+        <p className="text-sm text-muted-foreground -mt-1">
+          These agents power your fundamental AP operations. Pre-trained on 500K+ enterprise invoices.
+        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          {agents.filter(a => a.isPreTrained).map((agent) => (
+            <AgentCard 
+              key={agent.id} 
+              agent={agent} 
+              onEdit={openEditDialog} 
+              onToggle={toggleAgentStatus}
+              isCore={true}
+            />
+          ))}
+        </div>
+      </div>
+
+      <Separator className="my-6" />
+
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-4">
-          <TabsTrigger value="all" data-testid="tab-all">All Agents</TabsTrigger>
-          <TabsTrigger value="matching" data-testid="tab-matching">Matching</TabsTrigger>
-          <TabsTrigger value="validation" data-testid="tab-validation">Validation</TabsTrigger>
-          <TabsTrigger value="exception" data-testid="tab-exception">Exception</TabsTrigger>
-          <TabsTrigger value="coding" data-testid="tab-coding">Coding</TabsTrigger>
-          <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor</TabsTrigger>
-          <TabsTrigger value="approval" data-testid="tab-approval">Approval</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={activeTab} className="mt-0 space-y-6">
-          {coreAgents.length > 0 && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-amber-600" />
-                <h2 className="font-semibold">Core System Agents</h2>
-                <Badge variant="secondary" className="bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                  {coreAgents.length}
-                </Badge>
-              </div>
-              <p className="text-sm text-muted-foreground -mt-1">
-                These agents power your fundamental AP operations. Pre-trained on 500K+ enterprise invoices.
-              </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                {coreAgents.map((agent) => (
-                  <AgentCard 
-                    key={agent.id} 
-                    agent={agent} 
-                    onEdit={openEditDialog} 
-                    onToggle={toggleAgentStatus}
-                    isCore={true}
-                  />
-                ))}
-              </div>
+        <div className="space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-600" />
+              <h2 className="font-semibold">Specialized Agents</h2>
+              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
+                {specializedAgents.length}
+              </Badge>
             </div>
-          )}
+            <Button size="sm" onClick={openCreateDialog} data-testid="button-hire-specialized">
+              <Plus className="h-4 w-4 mr-2" />
+              Hire new Agent
+            </Button>
+          </div>
+          <p className="text-sm text-muted-foreground -mt-1">
+            Custom agents configured for your specific business logic and edge cases.
+          </p>
+          
+          <TabsList className="mt-2">
+            <TabsTrigger value="all" data-testid="tab-all">All Agents</TabsTrigger>
+            <TabsTrigger value="matching" data-testid="tab-matching">Matching</TabsTrigger>
+            <TabsTrigger value="validation" data-testid="tab-validation">Validation</TabsTrigger>
+            <TabsTrigger value="exception" data-testid="tab-exception">Exception</TabsTrigger>
+            <TabsTrigger value="coding" data-testid="tab-coding">Coding</TabsTrigger>
+            <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor</TabsTrigger>
+            <TabsTrigger value="approval" data-testid="tab-approval">Approval</TabsTrigger>
+          </TabsList>
 
-          {coreAgents.length > 0 && specializedAgents.length > 0 && (
-            <Separator className="my-6" />
-          )}
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-purple-600" />
-                <h2 className="font-semibold">Specialized Agents</h2>
-                <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                  {specializedAgents.length}
-                </Badge>
-              </div>
-              <Button size="sm" onClick={openCreateDialog} data-testid="button-hire-specialized">
-                <Plus className="h-4 w-4 mr-2" />
-                Hire new Agent
-              </Button>
-            </div>
-            <p className="text-sm text-muted-foreground -mt-1">
-              Custom agents configured for your specific business logic and edge cases.
-            </p>
+          <TabsContent value={activeTab} className="mt-0">
             {specializedAgents.length > 0 ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 {specializedAgents.map((agent) => (
@@ -802,8 +788,8 @@ export default function Agents() {
                 </CardContent>
               </Card>
             )}
-          </div>
-        </TabsContent>
+          </TabsContent>
+        </div>
       </Tabs>
     </div>
   );
@@ -824,7 +810,7 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
   
   return (
     <Card 
-      className={`hover-elevate cursor-pointer transition-all ${isCore ? 'border-amber-300 dark:border-amber-700/60 bg-gradient-to-br from-amber-50/50 to-orange-50/30 dark:from-amber-950/20 dark:to-orange-950/10' : ''}`}
+      className={`hover-elevate cursor-pointer transition-all ${isCore ? 'border-teal-300 dark:border-teal-700/60 bg-gradient-to-br from-teal-50/40 to-cyan-50/20 dark:from-teal-950/20 dark:to-cyan-950/10' : ''}`}
       onClick={() => onEdit(agent)}
       data-testid={`card-agent-${agent.id}`}
     >
@@ -837,7 +823,7 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
               {isCore && (
-                <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 text-xs border border-amber-200 dark:border-amber-800">
+                <Badge variant="secondary" className="bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400 text-xs border border-teal-200 dark:border-teal-800">
                   <Shield className="h-3 w-3 mr-1" />
                   Core Agent
                 </Badge>
