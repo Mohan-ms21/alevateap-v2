@@ -122,7 +122,7 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
   validation: { 
     label: "Validation Agent", 
     icon: FileCheck, 
-    color: "text-green-600 bg-green-100 dark:bg-green-900/30",
+    color: "text-indigo-600 bg-indigo-100 dark:bg-indigo-900/30",
     description: "Validates invoice data against business rules, compliance requirements, and historical patterns"
   },
   exception: { 
@@ -154,7 +154,7 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
 const preTrainedAgents: AgentConfig[] = [
   {
     id: "pretrained-matching",
-    name: "Smart Invoice Matcher",
+    name: "Matching Specialist",
     type: "matching",
     description: "Pre-trained on 50,000+ enterprise invoices. Handles 2-way, 3-way, and 4-way matching with intelligent tolerance management.",
     status: "active",
@@ -180,7 +180,7 @@ const preTrainedAgents: AgentConfig[] = [
   },
   {
     id: "pretrained-coding",
-    name: "Intelligent GL Coder",
+    name: "Auto Coder",
     type: "coding",
     description: "Pre-trained on enterprise chart of accounts. Learns from historical coding patterns and user corrections.",
     status: "active",
@@ -206,7 +206,7 @@ const preTrainedAgents: AgentConfig[] = [
   },
   {
     id: "pretrained-validation",
-    name: "Compliance Validator Pro",
+    name: "Compliance Validator",
     type: "validation",
     description: "Pre-trained for global compliance. Validates VAT, tax codes, bank details, and regulatory requirements across 50+ countries.",
     status: "active",
@@ -232,7 +232,7 @@ const preTrainedAgents: AgentConfig[] = [
   },
   {
     id: "pretrained-exception",
-    name: "Exception Resolver AI",
+    name: "Exception Resolver",
     type: "exception",
     description: "Pre-trained on exception resolution patterns. Auto-resolves common exceptions and intelligently routes complex cases.",
     status: "active",
@@ -258,7 +258,7 @@ const preTrainedAgents: AgentConfig[] = [
   },
   {
     id: "pretrained-vendor",
-    name: "Vendor Communications Hub",
+    name: "Supplier Communications",
     type: "vendor_communications",
     description: "Pre-trained on vendor communication patterns. Drafts professional correspondence and tracks response rates.",
     status: "active",
@@ -284,7 +284,7 @@ const preTrainedAgents: AgentConfig[] = [
   },
   {
     id: "pretrained-approval",
-    name: "Smart Approval Router",
+    name: "Approval",
     type: "approval",
     description: "Pre-trained on approval hierarchies. Routes invoices based on amount, department, and historical approval patterns.",
     status: "active",
@@ -1208,26 +1208,26 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
 
           <TabsContent value="general" className="space-y-4 mt-0">
             {config.isPreTrained && (
-              <Card className="border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-950/30">
+              <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-full bg-green-100 dark:bg-green-900/50">
-                        <BadgeCheck className="h-5 w-5 text-green-600" />
+                      <div className="p-2 rounded-full bg-blue-100 dark:bg-blue-900/50">
+                        <BadgeCheck className="h-5 w-5 text-blue-600" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-green-700 dark:text-green-400">Official Alevate AP Agent</span>
-                          <Badge variant="secondary" className="text-xs bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-400">
+                          <span className="font-semibold text-blue-700 dark:text-blue-400">Official Alevate AP Agent</span>
+                          <Badge variant="secondary" className="text-xs bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400">
                             {config.version || "v2.0"} (Latest)
                           </Badge>
                         </div>
-                        <p className="text-xs text-green-600/80 dark:text-green-400/80 mt-0.5">
+                        <p className="text-xs text-blue-600/80 dark:text-blue-400/80 mt-0.5">
                           Verified, tested, and maintained by Serrala
                         </p>
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm" className="text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/50">
+                    <Button variant="ghost" size="sm" className="text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50">
                       <ExternalLink className="h-3 w-3 mr-1" />
                       What's New
                     </Button>
@@ -2054,7 +2054,7 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
   
   return (
     <div 
-      className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''} ${isHardStop ? 'border-red-200 dark:border-red-800' : ''} ${isSystem ? 'bg-green-50/50 dark:bg-green-950/20' : ''}`} 
+      className={`p-3 border rounded-md hover-elevate ${!rule.isActive ? 'opacity-60' : ''} ${isHardStop ? 'border-red-200 dark:border-red-800' : ''} ${isSystem ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''}`} 
       data-testid={`guardrail-item-${rule.id}`}
     >
       <div className="flex items-center justify-between">
@@ -2066,7 +2066,7 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
           )}
           <span className="text-sm font-medium">{rule.name}</span>
           {isSystem && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-green-300 dark:border-green-700 text-green-700 dark:text-green-400 bg-green-100/50 dark:bg-green-900/30">
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-400 bg-blue-100/50 dark:bg-blue-900/30">
               <Lock className="h-2 w-2 mr-0.5" />
               System
             </Badge>
