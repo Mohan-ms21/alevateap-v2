@@ -810,7 +810,7 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
   
   return (
     <Card 
-      className={`hover-elevate cursor-pointer transition-all ${isCore ? 'border-teal-300 dark:border-teal-700/60 bg-gradient-to-br from-teal-50/40 to-cyan-50/20 dark:from-teal-950/20 dark:to-cyan-950/10' : ''}`}
+      className="hover-elevate cursor-pointer transition-all"
       onClick={() => onEdit(agent)}
       data-testid={`card-agent-${agent.id}`}
     >
