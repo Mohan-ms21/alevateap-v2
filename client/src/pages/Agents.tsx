@@ -581,10 +581,10 @@ export default function Agents() {
           <span className="text-sm text-muted-foreground">Agents:</span>
           <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg" data-testid="stat-pretrained">
-          <Shield className="h-4 w-4 text-blue-600" />
+        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-lg" data-testid="stat-pretrained">
+          <Shield className="h-4 w-4 text-amber-600" />
           <span className="text-sm text-muted-foreground">Core:</span>
-          <span className="font-semibold text-blue-600" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
+          <span className="font-semibold text-amber-600" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
           <Play className="h-4 w-4 text-green-600" />
@@ -732,9 +732,9 @@ export default function Agents() {
           {coreAgents.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-blue-600" />
+                <Shield className="h-5 w-5 text-amber-600" />
                 <h2 className="font-semibold">Core System Agents</h2>
-                <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+                <Badge variant="secondary" className="bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
                   {coreAgents.length}
                 </Badge>
               </div>
@@ -809,6 +809,8 @@ export default function Agents() {
   );
 }
 
+const newCoreAgentIds = ["agent-matching-1", "agent-exception-1"];
+
 function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
   agent: AgentConfig;
   onEdit: (agent: AgentConfig) => void;
@@ -818,11 +820,11 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
 }) {
   const typeConfig = agentTypeConfig[agent.type];
   const isAutonomous = agent.autoExecute && agent.confidenceThreshold <= 85;
-  const skills = agentSkills[agent.type] || [];
+  const isNewCore = isCore && newCoreAgentIds.includes(agent.id);
   
   return (
     <Card 
-      className={`hover-elevate cursor-pointer transition-all ${isCore ? 'border-blue-200 dark:border-blue-800/50 bg-blue-50/30 dark:bg-blue-950/10' : ''}`}
+      className={`hover-elevate cursor-pointer transition-all ${isCore ? 'border-amber-300 dark:border-amber-700/60 bg-gradient-to-br from-amber-50/50 to-orange-50/30 dark:from-amber-950/20 dark:to-orange-950/10' : ''}`}
       onClick={() => onEdit(agent)}
       data-testid={`card-agent-${agent.id}`}
     >
@@ -835,9 +837,14 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
               {isCore && (
-                <Badge variant="secondary" className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 text-xs">
+                <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400 text-xs border border-amber-200 dark:border-amber-800">
                   <Shield className="h-3 w-3 mr-1" />
                   Core Agent
+                </Badge>
+              )}
+              {isNewCore && (
+                <Badge className="bg-emerald-500 hover:bg-emerald-500 text-white text-[10px] px-1.5 py-0">
+                  New
                 </Badge>
               )}
               <Badge 
@@ -860,15 +867,6 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{agent.description}</p>
-            
-            <div className="flex flex-wrap gap-1 mt-2">
-              {skills.map(skill => (
-                <Badge key={skill.name} variant="secondary" className="text-[10px] px-1.5 py-0 bg-muted">
-                  <skill.icon className="h-2.5 w-2.5 mr-0.5" />
-                  {skill.name}
-                </Badge>
-              ))}
-            </div>
 
             <div className="flex items-center gap-4 mt-2 text-xs">
               <span className="text-muted-foreground">
