@@ -516,7 +516,7 @@ export default function Agents() {
         </div>
         <Button onClick={openCreateDialog} data-testid="button-hire-agent">
           <Plus className="h-4 w-4 mr-2" />
-          Hire new Agent
+          Hire New Agent
         </Button>
       </div>
 
