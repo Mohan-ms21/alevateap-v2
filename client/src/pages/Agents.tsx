@@ -506,12 +506,18 @@ export default function Agents() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
-          <Cpu className="h-6 w-6" />
-          Digital Workforce
-        </h1>
-        <p className="text-muted-foreground mt-1">Hire, train, and manage specialized AI agents to autonomously run your AP operations</p>
+      <div className="flex items-start justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-page-title">
+            <Cpu className="h-6 w-6" />
+            Digital Workforce
+          </h1>
+          <p className="text-muted-foreground mt-1">Hire, train, and manage specialized AI agents to autonomously run your AP operations</p>
+        </div>
+        <Button onClick={openCreateDialog} data-testid="button-hire-agent">
+          <Plus className="h-4 w-4 mr-2" />
+          Hire new Agent
+        </Button>
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) handleCloseDialog(); }}>
@@ -734,18 +740,12 @@ export default function Agents() {
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <div className="space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-purple-600" />
-              <h2 className="font-semibold">Specialized Agents</h2>
-              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                {specializedAgents.length}
-              </Badge>
-            </div>
-            <Button size="sm" onClick={openCreateDialog} data-testid="button-hire-specialized">
-              <Plus className="h-4 w-4 mr-2" />
-              Hire new Agent
-            </Button>
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-purple-600" />
+            <h2 className="font-semibold">Specialized Agents</h2>
+            <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
+              {specializedAgents.length}
+            </Badge>
           </div>
           <p className="text-sm text-muted-foreground -mt-1">
             Custom agents configured for your specific business logic and edge cases.
