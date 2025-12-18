@@ -721,7 +721,7 @@ export default function Agents() {
           </Badge>
         </div>
         <p className="text-sm text-muted-foreground -mt-1">
-          These agents power your fundamental AP operations. Pre-trained on 500K+ enterprise invoices.
+          The mission-critical workforce running your daily AP. Pre-trained on millions of global financial patterns to deliver immediate accuracy.
         </p>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {agents.filter(a => a.isPreTrained).map((agent) => (
