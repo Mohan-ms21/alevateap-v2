@@ -581,10 +581,10 @@ export default function Agents() {
           <span className="text-sm text-muted-foreground">Agents:</span>
           <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
         </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-teal-50 dark:bg-teal-900/20 rounded-lg" data-testid="stat-pretrained">
-          <Shield className="h-4 w-4 text-teal-600" />
+        <div className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800/20 rounded-lg" data-testid="stat-pretrained">
+          <Shield className="h-4 w-4 text-slate-600 dark:text-slate-400" />
           <span className="text-sm text-muted-foreground">Core:</span>
-          <span className="font-semibold text-teal-600" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
+          <span className="font-semibold text-slate-600 dark:text-slate-400" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
         </div>
         <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
           <Play className="h-4 w-4 text-green-600" />
@@ -708,9 +708,9 @@ export default function Agents() {
 
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-teal-600" />
+          <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
           <h2 className="font-semibold">Core System Agents</h2>
-          <Badge variant="secondary" className="bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
+          <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
             {agents.filter(a => a.isPreTrained).length}
           </Badge>
         </div>
@@ -823,7 +823,7 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
               {isCore && (
-                <Badge variant="secondary" className="bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-400 text-xs border border-teal-200 dark:border-teal-800">
+                <Badge variant="secondary" className="bg-slate-100 text-slate-600 dark:bg-slate-800/40 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700">
                   <Shield className="h-3 w-3 mr-1" />
                   Core Agent
                 </Badge>
