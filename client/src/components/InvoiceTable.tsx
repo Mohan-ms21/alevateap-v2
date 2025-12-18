@@ -76,6 +76,7 @@ import {
   X,
   Plus,
   LayoutGrid,
+  GripVertical,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
@@ -137,7 +138,13 @@ const STORAGE_KEYS = {
   FILTERS: "invoice_table_filters",
   DEFAULT_VIEW: "invoice_table_default_view",
   DEFAULT_FILTER: "invoice_table_default_filter",
+  COLUMN_ORDER: "invoice_table_column_order",
 };
+
+const DEFAULT_COLUMN_ORDER = [
+  "select", "invoiceNumber", "docType", "vendor", "date", "dueDate", 
+  "assignee", "amount", "status", "aiConfidence", "companyCode", "currency", "poNumber", "actions"
+];
 
 const FILTER_OPERATORS: Record<string, { label: string; operators: { value: string; label: string }[] }> = {
   text: {
@@ -190,6 +197,8 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
+  const [columnOrder, setColumnOrder] = useState<string[]>([]);
+  const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -210,12 +219,28 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       const storedFilters = localStorage.getItem(STORAGE_KEYS.FILTERS);
       const storedDefaultView = localStorage.getItem(STORAGE_KEYS.DEFAULT_VIEW);
       const storedDefaultFilter = localStorage.getItem(STORAGE_KEYS.DEFAULT_FILTER);
+      const storedColumnOrder = localStorage.getItem(STORAGE_KEYS.COLUMN_ORDER);
 
       const parsedViews: SavedView[] = storedViews ? JSON.parse(storedViews) : [];
       const parsedFilters: SavedFilter[] = storedFilters ? JSON.parse(storedFilters) : [];
       
       setSavedViews(parsedViews);
       setSavedFilters(parsedFilters);
+      
+      if (storedColumnOrder) {
+        try {
+          const parsedOrder = JSON.parse(storedColumnOrder);
+          if (Array.isArray(parsedOrder) && parsedOrder.length > 0) {
+            setColumnOrder(parsedOrder);
+          } else {
+            setColumnOrder(DEFAULT_COLUMN_ORDER);
+          }
+        } catch {
+          setColumnOrder(DEFAULT_COLUMN_ORDER);
+        }
+      } else {
+        setColumnOrder(DEFAULT_COLUMN_ORDER);
+      }
       
       if (storedDefaultView) {
         const defaultView = parsedViews.find((v) => v.id === storedDefaultView);
@@ -240,6 +265,12 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       console.error("Error loading saved views/filters:", e);
     }
   }, []);
+
+  useEffect(() => {
+    if (columnOrder.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.COLUMN_ORDER, JSON.stringify(columnOrder));
+    }
+  }, [columnOrder]);
 
   const saveViews = (views: SavedView[]) => {
     setSavedViews(views);
@@ -501,7 +532,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           </Button>
         ),
         cell: ({ row }) => (
-          <span className="font-mono font-medium text-primary">{row.getValue("invoiceNumber")}</span>
+          <span className="font-mono font-medium">{row.getValue("invoiceNumber")}</span>
         ),
       },
       {
@@ -842,6 +873,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     onColumnVisibilityChange: setColumnVisibility,
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
+    onColumnOrderChange: setColumnOrder,
     onGlobalFilterChange: setGlobalFilter,
     globalFilterFn: (row, columnId, filterValue) => {
       const search = filterValue.toLowerCase();
@@ -863,6 +895,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       columnFilters,
       rowSelection,
       globalFilter,
+      columnOrder,
     },
     initialState: {
       columnVisibility: {
@@ -903,28 +936,66 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         </div>
 
         <div className="flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+          <Popover>
+            <PopoverTrigger asChild>
               <Button variant="outline" size="sm" data-testid="button-columns">
                 <Columns3 className="h-4 w-4 mr-2" />
                 Columns
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {allColumns.map((column) => (
-                <DropdownMenuCheckboxItem
-                  key={column.id}
-                  checked={column.getIsVisible()}
-                  onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                  data-testid={`toggle-column-${column.id}`}
-                >
-                  {COLUMN_CONFIG[column.id]?.label || column.id}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-56 p-2">
+              <div className="space-y-1">
+                <div className="px-2 py-1.5 text-sm font-medium">Toggle & Reorder</div>
+                <div className="border-t my-1" />
+                {columnOrder
+                  .filter((colId) => allColumns.some((c) => c.id === colId))
+                  .map((colId) => {
+                    const column = allColumns.find((c) => c.id === colId);
+                    if (!column) return null;
+                    return (
+                      <div
+                        key={column.id}
+                        draggable
+                        onDragStart={(e) => {
+                          setDraggedColumn(column.id);
+                          e.dataTransfer.effectAllowed = "move";
+                        }}
+                        onDragEnd={() => setDraggedColumn(null)}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.dataTransfer.dropEffect = "move";
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (draggedColumn && draggedColumn !== column.id) {
+                            const newOrder = [...columnOrder];
+                            const fromIndex = newOrder.indexOf(draggedColumn);
+                            const toIndex = newOrder.indexOf(column.id);
+                            newOrder.splice(fromIndex, 1);
+                            newOrder.splice(toIndex, 0, draggedColumn);
+                            setColumnOrder(newOrder);
+                          }
+                          setDraggedColumn(null);
+                        }}
+                        className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-grab active:cursor-grabbing hover-elevate ${
+                          draggedColumn === column.id ? "opacity-50 bg-muted" : ""
+                        }`}
+                        data-testid={`reorder-column-${column.id}`}
+                      >
+                        <GripVertical className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                        <Checkbox
+                          checked={column.getIsVisible()}
+                          onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                          onClick={(e) => e.stopPropagation()}
+                          data-testid={`toggle-column-${column.id}`}
+                        />
+                        <span className="text-sm flex-1 truncate">{COLUMN_CONFIG[column.id]?.label || column.id}</span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </PopoverContent>
+          </Popover>
 
           <Popover>
             <PopoverTrigger asChild>
