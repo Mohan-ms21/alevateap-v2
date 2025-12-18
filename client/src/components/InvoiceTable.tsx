@@ -1,3 +1,15 @@
+import { useState, useMemo, useEffect } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  flexRender,
+  ColumnDef,
+  SortingState,
+  VisibilityState,
+  ColumnFiltersState,
+} from "@tanstack/react-table";
 import {
   Table,
   TableBody,
@@ -8,25 +20,109 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import StatusBadge from "./StatusBadge";
-import { MoreVertical, Eye, CheckCircle, XCircle, AlertTriangle } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import {
+  MoreVertical,
+  Eye,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Columns3,
+  Filter,
+  Save,
+  Trash2,
+  Star,
+  StarOff,
+  Search,
+  X,
+  Plus,
+  LayoutGrid,
+} from "lucide-react";
+import { Label } from "@/components/ui/label";
 
-interface Invoice {
+export interface Invoice {
   id: string;
   invoiceNumber: string;
   vendor: string;
   date: string;
+  dueDate: string;
+  dueDays: number;
   amount: string;
+  amountRaw: number;
   status: string;
   aiConfidence?: number;
   exceptionType?: string;
+  docType: "Invoice" | "Credit Note" | "Debit Note" | "Self-Billing";
+  assignee: {
+    name: string;
+    role: string;
+    avatar?: string;
+  };
+  companyCode?: string;
+  currency?: string;
+  poNumber?: string;
+}
+
+interface SavedView {
+  id: string;
+  name: string;
+  columnVisibility: VisibilityState;
+  sorting: SortingState;
+  isDefault?: boolean;
+}
+
+interface SavedFilter {
+  id: string;
+  name: string;
+  rules: FilterRule[];
+  logic: "and" | "or";
+  isDefault?: boolean;
+}
+
+interface FilterRule {
+  id: string;
+  field: string;
+  operator: string;
+  value: string;
 }
 
 interface InvoiceTableProps {
@@ -36,94 +132,1220 @@ interface InvoiceTableProps {
   onReject?: (id: string) => void;
 }
 
+const STORAGE_KEYS = {
+  VIEWS: "invoice_table_views",
+  FILTERS: "invoice_table_filters",
+  DEFAULT_VIEW: "invoice_table_default_view",
+  DEFAULT_FILTER: "invoice_table_default_filter",
+};
+
+const FILTER_OPERATORS: Record<string, { label: string; operators: { value: string; label: string }[] }> = {
+  text: {
+    label: "Text",
+    operators: [
+      { value: "contains", label: "Contains" },
+      { value: "equals", label: "Equals" },
+      { value: "startsWith", label: "Starts with" },
+      { value: "endsWith", label: "Ends with" },
+    ],
+  },
+  number: {
+    label: "Number",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "gt", label: "Greater than" },
+      { value: "lt", label: "Less than" },
+      { value: "gte", label: "Greater or equal" },
+      { value: "lte", label: "Less or equal" },
+    ],
+  },
+  select: {
+    label: "Select",
+    operators: [
+      { value: "equals", label: "Is" },
+      { value: "notEquals", label: "Is not" },
+    ],
+  },
+};
+
+const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
+  invoiceNumber: { label: "Invoice #", type: "text" },
+  vendor: { label: "Vendor", type: "text" },
+  date: { label: "Date", type: "text" },
+  dueDate: { label: "Due Date", type: "text" },
+  dueDays: { label: "Due In Days", type: "number" },
+  amount: { label: "Amount", type: "number" },
+  status: { label: "Status", type: "select", options: ["pending", "matched", "exception", "approved", "posted", "rejected"] },
+  docType: { label: "Doc Type", type: "select", options: ["Invoice", "Credit Note", "Debit Note", "Self-Billing"] },
+  assignee: { label: "Assignee", type: "text" },
+  aiConfidence: { label: "AI Confidence", type: "number" },
+  companyCode: { label: "Company Code", type: "text" },
+  currency: { label: "Currency", type: "text" },
+  poNumber: { label: "PO Number", type: "text" },
+};
+
 export default function InvoiceTable({ invoices, onViewDetails, onApprove, onReject }: InvoiceTableProps) {
-  return (
-    <div className="border rounded-md">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-12">
-              <Checkbox data-testid="checkbox-select-all" />
-            </TableHead>
-            <TableHead className="font-medium">Invoice #</TableHead>
-            <TableHead className="font-medium">Vendor</TableHead>
-            <TableHead className="font-medium">Date</TableHead>
-            <TableHead className="font-medium text-right">Amount</TableHead>
-            <TableHead className="font-medium">Status</TableHead>
-            <TableHead className="font-medium">AI Confidence</TableHead>
-            <TableHead className="w-12"></TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {invoices.map((invoice) => (
-            <TableRow 
-              key={invoice.id} 
-              className="hover-elevate cursor-pointer" 
-              data-testid={`row-invoice-${invoice.id}`}
-              onClick={() => onViewDetails?.(invoice.invoiceNumber)}
-            >
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                <Checkbox data-testid={`checkbox-invoice-${invoice.id}`} />
-              </TableCell>
-              <TableCell className="font-mono font-medium">{invoice.invoiceNumber}</TableCell>
-              <TableCell>{invoice.vendor}</TableCell>
-              <TableCell className="text-sm text-muted-foreground">{invoice.date}</TableCell>
-              <TableCell className="text-right font-mono font-medium">{invoice.amount}</TableCell>
-              <TableCell>
-                <div className="flex flex-col gap-1">
-                  <StatusBadge status={invoice.status} />
-                  {invoice.exceptionType && (
-                    <Badge variant="outline" className="text-xs gap-1">
-                      <AlertTriangle className="h-3 w-3" />
-                      {invoice.exceptionType}
-                    </Badge>
-                  )}
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState("");
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [rowSelection, setRowSelection] = useState({});
+  
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
+  const [defaultViewId, setDefaultViewId] = useState<string | null>(null);
+  const [defaultFilterId, setDefaultFilterId] = useState<string | null>(null);
+  
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState("");
+  const [newFilterName, setNewFilterName] = useState("");
+  const [filterRules, setFilterRules] = useState<FilterRule[]>([]);
+  const [filterLogic, setFilterLogic] = useState<"and" | "or">("and");
+  const [editingFilter, setEditingFilter] = useState<SavedFilter | null>(null);
+
+  useEffect(() => {
+    try {
+      const storedViews = localStorage.getItem(STORAGE_KEYS.VIEWS);
+      const storedFilters = localStorage.getItem(STORAGE_KEYS.FILTERS);
+      const storedDefaultView = localStorage.getItem(STORAGE_KEYS.DEFAULT_VIEW);
+      const storedDefaultFilter = localStorage.getItem(STORAGE_KEYS.DEFAULT_FILTER);
+
+      const parsedViews: SavedView[] = storedViews ? JSON.parse(storedViews) : [];
+      const parsedFilters: SavedFilter[] = storedFilters ? JSON.parse(storedFilters) : [];
+      
+      setSavedViews(parsedViews);
+      setSavedFilters(parsedFilters);
+      
+      if (storedDefaultView) {
+        const defaultView = parsedViews.find((v) => v.id === storedDefaultView);
+        if (defaultView) {
+          setDefaultViewId(storedDefaultView);
+          setColumnVisibility(defaultView.columnVisibility);
+          setSorting(defaultView.sorting);
+        }
+      }
+      
+      if (storedDefaultFilter) {
+        const defaultFilter = parsedFilters.find((f) => f.id === storedDefaultFilter);
+        if (defaultFilter) {
+          setDefaultFilterId(storedDefaultFilter);
+          setActiveFilterRules(defaultFilter.rules);
+          setActiveFilterLogic(defaultFilter.logic || "and");
+          setFilterRules(defaultFilter.rules);
+          setFilterLogic(defaultFilter.logic || "and");
+        }
+      }
+    } catch (e) {
+      console.error("Error loading saved views/filters:", e);
+    }
+  }, []);
+
+  const saveViews = (views: SavedView[]) => {
+    setSavedViews(views);
+    localStorage.setItem(STORAGE_KEYS.VIEWS, JSON.stringify(views));
+  };
+
+  const saveFilters = (filters: SavedFilter[]) => {
+    setSavedFilters(filters);
+    localStorage.setItem(STORAGE_KEYS.FILTERS, JSON.stringify(filters));
+  };
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: SavedView = {
+      id: Date.now().toString(),
+      name: newViewName,
+      columnVisibility,
+      sorting,
+    };
+    saveViews([...savedViews, newView]);
+    setNewViewName("");
+    setIsViewDialogOpen(false);
+  };
+
+  const handleLoadView = (view: SavedView) => {
+    setColumnVisibility(view.columnVisibility);
+    setSorting(view.sorting);
+  };
+
+  const handleDeleteView = (viewId: string) => {
+    saveViews(savedViews.filter(v => v.id !== viewId));
+    if (defaultViewId === viewId) {
+      setDefaultViewId(null);
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_VIEW);
+    }
+  };
+
+  const handleSetDefaultView = (viewId: string | null) => {
+    setDefaultViewId(viewId);
+    if (viewId) {
+      localStorage.setItem(STORAGE_KEYS.DEFAULT_VIEW, viewId);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_VIEW);
+    }
+  };
+
+  const handleSaveFilter = () => {
+    if (!newFilterName.trim() || filterRules.length === 0) return;
+    const newFilter: SavedFilter = {
+      id: editingFilter?.id || Date.now().toString(),
+      name: newFilterName,
+      rules: filterRules,
+      logic: filterLogic,
+    };
+    if (editingFilter) {
+      saveFilters(savedFilters.map(f => f.id === editingFilter.id ? newFilter : f));
+    } else {
+      saveFilters([...savedFilters, newFilter]);
+    }
+    setNewFilterName("");
+    setFilterRules([]);
+    setFilterLogic("and");
+    setEditingFilter(null);
+    setIsFilterDialogOpen(false);
+  };
+
+  const handleLoadFilter = (filter: SavedFilter) => {
+    setFilterRules(filter.rules);
+    setFilterLogic(filter.logic || "and");
+    applyFilterRules(filter.rules, filter.logic || "and");
+  };
+
+  const handleDeleteFilter = (filterId: string) => {
+    saveFilters(savedFilters.filter(f => f.id !== filterId));
+    if (defaultFilterId === filterId) {
+      setDefaultFilterId(null);
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_FILTER);
+    }
+  };
+
+  const handleSetDefaultFilter = (filterId: string | null) => {
+    setDefaultFilterId(filterId);
+    if (filterId) {
+      localStorage.setItem(STORAGE_KEYS.DEFAULT_FILTER, filterId);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_FILTER);
+    }
+  };
+
+  const addFilterRule = () => {
+    setFilterRules([
+      ...filterRules,
+      { id: Date.now().toString(), field: "invoiceNumber", operator: "contains", value: "" },
+    ]);
+  };
+
+  const updateFilterRule = (id: string, updates: Partial<FilterRule>) => {
+    setFilterRules(filterRules.map(r => r.id === id ? { ...r, ...updates } : r));
+  };
+
+  const removeFilterRule = (id: string) => {
+    setFilterRules(filterRules.filter(r => r.id !== id));
+  };
+
+  const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
+  const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
+
+  const applyFilterRules = (rules: FilterRule[], logic: "and" | "or" = "and") => {
+    setActiveFilterRules(rules);
+    setActiveFilterLogic(logic);
+  };
+
+  const clearActiveFilters = () => {
+    setActiveFilterRules([]);
+    setActiveFilterLogic("and");
+    setFilterRules([]);
+    setFilterLogic("and");
+  };
+
+  const evaluateFilterRule = (invoice: Invoice, rule: FilterRule): boolean => {
+    const { field, operator, value } = rule;
+    if (!value && operator !== "equals" && operator !== "notEquals") return true;
+
+    let fieldValue: string | number = "";
+    
+    switch (field) {
+      case "invoiceNumber":
+        fieldValue = invoice.invoiceNumber;
+        break;
+      case "vendor":
+        fieldValue = invoice.vendor;
+        break;
+      case "date":
+        fieldValue = invoice.date;
+        break;
+      case "dueDate":
+        fieldValue = invoice.dueDate;
+        break;
+      case "dueDays":
+        fieldValue = invoice.dueDays;
+        break;
+      case "amount":
+        fieldValue = invoice.amountRaw;
+        break;
+      case "status":
+        fieldValue = invoice.status;
+        break;
+      case "docType":
+        fieldValue = invoice.docType;
+        break;
+      case "assignee":
+        fieldValue = invoice.assignee.name;
+        break;
+      case "aiConfidence":
+        fieldValue = invoice.aiConfidence ?? 0;
+        break;
+      case "companyCode":
+        fieldValue = invoice.companyCode ?? "";
+        break;
+      case "currency":
+        fieldValue = invoice.currency ?? "";
+        break;
+      case "poNumber":
+        fieldValue = invoice.poNumber ?? "";
+        break;
+      default:
+        return true;
+    }
+
+    const strValue = String(fieldValue);
+    const strValueLower = strValue.toLowerCase();
+    const compareValue = value;
+    const compareValueLower = value.toLowerCase();
+    const numValue = typeof fieldValue === "number" ? fieldValue : parseFloat(fieldValue);
+    const numCompare = parseFloat(value);
+
+    const columnType = COLUMN_CONFIG[field]?.type || "text";
+
+    switch (operator) {
+      case "contains":
+        return strValueLower.includes(compareValueLower);
+      case "equals":
+        if (columnType === "select") {
+          return strValueLower === compareValueLower;
+        }
+        return strValueLower === compareValueLower;
+      case "notEquals":
+        if (columnType === "select") {
+          return strValueLower !== compareValueLower;
+        }
+        return strValueLower !== compareValueLower;
+      case "startsWith":
+        return strValueLower.startsWith(compareValueLower);
+      case "endsWith":
+        return strValueLower.endsWith(compareValueLower);
+      case "gt":
+        return !isNaN(numValue) && !isNaN(numCompare) && numValue > numCompare;
+      case "lt":
+        return !isNaN(numValue) && !isNaN(numCompare) && numValue < numCompare;
+      case "gte":
+        return !isNaN(numValue) && !isNaN(numCompare) && numValue >= numCompare;
+      case "lte":
+        return !isNaN(numValue) && !isNaN(numCompare) && numValue <= numCompare;
+      default:
+        return true;
+    }
+  };
+
+  const filteredInvoices = useMemo(() => {
+    if (activeFilterRules.length === 0) return invoices;
+    return invoices.filter((invoice) => {
+      if (activeFilterLogic === "or") {
+        return activeFilterRules.some((rule) => evaluateFilterRule(invoice, rule));
+      }
+      return activeFilterRules.every((rule) => evaluateFilterRule(invoice, rule));
+    });
+  }, [invoices, activeFilterRules, activeFilterLogic]);
+
+  const columns: ColumnDef<Invoice>[] = useMemo(
+    () => [
+      {
+        id: "select",
+        header: ({ table }) => (
+          <Checkbox
+            checked={table.getIsAllPageRowsSelected()}
+            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+            data-testid="checkbox-select-all"
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            onClick={(e) => e.stopPropagation()}
+            data-testid={`checkbox-invoice-${row.original.id}`}
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+      },
+      {
+        accessorKey: "invoiceNumber",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-invoice-number"
+          >
+            Invoice #
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => (
+          <span className="font-mono font-medium text-primary">{row.getValue("invoiceNumber")}</span>
+        ),
+      },
+      {
+        accessorKey: "docType",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-doc-type"
+          >
+            Doc Type
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const docType = row.getValue("docType") as string;
+          const variant = docType === "Credit Note" ? "secondary" : docType === "Debit Note" ? "outline" : "default";
+          return (
+            <Badge variant={variant} className="text-xs">
+              {docType}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "vendor",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-vendor"
+          >
+            Vendor
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+      },
+      {
+        accessorKey: "date",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-date"
+          >
+            Date
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => (
+          <span className="text-sm text-muted-foreground">{row.getValue("date")}</span>
+        ),
+      },
+      {
+        accessorKey: "dueDate",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-due-date"
+          >
+            Due Date
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const dueDays = row.original.dueDays;
+          const dueDate = row.getValue("dueDate") as string;
+          const isOverdue = dueDays < 0;
+          const isUrgent = dueDays >= 0 && dueDays <= 3;
+          
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm">{dueDate}</span>
+              <span className={`text-xs ${isOverdue ? "text-destructive font-medium" : isUrgent ? "text-chart-4 font-medium" : "text-muted-foreground"}`}>
+                {isOverdue ? `${Math.abs(dueDays)} days overdue` : dueDays === 0 ? "Due today" : `Due in ${dueDays} days`}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "assignee",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-assignee"
+          >
+            Assignee
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const assignee = row.original.assignee;
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center gap-2 cursor-default" data-testid={`assignee-${row.original.id}`}>
+                  <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium">
+                    {assignee.name.split(" ").map(n => n[0]).join("")}
+                  </div>
+                  <span className="text-sm">{assignee.name}</span>
                 </div>
-              </TableCell>
-              <TableCell>
-                {invoice.aiConfidence !== undefined && (
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className={`h-full ${invoice.aiConfidence >= 90 ? 'bg-green-600' : invoice.aiConfidence >= 70 ? 'bg-chart-4' : 'bg-destructive'}`}
-                        style={{ width: `${invoice.aiConfidence}%` }}
-                      />
-                    </div>
-                    <span className="text-xs text-muted-foreground">{invoice.aiConfidence}%</span>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="font-medium">{assignee.name}</p>
+                <p className="text-xs text-muted-foreground">{assignee.role}</p>
+              </TooltipContent>
+            </Tooltip>
+          );
+        },
+        sortingFn: (rowA, rowB) => {
+          return rowA.original.assignee.name.localeCompare(rowB.original.assignee.name);
+        },
+      },
+      {
+        accessorKey: "amount",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-amount"
+          >
+            Amount
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => (
+          <span className="text-right font-mono font-medium block">{row.getValue("amount")}</span>
+        ),
+        sortingFn: (rowA, rowB) => {
+          return rowA.original.amountRaw - rowB.original.amountRaw;
+        },
+      },
+      {
+        accessorKey: "status",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-status"
+          >
+            Status
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const invoice = row.original;
+          return (
+            <div className="flex flex-col gap-1">
+              <StatusBadge status={invoice.status} />
+              {invoice.exceptionType && (
+                <Badge variant="outline" className="text-xs gap-1 w-fit">
+                  <AlertTriangle className="h-3 w-3" />
+                  {invoice.exceptionType}
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "aiConfidence",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-ai-confidence"
+          >
+            AI Confidence
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const confidence = row.getValue("aiConfidence") as number | undefined;
+          if (confidence === undefined) return null;
+          return (
+            <div className="flex items-center gap-2">
+              <div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
+                <div
+                  className={`h-full ${confidence >= 90 ? "bg-green-600" : confidence >= 70 ? "bg-chart-4" : "bg-destructive"}`}
+                  style={{ width: `${confidence}%` }}
+                />
+              </div>
+              <span className="text-xs text-muted-foreground">{confidence}%</span>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "companyCode",
+        header: "Company Code",
+        cell: ({ row }) => row.getValue("companyCode") || "-",
+      },
+      {
+        accessorKey: "currency",
+        header: "Currency",
+        cell: ({ row }) => row.getValue("currency") || "-",
+      },
+      {
+        accessorKey: "poNumber",
+        header: "PO Number",
+        cell: ({ row }) => row.getValue("poNumber") || "-",
+      },
+      {
+        id: "actions",
+        enableHiding: false,
+        cell: ({ row }) => {
+          const invoice = row.original;
+          return (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`button-actions-${invoice.id}`}
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onViewDetails?.(invoice.invoiceNumber);
+                  }}
+                  data-testid={`action-view-${invoice.id}`}
+                >
+                  <Eye className="mr-2 h-4 w-4" />
+                  View Details
+                </DropdownMenuItem>
+                {invoice.status === "pending" && (
+                  <>
+                    <DropdownMenuItem
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onApprove?.(invoice.id);
+                      }}
+                      data-testid={`action-approve-${invoice.id}`}
+                    >
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                      Approve
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onReject?.(invoice.id);
+                      }}
+                      data-testid={`action-reject-${invoice.id}`}
+                    >
+                      <XCircle className="mr-2 h-4 w-4" />
+                      Reject
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          );
+        },
+      },
+    ],
+    [onViewDetails, onApprove, onReject]
+  );
+
+  const table = useReactTable({
+    data: filteredInvoices,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onSortingChange: setSorting,
+    onColumnVisibilityChange: setColumnVisibility,
+    onColumnFiltersChange: setColumnFilters,
+    onRowSelectionChange: setRowSelection,
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: (row, columnId, filterValue) => {
+      const search = filterValue.toLowerCase();
+      const searchableValues = [
+        row.original.invoiceNumber,
+        row.original.vendor,
+        row.original.amount,
+        row.original.status,
+        row.original.docType,
+        row.original.assignee.name,
+        row.original.poNumber,
+        row.original.companyCode,
+      ].filter(Boolean);
+      return searchableValues.some((val) => String(val).toLowerCase().includes(search));
+    },
+    state: {
+      sorting,
+      columnVisibility,
+      columnFilters,
+      rowSelection,
+      globalFilter,
+    },
+    initialState: {
+      columnVisibility: {
+        companyCode: false,
+        currency: false,
+        poNumber: false,
+      },
+    },
+  });
+
+  const allColumns = table.getAllColumns().filter((col) => col.getCanHide());
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search all columns..."
+              value={globalFilter ?? ""}
+              onChange={(e) => setGlobalFilter(e.target.value)}
+              className="pl-9 h-9"
+              data-testid="input-global-search"
+            />
+            {globalFilter && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                onClick={() => setGlobalFilter("")}
+                data-testid="button-clear-search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" data-testid="button-columns">
+                <Columns3 className="h-4 w-4 mr-2" />
+                Columns
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {allColumns.map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.id}
+                  checked={column.getIsVisible()}
+                  onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                  data-testid={`toggle-column-${column.id}`}
+                >
+                  {COLUMN_CONFIG[column.id]?.label || column.id}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" data-testid="button-views">
+                <LayoutGrid className="h-4 w-4 mr-2" />
+                Views
+                {savedViews.length > 0 && (
+                  <Badge variant="secondary" className="ml-2 h-5 px-1.5">
+                    {savedViews.length}
+                  </Badge>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64 p-2">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-2 py-1">
+                  <span className="text-sm font-medium">Saved Views</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2"
+                    onClick={() => setIsViewDialogOpen(true)}
+                    data-testid="button-save-view"
+                  >
+                    <Save className="h-3.5 w-3.5 mr-1" />
+                    Save Current
+                  </Button>
+                </div>
+                {savedViews.length === 0 ? (
+                  <p className="text-xs text-muted-foreground px-2 py-3 text-center">
+                    No saved views yet
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {savedViews.map((view) => (
+                      <div
+                        key={view.id}
+                        className="flex items-center justify-between px-2 py-1.5 rounded-md hover-elevate"
+                      >
+                        <button
+                          className="flex-1 text-left text-sm"
+                          onClick={() => handleLoadView(view)}
+                          data-testid={`load-view-${view.id}`}
+                        >
+                          {view.name}
+                          {defaultViewId === view.id && (
+                            <Badge variant="secondary" className="ml-2 text-xs">Default</Badge>
+                          )}
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => handleSetDefaultView(defaultViewId === view.id ? null : view.id)}
+                            data-testid={`default-view-${view.id}`}
+                          >
+                            {defaultViewId === view.id ? (
+                              <Star className="h-3.5 w-3.5 fill-chart-4 text-chart-4" />
+                            ) : (
+                              <StarOff className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-destructive"
+                            onClick={() => handleDeleteView(view.id)}
+                            data-testid={`delete-view-${view.id}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
-              </TableCell>
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" data-testid={`button-actions-${invoice.id}`}>
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onViewDetails?.(invoice.invoiceNumber)} data-testid={`action-view-${invoice.id}`}>
-                      <Eye className="mr-2 h-4 w-4" />
-                      View Details
-                    </DropdownMenuItem>
-                    {invoice.status === 'pending' && (
-                      <>
-                        <DropdownMenuItem onClick={() => onApprove?.(invoice.id)} data-testid={`action-approve-${invoice.id}`}>
-                          <CheckCircle className="mr-2 h-4 w-4" />
-                          Approve
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => onReject?.(invoice.id)} data-testid={`action-reject-${invoice.id}`}>
-                          <XCircle className="mr-2 h-4 w-4" />
-                          Reject
-                        </DropdownMenuItem>
-                      </>
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" data-testid="button-filters">
+                <Filter className="h-4 w-4 mr-2" />
+                Filters
+                {savedFilters.length > 0 && (
+                  <Badge variant="secondary" className="ml-2 h-5 px-1.5">
+                    {savedFilters.length}
+                  </Badge>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 p-2">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-2 py-1">
+                  <span className="text-sm font-medium">Saved Filters</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2"
+                    onClick={() => {
+                      setEditingFilter(null);
+                      setFilterRules([{ id: Date.now().toString(), field: "invoiceNumber", operator: "contains", value: "" }]);
+                      setFilterLogic("and");
+                      setNewFilterName("");
+                      setIsFilterDialogOpen(true);
+                    }}
+                    data-testid="button-create-filter"
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                    Create New
+                  </Button>
+                </div>
+                {savedFilters.length === 0 ? (
+                  <p className="text-xs text-muted-foreground px-2 py-3 text-center">
+                    No saved filters yet
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    {savedFilters.map((filter) => (
+                      <div
+                        key={filter.id}
+                        className="flex items-center justify-between px-2 py-1.5 rounded-md hover-elevate"
+                      >
+                        <button
+                          className="flex-1 text-left text-sm"
+                          onClick={() => handleLoadFilter(filter)}
+                          data-testid={`load-filter-${filter.id}`}
+                        >
+                          {filter.name}
+                          {defaultFilterId === filter.id && (
+                            <Badge variant="secondary" className="ml-2 text-xs">Default</Badge>
+                          )}
+                        </button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => handleSetDefaultFilter(defaultFilterId === filter.id ? null : filter.id)}
+                            data-testid={`default-filter-${filter.id}`}
+                          >
+                            {defaultFilterId === filter.id ? (
+                              <Star className="h-3.5 w-3.5 fill-chart-4 text-chart-4" />
+                            ) : (
+                              <StarOff className="h-3.5 w-3.5" />
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 text-destructive"
+                            onClick={() => handleDeleteFilter(filter.id)}
+                            data-testid={`delete-filter-${filter.id}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+      </div>
+
+      {Object.keys(rowSelection).length > 0 && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md">
+          <span className="text-sm text-muted-foreground">
+            {Object.keys(rowSelection).length} invoice(s) selected
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setRowSelection({})}>
+            Clear selection
+          </Button>
+        </div>
+      )}
+
+      {activeFilterRules.length > 0 && (
+        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-md">
+          <Filter className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+          <span className="text-sm text-blue-700 dark:text-blue-300">
+            {activeFilterRules.length} filter{activeFilterRules.length > 1 ? "s" : ""} active
+            {activeFilterRules.length > 1 && (
+              <Badge variant="outline" className="ml-1.5 text-xs py-0 h-5 border-blue-300 dark:border-blue-700 text-blue-600 dark:text-blue-400">
+                {activeFilterLogic.toUpperCase()}
+              </Badge>
+            )}
+            <span className="text-blue-500 dark:text-blue-400 ml-1">
+              ({filteredInvoices.length} of {invoices.length} invoices)
+            </span>
+          </span>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200"
+            onClick={clearActiveFilters}
+            data-testid="button-clear-filters"
+          >
+            <X className="h-3.5 w-3.5 mr-1" />
+            Clear Filters
+          </Button>
+        </div>
+      )}
+
+      <div className="border rounded-md">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  className="hover-elevate cursor-pointer"
+                  data-state={row.getIsSelected() && "selected"}
+                  data-testid={`row-invoice-${row.original.id}`}
+                  onClick={() => onViewDetails?.(row.original.invoiceNumber)}
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center">
+                  No invoices found.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>
+          Showing {table.getRowModel().rows.length} of {filteredInvoices.length} invoices
+          {activeFilterRules.length > 0 && ` (filtered from ${invoices.length})`}
+        </span>
+        {sorting.length > 0 && (
+          <span>
+            Sorted by: {sorting.map((s) => `${COLUMN_CONFIG[s.id]?.label || s.id} (${s.desc ? "desc" : "asc"})`).join(", ")}
+          </span>
+        )}
+      </div>
+
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save Current View</DialogTitle>
+            <DialogDescription>
+              Save the current column configuration and sorting as a named view.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="view-name">View Name</Label>
+            <Input
+              id="view-name"
+              value={newViewName}
+              onChange={(e) => setNewViewName(e.target.value)}
+              placeholder="e.g., My Custom View"
+              className="mt-2"
+              data-testid="input-view-name"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveView} disabled={!newViewName.trim()} data-testid="button-confirm-save-view">
+              Save View
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isFilterDialogOpen} onOpenChange={setIsFilterDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editingFilter ? "Edit Filter" : "Create Filter"}</DialogTitle>
+            <DialogDescription>
+              Build a custom filter with multiple conditions.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div>
+              <Label htmlFor="filter-name">Filter Name</Label>
+              <Input
+                id="filter-name"
+                value={newFilterName}
+                onChange={(e) => setNewFilterName(e.target.value)}
+                placeholder="e.g., High Value Exceptions"
+                className="mt-2"
+                data-testid="input-filter-name"
+              />
+            </div>
+            
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label>Conditions</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Match:</span>
+                  <Select value={filterLogic} onValueChange={(v: "and" | "or") => setFilterLogic(v)}>
+                    <SelectTrigger className="w-[100px] h-7 text-xs" data-testid="select-filter-logic">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="and">All (AND)</SelectItem>
+                      <SelectItem value="or">Any (OR)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {filterRules.map((rule, index) => (
+                <div key={rule.id} className="flex items-center gap-2">
+                  {index > 0 && (
+                    <span className="text-xs text-muted-foreground w-10">{filterLogic.toUpperCase()}</span>
+                  )}
+                  <Select
+                    value={rule.field}
+                    onValueChange={(value) => updateFilterRule(rule.id, { field: value })}
+                  >
+                    <SelectTrigger className="w-[140px]" data-testid={`filter-field-${rule.id}`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(COLUMN_CONFIG).map(([key, config]) => (
+                        <SelectItem key={key} value={key}>
+                          {config.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={rule.operator}
+                    onValueChange={(value) => updateFilterRule(rule.id, { operator: value })}
+                  >
+                    <SelectTrigger className="w-[140px]" data-testid={`filter-operator-${rule.id}`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FILTER_OPERATORS[COLUMN_CONFIG[rule.field]?.type || "text"].operators.map((op) => (
+                        <SelectItem key={op.value} value={op.value}>
+                          {op.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {COLUMN_CONFIG[rule.field]?.options ? (
+                    <Select
+                      value={rule.value}
+                      onValueChange={(value) => updateFilterRule(rule.id, { value })}
+                    >
+                      <SelectTrigger className="flex-1" data-testid={`filter-value-${rule.id}`}>
+                        <SelectValue placeholder="Select value" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COLUMN_CONFIG[rule.field].options?.map((opt) => (
+                          <SelectItem key={opt} value={opt}>
+                            {opt}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <Input
+                      value={rule.value}
+                      onChange={(e) => updateFilterRule(rule.id, { value: e.target.value })}
+                      placeholder="Value"
+                      className="flex-1"
+                      data-testid={`filter-value-${rule.id}`}
+                    />
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive"
+                    onClick={() => removeFilterRule(rule.id)}
+                    disabled={filterRules.length === 1}
+                    data-testid={`remove-filter-rule-${rule.id}`}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={addFilterRule} data-testid="button-add-filter-rule">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Condition
+              </Button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsFilterDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveFilter}
+              disabled={!newFilterName.trim() || filterRules.length === 0}
+              data-testid="button-confirm-save-filter"
+            >
+              Save Filter
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
