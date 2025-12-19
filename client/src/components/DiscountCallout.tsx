@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ArrowRight, Clock, DollarSign } from "lucide-react";
+import { Sparkles, ArrowRight, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 
 interface DiscountInvoice {
@@ -34,15 +34,15 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
   if (invoices.length === 0) return null;
 
   return (
-    <Card className="p-4 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/20 dark:to-teal-950/20 border-emerald-200 dark:border-emerald-800" data-testid="discount-callout">
+    <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-blue-200 dark:border-blue-800" data-testid="discount-callout">
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-md bg-emerald-100 dark:bg-emerald-900/50">
-            <Sparkles className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+          <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/50">
+            <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-emerald-900 dark:text-emerald-100">Early Payment Discounts Available</h3>
+              <h3 className="font-semibold text-blue-900 dark:text-blue-100">Early Payment Discounts Available</h3>
               {urgentCount > 0 && (
                 <Badge variant="destructive" className="text-xs">
                   <Clock className="h-3 w-3 mr-1" />
@@ -50,8 +50,8 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-emerald-700 dark:text-emerald-300">
-              <span className="font-bold text-lg text-emerald-600 dark:text-emerald-400">
+            <p className="text-sm text-blue-700 dark:text-blue-300">
+              <span className="font-bold text-lg text-blue-600 dark:text-blue-400">
                 Save ${totalSavings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               {" "}by acting on {invoices.length} invoices with discount terms
@@ -59,32 +59,14 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
           </div>
         </div>
         
-        <div className="flex flex-col sm:flex-row gap-2">
-          <div className="hidden lg:flex items-center gap-4 mr-4">
-            {invoices.slice(0, 3).map((inv) => (
-              <div key={inv.id} className="text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                <DollarSign className="h-3 w-3" />
-                <span className="font-mono">{inv.invoiceNumber}</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                  -${inv.discountAmount.toFixed(0)}
-                </span>
-              </div>
-            ))}
-            {invoices.length > 3 && (
-              <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                +{invoices.length - 3} more
-              </span>
-            )}
-          </div>
-          <Button 
-            onClick={() => navigate("/invoices?filter=discount")}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            data-testid="button-view-discounts"
-          >
-            View All Discounts
-            <ArrowRight className="h-4 w-4 ml-2" />
-          </Button>
-        </div>
+        <Button 
+          onClick={() => navigate("/invoices?filter=discount")}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
+          data-testid="button-view-discounts"
+        >
+          View All Discounts
+          <ArrowRight className="h-4 w-4 ml-2" />
+        </Button>
       </div>
     </Card>
   );
