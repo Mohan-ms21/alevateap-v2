@@ -1,0 +1,991 @@
+import { useState, useMemo, useEffect } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  getFilteredRowModel,
+  flexRender,
+  ColumnDef,
+  SortingState,
+  VisibilityState,
+} from "@tanstack/react-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  ExternalLink,
+  FileCheck,
+  CheckCircle,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  Columns3,
+  Filter,
+  Save,
+  Trash2,
+  Star,
+  StarOff,
+  Search,
+  X,
+  Plus,
+  LayoutGrid,
+} from "lucide-react";
+import { useLocation } from "wouter";
+
+export interface Exception {
+  id: string;
+  invoice: string;
+  vendor: string;
+  type: string;
+  severity: "High" | "Medium" | "Low";
+  assignedTo: string;
+  daysOpen: number;
+  amount?: number;
+  amountFormatted?: string;
+  description?: string;
+  createdDate?: string;
+  category?: string;
+}
+
+interface SavedView {
+  id: string;
+  name: string;
+  columnVisibility: VisibilityState;
+  sorting: SortingState;
+  isDefault?: boolean;
+}
+
+interface SavedFilter {
+  id: string;
+  name: string;
+  rules: FilterRule[];
+  logic: "and" | "or";
+  isDefault?: boolean;
+}
+
+interface FilterRule {
+  id: string;
+  field: string;
+  operator: string;
+  value: string;
+}
+
+interface ExceptionsTableProps {
+  exceptions: Exception[];
+  onResolve?: (id: string, resolution: string, notes: string) => void;
+}
+
+const STORAGE_KEYS = {
+  VIEWS: "exceptions_table_views",
+  FILTERS: "exceptions_table_filters",
+  DEFAULT_VIEW: "exceptions_table_default_view",
+  DEFAULT_FILTER: "exceptions_table_default_filter",
+};
+
+const RESOLUTION_OPTIONS = [
+  { id: "match_manually", label: "Match Manually", description: "Manually match invoice to PO or GR" },
+  { id: "create_po", label: "Create Purchase Order", description: "Create a new PO for this invoice" },
+  { id: "adjust_price", label: "Accept Price Difference", description: "Accept the price variance and proceed" },
+  { id: "request_credit", label: "Request Credit Note", description: "Request vendor to issue credit note" },
+  { id: "escalate", label: "Escalate to Manager", description: "Send to supervisor for review" },
+  { id: "mark_duplicate", label: "Mark as Duplicate", description: "Flag invoice as duplicate and close" },
+  { id: "reject", label: "Reject Invoice", description: "Reject and return to vendor" },
+  { id: "other", label: "Other Resolution", description: "Custom resolution with notes" },
+];
+
+const FILTER_OPERATORS: Record<string, { label: string; operators: { value: string; label: string }[] }> = {
+  text: {
+    label: "Text",
+    operators: [
+      { value: "contains", label: "Contains" },
+      { value: "equals", label: "Equals" },
+      { value: "startsWith", label: "Starts with" },
+      { value: "endsWith", label: "Ends with" },
+    ],
+  },
+  number: {
+    label: "Number",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "gt", label: "Greater than" },
+      { value: "lt", label: "Less than" },
+      { value: "gte", label: "Greater or equal" },
+      { value: "lte", label: "Less or equal" },
+    ],
+  },
+  select: {
+    label: "Select",
+    operators: [
+      { value: "equals", label: "Is" },
+      { value: "notEquals", label: "Is not" },
+    ],
+  },
+};
+
+const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
+  id: { label: "Exception ID", type: "text" },
+  invoice: { label: "Invoice #", type: "text" },
+  vendor: { label: "Vendor", type: "text" },
+  type: { label: "Exception Type", type: "select", options: ["Missing PO", "Price Mismatch", "Duplicate Invoice", "Missing Approval", "Quantity Mismatch", "Tax Discrepancy"] },
+  severity: { label: "Severity", type: "select", options: ["High", "Medium", "Low"] },
+  assignedTo: { label: "Assigned To", type: "text" },
+  daysOpen: { label: "Days Open", type: "number" },
+  amount: { label: "Amount", type: "number" },
+  category: { label: "Category", type: "text" },
+};
+
+export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTableProps) {
+  const [, navigate] = useLocation();
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [globalFilter, setGlobalFilter] = useState("");
+  const [rowSelection, setRowSelection] = useState({});
+  
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
+  const [defaultViewId, setDefaultViewId] = useState<string | null>(null);
+  const [defaultFilterId, setDefaultFilterId] = useState<string | null>(null);
+  
+  const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isFilterDialogOpen, setIsFilterDialogOpen] = useState(false);
+  const [newViewName, setNewViewName] = useState("");
+  const [newFilterName, setNewFilterName] = useState("");
+  const [filterRules, setFilterRules] = useState<FilterRule[]>([]);
+  const [filterLogic, setFilterLogic] = useState<"and" | "or">("and");
+  const [editingFilter, setEditingFilter] = useState<SavedFilter | null>(null);
+
+  const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
+  const [selectedException, setSelectedException] = useState<string | null>(null);
+  const [selectedResolution, setSelectedResolution] = useState("match_manually");
+  const [resolutionNotes, setResolutionNotes] = useState("");
+
+  const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
+  const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
+
+  useEffect(() => {
+    try {
+      const storedViews = localStorage.getItem(STORAGE_KEYS.VIEWS);
+      const storedFilters = localStorage.getItem(STORAGE_KEYS.FILTERS);
+      const storedDefaultView = localStorage.getItem(STORAGE_KEYS.DEFAULT_VIEW);
+      const storedDefaultFilter = localStorage.getItem(STORAGE_KEYS.DEFAULT_FILTER);
+
+      const parsedViews: SavedView[] = storedViews ? JSON.parse(storedViews) : [];
+      const parsedFilters: SavedFilter[] = storedFilters ? JSON.parse(storedFilters) : [];
+      
+      setSavedViews(parsedViews);
+      setSavedFilters(parsedFilters);
+      
+      if (storedDefaultView) {
+        const defaultView = parsedViews.find((v) => v.id === storedDefaultView);
+        if (defaultView) {
+          setDefaultViewId(storedDefaultView);
+          setColumnVisibility(defaultView.columnVisibility);
+          setSorting(defaultView.sorting);
+        }
+      }
+      
+      if (storedDefaultFilter) {
+        const defaultFilter = parsedFilters.find((f) => f.id === storedDefaultFilter);
+        if (defaultFilter) {
+          setDefaultFilterId(storedDefaultFilter);
+          setActiveFilterRules(defaultFilter.rules);
+          setActiveFilterLogic(defaultFilter.logic || "and");
+          setFilterRules(defaultFilter.rules);
+          setFilterLogic(defaultFilter.logic || "and");
+        }
+      }
+    } catch (e) {
+      console.error("Error loading saved views/filters:", e);
+    }
+  }, []);
+
+  const saveViews = (views: SavedView[]) => {
+    setSavedViews(views);
+    localStorage.setItem(STORAGE_KEYS.VIEWS, JSON.stringify(views));
+  };
+
+  const saveFilters = (filters: SavedFilter[]) => {
+    setSavedFilters(filters);
+    localStorage.setItem(STORAGE_KEYS.FILTERS, JSON.stringify(filters));
+  };
+
+  const handleSaveView = () => {
+    if (!newViewName.trim()) return;
+    const newView: SavedView = {
+      id: Date.now().toString(),
+      name: newViewName,
+      columnVisibility,
+      sorting,
+    };
+    saveViews([...savedViews, newView]);
+    setNewViewName("");
+    setIsViewDialogOpen(false);
+  };
+
+  const handleLoadView = (view: SavedView) => {
+    setColumnVisibility(view.columnVisibility);
+    setSorting(view.sorting);
+  };
+
+  const handleDeleteView = (viewId: string) => {
+    saveViews(savedViews.filter(v => v.id !== viewId));
+    if (defaultViewId === viewId) {
+      setDefaultViewId(null);
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_VIEW);
+    }
+  };
+
+  const handleSetDefaultView = (viewId: string | null) => {
+    setDefaultViewId(viewId);
+    if (viewId) {
+      localStorage.setItem(STORAGE_KEYS.DEFAULT_VIEW, viewId);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_VIEW);
+    }
+  };
+
+  const handleSaveFilter = () => {
+    if (!newFilterName.trim() || filterRules.length === 0) return;
+    const newFilter: SavedFilter = {
+      id: editingFilter?.id || Date.now().toString(),
+      name: newFilterName,
+      rules: filterRules,
+      logic: filterLogic,
+    };
+    if (editingFilter) {
+      saveFilters(savedFilters.map(f => f.id === editingFilter.id ? newFilter : f));
+    } else {
+      saveFilters([...savedFilters, newFilter]);
+    }
+    setNewFilterName("");
+    setFilterRules([]);
+    setFilterLogic("and");
+    setEditingFilter(null);
+    setIsFilterDialogOpen(false);
+  };
+
+  const handleLoadFilter = (filter: SavedFilter) => {
+    setFilterRules(filter.rules);
+    setFilterLogic(filter.logic || "and");
+    applyFilterRules(filter.rules, filter.logic || "and");
+  };
+
+  const handleDeleteFilter = (filterId: string) => {
+    saveFilters(savedFilters.filter(f => f.id !== filterId));
+    if (defaultFilterId === filterId) {
+      setDefaultFilterId(null);
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_FILTER);
+    }
+  };
+
+  const handleSetDefaultFilter = (filterId: string | null) => {
+    setDefaultFilterId(filterId);
+    if (filterId) {
+      localStorage.setItem(STORAGE_KEYS.DEFAULT_FILTER, filterId);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.DEFAULT_FILTER);
+    }
+  };
+
+  const addFilterRule = () => {
+    setFilterRules([
+      ...filterRules,
+      { id: Date.now().toString(), field: "invoice", operator: "contains", value: "" },
+    ]);
+  };
+
+  const updateFilterRule = (id: string, updates: Partial<FilterRule>) => {
+    setFilterRules(filterRules.map(r => r.id === id ? { ...r, ...updates } : r));
+  };
+
+  const removeFilterRule = (id: string) => {
+    setFilterRules(filterRules.filter(r => r.id !== id));
+  };
+
+  const applyFilterRules = (rules: FilterRule[], logic: "and" | "or" = "and") => {
+    setActiveFilterRules(rules);
+    setActiveFilterLogic(logic);
+  };
+
+  const clearActiveFilters = () => {
+    setActiveFilterRules([]);
+    setActiveFilterLogic("and");
+    setFilterRules([]);
+    setFilterLogic("and");
+  };
+
+  const evaluateFilterRule = (exception: Exception, rule: FilterRule): boolean => {
+    const { field, operator, value } = rule;
+    if (!value && operator !== "equals" && operator !== "notEquals") return true;
+
+    let fieldValue: string | number = "";
+    
+    switch (field) {
+      case "id": fieldValue = exception.id; break;
+      case "invoice": fieldValue = exception.invoice; break;
+      case "vendor": fieldValue = exception.vendor; break;
+      case "type": fieldValue = exception.type; break;
+      case "severity": fieldValue = exception.severity; break;
+      case "assignedTo": fieldValue = exception.assignedTo; break;
+      case "daysOpen": fieldValue = exception.daysOpen; break;
+      case "amount": fieldValue = exception.amount ?? 0; break;
+      case "category": fieldValue = exception.category ?? ""; break;
+      default: return true;
+    }
+
+    const strValue = String(fieldValue).toLowerCase();
+    const compareValue = value.toLowerCase();
+    const numValue = typeof fieldValue === "number" ? fieldValue : parseFloat(fieldValue);
+    const numCompare = parseFloat(value);
+
+    switch (operator) {
+      case "contains": return strValue.includes(compareValue);
+      case "equals": return strValue === compareValue;
+      case "notEquals": return strValue !== compareValue;
+      case "startsWith": return strValue.startsWith(compareValue);
+      case "endsWith": return strValue.endsWith(compareValue);
+      case "gt": return !isNaN(numValue) && !isNaN(numCompare) && numValue > numCompare;
+      case "lt": return !isNaN(numValue) && !isNaN(numCompare) && numValue < numCompare;
+      case "gte": return !isNaN(numValue) && !isNaN(numCompare) && numValue >= numCompare;
+      case "lte": return !isNaN(numValue) && !isNaN(numCompare) && numValue <= numCompare;
+      default: return true;
+    }
+  };
+
+  const filteredExceptions = useMemo(() => {
+    if (activeFilterRules.length === 0) return exceptions;
+    return exceptions.filter((exception) => {
+      if (activeFilterLogic === "or") {
+        return activeFilterRules.some((rule) => evaluateFilterRule(exception, rule));
+      }
+      return activeFilterRules.every((rule) => evaluateFilterRule(exception, rule));
+    });
+  }, [exceptions, activeFilterRules, activeFilterLogic]);
+
+  const handleResolveClick = (exceptionId: string) => {
+    setSelectedException(exceptionId);
+    setSelectedResolution("match_manually");
+    setResolutionNotes("");
+    setResolveDialogOpen(true);
+  };
+
+  const handleSubmitResolution = () => {
+    if (selectedException && onResolve) {
+      onResolve(selectedException, selectedResolution, resolutionNotes);
+    }
+    setResolveDialogOpen(false);
+  };
+
+  const columns: ColumnDef<Exception>[] = useMemo(
+    () => [
+      {
+        id: "select",
+        header: ({ table }) => (
+          <Checkbox
+            checked={table.getIsAllPageRowsSelected()}
+            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+            data-testid="checkbox-select-all-exceptions"
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            onClick={(e) => e.stopPropagation()}
+            data-testid={`checkbox-exception-${row.original.id}`}
+          />
+        ),
+        enableSorting: false,
+        enableHiding: false,
+      },
+      {
+        accessorKey: "id",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-exception-id"
+          >
+            Exception ID
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("id")}</span>,
+      },
+      {
+        accessorKey: "invoice",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-invoice"
+          >
+            Invoice
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("invoice")}</span>,
+      },
+      {
+        accessorKey: "vendor",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-vendor"
+          >
+            Vendor
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+      },
+      {
+        accessorKey: "type",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-type"
+          >
+            Exception Type
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+      },
+      {
+        accessorKey: "severity",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-severity"
+          >
+            Severity
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const severity = row.getValue("severity") as string;
+          return (
+            <Badge variant={severity === "High" ? "destructive" : severity === "Medium" ? "outline" : "secondary"}>
+              {severity}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "assignedTo",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-assigned-to"
+          >
+            Assigned To
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="text-sm">{row.getValue("assignedTo")}</span>,
+      },
+      {
+        accessorKey: "daysOpen",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-days-open"
+          >
+            Days Open
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="text-sm text-muted-foreground text-right">{row.getValue("daysOpen")}</span>,
+      },
+      {
+        accessorKey: "amountFormatted",
+        header: "Amount",
+        cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("amountFormatted") || "-"}</span>,
+      },
+      {
+        accessorKey: "category",
+        header: "Category",
+        cell: ({ row }) => <span className="text-sm">{row.getValue("category") || "-"}</span>,
+      },
+      {
+        id: "actions",
+        header: () => <span className="text-right">Actions</span>,
+        cell: ({ row }) => {
+          const exception = row.original;
+          return (
+            <div className="flex gap-1 justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => { e.stopPropagation(); navigate(`/invoices/${exception.invoice}`); }}
+                data-testid={`button-open-${exception.id}`}
+              >
+                <ExternalLink className="h-3 w-3 mr-1" />
+                Open
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => { e.stopPropagation(); handleResolveClick(exception.id); }}
+                data-testid={`button-resolve-${exception.id}`}
+              >
+                <FileCheck className="h-3 w-3 mr-1" />
+                Resolve
+              </Button>
+            </div>
+          );
+        },
+        enableSorting: false,
+        enableHiding: false,
+      },
+    ],
+    [navigate]
+  );
+
+  const table = useReactTable({
+    data: filteredExceptions,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    onSortingChange: setSorting,
+    onColumnVisibilityChange: setColumnVisibility,
+    onRowSelectionChange: setRowSelection,
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: "includesString",
+    state: {
+      sorting,
+      columnVisibility,
+      rowSelection,
+      globalFilter,
+    },
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 max-w-md">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search exceptions..."
+            value={globalFilter ?? ""}
+            onChange={(e) => setGlobalFilter(e.target.value)}
+            className="pl-9 h-9"
+            data-testid="input-search-exceptions"
+          />
+        </div>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="button-columns">
+              <Columns3 className="h-4 w-4 mr-2" />
+              Columns
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {table.getAllColumns().filter(col => col.getCanHide()).map((column) => (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                checked={column.getIsVisible()}
+                onCheckedChange={(value) => column.toggleVisibility(!!value)}
+              >
+                {COLUMN_CONFIG[column.id]?.label || column.id}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="button-views">
+              <LayoutGrid className="h-4 w-4 mr-2" />
+              Views
+              {savedViews.length > 0 && (
+                <Badge variant="secondary" className="ml-2 text-xs">{savedViews.length}</Badge>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>Saved Views</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {savedViews.length === 0 ? (
+              <DropdownMenuItem disabled>No saved views</DropdownMenuItem>
+            ) : (
+              savedViews.map((view) => (
+                <DropdownMenuItem key={view.id} className="flex items-center justify-between">
+                  <span onClick={() => handleLoadView(view)} className="flex-1 cursor-pointer">{view.name}</span>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={(e) => { e.stopPropagation(); handleSetDefaultView(defaultViewId === view.id ? null : view.id); }}
+                    >
+                      {defaultViewId === view.id ? <Star className="h-3 w-3 fill-current" /> : <StarOff className="h-3 w-3" />}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={(e) => { e.stopPropagation(); handleDeleteView(view.id); }}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
+                </DropdownMenuItem>
+              ))
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => setIsViewDialogOpen(true)}>
+              <Save className="h-4 w-4 mr-2" />
+              Save current view
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="button-filters">
+              <Filter className="h-4 w-4 mr-2" />
+              Filters
+              {activeFilterRules.length > 0 && (
+                <Badge variant="secondary" className="ml-2 text-xs">{activeFilterRules.length}</Badge>
+              )}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-96" align="end">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium">Filter Builder</h4>
+                <div className="flex items-center gap-2">
+                  <Select value={filterLogic} onValueChange={(v: "and" | "or") => setFilterLogic(v)}>
+                    <SelectTrigger className="w-20 h-7">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="and">AND</SelectItem>
+                      <SelectItem value="or">OR</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {filterRules.map((rule) => (
+                  <div key={rule.id} className="flex items-center gap-2">
+                    <Select value={rule.field} onValueChange={(v) => updateFilterRule(rule.id, { field: v })}>
+                      <SelectTrigger className="w-28 h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(COLUMN_CONFIG).map(([key, config]) => (
+                          <SelectItem key={key} value={key}>{config.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select value={rule.operator} onValueChange={(v) => updateFilterRule(rule.id, { operator: v })}>
+                      <SelectTrigger className="w-28 h-8">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FILTER_OPERATORS[COLUMN_CONFIG[rule.field]?.type || "text"]?.operators.map((op) => (
+                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {COLUMN_CONFIG[rule.field]?.options ? (
+                      <Select value={rule.value} onValueChange={(v) => updateFilterRule(rule.id, { value: v })}>
+                        <SelectTrigger className="flex-1 h-8">
+                          <SelectValue placeholder="Select..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COLUMN_CONFIG[rule.field].options?.map((opt) => (
+                            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <Input
+                        value={rule.value}
+                        onChange={(e) => updateFilterRule(rule.id, { value: e.target.value })}
+                        className="flex-1 h-8"
+                        placeholder="Value..."
+                      />
+                    )}
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeFilterRule(rule.id)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+
+              <Button variant="outline" size="sm" className="w-full" onClick={addFilterRule}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Rule
+              </Button>
+
+              <div className="flex gap-2">
+                <Button size="sm" className="flex-1" onClick={() => applyFilterRules(filterRules, filterLogic)}>
+                  Apply
+                </Button>
+                <Button variant="outline" size="sm" onClick={clearActiveFilters}>
+                  Clear
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setIsFilterDialogOpen(true)}>
+                  <Save className="h-4 w-4" />
+                </Button>
+              </div>
+
+              {savedFilters.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">Saved Filters</Label>
+                    {savedFilters.map((filter) => (
+                      <div key={filter.id} className="flex items-center justify-between py-1">
+                        <span onClick={() => handleLoadFilter(filter)} className="text-sm cursor-pointer hover:underline">{filter.name}</span>
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleSetDefaultFilter(defaultFilterId === filter.id ? null : filter.id)}>
+                            {defaultFilterId === filter.id ? <Star className="h-3 w-3 fill-current" /> : <StarOff className="h-3 w-3" />}
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDeleteFilter(filter.id)}>
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        {activeFilterRules.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={clearActiveFilters}>
+            <X className="h-4 w-4 mr-1" />
+            Clear filters
+          </Button>
+        )}
+      </div>
+
+      <div className="border rounded-md">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className="hover-elevate" data-testid={`row-exception-${row.original.id}`}>
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-24 text-center">
+                  No results.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <span>{table.getFilteredSelectedRowModel().rows.length} of {table.getFilteredRowModel().rows.length} row(s) selected.</span>
+        <span>{filteredExceptions.length} exception(s) total</span>
+      </div>
+
+      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save View</DialogTitle>
+            <DialogDescription>Save your current column visibility and sorting as a reusable view.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="viewName">View Name</Label>
+            <Input id="viewName" value={newViewName} onChange={(e) => setNewViewName(e.target.value)} placeholder="My view..." className="mt-2" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSaveView}>Save View</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isFilterDialogOpen} onOpenChange={setIsFilterDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Save Filter</DialogTitle>
+            <DialogDescription>Save your current filter rules for quick access later.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="filterName">Filter Name</Label>
+            <Input id="filterName" value={newFilterName} onChange={(e) => setNewFilterName(e.target.value)} placeholder="My filter..." className="mt-2" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsFilterDialogOpen(false)}>Cancel</Button>
+            <Button onClick={handleSaveFilter}>Save Filter</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={resolveDialogOpen} onOpenChange={setResolveDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Resolve Exception</DialogTitle>
+            <DialogDescription>Select a resolution action for {selectedException}</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-3">
+              <Label>Resolution Action</Label>
+              <RadioGroup value={selectedResolution} onValueChange={setSelectedResolution}>
+                {RESOLUTION_OPTIONS.map((option) => (
+                  <label
+                    key={option.id}
+                    htmlFor={`resolution-${option.id}`}
+                    className={`flex items-start space-x-3 p-3 rounded-md border cursor-pointer hover-elevate ${selectedResolution === option.id ? "border-foreground bg-muted/50" : "border-border"}`}
+                    data-testid={`radio-resolution-${option.id}`}
+                  >
+                    <RadioGroupItem value={option.id} id={`resolution-${option.id}`} className="mt-0.5" />
+                    <div className="flex-1">
+                      <span className="font-medium">{option.label}</span>
+                      <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
+                    </div>
+                  </label>
+                ))}
+              </RadioGroup>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="notes">Notes (optional)</Label>
+              <Textarea id="notes" value={resolutionNotes} onChange={(e) => setResolutionNotes(e.target.value)} placeholder="Add any additional notes..." className="resize-none" rows={3} data-testid="textarea-resolution-notes" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResolveDialogOpen(false)} data-testid="button-cancel-resolve">Cancel</Button>
+            <Button onClick={handleSubmitResolution} data-testid="button-submit-resolve">
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Submit Resolution
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

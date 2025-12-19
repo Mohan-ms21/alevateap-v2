@@ -1,12 +1,18 @@
 import MetricCard from "@/components/MetricCard";
 import AIInsightCard from "@/components/AIInsightCard";
-import InvoiceTable from "@/components/InvoiceTable";
+import DiscountCallout from "@/components/DiscountCallout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileText, CheckCircle2, AlertCircle, DollarSign, TrendingUp, Clock } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FileText, CheckCircle2, AlertCircle, DollarSign, TrendingUp, Clock, Eye } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
+import { useLocation } from "wouter";
 
 export default function Dashboard() {
+  const [, navigate] = useLocation();
+
   const chartData = [
     { month: 'Jan', invoices: 145, exceptions: 12 },
     { month: 'Feb', invoices: 167, exceptions: 8 },
@@ -55,12 +61,27 @@ export default function Dashboard() {
     },
   ];
 
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "matched":
+        return <Badge variant="default">Matched</Badge>;
+      case "exception":
+        return <Badge variant="destructive">Exception</Badge>;
+      case "pending":
+        return <Badge variant="outline">Pending</Badge>;
+      default:
+        return <Badge variant="secondary">{status}</Badge>;
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="page-dashboard">
       <div>
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">Overview of your accounts payable operations</p>
       </div>
+
+      <DiscountCallout />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard 
@@ -170,12 +191,48 @@ export default function Dashboard() {
         </TabsContent>
 
         <TabsContent value="recent">
-          <InvoiceTable 
-            invoices={recentInvoices}
-            onViewDetails={(id) => console.log('View details:', id)}
-            onApprove={(id) => console.log('Approve:', id)}
-            onReject={(id) => console.log('Reject:', id)}
-          />
+          <div className="border rounded-md">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="font-medium">Invoice #</TableHead>
+                  <TableHead className="font-medium">Vendor</TableHead>
+                  <TableHead className="font-medium">Date</TableHead>
+                  <TableHead className="font-medium text-right">Amount</TableHead>
+                  <TableHead className="font-medium">Status</TableHead>
+                  <TableHead className="font-medium text-right">AI Confidence</TableHead>
+                  <TableHead className="font-medium text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recentInvoices.map((invoice) => (
+                  <TableRow key={invoice.id} className="hover-elevate" data-testid={`row-invoice-${invoice.id}`}>
+                    <TableCell className="font-mono font-medium">{invoice.invoiceNumber}</TableCell>
+                    <TableCell>{invoice.vendor}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{invoice.date}</TableCell>
+                    <TableCell className="text-right font-mono">{invoice.amount}</TableCell>
+                    <TableCell>{getStatusBadge(invoice.status)}</TableCell>
+                    <TableCell className="text-right">
+                      <span className={`font-medium ${invoice.aiConfidence >= 90 ? 'text-emerald-600' : invoice.aiConfidence >= 70 ? 'text-amber-600' : 'text-destructive'}`}>
+                        {invoice.aiConfidence}%
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => navigate(`/invoices/${invoice.id}`)}
+                        data-testid={`button-view-${invoice.id}`}
+                      >
+                        <Eye className="h-3 w-3 mr-1" />
+                        View
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         </TabsContent>
       </Tabs>
     </div>
