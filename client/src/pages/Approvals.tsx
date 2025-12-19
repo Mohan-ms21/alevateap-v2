@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -10,9 +11,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { CheckCircle, XCircle, Search } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { CheckCircle, XCircle, Search, ExternalLink, MoreVertical, FileCheck } from "lucide-react";
+import { useLocation } from "wouter";
+
+const RESOLUTION_OPTIONS = [
+  { id: "approve", label: "Approve Invoice", description: "Approve the invoice for payment processing" },
+  { id: "approve_with_changes", label: "Approve with Changes", description: "Approve after making modifications to the invoice" },
+  { id: "escalate", label: "Escalate to Manager", description: "Send to higher authority for approval" },
+  { id: "request_info", label: "Request More Information", description: "Ask requester for additional details" },
+  { id: "reject", label: "Reject Invoice", description: "Decline the invoice with reason" },
+  { id: "hold", label: "Put on Hold", description: "Temporarily pause processing" },
+];
 
 export default function Approvals() {
+  const [, navigate] = useLocation();
+  const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
+  const [selectedApproval, setSelectedApproval] = useState<string | null>(null);
+  const [selectedResolution, setSelectedResolution] = useState("approve");
+  const [resolutionNotes, setResolutionNotes] = useState("");
+
   const mockApprovals = [
     { id: "APR-001", invoice: "INV-2024-1234", vendor: "Office Supplies Co.", amount: "$2,450.00", requester: "John Smith", status: "Pending", priority: "High" },
     { id: "APR-002", invoice: "INV-2024-1235", vendor: "Tech Solutions Inc.", amount: "$15,600.00", requester: "Sarah Johnson", status: "Pending", priority: "High" },
@@ -97,24 +132,100 @@ export default function Approvals() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  {approval.status === "Pending" && (
-                    <div className="flex gap-1 justify-end">
-                      <Button size="sm" variant="outline" data-testid={`button-approve-${approval.id}`}>
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Approve
+                  <div className="flex gap-1 justify-end">
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => navigate(`/invoices/${approval.invoice}`)}
+                      data-testid={`button-open-${approval.id}`}
+                    >
+                      <ExternalLink className="h-3 w-3 mr-1" />
+                      Open
+                    </Button>
+                    {approval.status === "Pending" && (
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => {
+                          setSelectedApproval(approval.id);
+                          setSelectedResolution("approve");
+                          setResolutionNotes("");
+                          setResolveDialogOpen(true);
+                        }}
+                        data-testid={`button-resolve-${approval.id}`}
+                      >
+                        <FileCheck className="h-3 w-3 mr-1" />
+                        Resolve
                       </Button>
-                      <Button size="sm" variant="outline" data-testid={`button-reject-${approval.id}`}>
-                        <XCircle className="h-3 w-3 mr-1" />
-                        Reject
-                      </Button>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+
+      <Dialog open={resolveDialogOpen} onOpenChange={setResolveDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Resolve Approval</DialogTitle>
+            <DialogDescription>
+              Select a resolution action for {selectedApproval}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-3">
+              <Label>Resolution Action</Label>
+              <RadioGroup value={selectedResolution} onValueChange={setSelectedResolution}>
+                {RESOLUTION_OPTIONS.map((option) => (
+                  <div
+                    key={option.id}
+                    className={`flex items-start space-x-3 p-3 rounded-md border cursor-pointer hover-elevate ${
+                      selectedResolution === option.id ? "border-foreground bg-muted/50" : "border-border"
+                    }`}
+                    onClick={() => setSelectedResolution(option.id)}
+                  >
+                    <RadioGroupItem value={option.id} id={option.id} className="mt-0.5" />
+                    <div className="flex-1">
+                      <Label htmlFor={option.id} className="font-medium cursor-pointer">
+                        {option.label}
+                      </Label>
+                      <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </RadioGroup>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="notes">Notes (optional)</Label>
+              <Textarea
+                id="notes"
+                value={resolutionNotes}
+                onChange={(e) => setResolutionNotes(e.target.value)}
+                placeholder="Add any additional notes or comments..."
+                className="resize-none"
+                rows={3}
+                data-testid="textarea-resolution-notes"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setResolveDialogOpen(false)} data-testid="button-cancel-resolve">
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => {
+                setResolveDialogOpen(false);
+              }}
+              data-testid="button-submit-resolve"
+            >
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Submit Resolution
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
