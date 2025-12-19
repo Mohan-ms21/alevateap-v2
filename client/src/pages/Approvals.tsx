@@ -19,34 +19,26 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle, XCircle, Search, ExternalLink, MoreVertical, FileCheck } from "lucide-react";
-import { useLocation } from "wouter";
+import { CheckCircle, XCircle, Search } from "lucide-react";
 
-const RESOLUTION_OPTIONS = [
-  { id: "approve", label: "Approve Invoice", description: "Approve the invoice for payment processing" },
-  { id: "approve_with_changes", label: "Approve with Changes", description: "Approve after making modifications to the invoice" },
-  { id: "escalate", label: "Escalate to Manager", description: "Send to higher authority for approval" },
-  { id: "request_info", label: "Request More Information", description: "Ask requester for additional details" },
-  { id: "reject", label: "Reject Invoice", description: "Decline the invoice with reason" },
-  { id: "hold", label: "Put on Hold", description: "Temporarily pause processing" },
+const REJECTION_OPTIONS = [
+  { id: "duplicate", label: "Duplicate Invoice", description: "This invoice has already been submitted" },
+  { id: "invalid_amount", label: "Invalid Amount", description: "The amount does not match the purchase order" },
+  { id: "missing_docs", label: "Missing Documentation", description: "Required supporting documents are not attached" },
+  { id: "wrong_vendor", label: "Incorrect Vendor Details", description: "Vendor information does not match records" },
+  { id: "not_authorized", label: "Not Authorized", description: "Requester not authorized for this amount" },
+  { id: "budget_exceeded", label: "Budget Exceeded", description: "This expense exceeds department budget" },
+  { id: "other", label: "Other", description: "Specify reason in notes below" },
 ];
 
 export default function Approvals() {
-  const [, navigate] = useLocation();
-  const [resolveDialogOpen, setResolveDialogOpen] = useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [selectedApproval, setSelectedApproval] = useState<string | null>(null);
-  const [selectedResolution, setSelectedResolution] = useState("approve");
-  const [resolutionNotes, setResolutionNotes] = useState("");
+  const [selectedRejection, setSelectedRejection] = useState("duplicate");
+  const [rejectionNotes, setRejectionNotes] = useState("");
 
   const mockApprovals = [
     { id: "APR-001", invoice: "INV-2024-1234", vendor: "Office Supplies Co.", amount: "$2,450.00", requester: "John Smith", status: "Pending", priority: "High" },
@@ -55,6 +47,22 @@ export default function Approvals() {
     { id: "APR-004", invoice: "INV-2024-1237", vendor: "Cloud Services Ltd.", amount: "$1,299.00", requester: "Emma Wilson", status: "Pending", priority: "Low" },
     { id: "APR-005", invoice: "INV-2024-1238", vendor: "Marketing Agency", amount: "$5,200.00", requester: "David Lee", status: "Rejected", priority: "Medium" },
   ];
+
+  const handleApprove = (approvalId: string) => {
+    console.log("Approved:", approvalId);
+  };
+
+  const handleRejectClick = (approvalId: string) => {
+    setSelectedApproval(approvalId);
+    setSelectedRejection("duplicate");
+    setRejectionNotes("");
+    setRejectDialogOpen(true);
+  };
+
+  const handleSubmitRejection = () => {
+    console.log("Rejected:", selectedApproval, "Reason:", selectedRejection, "Notes:", rejectionNotes);
+    setRejectDialogOpen(false);
+  };
 
   return (
     <div className="space-y-6" data-testid="page-approvals">
@@ -132,33 +140,28 @@ export default function Approvals() {
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex gap-1 justify-end">
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={() => navigate(`/invoices/${approval.invoice}`)}
-                      data-testid={`button-open-${approval.id}`}
-                    >
-                      <ExternalLink className="h-3 w-3 mr-1" />
-                      Open
-                    </Button>
-                    {approval.status === "Pending" && (
+                  {approval.status === "Pending" && (
+                    <div className="flex gap-1 justify-end">
                       <Button 
                         size="sm" 
                         variant="outline"
-                        onClick={() => {
-                          setSelectedApproval(approval.id);
-                          setSelectedResolution("approve");
-                          setResolutionNotes("");
-                          setResolveDialogOpen(true);
-                        }}
-                        data-testid={`button-resolve-${approval.id}`}
+                        onClick={() => handleApprove(approval.id)}
+                        data-testid={`button-approve-${approval.id}`}
                       >
-                        <FileCheck className="h-3 w-3 mr-1" />
-                        Resolve
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Approve
                       </Button>
-                    )}
-                  </div>
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => handleRejectClick(approval.id)}
+                        data-testid={`button-reject-${approval.id}`}
+                      >
+                        <XCircle className="h-3 w-3 mr-1" />
+                        Reject
+                      </Button>
+                    </div>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -166,62 +169,60 @@ export default function Approvals() {
         </Table>
       </div>
 
-      <Dialog open={resolveDialogOpen} onOpenChange={setResolveDialogOpen}>
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Resolve Approval</DialogTitle>
+            <DialogTitle>Reject Approval</DialogTitle>
             <DialogDescription>
-              Select a resolution action for {selectedApproval}
+              Select a reason for rejecting {selectedApproval}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4">
             <div className="space-y-3">
-              <Label>Resolution Action</Label>
-              <RadioGroup value={selectedResolution} onValueChange={setSelectedResolution}>
-                {RESOLUTION_OPTIONS.map((option) => (
-                  <div
+              <Label>Rejection Reason</Label>
+              <RadioGroup value={selectedRejection} onValueChange={setSelectedRejection}>
+                {REJECTION_OPTIONS.map((option) => (
+                  <label
                     key={option.id}
+                    htmlFor={`rejection-${option.id}`}
                     className={`flex items-start space-x-3 p-3 rounded-md border cursor-pointer hover-elevate ${
-                      selectedResolution === option.id ? "border-foreground bg-muted/50" : "border-border"
+                      selectedRejection === option.id ? "border-foreground bg-muted/50" : "border-border"
                     }`}
-                    onClick={() => setSelectedResolution(option.id)}
+                    data-testid={`radio-rejection-${option.id}`}
                   >
-                    <RadioGroupItem value={option.id} id={option.id} className="mt-0.5" />
+                    <RadioGroupItem value={option.id} id={`rejection-${option.id}`} className="mt-0.5" />
                     <div className="flex-1">
-                      <Label htmlFor={option.id} className="font-medium cursor-pointer">
-                        {option.label}
-                      </Label>
+                      <span className="font-medium">{option.label}</span>
                       <p className="text-xs text-muted-foreground mt-0.5">{option.description}</p>
                     </div>
-                  </div>
+                  </label>
                 ))}
               </RadioGroup>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="notes">Notes (optional)</Label>
+              <Label htmlFor="notes">Additional Notes</Label>
               <Textarea
                 id="notes"
-                value={resolutionNotes}
-                onChange={(e) => setResolutionNotes(e.target.value)}
-                placeholder="Add any additional notes or comments..."
+                value={rejectionNotes}
+                onChange={(e) => setRejectionNotes(e.target.value)}
+                placeholder="Add any additional details for the requester..."
                 className="resize-none"
                 rows={3}
-                data-testid="textarea-resolution-notes"
+                data-testid="textarea-rejection-notes"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setResolveDialogOpen(false)} data-testid="button-cancel-resolve">
+            <Button variant="outline" onClick={() => setRejectDialogOpen(false)} data-testid="button-cancel-reject">
               Cancel
             </Button>
             <Button 
-              onClick={() => {
-                setResolveDialogOpen(false);
-              }}
-              data-testid="button-submit-resolve"
+              variant="destructive"
+              onClick={handleSubmitRejection}
+              data-testid="button-submit-reject"
             >
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Submit Resolution
+              <XCircle className="h-4 w-4 mr-2" />
+              Confirm Rejection
             </Button>
           </DialogFooter>
         </DialogContent>
