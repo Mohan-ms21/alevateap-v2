@@ -25,6 +25,18 @@ import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
 
+import GlobalSettings from "@/pages/settings/GlobalSettings";
+import FieldSettings from "@/pages/settings/FieldSettings";
+import ERPIntegration from "@/pages/settings/ERPIntegration";
+import EntityManagement from "@/pages/settings/EntityManagement";
+import UsersRoles from "@/pages/settings/UsersRoles";
+import MasterData from "@/pages/settings/MasterData";
+import GLAccounts from "@/pages/settings/master-data/GLAccounts";
+import CostCenters from "@/pages/settings/master-data/CostCenters";
+import ProfitCenters from "@/pages/settings/master-data/ProfitCenters";
+import OrderNumbers from "@/pages/settings/master-data/OrderNumbers";
+import WBSElements from "@/pages/settings/master-data/WBSElements";
+
 function Router() {
   return (
     <Switch>
@@ -45,6 +57,17 @@ function Router() {
       <Route path="/tax-codes" component={TaxCodes} />
       <Route path="/users" component={Users} />
       <Route path="/settings" component={Settings} />
+      <Route path="/settings/global" component={GlobalSettings} />
+      <Route path="/settings/fields" component={FieldSettings} />
+      <Route path="/settings/erp-integration" component={ERPIntegration} />
+      <Route path="/settings/entity-management" component={EntityManagement} />
+      <Route path="/settings/users-roles" component={UsersRoles} />
+      <Route path="/settings/master-data" component={MasterData} />
+      <Route path="/settings/master-data/gl-accounts" component={GLAccounts} />
+      <Route path="/settings/master-data/cost-centers" component={CostCenters} />
+      <Route path="/settings/master-data/profit-centers" component={ProfitCenters} />
+      <Route path="/settings/master-data/order-numbers" component={OrderNumbers} />
+      <Route path="/settings/master-data/wbs-elements" component={WBSElements} />
       <Route component={NotFound} />
     </Switch>
   );
