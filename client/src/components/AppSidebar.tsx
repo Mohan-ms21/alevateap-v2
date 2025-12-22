@@ -16,7 +16,6 @@ import {
   BarChart3, 
   Settings,
   Sparkles,
-  Users,
   BookOpen,
   Bot,
   Package,
@@ -53,7 +52,6 @@ const setupMenuItems = [
   { title: "Self-Service Setup", url: "/onboarding", icon: Bot },
   { title: "Digital Workforce", url: "/agents", icon: Cpu },
   { title: "Business Rules", url: "/rules", icon: BookOpen },
-  { title: "Users & Roles", url: "/users", icon: Users },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
