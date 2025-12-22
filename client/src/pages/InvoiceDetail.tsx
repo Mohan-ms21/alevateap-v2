@@ -223,6 +223,34 @@ export default function InvoiceDetail() {
   const [showSectionNav, setShowSectionNav] = useState(true);
   const contentRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const observerOptions = {
+      root: null,
+      rootMargin: "-120px 0px -60% 0px",
+      threshold: 0,
+    };
+
+    const observerCallback = (entries: IntersectionObserverEntry[]) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const sectionId = entry.target.id.replace("section-", "");
+          setActiveSection(sectionId);
+        }
+      });
+    };
+
+    const observer = new IntersectionObserver(observerCallback, observerOptions);
+
+    sections.forEach((section) => {
+      const element = document.getElementById(`section-${section.id}`);
+      if (element) {
+        observer.observe(element);
+      }
+    });
+
+    return () => observer.disconnect();
+  }, [showSectionNav]);
+
   const activeUsers: ActiveUser[] = [
     { id: "1", name: "Maria Garcia", initials: "MG", action: "viewing", since: "2 min ago" },
     { id: "2", name: "David Chen", initials: "DC", action: "approving", since: "5 min ago" },
@@ -595,7 +623,7 @@ function InvoiceContent({
         </Card>
       )}
 
-      <Card data-testid="card-amounts-summary" id="section-summary">
+      <Card data-testid="card-amounts-summary" id="section-summary" style={{ scrollMarginTop: "140px" }}>
         <CardContent className="p-0">
           <div className="grid grid-cols-4 divide-x">
             <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p><p className="text-2xl font-semibold mt-1" data-testid="text-net-amount">{formatCurrency(invoice.totalNetAmount, invoice.currency)}</p></div>
@@ -608,7 +636,7 @@ function InvoiceContent({
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-6">
         <div className="space-y-6">
-          <Card data-testid="card-invoice-details" id="section-details">
+          <Card data-testid="card-invoice-details" id="section-details" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
             </CardHeader>
@@ -633,7 +661,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-tax-summary" id="section-tax">
+          <Card data-testid="card-tax-summary" id="section-tax" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><CardTitle className="text-base font-medium">Tax Summary</CardTitle></CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -650,7 +678,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-line-items" id="section-lines">
+          <Card data-testid="card-line-items" id="section-lines" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -685,7 +713,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-attachments" id="section-attachments">
+          <Card data-testid="card-attachments" id="section-attachments" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle><div className="flex gap-2"><Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button><Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button></div></div></CardHeader>
             <CardContent className="space-y-2">
               {attachments.sort((a, b) => a.order - b.order).map((att) => (
@@ -697,7 +725,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-supplier-contact" id="section-contacts">
+          <Card data-testid="card-supplier-contact" id="section-contacts" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Supplier Contacts</CardTitle><Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button></div></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -723,7 +751,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-comments" id="section-comments">
+          <Card data-testid="card-comments" id="section-comments" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /><CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle></div></CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3 max-h-[300px] overflow-y-auto">
@@ -739,7 +767,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-audit-trail" id="section-audit">
+          <Card data-testid="card-audit-trail" id="section-audit" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div></CardHeader>
             <CardContent>
               <div className="space-y-1">
@@ -774,7 +802,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
   const steps = Object.entries(groupedApprovers).sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
 
   return (
-    <Card data-testid="card-approval-chain" id="section-approvals">
+    <Card data-testid="card-approval-chain" id="section-approvals" style={{ scrollMarginTop: "140px" }}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3"><CardTitle className="text-base font-medium">Approval Chain</CardTitle><Badge variant={approvalChain.status === "completed" ? "default" : approvalChain.status === "rejected" ? "destructive" : approvalChain.status === "on_hold" ? "secondary" : "outline"}>{approvalChain.status === "in_progress" ? "In Progress" : approvalChain.status === "completed" ? "Completed" : approvalChain.status === "rejected" ? "Rejected" : "On Hold"}</Badge>{approvalChain.restartCount > 0 && <Badge variant="outline" className="text-amber-600"><RefreshCw className="h-3 w-3 mr-1" />Restarted {approvalChain.restartCount}x</Badge>}</div>
