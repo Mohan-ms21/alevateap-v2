@@ -14,6 +14,8 @@ import {
   Sparkles,
   Settings2,
   Search,
+  Bot,
+  BookOpen,
 } from "lucide-react";
 
 interface SettingsCategory {
@@ -28,6 +30,25 @@ interface SettingsCategory {
 }
 
 const settingsCategories: SettingsCategory[] = [
+  {
+    id: "self-service",
+    title: "Self-Service Setup",
+    description: "Guided onboarding wizard to configure your AP automation platform",
+    icon: Bot,
+    href: "/onboarding",
+    badge: "Onboarding",
+    subItems: ["Setup Wizard", "Quick Start", "Configuration Guide"],
+    keywords: ["onboarding", "setup", "wizard", "start", "configure", "guide", "self-service"],
+  },
+  {
+    id: "business-rules",
+    title: "Business Rules",
+    description: "Create and manage automation rules for invoice processing",
+    icon: BookOpen,
+    href: "/rules",
+    subItems: ["Routing Rules", "Approval Rules", "Validation Rules", "Auto-Coding Rules"],
+    keywords: ["rules", "automation", "routing", "approval", "validation", "coding", "workflow"],
+  },
   {
     id: "global",
     title: "Global Settings",
