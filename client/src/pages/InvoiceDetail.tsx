@@ -638,7 +638,6 @@ export default function InvoiceDetail() {
               <Badge variant={mockInvoice.status === "Exception" ? "destructive" : "default"} data-testid="badge-invoice-status">
                 {mockInvoice.status}
               </Badge>
-              <ProcessingModeBadge mode={mockInvoice.processingMode} />
             </div>
             <p className="text-muted-foreground mt-0.5 text-sm" data-testid="text-vendor-name-header">{mockInvoice.vendorName}</p>
           </div>
