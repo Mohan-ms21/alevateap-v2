@@ -410,30 +410,11 @@ export default function InvoiceDetail() {
 
       <div className="border-b bg-background sticky top-0 z-10">
         <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between relative">
             <div className="flex items-center gap-4">
               <Link href="/invoices">
                 <Button variant="ghost" size="icon" data-testid="button-back"><ArrowLeft className="h-4 w-4" /></Button>
               </Link>
-              <div className="flex items-center gap-2 border-r pr-4 mr-2">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}`)} data-testid="button-prev-invoice">
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{prevInvoice ? `Previous: ${prevInvoice.invoiceNumber}` : "No previous invoice"}</TooltipContent>
-                </Tooltip>
-                <span className="text-xs text-muted-foreground">{currentIndex + 1} of {invoiceList.length}</span>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}`)} data-testid="button-next-invoice">
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{nextInvoice ? `Next: ${nextInvoice.invoiceNumber}` : "No next invoice"}</TooltipContent>
-                </Tooltip>
-              </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl font-semibold" data-testid="text-invoice-number">{invoice.invoiceNumber}</h1>
@@ -448,6 +429,25 @@ export default function InvoiceDetail() {
                   <span data-testid="text-supplier-id">{invoice.supplierId}</span>
                 </div>
               </div>
+            </div>
+            <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}`)} data-testid="button-prev-invoice">
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{prevInvoice ? `Previous: ${prevInvoice.invoiceNumber}` : "No previous invoice"}</TooltipContent>
+              </Tooltip>
+              <span className="text-sm text-muted-foreground">{currentIndex + 1} of {invoiceList.length}</span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}`)} data-testid="button-next-invoice">
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{nextInvoice ? `Next: ${nextInvoice.invoiceNumber}` : "No next invoice"}</TooltipContent>
+              </Tooltip>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => setShowSectionNav(!showSectionNav)} data-testid="button-toggle-nav">
