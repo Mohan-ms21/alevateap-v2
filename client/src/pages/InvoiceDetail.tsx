@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, X, Check, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +13,11 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 
 interface InvoiceHeader {
   source: string;
@@ -36,9 +41,21 @@ interface InvoiceHeader {
   exceptionType?: string;
 }
 
+interface TaxLine {
+  taxCode: string;
+  taxDescription: string;
+  taxRate: number;
+  baseAmount: number;
+  taxAmount: number;
+  taxJurisdiction: string;
+  taxType: "standard" | "withholding";
+}
+
 interface LineItem {
   id: string;
-  lineType: string;
+  lineNumber: number;
+  lineType: "Item" | "Service" | "Freight" | "Tax" | "Discount";
+  isPOLine: boolean;
   description: string;
   quantity: number;
   uom: string;
@@ -50,7 +67,67 @@ interface LineItem {
   poNumber: string;
   poLineRef: number;
   grnReference: string;
+  taxCode: string;
+  taxRate: number;
+  taxAmount: number;
   variance?: { amount: number; percent: number };
+  approvalStatus?: "pending" | "approved" | "rejected";
+  approver?: string;
+}
+
+interface Attachment {
+  id: string;
+  fileName: string;
+  fileType: string;
+  fileSize: number;
+  uploadedAt: string;
+  uploadedBy: string;
+  isPrimary: boolean;
+  order: number;
+}
+
+interface SupplierContact {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  phone: string;
+  address: string;
+  isPrimary: boolean;
+}
+
+interface Approver {
+  id: string;
+  name: string;
+  initials: string;
+  role: string;
+  email: string;
+  status: "pending" | "approved" | "rejected" | "skipped" | "delegated";
+  approvalType: "sequential" | "parallel";
+  approvalLevel: number;
+  stepOrder: number;
+  isLineLevel: boolean;
+  lineIds?: string[];
+  actionDate?: string;
+  comments?: string;
+  delegatedTo?: string;
+  delegatedFrom?: string;
+  slaHours: number;
+  slaDeadline: string;
+  isOverdue: boolean;
+  canBypass: boolean;
+  isMandatory: boolean;
+}
+
+interface ApprovalChain {
+  id: string;
+  status: "in_progress" | "completed" | "rejected" | "on_hold";
+  currentStep: number;
+  totalSteps: number;
+  startedAt: string;
+  approvers: Approver[];
+  restartCount: number;
+  lastRestartReason?: string;
 }
 
 interface Comment {
@@ -89,6 +166,12 @@ function formatCurrency(amount: number, currency: string = "USD"): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
 }
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
+
 function isOverdue(dueDate: string): boolean {
   return new Date(dueDate) < new Date();
 }
@@ -103,6 +186,9 @@ export default function InvoiceDetail() {
   const [newComment, setNewComment] = useState("");
   const [isInternalComment, setIsInternalComment] = useState(true);
   const [expandedAgentActions, setExpandedAgentActions] = useState<string[]>([]);
+  const [lineFilter, setLineFilter] = useState<"all" | "po" | "non-po">("all");
+  const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
+  const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
 
   const invoice: InvoiceHeader = {
     source: "Email",
@@ -126,216 +212,114 @@ export default function InvoiceDetail() {
     exceptionType: "Price Variance",
   };
 
+  const invoiceTaxSummary: TaxLine[] = [
+    { taxCode: "VAT-US", taxDescription: "US Value Added Tax", taxRate: 10, baseAmount: 2200.00, taxAmount: 220.00, taxJurisdiction: "US-Federal", taxType: "standard" },
+    { taxCode: "STATE-TX", taxDescription: "Texas State Tax", taxRate: 1.36, baseAmount: 2200.00, taxAmount: 30.00, taxJurisdiction: "US-TX", taxType: "standard" },
+  ];
+
   const lineItems: LineItem[] = [
     {
-      id: "1",
-      lineType: "Item",
-      description: "Dell Laptop - Latitude 5520",
-      quantity: 2,
-      uom: "EA",
-      unitPrice: 400.00,
-      lineAmount: 800.00,
-      glAccount: "5100-IT Equipment",
-      costCenter: "CC-1000 IT Dept",
-      projectWbs: "",
-      poNumber: "PO-2024-1523",
-      poLineRef: 10,
-      grnReference: "GRN-2024-0832",
+      id: "1", lineNumber: 10, lineType: "Item", isPOLine: true,
+      description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00,
+      glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832",
+      taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
     },
     {
-      id: "2",
-      lineType: "Item",
-      description: "Dell Monitor - 27\" 4K UHD",
-      quantity: 4,
-      uom: "EA",
-      unitPrice: 150.00,
-      lineAmount: 600.00,
-      glAccount: "5100-IT Equipment",
-      costCenter: "CC-1000 IT Dept",
-      projectWbs: "",
-      poNumber: "PO-2024-1523",
-      poLineRef: 20,
-      grnReference: "GRN-2024-0832",
+      id: "2", lineNumber: 20, lineType: "Item", isPOLine: true,
+      description: "Dell Monitor - 27\" 4K UHD", quantity: 4, uom: "EA", unitPrice: 150.00, lineAmount: 600.00,
+      glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 20, grnReference: "GRN-2024-0832",
+      taxCode: "VAT-US", taxRate: 10, taxAmount: 60.00,
     },
     {
-      id: "3",
-      lineType: "Item",
-      description: "Wireless Keyboard & Mouse Combo",
-      quantity: 10,
-      uom: "EA",
-      unitPrice: 80.00,
-      lineAmount: 800.00,
-      glAccount: "5100-IT Equipment",
-      costCenter: "CC-1000 IT Dept",
-      projectWbs: "",
-      poNumber: "PO-2024-1523",
-      poLineRef: 30,
-      grnReference: "GRN-2024-0832",
-      variance: { amount: 250, percent: 45.45 },
+      id: "3", lineNumber: 30, lineType: "Item", isPOLine: true,
+      description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00,
+      glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832",
+      taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 },
+      approvalStatus: "pending", approver: "David Chen",
+    },
+    {
+      id: "4", lineNumber: 40, lineType: "Service", isPOLine: false,
+      description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00,
+      glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "",
+      taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00,
     },
   ];
+
+  const attachments: Attachment[] = [
+    { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
+    { id: "2", fileName: "delivery_receipt.pdf", fileType: "PDF", fileSize: 345122, uploadedAt: "2024-01-15 15:10", uploadedBy: "Maria Garcia", isPrimary: false, order: 2 },
+    { id: "3", fileName: "price_justification.docx", fileType: "DOCX", fileSize: 28456, uploadedAt: "2024-01-16 09:15", uploadedBy: "Sarah Johnson", isPrimary: false, order: 3 },
+    { id: "4", fileName: "packing_list.pdf", fileType: "PDF", fileSize: 156789, uploadedAt: "2024-01-15 15:15", uploadedBy: "System", isPrimary: false, order: 4 },
+  ];
+
+  const supplierContacts: SupplierContact[] = [
+    { id: "1", name: "Sarah Johnson", role: "Accounts Receivable Manager", email: "sarah.johnson@acmecorp.com", phone: "+1 (555) 123-4567", address: "123 Business St, Dallas, TX 75001", isPrimary: true },
+    { id: "2", name: "Michael Brown", role: "Sales Representative", email: "michael.brown@acmecorp.com", phone: "+1 (555) 987-6543", address: "123 Business St, Dallas, TX 75001", isPrimary: false },
+  ];
+
+  const approvalChain: ApprovalChain = {
+    id: "APR-001",
+    status: "in_progress",
+    currentStep: 2,
+    totalSteps: 4,
+    startedAt: "2024-01-15 14:40:00",
+    restartCount: 0,
+    approvers: [
+      {
+        id: "apr-1", name: "John Smith", initials: "JS", role: "AP Clerk", email: "john.smith@company.com",
+        status: "approved", approvalType: "sequential", approvalLevel: 1, stepOrder: 1, isLineLevel: false,
+        actionDate: "2024-01-15 15:00:00", comments: "Verified invoice details",
+        slaHours: 4, slaDeadline: "2024-01-15 18:40:00", isOverdue: false, canBypass: false, isMandatory: true,
+      },
+      {
+        id: "apr-2", name: "David Chen", initials: "DC", role: "AP Manager", email: "david.chen@company.com",
+        status: "pending", approvalType: "sequential", approvalLevel: 2, stepOrder: 2, isLineLevel: false,
+        slaHours: 24, slaDeadline: "2024-01-16 14:40:00", isOverdue: false, canBypass: true, isMandatory: true,
+      },
+      {
+        id: "apr-3", name: "Lisa Wang", initials: "LW", role: "IT Budget Owner", email: "lisa.wang@company.com",
+        status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"],
+        slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: false, isMandatory: true,
+      },
+      {
+        id: "apr-4", name: "Robert Brown", initials: "RB", role: "Cost Center Owner", email: "robert.brown@company.com",
+        status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"],
+        slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: true, isMandatory: false,
+      },
+      {
+        id: "apr-5", name: "Jennifer Lee", initials: "JL", role: "Finance Director", email: "jennifer.lee@company.com",
+        status: "pending", approvalType: "sequential", approvalLevel: 4, stepOrder: 4, isLineLevel: false,
+        slaHours: 72, slaDeadline: "2024-01-18 14:40:00", isOverdue: false, canBypass: false, isMandatory: true,
+      },
+    ],
+  };
 
   const comments: Comment[] = [
-    {
-      id: "1",
-      user: "John Smith",
-      userInitials: "JS",
-      timestamp: "2024-01-15 15:30",
-      content: "Price variance detected on line item #3. @Maria Garcia can you verify this with the supplier?",
-      isInternal: true,
-      mentions: ["Maria Garcia"],
-    },
-    {
-      id: "2",
-      user: "Maria Garcia",
-      userInitials: "MG",
-      timestamp: "2024-01-15 16:45",
-      content: "Contacted supplier. They confirmed price increase due to supply chain issues.",
-      isInternal: true,
-      mentions: [],
-    },
-    {
-      id: "3",
-      user: "Sarah Johnson",
-      userInitials: "SJ",
-      timestamp: "2024-01-16 09:15",
-      content: "Price justification letter attached for the keyboard & mouse combo increase.",
-      isInternal: false,
-      mentions: [],
-    },
-  ];
-
-  const users = [
-    { name: "John Smith", initials: "JS" },
-    { name: "Maria Garcia", initials: "MG" },
-    { name: "David Chen", initials: "DC" },
+    { id: "1", user: "John Smith", userInitials: "JS", timestamp: "2024-01-15 15:30", content: "Price variance detected on line item #3. @Maria Garcia can you verify this with the supplier?", isInternal: true, mentions: ["Maria Garcia"] },
+    { id: "2", user: "Maria Garcia", userInitials: "MG", timestamp: "2024-01-15 16:45", content: "Contacted supplier. They confirmed price increase due to supply chain issues.", isInternal: true, mentions: [] },
+    { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached for the keyboard & mouse combo increase.", isInternal: false, mentions: [] },
   ];
 
   const auditTrail: AuditEvent[] = [
-    {
-      timestamp: "2024-01-15 14:35:22",
-      event: "Invoice Received via Email",
-      user: "System",
-      icon: Mail,
-      color: "text-blue-600",
-    },
-    {
-      timestamp: "2024-01-15 14:35:24",
-      event: "Document Intelligence - OCR & Extraction",
-      user: "AI Agent",
-      icon: Bot,
-      color: "text-purple-600",
-      agentActions: [{
-        agentName: "Document Intelligence Agent",
-        agentType: "Core Agent",
-        action: "Extract invoice data from PDF",
-        timestamp: "2024-01-15 14:35:24",
-        duration: "2.3s",
-        status: "completed",
-        chainOfThought: [
-          "Received PDF document (1.2MB, 2 pages)",
-          "Applied OCR with 99.2% confidence",
-          "Extracted 47 data fields",
-          "Cross-referenced vendor ID with master data"
-        ],
-        decision: "Successfully extracted all invoice data",
-        confidence: 97,
-        dataPoints: [
-          { label: "Fields Extracted", value: "47" },
-          { label: "OCR Confidence", value: "99.2%" },
-        ],
-      }],
-    },
-    {
-      timestamp: "2024-01-15 14:35:27",
-      event: "3-Way Match Validation",
-      user: "Matching Agent",
-      icon: Target,
-      color: "text-green-600",
-      agentActions: [{
-        agentName: "Matching Specialist Agent",
-        agentType: "Core Agent",
-        action: "Perform 3-way match",
-        timestamp: "2024-01-15 14:35:27",
-        duration: "1.8s",
-        status: "completed",
-        chainOfThought: [
-          "Retrieved PO-2024-1523 from ERP",
-          "Quantity match: 100% success",
-          "Price variance detected on line 30: +45.45%",
-          "Flagging for exception handling"
-        ],
-        decision: "Quantity match passed. Price variance exception triggered.",
-        confidence: 94,
-        dataPoints: [
-          { label: "Quantity Match", value: "100%" },
-          { label: "Price Variance", value: "+$250" },
-        ],
-      }],
-    },
-    {
-      timestamp: "2024-01-15 14:35:31",
-      event: "Compliance Check Failed",
-      user: "Compliance Agent",
-      icon: Shield,
-      color: "text-red-600",
-      agentActions: [{
-        agentName: "Compliance Validator Agent",
-        agentType: "Core Agent",
-        action: "Validate compliance policies",
-        timestamp: "2024-01-15 14:35:31",
-        duration: "1.2s",
-        status: "completed",
-        chainOfThought: [
-          "Price variance 45.45% exceeds 10% tolerance",
-          "Vendor approval status: PASSED",
-          "Duplicate check: PASSED",
-          "Exception routing required"
-        ],
-        decision: "Price variance exceeds tolerance. Routing to approver.",
-        confidence: 100,
-        dataPoints: [
-          { label: "Rules Checked", value: "5" },
-          { label: "Violations", value: "1" },
-        ],
-      }],
-    },
-    {
-      timestamp: "2024-01-15 14:40:12",
-      event: "Routed for Approval",
-      user: "Exception Resolver",
-      icon: Lightbulb,
-      color: "text-amber-600",
-      agentActions: [{
-        agentName: "Approval Agent",
-        agentType: "Core Agent",
-        action: "Route to approver",
-        timestamp: "2024-01-15 14:40:12",
-        duration: "0.5s",
-        status: "completed",
-        chainOfThought: [
-          "Variance amount: $250 (45.45%)",
-          "Checking approval matrix...",
-          "Amount requires L1 approval",
-          "Assigned to David Chen (AP Manager)"
-        ],
-        decision: "Routed to David Chen for approval",
-        confidence: 100,
-        dataPoints: [
-          { label: "Approver", value: "David Chen" },
-          { label: "SLA", value: "24 hours" },
-        ],
-      }],
-    },
+    { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+    { timestamp: "2024-01-15 14:35:24", event: "Document Intelligence - OCR & Extraction", user: "AI Agent", icon: Bot, color: "text-purple-600",
+      agentActions: [{ agentName: "Document Intelligence Agent", agentType: "Core Agent", action: "Extract invoice data", timestamp: "2024-01-15 14:35:24", duration: "2.3s", status: "completed",
+        chainOfThought: ["Received PDF document", "Applied OCR with 99.2% confidence", "Extracted 47 data fields"], decision: "Successfully extracted all invoice data", confidence: 97, dataPoints: [{ label: "Fields Extracted", value: "47" }] }] },
+    { timestamp: "2024-01-15 14:35:27", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-green-600",
+      agentActions: [{ agentName: "Matching Specialist Agent", agentType: "Core Agent", action: "Perform 3-way match", timestamp: "2024-01-15 14:35:27", duration: "1.8s", status: "completed",
+        chainOfThought: ["Retrieved PO-2024-1523", "Quantity match: 100%", "Price variance on line 30: +45.45%"], decision: "Quantity match passed. Price variance triggered.", confidence: 94, dataPoints: [{ label: "Match Rate", value: "100%" }] }] },
+    { timestamp: "2024-01-15 14:40:12", event: "Routed for Approval", user: "System", icon: Users, color: "text-amber-600" },
   ];
 
   const toggleAgentAction = (timestamp: string) => {
-    setExpandedAgentActions(prev =>
-      prev.includes(timestamp)
-        ? prev.filter(t => t !== timestamp)
-        : [...prev, timestamp]
-    );
+    setExpandedAgentActions(prev => prev.includes(timestamp) ? prev.filter(t => t !== timestamp) : [...prev, timestamp]);
   };
+
+  const filteredLineItems = lineItems.filter(line => {
+    if (lineFilter === "po") return line.isPOLine;
+    if (lineFilter === "non-po") return !line.isPOLine;
+    return true;
+  });
 
   return (
     <div className="flex flex-col h-full">
@@ -344,21 +328,13 @@ export default function InvoiceDetail() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <Link href="/invoices">
-                <Button variant="ghost" size="icon" data-testid="button-back">
-                  <ArrowLeft className="h-4 w-4" />
-                </Button>
+                <Button variant="ghost" size="icon" data-testid="button-back"><ArrowLeft className="h-4 w-4" /></Button>
               </Link>
               <div>
                 <div className="flex items-center gap-3">
                   <h1 className="text-xl font-semibold" data-testid="text-invoice-number">{invoice.invoiceNumber}</h1>
-                  <Badge variant={invoice.status === "Exception" ? "destructive" : "default"} data-testid="badge-status">
-                    {invoice.status}
-                  </Badge>
-                  {invoice.exceptionType && (
-                    <Badge variant="outline" className="text-destructive border-destructive" data-testid="badge-exception-type">
-                      {invoice.exceptionType}
-                    </Badge>
-                  )}
+                  <Badge variant={invoice.status === "Exception" ? "destructive" : "default"} data-testid="badge-status">{invoice.status}</Badge>
+                  {invoice.exceptionType && <Badge variant="outline" className="text-destructive border-destructive" data-testid="badge-exception-type">{invoice.exceptionType}</Badge>}
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                   <Building2 className="h-3.5 w-3.5" />
@@ -369,25 +345,14 @@ export default function InvoiceDetail() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant={showDocumentViewer ? "default" : "outline"}
-                size="sm"
-                onClick={() => setShowDocumentViewer(!showDocumentViewer)}
-                data-testid="button-toggle-document"
-              >
+              <Button variant={showDocumentViewer ? "default" : "outline"} size="sm" onClick={() => setShowDocumentViewer(!showDocumentViewer)} data-testid="button-toggle-document">
                 {showDocumentViewer ? <PanelLeftClose className="h-4 w-4 mr-2" /> : <PanelLeft className="h-4 w-4 mr-2" />}
                 {showDocumentViewer ? "Hide Document" : "View Document"}
               </Button>
               <Link href={`/invoices/${invoiceId}/analyze`}>
-                <Button variant="outline" size="sm" data-testid="button-analyze">
-                  <FileText className="h-4 w-4 mr-2" />
-                  Analyze Documents
-                </Button>
+                <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze Documents</Button>
               </Link>
-              <Button variant="outline" size="sm" data-testid="button-export">
-                <Download className="h-4 w-4 mr-2" />
-                Export
-              </Button>
+              <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export</Button>
             </div>
           </div>
         </div>
@@ -397,30 +362,19 @@ export default function InvoiceDetail() {
         {showDocumentViewer ? (
           <ResizablePanelGroup direction="horizontal" className="h-full">
             <ResizablePanel defaultSize={40} minSize={30} maxSize={55}>
-              <DocumentViewer
-                zoomLevel={zoomLevel}
-                setZoomLevel={setZoomLevel}
-                currentPage={currentPage}
-                setCurrentPage={setCurrentPage}
-                totalPages={totalPages}
-              />
+              <DocumentViewer zoomLevel={zoomLevel} setZoomLevel={setZoomLevel} currentPage={currentPage} setCurrentPage={setCurrentPage} totalPages={totalPages} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel defaultSize={60} minSize={45}>
               <ScrollArea className="h-full">
                 <div className="p-6">
                   <InvoiceContent
-                    invoice={invoice}
-                    lineItems={lineItems}
-                    comments={comments}
-                    users={users}
-                    newComment={newComment}
-                    setNewComment={setNewComment}
-                    isInternalComment={isInternalComment}
-                    setIsInternalComment={setIsInternalComment}
-                    auditTrail={auditTrail}
-                    expandedAgentActions={expandedAgentActions}
-                    toggleAgentAction={toggleAgentAction}
+                    invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
+                    attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                    comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                    auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
+                    showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
+                    selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                   />
                 </div>
               </ScrollArea>
@@ -430,17 +384,12 @@ export default function InvoiceDetail() {
           <ScrollArea className="h-full">
             <div className="container mx-auto p-6">
               <InvoiceContent
-                invoice={invoice}
-                lineItems={lineItems}
-                comments={comments}
-                users={users}
-                newComment={newComment}
-                setNewComment={setNewComment}
-                isInternalComment={isInternalComment}
-                setIsInternalComment={setIsInternalComment}
-                auditTrail={auditTrail}
-                expandedAgentActions={expandedAgentActions}
-                toggleAgentAction={toggleAgentAction}
+                invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
+                attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
+                showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
+                selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
               />
             </div>
           </ScrollArea>
@@ -451,78 +400,35 @@ export default function InvoiceDetail() {
 }
 
 function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, totalPages }: {
-  zoomLevel: number;
-  setZoomLevel: (level: number) => void;
-  currentPage: number;
-  setCurrentPage: (page: number) => void;
-  totalPages: number;
+  zoomLevel: number; setZoomLevel: (level: number) => void; currentPage: number; setCurrentPage: (page: number) => void; totalPages: number;
 }) {
   return (
     <div className="flex flex-col h-full border-r">
       <div className="flex items-center justify-between p-3 border-b bg-muted/30">
-        <div className="flex items-center gap-2">
-          <FileText className="h-4 w-4" />
-          <span className="text-sm font-medium">invoice_acme_jan2024.pdf</span>
-        </div>
+        <div className="flex items-center gap-2"><FileText className="h-4 w-4" /><span className="text-sm font-medium">invoice_acme_jan2024.pdf</span></div>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setZoomLevel(Math.max(50, zoomLevel - 10))}>
-            <ZoomOut className="h-4 w-4" />
-          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setZoomLevel(Math.max(50, zoomLevel - 10))}><ZoomOut className="h-4 w-4" /></Button>
           <span className="text-xs font-mono w-12 text-center">{zoomLevel}%</span>
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setZoomLevel(Math.min(200, zoomLevel + 10))}>
-            <ZoomIn className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8">
-            <RotateCw className="h-4 w-4" />
-          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setZoomLevel(Math.min(200, zoomLevel + 10))}><ZoomIn className="h-4 w-4" /></Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8"><RotateCw className="h-4 w-4" /></Button>
         </div>
       </div>
       <ScrollArea className="flex-1">
         <div className="p-4 flex items-center justify-center min-h-full bg-muted/20">
           <div className="bg-white shadow-lg border rounded" style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}>
             <div className="w-[500px] h-[700px] p-6 space-y-4">
-              <div className="text-center border-b pb-3">
-                <h2 className="text-xl font-bold text-gray-800">INVOICE</h2>
-                <p className="text-gray-600 text-sm">Acme Corporation</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div><span className="text-gray-500">Invoice #:</span> INV-2024-0042</div>
-                <div><span className="text-gray-500">Date:</span> Jan 10, 2024</div>
-              </div>
-              <div className="border-t pt-4">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b">
-                      <th className="text-left py-2">Description</th>
-                      <th className="text-right py-2">Qty</th>
-                      <th className="text-right py-2">Price</th>
-                      <th className="text-right py-2">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b"><td className="py-2">Dell Laptop</td><td className="text-right">2</td><td className="text-right">$400</td><td className="text-right">$800</td></tr>
-                    <tr className="border-b"><td className="py-2">Dell Monitor 27"</td><td className="text-right">4</td><td className="text-right">$150</td><td className="text-right">$600</td></tr>
-                    <tr className="border-b"><td className="py-2">KB & Mouse Combo</td><td className="text-right">10</td><td className="text-right">$80</td><td className="text-right">$800</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div className="border-t pt-4 text-sm">
-                <div className="flex justify-between"><span>Subtotal:</span><span>$2,200.00</span></div>
-                <div className="flex justify-between"><span>Tax (10%):</span><span>$250.00</span></div>
-                <div className="flex justify-between font-bold text-base mt-2"><span>Total:</span><span>$2,450.00</span></div>
-              </div>
+              <div className="text-center border-b pb-3"><h2 className="text-xl font-bold text-gray-800">INVOICE</h2><p className="text-gray-600 text-sm">Acme Corporation</p></div>
+              <div className="grid grid-cols-2 gap-4 text-sm"><div><span className="text-gray-500">Invoice #:</span> INV-2024-0042</div><div><span className="text-gray-500">Date:</span> Jan 10, 2024</div></div>
+              <div className="border-t pt-4"><table className="w-full text-xs"><thead><tr className="border-b"><th className="text-left py-2">Description</th><th className="text-right py-2">Qty</th><th className="text-right py-2">Price</th><th className="text-right py-2">Amount</th></tr></thead><tbody><tr className="border-b"><td className="py-2">Dell Laptop</td><td className="text-right">2</td><td className="text-right">$400</td><td className="text-right">$800</td></tr><tr className="border-b"><td className="py-2">Dell Monitor 27"</td><td className="text-right">4</td><td className="text-right">$150</td><td className="text-right">$600</td></tr><tr className="border-b"><td className="py-2">KB & Mouse Combo</td><td className="text-right">10</td><td className="text-right">$80</td><td className="text-right">$800</td></tr></tbody></table></div>
+              <div className="border-t pt-4 text-sm"><div className="flex justify-between"><span>Subtotal:</span><span>$2,200.00</span></div><div className="flex justify-between"><span>Tax (10%):</span><span>$250.00</span></div><div className="flex justify-between font-bold text-base mt-2"><span>Total:</span><span>$2,450.00</span></div></div>
             </div>
           </div>
         </div>
       </ScrollArea>
       <div className="flex items-center justify-center gap-2 p-2 border-t">
-        <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}>
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+        <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}><ChevronLeft className="h-4 w-4" /></Button>
         <span className="text-sm">Page {currentPage} of {totalPages}</span>
-        <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}>
-          <ChevronRight className="h-4 w-4" />
-        </Button>
+        <Button variant="outline" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}><ChevronRight className="h-4 w-4" /></Button>
       </div>
     </div>
   );
@@ -530,9 +436,14 @@ function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, 
 
 interface InvoiceContentProps {
   invoice: InvoiceHeader;
+  invoiceTaxSummary: TaxLine[];
   lineItems: LineItem[];
+  lineFilter: "all" | "po" | "non-po";
+  setLineFilter: (filter: "all" | "po" | "non-po") => void;
+  attachments: Attachment[];
+  supplierContacts: SupplierContact[];
+  approvalChain: ApprovalChain;
   comments: Comment[];
-  users: { name: string; initials: string }[];
   newComment: string;
   setNewComment: (value: string) => void;
   isInternalComment: boolean;
@@ -540,21 +451,20 @@ interface InvoiceContentProps {
   auditTrail: AuditEvent[];
   expandedAgentActions: string[];
   toggleAgentAction: (timestamp: string) => void;
+  showAddApproverDialog: boolean;
+  setShowAddApproverDialog: (value: boolean) => void;
+  selectedInsertPosition: number;
+  setSelectedInsertPosition: (value: number) => void;
 }
 
 function InvoiceContent({
-  invoice,
-  lineItems,
-  comments,
-  users,
-  newComment,
-  setNewComment,
-  isInternalComment,
-  setIsInternalComment,
-  auditTrail,
-  expandedAgentActions,
-  toggleAgentAction,
+  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, supplierContacts, approvalChain,
+  comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
+  showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
 }: InvoiceContentProps) {
+  const poLines = lineItems.filter(l => l.isPOLine);
+  const nonPoLines = lineItems.filter(l => !l.isPOLine);
+
   return (
     <div className="space-y-6">
       {invoice.status === "Exception" && (
@@ -562,74 +472,41 @@ function InvoiceContent({
           <CardContent className="p-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
-                <div className="rounded-full p-2 bg-destructive/10">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
-                </div>
+                <div className="rounded-full p-2 bg-destructive/10"><AlertTriangle className="h-5 w-5 text-destructive" /></div>
                 <div>
                   <p className="font-semibold text-destructive" data-testid="text-exception-title">Price Variance Exception</p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Line item #3 exceeds PO price by <span className="font-semibold text-destructive">$250.00 (45.45%)</span> - above 10% tolerance threshold
-                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">Line item #3 exceeds PO price by <span className="font-semibold text-destructive">$250.00 (45.45%)</span></p>
                   <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                    <User className="h-3 w-3" />
-                    <span>Assigned to: <span className="font-medium">{invoice.currentAssignee}</span></span>
-                    <span className="mx-1">|</span>
-                    <Clock className="h-3 w-3" />
-                    <span>SLA: 24 hours</span>
+                    <User className="h-3 w-3" /><span>Assigned: <span className="font-medium">{invoice.currentAssignee}</span></span>
+                    <span className="mx-1">|</span><Clock className="h-3 w-3" /><span>SLA: 24h</span>
                   </div>
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" data-testid="button-approve-exception">
-                  <CheckCircle className="h-4 w-4 mr-2" />
-                  Approve
-                </Button>
-                <Button size="sm" variant="outline" data-testid="button-reject-exception">
-                  Reject
-                </Button>
+                <Button size="sm" data-testid="button-approve-exception"><CheckCircle className="h-4 w-4 mr-2" />Approve</Button>
+                <Button size="sm" variant="outline" data-testid="button-reject-exception">Reject</Button>
               </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-6">
-        <div className="space-y-6">
-          <Card data-testid="card-amounts-summary">
-            <CardContent className="p-0">
-              <div className="grid grid-cols-4 divide-x">
-                <div className="p-4 text-center">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p>
-                  <p className="text-2xl font-semibold mt-1" data-testid="text-net-amount">{formatCurrency(invoice.totalNetAmount, invoice.currency)}</p>
-                </div>
-                <div className="p-4 text-center">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Tax</p>
-                  <p className="text-2xl font-semibold mt-1" data-testid="text-tax-amount">{formatCurrency(invoice.taxAmount, invoice.currency)}</p>
-                </div>
-                <div className="p-4 text-center bg-primary/5">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Gross</p>
-                  <p className="text-2xl font-bold mt-1 text-primary" data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p>
-                </div>
-                <div className="p-4 text-center">
-                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Due Date</p>
-                  <p className={`text-lg font-semibold mt-1 ${isOverdue(invoice.dueDate) ? 'text-destructive' : ''}`} data-testid="text-due-date">
-                    {new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                  </p>
-                  {isOverdue(invoice.dueDate) && <Badge variant="destructive" className="mt-1 text-xs">Overdue</Badge>}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      <Card data-testid="card-amounts-summary">
+        <CardContent className="p-0">
+          <div className="grid grid-cols-4 divide-x">
+            <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p><p className="text-2xl font-semibold mt-1" data-testid="text-net-amount">{formatCurrency(invoice.totalNetAmount, invoice.currency)}</p></div>
+            <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Tax</p><p className="text-2xl font-semibold mt-1" data-testid="text-tax-amount">{formatCurrency(invoice.taxAmount, invoice.currency)}</p></div>
+            <div className="p-4 text-center bg-primary/5"><p className="text-xs text-muted-foreground uppercase tracking-wide">Total Gross</p><p className="text-2xl font-bold mt-1 text-primary" data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p></div>
+            <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Due Date</p><p className={`text-lg font-semibold mt-1 ${isOverdue(invoice.dueDate) ? 'text-destructive' : ''}`} data-testid="text-due-date">{new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>{isOverdue(invoice.dueDate) && <Badge variant="destructive" className="mt-1 text-xs">Overdue</Badge>}</div>
+          </div>
+        </CardContent>
+      </Card>
 
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-6">
+        <div className="space-y-6">
           <Card data-testid="card-invoice-details">
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-medium">Invoice Details</CardTitle>
-                <Button variant="ghost" size="sm" data-testid="button-edit-header">
-                  <Edit2 className="h-3.5 w-3.5 mr-1" />
-                  Edit
-                </Button>
-              </div>
+              <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
@@ -642,24 +519,40 @@ function InvoiceContent({
                 <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-payment-terms" icon={<CreditCard className="h-3.5 w-3.5" />} />
                 <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
               </div>
-              
               <Separator className="my-4" />
-              
               <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                <FieldDisplay 
-                  label="PO Number" 
-                  value={invoice.poNumber} 
-                  testId="field-po-number" 
-                  icon={<Package className="h-3.5 w-3.5" />}
-                  linkable
-                />
-                <FieldDisplay 
-                  label="Contract Reference" 
-                  value={invoice.contractReference || "—"} 
-                  testId="field-contract"
-                />
+                <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable />
+                <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
                 <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable />
                 <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-tax-summary">
+            <CardHeader className="pb-3"><CardTitle className="text-base font-medium">Tax Summary</CardTitle></CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/30">
+                    <TableHead>Tax Code</TableHead><TableHead>Description</TableHead><TableHead>Jurisdiction</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Base Amount</TableHead><TableHead className="text-right">Tax Amount</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {invoiceTaxSummary.map((tax, idx) => (
+                    <TableRow key={idx} data-testid={`tax-row-${idx}`}>
+                      <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell>
+                      <TableCell>{tax.taxDescription}</TableCell>
+                      <TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell>
+                      <TableCell className="text-right font-mono">{tax.taxRate}%</TableCell>
+                      <TableCell className="text-right font-mono">{formatCurrency(tax.baseAmount)}</TableCell>
+                      <TableCell className="text-right font-mono font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex justify-end p-4 border-t bg-muted/20">
+                <div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div>
               </div>
             </CardContent>
           </Card>
@@ -667,10 +560,15 @@ function InvoiceContent({
           <Card data-testid="card-line-items">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-medium">Line Items ({lineItems.length})</CardTitle>
-                <Button variant="ghost" size="sm" data-testid="button-add-line">
-                  + Add Line
-                </Button>
+                <div className="flex items-center gap-4">
+                  <CardTitle className="text-base font-medium">Line Items</CardTitle>
+                  <div className="flex items-center gap-1">
+                    <Button variant={lineFilter === "all" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("all")} data-testid="button-filter-all">All ({poLines.length + nonPoLines.length})</Button>
+                    <Button variant={lineFilter === "po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("po")} data-testid="button-filter-po"><Package className="h-3 w-3 mr-1" />PO Lines ({poLines.length})</Button>
+                    <Button variant={lineFilter === "non-po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("non-po")} data-testid="button-filter-non-po">Non-PO ({nonPoLines.length})</Button>
+                  </div>
+                </div>
+                <Button variant="ghost" size="sm" data-testid="button-add-line"><Plus className="h-4 w-4 mr-1" />Add Line</Button>
               </div>
             </CardHeader>
             <CardContent className="p-0">
@@ -678,122 +576,159 @@ function InvoiceContent({
                 <Table>
                   <TableHeader>
                     <TableRow className="bg-muted/30">
-                      <TableHead className="w-[50px]">#</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead className="text-right w-[80px]">Qty</TableHead>
-                      <TableHead className="w-[60px]">UOM</TableHead>
-                      <TableHead className="text-right w-[100px]">Unit Price</TableHead>
-                      <TableHead className="text-right w-[110px]">Amount</TableHead>
-                      <TableHead className="w-[130px]">GL Account</TableHead>
-                      <TableHead className="w-[120px]">Cost Center</TableHead>
-                      <TableHead className="w-[100px]">PO Line</TableHead>
-                      <TableHead className="w-[100px]">GRN</TableHead>
+                      <TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {lineItems.map((line, idx) => (
-                      <TableRow 
-                        key={line.id} 
-                        className={`${line.variance ? 'bg-destructive/5' : ''} hover-elevate`}
-                        data-testid={`row-line-${line.id}`}
-                      >
-                        <TableCell className="font-mono text-xs text-muted-foreground">{idx + 1}</TableCell>
+                    {lineItems.map((line) => (
+                      <TableRow key={line.id} className={`${line.variance ? 'bg-destructive/5' : ''} ${!line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate`} data-testid={`row-line-${line.id}`}>
+                        <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
+                        <TableCell>
+                          <Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge>
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{line.description}</span>
                             {line.variance && (
-                              <Tooltip>
-                                <TooltipTrigger>
-                                  <Badge variant="destructive" className="text-xs">
-                                    +{line.variance.percent.toFixed(1)}%
-                                  </Badge>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  Price variance: +{formatCurrency(line.variance.amount)}
-                                </TooltipContent>
-                              </Tooltip>
+                              <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>
                             )}
                           </div>
-                          <span className="text-xs text-muted-foreground">{line.lineType}</span>
+                          {!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}
                         </TableCell>
                         <TableCell className="text-right font-mono">{line.quantity}</TableCell>
                         <TableCell className="text-muted-foreground">{line.uom}</TableCell>
                         <TableCell className="text-right font-mono">{formatCurrency(line.unitPrice)}</TableCell>
                         <TableCell className="text-right font-mono font-medium">{formatCurrency(line.lineAmount)}</TableCell>
+                        <TableCell className="text-right font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></TableCell>
                         <TableCell className="text-xs">{line.glAccount}</TableCell>
                         <TableCell className="text-xs">{line.costCenter}</TableCell>
-                        <TableCell className="text-xs font-mono">{line.poNumber}:{line.poLineRef}</TableCell>
-                        <TableCell className="text-xs font-mono">{line.grnReference}</TableCell>
+                        <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
+                        <TableCell>
+                          {line.approvalStatus && (
+                            <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">
+                              {line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}
+                            </Badge>
+                          )}
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-              <div className="flex justify-end p-4 border-t bg-muted/20">
-                <div className="text-right">
-                  <div className="text-sm text-muted-foreground">Line Items Total</div>
-                  <div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div>
-                </div>
+              <div className="flex justify-between items-center p-4 border-t bg-muted/20">
+                <div className="text-sm text-muted-foreground">{lineItems.length} line items</div>
+                <div className="text-right"><div className="text-sm text-muted-foreground">Lines Total</div><div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div></div>
               </div>
             </CardContent>
           </Card>
+
+          <Card data-testid="card-attachments">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button>
+                  <Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {attachments.sort((a, b) => a.order - b.order).map((att) => (
+                <div key={att.id} className={`flex items-center justify-between p-3 rounded-md border ${att.isPrimary ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'}`} data-testid={`attachment-${att.id}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="cursor-grab text-muted-foreground"><GripVertical className="h-4 w-4" /></div>
+                    <div className={`p-2 rounded ${att.isPrimary ? 'bg-primary/10' : 'bg-muted'}`}><Paperclip className="h-4 w-4" /></div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-medium">{att.fileName}</span>
+                        {att.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
+                      </div>
+                      <div className="text-xs text-muted-foreground">{formatFileSize(att.fileSize)} • Uploaded by {att.uploadedBy} • {att.uploadedAt}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {!att.isPrimary && <DropdownMenuItem>Set as Primary</DropdownMenuItem>}
+                        <DropdownMenuItem>Rename</DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-supplier-contact">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base font-medium">Supplier Contacts</CardTitle>
+                <Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {supplierContacts.map((contact) => (
+                  <div key={contact.id} className={`p-4 rounded-md border ${contact.isPrimary ? 'bg-primary/5 border-primary/20' : ''}`} data-testid={`contact-${contact.id}`}>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-10 w-10"><AvatarFallback>{contact.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{contact.name}</span>
+                            {contact.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
+                          </div>
+                          <p className="text-sm text-muted-foreground">{contact.role}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 space-y-1.5 text-sm">
+                      <div className="flex items-center gap-2 text-muted-foreground"><Mail className="h-3.5 w-3.5" /><a href={`mailto:${contact.email}`} className="hover:text-primary">{contact.email}</a></div>
+                      <div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-3.5 w-3.5" /><span>{contact.phone}</span></div>
+                      <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-3.5 w-3.5" /><span>{contact.address}</span></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <ApprovalChainCard approvalChain={approvalChain} showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog} selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition} />
         </div>
 
         <div className="space-y-6">
           <Card data-testid="card-ai-insights">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Brain className="h-5 w-5 text-purple-600" />
-                <CardTitle className="text-base font-medium">AI Insights</CardTitle>
-              </div>
-            </CardHeader>
+            <CardHeader className="pb-3"><div className="flex items-center gap-2"><Brain className="h-5 w-5 text-purple-600" /><CardTitle className="text-base font-medium">AI Insights</CardTitle></div></CardHeader>
             <CardContent className="space-y-4">
               <div className="p-3 rounded-md bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">Recommendation</span>
-                  <Badge variant="secondary" className="text-xs">94% Confidence</Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Approve with documented justification. Market analysis shows IT peripherals up 9-13% industry-wide. Vendor has 98% payment history.
-                </p>
+                <div className="flex items-center justify-between mb-2"><span className="text-sm font-medium">Recommendation</span><Badge variant="secondary" className="text-xs">94% Confidence</Badge></div>
+                <p className="text-sm text-muted-foreground">Approve with documented justification. Market analysis shows IT peripherals up 9-13% industry-wide.</p>
               </div>
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Risk Assessment</p>
-                <div className="space-y-2">
-                  <RiskBar label="Fraud Risk" score={8} status="low" />
-                  <RiskBar label="Duplicate Invoice" score={0} status="none" />
-                  <RiskBar label="Policy Compliance" score={42} status="medium" />
-                </div>
+                <RiskBar label="Fraud Risk" score={8} status="low" />
+                <RiskBar label="Duplicate Invoice" score={0} status="none" />
+                <RiskBar label="Policy Compliance" score={42} status="medium" />
               </div>
             </CardContent>
           </Card>
 
           <Card data-testid="card-comments">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5" />
-                <CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle>
-              </div>
-            </CardHeader>
+            <CardHeader className="pb-3"><div className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /><CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle></div></CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3 max-h-[300px] overflow-y-auto">
                 {comments.map((comment) => (
-                  <div 
-                    key={comment.id} 
-                    className={`p-3 rounded-md ${comment.isInternal ? 'bg-muted/50' : 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'}`}
-                    data-testid={`comment-${comment.id}`}
-                  >
+                  <div key={comment.id} className={`p-3 rounded-md ${comment.isInternal ? 'bg-muted/50' : 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'}`} data-testid={`comment-${comment.id}`}>
                     <div className="flex items-center gap-2 mb-2">
-                      <Avatar className="h-6 w-6">
-                        <AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback>
-                      </Avatar>
+                      <Avatar className="h-6 w-6"><AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback></Avatar>
                       <span className="text-sm font-medium">{comment.user}</span>
                       <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
-                      {comment.isInternal ? (
-                        <Badge variant="outline" className="text-xs ml-auto"><Lock className="h-2.5 w-2.5 mr-1" />Internal</Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-xs ml-auto text-blue-600 border-blue-300"><Globe className="h-2.5 w-2.5 mr-1" />Supplier</Badge>
-                      )}
+                      {comment.isInternal ? <Badge variant="outline" className="text-xs ml-auto"><Lock className="h-2.5 w-2.5 mr-1" />Internal</Badge> : <Badge variant="outline" className="text-xs ml-auto text-blue-600 border-blue-300"><Globe className="h-2.5 w-2.5 mr-1" />Supplier</Badge>}
                     </div>
                     <p className="text-sm">{comment.content}</p>
                   </div>
@@ -801,69 +736,26 @@ function InvoiceContent({
               </div>
               <Separator />
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label className="text-xs">New Comment</Label>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      id="internal-toggle"
-                      checked={isInternalComment}
-                      onCheckedChange={setIsInternalComment}
-                      data-testid="switch-internal-comment"
-                    />
-                    <Label htmlFor="internal-toggle" className="text-xs">
-                      {isInternalComment ? (
-                        <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span>
-                      ) : (
-                        <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Visible to Supplier</span>
-                      )}
-                    </Label>
-                  </div>
-                </div>
-                <Textarea
-                  placeholder="Add a comment... Use @ to mention users"
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  className="min-h-[80px] resize-none"
-                  data-testid="input-new-comment"
-                />
-                <Button size="sm" className="w-full" data-testid="button-post-comment">
-                  <Send className="h-3.5 w-3.5 mr-2" />
-                  Post Comment
-                </Button>
+                <div className="flex items-center justify-between"><Label className="text-xs">New Comment</Label><div className="flex items-center gap-2"><Switch id="internal-toggle" checked={isInternalComment} onCheckedChange={setIsInternalComment} data-testid="switch-internal-comment" /><Label htmlFor="internal-toggle" className="text-xs">{isInternalComment ? <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span> : <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Visible to Supplier</span>}</Label></div></div>
+                <Textarea placeholder="Add a comment... Use @ to mention users" value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[80px] resize-none" data-testid="input-new-comment" />
+                <Button size="sm" className="w-full" data-testid="button-post-comment"><Send className="h-3.5 w-3.5 mr-2" />Post Comment</Button>
               </div>
             </CardContent>
           </Card>
 
           <Card data-testid="card-audit-trail">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
-                <CardTitle className="text-base font-medium">Audit Trail</CardTitle>
-              </div>
-            </CardHeader>
+            <CardHeader className="pb-3"><div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div></CardHeader>
             <CardContent>
               <div className="space-y-1">
                 {auditTrail.map((event, idx) => (
                   <div key={idx} data-testid={`audit-event-${idx}`}>
-                    <div
-                      className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`}
-                      onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}
-                    >
+                    <div className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}>
                       <div className="flex flex-col items-center">
-                        <div className={`rounded-full p-1.5 bg-muted ${event.color}`}>
-                          <event.icon className="h-3 w-3" />
-                        </div>
+                        <div className={`rounded-full p-1.5 bg-muted ${event.color}`}><event.icon className="h-3 w-3" /></div>
                         {idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-medium truncate">{event.event}</p>
-                          {event.agentActions && (
-                            expandedAgentActions.includes(event.timestamp)
-                              ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
-                              : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                          )}
-                        </div>
+                        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium truncate">{event.event}</p>{event.agentActions && (expandedAgentActions.includes(event.timestamp) ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />)}</div>
                         <p className="text-xs text-muted-foreground">{event.timestamp}</p>
                       </div>
                     </div>
@@ -871,30 +763,9 @@ function InvoiceContent({
                       <div className="ml-8 mt-2 mb-3">
                         {event.agentActions.map((action, actionIdx) => (
                           <div key={actionIdx} className="border rounded-md p-3 bg-muted/30 space-y-3">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <Bot className="h-4 w-4 text-purple-600" />
-                                <span className="text-sm font-medium">{action.agentName}</span>
-                              </div>
-                              <Badge variant="secondary" className="text-xs">{action.duration}</Badge>
-                            </div>
-                            <div>
-                              <p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p>
-                              <ul className="space-y-1">
-                                {action.chainOfThought.map((step, stepIdx) => (
-                                  <li key={stepIdx} className="text-xs text-muted-foreground flex gap-2">
-                                    <span className="text-purple-600 shrink-0">{stepIdx + 1}.</span>
-                                    <span>{step}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                            <div className="pt-2 border-t">
-                              <div className="flex items-center justify-between">
-                                <p className="text-xs font-medium">{action.decision}</p>
-                                <Badge variant="outline" className="text-xs">{action.confidence}%</Badge>
-                              </div>
-                            </div>
+                            <div className="flex items-center justify-between"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-purple-600" /><span className="text-sm font-medium">{action.agentName}</span></div><Badge variant="secondary" className="text-xs">{action.duration}</Badge></div>
+                            <div><p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p><ul className="space-y-1">{action.chainOfThought.map((step, stepIdx) => (<li key={stepIdx} className="text-xs text-muted-foreground flex gap-2"><span className="text-purple-600 shrink-0">{stepIdx + 1}.</span><span>{step}</span></li>))}</ul></div>
+                            <div className="pt-2 border-t"><div className="flex items-center justify-between"><p className="text-xs font-medium">{action.decision}</p><Badge variant="outline" className="text-xs">{action.confidence}%</Badge></div></div>
                           </div>
                         ))}
                       </div>
@@ -910,52 +781,205 @@ function InvoiceContent({
   );
 }
 
-function FieldDisplay({ label, value, testId, icon, copyable, linkable }: {
-  label: string;
-  value: string;
-  testId: string;
-  icon?: React.ReactNode;
-  copyable?: boolean;
-  linkable?: boolean;
+function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition }: {
+  approvalChain: ApprovalChain; showAddApproverDialog: boolean; setShowAddApproverDialog: (v: boolean) => void; selectedInsertPosition: number; setSelectedInsertPosition: (v: number) => void;
 }) {
+  const getStatusIcon = (status: Approver["status"]) => {
+    switch (status) {
+      case "approved": return <Check className="h-4 w-4 text-green-600" />;
+      case "rejected": return <X className="h-4 w-4 text-red-600" />;
+      case "skipped": return <SkipForward className="h-4 w-4 text-amber-600" />;
+      case "delegated": return <Users className="h-4 w-4 text-blue-600" />;
+      default: return <Clock className="h-4 w-4 text-muted-foreground" />;
+    }
+  };
+
+  const getStatusBadge = (status: Approver["status"]) => {
+    switch (status) {
+      case "approved": return <Badge className="bg-green-600">Approved</Badge>;
+      case "rejected": return <Badge variant="destructive">Rejected</Badge>;
+      case "skipped": return <Badge variant="secondary">Skipped</Badge>;
+      case "delegated": return <Badge className="bg-blue-600">Delegated</Badge>;
+      default: return <Badge variant="outline">Pending</Badge>;
+    }
+  };
+
+  const groupedApprovers = approvalChain.approvers.reduce((acc, apr) => {
+    const key = `${apr.approvalLevel}-${apr.stepOrder}`;
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(apr);
+    return acc;
+  }, {} as Record<string, Approver[]>);
+
+  const steps = Object.entries(groupedApprovers).sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+
+  return (
+    <Card data-testid="card-approval-chain">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <CardTitle className="text-base font-medium">Approval Chain</CardTitle>
+            <Badge variant={approvalChain.status === "completed" ? "default" : approvalChain.status === "rejected" ? "destructive" : approvalChain.status === "on_hold" ? "secondary" : "outline"}>
+              {approvalChain.status === "in_progress" ? "In Progress" : approvalChain.status === "completed" ? "Completed" : approvalChain.status === "rejected" ? "Rejected" : "On Hold"}
+            </Badge>
+            {approvalChain.restartCount > 0 && <Badge variant="outline" className="text-amber-600"><RefreshCw className="h-3 w-3 mr-1" />Restarted {approvalChain.restartCount}x</Badge>}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="outline" size="sm" data-testid="button-approval-actions"><MoreHorizontal className="h-4 w-4 mr-1" />Actions</Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem data-testid="menu-add-approver" onClick={() => setShowAddApproverDialog(true)}><UserPlus className="h-4 w-4 mr-2" />Add Approver</DropdownMenuItem>
+              <DropdownMenuItem data-testid="menu-restart-chain"><RotateCcw className="h-4 w-4 mr-2" />Restart Approval Chain</DropdownMenuItem>
+              <DropdownMenuItem data-testid="menu-bypass-pending"><FastForward className="h-4 w-4 mr-2" />Bypass Pending Approvals</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem data-testid="menu-put-on-hold"><Pause className="h-4 w-4 mr-2" />Put On Hold</DropdownMenuItem>
+              <DropdownMenuItem data-testid="menu-resume"><Play className="h-4 w-4 mr-2" />Resume</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-destructive" data-testid="menu-cancel-approval"><Ban className="h-4 w-4 mr-2" />Cancel Approval</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <p className="text-sm text-muted-foreground mt-1">Step {approvalChain.currentStep} of {approvalChain.totalSteps} • Started {approvalChain.startedAt}</p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-3">
+          {steps.map(([key, approvers], stepIdx) => {
+            const isParallel = approvers.length > 1;
+            const stepNumber = stepIdx + 1;
+            const isCurrentStep = stepNumber === approvalChain.currentStep;
+
+            return (
+              <div key={key}>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${isCurrentStep ? 'bg-primary text-primary-foreground' : approvers.every(a => a.status === 'approved') ? 'bg-green-600 text-white' : 'bg-muted text-muted-foreground'}`}>
+                    {stepNumber}
+                  </div>
+                  <span className="text-sm font-medium">Level {approvers[0].approvalLevel}</span>
+                  {isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}
+                  {approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}
+                  <Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}>
+                    <Plus className="h-3 w-3 mr-1" />Insert
+                  </Button>
+                </div>
+                <div className={`${isParallel ? 'grid grid-cols-2 gap-2' : ''}`}>
+                  {approvers.map((approver) => (
+                    <div key={approver.id} className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : ''}`} data-testid={`approver-${approver.id}`}>
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-8 w-8"><AvatarFallback className="text-xs">{approver.initials}</AvatarFallback></Avatar>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-medium">{approver.name}</span>
+                              {getStatusBadge(approver.status)}
+                            </div>
+                            <p className="text-xs text-muted-foreground">{approver.role}</p>
+                          </div>
+                        </div>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>Send Reminder</DropdownMenuItem>
+                            <DropdownMenuItem>Delegate</DropdownMenuItem>
+                            <DropdownMenuItem>Reassign</DropdownMenuItem>
+                            {approver.canBypass && <DropdownMenuItem>Bypass</DropdownMenuItem>}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-destructive">Remove</DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" />SLA: {approver.slaHours}h</span>
+                        {approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}
+                        {!approver.isMandatory && <span className="text-amber-600">Optional</span>}
+                      </div>
+                      {approver.isLineLevel && approver.lineIds && (
+                        <div className="mt-2 text-xs"><span className="text-muted-foreground">Lines: </span><span className="font-mono">#{approver.lineIds.join(', #')}</span></div>
+                      )}
+                      {approver.actionDate && (
+                        <div className="mt-2 text-xs text-muted-foreground">
+                          {approver.status === 'approved' ? 'Approved' : approver.status === 'rejected' ? 'Rejected' : 'Actioned'} on {approver.actionDate}
+                          {approver.comments && <p className="italic mt-1">"{approver.comments}"</p>}
+                        </div>
+                      )}
+                      {approver.delegatedTo && <div className="mt-2 text-xs text-blue-600">Delegated to: {approver.delegatedTo}</div>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <Separator />
+
+        <div className="flex items-center justify-between text-sm">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /><span className="text-muted-foreground">Approved</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div>
+          </div>
+        </div>
+      </CardContent>
+
+      <Dialog open={showAddApproverDialog} onOpenChange={setShowAddApproverDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add Approver</DialogTitle>
+            <DialogDescription>Add a new approver to the approval chain. You can insert them at any position.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Select User</Label>
+              <Select><SelectTrigger><SelectValue placeholder="Select a user..." /></SelectTrigger><SelectContent><SelectItem value="user1">Emily Davis - Controller</SelectItem><SelectItem value="user2">James Wilson - CFO</SelectItem><SelectItem value="user3">Sarah Miller - VP Finance</SelectItem></SelectContent></Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Insert Position</Label>
+              <Select value={String(selectedInsertPosition)} onValueChange={(v) => setSelectedInsertPosition(parseInt(v))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="0">At the beginning</SelectItem>{steps.map((_, idx) => (<SelectItem key={idx} value={String(idx + 1)}>After Step {idx + 1}</SelectItem>))}<SelectItem value={String(steps.length + 1)}>At the end</SelectItem></SelectContent></Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Approval Type</Label>
+              <Select defaultValue="sequential"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sequential">Sequential (one after another)</SelectItem><SelectItem value="parallel">Parallel (with other approvers at same level)</SelectItem></SelectContent></Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch id="line-level" /><Label htmlFor="line-level">Line-level approval only</Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch id="mandatory" defaultChecked /><Label htmlFor="mandatory">Mandatory approval</Label>
+            </div>
+            <div className="space-y-2">
+              <Label>SLA (hours)</Label>
+              <Input type="number" defaultValue="24" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddApproverDialog(false)}>Cancel</Button>
+            <Button onClick={() => setShowAddApproverDialog(false)}>Add Approver</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </Card>
+  );
+}
+
+function FieldDisplay({ label, value, testId, icon, copyable, linkable }: { label: string; value: string; testId: string; icon?: React.ReactNode; copyable?: boolean; linkable?: boolean; }) {
   return (
     <div className="space-y-1" data-testid={testId}>
       <p className="text-xs text-muted-foreground">{label}</p>
       <div className="flex items-center gap-1.5">
         {icon && <span className="text-muted-foreground">{icon}</span>}
         <span className={`text-sm ${linkable ? 'text-primary hover:underline cursor-pointer' : ''}`}>{value}</span>
-        {copyable && (
-          <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(value)}>
-            <Copy className="h-3 w-3" />
-          </Button>
-        )}
-        {linkable && (
-          <ExternalLink className="h-3 w-3 text-muted-foreground" />
-        )}
+        {copyable && <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(value)}><Copy className="h-3 w-3" /></Button>}
+        {linkable && <ExternalLink className="h-3 w-3 text-muted-foreground" />}
       </div>
     </div>
   );
 }
 
 function RiskBar({ label, score, status }: { label: string; score: number; status: string }) {
-  const getColor = () => {
-    switch (status) {
-      case "low": return "bg-green-500";
-      case "medium": return "bg-amber-500";
-      case "high": return "bg-red-500";
-      default: return "bg-gray-300";
-    }
-  };
-
+  const getColor = () => { switch (status) { case "low": return "bg-green-500"; case "medium": return "bg-amber-500"; case "high": return "bg-red-500"; default: return "bg-gray-300"; } };
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-sm text-muted-foreground">{label}</span>
-      <div className="flex items-center gap-2">
-        <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
-          <div className={`h-full ${getColor()}`} style={{ width: `${Math.max(score, 3)}%` }} />
-        </div>
-        <span className="text-xs font-mono w-8 text-right">{score}</span>
-      </div>
+      <div className="flex items-center gap-2"><div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden"><div className={`h-full ${getColor()}`} style={{ width: `${Math.max(score, 3)}%` }} /></div><span className="text-xs font-mono w-8 text-right">{score}</span></div>
     </div>
   );
 }
