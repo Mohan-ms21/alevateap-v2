@@ -19,7 +19,6 @@ import {
   Package,
   ShoppingCart,
   DollarSign,
-  Receipt,
   Cpu
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -43,7 +42,6 @@ const masterDataItems = [
   { title: "Suppliers", url: "/suppliers", icon: Package },
   { title: "Purchase Orders", url: "/purchase-orders", icon: ShoppingCart },
   { title: "Chart of Accounts", url: "/chart-of-accounts", icon: DollarSign },
-  { title: "Tax Codes", url: "/tax-codes", icon: Receipt },
 ];
 
 const setupMenuItems = [

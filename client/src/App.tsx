@@ -36,6 +36,10 @@ import CostCenters from "@/pages/settings/master-data/CostCenters";
 import ProfitCenters from "@/pages/settings/master-data/ProfitCenters";
 import OrderNumbers from "@/pages/settings/master-data/OrderNumbers";
 import WBSElements from "@/pages/settings/master-data/WBSElements";
+import MasterDataTaxCodes from "@/pages/settings/master-data/TaxCodes";
+import Currencies from "@/pages/settings/master-data/Currencies";
+import PaymentMethods from "@/pages/settings/master-data/PaymentMethods";
+import PaymentTerms from "@/pages/settings/master-data/PaymentTerms";
 
 function Router() {
   return (
@@ -68,6 +72,10 @@ function Router() {
       <Route path="/settings/master-data/profit-centers" component={ProfitCenters} />
       <Route path="/settings/master-data/order-numbers" component={OrderNumbers} />
       <Route path="/settings/master-data/wbs-elements" component={WBSElements} />
+      <Route path="/settings/master-data/tax-codes" component={MasterDataTaxCodes} />
+      <Route path="/settings/master-data/currencies" component={Currencies} />
+      <Route path="/settings/master-data/payment-methods" component={PaymentMethods} />
+      <Route path="/settings/master-data/payment-terms" component={PaymentTerms} />
       <Route component={NotFound} />
     </Switch>
   );

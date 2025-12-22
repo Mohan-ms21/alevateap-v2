@@ -10,6 +10,10 @@ import {
   Hash,
   Network,
   Database,
+  Receipt,
+  Coins,
+  CreditCard,
+  Clock,
 } from "lucide-react";
 
 interface MasterDataCategory {
@@ -68,6 +72,42 @@ const masterDataCategories: MasterDataCategory[] = [
     count: 891,
     lastSync: "4 hours ago",
   },
+  {
+    id: "tax-codes",
+    title: "Tax Codes",
+    description: "Standard and withholding tax codes for invoices",
+    icon: Receipt,
+    href: "/settings/master-data/tax-codes",
+    count: 48,
+    lastSync: "2 hours ago",
+  },
+  {
+    id: "currencies",
+    title: "Currencies",
+    description: "Currency codes and exchange rate configurations",
+    icon: Coins,
+    href: "/settings/master-data/currencies",
+    count: 32,
+    lastSync: "1 hour ago",
+  },
+  {
+    id: "payment-methods",
+    title: "Payment Methods",
+    description: "Available payment methods for vendor payments",
+    icon: CreditCard,
+    href: "/settings/master-data/payment-methods",
+    count: 12,
+    lastSync: "3 hours ago",
+  },
+  {
+    id: "payment-terms",
+    title: "Payment Terms",
+    description: "Payment term configurations and discount conditions",
+    icon: Clock,
+    href: "/settings/master-data/payment-terms",
+    count: 24,
+    lastSync: "3 hours ago",
+  },
 ];
 
 export default function MasterData() {
@@ -83,7 +123,7 @@ export default function MasterData() {
         </div>
         <div>
           <h1 className="text-2xl font-semibold">Master Data</h1>
-          <p className="text-muted-foreground text-sm">Manage GL accounts, cost centers, profit centers, and more</p>
+          <p className="text-muted-foreground text-sm">Manage GL accounts, cost centers, tax codes, currencies, and more</p>
         </div>
       </div>
 
@@ -98,7 +138,7 @@ export default function MasterData() {
         </Card>
         <Card className="p-4">
           <p className="text-xs font-medium text-muted-foreground">Last ERP Sync</p>
-          <p className="text-2xl font-bold mt-1">2 hours ago</p>
+          <p className="text-2xl font-bold mt-1">1 hour ago</p>
         </Card>
       </div>
 
