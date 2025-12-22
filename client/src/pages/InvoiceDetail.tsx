@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { useRoute, Link } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, TrendingUp, Mail, Plus, Download, Eye, ExternalLink, Trash2, Paperclip, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, TrendingUp, Mail, Plus, Download, Eye, ExternalLink, Trash2, Paperclip, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, AtSign, Lock, Globe, Cpu, Zap, Bot, User, Clock, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Settings, ArrowRight, Sparkles, CircleDot, GitBranch, Workflow, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface LineItem {
   poNumber: string;
@@ -79,12 +84,38 @@ interface AISuggestion {
   confidence: string;
 }
 
+interface Comment {
+  id: string;
+  user: string;
+  userInitials: string;
+  timestamp: string;
+  content: string;
+  isInternal: boolean;
+  mentions: string[];
+}
+
+interface AgentAction {
+  agentName: string;
+  agentType: string;
+  action: string;
+  timestamp: string;
+  duration: string;
+  status: "completed" | "in_progress" | "failed";
+  chainOfThought: string[];
+  decision: string;
+  confidence: number;
+  dataPoints: { label: string; value: string }[];
+}
+
 interface AuditEvent {
   timestamp: string;
   event: string;
   user: string;
   icon: React.ComponentType<{ className?: string }>;
   color: string;
+  processingMode?: "rule" | "ai_assisted" | "agentic";
+  agentActions?: AgentAction[];
+  ruleDetails?: { ruleName: string; conditions: string[]; outcome: string };
 }
 
 interface AIReasoning {
@@ -94,6 +125,24 @@ interface AIReasoning {
   riskScores: RiskScore[];
 }
 
+function ProcessingModeIcon({ mode }: { mode: string }) {
+  switch (mode) {
+    case "rule": return <Settings className="h-4 w-4" />;
+    case "ai_assisted": return <Sparkles className="h-4 w-4" />;
+    case "agentic": return <Bot className="h-4 w-4" />;
+    default: return <CircleDot className="h-4 w-4" />;
+  }
+}
+
+function ProcessingModeBadge({ mode }: { mode: string }) {
+  switch (mode) {
+    case "rule": return <Badge variant="outline" className="text-xs">Rule-Based</Badge>;
+    case "ai_assisted": return <Badge variant="secondary" className="text-xs">AI-Assisted</Badge>;
+    case "agentic": return <Badge className="text-xs bg-purple-600">Agentic AI</Badge>;
+    default: return <Badge variant="outline" className="text-xs">Unknown</Badge>;
+  }
+}
+
 export default function InvoiceDetail() {
   const [, params] = useRoute("/invoices/:id");
   const invoiceId = params?.id || "INV-2024-0042";
@@ -101,6 +150,9 @@ export default function InvoiceDetail() {
   const [currentPage, setCurrentPage] = useState(1);
   const [zoomLevel, setZoomLevel] = useState(100);
   const totalPages = 2;
+  const [newComment, setNewComment] = useState("");
+  const [isInternalComment, setIsInternalComment] = useState(true);
+  const [expandedAgentActions, setExpandedAgentActions] = useState<string[]>([]);
 
   const mockInvoice = {
     invoiceNumber: "INV-2024-0042",
@@ -167,6 +219,7 @@ export default function InvoiceDetail() {
     expressProcessing: false,
     exceptionType: "Price Variance",
     glCode: "GL-5100",
+    processingMode: "agentic" as "rule" | "ai_assisted" | "agentic",
   };
 
   const lineItems: LineItem[] = [
@@ -255,6 +308,53 @@ export default function InvoiceDetail() {
     department: "Accounts Receivable",
   };
 
+  const comments: Comment[] = [
+    {
+      id: "1",
+      user: "John Smith",
+      userInitials: "JS",
+      timestamp: "2024-01-15 15:30:00",
+      content: "Price variance detected on line item #3. @Maria Garcia can you verify this with the supplier?",
+      isInternal: true,
+      mentions: ["Maria Garcia"],
+    },
+    {
+      id: "2",
+      user: "Maria Garcia",
+      userInitials: "MG",
+      timestamp: "2024-01-15 16:45:00",
+      content: "Contacted supplier. They confirmed price increase due to supply chain issues. Will update with documentation.",
+      isInternal: true,
+      mentions: [],
+    },
+    {
+      id: "3",
+      user: "Sarah Johnson",
+      userInitials: "SJ",
+      timestamp: "2024-01-16 09:15:00",
+      content: "Please find the attached price justification letter for the keyboard & mouse combo price increase.",
+      isInternal: false,
+      mentions: [],
+    },
+    {
+      id: "4",
+      user: "John Smith",
+      userInitials: "JS",
+      timestamp: "2024-01-16 10:00:00",
+      content: "@David Chen please review and approve the price variance based on supplier documentation.",
+      isInternal: true,
+      mentions: ["David Chen"],
+    },
+  ];
+
+  const users = [
+    { name: "John Smith", initials: "JS" },
+    { name: "Maria Garcia", initials: "MG" },
+    { name: "David Chen", initials: "DC" },
+    { name: "Lisa Wang", initials: "LW" },
+    { name: "Robert Brown", initials: "RB" },
+  ];
+
   const aiReasoning: AIReasoning = {
     decision: "Exception Detected - Price Variance",
     confidence: "94% High",
@@ -296,13 +396,232 @@ export default function InvoiceDetail() {
     },
   ];
 
-  const auditTrail: AuditEvent[] = [
-    { timestamp: "2024-01-15 14:35:22", event: "Invoice Received", user: "System", icon: CheckCircle, color: "text-green-600" },
-    { timestamp: "2024-01-15 14:35:28", event: "AI Validation Started", user: "AI Engine", icon: Brain, color: "text-blue-600" },
-    { timestamp: "2024-01-15 14:35:31", event: "Exception Detected: Price Variance", user: "AI Engine", icon: AlertTriangle, color: "text-amber-600" },
-    { timestamp: "2024-01-15 14:35:35", event: "AI Suggestion Generated", user: "AI Engine", icon: TrendingUp, color: "text-purple-600" },
-    { timestamp: "2024-01-15 14:40:12", event: "Assigned to Approver", user: "System", icon: CheckCircle, color: "text-green-600" },
+  const agenticAuditTrail: AuditEvent[] = [
+    {
+      timestamp: "2024-01-15 14:35:22",
+      event: "Invoice Received via Email",
+      user: "System",
+      icon: Mail,
+      color: "text-blue-600",
+      processingMode: "agentic",
+    },
+    {
+      timestamp: "2024-01-15 14:35:24",
+      event: "Document Intelligence Agent - OCR & Extraction",
+      user: "Document Intelligence Agent",
+      icon: Bot,
+      color: "text-purple-600",
+      processingMode: "agentic",
+      agentActions: [{
+        agentName: "Document Intelligence Agent",
+        agentType: "Core Agent",
+        action: "Extract invoice data from PDF document",
+        timestamp: "2024-01-15 14:35:24",
+        duration: "2.3s",
+        status: "completed",
+        chainOfThought: [
+          "Received PDF document (1.2MB, 2 pages)",
+          "Applied OCR with 99.2% confidence threshold",
+          "Detected invoice template: Standard US Commercial Invoice",
+          "Extracted 47 data fields with average confidence 96.8%",
+          "Identified 3 line items with itemized pricing",
+          "Cross-referenced vendor ID with master data - Match found",
+          "Validated date formats and currency symbols"
+        ],
+        decision: "Successfully extracted all invoice data with high confidence",
+        confidence: 97,
+        dataPoints: [
+          { label: "Fields Extracted", value: "47" },
+          { label: "OCR Confidence", value: "99.2%" },
+          { label: "Processing Time", value: "2.3s" },
+        ],
+      }],
+    },
+    {
+      timestamp: "2024-01-15 14:35:27",
+      event: "Matching Specialist Agent - 3-Way Match",
+      user: "Matching Specialist Agent",
+      icon: Target,
+      color: "text-green-600",
+      processingMode: "agentic",
+      agentActions: [{
+        agentName: "Matching Specialist Agent",
+        agentType: "Core Agent",
+        action: "Perform 3-way match validation",
+        timestamp: "2024-01-15 14:35:27",
+        duration: "1.8s",
+        status: "completed",
+        chainOfThought: [
+          "Retrieved PO-2024-1523 from ERP system",
+          "Retrieved GR-2024-0832 (Goods Receipt) from ERP",
+          "Comparing invoice quantities with PO quantities...",
+          "Line 00010: Invoice Qty (2) = PO Qty (2) = GR Qty (2) ✓",
+          "Line 00020: Invoice Qty (4) = PO Qty (4) = GR Qty (4) ✓",
+          "Line 00030: Invoice Qty (10) = PO Qty (10) = GR Qty (10) ✓",
+          "Comparing prices: Line 00030 shows variance of 18%",
+          "Price variance exceeds configured 10% tolerance",
+          "Flagging for exception handling"
+        ],
+        decision: "3-way quantity match successful. Price variance detected on line 00030",
+        confidence: 94,
+        dataPoints: [
+          { label: "Quantity Match", value: "100%" },
+          { label: "Price Match", value: "Variance Detected" },
+          { label: "Lines Validated", value: "3/3" },
+        ],
+      }],
+    },
+    {
+      timestamp: "2024-01-15 14:35:29",
+      event: "Auto Coder Agent - GL Account Assignment",
+      user: "Auto Coder Agent",
+      icon: Zap,
+      color: "text-amber-600",
+      processingMode: "agentic",
+      agentActions: [{
+        agentName: "Auto Coder Agent",
+        agentType: "Core Agent",
+        action: "Assign GL accounts and cost objects",
+        timestamp: "2024-01-15 14:35:29",
+        duration: "0.9s",
+        status: "completed",
+        chainOfThought: [
+          "Analyzing invoice line items for categorization",
+          "Item 'Dell Laptop' matches pattern: IT Equipment",
+          "Historical coding for vendor: 95% uses GL-5100",
+          "Cost center CC-1000 (IT Department) is valid",
+          "Profit center PC-100 active and accepting postings",
+          "All line items coded to GL-5100 (IT Equipment)",
+          "Tax codes validated against jurisdiction"
+        ],
+        decision: "All items coded to GL-5100 with 98% confidence based on historical patterns",
+        confidence: 98,
+        dataPoints: [
+          { label: "GL Account", value: "GL-5100" },
+          { label: "Cost Center", value: "CC-1000" },
+          { label: "Coding Method", value: "ML Pattern" },
+        ],
+      }],
+    },
+    {
+      timestamp: "2024-01-15 14:35:31",
+      event: "Compliance Validator Agent - Policy Check",
+      user: "Compliance Validator Agent",
+      icon: Shield,
+      color: "text-red-600",
+      processingMode: "agentic",
+      agentActions: [{
+        agentName: "Compliance Validator Agent",
+        agentType: "Core Agent",
+        action: "Validate against compliance policies",
+        timestamp: "2024-01-15 14:35:31",
+        duration: "1.2s",
+        status: "completed",
+        chainOfThought: [
+          "Loading active compliance rules for company code US01",
+          "Checking Rule #1: Price variance tolerance (10%) - FAILED",
+          "Checking Rule #2: Vendor approval status - PASSED",
+          "Checking Rule #3: Budget availability - PASSED",
+          "Checking Rule #4: Duplicate invoice detection - PASSED",
+          "Checking Rule #5: VAT validation - PASSED",
+          "1 compliance violation detected: Price variance 11.4%",
+          "Exception routing required per policy"
+        ],
+        decision: "Compliance check failed: Price variance exceeds tolerance. Routing to exception handling.",
+        confidence: 100,
+        dataPoints: [
+          { label: "Rules Checked", value: "5" },
+          { label: "Violations", value: "1" },
+          { label: "Exception Required", value: "Yes" },
+        ],
+      }],
+    },
+    {
+      timestamp: "2024-01-15 14:35:33",
+      event: "Exception Resolver Agent - Analysis",
+      user: "Exception Resolver Agent",
+      icon: Lightbulb,
+      color: "text-orange-600",
+      processingMode: "agentic",
+      agentActions: [{
+        agentName: "Exception Resolver Agent",
+        agentType: "Core Agent",
+        action: "Analyze exception and suggest resolution",
+        timestamp: "2024-01-15 14:35:33",
+        duration: "3.5s",
+        status: "completed",
+        chainOfThought: [
+          "Analyzing price variance exception for line 00030",
+          "Querying historical data: 15 similar invoices from Acme Corp",
+          "Historical variance range: 8-12% (all approved)",
+          "Fetching market data for IT peripherals Q1 2024",
+          "Market shows 9-13% price increase industry-wide",
+          "Vendor risk score: Low (8/100)",
+          "No fraud indicators in past 24 months",
+          "Generating resolution recommendations...",
+          "Option 1: Approve with documented justification (94% confidence)",
+          "Option 2: Request vendor credit for variance (72% confidence)",
+          "Option 3: Escalate to AP Manager (needed if > 15% variance)",
+          "Recommending Option 1 based on market conditions"
+        ],
+        decision: "Recommend approval with market-based justification. Variance within acceptable industry trends.",
+        confidence: 94,
+        dataPoints: [
+          { label: "Historical Approvals", value: "15/15" },
+          { label: "Market Trend", value: "+9-13%" },
+          { label: "Fraud Risk", value: "Low" },
+        ],
+      }],
+    },
+    {
+      timestamp: "2024-01-15 14:35:35",
+      event: "Human-in-the-Loop Required",
+      user: "System",
+      icon: User,
+      color: "text-blue-600",
+      processingMode: "agentic",
+    },
+    {
+      timestamp: "2024-01-15 14:40:12",
+      event: "Routed to Approver",
+      user: "Approval Agent",
+      icon: CheckCircle,
+      color: "text-green-600",
+      processingMode: "agentic",
+      agentActions: [{
+        agentName: "Approval Agent",
+        agentType: "Core Agent",
+        action: "Route to appropriate approver",
+        timestamp: "2024-01-15 14:40:12",
+        duration: "0.5s",
+        status: "completed",
+        chainOfThought: [
+          "Exception type: Price Variance",
+          "Variance amount: $250 (11.4%)",
+          "Checking approval matrix...",
+          "Amount within L1 approval limit ($5,000)",
+          "Assigned approver: David Chen (AP Manager)",
+          "Notification sent via email and in-app",
+          "SLA timer started: 24 hours"
+        ],
+        decision: "Routed to David Chen for L1 approval. Awaiting human decision.",
+        confidence: 100,
+        dataPoints: [
+          { label: "Approver", value: "David Chen" },
+          { label: "Approval Level", value: "L1" },
+          { label: "SLA", value: "24 hours" },
+        ],
+      }],
+    },
   ];
+
+  const toggleAgentAction = (timestamp: string) => {
+    setExpandedAgentActions(prev =>
+      prev.includes(timestamp)
+        ? prev.filter(t => t !== timestamp)
+        : [...prev, timestamp]
+    );
+  };
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -319,6 +638,7 @@ export default function InvoiceDetail() {
               <Badge variant={mockInvoice.status === "Exception" ? "destructive" : "default"} data-testid="badge-invoice-status">
                 {mockInvoice.status}
               </Badge>
+              <ProcessingModeBadge mode={mockInvoice.processingMode} />
             </div>
             <p className="text-muted-foreground mt-0.5 text-sm" data-testid="text-vendor-name-header">{mockInvoice.vendorName}</p>
           </div>
@@ -364,19 +684,49 @@ export default function InvoiceDetail() {
           <ResizablePanel defaultSize={55} minSize={40}>
             <ScrollArea className="h-full">
               <div className="p-6">
-                <div className="grid grid-cols-1 xl:grid-cols-[350px_1fr] gap-6">
-                  <InvoiceAISection mockInvoice={mockInvoice} aiReasoning={aiReasoning} aiSuggestions={aiSuggestions} auditTrail={auditTrail} />
-                  <InvoiceTabsSection mockInvoice={mockInvoice} lineItems={lineItems} taxFields={taxFields} attachments={attachments} links={links} contactDetails={contactDetails} />
-                </div>
+                <InvoiceContent 
+                  mockInvoice={mockInvoice}
+                  lineItems={lineItems}
+                  taxFields={taxFields}
+                  attachments={attachments}
+                  links={links}
+                  contactDetails={contactDetails}
+                  aiReasoning={aiReasoning}
+                  aiSuggestions={aiSuggestions}
+                  auditTrail={agenticAuditTrail}
+                  comments={comments}
+                  users={users}
+                  newComment={newComment}
+                  setNewComment={setNewComment}
+                  isInternalComment={isInternalComment}
+                  setIsInternalComment={setIsInternalComment}
+                  expandedAgentActions={expandedAgentActions}
+                  toggleAgentAction={toggleAgentAction}
+                />
               </div>
             </ScrollArea>
           </ResizablePanel>
         </ResizablePanelGroup>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-6">
-          <InvoiceAISection mockInvoice={mockInvoice} aiReasoning={aiReasoning} aiSuggestions={aiSuggestions} auditTrail={auditTrail} />
-          <InvoiceTabsSection mockInvoice={mockInvoice} lineItems={lineItems} taxFields={taxFields} attachments={attachments} links={links} contactDetails={contactDetails} />
-        </div>
+        <InvoiceContent 
+          mockInvoice={mockInvoice}
+          lineItems={lineItems}
+          taxFields={taxFields}
+          attachments={attachments}
+          links={links}
+          contactDetails={contactDetails}
+          aiReasoning={aiReasoning}
+          aiSuggestions={aiSuggestions}
+          auditTrail={agenticAuditTrail}
+          comments={comments}
+          users={users}
+          newComment={newComment}
+          setNewComment={setNewComment}
+          isInternalComment={isInternalComment}
+          setIsInternalComment={setIsInternalComment}
+          expandedAgentActions={expandedAgentActions}
+          toggleAgentAction={toggleAgentAction}
+        />
       )}
     </div>
   );
@@ -508,229 +858,251 @@ function DocumentViewer({ fileName, zoomLevel, setZoomLevel, currentPage, setCur
   );
 }
 
-function InvoiceAISection({ mockInvoice, aiReasoning, aiSuggestions, auditTrail }: {
-  mockInvoice: typeof mockInvoiceType;
-  aiReasoning: AIReasoning;
-  aiSuggestions: AISuggestion[];
-  auditTrail: AuditEvent[];
-}) {
-  return (
-    <div className="space-y-6">
-      {mockInvoice.status === "Exception" && (
-        <Card className="border-destructive" data-testid="card-exception">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
-              <CardTitle className="text-base" data-testid="text-exception-type">Exception: {mockInvoice.exceptionType}</CardTitle>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="bg-destructive/10 border border-destructive/20 rounded-md p-4" data-testid="alert-exception-details">
-              <p className="text-sm font-medium">Price Variance Detected</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                Invoice amount <span className="font-mono font-semibold">$2,450.00</span> exceeds 
-                PO amount <span className="font-mono font-semibold">$2,200.00</span> by 
-                <span className="font-semibold text-destructive"> 11.4%</span> (above 10% threshold)
-              </p>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              <Button size="sm" data-testid="button-apply-fix">
-                <CheckCircle className="h-4 w-4 mr-2" />
-                Apply Fix
-              </Button>
-              <Button size="sm" variant="outline" data-testid="button-override-approve">
-                Override & Approve
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card data-testid="card-ai-reasoning">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <Brain className="h-5 w-5 text-primary" />
-            <CardTitle className="text-base">AI Reasoning</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-sm font-semibold" data-testid="text-ai-decision">{aiReasoning.decision}</p>
-              <Badge variant="outline" data-testid="badge-ai-confidence">{aiReasoning.confidence}</Badge>
-            </div>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              {aiReasoning.reasoning.map((point, idx) => (
-                <li key={idx} className="flex gap-2" data-testid={`ai-reasoning-${idx}`}>
-                  <span className="text-primary mt-1">•</span>
-                  <span>{point}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="border-t pt-4">
-            <p className="text-sm font-semibold mb-3">Risk Assessment</p>
-            <div className="space-y-2">
-              {aiReasoning.riskScores.map((risk, idx) => (
-                <div key={idx} className="flex items-center justify-between text-sm" data-testid={`risk-score-${idx}`}>
-                  <span className="text-muted-foreground">{risk.label}</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
-                      <div 
-                        className={`h-full ${risk.status === "low" ? "bg-green-600" : risk.status === "medium" ? "bg-amber-600" : "bg-red-600"}`}
-                        style={{ width: `${risk.score}%` }}
-                      />
-                    </div>
-                    <span className="font-mono text-xs w-12 text-right">{risk.score}/100</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-t pt-4">
-            <p className="text-sm font-semibold mb-3">AI Suggestions</p>
-            <div className="space-y-2">
-              {aiSuggestions.map((suggestion) => (
-                <div key={suggestion.id} className="border rounded-md p-3" data-testid={`ai-suggestion-${suggestion.id}`}>
-                  <p className="text-sm font-medium">{suggestion.title}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{suggestion.description}</p>
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-xs text-muted-foreground">{suggestion.confidence}</span>
-                    <Button size="sm" variant="outline" data-testid={`button-suggestion-${suggestion.id}`}>
-                      {suggestion.action}
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card data-testid="card-audit-trail">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Audit Trail</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {auditTrail.map((event, idx) => (
-              <div key={idx} className="flex gap-3" data-testid={`audit-event-${idx}`}>
-                <div className="flex flex-col items-center">
-                  <div className={`rounded-full p-1.5 ${event.color} bg-muted`}>
-                    <event.icon className="h-3 w-3" />
-                  </div>
-                  {idx < auditTrail.length - 1 && <div className="w-0.5 h-8 bg-border mt-1" />}
-                </div>
-                <div className="flex-1 pb-4">
-                  <p className="text-sm font-medium">{event.event}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">{event.user}</p>
-                  <p className="text-xs text-muted-foreground">{event.timestamp}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-const mockInvoiceType = {
-  invoiceNumber: "",
-  documentNumber: "",
-  status: "",
-  invoiceType: "",
-  source: "",
-  sourceName: "",
-  companyCode: "",
-  fiscalYear: "",
-  purchasingOrganization: "",
-  purchasingGroup: "",
-  plant: "",
-  documentType: "",
-  logicalSystem: "",
-  vendorName: "",
-  vendorNumber: "",
-  supplierVatId: "",
-  amount: "",
-  netAmount: "",
-  balanceAmount: "",
-  taxAmount: "",
-  discountAmount1: "",
-  discountAmount2: "",
-  currency: "",
-  receiptDate: "",
-  receiptTime: "",
-  documentDate: "",
-  invoiceDate: "",
-  postingDate: "",
-  baselineDate: "",
-  dueDate1: "",
-  dueDate2: "",
-  netDueDate: "",
-  transactionDate: "",
-  clearingDate: null as string | null,
-  taxCode: "",
-  taxRate: "",
-  buyerVatId: "",
-  paymentTerm: "",
-  paymentMethod: "",
-  paymentMethodSupplement: "",
-  paymentReference: "",
-  iban: "",
-  checkNumber: null as string | null,
-  poNumber: "",
-  entrySheet: "",
-  deliveryNote: "",
-  referenceNumber: "",
-  recordNumber: "",
-  recordType: "",
-  clearingDocument: null as string | null,
-  text: "",
-  documentHeaderText: "",
-  description: "",
-  smarteyeDocumentId: "",
-  smarteyeOriginalFileName: "",
-  smarteyeMessageNumber: "",
-  imageUrl: "",
-  userName: "",
-  erp: "",
-  reportingCountry: "",
-  ticketType: "",
-  expressProcessing: false,
-  exceptionType: "",
-  glCode: "",
-};
-
-function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, links, contactDetails }: {
-  mockInvoice: typeof mockInvoiceType;
+interface InvoiceContentProps {
+  mockInvoice: any;
   lineItems: LineItem[];
   taxFields: TaxFields;
   attachments: Attachment[];
   links: DocumentLink[];
   contactDetails: ContactDetails;
-}) {
-  return (
-    <Tabs defaultValue="summary" className="w-full">
-      <TabsList className="grid w-full grid-cols-7">
-        <TabsTrigger value="summary" data-testid="tab-summary">Summary</TabsTrigger>
-        <TabsTrigger value="financials" data-testid="tab-financials">Financials</TabsTrigger>
-        <TabsTrigger value="compliance" data-testid="tab-compliance">Compliance</TabsTrigger>
-        <TabsTrigger value="logistics" data-testid="tab-logistics">Logistics</TabsTrigger>
-        <TabsTrigger value="line-items" data-testid="tab-line-items">Line Items</TabsTrigger>
-        <TabsTrigger value="attachments" data-testid="tab-attachments">Attachments</TabsTrigger>
-        <TabsTrigger value="contacts" data-testid="tab-contacts">Contacts</TabsTrigger>
-      </TabsList>
+  aiReasoning: AIReasoning;
+  aiSuggestions: AISuggestion[];
+  auditTrail: AuditEvent[];
+  comments: Comment[];
+  users: { name: string; initials: string }[];
+  newComment: string;
+  setNewComment: (value: string) => void;
+  isInternalComment: boolean;
+  setIsInternalComment: (value: boolean) => void;
+  expandedAgentActions: string[];
+  toggleAgentAction: (timestamp: string) => void;
+}
 
-      <TabsContent value="summary" className="mt-6">
-        <Card data-testid="card-summary">
+function InvoiceContent({
+  mockInvoice,
+  lineItems,
+  taxFields,
+  attachments,
+  links,
+  contactDetails,
+  aiReasoning,
+  aiSuggestions,
+  auditTrail,
+  comments,
+  users,
+  newComment,
+  setNewComment,
+  isInternalComment,
+  setIsInternalComment,
+  expandedAgentActions,
+  toggleAgentAction,
+}: InvoiceContentProps) {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[400px_1fr] gap-6">
+      <div className="space-y-6">
+        {mockInvoice.status === "Exception" && (
+          <Card className="border-destructive" data-testid="card-exception">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-destructive" />
+                <CardTitle className="text-base" data-testid="text-exception-type">Exception: {mockInvoice.exceptionType}</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="bg-destructive/10 border border-destructive/20 rounded-md p-4" data-testid="alert-exception-details">
+                <p className="text-sm font-medium">Price Variance Detected</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Invoice amount <span className="font-mono font-semibold">$2,450.00</span> exceeds 
+                  PO amount <span className="font-mono font-semibold">$2,200.00</span> by 
+                  <span className="font-semibold text-destructive"> 11.4%</span> (above 10% threshold)
+                </p>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <Button size="sm" data-testid="button-apply-fix">
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Apply Fix
+                </Button>
+                <Button size="sm" variant="outline" data-testid="button-override-approve">
+                  Override & Approve
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card data-testid="card-ai-reasoning">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Invoice Summary</CardTitle>
+            <div className="flex items-center gap-2">
+              <Brain className="h-5 w-5 text-primary" />
+              <CardTitle className="text-base">AI Reasoning</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-semibold" data-testid="text-ai-decision">{aiReasoning.decision}</p>
+                <Badge variant="outline" data-testid="badge-ai-confidence">{aiReasoning.confidence}</Badge>
+              </div>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                {aiReasoning.reasoning.map((point, idx) => (
+                  <li key={idx} className="flex gap-2" data-testid={`ai-reasoning-${idx}`}>
+                    <span className="text-primary mt-1">•</span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="text-sm font-semibold mb-3">Risk Assessment</p>
+              <div className="space-y-2">
+                {aiReasoning.riskScores.map((risk, idx) => (
+                  <div key={idx} className="flex items-center justify-between text-sm" data-testid={`risk-score-${idx}`}>
+                    <span className="text-muted-foreground">{risk.label}</span>
+                    <div className="flex items-center gap-2">
+                      <div className="w-24 h-1.5 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full ${risk.status === "low" ? "bg-green-600" : risk.status === "medium" ? "bg-amber-600" : risk.status === "none" ? "bg-gray-400" : "bg-red-600"}`}
+                          style={{ width: `${risk.score}%` }}
+                        />
+                      </div>
+                      <span className="font-mono text-xs w-12 text-right">{risk.score}/100</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="text-sm font-semibold mb-3">AI Suggestions</p>
+              <div className="space-y-2">
+                {aiSuggestions.map((suggestion) => (
+                  <div key={suggestion.id} className="border rounded-md p-3" data-testid={`ai-suggestion-${suggestion.id}`}>
+                    <p className="text-sm font-medium">{suggestion.title}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{suggestion.description}</p>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-xs text-muted-foreground">{suggestion.confidence}</span>
+                      <Button size="sm" variant="outline" data-testid={`button-suggestion-${suggestion.id}`}>
+                        {suggestion.action}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card data-testid="card-audit-trail">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <History className="h-5 w-5" />
+                <CardTitle className="text-base">Audit Trail</CardTitle>
+              </div>
+              <ProcessingModeBadge mode={mockInvoice.processingMode} />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
+            <div className="space-y-2">
+              {auditTrail.map((event, idx) => (
+                <div key={idx} data-testid={`audit-event-${idx}`}>
+                  <div 
+                    className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`}
+                    onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}
+                  >
+                    <div className="flex flex-col items-center">
+                      <div className={`rounded-full p-1.5 ${event.color} bg-muted`}>
+                        <event.icon className="h-3 w-3" />
+                      </div>
+                      {idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[24px]" />}
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-medium">{event.event}</p>
+                        {event.agentActions && (
+                          expandedAgentActions.includes(event.timestamp) 
+                            ? <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                            : <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{event.user}</p>
+                      <p className="text-xs text-muted-foreground">{event.timestamp}</p>
+                    </div>
+                  </div>
+                  
+                  {event.agentActions && expandedAgentActions.includes(event.timestamp) && (
+                    <div className="ml-8 mt-2 mb-4">
+                      {event.agentActions.map((action, actionIdx) => (
+                        <div key={actionIdx} className="border rounded-md p-4 bg-muted/30 space-y-4" data-testid={`agent-action-${idx}-${actionIdx}`}>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Bot className="h-4 w-4 text-purple-600" />
+                              <span className="text-sm font-semibold">{action.agentName}</span>
+                              <Badge variant="outline" className="text-xs">{action.agentType}</Badge>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Badge variant={action.status === "completed" ? "secondary" : action.status === "failed" ? "destructive" : "default"}>
+                                {action.status}
+                              </Badge>
+                              <span className="text-xs text-muted-foreground">{action.duration}</span>
+                            </div>
+                          </div>
+                          
+                          <div>
+                            <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                              <Workflow className="h-3 w-3" /> Chain of Thought
+                            </p>
+                            <div className="space-y-1 pl-4 border-l-2 border-purple-200">
+                              {action.chainOfThought.map((thought, thoughtIdx) => (
+                                <p key={thoughtIdx} className="text-xs text-muted-foreground flex items-start gap-2">
+                                  <ArrowRight className="h-3 w-3 mt-0.5 shrink-0 text-purple-400" />
+                                  <span>{thought}</span>
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                          
+                          <div className="bg-purple-50 dark:bg-purple-950/30 p-3 rounded-md">
+                            <p className="text-xs font-semibold mb-1 flex items-center gap-1">
+                              <Lightbulb className="h-3 w-3 text-purple-600" /> Decision
+                            </p>
+                            <p className="text-sm">{action.decision}</p>
+                            <div className="flex items-center gap-2 mt-2">
+                              <span className="text-xs text-muted-foreground">Confidence:</span>
+                              <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden max-w-24">
+                                <div className="h-full bg-purple-600" style={{ width: `${action.confidence}%` }} />
+                              </div>
+                              <span className="text-xs font-mono">{action.confidence}%</span>
+                            </div>
+                          </div>
+                          
+                          <div className="grid grid-cols-3 gap-2">
+                            {action.dataPoints.map((dp, dpIdx) => (
+                              <div key={dpIdx} className="text-center p-2 bg-background rounded-md">
+                                <p className="text-xs text-muted-foreground">{dp.label}</p>
+                                <p className="text-sm font-semibold">{dp.value}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="space-y-6">
+        <Card data-testid="card-summary">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Summary</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
               <FieldDisplay label="Invoice Number" value={mockInvoice.invoiceNumber} testId="field-invoice-number" />
               <FieldDisplay label="Document Number" value={mockInvoice.documentNumber} testId="field-document-number" />
               <div>
@@ -749,47 +1121,41 @@ function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, li
               <FieldDisplay label="Net Due Date" value={mockInvoice.netDueDate} testId="field-net-due-date" />
               <FieldDisplay label="PO Number" value={mockInvoice.poNumber} testId="field-po-number" />
               <FieldDisplay label="Company Code" value={mockInvoice.companyCode} testId="field-company-code" />
-              <FieldDisplay label="Source" value={mockInvoice.source} testId="field-source" />
-              <FieldDisplay label="Receipt Date" value={mockInvoice.receiptDate} testId="field-receipt-date" />
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="financials" className="mt-6 space-y-6">
-        <Card data-testid="card-amounts">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Amounts</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <div><p className="text-xs text-muted-foreground">Total Amount</p><p className="text-lg font-semibold font-mono" data-testid="field-total-amount-fin">{mockInvoice.amount}</p></div>
-              <div><p className="text-xs text-muted-foreground">Net Amount</p><p className="text-lg font-semibold font-mono" data-testid="field-net-amount">{mockInvoice.netAmount}</p></div>
-              <FieldDisplay label="Tax Amount" value={mockInvoice.taxAmount} testId="field-tax-amount" mono />
-              <FieldDisplay label="Balance Amount" value={mockInvoice.balanceAmount} testId="field-balance-amount" mono />
-              <FieldDisplay label="Discount Amount 1" value={mockInvoice.discountAmount1} testId="field-discount-1" mono />
-              <FieldDisplay label="Discount Amount 2" value={mockInvoice.discountAmount2} testId="field-discount-2" mono />
             </div>
           </CardContent>
         </Card>
 
-        <Card data-testid="card-payment-terms">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Payment Terms</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="Payment Term" value={mockInvoice.paymentTerm} testId="field-payment-term" />
-              <FieldDisplay label="Payment Method" value={mockInvoice.paymentMethod} testId="field-payment-method" />
-              <FieldDisplay label="Baseline Date" value={mockInvoice.baselineDate} testId="field-baseline-date" />
-              <FieldDisplay label="Due Date 1" value={mockInvoice.dueDate1} testId="field-due-date-1" />
-              <FieldDisplay label="Due Date 2" value={mockInvoice.dueDate2} testId="field-due-date-2" />
-              <FieldDisplay label="Net Due Date" value={mockInvoice.netDueDate} testId="field-net-due-date-fin" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-tax-details">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Tax Details</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
+        <Card data-testid="card-financials">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Financials</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
             <div>
-              <p className="text-sm font-semibold mb-3">Standard Tax</p>
+              <p className="text-sm font-semibold mb-3">Amounts</p>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
+                <div><p className="text-xs text-muted-foreground">Total Amount</p><p className="text-lg font-semibold font-mono" data-testid="field-total-amount-fin">{mockInvoice.amount}</p></div>
+                <div><p className="text-xs text-muted-foreground">Net Amount</p><p className="text-lg font-semibold font-mono" data-testid="field-net-amount">{mockInvoice.netAmount}</p></div>
+                <FieldDisplay label="Tax Amount" value={mockInvoice.taxAmount} testId="field-tax-amount" mono />
+                <FieldDisplay label="Balance Amount" value={mockInvoice.balanceAmount} testId="field-balance-amount" mono />
+                <FieldDisplay label="Discount Amount 1" value={mockInvoice.discountAmount1} testId="field-discount-1" mono />
+                <FieldDisplay label="Discount Amount 2" value={mockInvoice.discountAmount2} testId="field-discount-2" mono />
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="text-sm font-semibold mb-3">Payment Information</p>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
+                <FieldDisplay label="Payment Term" value={mockInvoice.paymentTerm} testId="field-payment-term" />
+                <FieldDisplay label="Payment Method" value={mockInvoice.paymentMethod} testId="field-payment-method" />
+                <FieldDisplay label="Baseline Date" value={mockInvoice.baselineDate} testId="field-baseline-date" />
+                <FieldDisplay label="Due Date 1" value={mockInvoice.dueDate1} testId="field-due-date-1" />
+                <FieldDisplay label="Due Date 2" value={mockInvoice.dueDate2} testId="field-due-date-2" />
+                <FieldDisplay label="IBAN" value={mockInvoice.iban} testId="field-iban" mono />
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="text-sm font-semibold mb-3">Tax Details</p>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -811,134 +1177,13 @@ function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, li
                 </TableBody>
               </Table>
             </div>
-            {taxFields.withholdingTax.length > 0 && (
-              <div className="border-t pt-4">
-                <p className="text-sm font-semibold mb-3">Withholding Tax</p>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Tax Code</TableHead>
-                      <TableHead className="text-right">Rate</TableHead>
-                      <TableHead className="text-right">Base Amount</TableHead>
-                      <TableHead className="text-right">Tax Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {taxFields.withholdingTax.map((tax, idx) => (
-                      <TableRow key={idx} data-testid={`withholding-tax-row-${idx}`}>
-                        <TableCell>{tax.taxCode}</TableCell>
-                        <TableCell className="text-right font-mono">{tax.taxRate}%</TableCell>
-                        <TableCell className="text-right font-mono">${tax.baseAmount.toFixed(2)}</TableCell>
-                        <TableCell className="text-right font-mono">${tax.taxAmount.toFixed(2)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="compliance" className="mt-6 space-y-6">
-        <Card data-testid="card-vat-compliance">
-          <CardHeader className="pb-3"><CardTitle className="text-base">VAT & Compliance</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="Supplier VAT ID" value={mockInvoice.supplierVatId} testId="field-supplier-vat-id" />
-              <FieldDisplay label="Buyer VAT ID" value={mockInvoice.buyerVatId} testId="field-buyer-vat-id" />
-              <FieldDisplay label="Reporting Country" value={mockInvoice.reportingCountry} testId="field-reporting-country" />
-              <FieldDisplay label="Tax Code" value={mockInvoice.taxCode} testId="field-tax-code" />
-            </div>
           </CardContent>
         </Card>
 
-        <Card data-testid="card-erp-system">
-          <CardHeader className="pb-3"><CardTitle className="text-base">ERP & System</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="ERP System" value={mockInvoice.erp} testId="field-erp" />
-              <FieldDisplay label="Logical System" value={mockInvoice.logicalSystem} testId="field-logical-system" />
-              <FieldDisplay label="Document Type" value={mockInvoice.documentType} testId="field-document-type" />
-              <FieldDisplay label="Record Type" value={mockInvoice.recordType} testId="field-record-type" />
-              <FieldDisplay label="Fiscal Year" value={mockInvoice.fiscalYear} testId="field-fiscal-year" />
-              <FieldDisplay label="Posting Date" value={mockInvoice.postingDate} testId="field-posting-date" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-banking">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Banking & Payment</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="IBAN" value={mockInvoice.iban} testId="field-iban" mono />
-              <FieldDisplay label="Payment Reference" value={mockInvoice.paymentReference} testId="field-payment-reference" />
-              <FieldDisplay label="Payment Method Supplement" value={mockInvoice.paymentMethodSupplement} testId="field-payment-method-supplement" />
-              <FieldDisplay label="Check Number" value={mockInvoice.checkNumber || "N/A"} testId="field-check-number" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-clearing">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Clearing Information</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="Clearing Document" value={mockInvoice.clearingDocument || "Not Cleared"} testId="field-clearing-document" />
-              <FieldDisplay label="Clearing Date" value={mockInvoice.clearingDate || "N/A"} testId="field-clearing-date" />
-              <FieldDisplay label="Transaction Date" value={mockInvoice.transactionDate} testId="field-transaction-date" />
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="logistics" className="mt-6 space-y-6">
-        <Card data-testid="card-purchase-order">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Purchase Order</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="PO Number" value={mockInvoice.poNumber} testId="field-po-number-log" />
-              <FieldDisplay label="Entry Sheet" value={mockInvoice.entrySheet} testId="field-entry-sheet" />
-              <FieldDisplay label="Delivery Note" value={mockInvoice.deliveryNote} testId="field-delivery-note" />
-              <FieldDisplay label="Reference Number" value={mockInvoice.referenceNumber} testId="field-reference-number" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-organization">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Organization</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="Company Code" value={mockInvoice.companyCode} testId="field-company-code-log" />
-              <FieldDisplay label="Plant" value={mockInvoice.plant} testId="field-plant" />
-              <FieldDisplay label="Purchasing Organization" value={mockInvoice.purchasingOrganization} testId="field-purchasing-org" />
-              <FieldDisplay label="Purchasing Group" value={mockInvoice.purchasingGroup} testId="field-purchasing-group" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-smarteye">
-          <CardHeader className="pb-3"><CardTitle className="text-base">SmartEye / Document Capture</CardTitle></CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4">
-              <FieldDisplay label="SmartEye Document ID" value={mockInvoice.smarteyeDocumentId} testId="field-smarteye-id" mono />
-              <FieldDisplay label="Original File Name" value={mockInvoice.smarteyeOriginalFileName} testId="field-smarteye-filename" />
-              <FieldDisplay label="Message Number" value={mockInvoice.smarteyeMessageNumber} testId="field-smarteye-message" />
-              <FieldDisplay label="Source Name" value={mockInvoice.sourceName} testId="field-source-name" />
-              <div className="col-span-2">
-                <p className="text-xs text-muted-foreground mb-2">Document Image</p>
-                <Button variant="outline" size="sm" data-testid="button-view-document">
-                  <Eye className="h-4 w-4 mr-2" />
-                  View Original Document
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="line-items" className="mt-6">
         <Card data-testid="card-line-items">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Line Items ({lineItems.length})</CardTitle></CardHeader>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Line Items ({lineItems.length})</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="border rounded-md overflow-auto">
               <Table>
@@ -952,7 +1197,6 @@ function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, li
                     <TableHead>GL Account</TableHead>
                     <TableHead>Cost Center</TableHead>
                     <TableHead>Tax Code</TableHead>
-                    <TableHead>Amount Type</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -969,7 +1213,6 @@ function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, li
                       <TableCell className="font-mono text-xs">{item.glAccount}</TableCell>
                       <TableCell className="font-mono text-xs">{item.costCenter}</TableCell>
                       <TableCell>{item.taxCode}</TableCell>
-                      <TableCell><Badge variant={item.amountType === "Debit" ? "default" : "outline"}>{item.amountType}</Badge></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -978,90 +1221,192 @@ function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, li
 
             <div className="mt-4 pt-4 border-t">
               <p className="text-sm font-semibold mb-3">Additional Line Item Details</p>
-              <div className="space-y-4">
+              <div className="space-y-2">
                 {lineItems.map((item, idx) => (
-                  <details key={idx} className="border rounded-md" data-testid={`line-item-details-${idx}`}>
-                    <summary className="p-3 cursor-pointer hover-elevate active-elevate-2">
-                      <span className="font-medium">Line {item.poItemNumber}: {item.description}</span>
-                    </summary>
-                    <div className="p-4 border-t bg-muted/30">
-                      <div className="grid grid-cols-3 gap-x-6 gap-y-3">
-                        <FieldDisplay label="PO Number" value={item.poNumber} />
-                        <FieldDisplay label="Order Number" value={item.orderNumber} />
-                        <FieldDisplay label="Profit Center" value={item.profitCenter} />
-                        <FieldDisplay label="Tax Jurisdiction" value={item.taxJurisdiction} />
-                        <FieldDisplay label="Asset Transaction Type" value={item.assetTransactionType} />
-                        <FieldDisplay label="Reference Date" value={item.referenceDate} />
+                  <Collapsible key={idx}>
+                    <CollapsibleTrigger asChild>
+                      <div className="flex items-center justify-between p-3 border rounded-md cursor-pointer hover-elevate" data-testid={`line-item-details-${idx}`}>
+                        <span className="font-medium text-sm">Line {item.poItemNumber}: {item.description}</span>
+                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
                       </div>
-                    </div>
-                  </details>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <div className="p-4 border border-t-0 rounded-b-md bg-muted/30">
+                        <div className="grid grid-cols-3 gap-x-6 gap-y-3">
+                          <FieldDisplay label="PO Number" value={item.poNumber} />
+                          <FieldDisplay label="Order Number" value={item.orderNumber} />
+                          <FieldDisplay label="Profit Center" value={item.profitCenter} />
+                          <FieldDisplay label="Tax Jurisdiction" value={item.taxJurisdiction} />
+                          <FieldDisplay label="Asset Transaction Type" value={item.assetTransactionType} />
+                          <FieldDisplay label="Reference Date" value={item.referenceDate} />
+                        </div>
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
                 ))}
               </div>
             </div>
           </CardContent>
         </Card>
-      </TabsContent>
 
-      <TabsContent value="attachments" className="mt-6 space-y-6">
+        <Card data-testid="card-comments">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                <CardTitle className="text-base">Comments ({comments.length})</CardTitle>
+              </div>
+              <Tabs defaultValue="all" className="w-auto">
+                <TabsList className="h-8">
+                  <TabsTrigger value="all" className="text-xs px-2" data-testid="tab-comments-all">All</TabsTrigger>
+                  <TabsTrigger value="internal" className="text-xs px-2" data-testid="tab-comments-internal">
+                    <Lock className="h-3 w-3 mr-1" />Internal
+                  </TabsTrigger>
+                  <TabsTrigger value="supplier" className="text-xs px-2" data-testid="tab-comments-supplier">
+                    <Globe className="h-3 w-3 mr-1" />Supplier
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-3 max-h-80 overflow-y-auto">
+              {comments.map((comment) => (
+                <div 
+                  key={comment.id} 
+                  className={`p-3 rounded-md border ${comment.isInternal ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800' : 'bg-blue-50/50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800'}`}
+                  data-testid={`comment-${comment.id}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <Avatar className="h-8 w-8">
+                      <AvatarFallback className={comment.isInternal ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}>
+                        {comment.userInitials}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-sm font-semibold">{comment.user}</span>
+                        <Badge variant="outline" className="text-xs">
+                          {comment.isInternal ? (
+                            <><Lock className="h-3 w-3 mr-1" />Internal</>
+                          ) : (
+                            <><Globe className="h-3 w-3 mr-1" />Supplier</>
+                          )}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
+                      </div>
+                      <p className="text-sm">
+                        {comment.content.split(/(@\w+\s\w+)/g).map((part, i) => 
+                          part.startsWith('@') ? (
+                            <span key={i} className="text-primary font-medium bg-primary/10 px-1 rounded">{part}</span>
+                          ) : part
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t pt-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Switch 
+                    id="internal-comment" 
+                    checked={isInternalComment} 
+                    onCheckedChange={setIsInternalComment}
+                    data-testid="switch-internal-comment"
+                  />
+                  <Label htmlFor="internal-comment" className="text-sm flex items-center gap-1">
+                    {isInternalComment ? (
+                      <><Lock className="h-3 w-3" /> Internal comment (hidden from supplier)</>
+                    ) : (
+                      <><Globe className="h-3 w-3" /> Supplier visible comment</>
+                    )}
+                  </Label>
+                </div>
+                <Button variant="ghost" size="sm" data-testid="button-mention-user">
+                  <AtSign className="h-4 w-4 mr-1" />
+                  Mention
+                </Button>
+              </div>
+              <div className="flex gap-2">
+                <Textarea
+                  placeholder="Add a comment... Use @ to mention users"
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  className="min-h-20"
+                  data-testid="input-new-comment"
+                />
+              </div>
+              <div className="flex justify-end">
+                <Button size="sm" data-testid="button-send-comment">
+                  <Send className="h-4 w-4 mr-2" />
+                  Send Comment
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         <Card data-testid="card-attachments">
           <CardHeader className="pb-3 flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Attachments ({attachments.length})</CardTitle>
+            <CardTitle className="text-base">Attachments & Related Documents</CardTitle>
             <Button variant="outline" size="sm" data-testid="button-add-attachment">
               <Plus className="h-4 w-4 mr-2" />
-              Add Attachment
+              Add
             </Button>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {attachments.map((file) => (
-                <div key={file.id} className="flex items-center justify-between p-3 border rounded-md hover-elevate" data-testid={`attachment-${file.id}`}>
-                  <div className="flex items-center gap-3">
-                    <Paperclip className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm font-medium">{file.fileName}</p>
-                      <p className="text-xs text-muted-foreground">{file.fileType} • {(file.fileSize / 1024 / 1024).toFixed(2)} MB • Uploaded {file.uploadedAt}</p>
+          <CardContent className="space-y-4">
+            <div>
+              <p className="text-sm font-semibold mb-2">Attachments ({attachments.length})</p>
+              <div className="space-y-2">
+                {attachments.map((file) => (
+                  <div key={file.id} className="flex items-center justify-between p-3 border rounded-md hover-elevate" data-testid={`attachment-${file.id}`}>
+                    <div className="flex items-center gap-3">
+                      <Paperclip className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <p className="text-sm font-medium">{file.fileName}</p>
+                        <p className="text-xs text-muted-foreground">{file.fileType} • {(file.fileSize / 1024 / 1024).toFixed(2)} MB</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-1">
+                      <Button variant="ghost" size="icon" data-testid={`button-download-${file.id}`}><Download className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" data-testid={`button-view-${file.id}`}><Eye className="h-4 w-4" /></Button>
                     </div>
                   </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" data-testid={`button-download-${file.id}`}><Download className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" data-testid={`button-view-${file.id}`}><Eye className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" data-testid={`button-delete-${file.id}`}><Trash2 className="h-4 w-4" /></Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="border-t pt-4">
+              <p className="text-sm font-semibold mb-2">Related Documents ({links.length})</p>
+              <div className="space-y-2">
+                {links.map((link) => (
+                  <div key={link.id} className="flex items-center justify-between p-3 border rounded-md hover-elevate" data-testid={`link-${link.id}`}>
+                    <div className="flex items-center gap-3">
+                      <FileText className="h-4 w-4 text-primary" />
+                      <div>
+                        <p className="text-sm font-medium">{link.documentNumber}</p>
+                        <p className="text-xs text-muted-foreground">{link.type}</p>
+                      </div>
+                    </div>
+                    <Link href={link.url}>
+                      <Button variant="ghost" size="sm" data-testid={`button-view-link-${link.id}`}>
+                        <ExternalLink className="h-4 w-4" />
+                      </Button>
+                    </Link>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card data-testid="card-links">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Related Documents ({links.length})</CardTitle></CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {links.map((link) => (
-                <div key={link.id} className="flex items-center justify-between p-3 border rounded-md hover-elevate" data-testid={`link-${link.id}`}>
-                  <div className="flex items-center gap-3">
-                    <FileText className="h-4 w-4 text-primary" />
-                    <div>
-                      <p className="text-sm font-medium">{link.documentNumber}</p>
-                      <p className="text-xs text-muted-foreground">{link.type} • {link.description}</p>
-                    </div>
-                  </div>
-                  <Link href={link.url}>
-                    <Button variant="ghost" size="sm" data-testid={`button-view-link-${link.id}`}>
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      View
-                    </Button>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-
-      <TabsContent value="contacts" className="mt-6 space-y-6">
-        <Card data-testid="card-contact-details">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Vendor Contact Details</CardTitle></CardHeader>
+        <Card data-testid="card-contacts">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Vendor Contact</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-x-6 gap-y-4">
               <FieldDisplay label="Contact Name" value={contactDetails.name} testId="field-contact-name" />
@@ -1077,28 +1422,8 @@ function InvoiceTabsSection({ mockInvoice, lineItems, taxFields, attachments, li
             </div>
           </CardContent>
         </Card>
-
-        <Card data-testid="card-additional-info">
-          <CardHeader className="pb-3"><CardTitle className="text-base">Additional Information</CardTitle></CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <FieldDisplay label="Document Header Text" value={mockInvoice.documentHeaderText} testId="field-header-text" />
-              <FieldDisplay label="Description" value={mockInvoice.description} testId="field-description" />
-              <FieldDisplay label="Text" value={mockInvoice.text} testId="field-text" />
-              <FieldDisplay label="User Name (Creator)" value={mockInvoice.userName} testId="field-username" />
-              <FieldDisplay label="Record Number" value={mockInvoice.recordNumber} testId="field-record-number" />
-              <FieldDisplay label="Ticket Type" value={mockInvoice.ticketType} testId="field-ticket-type" />
-              <div>
-                <p className="text-xs text-muted-foreground">Express Processing</p>
-                <Badge variant={mockInvoice.expressProcessing ? "default" : "outline"} data-testid="field-express-processing">
-                  {mockInvoice.expressProcessing ? "Yes" : "No"}
-                </Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </TabsContent>
-    </Tabs>
+      </div>
+    </div>
   );
 }
 
