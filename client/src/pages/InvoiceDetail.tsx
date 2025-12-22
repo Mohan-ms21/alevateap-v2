@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useRoute, Link } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, X, Check, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { useRoute, Link, useLocation } from "wouter";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, X, Check, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,11 +13,18 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+
+interface ActiveUser {
+  id: string;
+  name: string;
+  initials: string;
+  action: "viewing" | "editing" | "approving";
+  since: string;
+}
 
 interface InvoiceHeader {
   source: string;
@@ -39,6 +46,8 @@ interface InvoiceHeader {
   currentAssignee: string;
   status: string;
   exceptionType?: string;
+  isExpress: boolean;
+  priority: "normal" | "high" | "urgent";
 }
 
 interface TaxLine {
@@ -162,6 +171,26 @@ interface AuditEvent {
   agentActions?: AgentAction[];
 }
 
+interface InvoiceListItem {
+  id: string;
+  invoiceNumber: string;
+  supplierName: string;
+  amount: number;
+  status: string;
+}
+
+const sections = [
+  { id: "summary", label: "Summary", icon: Receipt },
+  { id: "details", label: "Invoice Details", icon: FileText },
+  { id: "tax", label: "Tax Summary", icon: Calculator },
+  { id: "lines", label: "Line Items", icon: List },
+  { id: "attachments", label: "Attachments", icon: FileStack },
+  { id: "contacts", label: "Supplier Contacts", icon: Contact },
+  { id: "approvals", label: "Approvals", icon: Workflow },
+  { id: "comments", label: "Comments", icon: MessageSquare },
+  { id: "audit", label: "Audit Trail", icon: History },
+];
+
 function formatCurrency(amount: number, currency: string = "USD"): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
 }
@@ -178,6 +207,7 @@ function isOverdue(dueDate: string): boolean {
 
 export default function InvoiceDetail() {
   const [, params] = useRoute("/invoices/:id");
+  const [, navigate] = useLocation();
   const invoiceId = params?.id || "INV-2024-0042";
   const [showDocumentViewer, setShowDocumentViewer] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -189,6 +219,26 @@ export default function InvoiceDetail() {
   const [lineFilter, setLineFilter] = useState<"all" | "po" | "non-po">("all");
   const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
   const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
+  const [activeSection, setActiveSection] = useState("summary");
+  const [showSectionNav, setShowSectionNav] = useState(true);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const activeUsers: ActiveUser[] = [
+    { id: "1", name: "Maria Garcia", initials: "MG", action: "viewing", since: "2 min ago" },
+    { id: "2", name: "David Chen", initials: "DC", action: "approving", since: "5 min ago" },
+  ];
+
+  const invoiceList: InvoiceListItem[] = [
+    { id: "INV-2024-0040", invoiceNumber: "INV-2024-0040", supplierName: "Tech Solutions", amount: 1250.00, status: "Approved" },
+    { id: "INV-2024-0041", invoiceNumber: "INV-2024-0041", supplierName: "Global Parts", amount: 3400.00, status: "Pending" },
+    { id: "INV-2024-0042", invoiceNumber: "INV-2024-0042", supplierName: "Acme Corporation", amount: 2450.00, status: "Exception" },
+    { id: "INV-2024-0043", invoiceNumber: "INV-2024-0043", supplierName: "Office Depot", amount: 890.00, status: "Pending" },
+    { id: "INV-2024-0044", invoiceNumber: "INV-2024-0044", supplierName: "IT Systems Inc", amount: 5600.00, status: "Approved" },
+  ];
+
+  const currentIndex = invoiceList.findIndex(inv => inv.id === invoiceId);
+  const prevInvoice = currentIndex > 0 ? invoiceList[currentIndex - 1] : null;
+  const nextInvoice = currentIndex < invoiceList.length - 1 ? invoiceList[currentIndex + 1] : null;
 
   const invoice: InvoiceHeader = {
     source: "Email",
@@ -210,6 +260,8 @@ export default function InvoiceDetail() {
     currentAssignee: "David Chen",
     status: "Exception",
     exceptionType: "Price Variance",
+    isExpress: true,
+    priority: "high",
   };
 
   const invoiceTaxSummary: TaxLine[] = [
@@ -218,31 +270,10 @@ export default function InvoiceDetail() {
   ];
 
   const lineItems: LineItem[] = [
-    {
-      id: "1", lineNumber: 10, lineType: "Item", isPOLine: true,
-      description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00,
-      glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832",
-      taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
-    },
-    {
-      id: "2", lineNumber: 20, lineType: "Item", isPOLine: true,
-      description: "Dell Monitor - 27\" 4K UHD", quantity: 4, uom: "EA", unitPrice: 150.00, lineAmount: 600.00,
-      glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 20, grnReference: "GRN-2024-0832",
-      taxCode: "VAT-US", taxRate: 10, taxAmount: 60.00,
-    },
-    {
-      id: "3", lineNumber: 30, lineType: "Item", isPOLine: true,
-      description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00,
-      glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832",
-      taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 },
-      approvalStatus: "pending", approver: "David Chen",
-    },
-    {
-      id: "4", lineNumber: 40, lineType: "Service", isPOLine: false,
-      description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00,
-      glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "",
-      taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00,
-    },
+    { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00 },
+    { id: "2", lineNumber: 20, lineType: "Item", isPOLine: true, description: "Dell Monitor - 27\" 4K UHD", quantity: 4, uom: "EA", unitPrice: 150.00, lineAmount: 600.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 20, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 60.00 },
+    { id: "3", lineNumber: 30, lineType: "Item", isPOLine: true, description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 }, approvalStatus: "pending", approver: "David Chen" },
+    { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
   ];
 
   const attachments: Attachment[] = [
@@ -258,56 +289,26 @@ export default function InvoiceDetail() {
   ];
 
   const approvalChain: ApprovalChain = {
-    id: "APR-001",
-    status: "in_progress",
-    currentStep: 2,
-    totalSteps: 4,
-    startedAt: "2024-01-15 14:40:00",
-    restartCount: 0,
+    id: "APR-001", status: "in_progress", currentStep: 2, totalSteps: 4, startedAt: "2024-01-15 14:40:00", restartCount: 0,
     approvers: [
-      {
-        id: "apr-1", name: "John Smith", initials: "JS", role: "AP Clerk", email: "john.smith@company.com",
-        status: "approved", approvalType: "sequential", approvalLevel: 1, stepOrder: 1, isLineLevel: false,
-        actionDate: "2024-01-15 15:00:00", comments: "Verified invoice details",
-        slaHours: 4, slaDeadline: "2024-01-15 18:40:00", isOverdue: false, canBypass: false, isMandatory: true,
-      },
-      {
-        id: "apr-2", name: "David Chen", initials: "DC", role: "AP Manager", email: "david.chen@company.com",
-        status: "pending", approvalType: "sequential", approvalLevel: 2, stepOrder: 2, isLineLevel: false,
-        slaHours: 24, slaDeadline: "2024-01-16 14:40:00", isOverdue: false, canBypass: true, isMandatory: true,
-      },
-      {
-        id: "apr-3", name: "Lisa Wang", initials: "LW", role: "IT Budget Owner", email: "lisa.wang@company.com",
-        status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"],
-        slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: false, isMandatory: true,
-      },
-      {
-        id: "apr-4", name: "Robert Brown", initials: "RB", role: "Cost Center Owner", email: "robert.brown@company.com",
-        status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"],
-        slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: true, isMandatory: false,
-      },
-      {
-        id: "apr-5", name: "Jennifer Lee", initials: "JL", role: "Finance Director", email: "jennifer.lee@company.com",
-        status: "pending", approvalType: "sequential", approvalLevel: 4, stepOrder: 4, isLineLevel: false,
-        slaHours: 72, slaDeadline: "2024-01-18 14:40:00", isOverdue: false, canBypass: false, isMandatory: true,
-      },
+      { id: "apr-1", name: "John Smith", initials: "JS", role: "AP Clerk", email: "john.smith@company.com", status: "approved", approvalType: "sequential", approvalLevel: 1, stepOrder: 1, isLineLevel: false, actionDate: "2024-01-15 15:00:00", comments: "Verified invoice details", slaHours: 4, slaDeadline: "2024-01-15 18:40:00", isOverdue: false, canBypass: false, isMandatory: true },
+      { id: "apr-2", name: "David Chen", initials: "DC", role: "AP Manager", email: "david.chen@company.com", status: "pending", approvalType: "sequential", approvalLevel: 2, stepOrder: 2, isLineLevel: false, slaHours: 24, slaDeadline: "2024-01-16 14:40:00", isOverdue: false, canBypass: true, isMandatory: true },
+      { id: "apr-3", name: "Lisa Wang", initials: "LW", role: "IT Budget Owner", email: "lisa.wang@company.com", status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"], slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: false, isMandatory: true },
+      { id: "apr-4", name: "Robert Brown", initials: "RB", role: "Cost Center Owner", email: "robert.brown@company.com", status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"], slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: true, isMandatory: false },
+      { id: "apr-5", name: "Jennifer Lee", initials: "JL", role: "Finance Director", email: "jennifer.lee@company.com", status: "pending", approvalType: "sequential", approvalLevel: 4, stepOrder: 4, isLineLevel: false, slaHours: 72, slaDeadline: "2024-01-18 14:40:00", isOverdue: false, canBypass: false, isMandatory: true },
     ],
   };
 
   const comments: Comment[] = [
-    { id: "1", user: "John Smith", userInitials: "JS", timestamp: "2024-01-15 15:30", content: "Price variance detected on line item #3. @Maria Garcia can you verify this with the supplier?", isInternal: true, mentions: ["Maria Garcia"] },
-    { id: "2", user: "Maria Garcia", userInitials: "MG", timestamp: "2024-01-15 16:45", content: "Contacted supplier. They confirmed price increase due to supply chain issues.", isInternal: true, mentions: [] },
-    { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached for the keyboard & mouse combo increase.", isInternal: false, mentions: [] },
+    { id: "1", user: "John Smith", userInitials: "JS", timestamp: "2024-01-15 15:30", content: "Price variance detected on line item #3. @Maria Garcia can you verify?", isInternal: true, mentions: ["Maria Garcia"] },
+    { id: "2", user: "Maria Garcia", userInitials: "MG", timestamp: "2024-01-15 16:45", content: "Contacted supplier. Price increase confirmed due to supply chain issues.", isInternal: true, mentions: [] },
+    { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached.", isInternal: false, mentions: [] },
   ];
 
   const auditTrail: AuditEvent[] = [
     { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
-    { timestamp: "2024-01-15 14:35:24", event: "Document Intelligence - OCR & Extraction", user: "AI Agent", icon: Bot, color: "text-purple-600",
-      agentActions: [{ agentName: "Document Intelligence Agent", agentType: "Core Agent", action: "Extract invoice data", timestamp: "2024-01-15 14:35:24", duration: "2.3s", status: "completed",
-        chainOfThought: ["Received PDF document", "Applied OCR with 99.2% confidence", "Extracted 47 data fields"], decision: "Successfully extracted all invoice data", confidence: 97, dataPoints: [{ label: "Fields Extracted", value: "47" }] }] },
-    { timestamp: "2024-01-15 14:35:27", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-green-600",
-      agentActions: [{ agentName: "Matching Specialist Agent", agentType: "Core Agent", action: "Perform 3-way match", timestamp: "2024-01-15 14:35:27", duration: "1.8s", status: "completed",
-        chainOfThought: ["Retrieved PO-2024-1523", "Quantity match: 100%", "Price variance on line 30: +45.45%"], decision: "Quantity match passed. Price variance triggered.", confidence: 94, dataPoints: [{ label: "Match Rate", value: "100%" }] }] },
+    { timestamp: "2024-01-15 14:35:24", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600", agentActions: [{ agentName: "Document Intelligence Agent", agentType: "Core Agent", action: "Extract invoice data", timestamp: "2024-01-15 14:35:24", duration: "2.3s", status: "completed", chainOfThought: ["Received PDF", "Applied OCR 99.2%", "Extracted 47 fields"], decision: "Successfully extracted", confidence: 97, dataPoints: [{ label: "Fields", value: "47" }] }] },
+    { timestamp: "2024-01-15 14:35:27", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-green-600", agentActions: [{ agentName: "Matching Specialist", agentType: "Core Agent", action: "3-way match", timestamp: "2024-01-15 14:35:27", duration: "1.8s", status: "completed", chainOfThought: ["Retrieved PO", "Qty match 100%", "Price variance +45.45%"], decision: "Variance detected", confidence: 94, dataPoints: [{ label: "Match", value: "100%" }] }] },
     { timestamp: "2024-01-15 14:40:12", event: "Routed for Approval", user: "System", icon: Users, color: "text-amber-600" },
   ];
 
@@ -321,8 +322,64 @@ export default function InvoiceDetail() {
     return true;
   });
 
+  const scrollToSection = (sectionId: string) => {
+    const element = document.getElementById(`section-${sectionId}`);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActiveSection(sectionId);
+    }
+  };
+
+  const getPriorityBadge = () => {
+    if (invoice.isExpress) {
+      return <Badge className="bg-orange-500 text-white" data-testid="badge-express"><Flame className="h-3 w-3 mr-1" />Express</Badge>;
+    }
+    if (invoice.priority === "urgent") {
+      return <Badge variant="destructive" data-testid="badge-priority"><AlertTriangle className="h-3 w-3 mr-1" />Urgent</Badge>;
+    }
+    if (invoice.priority === "high") {
+      return <Badge className="bg-amber-500 text-white" data-testid="badge-priority"><Star className="h-3 w-3 mr-1" />High Priority</Badge>;
+    }
+    return null;
+  };
+
   return (
     <div className="flex flex-col h-full">
+      {activeUsers.length > 0 && (
+        <div className="bg-blue-50 dark:bg-blue-950/30 border-b border-blue-200 dark:border-blue-800 px-6 py-2" data-testid="banner-active-users">
+          <div className="container mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 text-blue-700 dark:text-blue-300">
+                <Eye className="h-4 w-4" />
+                <span className="text-sm font-medium">Active Users:</span>
+              </div>
+              <div className="flex items-center gap-2">
+                {activeUsers.map((user) => (
+                  <Tooltip key={user.id}>
+                    <TooltipTrigger asChild>
+                      <div className="flex items-center gap-1.5 bg-blue-100 dark:bg-blue-900/50 px-2 py-1 rounded-full">
+                        <Avatar className="h-5 w-5 border-2 border-blue-300">
+                          <AvatarFallback className="text-[10px] bg-blue-500 text-white">{user.initials}</AvatarFallback>
+                        </Avatar>
+                        <span className="text-xs font-medium text-blue-800 dark:text-blue-200">{user.name}</span>
+                        <Badge variant="outline" className={`text-[10px] h-4 ${user.action === "editing" ? "border-amber-500 text-amber-600" : user.action === "approving" ? "border-green-500 text-green-600" : "border-blue-400 text-blue-600"}`}>
+                          {user.action}
+                        </Badge>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{user.name} is {user.action} this invoice</p>
+                      <p className="text-xs text-muted-foreground">Since {user.since}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                ))}
+              </div>
+            </div>
+            <p className="text-xs text-blue-600 dark:text-blue-400">Changes made by others will be synced automatically</p>
+          </div>
+        </div>
+      )}
+
       <div className="border-b bg-background sticky top-0 z-10">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
@@ -330,11 +387,31 @@ export default function InvoiceDetail() {
               <Link href="/invoices">
                 <Button variant="ghost" size="icon" data-testid="button-back"><ArrowLeft className="h-4 w-4" /></Button>
               </Link>
+              <div className="flex items-center gap-2 border-r pr-4 mr-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}`)} data-testid="button-prev-invoice">
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{prevInvoice ? `Previous: ${prevInvoice.invoiceNumber}` : "No previous invoice"}</TooltipContent>
+                </Tooltip>
+                <span className="text-xs text-muted-foreground">{currentIndex + 1} of {invoiceList.length}</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}`)} data-testid="button-next-invoice">
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{nextInvoice ? `Next: ${nextInvoice.invoiceNumber}` : "No next invoice"}</TooltipContent>
+                </Tooltip>
+              </div>
               <div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl font-semibold" data-testid="text-invoice-number">{invoice.invoiceNumber}</h1>
                   <Badge variant={invoice.status === "Exception" ? "destructive" : "default"} data-testid="badge-status">{invoice.status}</Badge>
                   {invoice.exceptionType && <Badge variant="outline" className="text-destructive border-destructive" data-testid="badge-exception-type">{invoice.exceptionType}</Badge>}
+                  {getPriorityBadge()}
                 </div>
                 <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                   <Building2 className="h-3.5 w-3.5" />
@@ -345,12 +422,17 @@ export default function InvoiceDetail() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setShowSectionNav(!showSectionNav)} data-testid="button-toggle-nav">
+                <Navigation className="h-4 w-4 mr-1" />
+                {showSectionNav ? "Hide" : "Show"} Navigation
+              </Button>
+              <Separator orientation="vertical" className="h-6" />
               <Button variant={showDocumentViewer ? "default" : "outline"} size="sm" onClick={() => setShowDocumentViewer(!showDocumentViewer)} data-testid="button-toggle-document">
                 {showDocumentViewer ? <PanelLeftClose className="h-4 w-4 mr-2" /> : <PanelLeft className="h-4 w-4 mr-2" />}
                 {showDocumentViewer ? "Hide Document" : "View Document"}
               </Button>
               <Link href={`/invoices/${invoiceId}/analyze`}>
-                <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze Documents</Button>
+                <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze</Button>
               </Link>
               <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export</Button>
             </div>
@@ -358,7 +440,29 @@ export default function InvoiceDetail() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-hidden">
+      {showSectionNav && (
+        <div className="border-b bg-muted/30 sticky top-[73px] z-10" data-testid="section-nav">
+          <div className="container mx-auto px-6">
+            <div className="flex items-center gap-1 py-2 overflow-x-auto">
+              {sections.map((section) => (
+                <Button
+                  key={section.id}
+                  variant={activeSection === section.id ? "secondary" : "ghost"}
+                  size="sm"
+                  className="text-xs shrink-0"
+                  onClick={() => scrollToSection(section.id)}
+                  data-testid={`nav-${section.id}`}
+                >
+                  <section.icon className="h-3.5 w-3.5 mr-1.5" />
+                  {section.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 overflow-hidden" ref={contentRef}>
         {showDocumentViewer ? (
           <ResizablePanelGroup direction="horizontal" className="h-full">
             <ResizablePanel defaultSize={40} minSize={30} maxSize={55}>
@@ -468,7 +572,7 @@ function InvoiceContent({
   return (
     <div className="space-y-6">
       {invoice.status === "Exception" && (
-        <Card className="border-destructive bg-destructive/5" data-testid="card-exception-banner">
+        <Card className="border-destructive bg-destructive/5" data-testid="card-exception-banner" id="section-exception">
           <CardContent className="p-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
@@ -491,7 +595,7 @@ function InvoiceContent({
         </Card>
       )}
 
-      <Card data-testid="card-amounts-summary">
+      <Card data-testid="card-amounts-summary" id="section-summary">
         <CardContent className="p-0">
           <div className="grid grid-cols-4 divide-x">
             <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p><p className="text-2xl font-semibold mt-1" data-testid="text-net-amount">{formatCurrency(invoice.totalNetAmount, invoice.currency)}</p></div>
@@ -504,7 +608,7 @@ function InvoiceContent({
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-6">
         <div className="space-y-6">
-          <Card data-testid="card-invoice-details">
+          <Card data-testid="card-invoice-details" id="section-details">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
             </CardHeader>
@@ -529,35 +633,24 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-tax-summary">
+          <Card data-testid="card-tax-summary" id="section-tax">
             <CardHeader className="pb-3"><CardTitle className="text-base font-medium">Tax Summary</CardTitle></CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/30">
-                    <TableHead>Tax Code</TableHead><TableHead>Description</TableHead><TableHead>Jurisdiction</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Base Amount</TableHead><TableHead className="text-right">Tax Amount</TableHead>
-                  </TableRow>
-                </TableHeader>
+                <TableHeader><TableRow className="bg-muted/30"><TableHead>Tax Code</TableHead><TableHead>Description</TableHead><TableHead>Jurisdiction</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Base Amount</TableHead><TableHead className="text-right">Tax Amount</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {invoiceTaxSummary.map((tax, idx) => (
                     <TableRow key={idx} data-testid={`tax-row-${idx}`}>
-                      <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell>
-                      <TableCell>{tax.taxDescription}</TableCell>
-                      <TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell>
-                      <TableCell className="text-right font-mono">{tax.taxRate}%</TableCell>
-                      <TableCell className="text-right font-mono">{formatCurrency(tax.baseAmount)}</TableCell>
-                      <TableCell className="text-right font-mono font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
+                      <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell><TableCell>{tax.taxDescription}</TableCell><TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell><TableCell className="text-right font-mono">{tax.taxRate}%</TableCell><TableCell className="text-right font-mono">{formatCurrency(tax.baseAmount)}</TableCell><TableCell className="text-right font-mono font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              <div className="flex justify-end p-4 border-t bg-muted/20">
-                <div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div>
-              </div>
+              <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div></div>
             </CardContent>
           </Card>
 
-          <Card data-testid="card-line-items">
+          <Card data-testid="card-line-items" id="section-lines">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -574,124 +667,44 @@ function InvoiceContent({
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/30">
-                      <TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                  <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {lineItems.map((line) => (
                       <TableRow key={line.id} className={`${line.variance ? 'bg-destructive/5' : ''} ${!line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate`} data-testid={`row-line-${line.id}`}>
                         <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
-                        <TableCell>
-                          <Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{line.description}</span>
-                            {line.variance && (
-                              <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>
-                            )}
-                          </div>
-                          {!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">{line.quantity}</TableCell>
-                        <TableCell className="text-muted-foreground">{line.uom}</TableCell>
-                        <TableCell className="text-right font-mono">{formatCurrency(line.unitPrice)}</TableCell>
-                        <TableCell className="text-right font-mono font-medium">{formatCurrency(line.lineAmount)}</TableCell>
-                        <TableCell className="text-right font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></TableCell>
-                        <TableCell className="text-xs">{line.glAccount}</TableCell>
-                        <TableCell className="text-xs">{line.costCenter}</TableCell>
-                        <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
-                        <TableCell>
-                          {line.approvalStatus && (
-                            <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">
-                              {line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}
-                            </Badge>
-                          )}
-                        </TableCell>
+                        <TableCell><Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge></TableCell>
+                        <TableCell><div className="flex items-center gap-2"><span className="font-medium">{line.description}</span>{line.variance && <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>}</div>{!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}</TableCell>
+                        <TableCell className="text-right font-mono">{line.quantity}</TableCell><TableCell className="text-muted-foreground">{line.uom}</TableCell><TableCell className="text-right font-mono">{formatCurrency(line.unitPrice)}</TableCell><TableCell className="text-right font-mono font-medium">{formatCurrency(line.lineAmount)}</TableCell><TableCell className="text-right font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></TableCell><TableCell className="text-xs">{line.glAccount}</TableCell><TableCell className="text-xs">{line.costCenter}</TableCell><TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
+                        <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-              <div className="flex justify-between items-center p-4 border-t bg-muted/20">
-                <div className="text-sm text-muted-foreground">{lineItems.length} line items</div>
-                <div className="text-right"><div className="text-sm text-muted-foreground">Lines Total</div><div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div></div>
-              </div>
+              <div className="flex justify-between items-center p-4 border-t bg-muted/20"><div className="text-sm text-muted-foreground">{lineItems.length} line items</div><div className="text-right"><div className="text-sm text-muted-foreground">Lines Total</div><div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div></div></div>
             </CardContent>
           </Card>
 
-          <Card data-testid="card-attachments">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle>
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button>
-                  <Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button>
-                </div>
-              </div>
-            </CardHeader>
+          <Card data-testid="card-attachments" id="section-attachments">
+            <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle><div className="flex gap-2"><Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button><Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button></div></div></CardHeader>
             <CardContent className="space-y-2">
               {attachments.sort((a, b) => a.order - b.order).map((att) => (
                 <div key={att.id} className={`flex items-center justify-between p-3 rounded-md border ${att.isPrimary ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'}`} data-testid={`attachment-${att.id}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="cursor-grab text-muted-foreground"><GripVertical className="h-4 w-4" /></div>
-                    <div className={`p-2 rounded ${att.isPrimary ? 'bg-primary/10' : 'bg-muted'}`}><Paperclip className="h-4 w-4" /></div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium">{att.fileName}</span>
-                        {att.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
-                      </div>
-                      <div className="text-xs text-muted-foreground">{formatFileSize(att.fileSize)} • Uploaded by {att.uploadedBy} • {att.uploadedAt}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        {!att.isPrimary && <DropdownMenuItem>Set as Primary</DropdownMenuItem>}
-                        <DropdownMenuItem>Rename</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                  <div className="flex items-center gap-3"><div className="cursor-grab text-muted-foreground"><GripVertical className="h-4 w-4" /></div><div className={`p-2 rounded ${att.isPrimary ? 'bg-primary/10' : 'bg-muted'}`}><Paperclip className="h-4 w-4" /></div><div><div className="flex items-center gap-2"><span className="text-sm font-medium">{att.fileName}</span>{att.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}</div><div className="text-xs text-muted-foreground">{formatFileSize(att.fileSize)} • {att.uploadedBy} • {att.uploadedAt}</div></div></div>
+                  <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{!att.isPrimary && <DropdownMenuItem>Set as Primary</DropdownMenuItem>}<DropdownMenuItem>Rename</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
                 </div>
               ))}
             </CardContent>
           </Card>
 
-          <Card data-testid="card-supplier-contact">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-medium">Supplier Contacts</CardTitle>
-                <Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button>
-              </div>
-            </CardHeader>
+          <Card data-testid="card-supplier-contact" id="section-contacts">
+            <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Supplier Contacts</CardTitle><Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button></div></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {supplierContacts.map((contact) => (
                   <div key={contact.id} className={`p-4 rounded-md border ${contact.isPrimary ? 'bg-primary/5 border-primary/20' : ''}`} data-testid={`contact-${contact.id}`}>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10"><AvatarFallback>{contact.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{contact.name}</span>
-                            {contact.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{contact.role}</p>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="mt-3 space-y-1.5 text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground"><Mail className="h-3.5 w-3.5" /><a href={`mailto:${contact.email}`} className="hover:text-primary">{contact.email}</a></div>
-                      <div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-3.5 w-3.5" /><span>{contact.phone}</span></div>
-                      <div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-3.5 w-3.5" /><span>{contact.address}</span></div>
-                    </div>
+                    <div className="flex items-start justify-between"><div className="flex items-center gap-3"><Avatar className="h-10 w-10"><AvatarFallback>{contact.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar><div><div className="flex items-center gap-2"><span className="font-medium">{contact.name}</span>{contact.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}</div><p className="text-sm text-muted-foreground">{contact.role}</p></div></div></div>
+                    <div className="mt-3 space-y-1.5 text-sm"><div className="flex items-center gap-2 text-muted-foreground"><Mail className="h-3.5 w-3.5" /><a href={`mailto:${contact.email}`} className="hover:text-primary">{contact.email}</a></div><div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-3.5 w-3.5" /><span>{contact.phone}</span></div><div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-3.5 w-3.5" /><span>{contact.address}</span></div></div>
                   </div>
                 ))}
               </div>
@@ -705,70 +718,39 @@ function InvoiceContent({
           <Card data-testid="card-ai-insights">
             <CardHeader className="pb-3"><div className="flex items-center gap-2"><Brain className="h-5 w-5 text-purple-600" /><CardTitle className="text-base font-medium">AI Insights</CardTitle></div></CardHeader>
             <CardContent className="space-y-4">
-              <div className="p-3 rounded-md bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800">
-                <div className="flex items-center justify-between mb-2"><span className="text-sm font-medium">Recommendation</span><Badge variant="secondary" className="text-xs">94% Confidence</Badge></div>
-                <p className="text-sm text-muted-foreground">Approve with documented justification. Market analysis shows IT peripherals up 9-13% industry-wide.</p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Risk Assessment</p>
-                <RiskBar label="Fraud Risk" score={8} status="low" />
-                <RiskBar label="Duplicate Invoice" score={0} status="none" />
-                <RiskBar label="Policy Compliance" score={42} status="medium" />
-              </div>
+              <div className="p-3 rounded-md bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800"><div className="flex items-center justify-between mb-2"><span className="text-sm font-medium">Recommendation</span><Badge variant="secondary" className="text-xs">94% Confidence</Badge></div><p className="text-sm text-muted-foreground">Approve with documented justification. Market analysis shows IT peripherals up 9-13% industry-wide.</p></div>
+              <div className="space-y-2"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Risk Assessment</p><RiskBar label="Fraud Risk" score={8} status="low" /><RiskBar label="Duplicate Invoice" score={0} status="none" /><RiskBar label="Policy Compliance" score={42} status="medium" /></div>
             </CardContent>
           </Card>
 
-          <Card data-testid="card-comments">
+          <Card data-testid="card-comments" id="section-comments">
             <CardHeader className="pb-3"><div className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /><CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle></div></CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3 max-h-[300px] overflow-y-auto">
                 {comments.map((comment) => (
                   <div key={comment.id} className={`p-3 rounded-md ${comment.isInternal ? 'bg-muted/50' : 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'}`} data-testid={`comment-${comment.id}`}>
-                    <div className="flex items-center gap-2 mb-2">
-                      <Avatar className="h-6 w-6"><AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback></Avatar>
-                      <span className="text-sm font-medium">{comment.user}</span>
-                      <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
-                      {comment.isInternal ? <Badge variant="outline" className="text-xs ml-auto"><Lock className="h-2.5 w-2.5 mr-1" />Internal</Badge> : <Badge variant="outline" className="text-xs ml-auto text-blue-600 border-blue-300"><Globe className="h-2.5 w-2.5 mr-1" />Supplier</Badge>}
-                    </div>
+                    <div className="flex items-center gap-2 mb-2"><Avatar className="h-6 w-6"><AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback></Avatar><span className="text-sm font-medium">{comment.user}</span><span className="text-xs text-muted-foreground">{comment.timestamp}</span>{comment.isInternal ? <Badge variant="outline" className="text-xs ml-auto"><Lock className="h-2.5 w-2.5 mr-1" />Internal</Badge> : <Badge variant="outline" className="text-xs ml-auto text-blue-600 border-blue-300"><Globe className="h-2.5 w-2.5 mr-1" />Supplier</Badge>}</div>
                     <p className="text-sm">{comment.content}</p>
                   </div>
                 ))}
               </div>
               <Separator />
-              <div className="space-y-3">
-                <div className="flex items-center justify-between"><Label className="text-xs">New Comment</Label><div className="flex items-center gap-2"><Switch id="internal-toggle" checked={isInternalComment} onCheckedChange={setIsInternalComment} data-testid="switch-internal-comment" /><Label htmlFor="internal-toggle" className="text-xs">{isInternalComment ? <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span> : <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Visible to Supplier</span>}</Label></div></div>
-                <Textarea placeholder="Add a comment... Use @ to mention users" value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[80px] resize-none" data-testid="input-new-comment" />
-                <Button size="sm" className="w-full" data-testid="button-post-comment"><Send className="h-3.5 w-3.5 mr-2" />Post Comment</Button>
-              </div>
+              <div className="space-y-3"><div className="flex items-center justify-between"><Label className="text-xs">New Comment</Label><div className="flex items-center gap-2"><Switch id="internal-toggle" checked={isInternalComment} onCheckedChange={setIsInternalComment} data-testid="switch-internal-comment" /><Label htmlFor="internal-toggle" className="text-xs">{isInternalComment ? <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span> : <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Visible to Supplier</span>}</Label></div></div><Textarea placeholder="Add a comment... Use @ to mention users" value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[80px] resize-none" data-testid="input-new-comment" /><Button size="sm" className="w-full" data-testid="button-post-comment"><Send className="h-3.5 w-3.5 mr-2" />Post Comment</Button></div>
             </CardContent>
           </Card>
 
-          <Card data-testid="card-audit-trail">
+          <Card data-testid="card-audit-trail" id="section-audit">
             <CardHeader className="pb-3"><div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div></CardHeader>
             <CardContent>
               <div className="space-y-1">
                 {auditTrail.map((event, idx) => (
                   <div key={idx} data-testid={`audit-event-${idx}`}>
                     <div className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}>
-                      <div className="flex flex-col items-center">
-                        <div className={`rounded-full p-1.5 bg-muted ${event.color}`}><event.icon className="h-3 w-3" /></div>
-                        {idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium truncate">{event.event}</p>{event.agentActions && (expandedAgentActions.includes(event.timestamp) ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />)}</div>
-                        <p className="text-xs text-muted-foreground">{event.timestamp}</p>
-                      </div>
+                      <div className="flex flex-col items-center"><div className={`rounded-full p-1.5 bg-muted ${event.color}`}><event.icon className="h-3 w-3" /></div>{idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}</div>
+                      <div className="flex-1 min-w-0"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium truncate">{event.event}</p>{event.agentActions && (expandedAgentActions.includes(event.timestamp) ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />)}</div><p className="text-xs text-muted-foreground">{event.timestamp}</p></div>
                     </div>
                     {event.agentActions && expandedAgentActions.includes(event.timestamp) && (
-                      <div className="ml-8 mt-2 mb-3">
-                        {event.agentActions.map((action, actionIdx) => (
-                          <div key={actionIdx} className="border rounded-md p-3 bg-muted/30 space-y-3">
-                            <div className="flex items-center justify-between"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-purple-600" /><span className="text-sm font-medium">{action.agentName}</span></div><Badge variant="secondary" className="text-xs">{action.duration}</Badge></div>
-                            <div><p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p><ul className="space-y-1">{action.chainOfThought.map((step, stepIdx) => (<li key={stepIdx} className="text-xs text-muted-foreground flex gap-2"><span className="text-purple-600 shrink-0">{stepIdx + 1}.</span><span>{step}</span></li>))}</ul></div>
-                            <div className="pt-2 border-t"><div className="flex items-center justify-between"><p className="text-xs font-medium">{action.decision}</p><Badge variant="outline" className="text-xs">{action.confidence}%</Badge></div></div>
-                          </div>
-                        ))}
-                      </div>
+                      <div className="ml-8 mt-2 mb-3">{event.agentActions.map((action, actionIdx) => (<div key={actionIdx} className="border rounded-md p-3 bg-muted/30 space-y-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-purple-600" /><span className="text-sm font-medium">{action.agentName}</span></div><Badge variant="secondary" className="text-xs">{action.duration}</Badge></div><div><p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p><ul className="space-y-1">{action.chainOfThought.map((step, stepIdx) => (<li key={stepIdx} className="text-xs text-muted-foreground flex gap-2"><span className="text-purple-600 shrink-0">{stepIdx + 1}.</span><span>{step}</span></li>))}</ul></div><div className="pt-2 border-t"><div className="flex items-center justify-between"><p className="text-xs font-medium">{action.decision}</p><Badge variant="outline" className="text-xs">{action.confidence}%</Badge></div></div></div>))}</div>
                     )}
                   </div>
                 ))}
@@ -784,59 +766,19 @@ function InvoiceContent({
 function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition }: {
   approvalChain: ApprovalChain; showAddApproverDialog: boolean; setShowAddApproverDialog: (v: boolean) => void; selectedInsertPosition: number; setSelectedInsertPosition: (v: number) => void;
 }) {
-  const getStatusIcon = (status: Approver["status"]) => {
-    switch (status) {
-      case "approved": return <Check className="h-4 w-4 text-green-600" />;
-      case "rejected": return <X className="h-4 w-4 text-red-600" />;
-      case "skipped": return <SkipForward className="h-4 w-4 text-amber-600" />;
-      case "delegated": return <Users className="h-4 w-4 text-blue-600" />;
-      default: return <Clock className="h-4 w-4 text-muted-foreground" />;
-    }
-  };
-
   const getStatusBadge = (status: Approver["status"]) => {
-    switch (status) {
-      case "approved": return <Badge className="bg-green-600">Approved</Badge>;
-      case "rejected": return <Badge variant="destructive">Rejected</Badge>;
-      case "skipped": return <Badge variant="secondary">Skipped</Badge>;
-      case "delegated": return <Badge className="bg-blue-600">Delegated</Badge>;
-      default: return <Badge variant="outline">Pending</Badge>;
-    }
+    switch (status) { case "approved": return <Badge className="bg-green-600">Approved</Badge>; case "rejected": return <Badge variant="destructive">Rejected</Badge>; case "skipped": return <Badge variant="secondary">Skipped</Badge>; case "delegated": return <Badge className="bg-blue-600">Delegated</Badge>; default: return <Badge variant="outline">Pending</Badge>; }
   };
 
-  const groupedApprovers = approvalChain.approvers.reduce((acc, apr) => {
-    const key = `${apr.approvalLevel}-${apr.stepOrder}`;
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(apr);
-    return acc;
-  }, {} as Record<string, Approver[]>);
-
+  const groupedApprovers = approvalChain.approvers.reduce((acc, apr) => { const key = `${apr.approvalLevel}-${apr.stepOrder}`; if (!acc[key]) acc[key] = []; acc[key].push(apr); return acc; }, {} as Record<string, Approver[]>);
   const steps = Object.entries(groupedApprovers).sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
 
   return (
-    <Card data-testid="card-approval-chain">
+    <Card data-testid="card-approval-chain" id="section-approvals">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <CardTitle className="text-base font-medium">Approval Chain</CardTitle>
-            <Badge variant={approvalChain.status === "completed" ? "default" : approvalChain.status === "rejected" ? "destructive" : approvalChain.status === "on_hold" ? "secondary" : "outline"}>
-              {approvalChain.status === "in_progress" ? "In Progress" : approvalChain.status === "completed" ? "Completed" : approvalChain.status === "rejected" ? "Rejected" : "On Hold"}
-            </Badge>
-            {approvalChain.restartCount > 0 && <Badge variant="outline" className="text-amber-600"><RefreshCw className="h-3 w-3 mr-1" />Restarted {approvalChain.restartCount}x</Badge>}
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button variant="outline" size="sm" data-testid="button-approval-actions"><MoreHorizontal className="h-4 w-4 mr-1" />Actions</Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem data-testid="menu-add-approver" onClick={() => setShowAddApproverDialog(true)}><UserPlus className="h-4 w-4 mr-2" />Add Approver</DropdownMenuItem>
-              <DropdownMenuItem data-testid="menu-restart-chain"><RotateCcw className="h-4 w-4 mr-2" />Restart Approval Chain</DropdownMenuItem>
-              <DropdownMenuItem data-testid="menu-bypass-pending"><FastForward className="h-4 w-4 mr-2" />Bypass Pending Approvals</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem data-testid="menu-put-on-hold"><Pause className="h-4 w-4 mr-2" />Put On Hold</DropdownMenuItem>
-              <DropdownMenuItem data-testid="menu-resume"><Play className="h-4 w-4 mr-2" />Resume</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-destructive" data-testid="menu-cancel-approval"><Ban className="h-4 w-4 mr-2" />Cancel Approval</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-3"><CardTitle className="text-base font-medium">Approval Chain</CardTitle><Badge variant={approvalChain.status === "completed" ? "default" : approvalChain.status === "rejected" ? "destructive" : approvalChain.status === "on_hold" ? "secondary" : "outline"}>{approvalChain.status === "in_progress" ? "In Progress" : approvalChain.status === "completed" ? "Completed" : approvalChain.status === "rejected" ? "Rejected" : "On Hold"}</Badge>{approvalChain.restartCount > 0 && <Badge variant="outline" className="text-amber-600"><RefreshCw className="h-3 w-3 mr-1" />Restarted {approvalChain.restartCount}x</Badge>}</div>
+          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="sm" data-testid="button-approval-actions"><MoreHorizontal className="h-4 w-4 mr-1" />Actions</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem data-testid="menu-add-approver" onClick={() => setShowAddApproverDialog(true)}><UserPlus className="h-4 w-4 mr-2" />Add Approver</DropdownMenuItem><DropdownMenuItem data-testid="menu-restart-chain"><RotateCcw className="h-4 w-4 mr-2" />Restart Approval Chain</DropdownMenuItem><DropdownMenuItem data-testid="menu-bypass-pending"><FastForward className="h-4 w-4 mr-2" />Bypass Pending Approvals</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem data-testid="menu-put-on-hold"><Pause className="h-4 w-4 mr-2" />Put On Hold</DropdownMenuItem><DropdownMenuItem data-testid="menu-resume"><Play className="h-4 w-4 mr-2" />Resume</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive" data-testid="menu-cancel-approval"><Ban className="h-4 w-4 mr-2" />Cancel Approval</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
         </div>
         <p className="text-sm text-muted-foreground mt-1">Step {approvalChain.currentStep} of {approvalChain.totalSteps} • Started {approvalChain.startedAt}</p>
       </CardHeader>
@@ -846,60 +788,16 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
             const isParallel = approvers.length > 1;
             const stepNumber = stepIdx + 1;
             const isCurrentStep = stepNumber === approvalChain.currentStep;
-
             return (
               <div key={key}>
-                <div className="flex items-center gap-2 mb-2">
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${isCurrentStep ? 'bg-primary text-primary-foreground' : approvers.every(a => a.status === 'approved') ? 'bg-green-600 text-white' : 'bg-muted text-muted-foreground'}`}>
-                    {stepNumber}
-                  </div>
-                  <span className="text-sm font-medium">Level {approvers[0].approvalLevel}</span>
-                  {isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}
-                  {approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}
-                  <Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}>
-                    <Plus className="h-3 w-3 mr-1" />Insert
-                  </Button>
-                </div>
+                <div className="flex items-center gap-2 mb-2"><div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${isCurrentStep ? 'bg-primary text-primary-foreground' : approvers.every(a => a.status === 'approved') ? 'bg-green-600 text-white' : 'bg-muted text-muted-foreground'}`}>{stepNumber}</div><span className="text-sm font-medium">Level {approvers[0].approvalLevel}</span>{isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}{approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}<Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}><Plus className="h-3 w-3 mr-1" />Insert</Button></div>
                 <div className={`${isParallel ? 'grid grid-cols-2 gap-2' : ''}`}>
                   {approvers.map((approver) => (
                     <div key={approver.id} className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : ''}`} data-testid={`approver-${approver.id}`}>
-                      <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-2">
-                          <Avatar className="h-8 w-8"><AvatarFallback className="text-xs">{approver.initials}</AvatarFallback></Avatar>
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium">{approver.name}</span>
-                              {getStatusBadge(approver.status)}
-                            </div>
-                            <p className="text-xs text-muted-foreground">{approver.role}</p>
-                          </div>
-                        </div>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem>Send Reminder</DropdownMenuItem>
-                            <DropdownMenuItem>Delegate</DropdownMenuItem>
-                            <DropdownMenuItem>Reassign</DropdownMenuItem>
-                            {approver.canBypass && <DropdownMenuItem>Bypass</DropdownMenuItem>}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-destructive">Remove</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1"><Clock className="h-3 w-3" />SLA: {approver.slaHours}h</span>
-                        {approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}
-                        {!approver.isMandatory && <span className="text-amber-600">Optional</span>}
-                      </div>
-                      {approver.isLineLevel && approver.lineIds && (
-                        <div className="mt-2 text-xs"><span className="text-muted-foreground">Lines: </span><span className="font-mono">#{approver.lineIds.join(', #')}</span></div>
-                      )}
-                      {approver.actionDate && (
-                        <div className="mt-2 text-xs text-muted-foreground">
-                          {approver.status === 'approved' ? 'Approved' : approver.status === 'rejected' ? 'Rejected' : 'Actioned'} on {approver.actionDate}
-                          {approver.comments && <p className="italic mt-1">"{approver.comments}"</p>}
-                        </div>
-                      )}
+                      <div className="flex items-start justify-between"><div className="flex items-center gap-2"><Avatar className="h-8 w-8"><AvatarFallback className="text-xs">{approver.initials}</AvatarFallback></Avatar><div><div className="flex items-center gap-2"><span className="text-sm font-medium">{approver.name}</span>{getStatusBadge(approver.status)}</div><p className="text-xs text-muted-foreground">{approver.role}</p></div></div><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Send Reminder</DropdownMenuItem><DropdownMenuItem>Delegate</DropdownMenuItem><DropdownMenuItem>Reassign</DropdownMenuItem>{approver.canBypass && <DropdownMenuItem>Bypass</DropdownMenuItem>}<DropdownMenuSeparator /><DropdownMenuItem className="text-destructive">Remove</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
+                      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Clock className="h-3 w-3" />SLA: {approver.slaHours}h</span>{approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}{!approver.isMandatory && <span className="text-amber-600">Optional</span>}</div>
+                      {approver.isLineLevel && approver.lineIds && <div className="mt-2 text-xs"><span className="text-muted-foreground">Lines: </span><span className="font-mono">#{approver.lineIds.join(', #')}</span></div>}
+                      {approver.actionDate && <div className="mt-2 text-xs text-muted-foreground">{approver.status === 'approved' ? 'Approved' : 'Actioned'} on {approver.actionDate}{approver.comments && <p className="italic mt-1">"{approver.comments}"</p>}</div>}
                       {approver.delegatedTo && <div className="mt-2 text-xs text-blue-600">Delegated to: {approver.delegatedTo}</div>}
                     </div>
                   ))}
@@ -908,52 +806,13 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
             );
           })}
         </div>
-
         <Separator />
-
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /><span className="text-muted-foreground">Approved</span></div>
-            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div>
-            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div>
-          </div>
-        </div>
+        <div className="flex items-center justify-between text-sm"><div className="flex items-center gap-4"><div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /><span className="text-muted-foreground">Approved</span></div><div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div><div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div></div></div>
       </CardContent>
-
       <Dialog open={showAddApproverDialog} onOpenChange={setShowAddApproverDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Approver</DialogTitle>
-            <DialogDescription>Add a new approver to the approval chain. You can insert them at any position.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Select User</Label>
-              <Select><SelectTrigger><SelectValue placeholder="Select a user..." /></SelectTrigger><SelectContent><SelectItem value="user1">Emily Davis - Controller</SelectItem><SelectItem value="user2">James Wilson - CFO</SelectItem><SelectItem value="user3">Sarah Miller - VP Finance</SelectItem></SelectContent></Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Insert Position</Label>
-              <Select value={String(selectedInsertPosition)} onValueChange={(v) => setSelectedInsertPosition(parseInt(v))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="0">At the beginning</SelectItem>{steps.map((_, idx) => (<SelectItem key={idx} value={String(idx + 1)}>After Step {idx + 1}</SelectItem>))}<SelectItem value={String(steps.length + 1)}>At the end</SelectItem></SelectContent></Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Approval Type</Label>
-              <Select defaultValue="sequential"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sequential">Sequential (one after another)</SelectItem><SelectItem value="parallel">Parallel (with other approvers at same level)</SelectItem></SelectContent></Select>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch id="line-level" /><Label htmlFor="line-level">Line-level approval only</Label>
-            </div>
-            <div className="flex items-center gap-2">
-              <Switch id="mandatory" defaultChecked /><Label htmlFor="mandatory">Mandatory approval</Label>
-            </div>
-            <div className="space-y-2">
-              <Label>SLA (hours)</Label>
-              <Input type="number" defaultValue="24" />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddApproverDialog(false)}>Cancel</Button>
-            <Button onClick={() => setShowAddApproverDialog(false)}>Add Approver</Button>
-          </DialogFooter>
+        <DialogContent><DialogHeader><DialogTitle>Add Approver</DialogTitle><DialogDescription>Add a new approver to the approval chain.</DialogDescription></DialogHeader>
+          <div className="space-y-4 py-4"><div className="space-y-2"><Label>Select User</Label><Select><SelectTrigger><SelectValue placeholder="Select a user..." /></SelectTrigger><SelectContent><SelectItem value="user1">Emily Davis - Controller</SelectItem><SelectItem value="user2">James Wilson - CFO</SelectItem><SelectItem value="user3">Sarah Miller - VP Finance</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>Insert Position</Label><Select value={String(selectedInsertPosition)} onValueChange={(v) => setSelectedInsertPosition(parseInt(v))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="0">At the beginning</SelectItem>{steps.map((_, idx) => (<SelectItem key={idx} value={String(idx + 1)}>After Step {idx + 1}</SelectItem>))}<SelectItem value={String(steps.length + 1)}>At the end</SelectItem></SelectContent></Select></div><div className="space-y-2"><Label>Approval Type</Label><Select defaultValue="sequential"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sequential">Sequential</SelectItem><SelectItem value="parallel">Parallel</SelectItem></SelectContent></Select></div><div className="flex items-center gap-2"><Switch id="line-level" /><Label htmlFor="line-level">Line-level approval only</Label></div><div className="flex items-center gap-2"><Switch id="mandatory" defaultChecked /><Label htmlFor="mandatory">Mandatory approval</Label></div><div className="space-y-2"><Label>SLA (hours)</Label><Input type="number" defaultValue="24" /></div></div>
+          <DialogFooter><Button variant="outline" onClick={() => setShowAddApproverDialog(false)}>Cancel</Button><Button onClick={() => setShowAddApproverDialog(false)}>Add Approver</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </Card>
@@ -961,25 +820,10 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
 }
 
 function FieldDisplay({ label, value, testId, icon, copyable, linkable }: { label: string; value: string; testId: string; icon?: React.ReactNode; copyable?: boolean; linkable?: boolean; }) {
-  return (
-    <div className="space-y-1" data-testid={testId}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <div className="flex items-center gap-1.5">
-        {icon && <span className="text-muted-foreground">{icon}</span>}
-        <span className={`text-sm ${linkable ? 'text-primary hover:underline cursor-pointer' : ''}`}>{value}</span>
-        {copyable && <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(value)}><Copy className="h-3 w-3" /></Button>}
-        {linkable && <ExternalLink className="h-3 w-3 text-muted-foreground" />}
-      </div>
-    </div>
-  );
+  return (<div className="space-y-1" data-testid={testId}><p className="text-xs text-muted-foreground">{label}</p><div className="flex items-center gap-1.5">{icon && <span className="text-muted-foreground">{icon}</span>}<span className={`text-sm ${linkable ? 'text-primary hover:underline cursor-pointer' : ''}`}>{value}</span>{copyable && <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(value)}><Copy className="h-3 w-3" /></Button>}{linkable && <ExternalLink className="h-3 w-3 text-muted-foreground" />}</div></div>);
 }
 
 function RiskBar({ label, score, status }: { label: string; score: number; status: string }) {
   const getColor = () => { switch (status) { case "low": return "bg-green-500"; case "medium": return "bg-amber-500"; case "high": return "bg-red-500"; default: return "bg-gray-300"; } };
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <div className="flex items-center gap-2"><div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden"><div className={`h-full ${getColor()}`} style={{ width: `${Math.max(score, 3)}%` }} /></div><span className="text-xs font-mono w-8 text-right">{score}</span></div>
-    </div>
-  );
+  return (<div className="flex items-center justify-between gap-4"><span className="text-sm text-muted-foreground">{label}</span><div className="flex items-center gap-2"><div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden"><div className={`h-full ${getColor()}`} style={{ width: `${Math.max(score, 3)}%` }} /></div><span className="text-xs font-mono w-8 text-right">{score}</span></div></div>);
 }
