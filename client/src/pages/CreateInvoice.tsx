@@ -16,8 +16,11 @@ import { useToast } from "@/hooks/use-toast";
 
 type InvoiceType = "standard" | "credit_note" | "downpayment" | "recurring";
 
+type LineItemType = "item" | "service" | "freight" | "tax" | "discount" | "credit";
+
 interface LineItem {
   id: string;
+  lineType: LineItemType;
   description: string;
   quantity: number;
   unitPrice: number;
@@ -25,9 +28,21 @@ interface LineItem {
   taxRate: number;
   glAccount: string;
   costCenter: string;
+  profitCenter?: string;
+  orderNumber?: string;
+  wbsElement?: string;
   poNumber?: string;
   poLineRef?: string;
 }
+
+const lineItemTypes = [
+  { value: "item", label: "Item", description: "Physical goods or products" },
+  { value: "service", label: "Service", description: "Professional services" },
+  { value: "freight", label: "Freight", description: "Shipping and transportation" },
+  { value: "tax", label: "Tax", description: "Tax line item" },
+  { value: "discount", label: "Discount", description: "Discount or rebate" },
+  { value: "credit", label: "Credit", description: "Credit adjustment" },
+];
 
 const invoiceTypes = [
   { id: "standard", label: "Standard Invoice", icon: FileText, description: "Regular vendor invoice for goods or services" },
@@ -93,7 +108,7 @@ export default function CreateInvoice() {
   });
 
   const [lineItems, setLineItems] = useState<LineItem[]>([
-    { id: "1", description: "", quantity: 1, unitPrice: 0, taxCode: "V1", taxRate: 10, glAccount: "", costCenter: "", poNumber: "", poLineRef: "" }
+    { id: "1", lineType: "item", description: "", quantity: 1, unitPrice: 0, taxCode: "V1", taxRate: 10, glAccount: "", costCenter: "", profitCenter: "", orderNumber: "", wbsElement: "", poNumber: "", poLineRef: "" }
   ]);
 
   const [otherCharges, setOtherCharges] = useState({
@@ -106,7 +121,7 @@ export default function CreateInvoice() {
     taxCode: "",
     taxRate: 0,
     taxAmount: 0,
-    useLineLevelTax: true,
+    useHeaderTax: false,
   });
 
   const toggleSection = (section: string) => {
@@ -115,9 +130,10 @@ export default function CreateInvoice() {
     );
   };
 
-  const addLineItem = () => {
+  const addLineItem = (type: LineItemType = "item") => {
     setLineItems(prev => [...prev, {
       id: String(Date.now()),
+      lineType: type,
       description: "",
       quantity: 1,
       unitPrice: 0,
@@ -125,6 +141,9 @@ export default function CreateInvoice() {
       taxRate: 10,
       glAccount: "",
       costCenter: "",
+      profitCenter: "",
+      orderNumber: "",
+      wbsElement: "",
       poNumber: "",
       poLineRef: "",
     }]);
@@ -155,10 +174,18 @@ export default function CreateInvoice() {
   
   const subtotal = lineItems.reduce((sum, item) => sum + calculateLineTotal(item), 0);
   const lineLevelTax = lineItems.reduce((sum, item) => sum + calculateLineTax(item), 0);
-  const invoiceLevelTax = invoiceTax.useLineLevelTax ? 0 : (invoiceTax.taxAmount || subtotal * (invoiceTax.taxRate / 100));
-  const totalTax = invoiceTax.useLineLevelTax ? lineLevelTax : invoiceLevelTax;
+  const headerLevelTax = invoiceTax.useHeaderTax ? (invoiceTax.taxAmount || subtotal * (invoiceTax.taxRate / 100)) : 0;
+  const totalTax = lineLevelTax + headerLevelTax;
   const totalCharges = otherCharges.shipping + otherCharges.handling + otherCharges.miscellaneous;
   const grandTotal = subtotal + totalTax + totalCharges;
+
+  const isFreightOrTaxLine = (type: LineItemType) => type === "freight" || type === "tax";
+  const getLineCodingFields = (type: LineItemType) => {
+    if (isFreightOrTaxLine(type)) {
+      return { showProfitCenter: true, showOrderNumber: true, showWBS: true, showPO: false };
+    }
+    return { showProfitCenter: false, showOrderNumber: false, showWBS: false, showPO: true };
+  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: formData.currency }).format(amount);
@@ -426,132 +453,158 @@ export default function CreateInvoice() {
                       <TableHeader>
                         <TableRow className="bg-muted/30">
                           <TableHead className="w-[40px]">#</TableHead>
-                          <TableHead className="min-w-[200px]">Description</TableHead>
-                          <TableHead className="w-[80px]">Qty</TableHead>
-                          <TableHead className="w-[100px]">Unit Price</TableHead>
-                          <TableHead className="w-[100px]">Tax Code</TableHead>
-                          <TableHead className="w-[100px]">GL Account</TableHead>
-                          <TableHead className="w-[100px]">Cost Center</TableHead>
-                          <TableHead className="w-[100px]">PO Ref</TableHead>
-                          <TableHead className="text-right w-[100px]">Amount</TableHead>
-                          <TableHead className="w-[50px]"></TableHead>
+                          <TableHead className="w-[100px]">Type</TableHead>
+                          <TableHead className="min-w-[180px]">Description</TableHead>
+                          <TableHead className="w-[70px]">Qty</TableHead>
+                          <TableHead className="w-[90px]">Unit Price</TableHead>
+                          <TableHead className="w-[90px]">Tax Code</TableHead>
+                          <TableHead className="w-[90px]">GL Account</TableHead>
+                          <TableHead className="w-[90px]">Cost Center</TableHead>
+                          <TableHead className="w-[90px]">Coding 1</TableHead>
+                          <TableHead className="w-[90px]">Coding 2</TableHead>
+                          <TableHead className="text-right w-[90px]">Amount</TableHead>
+                          <TableHead className="w-[40px]"></TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {lineItems.map((item, index) => (
-                          <TableRow key={item.id} data-testid={`row-line-${index}`}>
-                            <TableCell className="font-mono text-sm text-muted-foreground">{index + 1}</TableCell>
-                            <TableCell>
-                              <Input placeholder="Item description" value={item.description} onChange={(e) => updateLineItem(item.id, "description", e.target.value)} className="h-8" data-testid={`input-line-desc-${index}`} />
-                            </TableCell>
-                            <TableCell>
-                              <Input type="number" min={1} value={item.quantity} onChange={(e) => updateLineItem(item.id, "quantity", Number(e.target.value))} className="h-8 w-16" data-testid={`input-line-qty-${index}`} />
-                            </TableCell>
-                            <TableCell>
-                              <Input type="number" min={0} step={0.01} value={item.unitPrice} onChange={(e) => updateLineItem(item.id, "unitPrice", Number(e.target.value))} className="h-8 w-24" data-testid={`input-line-price-${index}`} />
-                            </TableCell>
-                            <TableCell>
-                              <Select value={item.taxCode} onValueChange={(v) => updateLineItem(item.id, "taxCode", v)}>
-                                <SelectTrigger className="h-8 w-24" data-testid={`select-line-tax-${index}`}><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {taxCodes.map(tc => <SelectItem key={tc.code} value={tc.code}>{tc.code} ({tc.rate}%)</SelectItem>)}
-                                </SelectContent>
-                              </Select>
-                            </TableCell>
-                            <TableCell>
-                              <Input placeholder="GL" value={item.glAccount} onChange={(e) => updateLineItem(item.id, "glAccount", e.target.value)} className="h-8 w-24" data-testid={`input-line-gl-${index}`} />
-                            </TableCell>
-                            <TableCell>
-                              <Input placeholder="CC" value={item.costCenter} onChange={(e) => updateLineItem(item.id, "costCenter", e.target.value)} className="h-8 w-24" data-testid={`input-line-cc-${index}`} />
-                            </TableCell>
-                            <TableCell>
-                              <Input placeholder="PO-XXX" value={item.poNumber || ""} onChange={(e) => updateLineItem(item.id, "poNumber", e.target.value)} className="h-8 w-24" data-testid={`input-line-po-${index}`} />
-                            </TableCell>
-                            <TableCell className="text-right font-mono font-medium">{formatCurrency(calculateLineTotal(item))}</TableCell>
-                            <TableCell>
-                              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeLineItem(item.id)} disabled={lineItems.length === 1} data-testid={`button-remove-line-${index}`}>
-                                <Trash2 className="h-4 w-4 text-muted-foreground" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        {lineItems.map((item, index) => {
+                          const codingFields = getLineCodingFields(item.lineType);
+                          return (
+                            <TableRow key={item.id} data-testid={`row-line-${index}`}>
+                              <TableCell className="font-mono text-sm text-muted-foreground">{index + 1}</TableCell>
+                              <TableCell>
+                                <Select value={item.lineType} onValueChange={(v) => updateLineItem(item.id, "lineType", v as LineItemType)}>
+                                  <SelectTrigger className="h-8 w-[90px]" data-testid={`select-line-type-${index}`}><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {lineItemTypes.map(lt => <SelectItem key={lt.value} value={lt.value}>{lt.label}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
+                              </TableCell>
+                              <TableCell>
+                                <Input placeholder="Description" value={item.description} onChange={(e) => updateLineItem(item.id, "description", e.target.value)} className="h-8" data-testid={`input-line-desc-${index}`} />
+                              </TableCell>
+                              <TableCell>
+                                <Input type="number" min={1} value={item.quantity} onChange={(e) => updateLineItem(item.id, "quantity", Number(e.target.value))} className="h-8 w-16" data-testid={`input-line-qty-${index}`} />
+                              </TableCell>
+                              <TableCell>
+                                <Input type="number" min={0} step={0.01} value={item.unitPrice} onChange={(e) => updateLineItem(item.id, "unitPrice", Number(e.target.value))} className="h-8 w-20" data-testid={`input-line-price-${index}`} />
+                              </TableCell>
+                              <TableCell>
+                                <Select value={item.taxCode} onValueChange={(v) => updateLineItem(item.id, "taxCode", v)}>
+                                  <SelectTrigger className="h-8 w-20" data-testid={`select-line-tax-${index}`}><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {taxCodes.map(tc => <SelectItem key={tc.code} value={tc.code}>{tc.code}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
+                              </TableCell>
+                              <TableCell>
+                                <Input placeholder="GL" value={item.glAccount} onChange={(e) => updateLineItem(item.id, "glAccount", e.target.value)} className="h-8 w-20" data-testid={`input-line-gl-${index}`} />
+                              </TableCell>
+                              <TableCell>
+                                <Input placeholder="CC" value={item.costCenter} onChange={(e) => updateLineItem(item.id, "costCenter", e.target.value)} className="h-8 w-20" data-testid={`input-line-cc-${index}`} />
+                              </TableCell>
+                              <TableCell>
+                                {codingFields.showPO ? (
+                                  <Input placeholder="PO Ref" value={item.poNumber || ""} onChange={(e) => updateLineItem(item.id, "poNumber", e.target.value)} className="h-8 w-20" data-testid={`input-line-po-${index}`} />
+                                ) : (
+                                  <Input placeholder="Profit Ctr" value={item.profitCenter || ""} onChange={(e) => updateLineItem(item.id, "profitCenter", e.target.value)} className="h-8 w-20" data-testid={`input-line-pc-${index}`} />
+                                )}
+                              </TableCell>
+                              <TableCell>
+                                {codingFields.showPO ? (
+                                  <Input placeholder="PO Line" value={item.poLineRef || ""} onChange={(e) => updateLineItem(item.id, "poLineRef", e.target.value)} className="h-8 w-20" data-testid={`input-line-poline-${index}`} />
+                                ) : (
+                                  <Input placeholder="Order #" value={item.orderNumber || ""} onChange={(e) => updateLineItem(item.id, "orderNumber", e.target.value)} className="h-8 w-20" data-testid={`input-line-order-${index}`} />
+                                )}
+                              </TableCell>
+                              <TableCell className="text-right font-mono font-medium text-sm">{formatCurrency(calculateLineTotal(item))}</TableCell>
+                              <TableCell>
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => removeLineItem(item.id)} disabled={lineItems.length === 1} data-testid={`button-remove-line-${index}`}>
+                                  <Trash2 className="h-4 w-4 text-muted-foreground" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
                       </TableBody>
                     </Table>
                   </div>
-                  <div className="p-4 border-t">
-                    <Button variant="outline" size="sm" onClick={addLineItem} data-testid="button-add-line">
-                      <Plus className="h-4 w-4 mr-2" />Add Line Item
-                    </Button>
+                  <div className="p-4 border-t flex items-center gap-2 flex-wrap">
+                    <span className="text-sm text-muted-foreground mr-2">Add:</span>
+                    {lineItemTypes.map(lt => (
+                      <Button key={lt.value} variant="outline" size="sm" onClick={() => addLineItem(lt.value as LineItemType)} data-testid={`button-add-${lt.value}`}>
+                        <Plus className="h-3 w-3 mr-1" />{lt.label}
+                      </Button>
+                    ))}
                   </div>
                 </CardContent>
               </CollapsibleContent>
             </Card>
           </Collapsible>
 
-          <Card data-testid="card-tax-charges">
+          <Card data-testid="card-header-tax">
             <CardHeader className="pb-3">
-              <div className="flex items-center gap-2">
-                <Percent className="h-5 w-5 text-muted-foreground" />
-                <CardTitle className="text-base font-medium">Tax & Other Charges</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label className="text-sm font-medium">Tax Calculation Method</Label>
-                    <p className="text-xs text-muted-foreground mt-0.5">Choose how tax is calculated for this invoice</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Button variant={!invoiceTax.useLineLevelTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => ({ ...prev, useLineLevelTax: false }))} data-testid="button-tax-invoice-level">Invoice Level</Button>
-                    <Button variant={invoiceTax.useLineLevelTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => ({ ...prev, useLineLevelTax: true }))} data-testid="button-tax-line-level">Line Level</Button>
-                  </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Percent className="h-5 w-5 text-muted-foreground" />
+                  <CardTitle className="text-base font-medium">Header Level Tax</CardTitle>
                 </div>
-                
-                {!invoiceTax.useLineLevelTax && (
-                  <div className="grid grid-cols-3 gap-4 p-4 bg-muted/30 rounded-lg">
-                    <div className="space-y-2">
-                      <Label htmlFor="invoiceTaxCode">Tax Code</Label>
-                      <Select value={invoiceTax.taxCode} onValueChange={(value) => { const tax = taxCodes.find(t => t.code === value); setInvoiceTax(prev => ({ ...prev, taxCode: value, taxRate: tax?.rate || 0 })); }}>
-                        <SelectTrigger id="invoiceTaxCode" data-testid="select-invoice-tax-code">
-                          <SelectValue placeholder="Select tax code" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {taxCodes.map(tax => (
-                            <SelectItem key={tax.code} value={tax.code}>{tax.code} - {tax.description}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="invoiceTaxRate">Tax Rate (%)</Label>
-                      <Input id="invoiceTaxRate" type="number" min={0} max={100} step={0.01} value={invoiceTax.taxRate} onChange={(e) => setInvoiceTax(prev => ({ ...prev, taxRate: Number(e.target.value) }))} className="text-right" data-testid="input-invoice-tax-rate" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="invoiceTaxAmount">Tax Amount (Override)</Label>
-                      <Input id="invoiceTaxAmount" type="number" min={0} step={0.01} value={invoiceTax.taxAmount || ""} onChange={(e) => setInvoiceTax(prev => ({ ...prev, taxAmount: Number(e.target.value) }))} placeholder={formatCurrency(subtotal * (invoiceTax.taxRate / 100))} className="text-right" data-testid="input-invoice-tax-amount" />
-                    </div>
-                  </div>
-                )}
+                <Button variant={invoiceTax.useHeaderTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => ({ ...prev, useHeaderTax: !prev.useHeaderTax }))} data-testid="button-toggle-header-tax">
+                  {invoiceTax.useHeaderTax ? "Enabled" : "Enable"}
+                </Button>
               </div>
-
-              <Separator />
-
-              <div className="space-y-3">
-                <Label className="text-sm font-medium">Additional Charges</Label>
+              <CardDescription>Apply additional tax at the invoice header level (in addition to line-level taxes)</CardDescription>
+            </CardHeader>
+            {invoiceTax.useHeaderTax && (
+              <CardContent>
                 <div className="grid grid-cols-3 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="shipping" className="text-xs text-muted-foreground">Shipping</Label>
-                    <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="text-right" data-testid="input-shipping" />
+                    <Label htmlFor="invoiceTaxCode">Tax Code</Label>
+                    <Select value={invoiceTax.taxCode} onValueChange={(value) => { const tax = taxCodes.find(t => t.code === value); setInvoiceTax(prev => ({ ...prev, taxCode: value, taxRate: tax?.rate || 0 })); }}>
+                      <SelectTrigger id="invoiceTaxCode" data-testid="select-invoice-tax-code">
+                        <SelectValue placeholder="Select tax code" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {taxCodes.map(tax => (
+                          <SelectItem key={tax.code} value={tax.code}>{tax.code} - {tax.description}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="handling" className="text-xs text-muted-foreground">Handling</Label>
-                    <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="text-right" data-testid="input-handling" />
+                    <Label htmlFor="invoiceTaxRate">Tax Rate (%)</Label>
+                    <Input id="invoiceTaxRate" type="number" min={0} max={100} step={0.01} value={invoiceTax.taxRate} onChange={(e) => setInvoiceTax(prev => ({ ...prev, taxRate: Number(e.target.value) }))} className="text-right" data-testid="input-invoice-tax-rate" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="miscellaneous" className="text-xs text-muted-foreground">Miscellaneous</Label>
-                    <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="text-right" data-testid="input-misc" />
+                    <Label htmlFor="invoiceTaxAmount">Tax Amount (Override)</Label>
+                    <Input id="invoiceTaxAmount" type="number" min={0} step={0.01} value={invoiceTax.taxAmount || ""} onChange={(e) => setInvoiceTax(prev => ({ ...prev, taxAmount: Number(e.target.value) }))} placeholder={formatCurrency(subtotal * (invoiceTax.taxRate / 100))} className="text-right" data-testid="input-invoice-tax-amount" />
                   </div>
+                </div>
+              </CardContent>
+            )}
+          </Card>
+
+          <Card data-testid="card-other-charges">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-muted-foreground" />
+                <CardTitle className="text-base font-medium">Other Charges</CardTitle>
+              </div>
+              <CardDescription>Additional charges applied to this invoice</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="shipping">Shipping</Label>
+                  <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="text-right" data-testid="input-shipping" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="handling">Handling</Label>
+                  <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="text-right" data-testid="input-handling" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="miscellaneous">Miscellaneous</Label>
+                  <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="text-right" data-testid="input-misc" />
                 </div>
               </div>
             </CardContent>

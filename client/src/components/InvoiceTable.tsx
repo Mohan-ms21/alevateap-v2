@@ -196,7 +196,7 @@ const STATUS_TABS = [
   { id: "pending", label: "Pending Approval", status: "pending" },
   { id: "approved", label: "Approved", status: "approved" },
   { id: "posted", label: "Posted", status: "posted" },
-  { id: "matched", label: "Matched", status: "matched" },
+  { id: "paid", label: "Paid", status: "paid" },
 ];
 
 export default function InvoiceTable({ invoices, onViewDetails, onApprove, onReject }: InvoiceTableProps) {
