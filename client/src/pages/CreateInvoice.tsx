@@ -155,13 +155,34 @@ export default function CreateInvoice() {
     }
   };
 
-  const updateLineItem = (id: string, field: keyof LineItem, value: string | number) => {
+  const isFreightOrTaxLine = (type: LineItemType) => type === "freight" || type === "tax";
+  
+  const getLineCodingFields = (type: LineItemType) => {
+    if (isFreightOrTaxLine(type)) {
+      return { showProfitCenter: true, showOrderNumber: true, showWBS: true, showPO: false };
+    }
+    return { showProfitCenter: false, showOrderNumber: false, showWBS: false, showPO: true };
+  };
+
+  const updateLineItem = (id: string, field: keyof LineItem, value: string | number | LineItemType) => {
     setLineItems(prev => prev.map(item => {
       if (item.id === id) {
         const updated = { ...item, [field]: value };
         if (field === "taxCode") {
           const tax = taxCodes.find(t => t.code === value);
           updated.taxRate = tax?.rate || 0;
+        }
+        if (field === "lineType") {
+          const newType = value as LineItemType;
+          const wasFreightOrTax = isFreightOrTaxLine(item.lineType);
+          const isNowFreightOrTax = isFreightOrTaxLine(newType);
+          if (wasFreightOrTax !== isNowFreightOrTax) {
+            updated.poNumber = "";
+            updated.poLineRef = "";
+            updated.profitCenter = "";
+            updated.orderNumber = "";
+            updated.wbsElement = "";
+          }
         }
         return updated;
       }
@@ -174,18 +195,10 @@ export default function CreateInvoice() {
   
   const subtotal = lineItems.reduce((sum, item) => sum + calculateLineTotal(item), 0);
   const lineLevelTax = lineItems.reduce((sum, item) => sum + calculateLineTax(item), 0);
-  const headerLevelTax = invoiceTax.useHeaderTax ? (invoiceTax.taxAmount || subtotal * (invoiceTax.taxRate / 100)) : 0;
+  const headerLevelTax = invoiceTax.useHeaderTax && invoiceTax.taxCode ? (invoiceTax.taxAmount || subtotal * (invoiceTax.taxRate / 100)) : 0;
   const totalTax = lineLevelTax + headerLevelTax;
   const totalCharges = otherCharges.shipping + otherCharges.handling + otherCharges.miscellaneous;
   const grandTotal = subtotal + totalTax + totalCharges;
-
-  const isFreightOrTaxLine = (type: LineItemType) => type === "freight" || type === "tax";
-  const getLineCodingFields = (type: LineItemType) => {
-    if (isFreightOrTaxLine(type)) {
-      return { showProfitCenter: true, showOrderNumber: true, showWBS: true, showPO: false };
-    }
-    return { showProfitCenter: false, showOrderNumber: false, showWBS: false, showPO: true };
-  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', { style: 'currency', currency: formData.currency }).format(amount);
@@ -549,7 +562,7 @@ export default function CreateInvoice() {
                   <Percent className="h-5 w-5 text-muted-foreground" />
                   <CardTitle className="text-base font-medium">Header Level Tax</CardTitle>
                 </div>
-                <Button variant={invoiceTax.useHeaderTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => ({ ...prev, useHeaderTax: !prev.useHeaderTax }))} data-testid="button-toggle-header-tax">
+                <Button variant={invoiceTax.useHeaderTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => prev.useHeaderTax ? { taxCode: "", taxRate: 0, taxAmount: 0, useHeaderTax: false } : { ...prev, useHeaderTax: true })} data-testid="button-toggle-header-tax">
                   {invoiceTax.useHeaderTax ? "Enabled" : "Enable"}
                 </Button>
               </div>
