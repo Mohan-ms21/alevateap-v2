@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, X, Check, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -207,12 +207,9 @@ function isOverdue(dueDate: string): boolean {
 }
 
 export default function InvoiceDetail() {
-  const [matchView, paramsView] = useRoute("/invoices/:id");
-  const [matchEdit, paramsEdit] = useRoute("/invoices/:id/edit");
-  const [location, navigate] = useLocation();
-  const params = paramsView || paramsEdit;
+  const [, params] = useRoute("/invoices/:id");
+  const [, navigate] = useLocation();
   const invoiceId = params?.id || "INV-2024-0042";
-  const isEditMode = Boolean(matchEdit);
   const [showDocumentViewer, setShowDocumentViewer] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [zoomLevel, setZoomLevel] = useState(100);
@@ -463,26 +460,10 @@ export default function InvoiceDetail() {
                 {showDocumentViewer ? <PanelLeftClose className="h-4 w-4 mr-2" /> : <PanelLeft className="h-4 w-4 mr-2" />}
                 {showDocumentViewer ? "Hide Document" : "View Document"}
               </Button>
-              {isEditMode ? (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => navigate(`/invoices/${invoiceId}`)} data-testid="button-cancel-edit">
-                    <X className="h-4 w-4 mr-2" />Cancel
-                  </Button>
-                  <Button size="sm" onClick={() => navigate(`/invoices/${invoiceId}`)} data-testid="button-save-invoice">
-                    <Check className="h-4 w-4 mr-2" />Save Changes
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => navigate(`/invoices/${invoiceId}/edit`)} data-testid="button-edit-invoice">
-                    <Edit2 className="h-4 w-4 mr-2" />Edit Invoice
-                  </Button>
-                  <Link href={`/invoices/${invoiceId}/analyze`}>
-                    <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze</Button>
-                  </Link>
-                  <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export</Button>
-                </>
-              )}
+              <Link href={`/invoices/${invoiceId}/analyze`}>
+                <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze</Button>
+              </Link>
+              <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export</Button>
             </div>
           </div>
         </div>

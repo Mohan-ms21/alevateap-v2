@@ -49,7 +49,6 @@ function Router() {
       <Route path="/invoices" component={Invoices} />
       <Route path="/invoices/create" component={CreateInvoice} />
       <Route path="/invoices/:id/analyze" component={DocumentComparison} />
-      <Route path="/invoices/:id/edit" component={InvoiceDetail} />
       <Route path="/invoices/:id" component={InvoiceDetail} />
       <Route path="/approvals" component={Approvals} />
       <Route path="/exceptions" component={Exceptions} />

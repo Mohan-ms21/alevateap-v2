@@ -1,7 +1,7 @@
 import InvoiceTable, { Invoice } from "@/components/InvoiceTable";
 import { Button } from "@/components/ui/button";
-import { Upload, Download } from "lucide-react";
-import { useLocation } from "wouter";
+import { Upload, Download, Plus } from "lucide-react";
+import { useLocation, Link } from "wouter";
 
 export default function Invoices() {
   const [, setLocation] = useLocation();
@@ -225,10 +225,16 @@ export default function Invoices() {
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Button size="sm" data-testid="button-upload">
+          <Button variant="outline" size="sm" data-testid="button-upload">
             <Upload className="h-4 w-4 mr-2" />
             Upload Invoice
           </Button>
+          <Link href="/invoices/create">
+            <Button size="sm" data-testid="button-create-invoice">
+              <Plus className="h-4 w-4 mr-2" />
+              Create Invoice
+            </Button>
+          </Link>
         </div>
       </div>
 
