@@ -2,64 +2,225 @@
 
 ## Overview
 
-Alevate AP is an AI-powered accounts payable automation platform built for enterprise productivity. It provides intelligent invoice processing, fraud detection, approval workflows, and conversational business rule creation. The application follows a Carbon Design System aesthetic with Linear-inspired modern enterprise styling, optimized for data-intensive dashboard interfaces.
+Alevate AP is an AI-powered accounts payable automation platform by Serrala, built for enterprise invoice processing. It provides intelligent invoice intake, validation, matching, routing, approval workflows, exception handling, ERP posting, and payment synchronization. The application follows a Carbon Design System aesthetic with Linear-inspired modern enterprise styling.
 
-## User Preferences
+## Product Context
 
-Preferred communication style: Simple, everyday language.
+Alevate AP is part of the Serrala product suite. The primary goal is to:
+1. **Intake invoices** from Alevate Capture
+2. **Process invoices** through validation, matching, and coding
+3. **Route invoices** to appropriate users for processing
+4. **Handle exceptions** and route to exception handlers
+5. **Route for approval** through multi-level approval workflows
+6. **Post to ERP** via pre-built connectors
+7. **Sync payment status** from ERP back to Alevate AP
 
 ## System Architecture
 
-### Frontend Architecture
-- **Framework**: React 18 with TypeScript
-- **Routing**: Wouter for lightweight client-side routing
-- **State Management**: TanStack React Query for server state and caching
-- **UI Components**: shadcn/ui component library built on Radix UI primitives
-- **Styling**: Tailwind CSS with custom design tokens and CSS variables for theming
-- **Build Tool**: Vite with path aliases (@/, @shared/, @assets/)
+### High-Level Integration Architecture
 
-The frontend follows a page-based structure with reusable components. Pages include Dashboard, Invoices, Approvals, Exceptions, Analytics, AI Insights, Business Rules, and master data management screens (Suppliers, Purchase Orders, Chart of Accounts, Tax Codes, Users, Settings).
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│   Suppliers     │────▶│ Alevate Capture │────▶│   Alevate AP    │
+└─────────────────┘     └─────────────────┘     └────────┬────────┘
+                                                         │
+                        ┌────────────────────────────────┴────────────────────────────────┐
+                        │                     ERP Connectors (Microservices)              │
+                        ├─────────────┬─────────────┬──────────────┬─────────────────────┤
+                        │  OpenAPI    │    S4C      │  SAP On-Prem │  MS Dynamics 365 BC │
+                        └─────────────┴─────────────┴──────────────┴─────────────────────┘
+                                                         │
+                                                         ▼
+                                              ┌─────────────────┐
+                                              │   Customer ERP  │
+                                              └─────────────────┘
+```
 
-### Backend Architecture
-- **Runtime**: Node.js with Express
-- **Language**: TypeScript with ESM modules
-- **API Pattern**: REST endpoints prefixed with /api
-- **Development**: Vite middleware integration for HMR during development
+### Bounded Contexts
 
-The server uses a simple storage interface pattern (IStorage) with an in-memory implementation (MemStorage). This abstraction allows easy migration to persistent database storage.
+1. **Intake Gateway**: Receives payloads from Alevate Capture via REST webhook, persists raw payload, stores attachments, and enqueues `invoice.received` event.
 
-### Data Storage
-- **ORM**: Drizzle ORM with PostgreSQL dialect
-- **Database**: Neon serverless PostgreSQL (configured via @neondatabase/serverless)
-- **Schema Location**: shared/schema.ts contains all table definitions
-- **Migrations**: Managed via drizzle-kit with output to ./migrations
+2. **Core AP Processing**: Owns validation, matching, rules execution, workflow state machine. Emits events:
+   - `invoice.received` - Invoice created from Capture
+   - `invoice.validated` - Passed validation rules
+   - `invoice.matched` - 3-way matching completed
+   - `invoice.exception` - Exception raised
+   - `invoice.approved` - All approvals completed
+   - `invoice.ready_for_post` - Ready for ERP posting
+   - `invoice.posted` - Successfully posted to ERP
+   - `invoice.paid` - Payment confirmed from ERP
 
-Key database tables include users and invoices with comprehensive fields for multi-tenant invoice processing including vendor information, amounts, dates, line items, and workflow status.
+3. **ERP Connector Fabric**: Stateless microservices subscribed to posting events, publishing payment sync events back.
 
-### Design System
-- **Typography**: IBM Plex Sans (primary) and IBM Plex Mono (for numbers/codes)
-- **Spacing**: Tailwind units of 2, 4, 6, 8, 12, 16
-- **Color System**: HSL-based CSS variables supporting light/dark themes
-- **Components**: Custom button borders, elevation states (hover-elevate, active-elevate-2), and semantic color tokens
+### Integration Points
+
+#### Inbound: Alevate Capture → Alevate AP
+- **Endpoint**: `/api/integrations/capture/invoices`
+- **Security**: Signed JWT authentication
+- **Payload**: Invoice header data, line item data, original document attachment (PDF)
+- **Storage**: Attachments stored in object storage (Azure Blob), metadata in database
+
+#### Outbound: Alevate AP → ERP Connectors
+- **Protocol**: Event-driven via message bus (Azure Service Bus)
+- **Connectors**:
+  - OpenAPI Connector (generic REST APIs)
+  - S4C Connector (SAP S/4HANA Cloud)
+  - SAP On-Prem Connector (SAP ECC)
+  - Microsoft Dynamics 365 Business Central Connector
+
+#### Inbound: ERP → Alevate AP (Payment Sync)
+- **Pattern**: Polling or webhook from ERP connectors
+- **Event**: `invoice.payment_status_updated`
+- **Action**: Update invoice status to "Paid"
+
+### Master Data Import
+Master data is imported from customer ERP via the same connector microservices:
+- GL Accounts / Chart of Accounts
+- Cost Centers
+- Profit Centers
+- Vendors/Suppliers
+- Tax Codes
+- Payment Terms
+- Payment Methods
+- Company Codes
+- Currencies
+
+## Invoice Processing Workflow
+
+```
+┌─────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐   ┌────────┐
+│ Capture │──▶│ Validate │──▶│  Match   │──▶│  Route   │──▶│ Approve  │──▶│  Post  │
+└─────────┘   └──────────┘   └──────────┘   └──────────┘   └──────────┘   └────────┘
+                   │              │              │              │              │
+                   ▼              ▼              ▼              ▼              ▼
+              Exception      Exception      Exception      Rejected       Posted
+              Handling       Handling       Queue          Queue          to ERP
+                                                                              │
+                                                                              ▼
+                                                                         Payment
+                                                                          Sync
+```
+
+### Processing Stages
+1. **Invoice Creation**: New invoice record created from Capture data with attachment
+2. **Validation**: Business rules validate header/line data against master data
+3. **Matching**: 3-way match (Invoice ↔ PO ↔ GRN) with tolerance handling
+4. **Coding**: Auto-coding based on rules, vendor defaults, historical patterns
+5. **Exception Handling**: Route mismatches/issues to exception handlers
+6. **Approval Workflow**: Multi-level approval based on amount thresholds, vendor, category
+7. **ERP Posting**: Post approved invoice via appropriate connector
+8. **Payment Sync**: Update status when payment confirmed in ERP
+
+## Technology Stack
+
+### Current Stack (Replit Development)
+- **Frontend**: React 18 with TypeScript
+- **Routing**: Wouter for client-side routing
+- **State Management**: TanStack React Query
+- **UI Components**: shadcn/ui on Radix UI primitives
+- **Styling**: Tailwind CSS with custom design tokens
+- **Backend**: Node.js with Express (TypeScript, ESM)
+- **Database**: PostgreSQL (Neon serverless)
+- **ORM**: Drizzle ORM
+
+### Target Stack (Azure Deployment)
+- **Frontend**: React (retained) or Angular migration path
+- **Backend**: Node.js/Express with NestJS-like modular architecture
+- **Database**: 
+  - PostgreSQL for transactional data (invoices, workflow state)
+  - MongoDB for document flexibility (raw Capture payloads, AI insights cache)
+- **Message Bus**: Azure Service Bus for event-driven architecture
+- **API Gateway**: Azure API Management
+- **Storage**: Azure Blob Storage for attachments
+- **Secrets**: Azure Key Vault
+
+### Hybrid Approach Decision
+Retain React/PostgreSQL for core application. Adopt MongoDB only where document flexibility is needed (Capture payload cache, AI training data). Focus on modular backend architecture for microservice extraction.
+
+## Data Model
+
+### Core Entities
+- **invoice_headers**: Main invoice record with workflow state
+- **invoice_lines**: Line items with coding information
+- **invoice_status_history**: Audit trail of status changes
+- **invoice_events**: Domain events for integration
+- **attachments**: Document references to blob storage
+
+### Master Data Entities
+- **gl_accounts**: Chart of accounts from ERP
+- **cost_centers**: Cost center master data
+- **profit_centers**: Profit center master data
+- **vendors**: Supplier master data
+- **tax_codes**: Tax configuration
+- **payment_terms**: Payment term definitions
+- **payment_methods**: Payment method options
+- **company_codes**: Multi-company support
+- **currencies**: Currency master data
+
+### Workflow Entities
+- **approval_workflows**: Workflow definitions
+- **approval_stages**: Multi-level approval stages
+- **business_rules**: Validation and routing rules
+- **coding_rules**: Auto-coding rule definitions
+
+## AI/ML Capabilities
+
+### 6 Core AI Agents
+1. **Classification Agent**: Document type classification, vendor identification
+2. **Matching Agent**: Intelligent 3-way matching with tolerance learning
+3. **Coding Agent**: GL/cost center prediction based on historical patterns
+4. **Validation Agent**: Anomaly detection, duplicate detection
+5. **Approval Agent**: Approval routing optimization
+6. **Exception Agent**: Exception resolution recommendations
+
+### Processing Modes
+- **Rule-based**: Traditional deterministic processing
+- **AI-assisted**: AI suggestions with human confirmation
+- **Agentic AI**: Fully autonomous processing with explainability
+
+## User Personas
+
+1. **AP Specialist**: Day-to-day invoice processing, exception handling
+2. **AP Manager**: Team oversight, escalation handling, reporting
+3. **Finance Controller**: Approval authority, compliance oversight
+4. **IT Administrator**: System configuration, integration management
+5. **Supplier**: Portal access for invoice submission and status tracking
+
+## Design System
+
+- **Typography**: IBM Plex Sans (primary), IBM Plex Mono (numbers/codes)
+- **Primary Color**: Serrala Red (HSL: 348 84% 45%)
+- **Spacing**: Tailwind units 2, 4, 6, 8, 12, 16
+- **Animations**: 200ms transitions
+- **Theme**: Light/dark mode support with CSS variables
 
 ## External Dependencies
 
 ### Database
-- **Neon PostgreSQL**: Serverless PostgreSQL database requiring DATABASE_URL environment variable
-- **WebSocket Support**: Uses 'ws' package for Neon's WebSocket connections
+- **PostgreSQL**: Neon serverless (development), Azure PostgreSQL (production)
+- **Drizzle ORM**: Type-safe database operations
 
 ### UI Libraries
-- **Radix UI**: Full suite of accessible primitives (dialog, dropdown, tabs, etc.)
-- **Recharts**: Data visualization for analytics dashboards
-- **Embla Carousel**: Carousel component support
-- **React Day Picker**: Calendar/date picker functionality
+- **Radix UI**: Accessible component primitives
+- **Recharts**: Analytics visualizations
+- **Lucide React**: Icon library
 
 ### Form & Validation
 - **React Hook Form**: Form state management
-- **Zod**: Schema validation (integrated with Drizzle via drizzle-zod)
-- **@hookform/resolvers**: Connects Zod schemas to React Hook Form
+- **Zod**: Schema validation with drizzle-zod integration
 
-### Development Tools
-- **Replit Plugins**: Runtime error overlay, cartographer, and dev banner for Replit environment
-- **esbuild**: Production server bundling
-- **drizzle-kit**: Database schema management and migrations
+## Development Commands
+
+```bash
+npm run dev          # Start development server
+npm run db:push      # Push schema changes to database
+npm run db:studio    # Open Drizzle Studio
+```
+
+## Recent Changes
+
+- Added pagination to invoice tables with configurable page sizes
+- Expanded invoice dataset to 30 records for testing
+- Implemented status filter tabs with dynamic counts
+- Added line item type feature with conditional coding rules
+- Separated tax and other charges in invoice creation
