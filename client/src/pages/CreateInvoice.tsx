@@ -487,7 +487,7 @@ export default function CreateInvoice() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Calculator className="h-5 w-5 text-muted-foreground" />
-                      <CardTitle className="text-base font-medium">Other Charges & Summary</CardTitle>
+                      <CardTitle className="text-base font-medium">Other Charges</CardTitle>
                     </div>
                     <ChevronDown className={`h-5 w-5 text-muted-foreground transition-transform ${expandedSections.includes("amounts") ? 'rotate-180' : ''}`} />
                   </div>
@@ -495,41 +495,20 @@ export default function CreateInvoice() {
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-4">
-                      <h4 className="text-sm font-medium text-muted-foreground">Additional Charges</h4>
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="shipping">Shipping</Label>
-                          <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-shipping" />
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="handling">Handling</Label>
-                          <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-handling" />
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="miscellaneous">Miscellaneous</Label>
-                          <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-misc" />
-                        </div>
+                  <div className="space-y-4">
+                    <h4 className="text-sm font-medium text-muted-foreground">Additional Charges</h4>
+                    <div className="space-y-3 max-w-sm">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="shipping">Shipping</Label>
+                        <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-shipping" />
                       </div>
-                    </div>
-                    <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Subtotal</span>
-                        <span className="font-mono">{formatCurrency(subtotal)}</span>
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="handling">Handling</Label>
+                        <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-handling" />
                       </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Tax</span>
-                        <span className="font-mono">{formatCurrency(totalTax)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Other Charges</span>
-                        <span className="font-mono">{formatCurrency(totalCharges)}</span>
-                      </div>
-                      <Separator />
-                      <div className="flex justify-between">
-                        <span className="font-semibold">Grand Total</span>
-                        <span className="text-xl font-bold text-primary" data-testid="text-grand-total">{formatCurrency(grandTotal)}</span>
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="miscellaneous">Miscellaneous</Label>
+                        <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-misc" />
                       </div>
                     </div>
                   </div>
