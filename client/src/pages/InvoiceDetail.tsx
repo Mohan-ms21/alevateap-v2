@@ -499,8 +499,8 @@ export default function InvoiceDetail() {
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel defaultSize={60} minSize={45}>
-              <ScrollArea className="h-full">
-                <div className="p-6">
+              <ScrollArea className="h-full" type="always">
+                <div className="p-6 min-w-[800px]">
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
                     attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
