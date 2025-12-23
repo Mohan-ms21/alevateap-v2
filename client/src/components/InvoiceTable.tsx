@@ -4,11 +4,13 @@ import {
   getCoreRowModel,
   getSortedRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   flexRender,
   ColumnDef,
   SortingState,
   VisibilityState,
   ColumnFiltersState,
+  PaginationState,
 } from "@tanstack/react-table";
 import {
   Table,
@@ -208,6 +210,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   const [activeStatusTab, setActiveStatusTab] = useState("all");
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -901,12 +904,14 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     onColumnFiltersChange: setColumnFilters,
     onRowSelectionChange: setRowSelection,
     onColumnOrderChange: setColumnOrder,
     onGlobalFilterChange: setGlobalFilter,
+    onPaginationChange: setPagination,
     globalFilterFn: (row, columnId, filterValue) => {
       const search = filterValue.toLowerCase();
       const searchableValues = [
@@ -928,6 +933,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       rowSelection,
       globalFilter,
       columnOrder,
+      pagination,
     },
     initialState: {
       columnVisibility: {
@@ -1307,15 +1313,45 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       </div>
 
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>
-          Showing {table.getRowModel().rows.length} of {filteredInvoices.length} invoices
-          {activeFilterRules.length > 0 && ` (filtered from ${invoices.length})`}
-        </span>
-        {sorting.length > 0 && (
+        <div className="flex items-center gap-4">
           <span>
-            Sorted by: {sorting.map((s) => `${COLUMN_CONFIG[s.id]?.label || s.id} (${s.desc ? "desc" : "asc"})`).join(", ")}
+            Showing {table.getRowModel().rows.length} of {filteredInvoices.length} invoices
+            {activeFilterRules.length > 0 && ` (filtered from ${invoices.length})`}
           </span>
-        )}
+          <div className="flex items-center gap-2">
+            <span>Rows per page:</span>
+            <Select value={String(pagination.pageSize)} onValueChange={(value) => setPagination(prev => ({ ...prev, pageSize: Number(value), pageIndex: 0 }))}>
+              <SelectTrigger className="h-8 w-[70px]" data-testid="select-page-size">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="10">10</SelectItem>
+                <SelectItem value="20">20</SelectItem>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span>
+            Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
+          </span>
+          <div className="flex items-center gap-1">
+            <Button variant="outline" size="sm" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} data-testid="button-first-page">
+              First
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} data-testid="button-prev-page">
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} data-testid="button-next-page">
+              Next
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()} data-testid="button-last-page">
+              Last
+            </Button>
+          </div>
+        </div>
       </div>
 
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
