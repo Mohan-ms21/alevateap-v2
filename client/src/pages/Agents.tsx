@@ -516,7 +516,7 @@ export default function Agents() {
         </div>
         <Button onClick={openCreateDialog} data-testid="button-hire-agent">
           <Plus className="h-4 w-4 mr-2" />
-          Hire New Agent
+          Create New Agent
         </Button>
       </div>
 
@@ -525,7 +525,7 @@ export default function Agents() {
           {dialogStep === "select" ? (
             <>
               <DialogHeader>
-                <DialogTitle>Hire New Agent</DialogTitle>
+                <DialogTitle>Create New Agent</DialogTitle>
                 <DialogDescription>Select an agent type to configure for your business process</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-2 gap-4 py-4">
