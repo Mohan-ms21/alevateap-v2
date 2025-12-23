@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, X, Check, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, X, Check, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -182,8 +182,9 @@ interface InvoiceListItem {
 const sections = [
   { id: "summary", label: "Summary", icon: Receipt },
   { id: "details", label: "Invoice Details", icon: FileText },
-  { id: "tax", label: "Tax Summary", icon: Calculator },
   { id: "lines", label: "Line Items", icon: List },
+  { id: "tax", label: "Tax Summary", icon: Calculator },
+  { id: "charges", label: "Other Charges", icon: DollarSign },
   { id: "attachments", label: "Attachments", icon: FileStack },
   { id: "contacts", label: "Supplier Contacts", icon: Contact },
   { id: "approvals", label: "Approvals", icon: Workflow },
@@ -661,23 +662,6 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <Card data-testid="card-tax-summary" id="section-tax" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3"><CardTitle className="text-base font-medium">Tax Summary</CardTitle></CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader><TableRow className="bg-muted/30"><TableHead>Tax Code</TableHead><TableHead>Description</TableHead><TableHead>Jurisdiction</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Base Amount</TableHead><TableHead className="text-right">Tax Amount</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {invoiceTaxSummary.map((tax, idx) => (
-                    <TableRow key={idx} data-testid={`tax-row-${idx}`}>
-                      <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell><TableCell>{tax.taxDescription}</TableCell><TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell><TableCell className="text-right font-mono">{tax.taxRate}%</TableCell><TableCell className="text-right font-mono">{formatCurrency(tax.baseAmount)}</TableCell><TableCell className="text-right font-mono font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div></div>
-            </CardContent>
-          </Card>
-
           <Card data-testid="card-line-items" id="section-lines" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -713,6 +697,55 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
+          <Card data-testid="card-tax-summary" id="section-tax" style={{ scrollMarginTop: "140px" }}>
+            <CardHeader className="pb-3"><CardTitle className="text-base font-medium">Tax Summary</CardTitle></CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader><TableRow className="bg-muted/30"><TableHead>Tax Code</TableHead><TableHead>Description</TableHead><TableHead>Jurisdiction</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Base Amount</TableHead><TableHead className="text-right">Tax Amount</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {invoiceTaxSummary.map((tax, idx) => (
+                    <TableRow key={idx} data-testid={`tax-row-${idx}`}>
+                      <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell><TableCell>{tax.taxDescription}</TableCell><TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell><TableCell className="text-right font-mono">{tax.taxRate}%</TableCell><TableCell className="text-right font-mono">{formatCurrency(tax.baseAmount)}</TableCell><TableCell className="text-right font-mono font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div></div>
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-other-charges" id="section-charges" style={{ scrollMarginTop: "140px" }}>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base font-medium">Other Charges</CardTitle>
+                <Button variant="ghost" size="sm" data-testid="button-edit-charges"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  <TableRow data-testid="charge-row-shipping">
+                    <TableCell><div className="flex items-center gap-2"><Truck className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Shipping</span></div></TableCell>
+                    <TableCell className="text-muted-foreground">Standard Ground Delivery</TableCell>
+                    <TableCell className="text-right font-mono font-medium">{formatCurrency(45.00)}</TableCell>
+                  </TableRow>
+                  <TableRow data-testid="charge-row-handling">
+                    <TableCell><div className="flex items-center gap-2"><Package className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Handling</span></div></TableCell>
+                    <TableCell className="text-muted-foreground">Packaging and handling fees</TableCell>
+                    <TableCell className="text-right font-mono font-medium">{formatCurrency(15.00)}</TableCell>
+                  </TableRow>
+                  <TableRow data-testid="charge-row-misc">
+                    <TableCell><div className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Miscellaneous</span></div></TableCell>
+                    <TableCell className="text-muted-foreground">Environmental fee</TableCell>
+                    <TableCell className="text-right font-mono font-medium">{formatCurrency(5.00)}</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+              <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Charges</div><div className="text-lg font-semibold">{formatCurrency(65.00)}</div></div></div>
+            </CardContent>
+          </Card>
+
           <Card data-testid="card-attachments" id="section-attachments" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle><div className="flex gap-2"><Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button><Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button></div></div></CardHeader>
             <CardContent className="space-y-2">
@@ -726,12 +759,15 @@ function InvoiceContent({
           </Card>
 
           <Card data-testid="card-supplier-contact" id="section-contacts" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Supplier Contacts</CardTitle><Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button></div></CardHeader>
+            <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Supplier Contacts</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" data-testid="button-email-supplier"><Mail className="h-4 w-4 mr-1" />Email Supplier</Button><Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button></div></div></CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {supplierContacts.map((contact) => (
                   <div key={contact.id} className={`p-4 rounded-md border ${contact.isPrimary ? 'bg-primary/5 border-primary/20' : ''}`} data-testid={`contact-${contact.id}`}>
-                    <div className="flex items-start justify-between"><div className="flex items-center gap-3"><Avatar className="h-10 w-10"><AvatarFallback>{contact.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar><div><div className="flex items-center gap-2"><span className="font-medium">{contact.name}</span>{contact.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}</div><p className="text-sm text-muted-foreground">{contact.role}</p></div></div></div>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3"><Avatar className="h-10 w-10"><AvatarFallback>{contact.name.split(' ').map(n => n[0]).join('')}</AvatarFallback></Avatar><div><div className="flex items-center gap-2"><span className="font-medium">{contact.name}</span>{contact.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}</div><p className="text-sm text-muted-foreground">{contact.role}</p></div></div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => window.location.href = `mailto:${contact.email}?subject=Regarding Invoice ${invoice.invoiceNumber}`} data-testid={`button-email-contact-${contact.id}`}><Mail className="h-4 w-4" /></Button>
+                    </div>
                     <div className="mt-3 space-y-1.5 text-sm"><div className="flex items-center gap-2 text-muted-foreground"><Mail className="h-3.5 w-3.5" /><a href={`mailto:${contact.email}`} className="hover:text-primary">{contact.email}</a></div><div className="flex items-center gap-2 text-muted-foreground"><Phone className="h-3.5 w-3.5" /><span>{contact.phone}</span></div><div className="flex items-center gap-2 text-muted-foreground"><MapPin className="h-3.5 w-3.5" /><span>{contact.address}</span></div></div>
                   </div>
                 ))}
