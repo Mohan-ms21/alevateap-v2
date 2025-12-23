@@ -24,6 +24,7 @@ import TaxCodes from "@/pages/TaxCodes";
 import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
+import CreateInvoice from "@/pages/CreateInvoice";
 
 import GlobalSettings from "@/pages/settings/GlobalSettings";
 import FieldSettings from "@/pages/settings/FieldSettings";
@@ -46,7 +47,9 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/invoices" component={Invoices} />
+      <Route path="/invoices/create" component={CreateInvoice} />
       <Route path="/invoices/:id/analyze" component={DocumentComparison} />
+      <Route path="/invoices/:id/edit" component={InvoiceDetail} />
       <Route path="/invoices/:id" component={InvoiceDetail} />
       <Route path="/approvals" component={Approvals} />
       <Route path="/exceptions" component={Exceptions} />
