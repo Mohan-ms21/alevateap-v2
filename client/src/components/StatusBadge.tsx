@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, AlertCircle, XCircle, TrendingUp, Banknote } from "lucide-react";
+import { CheckCircle2, Clock, AlertCircle, XCircle, TrendingUp, Banknote, Package } from "lucide-react";
 
 interface StatusBadgeProps {
   status: string;
@@ -8,6 +8,7 @@ interface StatusBadgeProps {
 
 const statusConfig: Record<string, { label: string; icon: React.ElementType; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   pending: { label: "Pending", icon: Clock, variant: "secondary" },
+  awaiting_gr: { label: "Awaiting GR", icon: Package, variant: "outline" },
   matched: { label: "Matched", icon: CheckCircle2, variant: "outline" },
   exception: { label: "Exception", icon: AlertCircle, variant: "destructive" },
   approved: { label: "Approved", icon: CheckCircle2, variant: "default" },

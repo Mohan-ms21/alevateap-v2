@@ -196,6 +196,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
 const STATUS_TABS = [
   { id: "all", label: "All Invoices", status: null },
   { id: "pending", label: "Pending Approval", status: "pending" },
+  { id: "awaiting_gr", label: "Awaiting GR", status: "awaiting_gr" },
   { id: "approved", label: "Approved", status: "approved" },
   { id: "posted", label: "Posted", status: "posted" },
   { id: "paid", label: "Paid", status: "paid" },
