@@ -282,3 +282,140 @@
 ## Images
 
 **Not Applicable**: This is an enterprise data application. No hero images or decorative photography. Icons and data visualizations only.
+
+---
+
+## Color Palette (Serrala Brand)
+
+### Primary Colors
+- **Ruby** (Brand Primary): Use for primary buttons, active states, key CTAs
+  - Light: #FDE8EC
+  - Lighter: #F9B8C4
+  - Normal: #E31B54 (Serrala Red)
+  - Darker: #B8153F
+  - Dark: #8C0F2E
+
+### Secondary Colors
+- **Sapphire** (Information/Trust):
+  - Light: #E8F4FD
+  - Lighter: #B8DCF9
+  - Normal: #2E90E5
+  - Darker: #1E6BB8
+  - Dark: #0F4C8C
+
+- **Teal** (Success Accent):
+  - Light: #E8F8F5
+  - Lighter: #B8E8DF
+  - Normal: #14B8A6
+  - Darker: #0F8A7D
+  - Dark: #0A5C53
+
+### Status Colors
+- **Green** (Success/Approved):
+  - Light: #E8F8E8
+  - Lighter: #B8E8B8
+  - Normal: #22C55E
+  - Darker: #16A34A
+  - Dark: #0F7A35
+
+- **Orange** (Warning/Pending):
+  - Light: #FFF4E8
+  - Lighter: #FFDCB8
+  - Normal: #F97316
+  - Darker: #C75F12
+  - Dark: #8C420D
+
+- **Fuchsia** (Exception/Alert):
+  - Light: #FDE8F4
+  - Lighter: #F9B8DC
+  - Normal: #D946EF
+  - Darker: #A835BF
+  - Dark: #78258C
+
+- **Amethyst** (Info/Secondary):
+  - Light: #F4E8FD
+  - Lighter: #DCB8F9
+  - Normal: #8B5CF6
+  - Darker: #6D45C5
+  - Dark: #4E2F8C
+
+### Tertiary/Accent Colors
+- **Gold** (Premium/Highlight):
+  - Light: #FEFCE8
+  - Lighter: #FEF3B8
+  - Normal: #EAB308
+  - Darker: #B88D06
+  - Dark: #8C6B04
+
+- **Rose** (Soft Accent):
+  - Light: #FFF1F2
+  - Lighter: #FECDD3
+  - Normal: #FB7185
+  - Darker: #C85A6A
+  - Dark: #8C3F4A
+
+- **Mintgreen** (Fresh/New):
+  - Light: #ECFDF5
+  - Lighter: #C6F6E4
+  - Normal: #34D399
+  - Darker: #28A87A
+  - Dark: #1C7A58
+
+### Neutral Colors
+- **Charcoal** (Text/Borders):
+  - Light: #F5F5F5
+  - Lighter: #E5E5E5
+  - Normal: #525252
+  - Darker: #404040
+  - Dark: #171717
+
+- **Ice Cool** (Subtle Backgrounds):
+  - Light: #F8FAFC
+  - Lighter: #F1F5F9
+  - Normal: #CBD5E1
+  - Darker: #94A3B8
+  - Dark: #64748B
+
+### Background Colors
+- **Page Background**: #FAFAFA (light mode), #0A0A0A (dark mode)
+- **Card Background**: #FFFFFF (light mode), #1A1A1A (dark mode)
+- **Table Header**: #F5F5F5 (light mode), #262626 (dark mode)
+- **Sidebar**: #F8F8F8 (light mode), #141414 (dark mode)
+
+### Border Colors
+- **Default Border**: #E5E5E5 (light mode), #2A2A2A (dark mode)
+- **Active Border**: Matches primary (Ruby)
+- **Separator**: #EBEBEB (light mode), #333333 (dark mode)
+
+### Typography Colors
+- **Primary Text**: #171717 (light mode), #FAFAFA (dark mode)
+- **Secondary Text**: #525252 (light mode), #A3A3A3 (dark mode)
+- **Muted Text**: #737373 (light mode), #737373 (dark mode)
+- **Link Text**: #2E90E5 (Sapphire normal)
+
+### Interactive Colors
+- **Primary Button**: Ruby Normal (#E31B54)
+- **Secondary Button**: Charcoal Light with border
+- **Destructive**: Ruby Darker (#B8153F)
+- **Hover States**: One shade darker than normal
+- **Focus Ring**: Sapphire Normal (#2E90E5)
+
+### Data Visualization Colors
+Use these in sequence for charts and graphs:
+1. Ruby (#E31B54)
+2. Sapphire (#2E90E5)
+3. Teal (#14B8A6)
+4. Gold (#EAB308)
+5. Amethyst (#8B5CF6)
+6. Orange (#F97316)
+7. Fuchsia (#D946EF)
+8. Green (#22C55E)
+9. Rose (#FB7185)
+10. Mintgreen (#34D399)
+
+### Usage Guidelines
+- **Icons**: Use Charcoal for default, Status colors for state indicators
+- **Tabs**: Active tab uses Ruby, inactive uses Charcoal secondary
+- **Badges**: Match badge color to semantic meaning (Green=Success, Orange=Warning, etc.)
+- **Charts**: Start with Ruby, then follow visualization sequence
+- **Alerts**: Match border/icon to severity (Ruby=Critical, Orange=Warning, Sapphire=Info, Green=Success)
