@@ -9,7 +9,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -103,6 +102,13 @@ export default function CreateInvoice() {
     miscellaneous: 0,
   });
 
+  const [invoiceTax, setInvoiceTax] = useState({
+    taxCode: "",
+    taxRate: 0,
+    taxAmount: 0,
+    useLineLevelTax: true,
+  });
+
   const toggleSection = (section: string) => {
     setExpandedSections(prev => 
       prev.includes(section) ? prev.filter(s => s !== section) : [...prev, section]
@@ -148,7 +154,9 @@ export default function CreateInvoice() {
   const calculateLineTax = (item: LineItem) => calculateLineTotal(item) * (item.taxRate / 100);
   
   const subtotal = lineItems.reduce((sum, item) => sum + calculateLineTotal(item), 0);
-  const totalTax = lineItems.reduce((sum, item) => sum + calculateLineTax(item), 0);
+  const lineLevelTax = lineItems.reduce((sum, item) => sum + calculateLineTax(item), 0);
+  const invoiceLevelTax = invoiceTax.useLineLevelTax ? 0 : (invoiceTax.taxAmount || subtotal * (invoiceTax.taxRate / 100));
+  const totalTax = invoiceTax.useLineLevelTax ? lineLevelTax : invoiceLevelTax;
   const totalCharges = otherCharges.shipping + otherCharges.handling + otherCharges.miscellaneous;
   const grandTotal = subtotal + totalTax + totalCharges;
 
@@ -480,42 +488,74 @@ export default function CreateInvoice() {
             </Card>
           </Collapsible>
 
-          <Collapsible open={expandedSections.includes("amounts")} onOpenChange={() => toggleSection("amounts")}>
-            <Card data-testid="card-amounts">
-              <CollapsibleTrigger asChild>
-                <CardHeader className="cursor-pointer hover-elevate rounded-t-lg">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Calculator className="h-5 w-5 text-muted-foreground" />
-                      <CardTitle className="text-base font-medium">Other Charges</CardTitle>
-                    </div>
-                    <ChevronDown className={`h-5 w-5 text-muted-foreground transition-transform ${expandedSections.includes("amounts") ? 'rotate-180' : ''}`} />
+          <Card data-testid="card-tax-charges">
+            <CardHeader className="pb-3">
+              <div className="flex items-center gap-2">
+                <Percent className="h-5 w-5 text-muted-foreground" />
+                <CardTitle className="text-base font-medium">Tax & Other Charges</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-sm font-medium">Tax Calculation Method</Label>
+                    <p className="text-xs text-muted-foreground mt-0.5">Choose how tax is calculated for this invoice</p>
                   </div>
-                </CardHeader>
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <CardContent>
-                  <div className="space-y-4">
-                    <h4 className="text-sm font-medium text-muted-foreground">Additional Charges</h4>
-                    <div className="space-y-3 max-w-sm">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="shipping">Shipping</Label>
-                        <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-shipping" />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="handling">Handling</Label>
-                        <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-handling" />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="miscellaneous">Miscellaneous</Label>
-                        <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="w-32 text-right" data-testid="input-misc" />
-                      </div>
+                  <div className="flex items-center gap-3">
+                    <Button variant={!invoiceTax.useLineLevelTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => ({ ...prev, useLineLevelTax: false }))} data-testid="button-tax-invoice-level">Invoice Level</Button>
+                    <Button variant={invoiceTax.useLineLevelTax ? "default" : "outline"} size="sm" onClick={() => setInvoiceTax(prev => ({ ...prev, useLineLevelTax: true }))} data-testid="button-tax-line-level">Line Level</Button>
+                  </div>
+                </div>
+                
+                {!invoiceTax.useLineLevelTax && (
+                  <div className="grid grid-cols-3 gap-4 p-4 bg-muted/30 rounded-lg">
+                    <div className="space-y-2">
+                      <Label htmlFor="invoiceTaxCode">Tax Code</Label>
+                      <Select value={invoiceTax.taxCode} onValueChange={(value) => { const tax = taxCodes.find(t => t.code === value); setInvoiceTax(prev => ({ ...prev, taxCode: value, taxRate: tax?.rate || 0 })); }}>
+                        <SelectTrigger id="invoiceTaxCode" data-testid="select-invoice-tax-code">
+                          <SelectValue placeholder="Select tax code" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {taxCodes.map(tax => (
+                            <SelectItem key={tax.code} value={tax.code}>{tax.code} - {tax.description}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="invoiceTaxRate">Tax Rate (%)</Label>
+                      <Input id="invoiceTaxRate" type="number" min={0} max={100} step={0.01} value={invoiceTax.taxRate} onChange={(e) => setInvoiceTax(prev => ({ ...prev, taxRate: Number(e.target.value) }))} className="text-right" data-testid="input-invoice-tax-rate" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="invoiceTaxAmount">Tax Amount (Override)</Label>
+                      <Input id="invoiceTaxAmount" type="number" min={0} step={0.01} value={invoiceTax.taxAmount || ""} onChange={(e) => setInvoiceTax(prev => ({ ...prev, taxAmount: Number(e.target.value) }))} placeholder={formatCurrency(subtotal * (invoiceTax.taxRate / 100))} className="text-right" data-testid="input-invoice-tax-amount" />
                     </div>
                   </div>
-                </CardContent>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
+                )}
+              </div>
+
+              <Separator />
+
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Additional Charges</Label>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="shipping" className="text-xs text-muted-foreground">Shipping</Label>
+                    <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="text-right" data-testid="input-shipping" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="handling" className="text-xs text-muted-foreground">Handling</Label>
+                    <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="text-right" data-testid="input-handling" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="miscellaneous" className="text-xs text-muted-foreground">Miscellaneous</Label>
+                    <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="text-right" data-testid="input-misc" />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
           <Card data-testid="card-attachments">
             <CardHeader className="pb-3">

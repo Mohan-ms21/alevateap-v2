@@ -191,6 +191,14 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   poNumber: { label: "PO Number", type: "text" },
 };
 
+const STATUS_TABS = [
+  { id: "all", label: "All Invoices", status: null },
+  { id: "pending", label: "Pending Approval", status: "pending" },
+  { id: "approved", label: "Approved", status: "approved" },
+  { id: "posted", label: "Posted", status: "posted" },
+  { id: "matched", label: "Matched", status: "matched" },
+];
+
 export default function InvoiceTable({ invoices, onViewDetails, onApprove, onReject }: InvoiceTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -199,6 +207,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [rowSelection, setRowSelection] = useState({});
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -480,14 +489,26 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   };
 
   const filteredInvoices = useMemo(() => {
-    if (activeFilterRules.length === 0) return invoices;
-    return invoices.filter((invoice) => {
-      if (activeFilterLogic === "or") {
-        return activeFilterRules.some((rule) => evaluateFilterRule(invoice, rule));
-      }
-      return activeFilterRules.every((rule) => evaluateFilterRule(invoice, rule));
-    });
-  }, [invoices, activeFilterRules, activeFilterLogic]);
+    let result = invoices;
+    
+    // Apply status tab filter
+    const activeTab = STATUS_TABS.find(tab => tab.id === activeStatusTab);
+    if (activeTab && activeTab.status) {
+      result = result.filter(invoice => invoice.status === activeTab.status);
+    }
+    
+    // Apply custom filter rules
+    if (activeFilterRules.length > 0) {
+      result = result.filter((invoice) => {
+        if (activeFilterLogic === "or") {
+          return activeFilterRules.some((rule) => evaluateFilterRule(invoice, rule));
+        }
+        return activeFilterRules.every((rule) => evaluateFilterRule(invoice, rule));
+      });
+    }
+    
+    return result;
+  }, [invoices, activeFilterRules, activeFilterLogic, activeStatusTab]);
 
   const columns: ColumnDef<Invoice>[] = useMemo(
     () => [
@@ -919,8 +940,36 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
   const allColumns = table.getAllColumns().filter((col) => col.getCanHide());
 
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: invoices.length };
+    STATUS_TABS.forEach(tab => {
+      if (tab.status) {
+        counts[tab.id] = invoices.filter(inv => inv.status === tab.status).length;
+      }
+    });
+    return counts;
+  }, [invoices]);
+
   return (
     <div className="space-y-4">
+      <div className="flex items-center gap-1 border-b overflow-x-auto pb-px">
+        {STATUS_TABS.map((tab) => (
+          <Button
+            key={tab.id}
+            variant="ghost"
+            size="sm"
+            className={`rounded-none border-b-2 px-4 ${activeStatusTab === tab.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            onClick={() => setActiveStatusTab(tab.id)}
+            data-testid={`tab-status-${tab.id}`}
+          >
+            {tab.label}
+            <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-xs">
+              {statusCounts[tab.id] || 0}
+            </Badge>
+          </Button>
+        ))}
+      </div>
+
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
           <div className="relative flex-1">
