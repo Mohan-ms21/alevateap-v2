@@ -113,29 +113,43 @@ Master data is imported from customer ERP via the same connector microservices:
 
 ## Technology Stack
 
-### Current Stack (Replit Development)
-- **Frontend**: React 18 with TypeScript
+### Current Stack (Replit Development/Prototyping)
+- **Frontend**: React 18 with TypeScript (prototyping UI/UX)
 - **Routing**: Wouter for client-side routing
 - **State Management**: TanStack React Query
 - **UI Components**: shadcn/ui on Radix UI primitives
 - **Styling**: Tailwind CSS with custom design tokens
 - **Backend**: Node.js with Express (TypeScript, ESM)
-- **Database**: PostgreSQL (Neon serverless)
+- **Database**: PostgreSQL (Neon serverless) for prototyping
 - **ORM**: Drizzle ORM
 
-### Target Stack (Azure Deployment)
-- **Frontend**: React (retained) or Angular migration path
-- **Backend**: Node.js/Express with NestJS-like modular architecture
-- **Database**: 
-  - PostgreSQL for transactional data (invoices, workflow state)
-  - MongoDB for document flexibility (raw Capture payloads, AI insights cache)
-- **Message Bus**: Azure Service Bus for event-driven architecture
-- **API Gateway**: Azure API Management
-- **Storage**: Azure Blob Storage for attachments
-- **Secrets**: Azure Key Vault
+### Target Stack (Azure Production - MEAN Stack)
+- **M - MongoDB**: Primary database (Azure Cosmos DB with MongoDB API or MongoDB Atlas)
+- **E - Express.js**: Backend API framework
+- **A - Angular**: Frontend framework (migration from React prototype)
+- **N - Node.js**: Server runtime
 
-### Hybrid Approach Decision
-Retain React/PostgreSQL for core application. Adopt MongoDB only where document flexibility is needed (Capture payload cache, AI training data). Focus on modular backend architecture for microservice extraction.
+### Azure Infrastructure
+- **Database**: MongoDB (Azure Cosmos DB or MongoDB Atlas)
+- **Message Bus**: Azure Service Bus for event-driven microservices
+- **API Gateway**: Azure API Management
+- **Storage**: Azure Blob Storage for attachments/documents
+- **Secrets**: Azure Key Vault
+- **Container Orchestration**: Azure Kubernetes Service (AKS) or Azure Container Apps
+- **CI/CD**: Azure DevOps or GitHub Actions
+
+### Development to Production Migration Path
+| Component | Replit (Dev) | Azure (Prod) |
+|-----------|--------------|--------------|
+| Frontend | React | Angular |
+| Backend | Express/Node | Express/Node |
+| Database | PostgreSQL | MongoDB |
+| ORM/ODM | Drizzle | Mongoose |
+| Storage | Replit Object Storage | Azure Blob |
+| Auth | Session-based | Azure AD / JWT |
+
+### Migration Strategy
+The React prototype in Replit serves as UI/UX validation. The component structure, styling (Tailwind), and business logic can be adapted to Angular. Backend Express routes and service layer remain consistent. Data models will be converted from Drizzle/PostgreSQL schemas to Mongoose/MongoDB schemas.
 
 ## Data Model
 
