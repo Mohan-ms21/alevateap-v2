@@ -144,12 +144,12 @@ Master data is imported from customer ERP via the same connector microservices:
 | Frontend | React | Angular |
 | Backend | Express/Node | Express/Node |
 | Database | PostgreSQL | MongoDB |
-| ORM/ODM | Drizzle | Mongoose |
+| DB Driver | Drizzle ORM | Native MongoDB Driver |
 | Storage | Replit Object Storage | Azure Blob |
 | Auth | Session-based | Azure AD / JWT |
 
 ### Migration Strategy
-The React prototype in Replit serves as UI/UX validation. The component structure, styling (Tailwind), and business logic can be adapted to Angular. Backend Express routes and service layer remain consistent. Data models will be converted from Drizzle/PostgreSQL schemas to Mongoose/MongoDB schemas.
+The React prototype in Replit serves as UI/UX validation. The component structure, styling (Tailwind), and business logic can be adapted to Angular. Backend Express routes and service layer remain consistent. Data models will be converted from Drizzle/PostgreSQL schemas to Native MongoDB Driver collections with TypeScript interfaces for type safety.
 
 ## Data Model
 
