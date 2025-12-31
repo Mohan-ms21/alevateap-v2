@@ -881,9 +881,17 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             )}
           </Button>
         ),
-        cell: ({ row }) => (
-          <span className="text-right font-mono font-medium block">{row.getValue("amount")}</span>
-        ),
+        cell: ({ row }) => {
+          const amount = row.getValue("amount") as string;
+          const isCreditNote = row.original.docType === "Credit Note";
+          // For credit notes, show positive value in green
+          const displayAmount = isCreditNote ? amount.replace("-", "") : amount;
+          return (
+            <span className={`text-right font-mono font-medium block ${isCreditNote ? "text-green-600 dark:text-green-500" : ""}`}>
+              {displayAmount}
+            </span>
+          );
+        },
         sortingFn: (rowA, rowB) => {
           return rowA.original.amountRaw - rowB.original.amountRaw;
         },
