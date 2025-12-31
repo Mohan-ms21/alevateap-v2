@@ -95,6 +95,7 @@ export interface Exception {
   description?: string;
   createdDate?: string;
   category?: string;
+  returnedToAP?: boolean;
 }
 
 const AVAILABLE_ASSIGNEES = [
@@ -201,6 +202,7 @@ const QUEUE_TABS = [
   { id: "all", label: "All" },
   { id: "my_queue", label: "My Queue" },
   { id: "unassigned", label: "Unassigned" },
+  { id: "returned_to_ap", label: "Returned to AP" },
 ];
 
 export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
@@ -432,6 +434,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       all: exceptions.length,
       my_queue: exceptions.filter(e => e.assignedTo === currentUser).length,
       unassigned: exceptions.filter(e => !e.assignedTo).length,
+      returned_to_ap: exceptions.filter(e => e.returnedToAP === true).length,
     };
   }, [exceptions, currentUser]);
 
@@ -443,6 +446,8 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       result = result.filter(e => e.assignedTo === currentUser);
     } else if (activeQueueTab === "unassigned") {
       result = result.filter(e => !e.assignedTo);
+    } else if (activeQueueTab === "returned_to_ap") {
+      result = result.filter(e => e.returnedToAP === true);
     }
     
     // Apply custom filter rules

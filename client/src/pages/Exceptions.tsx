@@ -30,7 +30,8 @@ export default function Exceptions() {
       daysOpen: 5,
       amount: 12400,
       amountFormatted: "$12,400.00",
-      category: "Matching"
+      category: "Matching",
+      returnedToAP: true
     },
     { 
       id: "EXC-003", 
@@ -54,7 +55,8 @@ export default function Exceptions() {
       daysOpen: 3,
       amount: 5200,
       amountFormatted: "$5,200.00",
-      category: "Workflow"
+      category: "Workflow",
+      returnedToAP: true
     },
     { 
       id: "EXC-005", 
