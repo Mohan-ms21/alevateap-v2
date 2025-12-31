@@ -213,7 +213,7 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
 
-  const DEFAULT_COLUMN_ORDER = ["select", "invoice", "vendor", "amount", "requester", "status", "priority", "submittedDate", "dueDate", "department", "costCenter", "actions"];
+  const DEFAULT_COLUMN_ORDER = ["select", "invoice", "vendor", "requester", "status", "priority", "submittedDate", "dueDate", "department", "costCenter", "amount", "actions"];
 
   useEffect(() => {
     try {
@@ -666,7 +666,7 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
       },
       {
         id: "actions",
-        header: () => <span className="text-right">Actions</span>,
+        header: () => <span className="w-full text-center block">Actions</span>,
         cell: ({ row }) => {
           const approval = row.original;
           if (approval.status !== "Pending") return null;
@@ -1029,6 +1029,26 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
           </div>
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <span>Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Jump to:</span>
+            <Input
+              type="number"
+              min={1}
+              max={table.getPageCount() || 1}
+              className="h-8 w-16 text-center"
+              placeholder={String(table.getState().pagination.pageIndex + 1)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const page = parseInt((e.target as HTMLInputElement).value);
+                  if (page >= 1 && page <= table.getPageCount()) {
+                    table.setPageIndex(page - 1);
+                    (e.target as HTMLInputElement).value = "";
+                  }
+                }
+              }}
+              data-testid="input-approvals-jump-to-page"
+            />
           </div>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} data-testid="button-approvals-first-page"><ChevronsLeft className="h-4 w-4" /></Button>

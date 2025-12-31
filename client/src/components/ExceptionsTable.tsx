@@ -262,7 +262,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
 
-  const DEFAULT_COLUMN_ORDER = ["select", "id", "invoice", "vendor", "type", "severity", "assignedTo", "daysOpen", "amount", "category", "actions"];
+  const DEFAULT_COLUMN_ORDER = ["select", "id", "invoice", "vendor", "type", "severity", "assignedTo", "daysOpen", "category", "actions"];
 
   useEffect(() => {
     try {
@@ -800,12 +800,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             )}
           </Button>
         ),
-        cell: ({ row }) => <span className="text-sm text-muted-foreground text-right">{row.getValue("daysOpen")}</span>,
-      },
-      {
-        accessorKey: "amountFormatted",
-        header: "Amount",
-        cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("amountFormatted") || "-"}</span>,
+        cell: ({ row }) => <span className="text-sm text-muted-foreground text-center block">{row.getValue("daysOpen")}</span>,
       },
       {
         accessorKey: "category",
@@ -814,11 +809,11 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       },
       {
         id: "actions",
-        header: () => <span className="text-right">Actions</span>,
+        header: () => <span className="w-full text-center block">Actions</span>,
         cell: ({ row }) => {
           const exception = row.original;
           return (
-            <div className="flex gap-1 justify-end">
+            <div className="flex gap-1 justify-center">
               <Button
                 size="sm"
                 variant="outline"
@@ -1305,6 +1300,26 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
           </div>
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <span>Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Jump to:</span>
+            <Input
+              type="number"
+              min={1}
+              max={table.getPageCount() || 1}
+              className="h-8 w-16 text-center"
+              placeholder={String(table.getState().pagination.pageIndex + 1)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const page = parseInt((e.target as HTMLInputElement).value);
+                  if (page >= 1 && page <= table.getPageCount()) {
+                    table.setPageIndex(page - 1);
+                    (e.target as HTMLInputElement).value = "";
+                  }
+                }
+              }}
+              data-testid="input-exceptions-jump-to-page"
+            />
           </div>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} data-testid="button-exceptions-first-page"><ChevronsLeft className="h-4 w-4" /></Button>

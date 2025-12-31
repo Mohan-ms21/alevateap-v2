@@ -1334,10 +1334,30 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             </Select>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           <span>
             Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount() || 1}
           </span>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">Jump to:</span>
+            <Input
+              type="number"
+              min={1}
+              max={table.getPageCount() || 1}
+              className="h-8 w-16 text-center"
+              placeholder={String(table.getState().pagination.pageIndex + 1)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const page = parseInt((e.target as HTMLInputElement).value);
+                  if (page >= 1 && page <= table.getPageCount()) {
+                    table.setPageIndex(page - 1);
+                    (e.target as HTMLInputElement).value = "";
+                  }
+                }
+              }}
+              data-testid="input-invoices-jump-to-page"
+            />
+          </div>
           <div className="flex items-center gap-1">
             <Button variant="outline" size="sm" onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} data-testid="button-first-page">
               First
