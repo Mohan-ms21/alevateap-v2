@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, Fragment } from "react";
 import {
   useReactTable,
   getCoreRowModel,
@@ -79,6 +79,9 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  ChevronDown,
+  ChevronUp,
+  Layers,
 } from "lucide-react";
 import { useLocation } from "wouter";
 
@@ -207,6 +210,16 @@ const QUEUE_TABS = [
   { id: "unassigned", label: "Unassigned" },
 ];
 
+const GROUP_BY_OPTIONS = [
+  { id: "none", label: "No Grouping", field: null },
+  { id: "invoice", label: "Invoice", field: "invoice" },
+  { id: "vendor", label: "Vendor", field: "vendor" },
+  { id: "type", label: "Exception Type", field: "type" },
+  { id: "assignedTo", label: "Assignee", field: "assignedTo" },
+  { id: "severity", label: "Severity", field: "severity" },
+  { id: "category", label: "Category", field: "category" },
+] as const;
+
 export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
   const [, navigate] = useLocation();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -240,6 +253,9 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
 
   const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
   const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
+  
+  const [groupBy, setGroupBy] = useState<string>("none");
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     try {
@@ -467,6 +483,59 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
     
     return result;
   }, [exceptions, activeFilterRules, activeFilterLogic, activeQueueTab, currentUser]);
+
+  // Group exceptions based on selected groupBy field
+  const groupedExceptions = useMemo(() => {
+    if (groupBy === "none") return null;
+    
+    const groupOption = GROUP_BY_OPTIONS.find(opt => opt.id === groupBy);
+    if (!groupOption?.field) return null;
+    
+    const field = groupOption.field as keyof Exception;
+    const groups: Record<string, Exception[]> = {};
+    
+    filteredExceptions.forEach(exception => {
+      const value = exception[field];
+      const groupKey = value === null || value === undefined ? "(Unassigned)" : String(value);
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+      groups[groupKey].push(exception);
+    });
+    
+    // Sort groups alphabetically, but put "(Unassigned)" at the end
+    const sortedKeys = Object.keys(groups).sort((a, b) => {
+      if (a === "(Unassigned)") return 1;
+      if (b === "(Unassigned)") return -1;
+      return a.localeCompare(b);
+    });
+    
+    return sortedKeys.map(key => ({
+      key,
+      label: key,
+      exceptions: groups[key],
+      count: groups[key].length,
+    }));
+  }, [filteredExceptions, groupBy]);
+
+  const toggleGroupCollapse = (groupKey: string) => {
+    setCollapsedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) {
+        next.delete(groupKey);
+      } else {
+        next.add(groupKey);
+      }
+      return next;
+    });
+  };
+
+  const expandAllGroups = () => setCollapsedGroups(new Set());
+  const collapseAllGroups = () => {
+    if (groupedExceptions) {
+      setCollapsedGroups(new Set(groupedExceptions.map(g => g.key)));
+    }
+  };
 
   const handleResolveClick = (exceptionId: string) => {
     setSelectedException(exceptionId);
@@ -1003,10 +1072,61 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
           </PopoverContent>
         </Popover>
 
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" data-testid="button-group-by">
+              <Layers className="h-4 w-4 mr-2" />
+              Group By
+              {groupBy !== "none" && (
+                <Badge variant="secondary" className="ml-2 text-xs">
+                  {GROUP_BY_OPTIONS.find(opt => opt.id === groupBy)?.label}
+                </Badge>
+              )}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuLabel>Group Exceptions By</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {GROUP_BY_OPTIONS.map((option) => (
+              <DropdownMenuCheckboxItem
+                key={option.id}
+                checked={groupBy === option.id}
+                onCheckedChange={() => {
+                  setGroupBy(option.id);
+                  setCollapsedGroups(new Set());
+                }}
+                data-testid={`menu-group-by-${option.id}`}
+              >
+                {option.label}
+              </DropdownMenuCheckboxItem>
+            ))}
+            {groupBy !== "none" && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={expandAllGroups}>
+                  <ChevronDown className="h-4 w-4 mr-2" />
+                  Expand All
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={collapseAllGroups}>
+                  <ChevronUp className="h-4 w-4 mr-2" />
+                  Collapse All
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
         {activeFilterRules.length > 0 && (
           <Button variant="ghost" size="sm" onClick={clearActiveFilters}>
             <X className="h-4 w-4 mr-1" />
             Clear filters
+          </Button>
+        )}
+
+        {groupBy !== "none" && (
+          <Button variant="ghost" size="sm" onClick={() => setGroupBy("none")}>
+            <X className="h-4 w-4 mr-1" />
+            Clear grouping
           </Button>
         )}
       </div>
@@ -1025,22 +1145,79 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className="hover-elevate group" data-testid={`row-exception-${row.original.id}`}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
+            {groupBy !== "none" && groupedExceptions ? (
+              // Grouped view
+              groupedExceptions.length > 0 ? (
+                groupedExceptions.map((group) => {
+                  const isCollapsed = collapsedGroups.has(group.key);
+                  return (
+                    <Fragment key={group.key}>
+                      <TableRow 
+                        className="bg-muted/50 hover-elevate cursor-pointer"
+                        onClick={() => toggleGroupCollapse(group.key)}
+                        data-testid={`group-header-${group.key}`}
+                      >
+                        <TableCell colSpan={columns.length}>
+                          <div className="flex items-center gap-2">
+                            {isCollapsed ? (
+                              <ChevronRight className="h-4 w-4" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4" />
+                            )}
+                            <span className="font-medium">{group.label}</span>
+                            <Badge variant="secondary" className="ml-2">
+                              {group.count} exception{group.count !== 1 ? 's' : ''}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                      {!isCollapsed && group.exceptions.map((exception) => {
+                        const row = table.getRowModel().rows.find(r => r.original.id === exception.id);
+                        if (!row) return null;
+                        return (
+                          <TableRow 
+                            key={row.id} 
+                            data-state={row.getIsSelected() && "selected"} 
+                            className="hover-elevate group" 
+                            data-testid={`row-exception-${row.original.id}`}
+                          >
+                            {row.getVisibleCells().map((cell) => (
+                              <TableCell key={cell.id}>
+                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        );
+                      })}
+                    </Fragment>
+                  );
+                })
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                    No results.
+                  </TableCell>
                 </TableRow>
-              ))
+              )
             ) : (
-              <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
-                </TableCell>
-              </TableRow>
+              // Non-grouped view (original)
+              table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className="hover-elevate group" data-testid={`row-exception-${row.original.id}`}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )
             )}
           </TableBody>
         </Table>
