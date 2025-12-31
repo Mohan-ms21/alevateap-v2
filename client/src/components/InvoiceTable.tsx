@@ -226,9 +226,21 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
   },
 };
 
+// Company code to buyer name mapping
+const COMPANY_CODE_NAMES: Record<string, string> = {
+  "US01": "Serrala US Inc.",
+  "US02": "Serrala Americas LLC",
+  "US03": "Serrala West Coast",
+  "1000": "Serrala US Inc.",
+  "2000": "Serrala GmbH",
+  "3000": "Serrala Asia Pacific",
+  "4000": "Serrala UK Ltd",
+  "5000": "Serrala France SAS",
+};
+
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
   invoiceNumber: { label: "Invoice #", type: "text" },
-  vendor: { label: "Vendor", type: "text" },
+  vendor: { label: "Supplier", type: "text" },
   date: { label: "Date", type: "text" },
   dueDate: { label: "Due Date", type: "text" },
   dueDays: { label: "Due In Days", type: "number" },
@@ -237,7 +249,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   docType: { label: "Doc Type", type: "select", options: ["Invoice", "Credit Note", "Debit Note", "Self-Billing"] },
   assignee: { label: "Assignee", type: "text" },
   aiConfidence: { label: "AI Confidence", type: "number" },
-  companyCode: { label: "Company Code", type: "text" },
+  companyCode: { label: "Buyer", type: "text" },
   currency: { label: "Currency", type: "text" },
   poNumber: { label: "PO #", type: "text" },
 };
@@ -733,9 +745,9 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             size="sm"
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-vendor"
+            data-testid="header-supplier"
           >
-            Vendor
+            Supplier
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -955,9 +967,9 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             size="sm"
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-company-code"
+            data-testid="header-buyer"
           >
-            Company Code
+            Buyer
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -967,7 +979,23 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             )}
           </Button>
         ),
-        cell: ({ row }) => <span className="text-sm">{row.getValue("companyCode") || "-"}</span>,
+        cell: ({ row }) => {
+          const code = row.getValue("companyCode") as string | undefined;
+          if (!code) return <span className="text-sm">-</span>;
+          const name = COMPANY_CODE_NAMES[code] || code;
+          return (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-sm cursor-help" data-testid={`buyer-${row.original.id}`}>
+                  {name}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                <span className="font-mono">{code}</span>
+              </TooltipContent>
+            </Tooltip>
+          );
+        },
       },
       {
         accessorKey: "currency",
