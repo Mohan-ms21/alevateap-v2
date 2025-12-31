@@ -127,7 +127,7 @@ const STORAGE_KEYS = {
   FILTERS: "approvals_table_filters",
   DEFAULT_VIEW: "approvals_table_default_view",
   DEFAULT_FILTER: "approvals_table_default_filter",
-  COLUMN_ORDER: "approvals_table_column_order",
+  COLUMN_ORDER: "approvals_table_column_order_v2",
 };
 
 const REJECTION_OPTIONS = [
