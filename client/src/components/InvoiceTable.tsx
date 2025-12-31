@@ -140,12 +140,12 @@ const STORAGE_KEYS = {
   FILTERS: "invoice_table_filters",
   DEFAULT_VIEW: "invoice_table_default_view",
   DEFAULT_FILTER: "invoice_table_default_filter",
-  COLUMN_ORDER: "invoice_table_column_order",
+  COLUMN_ORDER: "invoice_table_column_order_v2",
 };
 
 const DEFAULT_COLUMN_ORDER = [
-  "select", "invoiceNumber", "docType", "vendor", "date", "dueDate", 
-  "assignee", "amount", "status", "aiConfidence", "companyCode", "currency", "poNumber", "actions"
+  "select", "invoiceNumber", "poNumber", "docType", "vendor", "companyCode", "date", "dueDate", 
+  "assignee", "currency", "amount", "status", "aiConfidence", "actions"
 ];
 
 const FILTER_OPERATORS: Record<string, { label: string; operators: { value: string; label: string }[] }> = {
