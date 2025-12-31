@@ -1,9 +1,22 @@
+import { useMemo } from "react";
 import ApprovalsTable, { Approval } from "@/components/ApprovalsTable";
 import { Card } from "@/components/ui/card";
 import DiscountCallout from "@/components/DiscountCallout";
 
+// Helper to format date as "Mon DD, YYYY"
+function formatDate(date: Date): string {
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+// Helper to get a date relative to today
+function getRelativeDate(daysFromToday: number): Date {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  return date;
+}
+
 export default function Approvals() {
-  const mockApprovals: Approval[] = [
+  const mockApprovals: Approval[] = useMemo(() => [
     { 
       id: "APR-001", 
       invoice: "INV-2024-1234", 
@@ -13,8 +26,8 @@ export default function Approvals() {
       requester: "John Smith", 
       status: "Pending", 
       priority: "High",
-      submittedDate: "Dec 15, 2024",
-      dueDate: "Dec 20, 2024",
+      submittedDate: formatDate(getRelativeDate(-3)),
+      dueDate: formatDate(getRelativeDate(0)), // Due today
       department: "Operations",
       costCenter: "CC-1001"
     },
@@ -27,8 +40,8 @@ export default function Approvals() {
       requester: "Sarah Johnson", 
       status: "Pending", 
       priority: "High",
-      submittedDate: "Dec 14, 2024",
-      dueDate: "Dec 19, 2024",
+      submittedDate: formatDate(getRelativeDate(-5)),
+      dueDate: formatDate(getRelativeDate(-2)), // 2 days overdue
       department: "IT",
       costCenter: "CC-2001"
     },
@@ -41,8 +54,8 @@ export default function Approvals() {
       requester: "Mike Chen", 
       status: "Approved", 
       priority: "Medium",
-      submittedDate: "Dec 13, 2024",
-      dueDate: "Dec 18, 2024",
+      submittedDate: formatDate(getRelativeDate(-7)),
+      dueDate: formatDate(getRelativeDate(5)), // Due in 5 days
       department: "Finance",
       costCenter: "CC-3001"
     },
@@ -55,8 +68,8 @@ export default function Approvals() {
       requester: "Emma Wilson", 
       status: "Pending", 
       priority: "Low",
-      submittedDate: "Dec 16, 2024",
-      dueDate: "Dec 21, 2024",
+      submittedDate: formatDate(getRelativeDate(-2)),
+      dueDate: formatDate(getRelativeDate(14)), // Due in 14 days
       department: "IT",
       costCenter: "CC-2002"
     },
@@ -69,8 +82,8 @@ export default function Approvals() {
       requester: "David Lee", 
       status: "Rejected", 
       priority: "Medium",
-      submittedDate: "Dec 12, 2024",
-      dueDate: "Dec 17, 2024",
+      submittedDate: formatDate(getRelativeDate(-10)),
+      dueDate: formatDate(getRelativeDate(-5)), // 5 days overdue
       department: "Marketing",
       costCenter: "CC-4001"
     },
@@ -83,8 +96,8 @@ export default function Approvals() {
       requester: "Lisa Park", 
       status: "Pending", 
       priority: "High",
-      submittedDate: "Dec 17, 2024",
-      dueDate: "Dec 22, 2024",
+      submittedDate: formatDate(getRelativeDate(-1)),
+      dueDate: formatDate(getRelativeDate(2)), // Due in 2 days (urgent)
       department: "Manufacturing",
       costCenter: "CC-5001"
     },
@@ -97,12 +110,82 @@ export default function Approvals() {
       requester: "Robert Kim", 
       status: "Pending", 
       priority: "Medium",
-      submittedDate: "Dec 18, 2024",
-      dueDate: "Dec 23, 2024",
+      submittedDate: formatDate(getRelativeDate(-4)),
+      dueDate: formatDate(getRelativeDate(7)), // Due in 7 days
       department: "Supply Chain",
       costCenter: "CC-6001"
     },
-  ];
+    { 
+      id: "APR-008", 
+      invoice: "INV-2024-1241", 
+      vendor: "Software Solutions", 
+      amount: 4850, 
+      amountFormatted: "$4,850.00", 
+      requester: "Jennifer Adams", 
+      status: "Pending", 
+      priority: "High",
+      submittedDate: formatDate(getRelativeDate(-6)),
+      dueDate: formatDate(getRelativeDate(1)), // Due tomorrow
+      department: "IT",
+      costCenter: "CC-2003"
+    },
+    { 
+      id: "APR-009", 
+      invoice: "INV-2024-1242", 
+      vendor: "Facilities Management", 
+      amount: 12300, 
+      amountFormatted: "$12,300.00", 
+      requester: "Thomas Brown", 
+      status: "Pending", 
+      priority: "Medium",
+      submittedDate: formatDate(getRelativeDate(-8)),
+      dueDate: formatDate(getRelativeDate(-1)), // 1 day overdue
+      department: "Facilities",
+      costCenter: "CC-7001"
+    },
+    { 
+      id: "APR-010", 
+      invoice: "INV-2024-1243", 
+      vendor: "HR Consulting Group", 
+      amount: 6750, 
+      amountFormatted: "$6,750.00", 
+      requester: "Amanda White", 
+      status: "Pending", 
+      priority: "Low",
+      submittedDate: formatDate(getRelativeDate(-3)),
+      dueDate: formatDate(getRelativeDate(21)), // Due in 21 days
+      department: "Human Resources",
+      costCenter: "CC-8001"
+    },
+    { 
+      id: "APR-011", 
+      invoice: "INV-2024-1244", 
+      vendor: "Legal Services LLP", 
+      amount: 18500, 
+      amountFormatted: "$18,500.00", 
+      requester: "Michael Scott", 
+      status: "Approved", 
+      priority: "High",
+      submittedDate: formatDate(getRelativeDate(-12)),
+      dueDate: formatDate(getRelativeDate(3)), // Due in 3 days
+      department: "Legal",
+      costCenter: "CC-9001"
+    },
+    { 
+      id: "APR-012", 
+      invoice: "INV-2024-1245", 
+      vendor: "Security Systems Inc.", 
+      amount: 9200, 
+      amountFormatted: "$9,200.00", 
+      requester: "Patricia Garcia", 
+      status: "Pending", 
+      priority: "High",
+      submittedDate: formatDate(getRelativeDate(-2)),
+      dueDate: formatDate(getRelativeDate(-3)), // 3 days overdue
+      department: "Security",
+      costCenter: "CC-1002"
+    },
+  ], []);
 
   const pendingCount = mockApprovals.filter(a => a.status === "Pending").length;
   const approvedToday = mockApprovals.filter(a => a.status === "Approved").length;
