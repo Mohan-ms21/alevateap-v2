@@ -34,15 +34,22 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
   if (invoices.length === 0) return null;
 
   return (
-    <Card className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-blue-200 dark:border-blue-800" data-testid="discount-callout">
+    <Card 
+      className="p-4 border" 
+      style={{ 
+        background: 'linear-gradient(to right, #E8F4FD, #F0F8FF)', 
+        borderColor: '#B8DCF9' 
+      }}
+      data-testid="discount-callout"
+    >
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="p-2 rounded-md bg-blue-100 dark:bg-blue-900/50">
-            <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <div className="p-2 rounded-md" style={{ backgroundColor: '#B8DCF9' }}>
+            <Sparkles className="h-5 w-5" style={{ color: '#1E6BB8' }} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h3 className="font-semibold text-blue-900 dark:text-blue-100">Early Payment Discounts Available</h3>
+              <h3 className="font-semibold" style={{ color: '#0F4C8C' }}>Early Payment Discounts Available</h3>
               {urgentCount > 0 && (
                 <Badge variant="destructive" className="text-xs">
                   <Clock className="h-3 w-3 mr-1" />
@@ -50,8 +57,8 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
                 </Badge>
               )}
             </div>
-            <p className="text-sm text-blue-700 dark:text-blue-300">
-              <span className="font-bold text-lg text-blue-600 dark:text-blue-400">
+            <p className="text-sm" style={{ color: '#1E6BB8' }}>
+              <span className="font-bold text-lg" style={{ color: '#2E90E5' }}>
                 Save ${totalSavings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
               {" "}by acting on {invoices.length} invoices with discount terms
@@ -61,7 +68,8 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
         
         <Button 
           onClick={() => navigate("/invoices?filter=discount")}
-          className="bg-blue-600 hover:bg-blue-700 text-white"
+          style={{ backgroundColor: '#2E90E5' }}
+          className="hover:opacity-90 text-white"
           data-testid="button-view-discounts"
         >
           View All Discounts
