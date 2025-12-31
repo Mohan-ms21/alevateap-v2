@@ -649,24 +649,24 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
           const approval = row.original;
           if (approval.status !== "Pending") return null;
           return (
-            <div className="flex gap-1 justify-end">
+            <div className="flex gap-1 justify-center">
               <Button
-                size="sm"
-                variant="outline"
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
                 onClick={(e) => { e.stopPropagation(); onApprove?.(approval.id); }}
                 data-testid={`button-approve-${approval.id}`}
               >
-                <CheckCircle className="h-3 w-3 mr-1" />
-                Approve
+                <CheckCircle className="h-4 w-4" />
               </Button>
               <Button
-                size="sm"
-                variant="outline"
+                size="icon"
+                variant="ghost"
+                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
                 onClick={(e) => { e.stopPropagation(); handleRejectClick(approval.id); }}
                 data-testid={`button-reject-${approval.id}`}
               >
-                <XCircle className="h-3 w-3 mr-1" />
-                Reject
+                <XCircle className="h-4 w-4" />
               </Button>
             </div>
           );
