@@ -11,8 +11,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, User, Settings, LogOut, Moon, Sun } from "lucide-react";
+import { Bell, Search, User, Settings, LogOut, Moon, Sun, HelpCircle } from "lucide-react";
 import { useState } from "react";
+import { HelpButton } from "@/components/GuideManager";
 
 interface TopNavProps {
   userName?: string;
@@ -44,6 +45,8 @@ export default function TopNav({ userName = "Mohanraja Sivakumar", userEmail = "
       </div>
 
       <div className="flex items-center gap-2">
+        <HelpButton />
+        
         <Button 
           variant="ghost" 
           size="icon" 

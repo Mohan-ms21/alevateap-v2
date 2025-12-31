@@ -333,4 +333,36 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Subtle hover opacity animation for interactive elements (no layout shift) */
+  .hover-fade {
+    transition: opacity 200ms ease-out;
+  }
+  
+  .hover-fade:hover {
+    opacity: 0.8;
+  }
+  
+  .hover-fade:active {
+    opacity: 0.6;
+  }
+
+  /* Subtle focus glow effect (no size change) */
+  .hover-glow {
+    transition: box-shadow 200ms ease-out;
+  }
+  
+  .hover-glow:hover {
+    box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+  }
+
+  /* Pulse animation for attention-grabbing elements */
+  .pulse-attention {
+    animation: pulse-attention 2s ease-in-out infinite;
+  }
+  
+  @keyframes pulse-attention {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
 }
