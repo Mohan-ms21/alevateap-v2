@@ -52,6 +52,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -650,24 +655,34 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
           if (approval.status !== "Pending") return null;
           return (
             <div className="flex gap-1 justify-center">
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
-                onClick={(e) => { e.stopPropagation(); onApprove?.(approval.id); }}
-                data-testid={`button-approve-${approval.id}`}
-              >
-                <CheckCircle className="h-4 w-4" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
-                onClick={(e) => { e.stopPropagation(); handleRejectClick(approval.id); }}
-                data-testid={`button-reject-${approval.id}`}
-              >
-                <XCircle className="h-4 w-4" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-950"
+                    onClick={(e) => { e.stopPropagation(); onApprove?.(approval.id); }}
+                    data-testid={`button-approve-${approval.id}`}
+                  >
+                    <CheckCircle className="h-4 w-4" strokeWidth={2.5} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Approve</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+                    onClick={(e) => { e.stopPropagation(); handleRejectClick(approval.id); }}
+                    data-testid={`button-reject-${approval.id}`}
+                  >
+                    <XCircle className="h-4 w-4" strokeWidth={2.5} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Reject</TooltipContent>
+              </Tooltip>
             </div>
           );
         },
