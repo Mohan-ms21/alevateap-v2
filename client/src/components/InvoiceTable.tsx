@@ -95,9 +95,11 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { Undo2 } from "lucide-react";
 
-type BulkActionType = "remind" | "reassign" | "download" | "comment" | "changeStatus";
+type BulkActionType = "remind" | "reassign" | "download" | "comment" | "changeStatus" | "withdraw";
 
 const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string[]; label: string }> = {
   remind: { 
@@ -119,6 +121,10 @@ const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string
   changeStatus: { 
     eligibleStatuses: ["pending", "matched", "exception"], 
     label: "Change Status" 
+  },
+  withdraw: { 
+    eligibleStatuses: ["pending", "matched"], 
+    label: "Withdraw" 
   },
 };
 
@@ -242,6 +248,21 @@ const STATUS_TABS = [
   { id: "paid", label: "Paid", status: "paid" },
 ];
 
+const MOCK_ASSIGNEES = [
+  { id: "user-1", name: "Sarah Chen", role: "AP Manager" },
+  { id: "user-2", name: "Michael Rodriguez", role: "AP Analyst" },
+  { id: "user-3", name: "Emma Thompson", role: "Senior AP Specialist" },
+  { id: "user-4", name: "James Wilson", role: "AP Specialist" },
+  { id: "user-5", name: "Lisa Park", role: "Procurement Lead" },
+];
+
+const AVAILABLE_STATUSES = [
+  { value: "pending", label: "Pending Approval", icon: AlertTriangle, color: "text-amber-600" },
+  { value: "approved", label: "Approved", icon: CheckCircle, color: "text-green-600" },
+  { value: "rejected", label: "Rejected", icon: XCircle, color: "text-red-600" },
+  { value: "exception", label: "Exception", icon: AlertTriangle, color: "text-orange-600" },
+];
+
 export default function InvoiceTable({ invoices, onViewDetails, onApprove, onReject }: InvoiceTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -268,6 +289,21 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [filterRules, setFilterRules] = useState<FilterRule[]>([]);
   const [filterLogic, setFilterLogic] = useState<"and" | "or">("and");
   const [editingFilter, setEditingFilter] = useState<SavedFilter | null>(null);
+
+  const [bulkRemindDialogOpen, setBulkRemindDialogOpen] = useState(false);
+  const [bulkReassignDialogOpen, setBulkReassignDialogOpen] = useState(false);
+  const [bulkCommentDialogOpen, setBulkCommentDialogOpen] = useState(false);
+  const [bulkStatusDialogOpen, setBulkStatusDialogOpen] = useState(false);
+  const [bulkWithdrawDialogOpen, setBulkWithdrawDialogOpen] = useState(false);
+  const [bulkDownloadDialogOpen, setBulkDownloadDialogOpen] = useState(false);
+  
+  const [bulkReminderMessage, setBulkReminderMessage] = useState("");
+  const [bulkReassignTo, setBulkReassignTo] = useState("");
+  const [bulkComment, setBulkComment] = useState("");
+  const [bulkNewStatus, setBulkNewStatus] = useState("");
+  const [bulkWithdrawReason, setBulkWithdrawReason] = useState("");
+  const [bulkDownloadOption, setBulkDownloadOption] = useState<"primary" | "all">("primary");
+  const [bulkActionLoading, setBulkActionLoading] = useState(false);
 
   useEffect(() => {
     try {
@@ -1163,7 +1199,6 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
   const handleBulkAction = (action: BulkActionType) => {
     const eligible = getEligibleInvoices(action);
-    const skipped = selectedCount - eligible.length;
     const actionLabel = BULK_ACTION_ELIGIBILITY[action].label;
     
     if (eligible.length === 0) {
@@ -1175,17 +1210,100 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       return;
     }
     
-    if (skipped > 0) {
-      toast({
-        title: `${actionLabel} completed`,
-        description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}. ${skipped} invoice${skipped > 1 ? 's were' : ' was'} skipped (status incompatible).`,
-      });
-    } else {
-      toast({
-        title: `${actionLabel} completed`,
-        description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
-      });
+    switch (action) {
+      case "remind":
+        setBulkReminderMessage("");
+        setBulkRemindDialogOpen(true);
+        break;
+      case "reassign":
+        setBulkReassignTo("");
+        setBulkReassignDialogOpen(true);
+        break;
+      case "comment":
+        setBulkComment("");
+        setBulkCommentDialogOpen(true);
+        break;
+      case "changeStatus":
+        setBulkNewStatus("");
+        setBulkStatusDialogOpen(true);
+        break;
+      case "withdraw":
+        setBulkWithdrawReason("");
+        setBulkWithdrawDialogOpen(true);
+        break;
+      case "download":
+        setBulkDownloadOption("primary");
+        setBulkDownloadDialogOpen(true);
+        break;
     }
+  };
+
+  const executeBulkAction = (action: BulkActionType, successMessage?: string) => {
+    const eligible = getEligibleInvoices(action);
+    const skipped = selectedCount - eligible.length;
+    const actionLabel = BULK_ACTION_ELIGIBILITY[action].label;
+    
+    setBulkActionLoading(true);
+    
+    setTimeout(() => {
+      setBulkActionLoading(false);
+      
+      if (skipped > 0) {
+        toast({
+          title: successMessage || `${actionLabel} completed`,
+          description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}. ${skipped} invoice${skipped > 1 ? 's were' : ' was'} skipped (status incompatible).`,
+        });
+      } else {
+        toast({
+          title: successMessage || `${actionLabel} completed`,
+          description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
+        });
+      }
+      
+      handleClearSelection();
+    }, 800);
+  };
+
+  const handleRemindSubmit = () => {
+    executeBulkAction("remind", "Reminders sent");
+    setBulkRemindDialogOpen(false);
+  };
+
+  const handleReassignSubmit = () => {
+    const assignee = MOCK_ASSIGNEES.find(a => a.id === bulkReassignTo);
+    executeBulkAction("reassign", `Invoices reassigned to ${assignee?.name || "new assignee"}`);
+    setBulkReassignDialogOpen(false);
+  };
+
+  const handleCommentSubmit = () => {
+    executeBulkAction("comment", "Comments added");
+    setBulkCommentDialogOpen(false);
+  };
+
+  const handleStatusSubmit = () => {
+    const status = AVAILABLE_STATUSES.find(s => s.value === bulkNewStatus);
+    executeBulkAction("changeStatus", `Status changed to ${status?.label || bulkNewStatus}`);
+    setBulkStatusDialogOpen(false);
+  };
+
+  const handleWithdrawSubmit = () => {
+    executeBulkAction("withdraw", "Invoices withdrawn");
+    setBulkWithdrawDialogOpen(false);
+  };
+
+  const handleDownloadSubmit = () => {
+    const eligible = getEligibleInvoices("download");
+    setBulkActionLoading(true);
+    
+    setTimeout(() => {
+      setBulkActionLoading(false);
+      toast({
+        title: "Download started",
+        description: `Preparing ${bulkDownloadOption === "all" ? "all attachments" : "primary documents"} for ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
+      });
+      setBulkDownloadDialogOpen(false);
+      handleClearSelection();
+    }, 800);
   };
 
   const handleSelectAllFiltered = () => {
@@ -1290,36 +1408,26 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               <MessageSquare className="h-4 w-4 mr-2" />
               Add Comment
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!isActionEnabled("changeStatus")}
-                  data-testid="bulk-action-status"
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Change Status
-                  <ChevronDown className="h-3 w-3 ml-1" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Change status to</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleBulkAction("changeStatus")} data-testid="status-approved">
-                  <CheckCircle className="mr-2 h-4 w-4 text-green-600" />
-                  Approved
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleBulkAction("changeStatus")} data-testid="status-rejected">
-                  <XCircle className="mr-2 h-4 w-4 text-red-600" />
-                  Rejected
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleBulkAction("changeStatus")} data-testid="status-pending">
-                  <AlertTriangle className="mr-2 h-4 w-4 text-amber-600" />
-                  Pending
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleBulkAction("changeStatus")}
+              disabled={!isActionEnabled("changeStatus")}
+              data-testid="bulk-action-status"
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Change Status
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleBulkAction("withdraw")}
+              disabled={!isActionEnabled("withdraw")}
+              data-testid="bulk-action-withdraw"
+            >
+              <Undo2 className="h-4 w-4 mr-2" />
+              Withdraw
+            </Button>
             <Button
               variant="ghost"
               size="sm"
@@ -1885,6 +1993,279 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               data-testid="button-confirm-save-filter"
             >
               Save Filter
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkRemindDialogOpen} onOpenChange={setBulkRemindDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Bell className="h-5 w-5" />
+              Send Reminder to Approvers
+            </DialogTitle>
+            <DialogDescription>
+              Send a reminder notification to approvers for {getEligibleInvoices("remind").length} invoice{getEligibleInvoices("remind").length !== 1 ? 's' : ''}.
+              {selectedCount > getEligibleInvoices("remind").length && (
+                <span className="block text-amber-600 mt-1">
+                  {selectedCount - getEligibleInvoices("remind").length} invoice{selectedCount - getEligibleInvoices("remind").length !== 1 ? 's' : ''} will be skipped (not pending).
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="reminder-message">Message (optional)</Label>
+              <Textarea
+                id="reminder-message"
+                placeholder="Add a personal message to include with the reminder..."
+                value={bulkReminderMessage}
+                onChange={(e) => setBulkReminderMessage(e.target.value)}
+                rows={3}
+                data-testid="input-reminder-message"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkRemindDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleRemindSubmit} disabled={bulkActionLoading} data-testid="button-send-reminders">
+              {bulkActionLoading ? "Sending..." : "Send Reminders"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkReassignDialogOpen} onOpenChange={setBulkReassignDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5" />
+              Reassign Invoices
+            </DialogTitle>
+            <DialogDescription>
+              Reassign {getEligibleInvoices("reassign").length} invoice{getEligibleInvoices("reassign").length !== 1 ? 's' : ''} to a new assignee.
+              {selectedCount > getEligibleInvoices("reassign").length && (
+                <span className="block text-amber-600 mt-1">
+                  {selectedCount - getEligibleInvoices("reassign").length} invoice{selectedCount - getEligibleInvoices("reassign").length !== 1 ? 's' : ''} will be skipped (status incompatible).
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Assign to</Label>
+              <Select value={bulkReassignTo} onValueChange={setBulkReassignTo}>
+                <SelectTrigger data-testid="select-reassign-user">
+                  <SelectValue placeholder="Select a team member" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MOCK_ASSIGNEES.map((user) => (
+                    <SelectItem key={user.id} value={user.id}>
+                      <div className="flex items-center gap-2">
+                        <span>{user.name}</span>
+                        <span className="text-muted-foreground text-xs">({user.role})</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkReassignDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleReassignSubmit} disabled={!bulkReassignTo || bulkActionLoading} data-testid="button-confirm-reassign">
+              {bulkActionLoading ? "Reassigning..." : "Reassign"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkCommentDialogOpen} onOpenChange={setBulkCommentDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5" />
+              Add Comment to Invoices
+            </DialogTitle>
+            <DialogDescription>
+              Add a comment to {getEligibleInvoices("comment").length} invoice{getEligibleInvoices("comment").length !== 1 ? 's' : ''}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="bulk-comment">Comment</Label>
+              <Textarea
+                id="bulk-comment"
+                placeholder="Enter your comment..."
+                value={bulkComment}
+                onChange={(e) => setBulkComment(e.target.value)}
+                rows={4}
+                data-testid="input-bulk-comment"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkCommentDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleCommentSubmit} disabled={!bulkComment.trim() || bulkActionLoading} data-testid="button-add-comments">
+              {bulkActionLoading ? "Adding..." : "Add Comment"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkStatusDialogOpen} onOpenChange={setBulkStatusDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <RefreshCw className="h-5 w-5" />
+              Change Invoice Status
+            </DialogTitle>
+            <DialogDescription>
+              Change the status of {getEligibleInvoices("changeStatus").length} invoice{getEligibleInvoices("changeStatus").length !== 1 ? 's' : ''}.
+              {selectedCount > getEligibleInvoices("changeStatus").length && (
+                <span className="block text-amber-600 mt-1">
+                  {selectedCount - getEligibleInvoices("changeStatus").length} invoice{selectedCount - getEligibleInvoices("changeStatus").length !== 1 ? 's' : ''} will be skipped (status incompatible).
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>New Status</Label>
+              <Select value={bulkNewStatus} onValueChange={setBulkNewStatus}>
+                <SelectTrigger data-testid="select-new-status">
+                  <SelectValue placeholder="Select a status" />
+                </SelectTrigger>
+                <SelectContent>
+                  {AVAILABLE_STATUSES.map((status) => (
+                    <SelectItem key={status.value} value={status.value}>
+                      <div className="flex items-center gap-2">
+                        <status.icon className={`h-4 w-4 ${status.color}`} />
+                        <span>{status.label}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkStatusDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleStatusSubmit} disabled={!bulkNewStatus || bulkActionLoading} data-testid="button-change-status">
+              {bulkActionLoading ? "Updating..." : "Change Status"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkWithdrawDialogOpen} onOpenChange={setBulkWithdrawDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600">
+              <Undo2 className="h-5 w-5" />
+              Withdraw Invoices
+            </DialogTitle>
+            <DialogDescription>
+              This will withdraw {getEligibleInvoices("withdraw").length} invoice{getEligibleInvoices("withdraw").length !== 1 ? 's' : ''} from the approval workflow.
+              {selectedCount > getEligibleInvoices("withdraw").length && (
+                <span className="block text-amber-600 mt-1">
+                  {selectedCount - getEligibleInvoices("withdraw").length} invoice{selectedCount - getEligibleInvoices("withdraw").length !== 1 ? 's' : ''} will be skipped (not pending or matched).
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="withdraw-reason">Reason for withdrawal (optional)</Label>
+              <Textarea
+                id="withdraw-reason"
+                placeholder="Enter reason for withdrawing these invoices..."
+                value={bulkWithdrawReason}
+                onChange={(e) => setBulkWithdrawReason(e.target.value)}
+                rows={3}
+                data-testid="input-withdraw-reason"
+              />
+            </div>
+            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md p-3">
+              <p className="text-sm text-amber-800 dark:text-amber-200">
+                Withdrawn invoices will be removed from the approval queue and returned to draft status.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkWithdrawDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleWithdrawSubmit} disabled={bulkActionLoading} data-testid="button-confirm-withdraw">
+              {bulkActionLoading ? "Withdrawing..." : "Withdraw Invoices"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkDownloadDialogOpen} onOpenChange={setBulkDownloadDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Download className="h-5 w-5" />
+              Download Invoices
+            </DialogTitle>
+            <DialogDescription>
+              Download documents for {getEligibleInvoices("download").length} invoice{getEligibleInvoices("download").length !== 1 ? 's' : ''}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-3">
+              <Label>Download Options</Label>
+              <div className="space-y-2">
+                <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
+                  <input
+                    type="radio"
+                    name="download-option"
+                    value="primary"
+                    checked={bulkDownloadOption === "primary"}
+                    onChange={() => setBulkDownloadOption("primary")}
+                    className="h-4 w-4"
+                    data-testid="radio-download-primary"
+                  />
+                  <div>
+                    <div className="font-medium text-sm">Primary documents only</div>
+                    <div className="text-xs text-muted-foreground">Download only the main invoice PDF files</div>
+                  </div>
+                </label>
+                <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
+                  <input
+                    type="radio"
+                    name="download-option"
+                    value="all"
+                    checked={bulkDownloadOption === "all"}
+                    onChange={() => setBulkDownloadOption("all")}
+                    className="h-4 w-4"
+                    data-testid="radio-download-all"
+                  />
+                  <div>
+                    <div className="font-medium text-sm">All attachments</div>
+                    <div className="text-xs text-muted-foreground">Include all supporting documents and attachments</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBulkDownloadDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleDownloadSubmit} disabled={bulkActionLoading} data-testid="button-start-download">
+              {bulkActionLoading ? "Preparing..." : "Download ZIP"}
             </Button>
           </DialogFooter>
         </DialogContent>
