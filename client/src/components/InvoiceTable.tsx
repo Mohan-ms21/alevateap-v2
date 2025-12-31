@@ -79,6 +79,12 @@ import {
   Plus,
   LayoutGrid,
   GripVertical,
+  Download,
+  History,
+  UserPlus,
+  MessageSquare,
+  Copy,
+  Printer,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
@@ -190,7 +196,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   aiConfidence: { label: "AI Confidence", type: "number" },
   companyCode: { label: "Company Code", type: "text" },
   currency: { label: "Currency", type: "text" },
-  poNumber: { label: "PO Number", type: "text" },
+  poNumber: { label: "PO #", type: "text" },
 };
 
 const STATUS_TABS = [
@@ -825,18 +831,69 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       },
       {
         accessorKey: "companyCode",
-        header: "Company Code",
-        cell: ({ row }) => row.getValue("companyCode") || "-",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-company-code"
+          >
+            Company Code
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="text-sm">{row.getValue("companyCode") || "-"}</span>,
       },
       {
         accessorKey: "currency",
-        header: "Currency",
-        cell: ({ row }) => row.getValue("currency") || "-",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-currency"
+          >
+            Currency
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="text-sm text-center block">{row.getValue("currency") || "-"}</span>,
       },
       {
         accessorKey: "poNumber",
-        header: "PO Number",
-        cell: ({ row }) => row.getValue("poNumber") || "-",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-po-number"
+          >
+            PO #
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => <span className="text-sm font-mono">{row.getValue("poNumber") || "-"}</span>,
       },
       {
         id: "actions",
@@ -866,8 +923,52 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   <Eye className="mr-2 h-4 w-4" />
                   View Details
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-download-${invoice.id}`}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  Download PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-print-${invoice.id}`}
+                >
+                  <Printer className="mr-2 h-4 w-4" />
+                  Print
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-history-${invoice.id}`}
+                >
+                  <History className="mr-2 h-4 w-4" />
+                  View History
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-reassign-${invoice.id}`}
+                >
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Reassign
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-comment-${invoice.id}`}
+                >
+                  <MessageSquare className="mr-2 h-4 w-4" />
+                  Add Comment
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-copy-${invoice.id}`}
+                >
+                  <Copy className="mr-2 h-4 w-4" />
+                  Copy Invoice #
+                </DropdownMenuItem>
                 {invoice.status === "pending" && (
                   <>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={(e) => {
                         e.stopPropagation();
