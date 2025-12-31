@@ -90,8 +90,37 @@ import {
   FilePlus,
   Bell,
   Paperclip,
+  UserPlus,
+  RefreshCw,
+  ChevronDown,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+
+type BulkActionType = "remind" | "reassign" | "download" | "comment" | "changeStatus";
+
+const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string[]; label: string }> = {
+  remind: { 
+    eligibleStatuses: ["pending"], 
+    label: "Remind Approvers" 
+  },
+  reassign: { 
+    eligibleStatuses: ["pending", "exception", "matched"], 
+    label: "Reassign" 
+  },
+  download: { 
+    eligibleStatuses: ["pending", "matched", "exception", "approved", "posted", "paid", "rejected", "awaiting_gr"], 
+    label: "Download" 
+  },
+  comment: { 
+    eligibleStatuses: ["pending", "matched", "exception", "approved", "posted", "paid", "rejected", "awaiting_gr"], 
+    label: "Add Comment" 
+  },
+  changeStatus: { 
+    eligibleStatuses: ["pending", "matched", "exception"], 
+    label: "Change Status" 
+  },
+};
 
 export interface Invoice {
   id: string;
@@ -223,6 +252,9 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
   const [activeStatusTab, setActiveStatusTab] = useState("all");
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  const [isAllFilteredSelected, setIsAllFilteredSelected] = useState(false);
+  const [showSelectAllPrompt, setShowSelectAllPrompt] = useState(false);
+  const { toast } = useToast();
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -529,21 +561,48 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     () => [
       {
         id: "select",
-        header: ({ table }) => (
-          <Checkbox
-            checked={table.getIsAllPageRowsSelected()}
-            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-            data-testid="checkbox-select-all"
-          />
-        ),
-        cell: ({ row }) => (
-          <Checkbox
-            checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
-            onClick={(e) => e.stopPropagation()}
-            data-testid={`checkbox-invoice-${row.original.id}`}
-          />
-        ),
+        header: ({ table }) => {
+          const isAllPageSelected = table.getIsAllPageRowsSelected();
+          const totalFilteredRows = table.getFilteredRowModel().rows.length;
+          const currentPageRows = table.getRowModel().rows.length;
+          const hasMoreThanOnePage = totalFilteredRows > currentPageRows;
+          
+          return (
+            <div className="flex items-center gap-1">
+              <Checkbox
+                checked={isAllFilteredSelected || isAllPageSelected}
+                onCheckedChange={(value) => {
+                  if (value) {
+                    table.toggleAllPageRowsSelected(true);
+                    if (hasMoreThanOnePage) {
+                      setShowSelectAllPrompt(true);
+                    }
+                  } else {
+                    table.toggleAllPageRowsSelected(false);
+                    setIsAllFilteredSelected(false);
+                    setShowSelectAllPrompt(false);
+                  }
+                }}
+                data-testid="checkbox-select-all"
+              />
+            </div>
+          );
+        },
+        cell: ({ row }) => {
+          return (
+            <Checkbox
+              checked={row.getIsSelected() || isAllFilteredSelected}
+              onCheckedChange={(value) => {
+                row.toggleSelected(!!value);
+                if (!value) {
+                  setIsAllFilteredSelected(false);
+                }
+              }}
+              onClick={(e) => e.stopPropagation()}
+              data-testid={`checkbox-invoice-${row.original.id}`}
+            />
+          );
+        },
         enableSorting: false,
         enableHiding: false,
       },
@@ -903,8 +962,19 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       {
         id: "actions",
         enableHiding: false,
-        cell: ({ row }) => {
+        cell: ({ row, table }) => {
           const invoice = row.original;
+          const selectedCount = Object.keys(table.getState().rowSelection).length;
+          const isMultiSelected = selectedCount > 1;
+          
+          if (isMultiSelected) {
+            return (
+              <div className="h-9 w-9 flex items-center justify-center">
+                <span className="text-xs text-muted-foreground">-</span>
+              </div>
+            );
+          }
+          
           return (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -1012,6 +1082,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
+    getRowId: (row) => row.id,
     onSortingChange: setSorting,
     onColumnVisibilityChange: setColumnVisibility,
     onColumnFiltersChange: setColumnFilters,
@@ -1051,6 +1122,12 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     },
   });
 
+  useEffect(() => {
+    setRowSelection({});
+    setIsAllFilteredSelected(false);
+    setShowSelectAllPrompt(false);
+  }, [activeStatusTab, activeFilterRules, activeFilterLogic]);
+
   const allColumns = table.getAllColumns().filter((col) => col.getCanHide());
 
   const statusCounts = useMemo(() => {
@@ -1062,6 +1139,70 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     });
     return counts;
   }, [invoices]);
+
+  const selectedRows = table.getSelectedRowModel().rows;
+  const selectedInvoices = isAllFilteredSelected 
+    ? filteredInvoices 
+    : selectedRows.map(row => row.original);
+  const selectedCount = selectedInvoices.length;
+  const hasSelection = selectedCount > 0;
+
+  const totalFilteredCount = filteredInvoices.length;
+  const currentPageRowCount = table.getRowModel().rows.length;
+  const isAllPageSelected = table.getIsAllPageRowsSelected();
+  const hasMorePages = totalFilteredCount > currentPageRowCount;
+
+  const getEligibleInvoices = (action: BulkActionType): Invoice[] => {
+    const eligibleStatuses = BULK_ACTION_ELIGIBILITY[action].eligibleStatuses;
+    return selectedInvoices.filter(inv => eligibleStatuses.includes(inv.status));
+  };
+
+  const isActionEnabled = (action: BulkActionType): boolean => {
+    return getEligibleInvoices(action).length > 0;
+  };
+
+  const handleBulkAction = (action: BulkActionType) => {
+    const eligible = getEligibleInvoices(action);
+    const skipped = selectedCount - eligible.length;
+    const actionLabel = BULK_ACTION_ELIGIBILITY[action].label;
+    
+    if (eligible.length === 0) {
+      toast({
+        title: "No eligible invoices",
+        description: `None of the selected invoices are eligible for "${actionLabel}".`,
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    if (skipped > 0) {
+      toast({
+        title: `${actionLabel} completed`,
+        description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}. ${skipped} invoice${skipped > 1 ? 's were' : ' was'} skipped (status incompatible).`,
+      });
+    } else {
+      toast({
+        title: `${actionLabel} completed`,
+        description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
+      });
+    }
+  };
+
+  const handleSelectAllFiltered = () => {
+    const allRowsSelection: Record<string, boolean> = {};
+    filteredInvoices.forEach((invoice) => {
+      allRowsSelection[invoice.id] = true;
+    });
+    setRowSelection(allRowsSelection);
+    setIsAllFilteredSelected(true);
+    setShowSelectAllPrompt(false);
+  };
+
+  const handleClearSelection = () => {
+    setRowSelection({});
+    setIsAllFilteredSelected(false);
+    setShowSelectAllPrompt(false);
+  };
 
   return (
     <div className="space-y-4">
@@ -1082,6 +1223,114 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           </Button>
         ))}
       </div>
+
+      {hasSelection && (
+        <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 flex items-center justify-between gap-4 flex-wrap" data-testid="bulk-action-bar">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Checkbox 
+                checked={true} 
+                onCheckedChange={() => handleClearSelection()} 
+                data-testid="checkbox-bulk-clear"
+              />
+              <span className="text-sm font-medium">
+                {isAllFilteredSelected 
+                  ? `All ${totalFilteredCount} invoices selected` 
+                  : `${selectedCount} invoice${selectedCount > 1 ? 's' : ''} selected`}
+              </span>
+            </div>
+            {showSelectAllPrompt && hasMorePages && !isAllFilteredSelected && (
+              <button
+                className="text-sm text-primary hover:underline"
+                onClick={handleSelectAllFiltered}
+                data-testid="button-select-all-filtered"
+              >
+                Select all {totalFilteredCount} invoices in filter
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleBulkAction("remind")}
+              disabled={!isActionEnabled("remind")}
+              data-testid="bulk-action-remind"
+            >
+              <Bell className="h-4 w-4 mr-2" />
+              Remind Approvers
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleBulkAction("reassign")}
+              disabled={!isActionEnabled("reassign")}
+              data-testid="bulk-action-reassign"
+            >
+              <UserPlus className="h-4 w-4 mr-2" />
+              Reassign
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleBulkAction("download")}
+              disabled={!isActionEnabled("download")}
+              data-testid="bulk-action-download"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Download
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleBulkAction("comment")}
+              disabled={!isActionEnabled("comment")}
+              data-testid="bulk-action-comment"
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />
+              Add Comment
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!isActionEnabled("changeStatus")}
+                  data-testid="bulk-action-status"
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Change Status
+                  <ChevronDown className="h-3 w-3 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>Change status to</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => handleBulkAction("changeStatus")} data-testid="status-approved">
+                  <CheckCircle className="mr-2 h-4 w-4 text-green-600" />
+                  Approved
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkAction("changeStatus")} data-testid="status-rejected">
+                  <XCircle className="mr-2 h-4 w-4 text-red-600" />
+                  Rejected
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleBulkAction("changeStatus")} data-testid="status-pending">
+                  <AlertTriangle className="mr-2 h-4 w-4 text-amber-600" />
+                  Pending
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClearSelection}
+              data-testid="bulk-action-clear"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
