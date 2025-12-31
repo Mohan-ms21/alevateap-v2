@@ -32,6 +32,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
   DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   Dialog,
@@ -80,11 +83,13 @@ import {
   LayoutGrid,
   GripVertical,
   Download,
-  History,
-  UserPlus,
   MessageSquare,
   Copy,
-  Printer,
+  Ban,
+  FileX,
+  FilePlus,
+  Bell,
+  Paperclip,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 
@@ -921,43 +926,39 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   data-testid={`action-view-${invoice.id}`}
                 >
                   <Eye className="mr-2 h-4 w-4" />
-                  View Details
+                  View details
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={(e) => e.stopPropagation()}
-                  data-testid={`action-download-${invoice.id}`}
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  Download PDF
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={(e) => e.stopPropagation()}
-                  data-testid={`action-print-${invoice.id}`}
-                >
-                  <Printer className="mr-2 h-4 w-4" />
-                  Print
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={(e) => e.stopPropagation()}
-                  data-testid={`action-history-${invoice.id}`}
-                >
-                  <History className="mr-2 h-4 w-4" />
-                  View History
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={(e) => e.stopPropagation()}
-                  data-testid={`action-reassign-${invoice.id}`}
-                >
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Reassign
-                </DropdownMenuItem>
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger
+                    onClick={(e) => e.stopPropagation()}
+                    data-testid={`action-download-${invoice.id}`}
+                  >
+                    <Paperclip className="mr-2 h-4 w-4" />
+                    Download attachments
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    <DropdownMenuItem
+                      onClick={(e) => e.stopPropagation()}
+                      data-testid={`action-download-primary-${invoice.id}`}
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      Primary attachment only
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={(e) => e.stopPropagation()}
+                      data-testid={`action-download-all-${invoice.id}`}
+                    >
+                      <Download className="mr-2 h-4 w-4" />
+                      All attachments
+                    </DropdownMenuItem>
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
                 <DropdownMenuItem
                   onClick={(e) => e.stopPropagation()}
                   data-testid={`action-comment-${invoice.id}`}
                 >
                   <MessageSquare className="mr-2 h-4 w-4" />
-                  Add Comment
+                  Add comment
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={(e) => e.stopPropagation()}
@@ -966,31 +967,35 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   <Copy className="mr-2 h-4 w-4" />
                   Copy Invoice #
                 </DropdownMenuItem>
-                {invoice.status === "pending" && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onApprove?.(invoice.id);
-                      }}
-                      data-testid={`action-approve-${invoice.id}`}
-                    >
-                      <CheckCircle className="mr-2 h-4 w-4" />
-                      Approve
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onReject?.(invoice.id);
-                      }}
-                      data-testid={`action-reject-${invoice.id}`}
-                    >
-                      <XCircle className="mr-2 h-4 w-4" />
-                      Reject
-                    </DropdownMenuItem>
-                  </>
-                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-withdraw-${invoice.id}`}
+                >
+                  <Ban className="mr-2 h-4 w-4" />
+                  Withdraw
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-cancel-${invoice.id}`}
+                >
+                  <FileX className="mr-2 h-4 w-4" />
+                  Cancel
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-credit-note-${invoice.id}`}
+                >
+                  <FilePlus className="mr-2 h-4 w-4" />
+                  Create credit note
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid={`action-remind-${invoice.id}`}
+                >
+                  <Bell className="mr-2 h-4 w-4" />
+                  Remind Approver
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           );
