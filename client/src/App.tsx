@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import TopNav from "@/components/TopNav";
+import { PageLoaderProvider } from "@/components/PageLoader";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Invoices from "@/pages/Invoices";
@@ -92,18 +93,20 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <SidebarProvider style={style as React.CSSProperties} defaultOpen={true}>
-          <div className="flex h-screen w-full">
-            <AppSidebar />
-            <div className="flex flex-col flex-1 overflow-hidden">
-              <TopNav />
-              <main className="flex-1 overflow-y-auto p-6">
-                <Router />
-              </main>
+        <PageLoaderProvider>
+          <SidebarProvider style={style as React.CSSProperties} defaultOpen={true}>
+            <div className="flex h-screen w-full">
+              <AppSidebar />
+              <div className="flex flex-col flex-1 overflow-hidden">
+                <TopNav />
+                <main className="flex-1 overflow-y-auto p-6">
+                  <Router />
+                </main>
+              </div>
             </div>
-          </div>
-        </SidebarProvider>
-        <Toaster />
+          </SidebarProvider>
+          <Toaster />
+        </PageLoaderProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );
