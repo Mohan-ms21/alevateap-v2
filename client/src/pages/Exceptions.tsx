@@ -80,7 +80,8 @@ export default function Exceptions() {
       daysOpen: 4,
       amount: 24500,
       amountFormatted: "$24,500.00",
-      category: "Tax"
+      category: "Tax",
+      postingError: true
     },
     { 
       id: "EXC-007", 
@@ -104,7 +105,8 @@ export default function Exceptions() {
       daysOpen: 6,
       amount: 1299,
       amountFormatted: "$1,299.00",
-      category: "Matching"
+      category: "Matching",
+      postingError: true
     },
   ]);
 
