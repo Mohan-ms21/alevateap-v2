@@ -222,6 +222,7 @@ export default function InvoiceDetail() {
   const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
   const [activeSection, setActiveSection] = useState("summary");
   const [showSectionNav, setShowSectionNav] = useState(true);
+  const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -339,6 +340,16 @@ export default function InvoiceDetail() {
     { timestamp: "2024-01-15 14:35:24", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600", agentActions: [{ agentName: "Document Intelligence Agent", agentType: "Core Agent", action: "Extract invoice data", timestamp: "2024-01-15 14:35:24", duration: "2.3s", status: "completed", chainOfThought: ["Received PDF", "Applied OCR 99.2%", "Extracted 47 fields"], decision: "Successfully extracted", confidence: 97, dataPoints: [{ label: "Fields", value: "47" }] }] },
     { timestamp: "2024-01-15 14:35:27", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-green-600", agentActions: [{ agentName: "Matching Specialist", agentType: "Core Agent", action: "3-way match", timestamp: "2024-01-15 14:35:27", duration: "1.8s", status: "completed", chainOfThought: ["Retrieved PO", "Qty match 100%", "Price variance +45.45%"], decision: "Variance detected", confidence: 94, dataPoints: [{ label: "Match", value: "100%" }] }] },
     { timestamp: "2024-01-15 14:40:12", event: "Routed for Approval", user: "System", icon: Users, color: "text-amber-600" },
+  ];
+
+  const invoiceJourney: JourneyStep[] = [
+    { id: "received", step: "Received", status: "completed", timestamp: "2024-01-15 14:35", description: "Invoice captured via email", icon: Mail },
+    { id: "extracted", step: "Data Extracted", status: "completed", timestamp: "2024-01-15 14:35", description: "OCR processing completed with 97% confidence", icon: FileText },
+    { id: "validated", step: "Validated", status: "completed", timestamp: "2024-01-15 14:35", description: "3-way match completed", icon: Target },
+    { id: "exception", step: "Exception Raised", status: "exception", timestamp: "2024-01-15 14:36", description: "Price variance detected: +45.45%", icon: AlertTriangle },
+    { id: "approval", step: "In Approval", status: "current", timestamp: "2024-01-15 14:40", description: "Step 2 of 4 - Awaiting AP Manager", icon: Users },
+    { id: "posted", step: "Posted to ERP", status: "pending", description: "Pending approval completion", icon: Building2 },
+    { id: "paid", step: "Payment Scheduled", status: "pending", description: "Awaiting posting", icon: CreditCard },
   ];
 
   const toggleAgentAction = (timestamp: string) => {
@@ -508,6 +519,7 @@ export default function InvoiceDetail() {
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
+                    auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
                   />
                 </div>
               </ScrollArea>
@@ -523,6 +535,7 @@ export default function InvoiceDetail() {
                 auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                 showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                 selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
+                auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
               />
             </div>
           </ScrollArea>
@@ -567,6 +580,15 @@ function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, 
   );
 }
 
+interface JourneyStep {
+  id: string;
+  step: string;
+  status: "completed" | "current" | "pending" | "exception";
+  timestamp?: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
 interface InvoiceContentProps {
   invoice: InvoiceHeader;
   invoiceTaxSummary: TaxLine[];
@@ -588,12 +610,16 @@ interface InvoiceContentProps {
   setShowAddApproverDialog: (value: boolean) => void;
   selectedInsertPosition: number;
   setSelectedInsertPosition: (value: number) => void;
+  auditViewMode: "journey" | "full";
+  setAuditViewMode: (mode: "journey" | "full") => void;
+  invoiceJourney: JourneyStep[];
 }
 
 function InvoiceContent({
   invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, supplierContacts, approvalChain,
   comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
+  auditViewMode, setAuditViewMode, invoiceJourney,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -804,21 +830,75 @@ function InvoiceContent({
           </Card>
 
           <Card data-testid="card-audit-trail" id="section-audit" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3"><div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div></CardHeader>
-            <CardContent>
-              <div className="space-y-1">
-                {auditTrail.map((event, idx) => (
-                  <div key={idx} data-testid={`audit-event-${idx}`}>
-                    <div className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}>
-                      <div className="flex flex-col items-center"><div className={`rounded-full p-1.5 bg-muted ${event.color}`}><event.icon className="h-3 w-3" /></div>{idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}</div>
-                      <div className="flex-1 min-w-0"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium truncate">{event.event}</p>{event.agentActions && (expandedAgentActions.includes(event.timestamp) ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />)}</div><p className="text-xs text-muted-foreground">{event.timestamp}</p></div>
-                    </div>
-                    {event.agentActions && expandedAgentActions.includes(event.timestamp) && (
-                      <div className="ml-8 mt-2 mb-3">{event.agentActions.map((action, actionIdx) => (<div key={actionIdx} className="border rounded-md p-3 bg-muted/30 space-y-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-purple-600" /><span className="text-sm font-medium">{action.agentName}</span></div><Badge variant="secondary" className="text-xs">{action.duration}</Badge></div><div><p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p><ul className="space-y-1">{action.chainOfThought.map((step, stepIdx) => (<li key={stepIdx} className="text-xs text-muted-foreground flex gap-2"><span className="text-purple-600 shrink-0">{stepIdx + 1}.</span><span>{step}</span></li>))}</ul></div><div className="pt-2 border-t"><div className="flex items-center justify-between"><p className="text-xs font-medium">{action.decision}</p><Badge variant="outline" className="text-xs">{action.confidence}%</Badge></div></div></div>))}</div>
-                    )}
-                  </div>
-                ))}
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div>
+                <div className="flex items-center gap-1 border rounded-md p-0.5">
+                  <Button variant={auditViewMode === "journey" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("journey")} data-testid="button-view-journey">
+                    <GitBranch className="h-3 w-3 mr-1" />Invoice Journey
+                  </Button>
+                  <Button variant={auditViewMode === "full" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("full")} data-testid="button-view-full">
+                    <History className="h-3 w-3 mr-1" />Full Audit
+                  </Button>
+                </div>
               </div>
+            </CardHeader>
+            <CardContent>
+              {auditViewMode === "journey" ? (
+                <div className="space-y-0" data-testid="invoice-journey-view">
+                  {invoiceJourney.map((step, idx) => {
+                    const getStatusColor = () => {
+                      switch (step.status) {
+                        case "completed": return "bg-green-600 text-white";
+                        case "current": return "bg-primary text-primary-foreground ring-4 ring-primary/20";
+                        case "exception": return "bg-destructive text-destructive-foreground";
+                        case "pending": return "bg-muted text-muted-foreground";
+                      }
+                    };
+                    const getLineColor = () => {
+                      if (idx >= invoiceJourney.length - 1) return "";
+                      const nextStep = invoiceJourney[idx + 1];
+                      if (step.status === "completed" && (nextStep.status === "completed" || nextStep.status === "current" || nextStep.status === "exception")) return "bg-green-600";
+                      if (step.status === "exception") return "bg-destructive";
+                      if (step.status === "current") return "bg-border";
+                      return "bg-border";
+                    };
+                    return (
+                      <div key={step.id} className="flex gap-3" data-testid={`journey-step-${step.id}`}>
+                        <div className="flex flex-col items-center">
+                          <div className={`rounded-full p-2 ${getStatusColor()}`}>
+                            <step.icon className="h-4 w-4" />
+                          </div>
+                          {idx < invoiceJourney.length - 1 && <div className={`w-0.5 flex-1 min-h-[32px] ${getLineColor()}`} />}
+                        </div>
+                        <div className={`flex-1 pb-4 ${step.status === "pending" ? "opacity-50" : ""}`}>
+                          <div className="flex items-center gap-2">
+                            <p className={`text-sm font-medium ${step.status === "current" ? "text-primary" : step.status === "exception" ? "text-destructive" : ""}`}>{step.step}</p>
+                            {step.status === "current" && <Badge variant="outline" className="text-xs border-primary text-primary">Current</Badge>}
+                            {step.status === "exception" && <Badge variant="destructive" className="text-xs">Action Required</Badge>}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-0.5">{step.description}</p>
+                          {step.timestamp && <p className="text-xs text-muted-foreground/70 mt-0.5">{step.timestamp}</p>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {auditTrail.map((event, idx) => (
+                    <div key={idx} data-testid={`audit-event-${idx}`}>
+                      <div className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}>
+                        <div className="flex flex-col items-center"><div className={`rounded-full p-1.5 bg-muted ${event.color}`}><event.icon className="h-3 w-3" /></div>{idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}</div>
+                        <div className="flex-1 min-w-0"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium truncate">{event.event}</p>{event.agentActions && (expandedAgentActions.includes(event.timestamp) ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />)}</div><p className="text-xs text-muted-foreground">{event.timestamp}</p></div>
+                      </div>
+                      {event.agentActions && expandedAgentActions.includes(event.timestamp) && (
+                        <div className="ml-8 mt-2 mb-3">{event.agentActions.map((action, actionIdx) => (<div key={actionIdx} className="border rounded-md p-3 bg-muted/30 space-y-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-purple-600" /><span className="text-sm font-medium">{action.agentName}</span></div><Badge variant="secondary" className="text-xs">{action.duration}</Badge></div><div><p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p><ul className="space-y-1">{action.chainOfThought.map((step, stepIdx) => (<li key={stepIdx} className="text-xs text-muted-foreground flex gap-2"><span className="text-purple-600 shrink-0">{stepIdx + 1}.</span><span>{step}</span></li>))}</ul></div><div className="pt-2 border-t"><div className="flex items-center justify-between"><p className="text-xs font-medium">{action.decision}</p><Badge variant="outline" className="text-xs">{action.confidence}%</Badge></div></div></div>))}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
