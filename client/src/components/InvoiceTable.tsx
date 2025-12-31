@@ -93,6 +93,9 @@ import {
   UserPlus,
   RefreshCw,
   ChevronDown,
+  Users,
+  User,
+  AtSign,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -249,11 +252,21 @@ const STATUS_TABS = [
 ];
 
 const MOCK_ASSIGNEES = [
-  { id: "user-1", name: "Sarah Chen", role: "AP Manager" },
-  { id: "user-2", name: "Michael Rodriguez", role: "AP Analyst" },
-  { id: "user-3", name: "Emma Thompson", role: "Senior AP Specialist" },
-  { id: "user-4", name: "James Wilson", role: "AP Specialist" },
-  { id: "user-5", name: "Lisa Park", role: "Procurement Lead" },
+  { id: "user-1", name: "Sarah Chen", role: "AP Manager", email: "sarah.chen@company.com" },
+  { id: "user-2", name: "Michael Rodriguez", role: "AP Analyst", email: "michael.rodriguez@company.com" },
+  { id: "user-3", name: "Emma Thompson", role: "Senior AP Specialist", email: "emma.thompson@company.com" },
+  { id: "user-4", name: "James Wilson", role: "AP Specialist", email: "james.wilson@company.com" },
+  { id: "user-5", name: "Lisa Park", role: "Procurement Lead", email: "lisa.park@company.com" },
+  { id: "user-6", name: "David Kim", role: "AP Supervisor", email: "david.kim@company.com" },
+  { id: "user-7", name: "Jennifer Martinez", role: "Finance Manager", email: "jennifer.martinez@company.com" },
+  { id: "user-8", name: "Robert Brown", role: "AP Clerk", email: "robert.brown@company.com" },
+  { id: "user-9", name: "Amanda Foster", role: "Treasury Analyst", email: "amanda.foster@company.com" },
+  { id: "user-10", name: "Christopher Lee", role: "Controller", email: "christopher.lee@company.com" },
+  { id: "user-11", name: "Michelle Wang", role: "AP Specialist", email: "michelle.wang@company.com" },
+  { id: "user-12", name: "Daniel Garcia", role: "Vendor Manager", email: "daniel.garcia@company.com" },
+  { id: "group-1", name: "AP Team", role: "User Group", email: "ap-team@company.com" },
+  { id: "group-2", name: "Finance Leadership", role: "User Group", email: "finance-leads@company.com" },
+  { id: "group-3", name: "Procurement Team", role: "User Group", email: "procurement@company.com" },
 ];
 
 const AVAILABLE_STATUSES = [
@@ -299,11 +312,16 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   
   const [bulkReminderMessage, setBulkReminderMessage] = useState("");
   const [bulkReassignTo, setBulkReassignTo] = useState("");
+  const [bulkReassignSearch, setBulkReassignSearch] = useState("");
   const [bulkComment, setBulkComment] = useState("");
   const [bulkNewStatus, setBulkNewStatus] = useState("");
   const [bulkWithdrawReason, setBulkWithdrawReason] = useState("");
   const [bulkDownloadOption, setBulkDownloadOption] = useState<"primary" | "all">("primary");
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
+  
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [mentionPosition, setMentionPosition] = useState<{ start: number; end: number } | null>(null);
+  const [showMentionPopup, setShowMentionPopup] = useState(false);
 
   useEffect(() => {
     try {
@@ -1197,6 +1215,62 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     return getEligibleInvoices(action).length > 0;
   };
 
+  const filteredReassignUsers = useMemo(() => {
+    if (bulkReassignSearch.length < 2) return [];
+    const query = bulkReassignSearch.toLowerCase();
+    return MOCK_ASSIGNEES.filter(
+      (user) =>
+        user.name.toLowerCase().includes(query) ||
+        user.role.toLowerCase().includes(query) ||
+        user.email.toLowerCase().includes(query)
+    );
+  }, [bulkReassignSearch]);
+
+  const mentionFilteredUsers = useMemo(() => {
+    if (!mentionQuery) return MOCK_ASSIGNEES.slice(0, 5);
+    const query = mentionQuery.toLowerCase();
+    return MOCK_ASSIGNEES.filter(
+      (user) =>
+        user.name.toLowerCase().includes(query) ||
+        user.role.toLowerCase().includes(query)
+    ).slice(0, 5);
+  }, [mentionQuery]);
+
+  const handleCommentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    const cursorPos = e.target.selectionStart;
+    setBulkComment(value);
+
+    const textBeforeCursor = value.slice(0, cursorPos);
+    const mentionMatch = textBeforeCursor.match(/@(\w*)$/);
+
+    if (mentionMatch) {
+      setMentionQuery(mentionMatch[1]);
+      setMentionPosition({ start: cursorPos - mentionMatch[0].length, end: cursorPos });
+      setShowMentionPopup(true);
+    } else {
+      setShowMentionPopup(false);
+      setMentionPosition(null);
+      setMentionQuery("");
+    }
+  };
+
+  const insertMention = (user: typeof MOCK_ASSIGNEES[0]) => {
+    if (!mentionPosition) return;
+    const before = bulkComment.slice(0, mentionPosition.start);
+    const after = bulkComment.slice(mentionPosition.end);
+    const newComment = `${before}@${user.name} ${after}`;
+    setBulkComment(newComment);
+    setShowMentionPopup(false);
+    setMentionPosition(null);
+    setMentionQuery("");
+  };
+
+  const selectReassignUser = (user: typeof MOCK_ASSIGNEES[0]) => {
+    setBulkReassignTo(user.id);
+    setBulkReassignSearch(user.name);
+  };
+
   const handleBulkAction = (action: BulkActionType) => {
     const eligible = getEligibleInvoices(action);
     const actionLabel = BULK_ACTION_ELIGIBILITY[action].label;
@@ -1217,6 +1291,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         break;
       case "reassign":
         setBulkReassignTo("");
+        setBulkReassignSearch("");
         setBulkReassignDialogOpen(true);
         break;
       case "comment":
@@ -2056,22 +2131,61 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Assign to</Label>
-              <Select value={bulkReassignTo} onValueChange={setBulkReassignTo}>
-                <SelectTrigger data-testid="select-reassign-user">
-                  <SelectValue placeholder="Select a team member" />
-                </SelectTrigger>
-                <SelectContent>
-                  {MOCK_ASSIGNEES.map((user) => (
-                    <SelectItem key={user.id} value={user.id}>
-                      <div className="flex items-center gap-2">
-                        <span>{user.name}</span>
-                        <span className="text-muted-foreground text-xs">({user.role})</span>
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Search user or group</Label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Type 2+ letters to search users..."
+                  value={bulkReassignSearch}
+                  onChange={(e) => {
+                    setBulkReassignSearch(e.target.value);
+                    if (bulkReassignTo) setBulkReassignTo("");
+                  }}
+                  className="pl-9"
+                  data-testid="input-reassign-search"
+                />
+              </div>
+              {bulkReassignSearch.length >= 2 && (
+                <div className="border rounded-md max-h-48 overflow-y-auto">
+                  {filteredReassignUsers.length === 0 ? (
+                    <div className="p-3 text-sm text-muted-foreground text-center">
+                      No users found matching "{bulkReassignSearch}"
+                    </div>
+                  ) : (
+                    filteredReassignUsers.map((user) => (
+                      <button
+                        key={user.id}
+                        type="button"
+                        onClick={() => selectReassignUser(user)}
+                        className={`w-full flex items-center gap-3 p-3 text-left hover-elevate border-b last:border-b-0 ${
+                          bulkReassignTo === user.id ? "bg-primary/10" : ""
+                        }`}
+                        data-testid={`option-user-${user.id}`}
+                      >
+                        <div className={`h-8 w-8 rounded-full flex items-center justify-center ${
+                          user.id.startsWith("group") ? "bg-blue-100 dark:bg-blue-900" : "bg-muted"
+                        }`}>
+                          {user.id.startsWith("group") ? (
+                            <Users className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                          ) : (
+                            <User className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="font-medium text-sm truncate">{user.name}</div>
+                          <div className="text-xs text-muted-foreground truncate">{user.role} • {user.email}</div>
+                        </div>
+                        {bulkReassignTo === user.id && (
+                          <CheckCircle className="h-4 w-4 text-primary shrink-0" />
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+              {bulkReassignSearch.length > 0 && bulkReassignSearch.length < 2 && (
+                <p className="text-xs text-muted-foreground">Type at least 2 characters to search</p>
+              )}
             </div>
           </div>
           <DialogFooter>
@@ -2085,7 +2199,14 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         </DialogContent>
       </Dialog>
 
-      <Dialog open={bulkCommentDialogOpen} onOpenChange={setBulkCommentDialogOpen}>
+      <Dialog open={bulkCommentDialogOpen} onOpenChange={(open) => {
+        setBulkCommentDialogOpen(open);
+        if (!open) {
+          setShowMentionPopup(false);
+          setMentionQuery("");
+          setMentionPosition(null);
+        }
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -2098,15 +2219,62 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="bulk-comment">Comment</Label>
-              <Textarea
-                id="bulk-comment"
-                placeholder="Enter your comment..."
-                value={bulkComment}
-                onChange={(e) => setBulkComment(e.target.value)}
-                rows={4}
-                data-testid="input-bulk-comment"
-              />
+              <Label htmlFor="bulk-comment" className="flex items-center gap-2">
+                Comment
+                <span className="text-xs text-muted-foreground font-normal">
+                  (Type @ to mention users)
+                </span>
+              </Label>
+              <div className="relative">
+                <Textarea
+                  id="bulk-comment"
+                  placeholder="Enter your comment... Use @ to tag users"
+                  value={bulkComment}
+                  onChange={handleCommentChange}
+                  rows={4}
+                  data-testid="input-bulk-comment"
+                />
+                {showMentionPopup && (
+                  <div className="absolute left-0 right-0 bottom-full mb-1 bg-popover border rounded-md shadow-md z-50 max-h-48 overflow-y-auto">
+                    <div className="p-2 border-b">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <AtSign className="h-3 w-3" />
+                        <span>Mention a user</span>
+                        {mentionQuery && <span className="text-foreground">• Searching "{mentionQuery}"</span>}
+                      </div>
+                    </div>
+                    {mentionFilteredUsers.length === 0 ? (
+                      <div className="p-3 text-sm text-muted-foreground text-center">
+                        No users found
+                      </div>
+                    ) : (
+                      mentionFilteredUsers.map((user) => (
+                        <button
+                          key={user.id}
+                          type="button"
+                          onClick={() => insertMention(user)}
+                          className="w-full flex items-center gap-3 p-2 text-left hover-elevate"
+                          data-testid={`mention-user-${user.id}`}
+                        >
+                          <div className={`h-7 w-7 rounded-full flex items-center justify-center ${
+                            user.id.startsWith("group") ? "bg-blue-100 dark:bg-blue-900" : "bg-muted"
+                          }`}>
+                            {user.id.startsWith("group") ? (
+                              <Users className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+                            ) : (
+                              <User className="h-3 w-3 text-muted-foreground" />
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-medium text-sm truncate">{user.name}</div>
+                            <div className="text-xs text-muted-foreground truncate">{user.role}</div>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           <DialogFooter>
