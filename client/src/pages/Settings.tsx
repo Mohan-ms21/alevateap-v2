@@ -27,28 +27,7 @@ interface SettingsCategory {
   badge?: string;
   subItems?: string[];
   keywords?: string[];
-  categoryColor: "mintgreen" | "amethyst" | "ruby" | "sapphire" | "teal" | "orange" | "gold";
 }
-
-const categoryColors = {
-  mintgreen: "bg-[#ECFDF5] dark:bg-[#1C7A58]/20 border-[#C6F6E4] dark:border-[#28A87A]/40",
-  amethyst: "bg-[#F4E8FD] dark:bg-[#4E2F8C]/20 border-[#DCB8F9] dark:border-[#6D45C5]/40",
-  ruby: "bg-[#FDE8EC] dark:bg-[#8C0F2E]/20 border-[#F9B8C4] dark:border-[#B8153F]/40",
-  sapphire: "bg-[#E8F4FD] dark:bg-[#0F4C8C]/20 border-[#B8DCF9] dark:border-[#1E6BB8]/40",
-  teal: "bg-[#E8F8F5] dark:bg-[#0A5C53]/20 border-[#B8E8DF] dark:border-[#0F8A7D]/40",
-  orange: "bg-[#FFF4E8] dark:bg-[#8C420D]/20 border-[#FFDCB8] dark:border-[#C75F12]/40",
-  gold: "bg-[#FEFCE8] dark:bg-[#8C6B04]/20 border-[#FEF3B8] dark:border-[#B88D06]/40",
-};
-
-const iconColors = {
-  mintgreen: "bg-[#C6F6E4] dark:bg-[#28A87A]/40 text-[#1C7A58] dark:text-[#C6F6E4]",
-  amethyst: "bg-[#DCB8F9] dark:bg-[#6D45C5]/40 text-[#4E2F8C] dark:text-[#DCB8F9]",
-  ruby: "bg-[#F9B8C4] dark:bg-[#B8153F]/40 text-[#8C0F2E] dark:text-[#F9B8C4]",
-  sapphire: "bg-[#B8DCF9] dark:bg-[#1E6BB8]/40 text-[#0F4C8C] dark:text-[#B8DCF9]",
-  teal: "bg-[#B8E8DF] dark:bg-[#0F8A7D]/40 text-[#0A5C53] dark:text-[#B8E8DF]",
-  orange: "bg-[#FFDCB8] dark:bg-[#C75F12]/40 text-[#8C420D] dark:text-[#FFDCB8]",
-  gold: "bg-[#FEF3B8] dark:bg-[#B88D06]/40 text-[#8C6B04] dark:text-[#FEF3B8]",
-};
 
 const settingsCategories: SettingsCategory[] = [
   {
@@ -60,7 +39,6 @@ const settingsCategories: SettingsCategory[] = [
     badge: "Onboarding",
     subItems: ["Setup Wizard", "Quick Start", "Configuration Guide"],
     keywords: ["onboarding", "setup", "wizard", "start", "configure", "guide", "self-service"],
-    categoryColor: "mintgreen",
   },
   {
     id: "business-rules",
@@ -70,7 +48,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/rules",
     subItems: ["Routing Rules", "Approval Rules", "Validation Rules", "Auto-Coding Rules"],
     keywords: ["rules", "automation", "routing", "approval", "validation", "coding", "workflow"],
-    categoryColor: "amethyst",
   },
   {
     id: "global",
@@ -81,7 +58,6 @@ const settingsCategories: SettingsCategory[] = [
     badge: "AI Agents",
     subItems: ["Autonomous Level", "AI Confidence Thresholds", "Processing Defaults"],
     keywords: ["autonomous", "ai", "confidence", "threshold", "processing", "behavior", "system"],
-    categoryColor: "ruby",
   },
   {
     id: "fields",
@@ -91,7 +67,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/fields",
     subItems: ["Standard Fields", "Custom Fields", "Field Validation Rules"],
     keywords: ["field", "custom", "standard", "validation", "invoice", "data"],
-    categoryColor: "sapphire",
   },
   {
     id: "erp",
@@ -101,7 +76,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/erp-integration",
     subItems: ["SAP", "Oracle", "Microsoft Dynamics", "API Configuration"],
     keywords: ["erp", "sap", "oracle", "dynamics", "integration", "api", "sync", "connection"],
-    categoryColor: "teal",
   },
   {
     id: "entity",
@@ -111,7 +85,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/entity-management",
     subItems: ["Company Codes", "Business Units", "Legal Entities"],
     keywords: ["company", "business", "unit", "entity", "organization", "structure", "code"],
-    categoryColor: "sapphire",
   },
   {
     id: "users",
@@ -121,7 +94,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/users-roles",
     subItems: ["Users", "Roles", "Permissions", "Access Control"],
     keywords: ["user", "role", "permission", "access", "control", "invite", "team"],
-    categoryColor: "orange",
   },
   {
     id: "master-data",
@@ -131,7 +103,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/master-data",
     subItems: ["GL Accounts", "Cost Centers", "Profit Centers", "Order Numbers", "WBS Elements"],
     keywords: ["gl", "account", "cost", "center", "profit", "order", "wbs", "master", "data"],
-    categoryColor: "gold",
   },
 ];
 
@@ -186,9 +157,9 @@ export default function Settings() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredCategories.map((category) => (
             <Link key={category.id} href={category.href}>
-              <Card className={`p-5 h-full hover-elevate cursor-pointer group border ${categoryColors[category.categoryColor]}`} data-testid={`settings-card-${category.id}`}>
+              <Card className="p-5 h-full hover-elevate cursor-pointer group" data-testid={`settings-card-${category.id}`}>
                 <div className="flex items-start justify-between mb-3">
-                  <div className={`p-2 rounded-md ${iconColors[category.categoryColor]}`}>
+                  <div className="p-2 rounded-md bg-muted group-hover:bg-accent transition-colors">
                     <category.icon className="h-5 w-5" />
                   </div>
                   {category.badge && (
@@ -208,10 +179,10 @@ export default function Settings() {
                 </div>
 
                 {category.subItems && (
-                  <div className="mt-4 pt-3 border-t border-inherit">
+                  <div className="mt-4 pt-3 border-t">
                     <div className="flex flex-wrap gap-1.5">
                       {category.subItems.slice(0, 3).map((item) => (
-                        <span key={item} className="text-xs text-muted-foreground bg-background/50 px-2 py-0.5 rounded">
+                        <span key={item} className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
                           {item}
                         </span>
                       ))}
