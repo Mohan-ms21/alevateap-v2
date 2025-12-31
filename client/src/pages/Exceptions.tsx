@@ -1,10 +1,13 @@
+import { useState } from "react";
 import ExceptionsTable, { Exception } from "@/components/ExceptionsTable";
 import { Card } from "@/components/ui/card";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, UserX } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Exceptions() {
-  const mockExceptions: Exception[] = [
+  const { toast } = useToast();
+  const [exceptions, setExceptions] = useState<Exception[]>([
     { 
       id: "EXC-001", 
       invoice: "INV-2024-1240", 
@@ -35,7 +38,7 @@ export default function Exceptions() {
       vendor: "Cloud Services", 
       type: "Duplicate Invoice", 
       severity: "High", 
-      assignedTo: "Mohan", 
+      assignedTo: null,
       daysOpen: 1,
       amount: 8200,
       amountFormatted: "$8,200.00",
@@ -59,7 +62,7 @@ export default function Exceptions() {
       vendor: "Consulting Partners", 
       type: "Quantity Mismatch", 
       severity: "Low", 
-      assignedTo: "Emma Wilson", 
+      assignedTo: null,
       daysOpen: 7,
       amount: 15600,
       amountFormatted: "$15,600.00",
@@ -83,7 +86,7 @@ export default function Exceptions() {
       vendor: "Logistics Partners", 
       type: "Missing PO", 
       severity: "High", 
-      assignedTo: "Robert Kim", 
+      assignedTo: null,
       daysOpen: 1,
       amount: 3750,
       amountFormatted: "$3,750.00",
@@ -101,14 +104,31 @@ export default function Exceptions() {
       amountFormatted: "$1,299.00",
       category: "Matching"
     },
-  ];
+  ]);
 
-  const openExceptions = mockExceptions.length;
-  const highSeverity = mockExceptions.filter(e => e.severity === "High").length;
-  const avgDaysOpen = (mockExceptions.reduce((sum, e) => sum + e.daysOpen, 0) / mockExceptions.length).toFixed(1);
+  const openExceptions = exceptions.length;
+  const highSeverity = exceptions.filter(e => e.severity === "High").length;
+  const unassignedCount = exceptions.filter(e => !e.assignedTo).length;
+  const avgDaysOpen = (exceptions.reduce((sum, e) => sum + e.daysOpen, 0) / exceptions.length).toFixed(1);
 
   const handleResolve = (id: string, resolution: string, notes: string) => {
     console.log("Resolved:", id, "Resolution:", resolution, "Notes:", notes);
+    toast({
+      title: "Exception Resolved",
+      description: `${id} has been resolved with action: ${resolution}`,
+    });
+  };
+
+  const handleReassign = (id: string, newAssignee: string) => {
+    setExceptions(prev => 
+      prev.map(exc => 
+        exc.id === id ? { ...exc, assignedTo: newAssignee } : exc
+      )
+    );
+    toast({
+      title: "Exception Assigned",
+      description: `${id} has been assigned to ${newAssignee}`,
+    });
   };
 
   return (
@@ -122,13 +142,23 @@ export default function Exceptions() {
 
       <DiscountCallout />
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <Card className="p-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-destructive" />
             <p className="text-xs font-medium text-muted-foreground">Open Exceptions</p>
           </div>
           <p className="text-2xl font-bold mt-1" data-testid="metric-open-exceptions">{openExceptions}</p>
+        </Card>
+        <Card className={`p-4 ${unassignedCount > 0 ? "border-destructive bg-destructive/5" : ""}`}>
+          <div className="flex items-center gap-2">
+            <UserX className={`h-4 w-4 ${unassignedCount > 0 ? "text-destructive" : "text-muted-foreground"}`} />
+            <p className="text-xs font-medium text-muted-foreground">Unassigned</p>
+          </div>
+          <p className={`text-2xl font-bold mt-1 ${unassignedCount > 0 ? "text-destructive" : ""}`} data-testid="metric-unassigned">{unassignedCount}</p>
+          {unassignedCount > 0 && (
+            <p className="text-xs text-destructive mt-1">Requires attention</p>
+          )}
         </Card>
         <Card className="p-4">
           <p className="text-xs font-medium text-muted-foreground">High Severity</p>
@@ -145,8 +175,9 @@ export default function Exceptions() {
       </div>
 
       <ExceptionsTable 
-        exceptions={mockExceptions}
+        exceptions={exceptions}
         onResolve={handleResolve}
+        onReassign={handleReassign}
       />
     </div>
   );

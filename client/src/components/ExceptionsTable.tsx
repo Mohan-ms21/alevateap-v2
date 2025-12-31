@@ -70,6 +70,9 @@ import {
   X,
   Plus,
   LayoutGrid,
+  UserX,
+  UserPlus,
+  Bot,
 } from "lucide-react";
 import { useLocation } from "wouter";
 
@@ -79,7 +82,7 @@ export interface Exception {
   vendor: string;
   type: string;
   severity: "High" | "Medium" | "Low";
-  assignedTo: string;
+  assignedTo: string | null;
   daysOpen: number;
   amount?: number;
   amountFormatted?: string;
@@ -87,6 +90,17 @@ export interface Exception {
   createdDate?: string;
   category?: string;
 }
+
+const AVAILABLE_ASSIGNEES = [
+  { id: "mohan", name: "Mohan", role: "AP Specialist" },
+  { id: "sarah", name: "Sarah Johnson", role: "AP Manager" },
+  { id: "mike", name: "Mike Chen", role: "AP Specialist" },
+  { id: "emma", name: "Emma Wilson", role: "Senior AP Analyst" },
+  { id: "lisa", name: "Lisa Park", role: "AP Specialist" },
+  { id: "robert", name: "Robert Kim", role: "AP Specialist" },
+  { id: "david", name: "David Lee", role: "AP Analyst" },
+  { id: "ai_agent", name: "AI Agent", role: "Automated Processing" },
+];
 
 interface SavedView {
   id: string;
@@ -114,6 +128,7 @@ interface FilterRule {
 interface ExceptionsTableProps {
   exceptions: Exception[];
   onResolve?: (id: string, resolution: string, notes: string) => void;
+  onReassign?: (id: string, newAssignee: string) => void;
 }
 
 const STORAGE_KEYS = {
@@ -175,7 +190,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   category: { label: "Category", type: "text" },
 };
 
-export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTableProps) {
+export default function ExceptionsTable({ exceptions, onResolve, onReassign }: ExceptionsTableProps) {
   const [, navigate] = useLocation();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -199,6 +214,10 @@ export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTab
   const [selectedException, setSelectedException] = useState<string | null>(null);
   const [selectedResolution, setSelectedResolution] = useState("match_manually");
   const [resolutionNotes, setResolutionNotes] = useState("");
+
+  const [reassignDialogOpen, setReassignDialogOpen] = useState(false);
+  const [reassignExceptionId, setReassignExceptionId] = useState<string | null>(null);
+  const [selectedNewAssignee, setSelectedNewAssignee] = useState("");
 
   const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
   const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
@@ -417,6 +436,19 @@ export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTab
     setResolveDialogOpen(false);
   };
 
+  const handleReassignClick = (exceptionId: string) => {
+    setReassignExceptionId(exceptionId);
+    setSelectedNewAssignee("");
+    setReassignDialogOpen(true);
+  };
+
+  const handleSubmitReassign = () => {
+    if (reassignExceptionId && selectedNewAssignee && onReassign) {
+      onReassign(reassignExceptionId, selectedNewAssignee);
+    }
+    setReassignDialogOpen(false);
+  };
+
   const columns: ColumnDef<Exception>[] = useMemo(
     () => [
       {
@@ -574,7 +606,44 @@ export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTab
             )}
           </Button>
         ),
-        cell: ({ row }) => <span className="text-sm">{row.getValue("assignedTo")}</span>,
+        cell: ({ row }) => {
+          const assignee = row.getValue("assignedTo") as string | null;
+          if (!assignee) {
+            return (
+              <div className="flex items-center gap-1.5">
+                <Badge variant="destructive" className="gap-1">
+                  <UserX className="h-3 w-3" />
+                  Unassigned
+                </Badge>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={(e) => { e.stopPropagation(); handleReassignClick(row.original.id); }}
+                  data-testid={`button-assign-${row.original.id}`}
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            );
+          }
+          const isAI = assignee.toLowerCase().includes("ai agent");
+          return (
+            <div className="flex items-center gap-1.5">
+              {isAI && <Bot className="h-3.5 w-3.5 text-muted-foreground" />}
+              <span className="text-sm">{assignee}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={(e) => { e.stopPropagation(); handleReassignClick(row.original.id); }}
+                data-testid={`button-reassign-${row.original.id}`}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          );
+        },
       },
       {
         accessorKey: "daysOpen",
@@ -888,7 +957,7 @@ export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTab
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className="hover-elevate" data-testid={`row-exception-${row.original.id}`}>
+                <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className="hover-elevate group" data-testid={`row-exception-${row.original.id}`}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -982,6 +1051,58 @@ export default function ExceptionsTable({ exceptions, onResolve }: ExceptionsTab
             <Button onClick={handleSubmitResolution} data-testid="button-submit-resolve">
               <CheckCircle className="h-4 w-4 mr-2" />
               Submit Resolution
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={reassignDialogOpen} onOpenChange={setReassignDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Assign Exception</DialogTitle>
+            <DialogDescription>
+              Select a team member or AI Agent to handle exception {reassignExceptionId}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-3">
+              <Label>Assign To</Label>
+              <div className="space-y-2">
+                {AVAILABLE_ASSIGNEES.map((assignee) => (
+                  <label
+                    key={assignee.id}
+                    htmlFor={`assignee-${assignee.id}`}
+                    className={`flex items-center space-x-3 p-3 rounded-md border cursor-pointer hover-elevate ${selectedNewAssignee === assignee.name ? "border-foreground bg-muted/50" : "border-border"}`}
+                    data-testid={`radio-assignee-${assignee.id}`}
+                  >
+                    <RadioGroup value={selectedNewAssignee} onValueChange={setSelectedNewAssignee}>
+                      <RadioGroupItem value={assignee.name} id={`assignee-${assignee.id}`} />
+                    </RadioGroup>
+                    <div className="flex items-center gap-2 flex-1">
+                      {assignee.id === "ai_agent" ? (
+                        <Bot className="h-4 w-4 text-muted-foreground" />
+                      ) : (
+                        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                          <span className="text-xs font-medium">{assignee.name.split(" ").map(n => n[0]).join("")}</span>
+                        </div>
+                      )}
+                      <div>
+                        <span className="font-medium">{assignee.name}</span>
+                        <p className="text-xs text-muted-foreground">{assignee.role}</p>
+                      </div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReassignDialogOpen(false)} data-testid="button-cancel-reassign">
+              Cancel
+            </Button>
+            <Button onClick={handleSubmitReassign} disabled={!selectedNewAssignee} data-testid="button-submit-reassign">
+              <UserPlus className="h-4 w-4 mr-2" />
+              Assign
             </Button>
           </DialogFooter>
         </DialogContent>
