@@ -213,7 +213,7 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
 
-  const DEFAULT_COLUMN_ORDER = ["select", "invoice", "vendor", "requester", "status", "priority", "submittedDate", "dueDate", "department", "costCenter", "amount", "actions"];
+  const DEFAULT_COLUMN_ORDER = ["select", "invoice", "vendor", "requester", "status", "priority", "submittedDate", "dueDate", "department", "costCenter", "amountFormatted", "actions"];
 
   useEffect(() => {
     try {
@@ -464,28 +464,6 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
         ),
         enableSorting: false,
         enableHiding: false,
-      },
-      {
-        accessorKey: "id",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 h-8"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-approval-id"
-          >
-            Approval ID
-            {column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-3.5 w-3.5" />
-            ) : column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-3.5 w-3.5" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-            )}
-          </Button>
-        ),
-        cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("id")}</span>,
       },
       {
         accessorKey: "invoice",
