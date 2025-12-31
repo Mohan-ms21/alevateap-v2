@@ -201,8 +201,8 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
 const QUEUE_TABS = [
   { id: "all", label: "All" },
   { id: "my_queue", label: "My Queue" },
-  { id: "unassigned", label: "Unassigned" },
   { id: "returned_to_ap", label: "Returned to AP" },
+  { id: "unassigned", label: "Unassigned" },
 ];
 
 export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
