@@ -638,6 +638,55 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
         cell: ({ row }) => <span className="text-sm text-muted-foreground">{row.getValue("submittedDate")}</span>,
       },
       {
+        accessorKey: "dueDate",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-due-date"
+          >
+            Due Date
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const dueDate = row.getValue("dueDate") as string;
+          if (!dueDate) return <span className="text-sm">-</span>;
+          
+          // Parse the date and calculate days until due
+          const dueDateParsed = new Date(dueDate);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          dueDateParsed.setHours(0, 0, 0, 0);
+          const diffTime = dueDateParsed.getTime() - today.getTime();
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          
+          const isOverdue = diffDays < 0;
+          const isUrgent = diffDays >= 0 && diffDays <= 3;
+          
+          return (
+            <div className="flex flex-col">
+              <span className="text-sm">{dueDate}</span>
+              <span className={`text-xs ${isOverdue ? "text-destructive font-medium" : isUrgent ? "text-chart-4 font-medium" : "text-muted-foreground"}`}>
+                {isOverdue 
+                  ? `${Math.abs(diffDays)} day${Math.abs(diffDays) !== 1 ? 's' : ''} overdue` 
+                  : diffDays === 0 
+                    ? "Due today" 
+                    : `Due in ${diffDays} day${diffDays !== 1 ? 's' : ''}`}
+              </span>
+            </div>
+          );
+        },
+      },
+      {
         accessorKey: "department",
         header: ({ column }) => (
           <Button
