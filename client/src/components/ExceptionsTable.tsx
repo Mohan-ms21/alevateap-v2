@@ -82,6 +82,7 @@ import {
   ChevronDown,
   ChevronUp,
   Layers,
+  GripVertical,
 } from "lucide-react";
 import { useLocation } from "wouter";
 
@@ -148,6 +149,7 @@ const STORAGE_KEYS = {
   FILTERS: "exceptions_table_filters",
   DEFAULT_VIEW: "exceptions_table_default_view",
   DEFAULT_FILTER: "exceptions_table_default_filter",
+  COLUMN_ORDER: "exceptions_table_column_order",
 };
 
 const RESOLUTION_OPTIONS = [
@@ -256,6 +258,11 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   
   const [groupBy, setGroupBy] = useState<string>("none");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  
+  const [columnOrder, setColumnOrder] = useState<string[]>([]);
+  const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
+
+  const DEFAULT_COLUMN_ORDER = ["select", "id", "invoice", "vendor", "type", "severity", "assignedTo", "daysOpen", "amount", "category", "actions"];
 
   useEffect(() => {
     try {
@@ -263,12 +270,19 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       const storedFilters = localStorage.getItem(STORAGE_KEYS.FILTERS);
       const storedDefaultView = localStorage.getItem(STORAGE_KEYS.DEFAULT_VIEW);
       const storedDefaultFilter = localStorage.getItem(STORAGE_KEYS.DEFAULT_FILTER);
+      const storedColumnOrder = localStorage.getItem(STORAGE_KEYS.COLUMN_ORDER);
 
       const parsedViews: SavedView[] = storedViews ? JSON.parse(storedViews) : [];
       const parsedFilters: SavedFilter[] = storedFilters ? JSON.parse(storedFilters) : [];
       
       setSavedViews(parsedViews);
       setSavedFilters(parsedFilters);
+      
+      if (storedColumnOrder) {
+        setColumnOrder(JSON.parse(storedColumnOrder));
+      } else {
+        setColumnOrder(DEFAULT_COLUMN_ORDER);
+      }
       
       if (storedDefaultView) {
         const defaultView = parsedViews.find((v) => v.id === storedDefaultView);
@@ -293,6 +307,12 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       console.error("Error loading saved views/filters:", e);
     }
   }, []);
+
+  useEffect(() => {
+    if (columnOrder.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.COLUMN_ORDER, JSON.stringify(columnOrder));
+    }
+  }, [columnOrder]);
 
   const saveViews = (views: SavedView[]) => {
     setSavedViews(views);
@@ -839,6 +859,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
     onRowSelectionChange: setRowSelection,
     onGlobalFilterChange: setGlobalFilter,
     onPaginationChange: setPagination,
+    onColumnOrderChange: setColumnOrder,
     globalFilterFn: "includesString",
     state: {
       sorting,
@@ -846,8 +867,11 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       rowSelection,
       globalFilter,
       pagination,
+      columnOrder,
     },
   });
+
+  const allColumns = table.getAllColumns().filter(col => col.id !== "select" && col.id !== "actions");
 
   return (
     <div className="space-y-4">
@@ -884,27 +908,66 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
           />
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
+        <Popover>
+          <PopoverTrigger asChild>
             <Button variant="outline" size="sm" data-testid="button-columns">
               <Columns3 className="h-4 w-4 mr-2" />
               Columns
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {table.getAllColumns().filter(col => col.getCanHide()).map((column) => (
-              <DropdownMenuCheckboxItem
-                key={column.id}
-                checked={column.getIsVisible()}
-                onCheckedChange={(value) => column.toggleVisibility(!!value)}
-              >
-                {COLUMN_CONFIG[column.id]?.label || column.id}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-56 p-2">
+            <div className="space-y-1">
+              <div className="px-2 py-1.5 text-sm font-medium">Toggle & Reorder</div>
+              <div className="border-t my-1" />
+              {columnOrder
+                .filter((colId) => allColumns.some((c) => c.id === colId))
+                .map((colId) => {
+                  const column = allColumns.find((c) => c.id === colId);
+                  if (!column) return null;
+                  return (
+                    <div
+                      key={column.id}
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggedColumn(column.id);
+                        e.dataTransfer.effectAllowed = "move";
+                      }}
+                      onDragEnd={() => setDraggedColumn(null)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (draggedColumn && draggedColumn !== column.id) {
+                          const newOrder = [...columnOrder];
+                          const fromIndex = newOrder.indexOf(draggedColumn);
+                          const toIndex = newOrder.indexOf(column.id);
+                          newOrder.splice(fromIndex, 1);
+                          newOrder.splice(toIndex, 0, draggedColumn);
+                          setColumnOrder(newOrder);
+                        }
+                        setDraggedColumn(null);
+                      }}
+                      className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-grab active:cursor-grabbing hover-elevate ${
+                        draggedColumn === column.id ? "opacity-50 bg-muted" : ""
+                      }`}
+                      data-testid={`reorder-column-${column.id}`}
+                    >
+                      <GripVertical className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                      <Checkbox
+                        checked={column.getIsVisible()}
+                        onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                        onClick={(e) => e.stopPropagation()}
+                        data-testid={`toggle-column-${column.id}`}
+                      />
+                      <span className="text-sm flex-1 truncate">{COLUMN_CONFIG[column.id]?.label || column.id}</span>
+                    </div>
+                  );
+                })}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

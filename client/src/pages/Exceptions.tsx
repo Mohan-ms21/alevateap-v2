@@ -22,6 +22,30 @@ export default function Exceptions() {
     },
     { 
       id: "EXC-002", 
+      invoice: "INV-2024-1240", 
+      vendor: "Office Supplies Co.", 
+      type: "Price Mismatch", 
+      severity: "Medium", 
+      assignedTo: "Sarah Johnson", 
+      daysOpen: 2,
+      amount: 4850,
+      amountFormatted: "$4,850.00",
+      category: "Matching"
+    },
+    { 
+      id: "EXC-003", 
+      invoice: "INV-2024-1240", 
+      vendor: "Office Supplies Co.", 
+      type: "Tax Discrepancy", 
+      severity: "Low", 
+      assignedTo: null,
+      daysOpen: 2,
+      amount: 4850,
+      amountFormatted: "$4,850.00",
+      category: "Tax"
+    },
+    { 
+      id: "EXC-004", 
       invoice: "INV-2024-1241", 
       vendor: "Tech Solutions Inc.", 
       type: "Price Mismatch", 
@@ -34,7 +58,20 @@ export default function Exceptions() {
       returnedToAP: true
     },
     { 
-      id: "EXC-003", 
+      id: "EXC-005", 
+      invoice: "INV-2024-1241", 
+      vendor: "Tech Solutions Inc.", 
+      type: "Missing Approval", 
+      severity: "High", 
+      assignedTo: "Mike Chen", 
+      daysOpen: 5,
+      amount: 12400,
+      amountFormatted: "$12,400.00",
+      category: "Workflow",
+      returnedToAP: true
+    },
+    { 
+      id: "EXC-006", 
       invoice: "INV-2024-1242", 
       vendor: "Cloud Services", 
       type: "Duplicate Invoice", 
@@ -46,7 +83,7 @@ export default function Exceptions() {
       category: "Fraud Prevention"
     },
     { 
-      id: "EXC-004", 
+      id: "EXC-007", 
       invoice: "INV-2024-1243", 
       vendor: "Marketing Agency", 
       type: "Missing Approval", 
@@ -59,7 +96,7 @@ export default function Exceptions() {
       returnedToAP: true
     },
     { 
-      id: "EXC-005", 
+      id: "EXC-008", 
       invoice: "INV-2024-1244", 
       vendor: "Consulting Partners", 
       type: "Quantity Mismatch", 
@@ -71,7 +108,19 @@ export default function Exceptions() {
       category: "Matching"
     },
     { 
-      id: "EXC-006", 
+      id: "EXC-009", 
+      invoice: "INV-2024-1244", 
+      vendor: "Consulting Partners", 
+      type: "Price Mismatch", 
+      severity: "Medium", 
+      assignedTo: "Lisa Park", 
+      daysOpen: 7,
+      amount: 15600,
+      amountFormatted: "$15,600.00",
+      category: "Matching"
+    },
+    { 
+      id: "EXC-010", 
       invoice: "INV-2024-1245", 
       vendor: "Industrial Equipment", 
       type: "Tax Discrepancy", 
@@ -84,7 +133,20 @@ export default function Exceptions() {
       postingError: true
     },
     { 
-      id: "EXC-007", 
+      id: "EXC-011", 
+      invoice: "INV-2024-1245", 
+      vendor: "Industrial Equipment", 
+      type: "Missing PO", 
+      severity: "High", 
+      assignedTo: "Mohan", 
+      daysOpen: 4,
+      amount: 24500,
+      amountFormatted: "$24,500.00",
+      category: "Compliance",
+      postingError: true
+    },
+    { 
+      id: "EXC-012", 
       invoice: "INV-2024-1246", 
       vendor: "Logistics Partners", 
       type: "Missing PO", 
@@ -96,7 +158,7 @@ export default function Exceptions() {
       category: "Compliance"
     },
     { 
-      id: "EXC-008", 
+      id: "EXC-013", 
       invoice: "INV-2024-1247", 
       vendor: "Software Vendors Inc.", 
       type: "Price Mismatch", 
@@ -107,6 +169,43 @@ export default function Exceptions() {
       amountFormatted: "$1,299.00",
       category: "Matching",
       postingError: true
+    },
+    { 
+      id: "EXC-014", 
+      invoice: "INV-2024-1247", 
+      vendor: "Software Vendors Inc.", 
+      type: "Duplicate Invoice", 
+      severity: "High", 
+      assignedTo: "David Lee", 
+      daysOpen: 6,
+      amount: 1299,
+      amountFormatted: "$1,299.00",
+      category: "Fraud Prevention",
+      postingError: true
+    },
+    { 
+      id: "EXC-015", 
+      invoice: "INV-2024-1248", 
+      vendor: "Global Supplies Ltd.", 
+      type: "Quantity Mismatch", 
+      severity: "Medium", 
+      assignedTo: "Emma Wilson", 
+      daysOpen: 3,
+      amount: 8750,
+      amountFormatted: "$8,750.00",
+      category: "Matching"
+    },
+    { 
+      id: "EXC-016", 
+      invoice: "INV-2024-1248", 
+      vendor: "Global Supplies Ltd.", 
+      type: "Missing Approval", 
+      severity: "Low", 
+      assignedTo: null,
+      daysOpen: 3,
+      amount: 8750,
+      amountFormatted: "$8,750.00",
+      category: "Workflow"
     },
   ]);
 
