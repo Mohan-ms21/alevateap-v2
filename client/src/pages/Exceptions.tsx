@@ -9,7 +9,7 @@ export default function Exceptions() {
   const { toast } = useToast();
   const [exceptions, setExceptions] = useState<Exception[]>([
     { 
-      id: "EXC-001", 
+      id: "EXC-240-001", 
       invoice: "INV-2024-1240", 
       vendor: "Office Supplies Co.", 
       type: "Missing PO", 
@@ -21,7 +21,7 @@ export default function Exceptions() {
       category: "Compliance"
     },
     { 
-      id: "EXC-002", 
+      id: "EXC-240-002", 
       invoice: "INV-2024-1240", 
       vendor: "Office Supplies Co.", 
       type: "Price Mismatch", 
@@ -33,7 +33,7 @@ export default function Exceptions() {
       category: "Matching"
     },
     { 
-      id: "EXC-003", 
+      id: "EXC-240-003", 
       invoice: "INV-2024-1240", 
       vendor: "Office Supplies Co.", 
       type: "Tax Discrepancy", 
@@ -45,7 +45,7 @@ export default function Exceptions() {
       category: "Tax"
     },
     { 
-      id: "EXC-004", 
+      id: "EXC-241-001", 
       invoice: "INV-2024-1241", 
       vendor: "Tech Solutions Inc.", 
       type: "Price Mismatch", 
@@ -58,7 +58,7 @@ export default function Exceptions() {
       returnedToAP: true
     },
     { 
-      id: "EXC-005", 
+      id: "EXC-241-002", 
       invoice: "INV-2024-1241", 
       vendor: "Tech Solutions Inc.", 
       type: "Missing Approval", 
@@ -71,7 +71,7 @@ export default function Exceptions() {
       returnedToAP: true
     },
     { 
-      id: "EXC-006", 
+      id: "EXC-242-001", 
       invoice: "INV-2024-1242", 
       vendor: "Cloud Services", 
       type: "Duplicate Invoice", 
@@ -83,7 +83,7 @@ export default function Exceptions() {
       category: "Fraud Prevention"
     },
     { 
-      id: "EXC-007", 
+      id: "EXC-243-001", 
       invoice: "INV-2024-1243", 
       vendor: "Marketing Agency", 
       type: "Missing Approval", 
@@ -96,7 +96,7 @@ export default function Exceptions() {
       returnedToAP: true
     },
     { 
-      id: "EXC-008", 
+      id: "EXC-244-001", 
       invoice: "INV-2024-1244", 
       vendor: "Consulting Partners", 
       type: "Quantity Mismatch", 
@@ -108,7 +108,7 @@ export default function Exceptions() {
       category: "Matching"
     },
     { 
-      id: "EXC-009", 
+      id: "EXC-244-002", 
       invoice: "INV-2024-1244", 
       vendor: "Consulting Partners", 
       type: "Price Mismatch", 
@@ -120,7 +120,7 @@ export default function Exceptions() {
       category: "Matching"
     },
     { 
-      id: "EXC-010", 
+      id: "EXC-245-001", 
       invoice: "INV-2024-1245", 
       vendor: "Industrial Equipment", 
       type: "Tax Discrepancy", 
@@ -133,7 +133,7 @@ export default function Exceptions() {
       postingError: true
     },
     { 
-      id: "EXC-011", 
+      id: "EXC-245-002", 
       invoice: "INV-2024-1245", 
       vendor: "Industrial Equipment", 
       type: "Missing PO", 
@@ -146,7 +146,7 @@ export default function Exceptions() {
       postingError: true
     },
     { 
-      id: "EXC-012", 
+      id: "EXC-246-001", 
       invoice: "INV-2024-1246", 
       vendor: "Logistics Partners", 
       type: "Missing PO", 
@@ -158,7 +158,7 @@ export default function Exceptions() {
       category: "Compliance"
     },
     { 
-      id: "EXC-013", 
+      id: "EXC-247-001", 
       invoice: "INV-2024-1247", 
       vendor: "Software Vendors Inc.", 
       type: "Price Mismatch", 
@@ -171,7 +171,7 @@ export default function Exceptions() {
       postingError: true
     },
     { 
-      id: "EXC-014", 
+      id: "EXC-247-002", 
       invoice: "INV-2024-1247", 
       vendor: "Software Vendors Inc.", 
       type: "Duplicate Invoice", 
@@ -184,7 +184,7 @@ export default function Exceptions() {
       postingError: true
     },
     { 
-      id: "EXC-015", 
+      id: "EXC-248-001", 
       invoice: "INV-2024-1248", 
       vendor: "Global Supplies Ltd.", 
       type: "Quantity Mismatch", 
@@ -196,7 +196,7 @@ export default function Exceptions() {
       category: "Matching"
     },
     { 
-      id: "EXC-016", 
+      id: "EXC-248-002", 
       invoice: "INV-2024-1248", 
       vendor: "Global Supplies Ltd.", 
       type: "Missing Approval", 
