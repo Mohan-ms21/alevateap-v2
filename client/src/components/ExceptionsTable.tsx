@@ -129,6 +129,7 @@ interface ExceptionsTableProps {
   exceptions: Exception[];
   onResolve?: (id: string, resolution: string, notes: string) => void;
   onReassign?: (id: string, newAssignee: string) => void;
+  currentUser?: string;
 }
 
 const STORAGE_KEYS = {
@@ -190,12 +191,19 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   category: { label: "Category", type: "text" },
 };
 
-export default function ExceptionsTable({ exceptions, onResolve, onReassign }: ExceptionsTableProps) {
+const QUEUE_TABS = [
+  { id: "all", label: "All" },
+  { id: "my_queue", label: "My Queue" },
+  { id: "unassigned", label: "Unassigned" },
+];
+
+export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
   const [, navigate] = useLocation();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [globalFilter, setGlobalFilter] = useState("");
   const [rowSelection, setRowSelection] = useState({});
+  const [activeQueueTab, setActiveQueueTab] = useState("all");
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -386,7 +394,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign }: E
       case "vendor": fieldValue = exception.vendor; break;
       case "type": fieldValue = exception.type; break;
       case "severity": fieldValue = exception.severity; break;
-      case "assignedTo": fieldValue = exception.assignedTo; break;
+      case "assignedTo": fieldValue = exception.assignedTo ?? ""; break;
       case "daysOpen": fieldValue = exception.daysOpen; break;
       case "amount": fieldValue = exception.amount ?? 0; break;
       case "category": fieldValue = exception.category ?? ""; break;
@@ -412,15 +420,36 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign }: E
     }
   };
 
+  const queueCounts = useMemo(() => {
+    return {
+      all: exceptions.length,
+      my_queue: exceptions.filter(e => e.assignedTo === currentUser).length,
+      unassigned: exceptions.filter(e => !e.assignedTo).length,
+    };
+  }, [exceptions, currentUser]);
+
   const filteredExceptions = useMemo(() => {
-    if (activeFilterRules.length === 0) return exceptions;
-    return exceptions.filter((exception) => {
-      if (activeFilterLogic === "or") {
-        return activeFilterRules.some((rule) => evaluateFilterRule(exception, rule));
-      }
-      return activeFilterRules.every((rule) => evaluateFilterRule(exception, rule));
-    });
-  }, [exceptions, activeFilterRules, activeFilterLogic]);
+    let result = exceptions;
+    
+    // Apply queue tab filter
+    if (activeQueueTab === "my_queue") {
+      result = result.filter(e => e.assignedTo === currentUser);
+    } else if (activeQueueTab === "unassigned") {
+      result = result.filter(e => !e.assignedTo);
+    }
+    
+    // Apply custom filter rules
+    if (activeFilterRules.length > 0) {
+      result = result.filter((exception) => {
+        if (activeFilterLogic === "or") {
+          return activeFilterRules.some((rule) => evaluateFilterRule(exception, rule));
+        }
+        return activeFilterRules.every((rule) => evaluateFilterRule(exception, rule));
+      });
+    }
+    
+    return result;
+  }, [exceptions, activeFilterRules, activeFilterLogic, activeQueueTab, currentUser]);
 
   const handleResolveClick = (exceptionId: string) => {
     setSelectedException(exceptionId);
@@ -733,6 +762,27 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign }: E
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center gap-1 border-b overflow-x-auto pb-px">
+        {QUEUE_TABS.map((tab) => (
+          <Button
+            key={tab.id}
+            variant="ghost"
+            size="sm"
+            className={`rounded-none border-b-2 px-4 ${activeQueueTab === tab.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            onClick={() => setActiveQueueTab(tab.id)}
+            data-testid={`tab-queue-${tab.id}`}
+          >
+            {tab.label}
+            <Badge 
+              variant={tab.id === "unassigned" && queueCounts.unassigned > 0 ? "destructive" : "secondary"} 
+              className="ml-2 h-5 px-1.5 text-xs"
+            >
+              {queueCounts[tab.id as keyof typeof queueCounts] || 0}
+            </Badge>
+          </Button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
