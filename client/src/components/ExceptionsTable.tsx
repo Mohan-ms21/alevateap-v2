@@ -195,7 +195,7 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
   id: { label: "Exception ID", type: "text" },
   invoice: { label: "Invoice #", type: "text" },
-  vendor: { label: "Vendor", type: "text" },
+  vendor: { label: "Supplier", type: "text" },
   type: { label: "Exception Type", type: "select", options: ["Missing PO", "Price Mismatch", "Duplicate Invoice", "Missing Approval", "Quantity Mismatch", "Tax Discrepancy"] },
   severity: { label: "Severity", type: "select", options: ["High", "Medium", "Low"] },
   assignedTo: { label: "Assigned To", type: "text" },
@@ -215,7 +215,7 @@ const QUEUE_TABS = [
 const GROUP_BY_OPTIONS = [
   { id: "none", label: "No Grouping", field: null },
   { id: "invoice", label: "Invoice", field: "invoice" },
-  { id: "vendor", label: "Vendor", field: "vendor" },
+  { id: "vendor", label: "Supplier", field: "vendor" },
   { id: "type", label: "Exception Type", field: "type" },
   { id: "assignedTo", label: "Assignee", field: "assignedTo" },
   { id: "severity", label: "Severity", field: "severity" },
@@ -658,9 +658,9 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             size="sm"
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-vendor"
+            data-testid="header-supplier"
           >
-            Vendor
+            Supplier
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -804,7 +804,24 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       },
       {
         accessorKey: "category",
-        header: "Category",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-category"
+          >
+            Category
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
         cell: ({ row }) => <span className="text-sm">{row.getValue("category") || "-"}</span>,
       },
       {

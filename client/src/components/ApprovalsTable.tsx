@@ -176,7 +176,7 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
   invoice: { label: "Invoice #", type: "text" },
-  vendor: { label: "Vendor", type: "text" },
+  vendor: { label: "Supplier", type: "text" },
   amount: { label: "Amount", type: "number" },
   requester: { label: "Requester", type: "text" },
   status: { label: "Status", type: "select", options: ["Pending", "Approved", "Rejected"] },
@@ -500,9 +500,9 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
             size="sm"
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-vendor"
+            data-testid="header-supplier"
           >
-            Vendor
+            Supplier
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -639,12 +639,46 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
       },
       {
         accessorKey: "department",
-        header: "Department",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-department"
+          >
+            Department
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
         cell: ({ row }) => <span className="text-sm">{row.getValue("department") || "-"}</span>,
       },
       {
         accessorKey: "costCenter",
-        header: "Cost Center",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-cost-center"
+          >
+            Cost Center
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
         cell: ({ row }) => <span className="text-sm font-mono">{row.getValue("costCenter") || "-"}</span>,
       },
       {
