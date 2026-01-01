@@ -13,11 +13,34 @@ import { Separator } from "@/components/ui/separator";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-type SettingsSection = "general" | "financial" | "governance" | "entities";
+type SettingsSection = "general" | "financial" | "governance";
+
+const entityCurrencies: Record<string, string> = {
+  global: "USD",
+  US01: "USD",
+  UK01: "GBP",
+  DE01: "EUR",
+  CA01: "CAD",
+};
+
+const currencySymbols: Record<string, string> = {
+  USD: "$",
+  GBP: "£",
+  EUR: "€",
+  CAD: "C$",
+  JPY: "¥",
+  CHF: "Fr",
+};
+
+const autonomyDescriptions: Record<string, string> = {
+  "rules-only": "Manual processing with business rule automation. No AI involvement.",
+  "ai-assisted": "AI provides suggestions and flags exceptions. Humans approve all actions.",
+  "ai-agents": "Fully autonomous processing with AI agents. Exceptions escalated to humans.",
+};
 
 interface DoaTier {
   id: string;
@@ -55,7 +78,6 @@ const menuItems = [
   { id: "general" as const, label: "General & AI", icon: Settings },
   { id: "financial" as const, label: "Financial Controls", icon: DollarSign },
   { id: "governance" as const, label: "Approval Governance", icon: ShieldCheck },
-  { id: "entities" as const, label: "Entity Manager", icon: Building2 },
 ];
 
 const currencies = [
@@ -136,6 +158,29 @@ function InfoTooltip({ content }: { content: string }) {
       </TooltipTrigger>
       <TooltipContent side="right" className="max-w-[250px]">
         <p className="text-xs">{content}</p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function InheritanceIcon({ isOverridden, entityScope }: { isOverridden: boolean; entityScope: string }) {
+  if (entityScope === "global") return null;
+  
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {isOverridden ? (
+          <Unlink className="h-3.5 w-3.5 text-amber-500 ml-1.5 cursor-help" />
+        ) : (
+          <Link className="h-3.5 w-3.5 text-blue-500 ml-1.5 cursor-help" />
+        )}
+      </TooltipTrigger>
+      <TooltipContent side="right" className="max-w-[200px]">
+        <p className="text-xs">
+          {isOverridden 
+            ? "Overridden for this entity" 
+            : "Inherited from Global Default"}
+        </p>
       </TooltipContent>
     </Tooltip>
   );
@@ -261,9 +306,18 @@ export default function GlobalSettings() {
     toast({ title: "Settings saved", description: "Configuration has been updated successfully." });
   };
 
+  // Get current currency based on entity scope
+  const currentCurrency = entityCurrencies[entityScope] || "USD";
+  const currentCurrencySymbol = currencySymbols[currentCurrency] || "$";
+  const isEntityScope = entityScope !== "global";
+
+  // Track which fields are overridden for the current entity
+  const currentEntity = entities.find(e => e.entityCode === entityScope);
+  const entityOverrides = currentEntity?.overrides || {};
+
   const formatAmount = (amount: number | null) => {
     if (amount === null) return "No limit";
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: baseCurrency, maximumFractionDigits: 0 }).format(amount);
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: currentCurrency, maximumFractionDigits: 0 }).format(amount);
   };
 
   return (
@@ -341,24 +395,30 @@ export default function GlobalSettings() {
                   <CardTitle className="text-base">AI Processing Mode</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <Label className="min-w-[140px] flex items-center">
-                      Autonomous Level
-                      <InfoTooltip content="Controls how AI interacts with invoice processing. Rules Only = no AI, AI Assisted = suggestions with human approval, AI Agents = full automation with exceptions." />
-                    </Label>
-                    <Select value={autonomousLevel} onValueChange={setAutonomousLevel}>
-                      <SelectTrigger className="w-[200px]" data-testid="select-autonomous-level">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="rules-only">Rules Only</SelectItem>
-                        <SelectItem value="ai-assisted">AI Assisted</SelectItem>
-                        <SelectItem value="ai-agents">AI Agents</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {autonomousLevel === "ai-agents" && (
-                      <Badge variant="secondary" className="text-xs">Recommended</Badge>
-                    )}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-4">
+                      <Label className="min-w-[140px] flex items-center">
+                        Autonomous Level
+                        <InfoTooltip content="Controls how AI interacts with invoice processing." />
+                        <InheritanceIcon isOverridden={false} entityScope={entityScope} />
+                      </Label>
+                      <Select value={autonomousLevel} onValueChange={setAutonomousLevel}>
+                        <SelectTrigger className="w-[200px]" data-testid="select-autonomous-level">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="rules-only">Rules Only</SelectItem>
+                          <SelectItem value="ai-assisted">AI Assisted</SelectItem>
+                          <SelectItem value="ai-agents">AI Agents</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {autonomousLevel === "ai-agents" && (
+                        <Badge variant="secondary" className="text-xs">Recommended</Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground ml-[156px]">
+                      {autonomyDescriptions[autonomousLevel]}
+                    </p>
                   </div>
 
                   {autonomousLevel !== "rules-only" && (
@@ -394,6 +454,7 @@ export default function GlobalSettings() {
                       <Label className="min-w-[100px] flex items-center">
                         Base Currency
                         <InfoTooltip content="Default currency for reporting and display." />
+                        <InheritanceIcon isOverridden={!!entityOverrides.baseCurrency} entityScope={entityScope} />
                       </Label>
                       <Select value={baseCurrency} onValueChange={setBaseCurrency}>
                         <SelectTrigger className="w-[120px]" data-testid="select-currency">
@@ -409,6 +470,7 @@ export default function GlobalSettings() {
                       <Label className="min-w-[100px] flex items-center">
                         Timezone
                         <InfoTooltip content="Default timezone for date/time display." />
+                        <InheritanceIcon isOverridden={!!entityOverrides.timezone} entityScope={entityScope} />
                       </Label>
                       <Select value={timezone} onValueChange={setTimezone}>
                         <SelectTrigger className="w-[120px]" data-testid="select-timezone">
@@ -620,7 +682,18 @@ export default function GlobalSettings() {
               <Card>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">Delegation of Authority (DoA) Matrix</CardTitle>
+                    <div>
+                      <CardTitle className="text-base">Delegation of Authority (DoA) Matrix</CardTitle>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-xs text-muted-foreground">Currency:</span>
+                        <Badge variant="outline" className="text-xs font-mono">
+                          {currentCurrency}
+                        </Badge>
+                        {isEntityScope && (
+                          <span className="text-xs text-muted-foreground">(Inherited from Entity)</span>
+                        )}
+                      </div>
+                    </div>
                     <Button size="sm" variant="outline" onClick={addDoaTier} data-testid="button-add-tier">
                       <Plus className="h-3.5 w-3.5 mr-1" />
                       Add Tier
@@ -631,8 +704,8 @@ export default function GlobalSettings() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-[100px]">Min</TableHead>
-                        <TableHead className="w-[100px]">Max</TableHead>
+                        <TableHead className="w-[120px]">Min ({currentCurrencySymbol})</TableHead>
+                        <TableHead className="w-[120px]">Max ({currentCurrencySymbol})</TableHead>
                         <TableHead>Required Approvers</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
@@ -802,103 +875,6 @@ export default function GlobalSettings() {
                       ))}
                     </TableBody>
                   </Table>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-          {activeSection === "entities" && (
-            <div className="space-y-4">
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-base">Connected Entities</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">
-                        Override global settings per company code. Unset values inherit from Global Default.
-                      </CardDescription>
-                    </div>
-                    <Button size="sm" variant="outline" data-testid="button-add-entity">
-                      <Plus className="h-3.5 w-3.5 mr-1" />
-                      Add Entity
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[80px]">Code</TableHead>
-                        <TableHead>Entity Name</TableHead>
-                        <TableHead>Country</TableHead>
-                        <TableHead>Currency</TableHead>
-                        <TableHead>Timezone</TableHead>
-                        <TableHead>Overrides</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {entities.map((entity) => (
-                        <TableRow key={entity.id} data-testid={`row-entity-${entity.entityCode}`}>
-                          <TableCell className="font-mono font-medium">{entity.entityCode}</TableCell>
-                          <TableCell>{entity.entityName}</TableCell>
-                          <TableCell>{entity.country}</TableCell>
-                          <TableCell>
-                            <Select
-                              value={entity.overrides.baseCurrency || ""}
-                              onValueChange={(v) => updateEntityOverride(entity.id, "baseCurrency", v || undefined)}
-                            >
-                              <SelectTrigger className="w-[90px] h-8">
-                                <SelectValue placeholder="Global" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="">Global ({baseCurrency})</SelectItem>
-                                {currencies.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell>
-                            <Select
-                              value={entity.overrides.timezone || ""}
-                              onValueChange={(v) => updateEntityOverride(entity.id, "timezone", v || undefined)}
-                            >
-                              <SelectTrigger className="w-[90px] h-8">
-                                <SelectValue placeholder="Global" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="">Global</SelectItem>
-                                {timezones.map(tz => <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell>
-                            {Object.keys(entity.overrides).length > 0 ? (
-                              <Badge variant="secondary" className="text-xs">
-                                {Object.keys(entity.overrides).length} override{Object.keys(entity.overrides).length > 1 ? "s" : ""}
-                              </Badge>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">Inherits all</span>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Users className="h-4 w-4" />
-                    Entity Inheritance
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-sm text-muted-foreground space-y-2">
-                    <p>• Entities inherit all settings from <strong>Global Default</strong> unless explicitly overridden.</p>
-                    <p>• Override settings by selecting specific values in the table above.</p>
-                    <p>• Clear an override by selecting "Global" to restore inheritance.</p>
-                  </div>
                 </CardContent>
               </Card>
             </div>
