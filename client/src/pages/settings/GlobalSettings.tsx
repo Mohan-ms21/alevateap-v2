@@ -404,7 +404,7 @@ export default function GlobalSettings() {
 
   // Financial Controls
   const [taxTolerance, setTaxTolerance] = useState("0.50");
-  const [postingDateLogic, setPostingDateLogic] = useState("invoice_date");
+  const [postingDateSource, setPostingDateSource] = useState("invoice_date");
   const [fiscalYearStart, setFiscalYearStart] = useState("01");
   const [closedPeriodAction, setClosedPeriodAction] = useState("auto_move");
   const [apGracePeriod, setApGracePeriod] = useState("5");
@@ -954,6 +954,28 @@ export default function GlobalSettings() {
                   <CardTitle className="text-base">Posting Configuration</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Posting Date Source
+                      <InfoTooltip content="Determines which date to use as the posting date for invoices." />
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <Select value={postingDateSource} onValueChange={setPostingDateSource}>
+                        <SelectTrigger className="w-[280px]" data-testid="select-posting-date-source">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="invoice_date">Use Invoice Date</SelectItem>
+                          <SelectItem value="receipt_date">Use Receipt Date</SelectItem>
+                          <SelectItem value="system_date">Use Current System Date</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {postingDateSource === "invoice_date" && (
+                        <Badge variant="secondary" className="text-xs">Default</Badge>
+                      )}
+                    </div>
+                  </div>
+
                   <div className="flex items-center gap-4">
                     <Label className="min-w-[140px] flex items-center">
                       Closed Period Action
