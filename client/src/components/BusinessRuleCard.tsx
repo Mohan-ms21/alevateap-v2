@@ -57,13 +57,13 @@ export default function BusinessRuleCard({
         <p className="text-sm text-muted-foreground">{description}</p>
         
         {performance && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 rounded-md p-2.5 space-y-1.5">
+          <div className="bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 rounded-md p-2.5 space-y-1.5">
             <div className="flex items-center gap-2 text-sm">
-              <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="font-medium text-emerald-900 dark:text-emerald-100">{performance.invoicesProcessed} invoices</span>
-              <span className="text-emerald-700 dark:text-emerald-300">processed automatically</span>
+              <TrendingUp className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+              <span className="font-medium text-sky-900 dark:text-sky-100">{performance.invoicesProcessed} invoices</span>
+              <span className="text-sky-700 dark:text-sky-300">processed automatically</span>
             </div>
-            <p className="text-xs text-emerald-600 dark:text-emerald-400">
+            <p className="text-xs text-sky-600 dark:text-sky-400">
               Estimated time saved: {performance.timesSaved}
             </p>
           </div>
