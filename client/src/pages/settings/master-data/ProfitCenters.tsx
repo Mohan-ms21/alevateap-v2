@@ -16,7 +16,7 @@ import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { Search, Download, Upload, RefreshCw, Filter, Globe, RotateCcw } from "lucide-react";
 
 const entityOptions = [
-  { value: "global", label: "Global Default" },
+  { value: "global", label: "Global" },
   { value: "US01", label: "US01 - USA" },
   { value: "UK01", label: "UK01 - UK" },
   { value: "DE01", label: "DE01 - Germany" },
