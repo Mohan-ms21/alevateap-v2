@@ -21,6 +21,10 @@ type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "valid
 
 type LogicOperator = "AND" | "OR";
 
+type RoutingType = "sequential" | "parallel" | "dynamic_doa";
+
+type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group";
+
 interface Condition {
   id: string;
   field: string;
@@ -39,7 +43,61 @@ interface Action {
   id: string;
   type: string;
   value: string;
+  roleType?: RoleType;
+  roleValue?: string;
 }
+
+const routingTypeOptions = [
+  { value: "sequential", label: "Sequential", description: "Approvers are routed one after another (Step 1 → Step 2 → Step 3)" },
+  { value: "parallel", label: "Parallel", description: "All approvers receive the request simultaneously" },
+  { value: "dynamic_doa", label: "Dynamic (DoA)", description: "Route up the hierarchy until delegation of authority limit is met" }
+];
+
+const roleTypeOptions = [
+  { value: "user_role", label: "User Role", description: "Role-based lookup (e.g., Cost Center Owner)" },
+  { value: "hierarchy_relative", label: "Hierarchy Relative", description: "Org chart based (e.g., Requester's Manager)" },
+  { value: "specific_user", label: "Specific User", description: "Named individual approver" },
+  { value: "user_group", label: "User Group", description: "Any member of a group can approve" }
+];
+
+const userRoleSuggestions = [
+  "Cost Center Owner",
+  "Project Manager",
+  "Department Head",
+  "Budget Owner",
+  "Procurement Manager",
+  "Finance Controller",
+  "AP Manager",
+  "Category Manager"
+];
+
+const hierarchyRelativeSuggestions = [
+  "Requester's Manager",
+  "Requester's Manager's Manager",
+  "Cost Center Manager",
+  "Department Director",
+  "Division VP",
+  "Executive Sponsor"
+];
+
+const specificUserSuggestions = [
+  "John Smith (CFO)",
+  "Sarah Johnson (VP Finance)",
+  "Michael Chen (Controller)",
+  "Emily Davis (AP Director)",
+  "Robert Wilson (Treasury)",
+  "Lisa Anderson (Procurement Lead)"
+];
+
+const userGroupSuggestions = [
+  "IT Approvers",
+  "Finance Approvers",
+  "Executive Committee",
+  "Legal Review Team",
+  "Procurement Team",
+  "Capital Expenditure Committee",
+  "Audit Committee"
+];
 
 interface TestResult {
   isLoading: boolean;
@@ -58,6 +116,7 @@ interface BusinessRule {
   aiGenerated: boolean;
   createdAt: string;
   priority: number;
+  routingType?: RoutingType;
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -199,11 +258,15 @@ const initialRules: BusinessRule[] = [
       conditions: [{ id: "c1", field: "invoice_amount", operator: "greater_than", value: "10000" }],
       groups: []
     },
-    actions: [{ id: "a1", type: "route_to_cfo", value: "" }],
+    actions: [
+      { id: "a1", type: "route", value: "", roleType: "hierarchy_relative", roleValue: "Requester's Manager" },
+      { id: "a2", type: "route", value: "", roleType: "specific_user", roleValue: "John Smith (CFO)" }
+    ],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-01-10",
-    priority: 5
+    priority: 5,
+    routingType: "sequential"
   },
   {
     id: "3",
@@ -255,7 +318,9 @@ export default function BusinessRules() {
     { id: "1", type: "", value: "" }
   ]);
   const [rulePriority, setRulePriority] = useState(50);
+  const [routingType, setRoutingType] = useState<RoutingType>("sequential");
   const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
+  const [roleValueFilter, setRoleValueFilter] = useState<Record<string, string>>({});
   
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
@@ -270,9 +335,28 @@ export default function BusinessRules() {
     setConditionGroups(createDefaultConditionGroup());
     setActions([{ id: "1", type: "", value: "" }]);
     setRulePriority(50);
+    setRoutingType("sequential");
     setTestResult({ isLoading: false, matchCount: null, sampleInvoices: [] });
+    setRoleValueFilter({});
     setAiPrompt("");
     setAiMessages([]);
+  };
+
+  const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
+    switch (roleType) {
+      case "user_role": return userRoleSuggestions;
+      case "hierarchy_relative": return hierarchyRelativeSuggestions;
+      case "specific_user": return specificUserSuggestions;
+      case "user_group": return userGroupSuggestions;
+      default: return [];
+    }
+  };
+
+  const getFilteredSuggestions = (actionId: string, roleType: RoleType | undefined): string[] => {
+    const suggestions = getSuggestionsForRoleType(roleType);
+    const filter = roleValueFilter[actionId]?.toLowerCase() || "";
+    if (!filter) return suggestions;
+    return suggestions.filter(s => s.toLowerCase().includes(filter));
   };
 
   const openDialog = () => {
@@ -383,7 +467,11 @@ export default function BusinessRules() {
   };
 
   const addAction = () => {
-    setActions([...actions, { id: Date.now().toString(), type: "", value: "" }]);
+    if (selectedType === "routing") {
+      setActions([...actions, { id: Date.now().toString(), type: "route", value: "", roleType: undefined, roleValue: "" }]);
+    } else {
+      setActions([...actions, { id: Date.now().toString(), type: "", value: "" }]);
+    }
   };
 
   const removeAction = (id: string) => {
@@ -433,7 +521,8 @@ export default function BusinessRules() {
           conditions: [{ id: "1", field: "invoice_amount", operator: "greater_than", value: "10000" }],
           groups: []
         };
-        generatedActions = [{ id: "1", type: "route_to_cfo", value: "CFO" }];
+        generatedActions = [{ id: "1", type: "route", value: "", roleType: "specific_user" as RoleType, roleValue: "John Smith (CFO)" }];
+        setRoutingType("sequential");
         responseMessage = "I've created a routing rule:\n\n**Condition:** Invoice amount exceeds $10,000\n\n**Action:** Route to CFO for approval\n\nWant me to adjust the amount threshold?";
       } else if (isExceptionRule || selectedType === "exception") {
         generatedName = "Flag Suspicious Invoices";
@@ -479,7 +568,8 @@ export default function BusinessRules() {
       isActive: true,
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
-      priority: rulePriority
+      priority: rulePriority,
+      routingType: selectedType === "routing" ? routingType : undefined
     };
     
     setRules([newRule, ...rules]);
@@ -514,7 +604,9 @@ export default function BusinessRules() {
   };
   
   const isConditionComplete = isGroupConditionsComplete(conditionGroups);
-  const isActionComplete = actions.every(a => a.type);
+  const isActionComplete = selectedType === "routing" 
+    ? actions.every(a => a.roleType && a.roleValue)
+    : actions.every(a => a.type);
   const canProceedToBuild = selectedType !== null;
   const canProceedToPreview = ruleName && isConditionComplete && isActionComplete;
 
@@ -630,7 +722,12 @@ export default function BusinessRules() {
                 </Button>
                 <Button 
                   disabled={!canProceedToBuild}
-                  onClick={() => setDialogStep(useAI ? "ai" : "build")}
+                  onClick={() => {
+                    if (selectedType === "routing") {
+                      setActions([{ id: "1", type: "route", value: "", roleType: undefined, roleValue: "" }]);
+                    }
+                    setDialogStep(useAI ? "ai" : "build");
+                  }}
                   data-testid="button-next-step"
                 >
                   Continue
@@ -926,53 +1023,179 @@ export default function BusinessRules() {
 
                 <Separator />
 
+                {selectedType === "routing" && (
+                  <div className="space-y-3">
+                    <Label className="text-sm font-medium">Routing Type</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {routingTypeOptions.map(opt => (
+                        <div 
+                          key={opt.value}
+                          onClick={() => setRoutingType(opt.value as RoutingType)}
+                          className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                            routingType === opt.value 
+                              ? 'border-primary bg-primary/5' 
+                              : 'border-border hover-elevate'
+                          }`}
+                          data-testid={`routing-type-${opt.value}`}
+                        >
+                          <p className="text-sm font-medium">{opt.label}</p>
+                          <p className="text-xs text-muted-foreground mt-1">{opt.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium">THEN (Actions)</Label>
+                    <Label className="text-sm font-medium">
+                      {selectedType === "routing" ? "THEN (Approvers)" : "THEN (Actions)"}
+                    </Label>
                     <Button variant="ghost" size="sm" onClick={addAction} data-testid="button-add-action">
                       <Plus className="h-4 w-4 mr-1" />
-                      Add Action
+                      {selectedType === "routing" ? "Add Approver" : "Add Action"}
                     </Button>
                   </div>
                   
-                  <div className="space-y-2">
-                    {actions.map((action, index) => (
-                      <div key={action.id} className="flex items-center gap-2">
-                        {index > 0 && (
-                          <Badge variant="secondary" className="shrink-0">AND</Badge>
-                        )}
-                        <Select 
-                          value={action.type} 
-                          onValueChange={(v) => updateAction(action.id, "type", v)}
-                        >
-                          <SelectTrigger className="w-[200px]" data-testid={`select-action-${action.id}`}>
-                            <SelectValue placeholder="Select action" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {actionOptions[selectedType].map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Input
-                          placeholder="Value (optional)"
-                          value={action.value}
-                          onChange={(e) => updateAction(action.id, "value", e.target.value)}
-                          className="flex-1"
-                          data-testid={`input-action-value-${action.id}`}
-                        />
-                        {actions.length > 1 && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => removeAction(action.id)}
-                            data-testid={`button-remove-action-${action.id}`}
+                  <div className="space-y-3">
+                    {selectedType === "routing" ? (
+                      actions.map((action, index) => (
+                        <div key={action.id} className="space-y-2 p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/30">
+                          <div className="flex items-center justify-between">
+                            <Badge variant="outline" className="text-xs">
+                              {routingType === "sequential" ? `Step ${index + 1}` : routingType === "parallel" ? "Parallel Approver" : "DoA Level"}
+                            </Badge>
+                            {actions.length > 1 && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => removeAction(action.id)}
+                                data-testid={`button-remove-action-${action.id}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            )}
+                          </div>
+                          
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                              <Select 
+                                value={action.roleType || ""} 
+                                onValueChange={(v) => {
+                                  setActions(actions.map(a => a.id === action.id 
+                                    ? { ...a, roleType: v as RoleType, roleValue: "" } 
+                                    : a
+                                  ));
+                                  setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                }}
+                              >
+                                <SelectTrigger className="mt-1" data-testid={`select-role-type-${action.id}`}>
+                                  <SelectValue placeholder="Select type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {roleTypeOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>
+                                      <div>
+                                        <p className="font-medium">{opt.label}</p>
+                                        <p className="text-xs text-muted-foreground">{opt.description}</p>
+                                      </div>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            
+                            <div className="relative">
+                              <Label className="text-xs text-muted-foreground">
+                                {action.roleType === "user_role" && "Select Role"}
+                                {action.roleType === "hierarchy_relative" && "Select Relationship"}
+                                {action.roleType === "specific_user" && "Search User"}
+                                {action.roleType === "user_group" && "Select Group"}
+                                {!action.roleType && "Select Approver"}
+                              </Label>
+                              <div className="relative">
+                                <Input
+                                  placeholder={action.roleType ? "Type to search..." : "Select approver type first"}
+                                  value={action.roleValue || roleValueFilter[action.id] || ""}
+                                  onChange={(e) => {
+                                    setRoleValueFilter(prev => ({ ...prev, [action.id]: e.target.value }));
+                                    if (action.roleValue) {
+                                      setActions(actions.map(a => a.id === action.id ? { ...a, roleValue: "" } : a));
+                                    }
+                                  }}
+                                  onFocus={() => {
+                                    if (action.roleValue) {
+                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: action.roleValue || "" }));
+                                      setActions(actions.map(a => a.id === action.id ? { ...a, roleValue: "" } : a));
+                                    }
+                                  }}
+                                  disabled={!action.roleType}
+                                  className="mt-1"
+                                  data-testid={`input-role-value-${action.id}`}
+                                />
+                                {action.roleType && !action.roleValue && getFilteredSuggestions(action.id, action.roleType).length > 0 && (
+                                  <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-40 overflow-auto">
+                                    {getFilteredSuggestions(action.id, action.roleType).map((suggestion, i) => (
+                                      <div
+                                        key={i}
+                                        className="px-3 py-2 text-sm cursor-pointer hover-elevate"
+                                        onClick={() => {
+                                          setActions(actions.map(a => a.id === action.id ? { ...a, roleValue: suggestion } : a));
+                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                        }}
+                                        data-testid={`suggestion-${action.id}-${i}`}
+                                      >
+                                        {suggestion}
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      actions.map((action, index) => (
+                        <div key={action.id} className="flex items-center gap-2">
+                          {index > 0 && (
+                            <Badge variant="secondary" className="shrink-0">AND</Badge>
+                          )}
+                          <Select 
+                            value={action.type} 
+                            onValueChange={(v) => updateAction(action.id, "type", v)}
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
+                            <SelectTrigger className="w-[200px]" data-testid={`select-action-${action.id}`}>
+                              <SelectValue placeholder="Select action" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {actionOptions[selectedType].map(opt => (
+                                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Input
+                            placeholder="Value (optional)"
+                            value={action.value}
+                            onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                            className="flex-1"
+                            data-testid={`input-action-value-${action.id}`}
+                          />
+                          {actions.length > 1 && (
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              onClick={() => removeAction(action.id)}
+                              data-testid={`button-remove-action-${action.id}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
               </div>
@@ -1114,20 +1337,47 @@ export default function BusinessRules() {
                       
                       <Separator />
                       
-                      <div>
-                        <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>
-                        <div className="space-y-1">
-                          {actions.filter(a => a.type).map((a, i) => (
-                            <p key={a.id} className="text-sm">
-                              {i > 0 && <span className="text-muted-foreground">AND </span>}
-                              <span className="font-medium">
-                                {actionOptions[selectedType].find(o => o.value === a.type)?.label}
-                              </span>
-                              {a.value && <span className="text-muted-foreground"> → {a.value}</span>}
-                            </p>
-                          ))}
+                      {selectedType === "routing" ? (
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Routing Type</p>
+                            <Badge variant="secondary">
+                              {routingTypeOptions.find(o => o.value === routingType)?.label}
+                            </Badge>
+                          </div>
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Approvers</p>
+                            <div className="space-y-2">
+                              {actions.filter(a => a.roleType && a.roleValue).map((a, i) => (
+                                <div key={a.id} className="flex items-center gap-2 text-sm">
+                                  {routingType === "sequential" && (
+                                    <Badge variant="outline" className="text-xs shrink-0">Step {i + 1}</Badge>
+                                  )}
+                                  <span className="text-muted-foreground">
+                                    {roleTypeOptions.find(o => o.value === a.roleType)?.label}:
+                                  </span>
+                                  <span className="font-medium">{a.roleValue}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>
+                          <div className="space-y-1">
+                            {actions.filter(a => a.type).map((a, i) => (
+                              <p key={a.id} className="text-sm">
+                                {i > 0 && <span className="text-muted-foreground">AND </span>}
+                                <span className="font-medium">
+                                  {actionOptions[selectedType].find(o => o.value === a.type)?.label}
+                                </span>
+                                {a.value && <span className="text-muted-foreground"> → {a.value}</span>}
+                              </p>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {testResult.matchCount !== null && (
