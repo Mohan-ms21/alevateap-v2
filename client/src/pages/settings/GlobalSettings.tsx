@@ -248,12 +248,47 @@ const countries = [
   { value: "ZW", label: "Zimbabwe", code: "ZW" },
 ];
 
-const regions = {
-  US: ["CA", "NY", "TX", "FL", "WA"],
-  CA: ["ON", "QC", "BC", "AB"],
-  UK: ["England", "Scotland", "Wales"],
-  DE: ["Bavaria", "Berlin", "Hamburg"],
-  FR: ["Paris", "Lyon", "Marseille"],
+const cityProvinces: Record<string, string[]> = {
+  US: ["California", "New York", "Texas", "Florida", "Washington", "Illinois", "Pennsylvania", "Ohio", "Georgia", "North Carolina"],
+  CA: ["Ontario", "Quebec", "British Columbia", "Alberta", "Manitoba", "Saskatchewan", "Nova Scotia", "New Brunswick"],
+  GB: ["England", "Scotland", "Wales", "Northern Ireland", "London", "Manchester", "Birmingham", "Liverpool"],
+  DE: ["Bavaria", "Berlin", "Hamburg", "Hesse", "Baden-Württemberg", "North Rhine-Westphalia", "Saxony", "Lower Saxony"],
+  FR: ["Île-de-France", "Provence-Alpes-Côte d'Azur", "Auvergne-Rhône-Alpes", "Nouvelle-Aquitaine", "Occitanie", "Paris", "Lyon", "Marseille"],
+  AU: ["New South Wales", "Victoria", "Queensland", "Western Australia", "South Australia", "Tasmania", "Sydney", "Melbourne"],
+  IN: ["Maharashtra", "Karnataka", "Tamil Nadu", "Gujarat", "Delhi", "Uttar Pradesh", "West Bengal", "Telangana"],
+  JP: ["Tokyo", "Osaka", "Kanagawa", "Aichi", "Hokkaido", "Fukuoka", "Kyoto", "Hyogo"],
+  CN: ["Beijing", "Shanghai", "Guangdong", "Zhejiang", "Jiangsu", "Shandong", "Sichuan", "Hubei"],
+  BR: ["São Paulo", "Rio de Janeiro", "Minas Gerais", "Bahia", "Paraná", "Rio Grande do Sul", "Pernambuco"],
+  MX: ["Ciudad de México", "Jalisco", "Nuevo León", "Estado de México", "Veracruz", "Puebla", "Guanajuato"],
+  IT: ["Lombardy", "Lazio", "Campania", "Sicily", "Veneto", "Emilia-Romagna", "Piedmont", "Milan", "Rome"],
+  ES: ["Madrid", "Catalonia", "Andalusia", "Valencia", "Galicia", "Basque Country", "Barcelona", "Seville"],
+  NL: ["North Holland", "South Holland", "North Brabant", "Gelderland", "Utrecht", "Amsterdam", "Rotterdam"],
+  BE: ["Brussels", "Flanders", "Wallonia", "Antwerp", "Liège", "Ghent"],
+  CH: ["Zürich", "Bern", "Geneva", "Basel", "Vaud", "Lausanne", "Lucerne"],
+  AT: ["Vienna", "Lower Austria", "Upper Austria", "Styria", "Tyrol", "Salzburg", "Carinthia"],
+  SG: ["Central Region", "East Region", "North Region", "North-East Region", "West Region"],
+  HK: ["Hong Kong Island", "Kowloon", "New Territories"],
+  AE: ["Dubai", "Abu Dhabi", "Sharjah", "Ajman", "Fujairah", "Ras Al Khaimah", "Umm Al Quwain"],
+  SA: ["Riyadh", "Mecca", "Eastern Province", "Medina", "Asir", "Tabuk"],
+  ZA: ["Gauteng", "Western Cape", "KwaZulu-Natal", "Eastern Cape", "Limpopo", "Mpumalanga"],
+  NZ: ["Auckland", "Wellington", "Canterbury", "Waikato", "Bay of Plenty", "Otago"],
+  IE: ["Dublin", "Cork", "Galway", "Limerick", "Waterford", "Leinster", "Munster"],
+  SE: ["Stockholm", "Västra Götaland", "Skåne", "Uppsala", "Östergötland", "Gothenburg"],
+  NO: ["Oslo", "Bergen", "Trondheim", "Stavanger", "Viken", "Vestland"],
+  DK: ["Copenhagen", "Central Denmark", "North Denmark", "Zealand", "Southern Denmark"],
+  FI: ["Uusimaa", "Helsinki", "Pirkanmaa", "Southwest Finland", "North Ostrobothnia"],
+  PL: ["Masovia", "Warsaw", "Lesser Poland", "Kraków", "Silesia", "Greater Poland"],
+  CZ: ["Prague", "Central Bohemian", "South Moravian", "Moravian-Silesian"],
+  PT: ["Lisbon", "Porto", "Algarve", "Centro", "Norte"],
+  GR: ["Attica", "Athens", "Central Macedonia", "Thessaloniki", "Crete"],
+  IL: ["Tel Aviv", "Jerusalem", "Haifa", "Central District", "Southern District"],
+  KR: ["Seoul", "Busan", "Incheon", "Gyeonggi", "South Gyeongsang", "North Gyeongsang"],
+  TW: ["Taipei", "New Taipei", "Taichung", "Kaohsiung", "Taoyuan", "Tainan"],
+  TH: ["Bangkok", "Chiang Mai", "Phuket", "Nonthaburi", "Chonburi"],
+  MY: ["Kuala Lumpur", "Selangor", "Johor", "Penang", "Sabah", "Sarawak"],
+  ID: ["Jakarta", "West Java", "East Java", "Central Java", "Bali"],
+  PH: ["Metro Manila", "Cebu", "Davao", "Calabarzon", "Central Luzon"],
+  VN: ["Ho Chi Minh City", "Hanoi", "Da Nang", "Hai Phong", "Can Tho"],
 };
 
 const taxCodes = [
@@ -354,6 +389,73 @@ function CountryCombobox({
                     className={cn(
                       "ml-auto h-4 w-4",
                       value === country.value ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function CityProvinceCombobox({ 
+  value, 
+  onChange, 
+  countryCode,
+  testId 
+}: { 
+  value: string; 
+  onChange: (value: string) => void; 
+  countryCode: string;
+  testId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const options = cityProvinces[countryCode] || [];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-[150px] h-8 justify-between font-normal"
+          data-testid={testId}
+          disabled={options.length === 0}
+        >
+          {value ? (
+            <span className="truncate">{value}</span>
+          ) : (
+            <span className="text-muted-foreground">
+              {options.length === 0 ? "N/A" : "Select..."}
+            </span>
+          )}
+          <ChevronsUpDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[200px] p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Search..." className="h-9" />
+          <CommandList>
+            <CommandEmpty>No results found.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => (
+                <CommandItem
+                  key={option}
+                  value={option}
+                  onSelect={() => {
+                    onChange(option);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="truncate">{option}</span>
+                  <Check
+                    className={cn(
+                      "ml-auto h-4 w-4",
+                      value === option ? "opacity-100" : "opacity-0"
                     )}
                   />
                 </CommandItem>
@@ -509,7 +611,18 @@ export default function GlobalSettings() {
   };
 
   const updateTaxCodeDefault = (id: string, updates: Partial<TaxCodeDefault>) => {
-    setTaxCodeDefaults(taxCodeDefaults.map(t => t.id === id ? { ...t, ...updates } : t));
+    setTaxCodeDefaults(taxCodeDefaults.map(t => {
+      if (t.id !== id) return t;
+      const newRule = { ...t, ...updates };
+      // Clear cityProvince if shipToCountry changed and current value is not in new country's list
+      if (updates.shipToCountry && updates.shipToCountry !== t.shipToCountry) {
+        const newOptions = cityProvinces[updates.shipToCountry] || [];
+        if (!newOptions.includes(t.cityProvince)) {
+          newRule.cityProvince = "";
+        }
+      }
+      return newRule;
+    }));
   };
 
   const getMonthName = (month: number): string => {
@@ -1176,12 +1289,11 @@ export default function GlobalSettings() {
                             />
                           </TableCell>
                           <TableCell>
-                            <Input
+                            <CityProvinceCombobox
                               value={rule.cityProvince}
-                              onChange={(e) => updateTaxCodeDefault(rule.id, { cityProvince: e.target.value })}
-                              placeholder="City/Province"
-                              className="w-[130px] h-8"
-                              data-testid={`input-city-province-${idx}`}
+                              onChange={(v) => updateTaxCodeDefault(rule.id, { cityProvince: v })}
+                              countryCode={rule.shipToCountry}
+                              testId={`combobox-city-province-${idx}`}
                             />
                           </TableCell>
                           <TableCell>
@@ -1198,9 +1310,13 @@ export default function GlobalSettings() {
                             </Select>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="secondary" className="font-mono text-xs" data-testid={`text-tax-rate-${idx}`}>
-                              {rule.taxRate || "—"}
-                            </Badge>
+                            <Input
+                              value={rule.taxRate}
+                              onChange={(e) => updateTaxCodeDefault(rule.id, { taxRate: e.target.value })}
+                              placeholder="0%"
+                              className="w-[70px] h-8 font-mono text-xs"
+                              data-testid={`input-tax-rate-${idx}`}
+                            />
                           </TableCell>
                           <TableCell>
                             <Button variant="ghost" size="icon" onClick={() => removeTaxCodeDefault(rule.id)}>
