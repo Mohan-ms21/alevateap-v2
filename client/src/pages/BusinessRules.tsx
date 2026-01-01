@@ -13,10 +13,10 @@ import { Switch } from "@/components/ui/switch";
 import { 
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, 
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
-  DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2
+  DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2
 } from "lucide-react";
 
-type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "validation";
+type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "validation" | "matching";
 
 interface Condition {
   id: string;
@@ -73,6 +73,12 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     description: "Validate invoice data against business requirements",
     icon: Shield,
     color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+  },
+  matching: {
+    label: "Matching Rule",
+    description: "Match invoices with purchase orders and receipts",
+    icon: Link2,
+    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400"
   }
 };
 
@@ -128,6 +134,12 @@ const actionOptions: Record<RuleType, { value: string; label: string }[]> = {
     { value: "reject", label: "Reject invoice" },
     { value: "require_correction", label: "Require correction" },
     { value: "warn", label: "Add warning note" }
+  ],
+  matching: [
+    { value: "match_po", label: "Match with Purchase Order" },
+    { value: "match_receipt", label: "Match with Receipt" },
+    { value: "three_way_match", label: "Perform 3-way match" },
+    { value: "tolerance_check", label: "Apply tolerance matching" }
   ]
 };
 
