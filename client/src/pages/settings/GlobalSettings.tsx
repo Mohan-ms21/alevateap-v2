@@ -3,25 +3,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Separator } from "@/components/ui/separator";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
-  BookOpen, Bot, Sparkles, Settings, DollarSign, ShieldCheck, 
-  Plus, Trash2, Save, RotateCcw, Clock, Users, FileCheck, AlertTriangle
+  Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
-type AutonomousLevel = "rules-only" | "ai-assisted" | "ai-agents";
-type DuplicateCheckMode = "strict" | "fuzzy";
-type PostingDateLogic = "invoice_date" | "current_date_if_closed";
-type OrgChartSource = "erp_sync" | "manual";
-type MatchToleranceType = "3way" | "2way";
+type SettingsSection = "general" | "financial" | "governance" | "entities";
 
 interface DoaTier {
   id: string;
@@ -30,121 +26,180 @@ interface DoaTier {
   requiredRoles: string[];
 }
 
-const autonomousLevels = [
-  {
-    id: "rules-only" as const,
-    title: "Rules Only",
-    description: "System follows predefined business rules. No AI involvement in decision making.",
-    icon: BookOpen,
-    features: ["Manual rule configuration", "Predictable behavior", "Full human control"],
-  },
-  {
-    id: "ai-assisted" as const,
-    title: "AI Assisted",
-    description: "AI provides suggestions and recommendations. Humans approve all actions.",
-    icon: Bot,
-    features: ["AI suggestions", "Human approval required", "Learning from feedback"],
-  },
-  {
-    id: "ai-agents" as const,
-    title: "AI Agents",
-    description: "Fully autonomous AI agents handle processing with human-in-the-loop for low confidence cases.",
-    icon: Sparkles,
-    features: ["Autonomous processing", "Exception handling", "Continuous learning"],
-  },
+interface ExceptionRoute {
+  id: string;
+  exceptionType: string;
+  owner: string;
+}
+
+interface EntityOverride {
+  id: string;
+  entityCode: string;
+  entityName: string;
+  country: string;
+  overrides: {
+    baseCurrency?: string;
+    timezone?: string;
+    dateFormat?: string;
+  };
+}
+
+interface TaxCodeDefault {
+  id: string;
+  vendorCountry: string;
+  shipTo: string;
+  taxCode: string;
+}
+
+const menuItems = [
+  { id: "general" as const, label: "General & AI", icon: Settings },
+  { id: "financial" as const, label: "Financial Controls", icon: DollarSign },
+  { id: "governance" as const, label: "Approval Governance", icon: ShieldCheck },
+  { id: "entities" as const, label: "Entity Manager", icon: Building2 },
 ];
 
 const currencies = [
-  { value: "USD", label: "USD - US Dollar" },
-  { value: "EUR", label: "EUR - Euro" },
-  { value: "GBP", label: "GBP - British Pound" },
-  { value: "JPY", label: "JPY - Japanese Yen" },
-  { value: "CHF", label: "CHF - Swiss Franc" },
+  { value: "USD", label: "USD" },
+  { value: "EUR", label: "EUR" },
+  { value: "GBP", label: "GBP" },
+  { value: "JPY", label: "JPY" },
+  { value: "CHF", label: "CHF" },
+  { value: "CAD", label: "CAD" },
 ];
 
 const timezones = [
   { value: "UTC", label: "UTC" },
-  { value: "America/New_York", label: "Eastern Time (ET)" },
-  { value: "America/Chicago", label: "Central Time (CT)" },
-  { value: "America/Denver", label: "Mountain Time (MT)" },
-  { value: "America/Los_Angeles", label: "Pacific Time (PT)" },
-  { value: "Europe/London", label: "London (GMT)" },
-  { value: "Europe/Berlin", label: "Central European (CET)" },
-  { value: "Asia/Tokyo", label: "Japan (JST)" },
+  { value: "America/New_York", label: "ET" },
+  { value: "America/Chicago", label: "CT" },
+  { value: "America/Los_Angeles", label: "PT" },
+  { value: "Europe/London", label: "GMT" },
+  { value: "Europe/Berlin", label: "CET" },
+  { value: "Asia/Tokyo", label: "JST" },
 ];
 
 const dateFormats = [
   { value: "MM/DD/YYYY", label: "MM/DD/YYYY" },
   { value: "DD/MM/YYYY", label: "DD/MM/YYYY" },
-  { value: "YYYY-MM-DD", label: "YYYY-MM-DD (ISO)" },
-  { value: "DD.MM.YYYY", label: "DD.MM.YYYY" },
+  { value: "YYYY-MM-DD", label: "YYYY-MM-DD" },
 ];
 
-const availableRoles = [
-  "AP Clerk",
-  "AP Manager", 
-  "Controller",
-  "CFO",
-  "Buyer",
-  "Department Manager",
-  "VP Finance",
-  "CEO",
+const availableRoles = ["AP Clerk", "AP Manager", "Controller", "CFO", "Buyer", "VP Finance"];
+
+const exceptionTypes = [
+  { value: "price_variance", label: "Price Variance" },
+  { value: "tax", label: "Tax" },
+  { value: "missing_grn", label: "Missing GRN" },
+  { value: "quantity_variance", label: "Quantity Variance" },
+  { value: "duplicate_invoice", label: "Duplicate Invoice" },
+  { value: "fallback", label: "Fallback" },
 ];
 
-const exceptionOwners = [
-  { value: "ap_manager", label: "AP Manager" },
+const countries = [
+  { value: "US", label: "United States" },
+  { value: "CA", label: "Canada" },
+  { value: "UK", label: "United Kingdom" },
+  { value: "DE", label: "Germany" },
+  { value: "FR", label: "France" },
+];
+
+const regions = {
+  US: ["CA", "NY", "TX", "FL", "WA"],
+  CA: ["ON", "QC", "BC", "AB"],
+  UK: ["England", "Scotland", "Wales"],
+  DE: ["Bavaria", "Berlin", "Hamburg"],
+  FR: ["Paris", "Lyon", "Marseille"],
+};
+
+const taxCodes = [
+  { value: "VAT_STD", label: "VAT Standard" },
+  { value: "VAT_RED", label: "VAT Reduced" },
+  { value: "GST", label: "GST" },
+  { value: "HST", label: "HST" },
+  { value: "PST", label: "PST" },
+  { value: "EXEMPT", label: "Tax Exempt" },
+];
+
+const ownerOptions = [
   { value: "buyer", label: "Buyer" },
+  { value: "ap_clerk", label: "AP Clerk" },
+  { value: "ap_manager", label: "AP Manager" },
+  { value: "requester", label: "Requester" },
   { value: "controller", label: "Controller" },
-  { value: "requester", label: "Original Requester" },
   { value: "cost_center_owner", label: "Cost Center Owner" },
 ];
 
+function InfoTooltip({ content }: { content: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help ml-1.5" />
+      </TooltipTrigger>
+      <TooltipContent side="right" className="max-w-[250px]">
+        <p className="text-xs">{content}</p>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export default function GlobalSettings() {
   const { toast } = useToast();
-  
+  const [activeSection, setActiveSection] = useState<SettingsSection>("general");
+  const [entityScope, setEntityScope] = useState("global");
+
   // General & AI Settings
-  const [autonomousLevel, setAutonomousLevel] = useState<AutonomousLevel>("ai-assisted");
+  const [autonomousLevel, setAutonomousLevel] = useState("ai-assisted");
   const [confidenceThreshold, setConfidenceThreshold] = useState([85]);
   const [baseCurrency, setBaseCurrency] = useState("USD");
   const [timezone, setTimezone] = useState("America/New_York");
   const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
   const [dataRetention, setDataRetention] = useState("7");
 
-  // Posting & Finance Settings
+  // Financial Controls
   const [taxTolerance, setTaxTolerance] = useState("0.50");
-  const [duplicateCheckMode, setDuplicateCheckMode] = useState<DuplicateCheckMode>("strict");
-  const [postingDateLogic, setPostingDateLogic] = useState<PostingDateLogic>("invoice_date");
+  const [postingDateLogic, setPostingDateLogic] = useState("invoice_date");
+  const [fiscalYearStart, setFiscalYearStart] = useState("01");
+  const [taxCodeDefaults, setTaxCodeDefaults] = useState<TaxCodeDefault[]>([
+    { id: "1", vendorCountry: "CA", shipTo: "ON", taxCode: "HST" },
+    { id: "2", vendorCountry: "CA", shipTo: "BC", taxCode: "GST" },
+    { id: "3", vendorCountry: "UK", shipTo: "England", taxCode: "VAT_STD" },
+  ]);
 
-  // Approval Governance Settings
+  // Governance Settings
   const [doaTiers, setDoaTiers] = useState<DoaTier[]>([
     { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"] },
     { id: "2", minAmount: 10000, maxAmount: 50000, requiredRoles: ["Controller"] },
     { id: "3", minAmount: 50000, maxAmount: null, requiredRoles: ["CFO"] },
   ]);
-  const [orgChartSource, setOrgChartSource] = useState<OrgChartSource>("erp_sync");
+  const [orgChartSource, setOrgChartSource] = useState("identity_provider");
   const [blockSelfApproval, setBlockSelfApproval] = useState(true);
   const [approvalTimeout, setApprovalTimeout] = useState("3");
-  const [matchToleranceType, setMatchToleranceType] = useState<MatchToleranceType>("3way");
-  const [matchToleranceValue, setMatchToleranceValue] = useState("5");
-  const [matchToleranceUnit, setMatchToleranceUnit] = useState<"percent" | "amount">("percent");
-  const [enforce2WayMatch, setEnforce2WayMatch] = useState(false);
-  const [defaultExceptionOwner, setDefaultExceptionOwner] = useState("ap_manager");
+  const [exceptionRoutes, setExceptionRoutes] = useState<ExceptionRoute[]>([
+    { id: "1", exceptionType: "price_variance", owner: "buyer" },
+    { id: "2", exceptionType: "tax", owner: "ap_clerk" },
+    { id: "3", exceptionType: "missing_grn", owner: "requester" },
+    { id: "4", exceptionType: "fallback", owner: "ap_manager" },
+  ]);
+
+  // Entity Manager
+  const [entities, setEntities] = useState<EntityOverride[]>([
+    { id: "1", entityCode: "US01", entityName: "Acme Corp - USA", country: "United States", overrides: {} },
+    { id: "2", entityCode: "UK01", entityName: "Acme Corp - UK", country: "United Kingdom", overrides: { baseCurrency: "GBP", timezone: "Europe/London" } },
+    { id: "3", entityCode: "DE01", entityName: "Acme Corp - Germany", country: "Germany", overrides: { baseCurrency: "EUR", timezone: "Europe/Berlin" } },
+    { id: "4", entityCode: "CA01", entityName: "Acme Corp - Canada", country: "Canada", overrides: { baseCurrency: "CAD" } },
+  ]);
 
   const addDoaTier = () => {
     const lastTier = doaTiers[doaTiers.length - 1];
-    const newMin = lastTier?.maxAmount || 0;
     setDoaTiers([...doaTiers, {
       id: Date.now().toString(),
-      minAmount: newMin,
+      minAmount: lastTier?.maxAmount || 0,
       maxAmount: null,
       requiredRoles: [],
     }]);
   };
 
   const removeDoaTier = (id: string) => {
-    if (doaTiers.length > 1) {
-      setDoaTiers(doaTiers.filter(t => t.id !== id));
-    }
+    if (doaTiers.length > 1) setDoaTiers(doaTiers.filter(t => t.id !== id));
   };
 
   const updateDoaTier = (id: string, updates: Partial<DoaTier>) => {
@@ -154,672 +209,702 @@ export default function GlobalSettings() {
   const toggleRole = (tierId: string, role: string) => {
     const tier = doaTiers.find(t => t.id === tierId);
     if (!tier) return;
-    
-    const hasRole = tier.requiredRoles.includes(role);
-    const newRoles = hasRole 
+    const newRoles = tier.requiredRoles.includes(role)
       ? tier.requiredRoles.filter(r => r !== role)
       : [...tier.requiredRoles, role];
-    
     updateDoaTier(tierId, { requiredRoles: newRoles });
   };
 
-  const handleSave = () => {
-    toast({
-      title: "Settings saved",
-      description: "Your global settings have been updated successfully.",
-    });
+  const addExceptionRoute = () => {
+    setExceptionRoutes([...exceptionRoutes, {
+      id: Date.now().toString(),
+      exceptionType: "",
+      owner: "ap_manager",
+    }]);
   };
 
-  const handleReset = () => {
-    setAutonomousLevel("ai-assisted");
-    setConfidenceThreshold([85]);
-    setBaseCurrency("USD");
-    setTimezone("America/New_York");
-    setDateFormat("MM/DD/YYYY");
-    setDataRetention("7");
-    setTaxTolerance("0.50");
-    setDuplicateCheckMode("strict");
-    setPostingDateLogic("invoice_date");
-    setDoaTiers([
-      { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"] },
-      { id: "2", minAmount: 10000, maxAmount: 50000, requiredRoles: ["Controller"] },
-      { id: "3", minAmount: 50000, maxAmount: null, requiredRoles: ["CFO"] },
-    ]);
-    setOrgChartSource("erp_sync");
-    setBlockSelfApproval(true);
-    setApprovalTimeout("3");
-    setMatchToleranceType("3way");
-    setMatchToleranceValue("5");
-    setMatchToleranceUnit("percent");
-    setEnforce2WayMatch(false);
-    setDefaultExceptionOwner("ap_manager");
-    
-    toast({
-      title: "Settings reset",
-      description: "All settings have been restored to defaults.",
-    });
+  const removeExceptionRoute = (id: string) => {
+    setExceptionRoutes(exceptionRoutes.filter(r => r.id !== id));
+  };
+
+  const updateExceptionRoute = (id: string, updates: Partial<ExceptionRoute>) => {
+    setExceptionRoutes(exceptionRoutes.map(r => r.id === id ? { ...r, ...updates } : r));
+  };
+
+  const addTaxCodeDefault = () => {
+    setTaxCodeDefaults([...taxCodeDefaults, {
+      id: Date.now().toString(),
+      vendorCountry: "",
+      shipTo: "",
+      taxCode: "",
+    }]);
+  };
+
+  const removeTaxCodeDefault = (id: string) => {
+    setTaxCodeDefaults(taxCodeDefaults.filter(t => t.id !== id));
+  };
+
+  const updateTaxCodeDefault = (id: string, updates: Partial<TaxCodeDefault>) => {
+    setTaxCodeDefaults(taxCodeDefaults.map(t => t.id === id ? { ...t, ...updates } : t));
+  };
+
+  const updateEntityOverride = (entityId: string, field: string, value: string | undefined) => {
+    setEntities(entities.map(e => {
+      if (e.id !== entityId) return e;
+      const newOverrides = { ...e.overrides, [field]: value };
+      if (!value) delete newOverrides[field as keyof typeof newOverrides];
+      return { ...e, overrides: newOverrides };
+    }));
+  };
+
+  const handleSave = () => {
+    toast({ title: "Settings saved", description: "Configuration has been updated successfully." });
   };
 
   const formatAmount = (amount: number | null) => {
     if (amount === null) return "No limit";
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: baseCurrency }).format(amount);
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: baseCurrency, maximumFractionDigits: 0 }).format(amount);
   };
 
   return (
-    <div className="space-y-6" data-testid="page-global-settings">
+    <div className="space-y-4" data-testid="page-global-settings">
       <SettingsBreadcrumb items={[{ label: "Global Settings" }]} />
 
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Global Settings</h1>
-          <p className="text-muted-foreground text-sm mt-1">Configure system-wide behavior for invoice processing lifecycle</p>
+          <p className="text-muted-foreground text-sm">Configure system-wide behavior for invoice processing</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={handleReset} data-testid="button-reset-defaults">
-            <RotateCcw className="h-4 w-4 mr-2" />
-            Reset to Defaults
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Globe className="h-4 w-4 text-muted-foreground" />
+            <Select value={entityScope} onValueChange={setEntityScope}>
+              <SelectTrigger className="w-[180px]" data-testid="select-entity-scope">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="global">Global Default</SelectItem>
+                <SelectItem value="US01">US01 - USA</SelectItem>
+                <SelectItem value="UK01">UK01 - UK</SelectItem>
+                <SelectItem value="DE01">DE01 - Germany</SelectItem>
+                <SelectItem value="CA01">CA01 - Canada</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => toast({ title: "Reset", description: "Settings reset to defaults." })} data-testid="button-reset">
+            <RotateCcw className="h-4 w-4 mr-1" />
+            Reset
           </Button>
-          <Button onClick={handleSave} data-testid="button-save-global">
-            <Save className="h-4 w-4 mr-2" />
-            Save Changes
+          <Button size="sm" onClick={handleSave} data-testid="button-save">
+            <Save className="h-4 w-4 mr-1" />
+            Save
           </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="general" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3 max-w-lg">
-          <TabsTrigger value="general" className="gap-2" data-testid="tab-general">
-            <Settings className="h-4 w-4" />
-            General & AI
-          </TabsTrigger>
-          <TabsTrigger value="posting" className="gap-2" data-testid="tab-posting">
-            <DollarSign className="h-4 w-4" />
-            Posting & Finance
-          </TabsTrigger>
-          <TabsTrigger value="approval" className="gap-2" data-testid="tab-approval">
-            <ShieldCheck className="h-4 w-4" />
-            Approval Governance
-          </TabsTrigger>
-        </TabsList>
+      {entityScope !== "global" && (
+        <div className="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-md">
+          <Info className="h-4 w-4 text-blue-600" />
+          <span className="text-sm text-blue-700 dark:text-blue-300">
+            Editing settings for <strong>{entityScope}</strong>. Unset values inherit from Global Default.
+          </span>
+        </div>
+      )}
 
-        <TabsContent value="general" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Autonomous Level</CardTitle>
-              <CardDescription>
-                Choose how the AI system interacts with your invoice processing workflow
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RadioGroup value={autonomousLevel} onValueChange={(v) => setAutonomousLevel(v as AutonomousLevel)} className="space-y-3">
-                {autonomousLevels.map((level) => (
-                  <label
-                    key={level.id}
-                    htmlFor={`level-${level.id}`}
-                    className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer hover-elevate transition-colors ${
-                      autonomousLevel === level.id ? "border-foreground bg-muted/50" : "border-border"
-                    }`}
-                    data-testid={`radio-level-${level.id}`}
-                  >
-                    <RadioGroupItem value={level.id} id={`level-${level.id}`} className="mt-1" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <level.icon className="h-4 w-4" />
-                        <span className="font-medium">{level.title}</span>
-                        {level.id === "ai-agents" && (
-                          <Badge variant="secondary" className="text-xs">Recommended</Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-2">{level.description}</p>
-                      <div className="flex flex-wrap gap-2">
-                        {level.features.map((feature) => (
-                          <span key={feature} className="text-xs bg-muted px-2 py-0.5 rounded">
-                            {feature}
-                          </span>
-                        ))}
+      <div className="flex gap-6 min-h-[600px]">
+        <div className="w-56 shrink-0">
+          <nav className="space-y-1">
+            {menuItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveSection(item.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors text-left ${
+                  activeSection === item.id
+                    ? "bg-primary text-primary-foreground"
+                    : "hover-elevate text-muted-foreground hover:text-foreground"
+                }`}
+                data-testid={`nav-${item.id}`}
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+                {activeSection === item.id && <ChevronRight className="h-4 w-4 ml-auto" />}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          {activeSection === "general" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">AI Processing Mode</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Autonomous Level
+                      <InfoTooltip content="Controls how AI interacts with invoice processing. Rules Only = no AI, AI Assisted = suggestions with human approval, AI Agents = full automation with exceptions." />
+                    </Label>
+                    <Select value={autonomousLevel} onValueChange={setAutonomousLevel}>
+                      <SelectTrigger className="w-[200px]" data-testid="select-autonomous-level">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="rules-only">Rules Only</SelectItem>
+                        <SelectItem value="ai-assisted">AI Assisted</SelectItem>
+                        <SelectItem value="ai-agents">AI Agents</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {autonomousLevel === "ai-agents" && (
+                      <Badge variant="secondary" className="text-xs">Recommended</Badge>
+                    )}
+                  </div>
+
+                  {autonomousLevel !== "rules-only" && (
+                    <div className="flex items-center gap-4">
+                      <Label className="min-w-[140px] flex items-center">
+                        Confidence Threshold
+                        <InfoTooltip content="Minimum AI confidence required for autonomous actions. Lower = more automation, Higher = more human review." />
+                      </Label>
+                      <div className="flex items-center gap-3 flex-1 max-w-[300px]">
+                        <Slider
+                          value={confidenceThreshold}
+                          onValueChange={setConfidenceThreshold}
+                          min={50}
+                          max={99}
+                          step={1}
+                          className="flex-1"
+                          data-testid="slider-confidence"
+                        />
+                        <span className="font-mono text-sm w-12 text-right">{confidenceThreshold}%</span>
                       </div>
                     </div>
-                  </label>
-                ))}
-              </RadioGroup>
-            </CardContent>
-          </Card>
+                  )}
+                </CardContent>
+              </Card>
 
-          {(autonomousLevel === "ai-assisted" || autonomousLevel === "ai-agents") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>AI Confidence Threshold</CardTitle>
-                <CardDescription>
-                  Set the minimum confidence level required for AI to take autonomous actions
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <Label>Confidence Threshold</Label>
-                    <span className="font-mono text-lg font-semibold">{confidenceThreshold}%</span>
-                  </div>
-                  <Slider
-                    value={confidenceThreshold}
-                    onValueChange={setConfidenceThreshold}
-                    min={50}
-                    max={99}
-                    step={1}
-                    className="w-full"
-                    data-testid="slider-confidence"
-                  />
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>More autonomous (50%)</span>
-                    <span>More cautious (99%)</span>
-                  </div>
-                </div>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">System Defaults</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex items-center gap-4">
+                      <Label className="min-w-[100px] flex items-center">
+                        Base Currency
+                        <InfoTooltip content="Default currency for reporting and display." />
+                      </Label>
+                      <Select value={baseCurrency} onValueChange={setBaseCurrency}>
+                        <SelectTrigger className="w-[120px]" data-testid="select-currency">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {currencies.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                <div className="bg-muted/50 rounded-md p-4 space-y-2">
-                  <p className="text-sm font-medium">What this means:</p>
-                  <ul className="text-sm text-muted-foreground space-y-1">
-                    <li>• AI will act autonomously when confidence is above {confidenceThreshold}%</li>
-                    <li>• Human review required for confidence below {confidenceThreshold}%</li>
-                    <li>• Higher threshold = more human involvement, lower risk</li>
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
+                    <div className="flex items-center gap-4">
+                      <Label className="min-w-[100px] flex items-center">
+                        Timezone
+                        <InfoTooltip content="Default timezone for date/time display." />
+                      </Label>
+                      <Select value={timezone} onValueChange={setTimezone}>
+                        <SelectTrigger className="w-[120px]" data-testid="select-timezone">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {timezones.map(tz => <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <Label className="min-w-[100px] flex items-center">
+                        Date Format
+                        <InfoTooltip content="How dates are displayed throughout the system." />
+                      </Label>
+                      <Select value={dateFormat} onValueChange={setDateFormat}>
+                        <SelectTrigger className="w-[140px]" data-testid="select-date-format">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {dateFormats.map(df => <SelectItem key={df.value} value={df.value}>{df.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <Label className="min-w-[100px] flex items-center">
+                        Data Retention
+                        <InfoTooltip content="How long invoice data is retained for compliance." />
+                      </Label>
+                      <Select value={dataRetention} onValueChange={setDataRetention}>
+                        <SelectTrigger className="w-[120px]" data-testid="select-retention">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="7">7 Years</SelectItem>
+                          <SelectItem value="10">10 Years</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>System Defaults</CardTitle>
-              <CardDescription>
-                Configure default settings for currency, timezone, and date formatting
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>Base Currency</Label>
-                  <Select value={baseCurrency} onValueChange={setBaseCurrency}>
-                    <SelectTrigger data-testid="select-currency">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {currencies.map(c => (
-                        <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Timezone</Label>
-                  <Select value={timezone} onValueChange={setTimezone}>
-                    <SelectTrigger data-testid="select-timezone">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {timezones.map(tz => (
-                        <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Date Format</Label>
-                  <Select value={dateFormat} onValueChange={setDateFormat}>
-                    <SelectTrigger data-testid="select-date-format">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {dateFormats.map(df => (
-                        <SelectItem key={df.value} value={df.value}>{df.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Data Retention Period</Label>
-                  <Select value={dataRetention} onValueChange={setDataRetention}>
-                    <SelectTrigger data-testid="select-retention">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="7">7 Years</SelectItem>
-                      <SelectItem value="10">10 Years</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="posting" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Tax Settings</CardTitle>
-              <CardDescription>
-                Configure tax variance tolerance for invoice processing
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="tax-tolerance">Tax Tolerance Amount</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">$</span>
-                    <Input 
-                      id="tax-tolerance"
-                      type="number" 
-                      step="0.01"
-                      value={taxTolerance} 
-                      onChange={(e) => setTaxTolerance(e.target.value)}
-                      className="w-32"
-                      data-testid="input-tax-tolerance"
-                    />
+          {activeSection === "financial" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Tax Settings</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Tax Tolerance
+                      <InfoTooltip content="Allowable tax variance before flagging an exception." />
+                    </Label>
+                    <div className="flex items-center gap-1">
+                      <span className="text-muted-foreground">$</span>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={taxTolerance}
+                        onChange={(e) => setTaxTolerance(e.target.value)}
+                        className="w-24"
+                        data-testid="input-tax-tolerance"
+                      />
+                    </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Allowable tax variance before flagging an exception
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Duplicate Detection</CardTitle>
-              <CardDescription>
-                Configure how the system identifies potential duplicate invoices
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RadioGroup value={duplicateCheckMode} onValueChange={(v) => setDuplicateCheckMode(v as DuplicateCheckMode)} className="space-y-3">
-                <label
-                  htmlFor="dup-strict"
-                  className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer hover-elevate ${
-                    duplicateCheckMode === "strict" ? "border-foreground bg-muted/50" : "border-border"
-                  }`}
-                  data-testid="radio-duplicate-strict"
-                >
-                  <RadioGroupItem value="strict" id="dup-strict" className="mt-1" />
-                  <div>
-                    <span className="font-medium">Strict Match</span>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Exact match on Invoice Number + Supplier. Most restrictive, fewer false positives.
-                    </p>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Posting Configuration</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Posting Date Logic
+                      <InfoTooltip content="Determines posting date when fiscal period is closed." />
+                    </Label>
+                    <Select value={postingDateLogic} onValueChange={setPostingDateLogic}>
+                      <SelectTrigger className="w-[240px]" data-testid="select-posting-date">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="invoice_date">Use Invoice Date</SelectItem>
+                        <SelectItem value="current_date_if_closed">Use Current Date if Closed</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                </label>
-                <label
-                  htmlFor="dup-fuzzy"
-                  className={`flex items-start gap-4 p-4 rounded-lg border cursor-pointer hover-elevate ${
-                    duplicateCheckMode === "fuzzy" ? "border-foreground bg-muted/50" : "border-border"
-                  }`}
-                  data-testid="radio-duplicate-fuzzy"
-                >
-                  <RadioGroupItem value="fuzzy" id="dup-fuzzy" className="mt-1" />
-                  <div>
-                    <span className="font-medium">Fuzzy Match</span>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Match on Date + Amount within tolerance. Catches more duplicates but may flag false positives.
-                    </p>
+
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Fiscal Year Start
+                      <InfoTooltip content="First month of fiscal year for this entity." />
+                    </Label>
+                    <Select value={fiscalYearStart} onValueChange={setFiscalYearStart}>
+                      <SelectTrigger className="w-[160px]" data-testid="select-fiscal-year">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="01">January</SelectItem>
+                        <SelectItem value="04">April</SelectItem>
+                        <SelectItem value="07">July</SelectItem>
+                        <SelectItem value="10">October</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
-                </label>
-              </RadioGroup>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Posting Date Logic</CardTitle>
-              <CardDescription>
-                Define how posting dates are determined for invoices
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <Label>Posting Date Source</Label>
-                <Select value={postingDateLogic} onValueChange={(v) => setPostingDateLogic(v as PostingDateLogic)}>
-                  <SelectTrigger data-testid="select-posting-date">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="invoice_date">Use Invoice Date</SelectItem>
-                    <SelectItem value="current_date_if_closed">Use Current Date if Period Closed</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {postingDateLogic === "invoice_date" 
-                    ? "Invoices will be posted with their original invoice date"
-                    : "If the fiscal period is closed, the current date will be used for posting"}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base">Tax Code Defaults</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">
+                        Auto-assign tax codes based on supplier country and ship-to location
+                      </CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={addTaxCodeDefault} data-testid="button-add-tax-rule">
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Rule
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Supplier Country</TableHead>
+                        <TableHead>Ship-To Region</TableHead>
+                        <TableHead>Default Tax Code</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {taxCodeDefaults.map((rule, idx) => (
+                        <TableRow key={rule.id}>
+                          <TableCell>
+                            <Select 
+                              value={rule.vendorCountry} 
+                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { vendorCountry: v, shipTo: "" })}
+                            >
+                              <SelectTrigger className="w-[140px] h-8" data-testid={`select-vendor-country-${idx}`}>
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {countries.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Select 
+                              value={rule.shipTo} 
+                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { shipTo: v })}
+                              disabled={!rule.vendorCountry}
+                            >
+                              <SelectTrigger className="w-[120px] h-8" data-testid={`select-ship-to-${idx}`}>
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(regions[rule.vendorCountry as keyof typeof regions] || []).map(r => (
+                                  <SelectItem key={r} value={r}>{r}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Select 
+                              value={rule.taxCode} 
+                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { taxCode: v })}
+                            >
+                              <SelectTrigger className="w-[140px] h-8" data-testid={`select-tax-code-${idx}`}>
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {taxCodes.map(tc => <SelectItem key={tc.value} value={tc.value}>{tc.label}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Button variant="ghost" size="icon" onClick={() => removeTaxCodeDefault(rule.id)}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {taxCodeDefaults.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={4} className="text-center text-muted-foreground text-sm py-4">
+                            No tax code defaults configured. Add a rule to auto-assign tax codes.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
-        <TabsContent value="approval" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Delegation of Authority (DoA) Matrix</CardTitle>
-                  <CardDescription>
-                    Define approval thresholds and required roles based on invoice amounts
-                  </CardDescription>
-                </div>
-                <Button size="sm" variant="outline" onClick={addDoaTier} data-testid="button-add-tier">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Tier
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-[150px]">Min Amount</TableHead>
-                    <TableHead className="w-[150px]">Max Amount</TableHead>
-                    <TableHead>Required Approvers</TableHead>
-                    <TableHead className="w-[80px]"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {doaTiers.map((tier, index) => (
-                    <TableRow key={tier.id} data-testid={`row-doa-tier-${index}`}>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <span className="text-muted-foreground">$</span>
-                          <Input
-                            type="number"
-                            value={tier.minAmount}
-                            onChange={(e) => updateDoaTier(tier.id, { minAmount: parseFloat(e.target.value) || 0 })}
-                            className="w-28"
-                            data-testid={`input-tier-min-${index}`}
-                          />
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          {tier.maxAmount !== null ? (
-                            <>
-                              <span className="text-muted-foreground">$</span>
+          {activeSection === "governance" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base">Delegation of Authority (DoA) Matrix</CardTitle>
+                    <Button size="sm" variant="outline" onClick={addDoaTier} data-testid="button-add-tier">
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Tier
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[100px]">Min</TableHead>
+                        <TableHead className="w-[100px]">Max</TableHead>
+                        <TableHead>Required Approvers</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {doaTiers.map((tier, idx) => (
+                        <TableRow key={tier.id}>
+                          <TableCell>
+                            <Input
+                              type="number"
+                              value={tier.minAmount}
+                              onChange={(e) => updateDoaTier(tier.id, { minAmount: parseFloat(e.target.value) || 0 })}
+                              className="w-20 h-8"
+                              data-testid={`input-tier-min-${idx}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {tier.maxAmount !== null ? (
                               <Input
                                 type="number"
                                 value={tier.maxAmount}
                                 onChange={(e) => updateDoaTier(tier.id, { maxAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-28"
-                                data-testid={`input-tier-max-${index}`}
+                                className="w-20 h-8"
+                                data-testid={`input-tier-max-${idx}`}
                               />
-                            </>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">No limit</span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1.5">
-                          {availableRoles.map(role => (
-                            <Badge
-                              key={role}
-                              variant={tier.requiredRoles.includes(role) ? "default" : "outline"}
-                              className="cursor-pointer text-xs"
-                              onClick={() => toggleRole(tier.id, role)}
-                              data-testid={`badge-role-${role.toLowerCase().replace(/\s+/g, '-')}-${index}`}
-                            >
-                              {role}
-                            </Badge>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeDoaTier(tier.id)}
-                          disabled={doaTiers.length === 1}
-                          data-testid={`button-remove-tier-${index}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              
-              <div className="mt-4 p-3 bg-muted/50 rounded-md">
-                <p className="text-sm font-medium mb-2">Current DoA Summary:</p>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  {doaTiers.map((tier, i) => (
-                    <li key={tier.id}>
-                      • {formatAmount(tier.minAmount)} - {formatAmount(tier.maxAmount)}: {tier.requiredRoles.length > 0 ? tier.requiredRoles.join(", ") : "No approver assigned"}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </CardContent>
-          </Card>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">∞</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {availableRoles.map(role => (
+                                <Badge
+                                  key={role}
+                                  variant={tier.requiredRoles.includes(role) ? "default" : "outline"}
+                                  className="cursor-pointer text-xs"
+                                  onClick={() => toggleRole(tier.id, role)}
+                                >
+                                  {role}
+                                </Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Button variant="ghost" size="icon" onClick={() => removeDoaTier(tier.id)} disabled={doaTiers.length === 1}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
-                  <CardTitle>Organization Chart Source</CardTitle>
-                </div>
-                <CardDescription>
-                  Define how reporting lines are determined for dynamic routing
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RadioGroup value={orgChartSource} onValueChange={(v) => setOrgChartSource(v as OrgChartSource)} className="space-y-3">
-                  <label
-                    htmlFor="org-erp"
-                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer hover-elevate ${
-                      orgChartSource === "erp_sync" ? "border-foreground bg-muted/50" : "border-border"
-                    }`}
-                    data-testid="radio-org-erp"
-                  >
-                    <RadioGroupItem value="erp_sync" id="org-erp" className="mt-0.5" />
-                    <div>
-                      <span className="font-medium text-sm">ERP Sync</span>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Automatically sync org hierarchy from connected ERP systems
-                      </p>
-                    </div>
-                  </label>
-                  <label
-                    htmlFor="org-manual"
-                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer hover-elevate ${
-                      orgChartSource === "manual" ? "border-foreground bg-muted/50" : "border-border"
-                    }`}
-                    data-testid="radio-org-manual"
-                  >
-                    <RadioGroupItem value="manual" id="org-manual" className="mt-0.5" />
-                    <div>
-                      <span className="font-medium text-sm">Manual Configuration</span>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Manually define reporting relationships in the system
-                      </p>
-                    </div>
-                  </label>
-                </RadioGroup>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Identity & Organization</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Org Chart Source
+                      <InfoTooltip content="Source for reporting hierarchy used in dynamic approval routing." />
+                    </Label>
+                    <Select value={orgChartSource} onValueChange={setOrgChartSource}>
+                      <SelectTrigger className="w-[220px]" data-testid="select-org-source">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="identity_provider">Identity Provider (AD/SSO)</SelectItem>
+                        <SelectItem value="manual">Manual Configuration</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {orgChartSource === "identity_provider" && (
+                      <Button variant="outline" size="sm" data-testid="button-map-attributes">
+                        <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                        Map Attributes
+                      </Button>
+                    )}
+                  </div>
 
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
-                  <CardTitle>Approval Timeout</CardTitle>
-                </div>
-                <CardDescription>
-                  Configure auto-escalation and reminder triggers
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="timeout-days">Days Before Escalation</Label>
+                  <Separator />
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <Label className="flex items-center">
+                        Block Self-Approval
+                        <InfoTooltip content="Prevent users from approving invoices they created or submitted (SoD compliance)." />
+                      </Label>
+                    </div>
+                    <Switch checked={blockSelfApproval} onCheckedChange={setBlockSelfApproval} data-testid="switch-self-approval" />
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Approval Timeout
+                      <InfoTooltip content="Days before escalation or reminder triggers." />
+                    </Label>
                     <div className="flex items-center gap-2">
                       <Input
-                        id="timeout-days"
                         type="number"
                         min="1"
                         max="30"
                         value={approvalTimeout}
                         onChange={(e) => setApprovalTimeout(e.target.value)}
-                        className="w-20"
-                        data-testid="input-timeout-days"
+                        className="w-16 h-8"
+                        data-testid="input-timeout"
                       />
                       <span className="text-sm text-muted-foreground">days</span>
                     </div>
                   </div>
-                  <div className="bg-muted/50 rounded-md p-3">
-                    <p className="text-xs text-muted-foreground">
-                      After {approvalTimeout} days without action, the system will send reminders and may escalate to the next approver level.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+                </CardContent>
+              </Card>
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <FileCheck className="h-5 w-5" />
-                <CardTitle>Match Tolerance</CardTitle>
-              </div>
-              <CardDescription>
-                Configure matching rules that trigger price variance exceptions
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                <RadioGroup value={matchToleranceType} onValueChange={(v) => setMatchToleranceType(v as MatchToleranceType)} className="space-y-3">
-                  <label
-                    htmlFor="match-3way"
-                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer hover-elevate ${
-                      matchToleranceType === "3way" ? "border-foreground bg-muted/50" : "border-border"
-                    }`}
-                    data-testid="radio-match-3way"
-                  >
-                    <RadioGroupItem value="3way" id="match-3way" className="mt-0.5" />
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-medium text-sm">3-Way Match</span>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Match PO, Goods Receipt, and Invoice for full verification
-                      </p>
+                      <CardTitle className="text-base">Exception Routing Matrix</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">Route exceptions to appropriate owners by type</CardDescription>
                     </div>
-                  </label>
-                  <label
-                    htmlFor="match-2way"
-                    className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer hover-elevate ${
-                      matchToleranceType === "2way" ? "border-foreground bg-muted/50" : "border-border"
-                    }`}
-                    data-testid="radio-match-2way"
-                  >
-                    <RadioGroupItem value="2way" id="match-2way" className="mt-0.5" />
-                    <div>
-                      <span className="font-medium text-sm">2-Way Match</span>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Match PO and Invoice only (skip Goods Receipt)
-                      </p>
-                    </div>
-                  </label>
-                </RadioGroup>
-
-                <div className="flex items-center gap-4">
-                  <div className="space-y-2">
-                    <Label>Tolerance Value</Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        step="0.01"
-                        value={matchToleranceValue}
-                        onChange={(e) => setMatchToleranceValue(e.target.value)}
-                        className="w-24"
-                        data-testid="input-match-tolerance"
-                      />
-                      <Select value={matchToleranceUnit} onValueChange={(v) => setMatchToleranceUnit(v as "percent" | "amount")}>
-                        <SelectTrigger className="w-28" data-testid="select-tolerance-unit">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="percent">Percent (%)</SelectItem>
-                          <SelectItem value="amount">Amount ($)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    <Button size="sm" variant="outline" onClick={addExceptionRoute} data-testid="button-add-route">
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Route
+                    </Button>
                   </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Exception Type</TableHead>
+                        <TableHead>Route To</TableHead>
+                        <TableHead className="w-[50px]"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {exceptionRoutes.map((route, idx) => (
+                        <TableRow key={route.id}>
+                          <TableCell>
+                            <Select value={route.exceptionType} onValueChange={(v) => updateExceptionRoute(route.id, { exceptionType: v })}>
+                              <SelectTrigger className="w-[180px] h-8" data-testid={`select-exception-type-${idx}`}>
+                                <SelectValue placeholder="Select type..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {exceptionTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Select value={route.owner} onValueChange={(v) => updateExceptionRoute(route.id, { owner: v })}>
+                              <SelectTrigger className="w-[160px] h-8" data-testid={`select-exception-owner-${idx}`}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {ownerOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Button variant="ghost" size="icon" onClick={() => removeExceptionRoute(route.id)} disabled={exceptionRoutes.length === 1}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
 
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5" />
-                <CardTitle>Compliance Controls</CardTitle>
-              </div>
-              <CardDescription>
-                Configure segregation of duties and approval enforcement
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <Label htmlFor="block-self" className="cursor-pointer font-medium">Block Self-Approval</Label>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Prevent users from approving invoices they created or submitted
-                  </p>
-                </div>
-                <Switch
-                  id="block-self"
-                  checked={blockSelfApproval}
-                  onCheckedChange={setBlockSelfApproval}
-                  data-testid="switch-block-self-approval"
-                />
-              </div>
+          {activeSection === "entities" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base">Connected Entities</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">
+                        Override global settings per company code. Unset values inherit from Global Default.
+                      </CardDescription>
+                    </div>
+                    <Button size="sm" variant="outline" data-testid="button-add-entity">
+                      <Plus className="h-3.5 w-3.5 mr-1" />
+                      Add Entity
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[80px]">Code</TableHead>
+                        <TableHead>Entity Name</TableHead>
+                        <TableHead>Country</TableHead>
+                        <TableHead>Currency</TableHead>
+                        <TableHead>Timezone</TableHead>
+                        <TableHead>Overrides</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {entities.map((entity) => (
+                        <TableRow key={entity.id} data-testid={`row-entity-${entity.entityCode}`}>
+                          <TableCell className="font-mono font-medium">{entity.entityCode}</TableCell>
+                          <TableCell>{entity.entityName}</TableCell>
+                          <TableCell>{entity.country}</TableCell>
+                          <TableCell>
+                            <Select
+                              value={entity.overrides.baseCurrency || ""}
+                              onValueChange={(v) => updateEntityOverride(entity.id, "baseCurrency", v || undefined)}
+                            >
+                              <SelectTrigger className="w-[90px] h-8">
+                                <SelectValue placeholder="Global" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="">Global ({baseCurrency})</SelectItem>
+                                {currencies.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            <Select
+                              value={entity.overrides.timezone || ""}
+                              onValueChange={(v) => updateEntityOverride(entity.id, "timezone", v || undefined)}
+                            >
+                              <SelectTrigger className="w-[90px] h-8">
+                                <SelectValue placeholder="Global" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="">Global</SelectItem>
+                                {timezones.map(tz => <SelectItem key={tz.value} value={tz.value}>{tz.label}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
+                          <TableCell>
+                            {Object.keys(entity.overrides).length > 0 ? (
+                              <Badge variant="secondary" className="text-xs">
+                                {Object.keys(entity.overrides).length} override{Object.keys(entity.overrides).length > 1 ? "s" : ""}
+                              </Badge>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Inherits all</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
 
-              <div className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <Label htmlFor="enforce-2way" className="cursor-pointer font-medium">Enforce 2-Way Match</Label>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Require at least PO matching before approval can proceed
-                  </p>
-                </div>
-                <Switch
-                  id="enforce-2way"
-                  checked={enforce2WayMatch}
-                  onCheckedChange={setEnforce2WayMatch}
-                  data-testid="switch-enforce-2way"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Default Exception Owner</Label>
-                <Select value={defaultExceptionOwner} onValueChange={setDefaultExceptionOwner}>
-                  <SelectTrigger data-testid="select-exception-owner">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {exceptionOwners.map(owner => (
-                      <SelectItem key={owner.value} value={owner.value}>{owner.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  User role that will be assigned to handle exceptions by default
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    Entity Inheritance
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-sm text-muted-foreground space-y-2">
+                    <p>• Entities inherit all settings from <strong>Global Default</strong> unless explicitly overridden.</p>
+                    <p>• Override settings by selecting specific values in the table above.</p>
+                    <p>• Clear an override by selecting "Global" to restore inheritance.</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
