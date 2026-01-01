@@ -13,10 +13,13 @@ import { Switch } from "@/components/ui/switch";
 import { 
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, 
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
-  DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2
+  DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
+  Layers, FlaskConical, History
 } from "lucide-react";
 
 type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "validation" | "matching";
+
+type LogicOperator = "AND" | "OR";
 
 interface Condition {
   id: string;
@@ -25,10 +28,23 @@ interface Condition {
   value: string;
 }
 
+interface ConditionGroup {
+  id: string;
+  combinator: LogicOperator;
+  conditions: Condition[];
+  groups: ConditionGroup[];
+}
+
 interface Action {
   id: string;
   type: string;
   value: string;
+}
+
+interface TestResult {
+  isLoading: boolean;
+  matchCount: number | null;
+  sampleInvoices: { id: string; vendor: string; amount: string }[];
 }
 
 interface BusinessRule {
@@ -36,11 +52,12 @@ interface BusinessRule {
   name: string;
   description: string;
   ruleType: RuleType;
-  conditions: Condition[];
+  conditionGroups: ConditionGroup;
   actions: Action[];
   isActive: boolean;
   aiGenerated: boolean;
   createdAt: string;
+  priority: number;
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -143,53 +160,84 @@ const actionOptions: Record<RuleType, { value: string; label: string }[]> = {
   ]
 };
 
+const createDefaultConditionGroup = (): ConditionGroup => ({
+  id: "root",
+  combinator: "AND",
+  conditions: [{ id: "1", field: "", operator: "", value: "" }],
+  groups: []
+});
+
 const initialRules: BusinessRule[] = [
   {
     id: "1",
     name: "Auto-Approve Small Purchases",
     description: "Automatically approve invoices under $500 from verified vendors with matching PO numbers.",
     ruleType: "auto_approval",
-    conditions: [
-      { id: "c1", field: "invoice_amount", operator: "less_than", value: "500" },
-      { id: "c2", field: "vendor_type", operator: "equals", value: "verified" }
-    ],
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "invoice_amount", operator: "less_than", value: "500" },
+        { id: "c2", field: "vendor_type", operator: "equals", value: "verified" }
+      ],
+      groups: []
+    },
     actions: [{ id: "a1", type: "approve", value: "" }],
     isActive: true,
     aiGenerated: true,
-    createdAt: "2024-01-15"
+    createdAt: "2024-01-15",
+    priority: 10
   },
   {
     id: "2",
     name: "Route High-Value Invoices",
     description: "Send invoices over $10,000 to CFO for additional approval regardless of other criteria.",
     ruleType: "routing",
-    conditions: [{ id: "c1", field: "invoice_amount", operator: "greater_than", value: "10000" }],
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "invoice_amount", operator: "greater_than", value: "10000" }],
+      groups: []
+    },
     actions: [{ id: "a1", type: "route_to_cfo", value: "" }],
     isActive: true,
     aiGenerated: false,
-    createdAt: "2024-01-10"
+    createdAt: "2024-01-10",
+    priority: 5
   },
   {
     id: "3",
     name: "GL Code Assignment for IT Services",
     description: "Automatically assign GL code 6500 to all invoices from IT service vendors.",
     ruleType: "gl_coding",
-    conditions: [{ id: "c1", field: "vendor_type", operator: "equals", value: "IT Services" }],
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "vendor_type", operator: "equals", value: "IT Services" }],
+      groups: []
+    },
     actions: [{ id: "a1", type: "assign_gl", value: "6500" }],
     isActive: true,
     aiGenerated: false,
-    createdAt: "2024-01-08"
+    createdAt: "2024-01-08",
+    priority: 20
   },
   {
     id: "4",
     name: "Flag Price Variances",
     description: "Create exception for invoices with >10% price variance from PO line items.",
     ruleType: "exception",
-    conditions: [{ id: "c1", field: "invoice_amount", operator: "greater_than", value: "variance_10" }],
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "invoice_amount", operator: "greater_than", value: "variance_10" }],
+      groups: []
+    },
     actions: [{ id: "a1", type: "create_exception", value: "Price variance exceeds threshold" }],
     isActive: true,
     aiGenerated: true,
-    createdAt: "2024-01-05"
+    createdAt: "2024-01-05",
+    priority: 15
   }
 ];
 
@@ -202,12 +250,12 @@ export default function BusinessRules() {
   
   const [ruleName, setRuleName] = useState("");
   const [ruleDescription, setRuleDescription] = useState("");
-  const [conditions, setConditions] = useState<Condition[]>([
-    { id: "1", field: "", operator: "", value: "" }
-  ]);
+  const [conditionGroups, setConditionGroups] = useState<ConditionGroup>(createDefaultConditionGroup());
   const [actions, setActions] = useState<Action[]>([
     { id: "1", type: "", value: "" }
   ]);
+  const [rulePriority, setRulePriority] = useState(50);
+  const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
   
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
@@ -219,8 +267,10 @@ export default function BusinessRules() {
     setUseAI(false);
     setRuleName("");
     setRuleDescription("");
-    setConditions([{ id: "1", field: "", operator: "", value: "" }]);
+    setConditionGroups(createDefaultConditionGroup());
     setActions([{ id: "1", type: "", value: "" }]);
+    setRulePriority(50);
+    setTestResult({ isLoading: false, matchCount: null, sampleInvoices: [] });
     setAiPrompt("");
     setAiMessages([]);
   };
@@ -235,18 +285,101 @@ export default function BusinessRules() {
     resetDialog();
   };
 
-  const addCondition = () => {
-    setConditions([...conditions, { id: Date.now().toString(), field: "", operator: "", value: "" }]);
+  const addConditionToGroup = (groupId: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        return {
+          ...group,
+          conditions: [...group.conditions, { id: Date.now().toString(), field: "", operator: "", value: "" }]
+        };
+      }
+      return {
+        ...group,
+        groups: group.groups.map(updateGroup)
+      };
+    };
+    setConditionGroups(updateGroup(conditionGroups));
   };
 
-  const removeCondition = (id: string) => {
-    if (conditions.length > 1) {
-      setConditions(conditions.filter(c => c.id !== id));
-    }
+  const removeConditionFromGroup = (groupId: string, conditionId: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        const newConditions = group.conditions.filter(c => c.id !== conditionId);
+        if (newConditions.length === 0 && group.groups.length === 0 && group.id !== "root") {
+          return group;
+        }
+        return { ...group, conditions: newConditions };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setConditionGroups(updateGroup(conditionGroups));
   };
 
-  const updateCondition = (id: string, field: keyof Condition, value: string) => {
-    setConditions(conditions.map(c => c.id === id ? { ...c, [field]: value } : c));
+  const updateConditionInGroup = (groupId: string, conditionId: string, field: keyof Condition, value: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        return {
+          ...group,
+          conditions: group.conditions.map(c => c.id === conditionId ? { ...c, [field]: value } : c)
+        };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setConditionGroups(updateGroup(conditionGroups));
+  };
+
+  const updateGroupCombinator = (groupId: string, combinator: LogicOperator) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        return { ...group, combinator };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setConditionGroups(updateGroup(conditionGroups));
+  };
+
+  const addNestedGroup = (parentGroupId: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === parentGroupId) {
+        return {
+          ...group,
+          groups: [
+            ...group.groups,
+            {
+              id: Date.now().toString(),
+              combinator: group.combinator === "AND" ? "OR" : "AND",
+              conditions: [{ id: `${Date.now()}-1`, field: "", operator: "", value: "" }],
+              groups: []
+            }
+          ]
+        };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setConditionGroups(updateGroup(conditionGroups));
+  };
+
+  const removeNestedGroup = (parentGroupId: string, nestedGroupId: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === parentGroupId) {
+        return { ...group, groups: group.groups.filter(g => g.id !== nestedGroupId) };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setConditionGroups(updateGroup(conditionGroups));
+  };
+
+  const testRuleOnHistoricalData = () => {
+    setTestResult({ isLoading: true, matchCount: null, sampleInvoices: [] });
+    setTimeout(() => {
+      const matchCount = Math.floor(Math.random() * 25) + 5;
+      const sampleInvoices = [
+        { id: "INV-2024-1234", vendor: "Office Supplies Co.", amount: "$450.00" },
+        { id: "INV-2024-1238", vendor: "Tech Solutions Inc.", amount: "$890.00" },
+        { id: "INV-2024-1242", vendor: "Cloud Services Ltd.", amount: "$320.00" },
+      ].slice(0, Math.min(3, matchCount));
+      setTestResult({ isLoading: false, matchCount, sampleInvoices });
+    }, 1500);
   };
 
   const addAction = () => {
@@ -274,63 +407,61 @@ export default function BusinessRules() {
       const isRoutingRule = aiPrompt.toLowerCase().includes("route") || aiPrompt.toLowerCase().includes("send");
       const isExceptionRule = aiPrompt.toLowerCase().includes("flag") || aiPrompt.toLowerCase().includes("exception");
       
-      let generatedRule: Partial<BusinessRule>;
+      let generatedConditionGroups: ConditionGroup;
+      let generatedName: string;
+      let generatedActions: Action[];
       let responseMessage: string;
 
       if (isApprovalRule || selectedType === "auto_approval") {
-        generatedRule = {
-          name: "Auto-Approve Matching Invoices",
-          description: aiPrompt,
-          ruleType: "auto_approval",
+        generatedName = "Auto-Approve Matching Invoices";
+        generatedConditionGroups = {
+          id: "root",
+          combinator: "AND",
           conditions: [
             { id: "1", field: "invoice_amount", operator: "less_than", value: "1000" },
             { id: "2", field: "vendor_type", operator: "equals", value: "verified" }
           ],
-          actions: [{ id: "1", type: "approve", value: "auto" }]
+          groups: []
         };
+        generatedActions = [{ id: "1", type: "approve", value: "auto" }];
         responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Invoice amount is less than $1,000\n- Vendor is verified\n\n**Action:** Auto-approve invoice\n\nYou can adjust the threshold or add more conditions.";
       } else if (isRoutingRule || selectedType === "routing") {
-        generatedRule = {
-          name: "Route High-Value Invoices",
-          description: aiPrompt,
-          ruleType: "routing",
-          conditions: [
-            { id: "1", field: "invoice_amount", operator: "greater_than", value: "10000" }
-          ],
-          actions: [{ id: "1", type: "route_to_cfo", value: "CFO" }]
+        generatedName = "Route High-Value Invoices";
+        generatedConditionGroups = {
+          id: "root",
+          combinator: "AND",
+          conditions: [{ id: "1", field: "invoice_amount", operator: "greater_than", value: "10000" }],
+          groups: []
         };
+        generatedActions = [{ id: "1", type: "route_to_cfo", value: "CFO" }];
         responseMessage = "I've created a routing rule:\n\n**Condition:** Invoice amount exceeds $10,000\n\n**Action:** Route to CFO for approval\n\nWant me to adjust the amount threshold?";
       } else if (isExceptionRule || selectedType === "exception") {
-        generatedRule = {
-          name: "Flag Suspicious Invoices",
-          description: aiPrompt,
-          ruleType: "exception",
-          conditions: [
-            { id: "1", field: "invoice_amount", operator: "greater_than", value: "5000" }
-          ],
-          actions: [{ id: "1", type: "create_exception", value: "Review required" }]
+        generatedName = "Flag Suspicious Invoices";
+        generatedConditionGroups = {
+          id: "root",
+          combinator: "AND",
+          conditions: [{ id: "1", field: "invoice_amount", operator: "greater_than", value: "5000" }],
+          groups: []
         };
+        generatedActions = [{ id: "1", type: "create_exception", value: "Review required" }];
         responseMessage = "I've created an exception rule:\n\n**Condition:** Invoice amount exceeds $5,000\n\n**Action:** Create exception for manual review\n\nWould you like to modify the conditions?";
       } else {
-        generatedRule = {
-          name: "Custom Business Rule",
-          description: aiPrompt,
-          ruleType: selectedType || "auto_approval",
-          conditions: [
-            { id: "1", field: "invoice_amount", operator: "greater_than", value: "500" }
-          ],
-          actions: [{ id: "1", type: actionOptions[selectedType || "auto_approval"][0].value, value: "applied" }]
+        generatedName = "Custom Business Rule";
+        generatedConditionGroups = {
+          id: "root",
+          combinator: "AND",
+          conditions: [{ id: "1", field: "invoice_amount", operator: "greater_than", value: "500" }],
+          groups: []
         };
+        generatedActions = [{ id: "1", type: actionOptions[selectedType || "auto_approval"][0].value, value: "applied" }];
         responseMessage = "I've created a rule based on your description. You can review and edit the conditions and actions as needed.";
       }
 
-      const response = { message: responseMessage, rule: generatedRule };
-      setAiMessages(prev => [...prev, { role: "assistant", content: response.message }]);
-      
-      if (response.rule.name) setRuleName(response.rule.name);
-      if (response.rule.description) setRuleDescription(response.rule.description);
-      if (response.rule.conditions) setConditions(response.rule.conditions);
-      if (response.rule.actions) setActions(response.rule.actions);
+      setAiMessages(prev => [...prev, { role: "assistant", content: responseMessage }]);
+      setRuleName(generatedName);
+      setRuleDescription(aiPrompt);
+      setConditionGroups(generatedConditionGroups);
+      setActions(generatedActions);
       
       setIsAiThinking(false);
       setAiPrompt("");
@@ -343,11 +474,12 @@ export default function BusinessRules() {
       name: ruleName || "New Rule",
       description: ruleDescription || "Custom business rule",
       ruleType: selectedType || "auto_approval",
-      conditions,
+      conditionGroups,
       actions,
       isActive: true,
       aiGenerated: useAI,
-      createdAt: new Date().toISOString().split('T')[0]
+      createdAt: new Date().toISOString().split('T')[0],
+      priority: rulePriority
     };
     
     setRules([newRule, ...rules]);
@@ -372,12 +504,25 @@ export default function BusinessRules() {
   };
 
   const operatorsWithoutValue = ["exists", "not_exists"];
-  const isConditionComplete = conditions.every(c => 
-    c.field && c.operator && (operatorsWithoutValue.includes(c.operator) || c.value)
-  );
+  
+  const isGroupConditionsComplete = (group: ConditionGroup): boolean => {
+    const conditionsComplete = group.conditions.every(c => 
+      c.field && c.operator && (operatorsWithoutValue.includes(c.operator) || c.value)
+    );
+    const nestedGroupsComplete = group.groups.every(isGroupConditionsComplete);
+    return conditionsComplete && nestedGroupsComplete;
+  };
+  
+  const isConditionComplete = isGroupConditionsComplete(conditionGroups);
   const isActionComplete = actions.every(a => a.type);
   const canProceedToBuild = selectedType !== null;
   const canProceedToPreview = ruleName && isConditionComplete && isActionComplete;
+
+  const getAllConditionsFromGroup = (group: ConditionGroup): Condition[] => {
+    const conditions = [...group.conditions];
+    group.groups.forEach(g => conditions.push(...getAllConditionsFromGroup(g)));
+    return conditions;
+  };
 
   return (
     <div className="space-y-5" data-testid="page-business-rules">
@@ -601,7 +746,7 @@ export default function BusinessRules() {
               </DialogHeader>
 
               <div className="space-y-5 py-4">
-                <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label htmlFor="rule-name">Rule Name</Label>
                     <Input
@@ -613,17 +758,33 @@ export default function BusinessRules() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="rule-desc">Description</Label>
-                    <Textarea
-                      id="rule-desc"
-                      placeholder="What does this rule do?"
-                      value={ruleDescription}
-                      onChange={(e) => setRuleDescription(e.target.value)}
-                      className="resize-none"
-                      rows={2}
-                      data-testid="input-rule-description"
-                    />
+                    <Label htmlFor="rule-priority">Priority (1-100)</Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="rule-priority"
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={rulePriority}
+                        onChange={(e) => setRulePriority(Math.max(1, Math.min(100, parseInt(e.target.value) || 50)))}
+                        className="w-20"
+                        data-testid="input-rule-priority"
+                      />
+                      <span className="text-xs text-muted-foreground">Lower = higher priority</span>
+                    </div>
                   </div>
+                </div>
+                <div>
+                  <Label htmlFor="rule-desc">Description</Label>
+                  <Textarea
+                    id="rule-desc"
+                    placeholder="What does this rule do?"
+                    value={ruleDescription}
+                    onChange={(e) => setRuleDescription(e.target.value)}
+                    className="resize-none"
+                    rows={2}
+                    data-testid="input-rule-description"
+                  />
                 </div>
 
                 <Separator />
@@ -631,64 +792,136 @@ export default function BusinessRules() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-medium">IF (Conditions)</Label>
-                    <Button variant="ghost" size="sm" onClick={addCondition} data-testid="button-add-condition">
-                      <Plus className="h-4 w-4 mr-1" />
-                      Add Condition
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => addNestedGroup("root")} data-testid="button-add-group">
+                        <Layers className="h-4 w-4 mr-1" />
+                        Add Group
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => addConditionToGroup("root")} data-testid="button-add-condition">
+                        <Plus className="h-4 w-4 mr-1" />
+                        Add Condition
+                      </Button>
+                    </div>
                   </div>
                   
-                  <div className="space-y-2">
-                    {conditions.map((condition, index) => (
-                      <div key={condition.id} className="flex items-center gap-2">
-                        {index > 0 && (
-                          <Badge variant="secondary" className="shrink-0">AND</Badge>
+                  {(() => {
+                    const renderConditionGroup = (group: ConditionGroup, depth: number = 0, parentId: string | null = null): JSX.Element => (
+                      <div 
+                        key={group.id} 
+                        className={`space-y-2 ${depth > 0 ? 'ml-4 pl-3 border-l-2 border-dashed border-muted-foreground/30' : ''}`}
+                      >
+                        {depth > 0 && (
+                          <div className="flex items-center gap-2 mb-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => updateGroupCombinator(group.id, group.combinator === "AND" ? "OR" : "AND")}
+                              className="h-6 px-2 text-xs"
+                              data-testid={`toggle-combinator-${group.id}`}
+                            >
+                              {group.combinator}
+                            </Button>
+                            <span className="text-xs text-muted-foreground">Group</span>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-6 w-6"
+                              onClick={() => parentId && removeNestedGroup(parentId, group.id)}
+                              data-testid={`button-remove-group-${group.id}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
                         )}
-                        <Select 
-                          value={condition.field} 
-                          onValueChange={(v) => updateCondition(condition.id, "field", v)}
-                        >
-                          <SelectTrigger className="w-[140px]" data-testid={`select-field-${condition.id}`}>
-                            <SelectValue placeholder="Field" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {fieldOptions.map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Select 
-                          value={condition.operator} 
-                          onValueChange={(v) => updateCondition(condition.id, "operator", v)}
-                        >
-                          <SelectTrigger className="w-[140px]" data-testid={`select-operator-${condition.id}`}>
-                            <SelectValue placeholder="Operator" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {operatorOptions.map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Input
-                          placeholder="Value"
-                          value={condition.value}
-                          onChange={(e) => updateCondition(condition.id, "value", e.target.value)}
-                          className="flex-1"
-                          data-testid={`input-value-${condition.id}`}
-                        />
-                        {conditions.length > 1 && (
+                        {depth === 0 && (
+                          <div className="flex items-center gap-2 mb-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              onClick={() => updateGroupCombinator(group.id, group.combinator === "AND" ? "OR" : "AND")}
+                              className="h-6 px-2 text-xs"
+                              data-testid={`toggle-combinator-${group.id}`}
+                            >
+                              Match {group.combinator === "AND" ? "ALL" : "ANY"}
+                            </Button>
+                            <span className="text-xs text-muted-foreground">of the following conditions</span>
+                          </div>
+                        )}
+                        
+                        {group.conditions.map((condition, index) => (
+                          <div key={condition.id} className="flex items-center gap-2">
+                            {index > 0 && (
+                              <Badge variant="secondary" className="shrink-0 text-xs">{group.combinator}</Badge>
+                            )}
+                            <Select 
+                              value={condition.field} 
+                              onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "field", v)}
+                            >
+                              <SelectTrigger className="w-[130px]" data-testid={`select-field-${condition.id}`}>
+                                <SelectValue placeholder="Field" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {fieldOptions.map(opt => (
+                                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Select 
+                              value={condition.operator} 
+                              onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                            >
+                              <SelectTrigger className="w-[130px]" data-testid={`select-operator-${condition.id}`}>
+                                <SelectValue placeholder="Operator" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {operatorOptions.map(opt => (
+                                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Input
+                              placeholder="Value"
+                              value={condition.value}
+                              onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                              className="flex-1"
+                              data-testid={`input-value-${condition.id}`}
+                            />
+                            {(group.conditions.length > 1 || group.groups.length > 0) && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => removeConditionFromGroup(group.id, condition.id)}
+                                data-testid={`button-remove-condition-${condition.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                        
+                        {group.groups.map(nestedGroup => (
+                          <div key={nestedGroup.id} className="mt-2">
+                            <Badge variant="secondary" className="mb-2 text-xs">{group.combinator}</Badge>
+                            {renderConditionGroup(nestedGroup, depth + 1, group.id)}
+                          </div>
+                        ))}
+                        
+                        {depth > 0 && (
                           <Button 
                             variant="ghost" 
-                            size="icon" 
-                            onClick={() => removeCondition(condition.id)}
-                            data-testid={`button-remove-condition-${condition.id}`}
+                            size="sm" 
+                            onClick={() => addConditionToGroup(group.id)} 
+                            className="text-xs h-7 mt-1"
+                            data-testid={`button-add-condition-to-group-${group.id}`}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Plus className="h-3 w-3 mr-1" />
+                            Add to group
                           </Button>
                         )}
                       </div>
-                    ))}
-                  </div>
+                    );
+                    return renderConditionGroup(conditionGroups);
+                  })()}
                 </div>
 
                 <Separator />
@@ -744,10 +977,47 @@ export default function BusinessRules() {
                 </div>
               </div>
 
-              <DialogFooter>
+              {testResult.matchCount !== null && (
+                <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                  <CardContent className="p-3">
+                    <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
+                      <History className="h-4 w-4" />
+                      <span className="text-sm">
+                        <span className="font-medium">Test Result:</span> This rule would have triggered on{" "}
+                        <span className="font-bold">{testResult.matchCount} invoices</span> in the last 30 days.
+                      </span>
+                    </div>
+                    {testResult.sampleInvoices.length > 0 && (
+                      <div className="mt-2 text-xs text-blue-600 dark:text-blue-500">
+                        <span className="font-medium">Sample matches:</span>{" "}
+                        {testResult.sampleInvoices.map((inv, i) => (
+                          <span key={inv.id}>
+                            {inv.id} ({inv.vendor}, {inv.amount}){i < testResult.sampleInvoices.length - 1 ? ", " : ""}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+
+              <DialogFooter className="flex-col sm:flex-row gap-2">
                 <Button variant="outline" onClick={() => setDialogStep("type")} data-testid="button-back">
                   <ChevronLeft className="h-4 w-4 mr-2" />
                   Back
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={testRuleOnHistoricalData}
+                  disabled={!isConditionComplete || testResult.isLoading}
+                  data-testid="button-test-rule"
+                >
+                  {testResult.isLoading ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <FlaskConical className="h-4 w-4 mr-2" />
+                  )}
+                  Test on Historical Data
                 </Button>
                 <Button 
                   disabled={!canProceedToPreview}
@@ -786,6 +1056,9 @@ export default function BusinessRules() {
                               AI
                             </Badge>
                           )}
+                          <Badge variant="outline" className="gap-1">
+                            Priority: {rulePriority}
+                          </Badge>
                         </CardTitle>
                         <Badge variant="secondary" className="mt-1">{ruleTypeConfig[selectedType].label}</Badge>
                       </div>
@@ -800,18 +1073,43 @@ export default function BusinessRules() {
                     <div className="bg-muted/50 rounded-lg p-3 space-y-3">
                       <div>
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Conditions</p>
-                        <div className="space-y-1">
-                          {conditions.filter(c => c.field).map((c, i) => (
-                            <p key={c.id} className="text-sm">
-                              {i > 0 && <span className="text-muted-foreground">AND </span>}
-                              <span className="font-medium">{fieldOptions.find(f => f.value === c.field)?.label}</span>
-                              {" "}
-                              <span className="text-muted-foreground">{operatorOptions.find(o => o.value === c.operator)?.label}</span>
-                              {" "}
-                              <span className="font-medium">{c.value}</span>
-                            </p>
-                          ))}
-                        </div>
+                        {(() => {
+                          const renderPreviewGroup = (group: ConditionGroup, depth: number = 0): JSX.Element => (
+                            <div key={group.id} className={depth > 0 ? 'ml-3 pl-2 border-l border-muted-foreground/30' : ''}>
+                              {depth === 0 && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  {group.combinator === "AND" ? "Match ALL of:" : "Match ANY of:"}
+                                </p>
+                              )}
+                              {depth > 0 && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  {group.combinator} group ({group.combinator === "AND" ? "all" : "any"}):
+                                </p>
+                              )}
+                              <div className="space-y-1">
+                                {group.conditions.filter(c => c.field).map((c, i) => (
+                                  <p key={c.id} className="text-sm">
+                                    {i > 0 && <span className="text-muted-foreground text-xs">{group.combinator} </span>}
+                                    <span className="font-medium">{fieldOptions.find(f => f.value === c.field)?.label}</span>
+                                    {" "}
+                                    <span className="text-muted-foreground">{operatorOptions.find(o => o.value === c.operator)?.label}</span>
+                                    {" "}
+                                    <span className="font-medium">{c.value}</span>
+                                  </p>
+                                ))}
+                                {group.groups.map((nestedGroup, i) => (
+                                  <div key={nestedGroup.id} className="mt-1">
+                                    {i > 0 || group.conditions.length > 0 ? (
+                                      <span className="text-muted-foreground text-xs">{group.combinator} </span>
+                                    ) : null}
+                                    {renderPreviewGroup(nestedGroup, depth + 1)}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                          return renderPreviewGroup(conditionGroups);
+                        })()}
                       </div>
                       
                       <Separator />
@@ -831,6 +1129,13 @@ export default function BusinessRules() {
                         </div>
                       </div>
                     </div>
+
+                    {testResult.matchCount !== null && (
+                      <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 p-2 rounded">
+                        <FlaskConical className="h-4 w-4" />
+                        <span>Would trigger on <strong>{testResult.matchCount}</strong> invoices (last 30 days)</span>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>
