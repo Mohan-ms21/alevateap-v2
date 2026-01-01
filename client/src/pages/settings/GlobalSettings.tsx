@@ -79,6 +79,15 @@ interface TaxCodeDefault {
   taxRate: string;
 }
 
+interface FiscalPeriod {
+  id: string;
+  periodNumber: number;
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: "open" | "closed";
+}
+
 const menuItems = [
   { id: "general" as const, label: "General & AI", icon: Settings },
   { id: "financial" as const, label: "Financial Controls", icon: DollarSign },
@@ -397,6 +406,20 @@ export default function GlobalSettings() {
   const [taxTolerance, setTaxTolerance] = useState("0.50");
   const [postingDateLogic, setPostingDateLogic] = useState("invoice_date");
   const [fiscalYearStart, setFiscalYearStart] = useState("01");
+  const [closedPeriodAction, setClosedPeriodAction] = useState("auto_move");
+  const [apGracePeriod, setApGracePeriod] = useState("5");
+  const [fiscalYearVariant, setFiscalYearVariant] = useState("jan_dec");
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
+  // Entity-scoped fiscal periods: key is "entityId:year" (e.g., "global:2026", "US01:2026")
+  const [fiscalPeriodsMap, setFiscalPeriodsMap] = useState<Record<string, FiscalPeriod[]>>({});
+  
+  // Get periods for current entity and year
+  const periodKey = `${entityScope}:${selectedYear}`;
+  const fiscalPeriods = fiscalPeriodsMap[periodKey] || [];
+  
+  const setFiscalPeriods = (periods: FiscalPeriod[]) => {
+    setFiscalPeriodsMap(prev => ({ ...prev, [periodKey]: periods }));
+  };
   const [taxCodeDefaults, setTaxCodeDefaults] = useState<TaxCodeDefault[]>([
     { id: "1", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "Ontario", taxCode: "HST", taxRate: "13%" },
     { id: "2", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "British Columbia", taxCode: "GST", taxRate: "5%" },
@@ -487,6 +510,191 @@ export default function GlobalSettings() {
 
   const updateTaxCodeDefault = (id: string, updates: Partial<TaxCodeDefault>) => {
     setTaxCodeDefaults(taxCodeDefaults.map(t => t.id === id ? { ...t, ...updates } : t));
+  };
+
+  const getMonthName = (month: number): string => {
+    const months = ["January", "February", "March", "April", "May", "June", 
+                    "July", "August", "September", "October", "November", "December"];
+    return months[month];
+  };
+
+  const getDaysInMonth = (year: number, month: number): number => {
+    return new Date(year, month + 1, 0).getDate();
+  };
+
+  const generateFiscalPeriods = () => {
+    const year = parseInt(selectedYear);
+    let startMonth = 0; // January
+    if (fiscalYearVariant === "apr_mar") startMonth = 3; // April
+    if (fiscalYearVariant === "jul_jun") startMonth = 6; // July
+
+    const periods: FiscalPeriod[] = [];
+    for (let i = 0; i < 12; i++) {
+      const periodMonth = (startMonth + i) % 12;
+      const periodYear = startMonth + i >= 12 ? year + 1 : year;
+      const daysInMonth = getDaysInMonth(periodYear, periodMonth);
+      
+      const startDate = `${periodYear}-${String(periodMonth + 1).padStart(2, '0')}-01`;
+      const endDate = `${periodYear}-${String(periodMonth + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+      
+      periods.push({
+        id: `period-${i + 1}`,
+        periodNumber: i + 1,
+        name: getMonthName(periodMonth),
+        startDate,
+        endDate,
+        status: "open",
+      });
+    }
+    setFiscalPeriods(periods);
+    toast({ title: "Periods Generated", description: `Generated 12 fiscal periods for ${year}.` });
+  };
+
+  const updateFiscalPeriod = (id: string, updates: Partial<FiscalPeriod>) => {
+    const periodIndex = fiscalPeriods.findIndex(p => p.id === id);
+    if (periodIndex === -1) return;
+
+    const updatedPeriods = [...fiscalPeriods];
+    const currentPeriod = updatedPeriods[periodIndex];
+    const prevPeriod = periodIndex > 0 ? updatedPeriods[periodIndex - 1] : null;
+    const nextPeriod = periodIndex < updatedPeriods.length - 1 ? updatedPeriods[periodIndex + 1] : null;
+    
+    // Validate: startDate must be <= endDate for this period
+    const newStartDate = updates.startDate || currentPeriod.startDate;
+    const newEndDate = updates.endDate || currentPeriod.endDate;
+    if (new Date(newStartDate) > new Date(newEndDate)) {
+      toast({ 
+        title: "Invalid Date Range", 
+        description: "Start date cannot be after end date.",
+        variant: "destructive"
+      });
+      return; // Block the update
+    }
+    
+    // Enforce date continuity - auto-correct invalid dates
+    if (updates.startDate) {
+      if (prevPeriod) {
+        const prevEnd = new Date(prevPeriod.endDate);
+        const expectedStart = new Date(prevEnd);
+        expectedStart.setDate(expectedStart.getDate() + 1);
+        const actualStart = new Date(updates.startDate);
+        if (actualStart.getTime() !== expectedStart.getTime()) {
+          toast({ 
+            title: "Date Adjusted", 
+            description: `Start date auto-corrected to maintain continuity with previous period.`,
+          });
+          updates.startDate = expectedStart.toISOString().split('T')[0];
+        }
+      }
+    }
+
+    if (updates.endDate) {
+      if (nextPeriod) {
+        const nextStart = new Date(nextPeriod.startDate);
+        const expectedEnd = new Date(nextStart);
+        expectedEnd.setDate(expectedEnd.getDate() - 1);
+        const actualEnd = new Date(updates.endDate);
+        if (actualEnd.getTime() !== expectedEnd.getTime()) {
+          toast({ 
+            title: "Date Adjusted", 
+            description: `End date auto-corrected to maintain continuity with next period.`,
+          });
+          updates.endDate = expectedEnd.toISOString().split('T')[0];
+        }
+      }
+      // Also update next period's start date if it exists
+      if (nextPeriod) {
+        const newEnd = new Date(updates.endDate);
+        const newNextStart = new Date(newEnd);
+        newNextStart.setDate(newNextStart.getDate() + 1);
+        updatedPeriods[periodIndex + 1] = { 
+          ...nextPeriod, 
+          startDate: newNextStart.toISOString().split('T')[0] 
+        };
+      }
+    }
+
+    updatedPeriods[periodIndex] = { ...updatedPeriods[periodIndex], ...updates };
+    setFiscalPeriods(updatedPeriods);
+  };
+
+  const togglePeriodStatus = (id: string) => {
+    setFiscalPeriods(fiscalPeriods.map(p => 
+      p.id === id ? { ...p, status: p.status === "open" ? "closed" : "open" } : p
+    ));
+  };
+
+  // Business logic hook for posting date validation
+  // Searches all entity fiscal periods (across all years) to find matching period by date range
+  // Falls back to global periods if entity-specific ones don't exist
+  const validatePostingDate = (invoiceDate: string, entityId: string): { valid: boolean; newDate?: string; message?: string } => {
+    const invoiceDateObj = new Date(invoiceDate);
+    
+    // Collect all periods for this entity across all years
+    let allEntityPeriods: FiscalPeriod[] = [];
+    Object.entries(fiscalPeriodsMap).forEach(([key, periods]) => {
+      if (key.startsWith(`${entityId}:`)) {
+        allEntityPeriods.push(...periods);
+      }
+    });
+
+    // Fallback to global periods if entity has none
+    if (allEntityPeriods.length === 0 && entityId !== "global") {
+      Object.entries(fiscalPeriodsMap).forEach(([key, periods]) => {
+        if (key.startsWith("global:")) {
+          allEntityPeriods.push(...periods);
+        }
+      });
+    }
+
+    if (allEntityPeriods.length === 0) {
+      return { valid: false, message: `No fiscal periods defined for ${entityId} or global.` };
+    }
+
+    // Find period by actual date range (handles cross-year fiscal periods like Apr-Mar)
+    const period = allEntityPeriods.find(p => {
+      const start = new Date(p.startDate);
+      const end = new Date(p.endDate);
+      return invoiceDateObj >= start && invoiceDateObj <= end;
+    });
+
+    if (!period) {
+      return { valid: false, message: "Invoice date falls outside defined fiscal periods." };
+    }
+
+    if (period.status === "open") {
+      return { valid: true };
+    }
+
+    // Period is closed - check grace period
+    const endDate = new Date(period.endDate);
+    const graceDate = new Date(endDate);
+    graceDate.setDate(graceDate.getDate() + parseInt(apGracePeriod));
+    
+    const today = new Date();
+    if (today <= graceDate) {
+      return { valid: true, message: `Within grace period (${apGracePeriod} days after close).` };
+    }
+
+    // Check auto-move setting
+    if (closedPeriodAction === "auto_move") {
+      // Find next open period by start date (sorted)
+      const sortedPeriods = [...allEntityPeriods].sort((a, b) => 
+        new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+      );
+      const nextOpenPeriod = sortedPeriods.find(p => 
+        p.status === "open" && new Date(p.startDate) > endDate
+      );
+      if (nextOpenPeriod) {
+        return { 
+          valid: true, 
+          newDate: nextOpenPeriod.startDate,
+          message: `Auto-moved to ${nextOpenPeriod.name} (${nextOpenPeriod.startDate}).`
+        };
+      }
+    }
+
+    return { valid: false, message: "Period is closed and no open periods available." };
   };
 
   const updateEntityOverride = (entityId: string, field: string, value: string | undefined) => {
@@ -748,37 +956,156 @@ export default function GlobalSettings() {
                 <CardContent className="space-y-4">
                   <div className="flex items-center gap-4">
                     <Label className="min-w-[140px] flex items-center">
-                      Posting Date Logic
-                      <InfoTooltip content="Determines posting date when fiscal period is closed." />
+                      Closed Period Action
+                      <InfoTooltip content="What happens when posting to a closed fiscal period." />
                     </Label>
-                    <Select value={postingDateLogic} onValueChange={setPostingDateLogic}>
-                      <SelectTrigger className="w-[240px]" data-testid="select-posting-date">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="invoice_date">Use Invoice Date</SelectItem>
-                        <SelectItem value="current_date_if_closed">Use Current Date if Closed</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex items-center gap-2">
+                      <Select value={closedPeriodAction} onValueChange={setClosedPeriodAction}>
+                        <SelectTrigger className="w-[280px]" data-testid="select-closed-period-action">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="auto_move">Auto-Move to Next Open Period</SelectItem>
+                          <SelectItem value="block">Block / Error (User must fix manually)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {closedPeriodAction === "auto_move" && (
+                        <Badge variant="secondary" className="text-xs">Recommended</Badge>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-4">
                     <Label className="min-w-[140px] flex items-center">
-                      Fiscal Year Start
-                      <InfoTooltip content="First month of fiscal year for this entity." />
+                      AP Grace Period
+                      <InfoTooltip content="Allow posting to previous period for X days after close date. E.g., if January closes on Jan 31, allow AP to post back-dated invoices until Feb 5th." />
                     </Label>
-                    <Select value={fiscalYearStart} onValueChange={setFiscalYearStart}>
-                      <SelectTrigger className="w-[160px]" data-testid="select-fiscal-year">
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max="30"
+                        value={apGracePeriod}
+                        onChange={(e) => setApGracePeriod(e.target.value)}
+                        className="w-20"
+                        data-testid="input-grace-period"
+                      />
+                      <span className="text-sm text-muted-foreground">Days</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <Label className="min-w-[140px] flex items-center">
+                      Fiscal Year Variant
+                      <InfoTooltip content="Defines the fiscal year structure for period generation." />
+                    </Label>
+                    <Select value={fiscalYearVariant} onValueChange={setFiscalYearVariant}>
+                      <SelectTrigger className="w-[160px]" data-testid="select-fiscal-year-variant">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="01">January</SelectItem>
-                        <SelectItem value="04">April</SelectItem>
-                        <SelectItem value="07">July</SelectItem>
-                        <SelectItem value="10">October</SelectItem>
+                        <SelectItem value="jan_dec">Jan-Dec</SelectItem>
+                        <SelectItem value="apr_mar">Apr-Mar</SelectItem>
+                        <SelectItem value="jul_jun">Jul-Jun</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base">Fiscal Period Manager</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">
+                        Define open/closed periods for posting control. Generate periods based on fiscal year variant.
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Select value={selectedYear} onValueChange={setSelectedYear}>
+                        <SelectTrigger className="w-[100px]" data-testid="select-fiscal-period-year">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[2024, 2025, 2026, 2027, 2028].map(y => (
+                            <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button size="sm" variant="outline" onClick={generateFiscalPeriods} data-testid="button-generate-periods">
+                        <Plus className="h-3.5 w-3.5 mr-1" />
+                        Generate Periods
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {fiscalPeriods.length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <p className="text-sm">No fiscal periods defined.</p>
+                      <p className="text-xs mt-1">Select a year and click "Generate Periods" to create 12 periods based on the fiscal year variant.</p>
+                    </div>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[60px]">Period</TableHead>
+                          <TableHead className="w-[100px]">Name</TableHead>
+                          <TableHead>Start Date</TableHead>
+                          <TableHead>End Date</TableHead>
+                          <TableHead className="w-[100px]">Status</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {fiscalPeriods.map((period, idx) => (
+                          <TableRow key={period.id} data-testid={`row-period-${period.periodNumber}`}>
+                            <TableCell className="font-mono">{period.periodNumber}</TableCell>
+                            <TableCell className="font-medium">{period.name}</TableCell>
+                            <TableCell>
+                              <Input
+                                type="date"
+                                value={period.startDate}
+                                onChange={(e) => updateFiscalPeriod(period.id, { startDate: e.target.value })}
+                                className="w-[140px] h-8"
+                                data-testid={`input-start-date-${idx}`}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Input
+                                type="date"
+                                value={period.endDate}
+                                onChange={(e) => updateFiscalPeriod(period.id, { endDate: e.target.value })}
+                                className="w-[140px] h-8"
+                                data-testid={`input-end-date-${idx}`}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Button
+                                variant={period.status === "open" ? "default" : "secondary"}
+                                size="sm"
+                                onClick={() => togglePeriodStatus(period.id)}
+                                className="w-[80px]"
+                                data-testid={`button-toggle-status-${idx}`}
+                              >
+                                {period.status === "open" ? "Open" : "Closed"}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                  {fiscalPeriods.length > 0 && (
+                    <div className="mt-4 p-3 bg-muted/50 rounded-md">
+                      <p className="text-xs text-muted-foreground">
+                        <strong>Tip:</strong> Close periods monthly as part of your month-end process. 
+                        {closedPeriodAction === "auto_move" 
+                          ? " With Auto-Move enabled, invoices for closed periods will automatically post to the next open period."
+                          : " Users will receive an error when attempting to post to closed periods."}
+                      </p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
