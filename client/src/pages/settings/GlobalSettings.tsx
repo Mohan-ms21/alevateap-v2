@@ -10,12 +10,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 type SettingsSection = "general" | "financial" | "governance";
 
@@ -70,8 +73,10 @@ interface EntityOverride {
 interface TaxCodeDefault {
   id: string;
   vendorCountry: string;
-  shipTo: string;
+  shipToCountry: string;
+  cityProvince: string;
   taxCode: string;
+  taxRate: string;
 }
 
 const menuItems = [
@@ -117,11 +122,121 @@ const exceptionTypes = [
 ];
 
 const countries = [
-  { value: "US", label: "United States" },
-  { value: "CA", label: "Canada" },
-  { value: "UK", label: "United Kingdom" },
-  { value: "DE", label: "Germany" },
-  { value: "FR", label: "France" },
+  { value: "AF", label: "Afghanistan", code: "AF" },
+  { value: "AL", label: "Albania", code: "AL" },
+  { value: "DZ", label: "Algeria", code: "DZ" },
+  { value: "AD", label: "Andorra", code: "AD" },
+  { value: "AO", label: "Angola", code: "AO" },
+  { value: "AR", label: "Argentina", code: "AR" },
+  { value: "AM", label: "Armenia", code: "AM" },
+  { value: "AU", label: "Australia", code: "AU" },
+  { value: "AT", label: "Austria", code: "AT" },
+  { value: "AZ", label: "Azerbaijan", code: "AZ" },
+  { value: "BH", label: "Bahrain", code: "BH" },
+  { value: "BD", label: "Bangladesh", code: "BD" },
+  { value: "BY", label: "Belarus", code: "BY" },
+  { value: "BE", label: "Belgium", code: "BE" },
+  { value: "BZ", label: "Belize", code: "BZ" },
+  { value: "BO", label: "Bolivia", code: "BO" },
+  { value: "BA", label: "Bosnia and Herzegovina", code: "BA" },
+  { value: "BR", label: "Brazil", code: "BR" },
+  { value: "BN", label: "Brunei", code: "BN" },
+  { value: "BG", label: "Bulgaria", code: "BG" },
+  { value: "KH", label: "Cambodia", code: "KH" },
+  { value: "CM", label: "Cameroon", code: "CM" },
+  { value: "CA", label: "Canada", code: "CA" },
+  { value: "CL", label: "Chile", code: "CL" },
+  { value: "CN", label: "China", code: "CN" },
+  { value: "CO", label: "Colombia", code: "CO" },
+  { value: "CR", label: "Costa Rica", code: "CR" },
+  { value: "HR", label: "Croatia", code: "HR" },
+  { value: "CY", label: "Cyprus", code: "CY" },
+  { value: "CZ", label: "Czech Republic", code: "CZ" },
+  { value: "DK", label: "Denmark", code: "DK" },
+  { value: "DO", label: "Dominican Republic", code: "DO" },
+  { value: "EC", label: "Ecuador", code: "EC" },
+  { value: "EG", label: "Egypt", code: "EG" },
+  { value: "SV", label: "El Salvador", code: "SV" },
+  { value: "EE", label: "Estonia", code: "EE" },
+  { value: "ET", label: "Ethiopia", code: "ET" },
+  { value: "FI", label: "Finland", code: "FI" },
+  { value: "FR", label: "France", code: "FR" },
+  { value: "GE", label: "Georgia", code: "GE" },
+  { value: "DE", label: "Germany", code: "DE" },
+  { value: "GH", label: "Ghana", code: "GH" },
+  { value: "GR", label: "Greece", code: "GR" },
+  { value: "GT", label: "Guatemala", code: "GT" },
+  { value: "HN", label: "Honduras", code: "HN" },
+  { value: "HK", label: "Hong Kong", code: "HK" },
+  { value: "HU", label: "Hungary", code: "HU" },
+  { value: "IS", label: "Iceland", code: "IS" },
+  { value: "IN", label: "India", code: "IN" },
+  { value: "ID", label: "Indonesia", code: "ID" },
+  { value: "IR", label: "Iran", code: "IR" },
+  { value: "IQ", label: "Iraq", code: "IQ" },
+  { value: "IE", label: "Ireland", code: "IE" },
+  { value: "IL", label: "Israel", code: "IL" },
+  { value: "IT", label: "Italy", code: "IT" },
+  { value: "JM", label: "Jamaica", code: "JM" },
+  { value: "JP", label: "Japan", code: "JP" },
+  { value: "JO", label: "Jordan", code: "JO" },
+  { value: "KZ", label: "Kazakhstan", code: "KZ" },
+  { value: "KE", label: "Kenya", code: "KE" },
+  { value: "KR", label: "South Korea", code: "KR" },
+  { value: "KW", label: "Kuwait", code: "KW" },
+  { value: "LV", label: "Latvia", code: "LV" },
+  { value: "LB", label: "Lebanon", code: "LB" },
+  { value: "LY", label: "Libya", code: "LY" },
+  { value: "LI", label: "Liechtenstein", code: "LI" },
+  { value: "LT", label: "Lithuania", code: "LT" },
+  { value: "LU", label: "Luxembourg", code: "LU" },
+  { value: "MO", label: "Macau", code: "MO" },
+  { value: "MY", label: "Malaysia", code: "MY" },
+  { value: "MT", label: "Malta", code: "MT" },
+  { value: "MX", label: "Mexico", code: "MX" },
+  { value: "MD", label: "Moldova", code: "MD" },
+  { value: "MC", label: "Monaco", code: "MC" },
+  { value: "MN", label: "Mongolia", code: "MN" },
+  { value: "MA", label: "Morocco", code: "MA" },
+  { value: "NL", label: "Netherlands", code: "NL" },
+  { value: "NZ", label: "New Zealand", code: "NZ" },
+  { value: "NI", label: "Nicaragua", code: "NI" },
+  { value: "NG", label: "Nigeria", code: "NG" },
+  { value: "NO", label: "Norway", code: "NO" },
+  { value: "OM", label: "Oman", code: "OM" },
+  { value: "PK", label: "Pakistan", code: "PK" },
+  { value: "PA", label: "Panama", code: "PA" },
+  { value: "PY", label: "Paraguay", code: "PY" },
+  { value: "PE", label: "Peru", code: "PE" },
+  { value: "PH", label: "Philippines", code: "PH" },
+  { value: "PL", label: "Poland", code: "PL" },
+  { value: "PT", label: "Portugal", code: "PT" },
+  { value: "PR", label: "Puerto Rico", code: "PR" },
+  { value: "QA", label: "Qatar", code: "QA" },
+  { value: "RO", label: "Romania", code: "RO" },
+  { value: "RU", label: "Russia", code: "RU" },
+  { value: "SA", label: "Saudi Arabia", code: "SA" },
+  { value: "RS", label: "Serbia", code: "RS" },
+  { value: "SG", label: "Singapore", code: "SG" },
+  { value: "SK", label: "Slovakia", code: "SK" },
+  { value: "SI", label: "Slovenia", code: "SI" },
+  { value: "ZA", label: "South Africa", code: "ZA" },
+  { value: "ES", label: "Spain", code: "ES" },
+  { value: "LK", label: "Sri Lanka", code: "LK" },
+  { value: "SE", label: "Sweden", code: "SE" },
+  { value: "CH", label: "Switzerland", code: "CH" },
+  { value: "TW", label: "Taiwan", code: "TW" },
+  { value: "TH", label: "Thailand", code: "TH" },
+  { value: "TR", label: "Turkey", code: "TR" },
+  { value: "UA", label: "Ukraine", code: "UA" },
+  { value: "AE", label: "United Arab Emirates", code: "AE" },
+  { value: "GB", label: "United Kingdom", code: "GB" },
+  { value: "US", label: "United States", code: "US" },
+  { value: "UY", label: "Uruguay", code: "UY" },
+  { value: "UZ", label: "Uzbekistan", code: "UZ" },
+  { value: "VE", label: "Venezuela", code: "VE" },
+  { value: "VN", label: "Vietnam", code: "VN" },
+  { value: "ZW", label: "Zimbabwe", code: "ZW" },
 ];
 
 const regions = {
@@ -133,13 +248,26 @@ const regions = {
 };
 
 const taxCodes = [
-  { value: "VAT_STD", label: "VAT Standard" },
-  { value: "VAT_RED", label: "VAT Reduced" },
-  { value: "GST", label: "GST" },
-  { value: "HST", label: "HST" },
-  { value: "PST", label: "PST" },
-  { value: "EXEMPT", label: "Tax Exempt" },
+  { value: "VAT_STD", label: "VAT Standard", rate: "20%" },
+  { value: "VAT_RED", label: "VAT Reduced", rate: "5%" },
+  { value: "VAT_ZERO", label: "VAT Zero", rate: "0%" },
+  { value: "GST", label: "GST", rate: "5%" },
+  { value: "HST", label: "HST", rate: "13%" },
+  { value: "PST", label: "PST", rate: "7%" },
+  { value: "QST", label: "QST", rate: "9.975%" },
+  { value: "IVA", label: "IVA", rate: "21%" },
+  { value: "UST", label: "UST (Germany)", rate: "19%" },
+  { value: "UST_RED", label: "UST Reduced", rate: "7%" },
+  { value: "CGST", label: "CGST (India)", rate: "9%" },
+  { value: "SGST", label: "SGST (India)", rate: "9%" },
+  { value: "IGST", label: "IGST (India)", rate: "18%" },
+  { value: "EXEMPT", label: "Tax Exempt", rate: "0%" },
 ];
+
+const getTaxRate = (taxCode: string): string => {
+  const code = taxCodes.find(tc => tc.value === taxCode);
+  return code?.rate || "";
+};
 
 const ownerOptions = [
   { value: "buyer", label: "Buyer" },
@@ -160,6 +288,72 @@ function InfoTooltip({ content }: { content: string }) {
         <p className="text-xs">{content}</p>
       </TooltipContent>
     </Tooltip>
+  );
+}
+
+function CountryCombobox({ 
+  value, 
+  onChange, 
+  testId 
+}: { 
+  value: string; 
+  onChange: (value: string) => void; 
+  testId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedCountry = countries.find(c => c.value === value);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-[160px] h-8 justify-between font-normal"
+          data-testid={testId}
+        >
+          {selectedCountry ? (
+            <span className="truncate">
+              <span className="font-mono text-muted-foreground mr-1">{selectedCountry.code}</span>
+              {selectedCountry.label}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">Select country...</span>
+          )}
+          <ChevronsUpDown className="ml-1 h-3.5 w-3.5 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[240px] p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Search country..." className="h-9" />
+          <CommandList>
+            <CommandEmpty>No country found.</CommandEmpty>
+            <CommandGroup>
+              {countries.map((country) => (
+                <CommandItem
+                  key={country.value}
+                  value={`${country.code} ${country.label}`}
+                  onSelect={() => {
+                    onChange(country.value);
+                    setOpen(false);
+                  }}
+                >
+                  <span className="font-mono text-muted-foreground w-8">{country.code}</span>
+                  <span className="truncate">{country.label}</span>
+                  <Check
+                    className={cn(
+                      "ml-auto h-4 w-4",
+                      value === country.value ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -204,9 +398,9 @@ export default function GlobalSettings() {
   const [postingDateLogic, setPostingDateLogic] = useState("invoice_date");
   const [fiscalYearStart, setFiscalYearStart] = useState("01");
   const [taxCodeDefaults, setTaxCodeDefaults] = useState<TaxCodeDefault[]>([
-    { id: "1", vendorCountry: "CA", shipTo: "ON", taxCode: "HST" },
-    { id: "2", vendorCountry: "CA", shipTo: "BC", taxCode: "GST" },
-    { id: "3", vendorCountry: "UK", shipTo: "England", taxCode: "VAT_STD" },
+    { id: "1", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "Ontario", taxCode: "HST", taxRate: "13%" },
+    { id: "2", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "British Columbia", taxCode: "GST", taxRate: "5%" },
+    { id: "3", vendorCountry: "DE", shipToCountry: "DE", cityProvince: "Hamburg", taxCode: "UST", taxRate: "19%" },
   ]);
 
   // Governance Settings
@@ -280,8 +474,10 @@ export default function GlobalSettings() {
     setTaxCodeDefaults([...taxCodeDefaults, {
       id: Date.now().toString(),
       vendorCountry: "",
-      shipTo: "",
+      shipToCountry: "",
+      cityProvince: "",
       taxCode: "",
+      taxRate: "",
     }]);
   };
 
@@ -606,8 +802,10 @@ export default function GlobalSettings() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Supplier Country</TableHead>
-                        <TableHead>Ship-To Region</TableHead>
+                        <TableHead>Ship-to Country</TableHead>
+                        <TableHead>City/Province</TableHead>
                         <TableHead>Default Tax Code</TableHead>
+                        <TableHead>Tax Rate</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -615,38 +813,32 @@ export default function GlobalSettings() {
                       {taxCodeDefaults.map((rule, idx) => (
                         <TableRow key={rule.id}>
                           <TableCell>
-                            <Select 
-                              value={rule.vendorCountry} 
-                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { vendorCountry: v, shipTo: "" })}
-                            >
-                              <SelectTrigger className="w-[140px] h-8" data-testid={`select-vendor-country-${idx}`}>
-                                <SelectValue placeholder="Select..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {countries.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
+                            <CountryCombobox
+                              value={rule.vendorCountry}
+                              onChange={(v) => updateTaxCodeDefault(rule.id, { vendorCountry: v })}
+                              testId={`combobox-vendor-country-${idx}`}
+                            />
                           </TableCell>
                           <TableCell>
-                            <Select 
-                              value={rule.shipTo} 
-                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { shipTo: v })}
-                              disabled={!rule.vendorCountry}
-                            >
-                              <SelectTrigger className="w-[120px] h-8" data-testid={`select-ship-to-${idx}`}>
-                                <SelectValue placeholder="Select..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {(regions[rule.vendorCountry as keyof typeof regions] || []).map(r => (
-                                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <CountryCombobox
+                              value={rule.shipToCountry}
+                              onChange={(v) => updateTaxCodeDefault(rule.id, { shipToCountry: v })}
+                              testId={`combobox-ship-to-country-${idx}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Input
+                              value={rule.cityProvince}
+                              onChange={(e) => updateTaxCodeDefault(rule.id, { cityProvince: e.target.value })}
+                              placeholder="City/Province"
+                              className="w-[130px] h-8"
+                              data-testid={`input-city-province-${idx}`}
+                            />
                           </TableCell>
                           <TableCell>
                             <Select 
                               value={rule.taxCode} 
-                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { taxCode: v })}
+                              onValueChange={(v) => updateTaxCodeDefault(rule.id, { taxCode: v, taxRate: getTaxRate(v) })}
                             >
                               <SelectTrigger className="w-[140px] h-8" data-testid={`select-tax-code-${idx}`}>
                                 <SelectValue placeholder="Select..." />
@@ -657,6 +849,11 @@ export default function GlobalSettings() {
                             </Select>
                           </TableCell>
                           <TableCell>
+                            <Badge variant="secondary" className="font-mono text-xs" data-testid={`text-tax-rate-${idx}`}>
+                              {rule.taxRate || "—"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
                             <Button variant="ghost" size="icon" onClick={() => removeTaxCodeDefault(rule.id)}>
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -665,7 +862,7 @@ export default function GlobalSettings() {
                       ))}
                       {taxCodeDefaults.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={4} className="text-center text-muted-foreground text-sm py-4">
+                          <TableCell colSpan={6} className="text-center text-muted-foreground text-sm py-4">
                             No tax code defaults configured. Add a rule to auto-assign tax codes.
                           </TableCell>
                         </TableRow>
