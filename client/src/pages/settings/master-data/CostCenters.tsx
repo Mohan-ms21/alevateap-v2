@@ -81,12 +81,10 @@ export default function CostCenters() {
           <Button variant="ghost" size="icon" onClick={() => setEntityScope("global")} data-testid="button-reset-entity">
             <RotateCcw className="h-4 w-4" />
           </Button>
+          <Button variant="outline" size="sm" data-testid="button-sync-cc"><RefreshCw className="h-4 w-4 mr-2" />Sync from ERP</Button>
+          <Button variant="outline" size="sm" data-testid="button-export-cc"><Download className="h-4 w-4 mr-2" />Export</Button>
+          <Button variant="outline" size="sm" data-testid="button-import-cc"><Upload className="h-4 w-4 mr-2" />Import</Button>
         </div>
-      </div>
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" data-testid="button-sync-cc"><RefreshCw className="h-4 w-4 mr-2" />Sync from ERP</Button>
-        <Button variant="outline" size="sm" data-testid="button-export-cc"><Download className="h-4 w-4 mr-2" />Export</Button>
-        <Button variant="outline" size="sm" data-testid="button-import-cc"><Upload className="h-4 w-4 mr-2" />Import</Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

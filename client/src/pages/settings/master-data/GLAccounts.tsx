@@ -83,12 +83,10 @@ export default function GLAccounts() {
           <Button variant="ghost" size="icon" onClick={() => setEntityScope("global")} data-testid="button-reset-entity">
             <RotateCcw className="h-4 w-4" />
           </Button>
+          <Button variant="outline" size="sm" data-testid="button-sync-gl"><RefreshCw className="h-4 w-4 mr-2" />Sync from ERP</Button>
+          <Button variant="outline" size="sm" data-testid="button-export-gl"><Download className="h-4 w-4 mr-2" />Export</Button>
+          <Button variant="outline" size="sm" data-testid="button-import-gl"><Upload className="h-4 w-4 mr-2" />Import</Button>
         </div>
-      </div>
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" data-testid="button-sync-gl"><RefreshCw className="h-4 w-4 mr-2" />Sync from ERP</Button>
-        <Button variant="outline" size="sm" data-testid="button-export-gl"><Download className="h-4 w-4 mr-2" />Export</Button>
-        <Button variant="outline" size="sm" data-testid="button-import-gl"><Upload className="h-4 w-4 mr-2" />Import</Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
