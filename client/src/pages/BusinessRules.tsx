@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { 
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, 
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
@@ -21,6 +22,9 @@ import {
   Square, SquareCheck
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 
 type MetricsTimeframe = "7d" | "30d" | "90d" | "all";
 
@@ -1079,6 +1083,245 @@ const getPriorityLabel = (priority: number): string => {
   return "Low";
 };
 
+// Sortable Row Component for drag-and-drop
+interface SortableRowProps {
+  rule: BusinessRule;
+  isSelected: boolean;
+  onToggleSelection: () => void;
+  onToggleRule: (active: boolean) => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  ruleTypeConfig: Record<string, { label: string; color: string; icon: any }>;
+  dragDisabled?: boolean;
+}
+
+function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false }: SortableRowProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: rule.id, disabled: dragDisabled });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+    zIndex: isDragging ? 1000 : 'auto' as const,
+  };
+
+  const priorityColor = rule.priority <= 20 
+    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+    : rule.priority <= 50
+      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+      : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+  const typeConfig = ruleTypeConfig[rule.ruleType];
+
+  return (
+    <TableRow 
+      ref={setNodeRef}
+      style={style}
+      className={isDragging ? "bg-muted" : ""}
+      data-testid={`row-rule-${rule.id}`}
+    >
+      <TableCell>
+        <Checkbox
+          checked={isSelected}
+          onCheckedChange={onToggleSelection}
+          data-testid={`checkbox-rule-${rule.id}`}
+        />
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          {!dragDisabled ? (
+            <button
+              {...attributes}
+              {...listeners}
+              className="cursor-grab active:cursor-grabbing touch-none"
+              data-testid={`drag-handle-${rule.id}`}
+            >
+              <GripVertical className="h-4 w-4 text-muted-foreground hover:text-foreground transition-colors" />
+            </button>
+          ) : (
+            <span title="Clear search/filters to reorder">
+              <GripVertical className="h-4 w-4 text-muted-foreground/30" />
+            </span>
+          )}
+          <Badge variant="outline" className={`text-xs ${priorityColor}`}>
+            {rule.priority}
+          </Badge>
+          {rule.stopProcessing && (
+            <span title="Stop Processing">
+              <Octagon className="h-3.5 w-3.5 text-red-500" />
+            </span>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          <span className="font-medium">{rule.name}</span>
+          {rule.aiGenerated && (
+            <Badge variant="outline" className="gap-1 text-xs">
+              <Sparkles className="h-3 w-3" />
+              AI
+            </Badge>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+          {typeConfig?.label || rule.ruleType}
+        </span>
+      </TableCell>
+      <TableCell className="hidden lg:table-cell">
+        <span className="text-sm text-muted-foreground">
+          {rule.conditionSummary || "—"}
+        </span>
+      </TableCell>
+      <TableCell className="hidden md:table-cell">
+        <div className="text-sm">
+          <span className="font-medium">{rule.metricsCount || 0}</span>
+          <span className="text-muted-foreground ml-1">invoices</span>
+        </div>
+      </TableCell>
+      <TableCell>
+        <Switch 
+          checked={rule.isActive} 
+          onCheckedChange={onToggleRule}
+          data-testid={`switch-rule-${rule.id}`}
+        />
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-1">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8"
+            onClick={onEdit}
+            data-testid={`button-edit-${rule.id}`}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-destructive hover:text-destructive"
+            onClick={onDelete}
+            data-testid={`button-delete-${rule.id}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
+// Static Row Component for when drag is disabled (no useSortable hook)
+interface StaticRowProps {
+  rule: BusinessRule;
+  isSelected: boolean;
+  onToggleSelection: () => void;
+  onToggleRule: (active: boolean) => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  ruleTypeConfig: Record<string, { label: string; color: string; icon: any }>;
+}
+
+function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig }: StaticRowProps) {
+  const priorityColor = rule.priority <= 20 
+    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+    : rule.priority <= 50
+      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+      : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+  const typeConfig = ruleTypeConfig[rule.ruleType];
+
+  return (
+    <TableRow data-testid={`row-rule-${rule.id}`}>
+      <TableCell>
+        <Checkbox
+          checked={isSelected}
+          onCheckedChange={onToggleSelection}
+          data-testid={`checkbox-rule-${rule.id}`}
+        />
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          <span title="Clear search/filters to reorder">
+            <GripVertical className="h-4 w-4 text-muted-foreground/30" />
+          </span>
+          <Badge variant="outline" className={`text-xs ${priorityColor}`}>
+            {rule.priority}
+          </Badge>
+          {rule.stopProcessing && (
+            <span title="Stop Processing">
+              <Octagon className="h-3.5 w-3.5 text-red-500" />
+            </span>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          <span className="font-medium">{rule.name}</span>
+          {rule.aiGenerated && (
+            <Badge variant="outline" className="gap-1 text-xs">
+              <Sparkles className="h-3 w-3" />
+              AI
+            </Badge>
+          )}
+        </div>
+      </TableCell>
+      <TableCell>
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+          {typeConfig?.label || rule.ruleType}
+        </span>
+      </TableCell>
+      <TableCell className="hidden lg:table-cell">
+        <span className="text-sm text-muted-foreground">
+          {rule.conditionSummary || "—"}
+        </span>
+      </TableCell>
+      <TableCell className="hidden md:table-cell">
+        <div className="text-sm">
+          <span className="font-medium">{rule.metricsCount || 0}</span>
+          <span className="text-muted-foreground ml-1">invoices</span>
+        </div>
+      </TableCell>
+      <TableCell>
+        <Switch 
+          checked={rule.isActive} 
+          onCheckedChange={onToggleRule}
+          data-testid={`switch-rule-${rule.id}`}
+        />
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-1">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8"
+            onClick={onEdit}
+            data-testid={`button-edit-${rule.id}`}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-8 w-8 text-destructive hover:text-destructive"
+            onClick={onDelete}
+            data-testid={`button-delete-${rule.id}`}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 export default function BusinessRules() {
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -1112,6 +1355,22 @@ export default function BusinessRules() {
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [isAiThinking, setIsAiThinking] = useState(false);
+  
+  // Drag and drop reordering state
+  const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
+  const [showReorderConfirm, setShowReorderConfirm] = useState(false);
+
+  // DnD-kit sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Compute legacy fields for backwards compatibility
   const legacyConditionFields = (() => {
@@ -1391,6 +1650,58 @@ export default function BusinessRules() {
     setRules(rules.filter(r => r.id !== id));
   };
 
+  // Handle drag end for reordering custom rules
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    
+    if (!over || active.id === over.id) return;
+    
+    // Only allow reorder when showing full list
+    if (isDragDisabled) return;
+    
+    // Use the consistent sorted custom rules list (not filtered)
+    const oldIndex = allCustomRulesSorted.findIndex(r => r.id === active.id);
+    const newIndex = allCustomRulesSorted.findIndex(r => r.id === over.id);
+    
+    if (oldIndex === -1 || newIndex === -1) return;
+    
+    // Reorder the custom rules
+    const reorderedCustomRules = arrayMove([...allCustomRulesSorted], oldIndex, newIndex);
+    
+    // Reassign priorities based on new order (increments of 10 starting from 10)
+    const updatedCustomRules = reorderedCustomRules.map((rule, index) => ({
+      ...rule,
+      priority: (index + 1) * 10
+    }));
+    
+    // Merge back with system rules
+    const systemRules = rules.filter(r => r.isSystemRule);
+    const newRules = [...updatedCustomRules, ...systemRules];
+    
+    // Store pending changes and show confirmation
+    setPendingReorder({ rules: newRules, oldIndex, newIndex });
+    setShowReorderConfirm(true);
+  };
+
+  const confirmReorder = () => {
+    if (pendingReorder) {
+      setRules(pendingReorder.rules);
+    }
+    setPendingReorder(null);
+    setShowReorderConfirm(false);
+  };
+
+  const cancelReorder = () => {
+    setPendingReorder(null);
+    setShowReorderConfirm(false);
+  };
+
+  const handleReorderDialogChange = (open: boolean) => {
+    if (!open) {
+      cancelReorder();
+    }
+  };
+
   const getRuleTypeLabel = (type: RuleType) => ruleTypeConfig[type]?.label || type;
 
   const handleDialogChange = (open: boolean) => {
@@ -1453,7 +1764,8 @@ export default function BusinessRules() {
 
   const selectAllRules = (checked: boolean) => {
     if (checked) {
-      const selectableRules = filteredRules.filter(r => !r.isSystemRule).map(r => r.id);
+      // Select only the visible custom rules (respects filter state)
+      const selectableRules = visibleCustomRules.map(r => r.id);
       setSelectedRules(new Set(selectableRules));
     } else {
       setSelectedRules(new Set());
@@ -1524,6 +1836,28 @@ export default function BusinessRules() {
     
     return [...customRules, ...systemRules];
   }, [rules, activeCategory, searchQuery, sortColumn, sortDirection]);
+
+  // Get all custom rules sorted by priority (canonical order for drag-and-drop)
+  const allCustomRulesSorted = useMemo(() => {
+    return rules
+      .filter(r => !r.isSystemRule)
+      .sort((a, b) => a.priority - b.priority);
+  }, [rules]);
+
+  // Get visible custom rules (after all filters applied)
+  const visibleCustomRules = useMemo(() => {
+    return filteredRules.filter(r => !r.isSystemRule);
+  }, [filteredRules]);
+
+  // Check if drag-and-drop should be disabled (when any filters reduce the visible set)
+  const isDragDisabled = visibleCustomRules.length !== allCustomRulesSorted.length;
+
+  // Clear pending reorder when filters change (to prevent stale state)
+  useEffect(() => {
+    if (isDragDisabled && showReorderConfirm) {
+      cancelReorder();
+    }
+  }, [isDragDisabled, showReorderConfirm]);
 
   return (
     <div className="space-y-5" data-testid="page-business-rules">
@@ -3073,171 +3407,100 @@ export default function BusinessRules() {
             <p className="text-sm text-muted-foreground -mt-1">
               Rules configured for your specific business logic and automation requirements.
             </p>
-            {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
-              <div className="border rounded-md bg-background">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <Checkbox
-                          checked={selectedRules.size > 0 && selectedRules.size === filteredRules.filter(r => !r.isSystemRule).length}
-                          onCheckedChange={selectAllRules}
-                          data-testid="checkbox-select-all"
+            {visibleCustomRules.length > 0 ? (
+              isDragDisabled ? (
+                // When filters are active, render a simple table without DnD
+                <div className="border rounded-md bg-background">
+                  <div className="px-4 py-2 bg-muted/50 border-b text-xs text-muted-foreground flex items-center gap-2">
+                    <GripVertical className="h-3 w-3" />
+                    Clear search and filters to enable drag-and-drop reordering
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-10">
+                          <Checkbox
+                            checked={selectedRules.size > 0 && selectedRules.size === visibleCustomRules.length}
+                            onCheckedChange={selectAllRules}
+                            data-testid="checkbox-select-all"
+                          />
+                        </TableHead>
+                        <TableHead className="w-24">Priority</TableHead>
+                        <TableHead>Rule Name</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                        <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                        <TableHead className="w-24">Status</TableHead>
+                        <TableHead className="w-24">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {visibleCustomRules.map(rule => (
+                        <StaticRow
+                          key={rule.id}
+                          rule={rule}
+                          isSelected={selectedRules.has(rule.id)}
+                          onToggleSelection={() => toggleRuleSelection(rule.id)}
+                          onToggleRule={(active) => toggleRule(rule.id, active)}
+                          onEdit={() => console.log('Edit rule:', rule.id)}
+                          onDelete={() => deleteRule(rule.id)}
+                          ruleTypeConfig={ruleTypeConfig}
                         />
-                      </TableHead>
-                      <TableHead className="w-24">
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("priority")}
-                          data-testid="sort-priority"
-                        >
-                          Priority
-                          {getSortIcon("priority")}
-                        </button>
-                      </TableHead>
-                      <TableHead>
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("name")}
-                          data-testid="sort-name"
-                        >
-                          Rule Name
-                          {getSortIcon("name")}
-                        </button>
-                      </TableHead>
-                      <TableHead>
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("type")}
-                          data-testid="sort-type"
-                        >
-                          Type
-                          {getSortIcon("type")}
-                        </button>
-                      </TableHead>
-                      <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
-                      <TableHead className="hidden md:table-cell">Metrics</TableHead>
-                      <TableHead className="w-24">
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("status")}
-                          data-testid="sort-status"
-                        >
-                          Status
-                          {getSortIcon("status")}
-                        </button>
-                      </TableHead>
-                      <TableHead className="w-24">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredRules.filter(r => !r.isSystemRule).map(rule => {
-                const priorityColor = rule.priority <= 20 
-                  ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
-                  : rule.priority <= 50
-                    ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                    : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
-                const typeConfig = ruleTypeConfig[rule.ruleType];
-                
-                return (
-                  <TableRow 
-                    key={rule.id} 
-                    className={rule.isSystemRule ? "bg-muted/30" : ""}
-                    data-testid={`row-rule-${rule.id}`}
-                  >
-                    <TableCell>
-                      {!rule.isSystemRule ? (
-                        <Checkbox
-                          checked={selectedRules.has(rule.id)}
-                          onCheckedChange={() => toggleRuleSelection(rule.id)}
-                          data-testid={`checkbox-rule-${rule.id}`}
-                        />
-                      ) : (
-                        <div className="w-4" />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {!rule.isSystemRule && (
-                          <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
-                        )}
-                        <Badge variant="outline" className={`text-xs ${priorityColor}`}>
-                          {rule.priority}
-                        </Badge>
-                        {rule.stopProcessing && (
-                          <span title="Stop Processing">
-                            <Octagon className="h-3.5 w-3.5 text-red-500" />
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">{rule.name}</span>
-                        {rule.isSystemRule && (
-                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                        )}
-                        {rule.aiGenerated && (
-                          <Badge variant="outline" className="gap-1 text-xs">
-                            <Sparkles className="h-3 w-3" />
-                            AI
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                        {typeConfig?.label || rule.ruleType}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell">
-                      <span className="text-sm text-muted-foreground">
-                        {rule.conditionSummary || "—"}
-                      </span>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
-                      <div className="text-sm">
-                        <span className="font-medium">{rule.metricsCount || 0}</span>
-                        <span className="text-muted-foreground ml-1">invoices</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Switch 
-                        checked={rule.isActive} 
-                        onCheckedChange={(active) => toggleRule(rule.id, active)}
-                        data-testid={`switch-rule-${rule.id}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8"
-                          onClick={() => console.log('Edit rule:', rule.id)}
-                          data-testid={`button-edit-${rule.id}`}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        {!rule.isSystemRule && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => deleteRule(rule.id)}
-                            data-testid={`button-delete-${rule.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-                  </TableBody>
-                </Table>
-              </div>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : (
+                // When no filters are active, enable full drag-and-drop
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <div className="border rounded-md bg-background">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-10">
+                            <Checkbox
+                              checked={selectedRules.size > 0 && selectedRules.size === allCustomRulesSorted.length}
+                              onCheckedChange={selectAllRules}
+                              data-testid="checkbox-select-all"
+                            />
+                          </TableHead>
+                          <TableHead className="w-24">Priority</TableHead>
+                          <TableHead>Rule Name</TableHead>
+                          <TableHead>Type</TableHead>
+                          <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                          <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                          <TableHead className="w-24">Status</TableHead>
+                          <TableHead className="w-24">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <SortableContext
+                        items={allCustomRulesSorted.map(r => r.id)}
+                        strategy={verticalListSortingStrategy}
+                      >
+                        <TableBody>
+                          {allCustomRulesSorted.map(rule => (
+                            <SortableRow
+                              key={rule.id}
+                              rule={rule}
+                              isSelected={selectedRules.has(rule.id)}
+                              onToggleSelection={() => toggleRuleSelection(rule.id)}
+                              onToggleRule={(active) => toggleRule(rule.id, active)}
+                              onEdit={() => console.log('Edit rule:', rule.id)}
+                              onDelete={() => deleteRule(rule.id)}
+                              ruleTypeConfig={ruleTypeConfig}
+                              dragDisabled={false}
+                            />
+                          ))}
+                        </TableBody>
+                      </SortableContext>
+                    </Table>
+                  </div>
+                </DndContext>
+              )
             ) : (
               <Card className="border-dashed">
                 <CardContent className="p-8 text-center">
@@ -3404,6 +3667,27 @@ export default function BusinessRules() {
           )}
         </div>
       )}
+
+      {/* Reorder Confirmation Dialog */}
+      <AlertDialog open={showReorderConfirm} onOpenChange={handleReorderDialogChange}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm Priority Changes</AlertDialogTitle>
+            <AlertDialogDescription>
+              You've reordered the rules. This will update the priority numbers based on the new order. 
+              Rules with lower priority numbers are evaluated first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={cancelReorder} data-testid="button-cancel-reorder">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmReorder} data-testid="button-confirm-reorder">
+              Confirm Order
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
