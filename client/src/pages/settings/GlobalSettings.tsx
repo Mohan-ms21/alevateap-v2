@@ -1229,7 +1229,7 @@ export default function GlobalSettings() {
 
                   <div className="flex items-center gap-4">
                     <Label className="min-w-[140px] flex items-center">
-                      AP Grace Period
+                      Back-Posting Window
                       <InfoTooltip content="Allow posting to previous period for X days after close date. E.g., if January closes on Jan 31, allow AP to post back-dated invoices until Feb 5th." />
                     </Label>
                     <div className="flex items-center gap-2">
