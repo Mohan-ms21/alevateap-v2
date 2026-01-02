@@ -558,6 +558,7 @@ export default function GlobalSettings() {
   ]);
 
   // Governance Settings
+  const [doaCurrency, setDoaCurrency] = useState("USD");
   const [doaTiers, setDoaTiers] = useState<DoaTier[]>([
     { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"] },
     { id: "2", minAmount: 10000, maxAmount: 50000, requiredRoles: ["Controller"] },
@@ -856,6 +857,9 @@ export default function GlobalSettings() {
   const currentCurrency = entityCurrencies[entityScope] || "USD";
   const currentCurrencySymbol = currencySymbols[currentCurrency] || "$";
   const isEntityScope = entityScope !== "global";
+  
+  // Get DoA currency symbol
+  const doaCurrencySymbol = currencySymbols[doaCurrency] || "$";
 
   // Track which fields are overridden for the current entity
   const currentEntity = entities.find(e => e.entityCode === entityScope);
@@ -1459,28 +1463,30 @@ export default function GlobalSettings() {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle className="text-base">Delegation of Authority (DoA) Matrix</CardTitle>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-muted-foreground">Currency:</span>
-                        <Badge variant="outline" className="text-xs font-mono">
-                          {currentCurrency}
-                        </Badge>
-                        {isEntityScope && (
-                          <span className="text-xs text-muted-foreground">(Inherited from Entity)</span>
-                        )}
-                      </div>
+                      <CardDescription className="text-xs mt-0.5">Define approval thresholds based on invoice amounts</CardDescription>
                     </div>
-                    <Button size="sm" variant="outline" onClick={addDoaTier} data-testid="button-add-tier">
-                      <Plus className="h-3.5 w-3.5 mr-1" />
-                      Add Tier
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Select value={doaCurrency} onValueChange={setDoaCurrency}>
+                        <SelectTrigger className="w-[100px] h-8" data-testid="select-doa-currency">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {currencies.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button size="sm" variant="outline" onClick={addDoaTier} data-testid="button-add-tier">
+                        <Plus className="h-3.5 w-3.5 mr-1" />
+                        Add Tier
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-[120px]">Min ({currentCurrencySymbol})</TableHead>
-                        <TableHead className="w-[120px]">Max ({currentCurrencySymbol})</TableHead>
+                        <TableHead className="w-[120px]">Min ({doaCurrencySymbol})</TableHead>
+                        <TableHead className="w-[120px]">Max ({doaCurrencySymbol})</TableHead>
                         <TableHead>Required Approvers</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
