@@ -1118,8 +1118,7 @@ export default function GlobalSettings() {
                         Tax Tolerance Amount
                         <InfoTooltip content="Maximum absolute tax variance allowed before flagging an exception." />
                       </Label>
-                      <div className="flex items-center gap-1">
-                        <span className="text-muted-foreground">$</span>
+                      <div className="flex items-center gap-2">
                         <Input
                           type="number"
                           step="0.01"
@@ -1128,6 +1127,7 @@ export default function GlobalSettings() {
                           className="w-24"
                           data-testid="input-tax-tolerance"
                         />
+                        <span className="text-muted-foreground text-sm">{baseCurrency}</span>
                       </div>
                     </div>
                   )}
