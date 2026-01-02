@@ -1443,23 +1443,34 @@ export default function BusinessRules() {
                                 <SelectValue placeholder="Select condition..." />
                               </SelectTrigger>
                               <SelectContent className="max-h-[400px]">
-                                {conditionCategories.map((cat, catIndex) => {
-                                  const catConditions = smartConditionLibrary.filter(c => c.category === cat.key);
-                                  if (catConditions.length === 0) return null;
-                                  return (
-                                    <SelectGroup key={cat.key}>
-                                      {catIndex > 0 && <Separator className="my-1" />}
-                                      <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
-                                        {cat.label}
-                                      </SelectLabel>
-                                      {catConditions.map(opt => (
-                                        <SelectItem key={opt.value} value={opt.value}>
-                                          {opt.label}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectGroup>
-                                  );
-                                })}
+                                {(() => {
+                                  // Filter categories based on rule type
+                                  const filteredCategories = conditionCategories.filter(cat => {
+                                    // Only show matching_events and process_flags for Exception rules
+                                    if (cat.key === "matching_events" || cat.key === "process_flags") {
+                                      return selectedType === "exception";
+                                    }
+                                    return true;
+                                  });
+                                  
+                                  return filteredCategories.map((cat, idx) => {
+                                    const catConditions = smartConditionLibrary.filter(c => c.category === cat.key);
+                                    if (catConditions.length === 0) return null;
+                                    return (
+                                      <SelectGroup key={cat.key}>
+                                        {idx > 0 && <Separator className="my-1" />}
+                                        <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
+                                          {cat.label}
+                                        </SelectLabel>
+                                        {catConditions.map(opt => (
+                                          <SelectItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectGroup>
+                                    );
+                                  });
+                                })()}
                                 {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary */}
                                 {legacyConditionFields.length > 0 && (
                                   <SelectGroup key="legacy">
@@ -1621,6 +1632,34 @@ export default function BusinessRules() {
                                         data-testid={`input-value-${condition.id}`}
                                       />
                                     </div>
+                                  </>
+                                );
+                              }
+
+                              // Date conditions
+                              if (condDef.inputType === "date" && condDef.operators) {
+                                return (
+                                  <>
+                                    <Select 
+                                      value={condition.operator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[100px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue placeholder="Operator" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    <Input
+                                      type="date"
+                                      value={condition.value}
+                                      onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                      className="w-[150px]"
+                                      data-testid={`input-value-${condition.id}`}
+                                    />
                                   </>
                                 );
                               }
