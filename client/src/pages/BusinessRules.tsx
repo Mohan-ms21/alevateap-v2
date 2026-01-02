@@ -2039,9 +2039,7 @@ export default function BusinessRules() {
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
-                                  return (
-                                    <span className="text-sm text-muted-foreground italic">Select a condition</span>
-                                  );
+                                  return null;
                                 }
                                 // Legacy field - show standard operator dropdown and text input
                                 return (
