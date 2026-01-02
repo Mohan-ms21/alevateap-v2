@@ -15,12 +15,12 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator, History, Clock, User
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-type SettingsSection = "general" | "financial" | "governance";
+type SettingsSection = "general" | "financial" | "governance" | "audit";
 
 const entityCurrencies: Record<string, string> = {
   global: "USD",
@@ -88,10 +88,35 @@ interface FiscalPeriod {
   status: "open" | "closed";
 }
 
+interface AuditEntry {
+  id: string;
+  timestamp: string;
+  user: string;
+  section: string;
+  field: string;
+  oldValue: string;
+  newValue: string;
+  action: "created" | "updated" | "deleted";
+}
+
+const auditTrailData: AuditEntry[] = [
+  { id: "1", timestamp: "2026-01-02 14:32:15", user: "Sarah Johnson", section: "General & AI", field: "AI Autonomy Level", oldValue: "Rules Only", newValue: "AI-Assisted", action: "updated" },
+  { id: "2", timestamp: "2026-01-02 14:28:42", user: "Sarah Johnson", section: "General & AI", field: "Confidence Threshold", oldValue: "80%", newValue: "85%", action: "updated" },
+  { id: "3", timestamp: "2026-01-02 10:15:33", user: "Michael Chen", section: "Financial Controls", field: "Tax Tolerance Amount", oldValue: "$0.25", newValue: "$0.50", action: "updated" },
+  { id: "4", timestamp: "2026-01-01 16:45:21", user: "Michael Chen", section: "Financial Controls", field: "Tax Difference GL Account", oldValue: "-", newValue: "600500", action: "updated" },
+  { id: "5", timestamp: "2026-01-01 11:22:18", user: "Emily Davis", section: "Approval Governance", field: "DoA Tier", oldValue: "-", newValue: "$50,000+ requires CFO", action: "created" },
+  { id: "6", timestamp: "2025-12-30 09:18:45", user: "Emily Davis", section: "Approval Governance", field: "Block Self-Approval", oldValue: "Disabled", newValue: "Enabled", action: "updated" },
+  { id: "7", timestamp: "2025-12-29 15:33:22", user: "John Smith", section: "General & AI", field: "Base Currency", oldValue: "EUR", newValue: "USD", action: "updated" },
+  { id: "8", timestamp: "2025-12-29 14:12:08", user: "John Smith", section: "Financial Controls", field: "Fiscal Year Start", oldValue: "April", newValue: "January", action: "updated" },
+  { id: "9", timestamp: "2025-12-28 10:45:33", user: "Sarah Johnson", section: "Approval Governance", field: "Exception Route", oldValue: "-", newValue: "Price Variance → Buyer", action: "created" },
+  { id: "10", timestamp: "2025-12-27 16:22:11", user: "Michael Chen", section: "Financial Controls", field: "Tax Code Default", oldValue: "HST 13%", newValue: "-", action: "deleted" },
+];
+
 const menuItems = [
   { id: "general" as const, label: "General & AI", icon: Settings },
   { id: "financial" as const, label: "Financial Controls", icon: DollarSign },
   { id: "governance" as const, label: "Approval Governance", icon: ShieldCheck },
+  { id: "audit" as const, label: "Audit Trail", icon: History },
 ];
 
 const currencies = [
@@ -1625,6 +1650,80 @@ export default function GlobalSettings() {
                       ))}
                     </TableBody>
                   </Table>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {activeSection === "audit" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base">Configuration Change History</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">Track all changes made to Global Settings configurations</CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary" className="text-xs">
+                        {auditTrailData.length} entries
+                      </Badge>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {auditTrailData.map((entry) => (
+                      <div key={entry.id} className="flex items-start gap-3 p-3 rounded-md border bg-muted/30" data-testid={`audit-entry-${entry.id}`}>
+                        <div className="flex-shrink-0 mt-0.5">
+                          {entry.action === "created" && (
+                            <div className="h-8 w-8 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                              <Plus className="h-4 w-4 text-green-600 dark:text-green-400" />
+                            </div>
+                          )}
+                          {entry.action === "updated" && (
+                            <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                              <Settings className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            </div>
+                          )}
+                          {entry.action === "deleted" && (
+                            <div className="h-8 w-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                              <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium text-sm">{entry.field}</span>
+                            <Badge variant="outline" className="text-xs">{entry.section}</Badge>
+                          </div>
+                          <div className="text-sm text-muted-foreground mt-1">
+                            {entry.action === "created" && (
+                              <span>Set to <span className="font-medium text-foreground">{entry.newValue}</span></span>
+                            )}
+                            {entry.action === "updated" && (
+                              <span>
+                                Changed from <span className="font-medium text-foreground">{entry.oldValue}</span> to <span className="font-medium text-foreground">{entry.newValue}</span>
+                              </span>
+                            )}
+                            {entry.action === "deleted" && (
+                              <span>Removed <span className="font-medium text-foreground">{entry.oldValue}</span></span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1">
+                              <User className="h-3 w-3" />
+                              <span>{entry.user}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              <span>{entry.timestamp}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </div>
