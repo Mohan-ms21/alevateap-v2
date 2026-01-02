@@ -620,12 +620,173 @@ const conditionCategories = [
   { key: "line_item", label: "Line Item Data", icon: "List" }
 ];
 
+// Matching Rule-specific conditions - shows only relevant fields for matching configuration
+type MatchingConditionCategory = "critical_segmentation" | "operational_scope" | "specific_targets";
+
+interface MatchingConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: MatchingConditionCategory;
+  matchingHint?: string;
+}
+
+const matchingConditionLibrary: MatchingConditionDef[] = [
+  // Group A: Critical Segmentation (Top Priority)
+  {
+    value: "item_category",
+    label: "Item Category",
+    description: "Separates Materials (3-Way) from Services (2-Way)",
+    category: "critical_segmentation",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
+    dropdownOptions: [
+      { value: "material", label: "Material" },
+      { value: "service", label: "Service" },
+      { value: "asset", label: "Asset" },
+      { value: "consumable", label: "Consumable" }
+    ],
+    defaultOperator: "equals",
+    matchingHint: "IF Item Category = 'Service', THEN 2-Way Match"
+  },
+  {
+    value: "supplier_category",
+    label: "Supplier Category",
+    description: "Separates trusted partners from risky ones",
+    category: "critical_segmentation",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
+    dropdownOptions: [
+      { value: "strategic", label: "Strategic Partner" },
+      { value: "preferred", label: "Preferred Supplier" },
+      { value: "standard", label: "Standard" },
+      { value: "one_time", label: "One-Time Vendor" },
+      { value: "high_risk", label: "High Risk" }
+    ],
+    defaultOperator: "equals",
+    matchingHint: "IF Supplier Cat = 'Strategic', THEN Allow 5% Tolerance"
+  },
+  {
+    value: "total_amount",
+    label: "Total Amount",
+    description: "Risk management based on invoice value",
+    category: "critical_segmentation",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$",
+    matchingHint: "IF Amount > $100k, THEN Strict Match (0% Tolerance)"
+  },
+  {
+    value: "gl_account",
+    label: "GL Account",
+    description: "Specific expense types (e.g., Software)",
+    category: "critical_segmentation",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "starts_with", label: "starts with" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "starts_with",
+    matchingHint: "IF GL Account starts with '6' (Software), THEN 2-Way"
+  },
+
+  // Group B: Operational Scope
+  {
+    value: "company_code",
+    label: "Company Code (Entity)",
+    description: "US vs. Canada rules",
+    category: "operational_scope",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
+    dropdownOptions: [
+      { value: "US01", label: "US01 - United States" },
+      { value: "CA01", label: "CA01 - Canada" },
+      { value: "UK01", label: "UK01 - United Kingdom" },
+      { value: "DE01", label: "DE01 - Germany" },
+      { value: "FR01", label: "FR01 - France" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "cost_center",
+    label: "Cost Center",
+    description: "Marketing Dept has looser rules than Manufacturing",
+    category: "operational_scope",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }, { value: "starts_with", label: "starts with" }],
+    dropdownOptions: [
+      { value: "CC-MKT", label: "CC-MKT - Marketing" },
+      { value: "CC-MFG", label: "CC-MFG - Manufacturing" },
+      { value: "CC-IT", label: "CC-IT - Information Technology" },
+      { value: "CC-HR", label: "CC-HR - Human Resources" },
+      { value: "CC-FIN", label: "CC-FIN - Finance" },
+      { value: "CC-OPS", label: "CC-OPS - Operations" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "currency",
+    label: "Currency",
+    description: "Allow higher tolerance for FX (Foreign Exchange) variances",
+    category: "operational_scope",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
+    dropdownOptions: [
+      { value: "USD", label: "USD - US Dollar" },
+      { value: "EUR", label: "EUR - Euro" },
+      { value: "GBP", label: "GBP - British Pound" },
+      { value: "CAD", label: "CAD - Canadian Dollar" },
+      { value: "JPY", label: "JPY - Japanese Yen" },
+      { value: "CNY", label: "CNY - Chinese Yuan" }
+    ],
+    defaultOperator: "equals"
+  },
+
+  // Group C: Specific Targets
+  {
+    value: "supplier_name",
+    label: "Supplier Name",
+    description: "Special rule just for a specific supplier",
+    category: "specific_targets",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "contains", label: "contains" },
+      { value: "starts_with", label: "starts with" }
+    ],
+    defaultOperator: "equals",
+    matchingHint: "Special rule just for Dell, Microsoft, etc."
+  },
+  {
+    value: "contract_exists",
+    label: "Contract Exists",
+    description: "If a contract is linked, use the Compliance Model",
+    category: "specific_targets",
+    inputType: "boolean",
+    matchingHint: "IF Contract linked, THEN use Contract Compliance Model"
+  }
+];
+
+const matchingConditionCategories = [
+  { key: "critical_segmentation" as MatchingConditionCategory, label: "Critical Segmentation (Top Priority)" },
+  { key: "operational_scope" as MatchingConditionCategory, label: "Operational Scope" },
+  { key: "specific_targets" as MatchingConditionCategory, label: "Specific Targets" }
+];
+
 // Legacy fieldOptions for backward compatibility and other rule types
 const fieldOptions = smartConditionLibrary.map(c => ({ value: c.value, label: c.label }));
 
-// Helper to get condition definition
+// Helper to get condition definition - checks both libraries
 const getConditionDef = (value: string): SmartConditionDef | undefined => 
   smartConditionLibrary.find(c => c.value === value);
+
+const getMatchingConditionDef = (value: string): MatchingConditionDef | undefined =>
+  matchingConditionLibrary.find(c => c.value === value);
 
 const roleOptions = [
   { value: "ap_manager", label: "AP Manager" },
@@ -2368,7 +2529,10 @@ export default function BusinessRules() {
                             <Select 
                               value={condition.field} 
                               onValueChange={(v) => {
-                                const condDef = getConditionDef(v);
+                                // Use matching-specific or standard condition def based on rule type
+                                const condDef = selectedType === "matching" 
+                                  ? getMatchingConditionDef(v) 
+                                  : getConditionDef(v);
                                 updateConditionInGroup(group.id, condition.id, "field", v);
                                 // Handle different input types
                                 if (condDef?.inputType === "boolean") {
@@ -2390,7 +2554,28 @@ export default function BusinessRules() {
                               </SelectTrigger>
                               <SelectContent className="max-h-[400px]">
                                 {(() => {
-                                  // Filter categories based on rule type
+                                  // For Matching rules: use matching-specific condition library
+                                  if (selectedType === "matching") {
+                                    return matchingConditionCategories.map((cat, idx) => {
+                                      const catConditions = matchingConditionLibrary.filter(c => c.category === cat.key);
+                                      if (catConditions.length === 0) return null;
+                                      return (
+                                        <SelectGroup key={cat.key}>
+                                          {idx > 0 && <Separator className="my-1" />}
+                                          <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
+                                            {cat.label}
+                                          </SelectLabel>
+                                          {catConditions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                              {opt.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      );
+                                    });
+                                  }
+                                  
+                                  // For other rule types: use standard condition library
                                   const filteredCategories = conditionCategories.filter(cat => {
                                     // Only show matching_events and process_flags for Exception rules
                                     if (cat.key === "matching_events" || cat.key === "process_flags") {
@@ -2417,8 +2602,8 @@ export default function BusinessRules() {
                                     );
                                   });
                                 })()}
-                                {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary */}
-                                {legacyConditionFields.length > 0 && (
+                                {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary (not for matching rules) */}
+                                {selectedType !== "matching" && legacyConditionFields.length > 0 && (
                                   <SelectGroup key="legacy">
                                     <Separator className="my-1" />
                                     <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
@@ -2436,7 +2621,10 @@ export default function BusinessRules() {
 
                             {/* Dynamic Operator/Value based on condition type */}
                             {(() => {
-                              const condDef = getConditionDef(condition.field);
+                              // Use matching-specific or standard condition def based on rule type
+                              const condDef = selectedType === "matching"
+                                ? getMatchingConditionDef(condition.field)
+                                : getConditionDef(condition.field);
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
