@@ -2972,87 +2972,168 @@ export default function BusinessRules() {
       </Dialog>
 
       {viewMode === "card" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filteredRules.map(rule => (
-            <BusinessRuleCard 
-              key={rule.id}
-              name={rule.name}
-              description={rule.description}
-              ruleType={rule.ruleType}
-              isActive={rule.isActive}
-              aiGenerated={rule.aiGenerated}
-              priority={rule.priority}
-              isSystemRule={rule.isSystemRule}
-              stopProcessing={rule.stopProcessing}
-              performance={{
-                invoicesProcessed: rule.metricsCount || 0,
-                timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
-              }}
-              onToggle={(active) => toggleRule(rule.id, active)}
-              onEdit={() => console.log('Edit rule:', rule.id)}
-              onDelete={() => deleteRule(rule.id)}
-            />
-          ))}
+        <div className="space-y-6">
+          {/* Custom Rules Section */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-600" />
+              <h2 className="font-semibold">Custom Rules</h2>
+              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
+                {filteredRules.filter(r => !r.isSystemRule).length}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground -mt-1">
+              Rules configured for your specific business logic and automation requirements.
+            </p>
+            {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredRules.filter(r => !r.isSystemRule).map(rule => (
+                  <BusinessRuleCard 
+                    key={rule.id}
+                    name={rule.name}
+                    description={rule.description}
+                    ruleType={rule.ruleType}
+                    isActive={rule.isActive}
+                    aiGenerated={rule.aiGenerated}
+                    priority={rule.priority}
+                    isSystemRule={rule.isSystemRule}
+                    stopProcessing={rule.stopProcessing}
+                    performance={{
+                      invoicesProcessed: rule.metricsCount || 0,
+                      timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                    }}
+                    onToggle={(active) => toggleRule(rule.id, active)}
+                    onEdit={() => console.log('Edit rule:', rule.id)}
+                    onDelete={() => deleteRule(rule.id)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Card className="border-dashed">
+                <CardContent className="p-8 text-center">
+                  <GitBranch className="h-12 w-12 mx-auto mb-3 text-muted-foreground/50" />
+                  <p className="text-muted-foreground">No custom rules yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Create rules to automate your specific business workflows</p>
+                  <Button className="mt-4" onClick={openDialog} data-testid="button-create-first-rule">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create your first Custom Rule
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* System Rules Section */}
+          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
+                <h2 className="font-semibold">System Rules</h2>
+                <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                  {filteredRules.filter(r => r.isSystemRule).length}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground -mt-1">
+                Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {filteredRules.filter(r => r.isSystemRule).map(rule => (
+                  <BusinessRuleCard 
+                    key={rule.id}
+                    name={rule.name}
+                    description={rule.description}
+                    ruleType={rule.ruleType}
+                    isActive={rule.isActive}
+                    aiGenerated={rule.aiGenerated}
+                    priority={rule.priority}
+                    isSystemRule={rule.isSystemRule}
+                    stopProcessing={rule.stopProcessing}
+                    performance={{
+                      invoicesProcessed: rule.metricsCount || 0,
+                      timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                    }}
+                    onToggle={(active) => toggleRule(rule.id, active)}
+                    onEdit={() => console.log('Edit rule:', rule.id)}
+                    onDelete={() => deleteRule(rule.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <Checkbox
-                    checked={selectedRules.size > 0 && selectedRules.size === filteredRules.filter(r => !r.isSystemRule).length}
-                    onCheckedChange={selectAllRules}
-                    data-testid="checkbox-select-all"
-                  />
-                </TableHead>
-                <TableHead className="w-24">
-                  <button 
-                    className="flex items-center hover:text-foreground transition-colors"
-                    onClick={() => handleSort("priority")}
-                    data-testid="sort-priority"
-                  >
-                    Priority
-                    {getSortIcon("priority")}
-                  </button>
-                </TableHead>
-                <TableHead>
-                  <button 
-                    className="flex items-center hover:text-foreground transition-colors"
-                    onClick={() => handleSort("name")}
-                    data-testid="sort-name"
-                  >
-                    Rule Name
-                    {getSortIcon("name")}
-                  </button>
-                </TableHead>
-                <TableHead>
-                  <button 
-                    className="flex items-center hover:text-foreground transition-colors"
-                    onClick={() => handleSort("type")}
-                    data-testid="sort-type"
-                  >
-                    Type
-                    {getSortIcon("type")}
-                  </button>
-                </TableHead>
-                <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
-                <TableHead className="hidden md:table-cell">Metrics</TableHead>
-                <TableHead className="w-24">
-                  <button 
-                    className="flex items-center hover:text-foreground transition-colors"
-                    onClick={() => handleSort("status")}
-                    data-testid="sort-status"
-                  >
-                    Status
-                    {getSortIcon("status")}
-                  </button>
-                </TableHead>
-                <TableHead className="w-24">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRules.map(rule => {
+        <div className="space-y-6">
+          {/* Custom Rules Section */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-600" />
+              <h2 className="font-semibold">Custom Rules</h2>
+              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
+                {filteredRules.filter(r => !r.isSystemRule).length}
+              </Badge>
+            </div>
+            <p className="text-sm text-muted-foreground -mt-1">
+              Rules configured for your specific business logic and automation requirements.
+            </p>
+            {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <Checkbox
+                          checked={selectedRules.size > 0 && selectedRules.size === filteredRules.filter(r => !r.isSystemRule).length}
+                          onCheckedChange={selectAllRules}
+                          data-testid="checkbox-select-all"
+                        />
+                      </TableHead>
+                      <TableHead className="w-24">
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("priority")}
+                          data-testid="sort-priority"
+                        >
+                          Priority
+                          {getSortIcon("priority")}
+                        </button>
+                      </TableHead>
+                      <TableHead>
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("name")}
+                          data-testid="sort-name"
+                        >
+                          Rule Name
+                          {getSortIcon("name")}
+                        </button>
+                      </TableHead>
+                      <TableHead>
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("type")}
+                          data-testid="sort-type"
+                        >
+                          Type
+                          {getSortIcon("type")}
+                        </button>
+                      </TableHead>
+                      <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                      <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                      <TableHead className="w-24">
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("status")}
+                          data-testid="sort-status"
+                        >
+                          Status
+                          {getSortIcon("status")}
+                        </button>
+                      </TableHead>
+                      <TableHead className="w-24">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRules.filter(r => !r.isSystemRule).map(rule => {
                 const priorityColor = rule.priority <= 20 
                   ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                   : rule.priority <= 50
@@ -3156,9 +3237,174 @@ export default function BusinessRules() {
                   </TableRow>
                 );
               })}
-            </TableBody>
-          </Table>
-        </Card>
+                  </TableBody>
+                </Table>
+              </Card>
+            ) : (
+              <Card className="border-dashed">
+                <CardContent className="p-8 text-center">
+                  <GitBranch className="h-12 w-12 mx-auto mb-3 text-muted-foreground/50" />
+                  <p className="text-muted-foreground">No custom rules yet</p>
+                  <p className="text-xs text-muted-foreground mt-1">Create rules to automate your specific business workflows</p>
+                  <Button className="mt-4" onClick={openDialog} data-testid="button-create-first-rule-list">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create your first Custom Rule
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* System Rules Section */}
+          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
+                <h2 className="font-semibold">System Rules</h2>
+                <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                  {filteredRules.filter(r => r.isSystemRule).length}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground -mt-1">
+                Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
+              </p>
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10" />
+                      <TableHead className="w-24">
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("priority")}
+                          data-testid="sort-priority-system"
+                        >
+                          Priority
+                          {getSortIcon("priority")}
+                        </button>
+                      </TableHead>
+                      <TableHead>
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("name")}
+                          data-testid="sort-name-system"
+                        >
+                          Rule Name
+                          {getSortIcon("name")}
+                        </button>
+                      </TableHead>
+                      <TableHead>
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("type")}
+                          data-testid="sort-type-system"
+                        >
+                          Type
+                          {getSortIcon("type")}
+                        </button>
+                      </TableHead>
+                      <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                      <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                      <TableHead className="w-24">
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("status")}
+                          data-testid="sort-status-system"
+                        >
+                          Status
+                          {getSortIcon("status")}
+                        </button>
+                      </TableHead>
+                      <TableHead className="w-24">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRules.filter(r => r.isSystemRule).map(rule => {
+                      const priorityColor = rule.priority <= 20 
+                        ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                        : rule.priority <= 50
+                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                          : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+                      const typeConfig = ruleTypeConfig[rule.ruleType];
+                      
+                      return (
+                        <TableRow 
+                          key={rule.id} 
+                          className="bg-muted/30"
+                          data-testid={`row-rule-${rule.id}`}
+                        >
+                          <TableCell>
+                            <div className="w-4" />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className={`text-xs ${priorityColor}`}>
+                                {rule.priority}
+                              </Badge>
+                              {rule.stopProcessing && (
+                                <span title="Stop Processing">
+                                  <Octagon className="h-3.5 w-3.5 text-red-500" />
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">{rule.name}</span>
+                              <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                              {rule.aiGenerated && (
+                                <Badge variant="outline" className="gap-1 text-xs">
+                                  <Sparkles className="h-3 w-3" />
+                                  AI
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                              {typeConfig?.label || rule.ruleType}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell">
+                            <span className="text-sm text-muted-foreground">
+                              {rule.conditionSummary || "—"}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <div className="text-sm">
+                              <span className="font-medium">{rule.metricsCount || 0}</span>
+                              <span className="text-muted-foreground ml-1">invoices</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Switch 
+                              checked={rule.isActive} 
+                              onCheckedChange={(active) => toggleRule(rule.id, active)}
+                              data-testid={`switch-rule-${rule.id}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-8 w-8"
+                                onClick={() => console.log('Edit rule:', rule.id)}
+                                data-testid={`button-edit-${rule.id}`}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </Card>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
