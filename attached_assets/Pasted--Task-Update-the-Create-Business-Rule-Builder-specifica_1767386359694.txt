@@ -1,0 +1,61 @@
+**Task:** Update the "Create Business Rule" Builder specifically for the **Matching Rule** type.
+
+**Context:**
+Currently, our Rule Builder is generic. For "Matching Rules," the "THEN (Actions)" section is just a simple dropdown. This is insufficient.
+We need to replace the generic "THEN" section with a **Specialized Configuration Panel** that handles complex AP matching logic (3-Way Match, Tolerances, and Exception Timing).
+
+**Requirement:**
+When `Rule Type === 'Matching Rule'`, replace the standard "Action Dropdown" in the "THEN" section with a new component called `<MatchingConfigPanel />`.
+
+**Component Design (<MatchingConfigPanel />):**
+This component should have **3 Tabs** to organize the settings:
+
+### **Tab 1: Strategy (The "Brain")**
+*This defines the matching model and AI capabilities.*
+1.  **Matching Model (Select Input):**
+    * Options: `2-Way Match (Invoice + PO)`, `3-Way Match (Invoice + PO + GRN)`, `4-Way Match (Quality Check)`, `Contract Compliance`.
+    * *Logic:* If "Contract Compliance" is selected, show a "Contract Source" lookup field.
+2.  **AI Intelligence (Toggles):**
+    * `[Switch]` **Enable UOM Auto-Conversion:** (Allow AI to convert 'Box' to 'Reams' based on master data).
+    * `[Switch]` **Enable Fuzzy Text Matching:** (Allow "Dell Monitor" == "Monitor - Dell").
+    * *Slider:* If Fuzzy Matching is ON, show a "Confidence Threshold" slider (default 80%).
+
+### **Tab 2: Tolerances (The "Validator")**
+*This defines acceptable variances. Visually separate "Line Items" from "Landed Costs".*
+1.  **Line Item Tolerances (Grid/Group):**
+    * **Unit Price:** Two inputs: `+/- Amount ($)` AND `+/- Percentage (%)`.
+    * **Quantity:** Input for `+/- Percentage (%)`. (Default to 0% for strict matching).
+2.  **Landed Cost & Header (Grid/Group):**
+    * *Checkbox:* `Exclude Freight/Tax from Unit Price Match` (Critical feature).
+    * **Tax Tolerance:** Input for `+/- Amount ($)` (For rounding errors).
+    * **Freight Logic (Select Input):**
+        * Options: `Strict Match`, `Allow Fixed Cap (e.g. $50)`, `Validate against PO Header Buffer`.
+
+### **Tab 3: Exceptions & Timing (The "Workflow")**
+*This handles timing issues like missing GRNs.*
+1.  **Missing Goods Receipt Strategy:**
+    * `[Switch]` **Enable Smart Wait:** (Do not auto-reject if GRN is missing).
+    * **Polling Duration:** Input for `[ X ] Days`. (System checks ERP every 6 hours).
+    * **Timeout Action:** Dropdown -> `Raise Exception` or `Email Warehouse Mgr`.
+
+**Visual Style:**
+* Use our existing card/border styling.
+* Ensure the Tabs are clear and clickable.
+* Use standardized input fields with labels and tooltips for complex terms (like "Smart Wait").
+
+**Output Data Structure (JSON Example):**
+When the user saves, the rule `action` object should look like this:
+```json
+{
+  "action": "execute_matching_logic",
+  "configuration": {
+    "model": "3_way_match",
+    "ai_features": { "uom_conversion": true, "fuzzy_match": true },
+    "tolerances": {
+      "price_abs": 5.00,
+      "price_pct": 2,
+      "freight_logic": "po_header_buffer"
+    },
+    "smart_wait": { "enabled": true, "days": 5 }
+  }
+}

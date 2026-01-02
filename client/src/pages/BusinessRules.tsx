@@ -19,8 +19,11 @@ import {
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
-  Square, SquareCheck
+  Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
+  Percent, Mail
 } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -65,6 +68,59 @@ interface Action {
   roleType?: RoleType;
   roleValue?: string;
 }
+
+// Matching Rule Configuration Types
+type MatchingModel = "2_way_match" | "3_way_match" | "4_way_match" | "contract_compliance";
+type FreightLogic = "strict_match" | "fixed_cap" | "po_header_buffer";
+type TimeoutAction = "raise_exception" | "email_warehouse_mgr";
+
+interface MatchingConfig {
+  model: MatchingModel;
+  contractSource?: string;
+  aiFeatures: {
+    uomConversion: boolean;
+    fuzzyMatch: boolean;
+    fuzzyConfidence: number;
+  };
+  tolerances: {
+    priceAmount: string;
+    pricePercent: string;
+    quantityPercent: string;
+    excludeFreightTax: boolean;
+    taxAmount: string;
+    freightLogic: FreightLogic;
+    freightCap: string;
+  };
+  smartWait: {
+    enabled: boolean;
+    pollingDays: string;
+    timeoutAction: TimeoutAction;
+  };
+}
+
+const defaultMatchingConfig: MatchingConfig = {
+  model: "3_way_match",
+  contractSource: "",
+  aiFeatures: {
+    uomConversion: false,
+    fuzzyMatch: false,
+    fuzzyConfidence: 80,
+  },
+  tolerances: {
+    priceAmount: "5.00",
+    pricePercent: "2",
+    quantityPercent: "0",
+    excludeFreightTax: true,
+    taxAmount: "1.00",
+    freightLogic: "strict_match",
+    freightCap: "50",
+  },
+  smartWait: {
+    enabled: true,
+    pollingDays: "5",
+    timeoutAction: "raise_exception",
+  },
+};
 
 const approvalStrategyOptions = [
   { value: "custom", label: "Custom Workflow", description: "Manually define approval steps (e.g., Legal Review, IT Security Check)" },
@@ -1356,6 +1412,10 @@ export default function BusinessRules() {
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [isAiThinking, setIsAiThinking] = useState(false);
   
+  // Matching rule configuration state
+  const [matchingConfig, setMatchingConfig] = useState<MatchingConfig>(defaultMatchingConfig);
+  const [matchingConfigTab, setMatchingConfigTab] = useState<"strategy" | "tolerances" | "exceptions">("strategy");
+  
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
   const [showReorderConfirm, setShowReorderConfirm] = useState(false);
@@ -1404,6 +1464,8 @@ export default function BusinessRules() {
     setRoleValueFilter({});
     setAiPrompt("");
     setAiMessages([]);
+    setMatchingConfig(defaultMatchingConfig);
+    setMatchingConfigTab("strategy");
   };
 
   const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
