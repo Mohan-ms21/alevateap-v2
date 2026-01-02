@@ -776,6 +776,181 @@ const initialRules: BusinessRule[] = [
     metricsCount: 72
   },
   {
+    id: "5",
+    name: "Validate Required Fields",
+    description: "Reject invoices missing critical fields like supplier tax ID or payment terms.",
+    ruleType: "validation",
+    conditionGroups: {
+      id: "root",
+      combinator: "OR",
+      conditions: [
+        { id: "c1", field: "supplier_tax_id", operator: "is_empty", value: "" },
+        { id: "c2", field: "payment_terms", operator: "is_empty", value: "" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "reject", value: "Missing required fields" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-01-12",
+    priority: 3,
+    conditionSummary: "Supplier Tax ID or Payment Terms is empty",
+    stopProcessing: true,
+    metricsCount: 89
+  },
+  {
+    id: "6",
+    name: "3-Way Match for Materials",
+    description: "Perform 3-way match (PO, Receipt, Invoice) for all material purchases over $1,000.",
+    ruleType: "matching",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "item_category", operator: "equals", value: "Materials" },
+        { id: "c2", field: "invoice_amount", operator: "greater_than", value: "1000" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "three_way_match", value: "" }],
+    isActive: true,
+    aiGenerated: true,
+    createdAt: "2024-01-18",
+    priority: 25,
+    conditionSummary: "Category = Materials AND Amount > $1,000",
+    stopProcessing: false,
+    metricsCount: 156
+  },
+  {
+    id: "7",
+    name: "Auto-Approve Utility Bills",
+    description: "Automatically approve recurring utility invoices from pre-approved vendors.",
+    ruleType: "auto_approval",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "expense_category", operator: "equals", value: "Utilities" },
+        { id: "c2", field: "vendor_type", operator: "equals", value: "pre-approved" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "approve", value: "" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-01-20",
+    priority: 12,
+    conditionSummary: "Category = Utilities AND Supplier = Pre-Approved",
+    stopProcessing: true,
+    metricsCount: 423
+  },
+  {
+    id: "8",
+    name: "Route International Payments",
+    description: "Route all international supplier invoices to Treasury for currency and compliance review.",
+    ruleType: "routing",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "supplier_country", operator: "not_equals", value: "USA" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "route", value: "", roleType: "user_role", roleValue: "Treasury" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-01-22",
+    priority: 8,
+    conditionSummary: "Supplier Country != USA",
+    stopProcessing: false,
+    metricsCount: 187
+  },
+  {
+    id: "9",
+    name: "GL Code for Marketing Spend",
+    description: "Assign GL code 7200 to all marketing and advertising expenses.",
+    ruleType: "gl_coding",
+    conditionGroups: {
+      id: "root",
+      combinator: "OR",
+      conditions: [
+        { id: "c1", field: "expense_category", operator: "equals", value: "Marketing" },
+        { id: "c2", field: "expense_category", operator: "equals", value: "Advertising" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_gl", value: "7200" }],
+    isActive: true,
+    aiGenerated: true,
+    createdAt: "2024-01-25",
+    priority: 22,
+    conditionSummary: "Category = Marketing OR Advertising",
+    stopProcessing: false,
+    metricsCount: 298
+  },
+  {
+    id: "10",
+    name: "Validate Invoice Date",
+    description: "Flag invoices with dates more than 90 days in the past for review.",
+    ruleType: "validation",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "invoice_date", operator: "older_than_days", value: "90" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "warn", value: "Invoice date exceeds 90 days" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-01-28",
+    priority: 35,
+    conditionSummary: "Invoice Date > 90 days old",
+    stopProcessing: false,
+    metricsCount: 45
+  },
+  {
+    id: "11",
+    name: "Match Service Contracts",
+    description: "Match service invoices against active contract terms and rates.",
+    ruleType: "matching",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "item_category", operator: "equals", value: "Services" },
+        { id: "c2", field: "contract_id", operator: "exists", value: "" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "match_contract", value: "" }],
+    isActive: true,
+    aiGenerated: true,
+    createdAt: "2024-01-30",
+    priority: 28,
+    conditionSummary: "Category = Services AND Contract exists",
+    stopProcessing: false,
+    metricsCount: 201
+  },
+  {
+    id: "12",
+    name: "Rush Payment Routing",
+    description: "Route invoices marked as urgent to Payments team for same-day processing.",
+    ruleType: "routing",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "payment_urgency", operator: "equals", value: "urgent" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "route", value: "", roleType: "user_role", roleValue: "Payments Team" }],
+    isActive: false,
+    aiGenerated: false,
+    createdAt: "2024-02-01",
+    priority: 2,
+    conditionSummary: "Payment Urgency = Urgent",
+    stopProcessing: true,
+    metricsCount: 34
+  },
+  {
     id: "sys-1",
     name: "Standard Price Variance",
     description: "Route invoices with price variance to the Buyer who negotiated the PO price.",
@@ -2803,14 +2978,15 @@ export default function BusinessRules() {
               key={rule.id}
               name={rule.name}
               description={rule.description}
-              ruleType={getRuleTypeLabel(rule.ruleType)}
+              ruleType={rule.ruleType}
               isActive={rule.isActive}
               aiGenerated={rule.aiGenerated}
               priority={rule.priority}
               isSystemRule={rule.isSystemRule}
+              stopProcessing={rule.stopProcessing}
               performance={{
-                invoicesProcessed: Math.floor(Math.random() * 300) + 50,
-                timesSaved: `~${Math.floor(Math.random() * 20) + 2} hours/month`
+                invoicesProcessed: rule.metricsCount || 0,
+                timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
               }}
               onToggle={(active) => toggleRule(rule.id, active)}
               onEdit={() => console.log('Edit rule:', rule.id)}

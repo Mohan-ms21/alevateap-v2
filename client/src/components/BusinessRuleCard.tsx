@@ -2,7 +2,36 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon } from "lucide-react";
+
+// Rule type color configuration matching List View
+const ruleTypeConfig: Record<string, { label: string; color: string }> = {
+  "auto_approval": { 
+    label: "Auto-Approval", 
+    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" 
+  },
+  "exception": { 
+    label: "Exception Rule", 
+    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" 
+  },
+  "routing": { 
+    label: "Routing Rule", 
+    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" 
+  },
+  "gl_coding": { 
+    label: "GL Coding", 
+    color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400" 
+  },
+  "validation": { 
+    label: "Validation", 
+    color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" 
+  },
+  "matching": { 
+    label: "Matching", 
+    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400" 
+  },
+};
 
 interface BusinessRuleCardProps {
   name: string;
@@ -12,6 +41,7 @@ interface BusinessRuleCardProps {
   aiGenerated?: boolean;
   priority?: number;
   isSystemRule?: boolean;
+  stopProcessing?: boolean;
   performance?: {
     invoicesProcessed: number;
     timesSaved: string;
@@ -40,6 +70,7 @@ export default function BusinessRuleCard({
   aiGenerated = false,
   priority,
   isSystemRule = false,
+  stopProcessing = false,
   performance,
   onToggle,
   onEdit,
@@ -47,10 +78,11 @@ export default function BusinessRuleCard({
   showDragHandle = false
 }: BusinessRuleCardProps) {
   const priorityBadge = priority !== undefined ? getPriorityBadge(priority) : null;
+  const typeConfig = ruleTypeConfig[ruleType.toLowerCase()];
   
   return (
     <Card 
-      className={isSystemRule ? "bg-muted/40 border-dashed" : ""}
+      className={isSystemRule ? "bg-[#F9FAFB] dark:bg-slate-900/50 border-dashed" : ""}
       data-testid={`card-rule-${name.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <CardHeader className="pb-3">
@@ -74,7 +106,9 @@ export default function BusinessRuleCard({
               )}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="secondary" className="text-xs">{ruleType}</Badge>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                {typeConfig?.label || ruleType}
+              </span>
               {priorityBadge && (
                 <Badge variant="outline" className={`text-xs ${priorityBadge.className}`}>
                   Priority: {priority} ({priorityBadge.label})
@@ -110,7 +144,7 @@ export default function BusinessRuleCard({
           </div>
         )}
       </CardContent>
-      <CardFooter className="flex gap-2 border-t pt-3">
+      <CardFooter className="flex items-center gap-2 border-t pt-3">
         <Button 
           variant="outline" 
           size="sm" 
@@ -130,6 +164,22 @@ export default function BusinessRuleCard({
             <Trash2 className="h-4 w-4 mr-1" />
             Delete
           </Button>
+        )}
+        {stopProcessing && (
+          <>
+            <div className="flex-1" />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center gap-1.5 text-red-600 dark:text-red-400">
+                  <Octagon className="h-4 w-4" />
+                  <span className="text-xs font-medium">Stops Execution</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>No lower priority rules will run if this triggers</p>
+              </TooltipContent>
+            </Tooltip>
+          </>
         )}
       </CardFooter>
     </Card>
