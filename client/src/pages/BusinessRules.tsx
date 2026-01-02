@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -165,35 +165,388 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   }
 };
 
-const fieldOptions = [
-  { value: "invoice_amount", label: "Invoice Amount" },
-  { value: "vendor_name", label: "Supplier Name" },
-  { value: "vendor_type", label: "Supplier Type" },
-  { value: "po_number", label: "PO Number" },
-  { value: "department", label: "Department" },
-  { value: "cost_center", label: "Cost Center" },
-  { value: "invoice_date", label: "Invoice Date" },
-  { value: "due_date", label: "Due Date" },
-  { value: "payment_terms", label: "Payment Terms" },
-  { value: "line_item_count", label: "Line Item Count" },
-  { value: "currency", label: "Currency" },
-  { value: "exception_type", label: "Exception Type" },
-  { value: "variance_amount", label: "Variance Amount" },
-  { value: "variance_percent", label: "Variance %" }
+// Smart Condition Library - Pre-built condition types with typed inputs
+type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency";
+
+interface SmartConditionDef {
+  value: string;
+  label: string;
+  description: string;
+  category: "matching_events" | "process_flags" | "vendor_logic" | "invoice_header" | "line_item";
+  inputType: ConditionInputType;
+  operators?: { value: string; label: string }[];
+  dropdownOptions?: { value: string; label: string }[];
+  defaultOperator?: string;
+  unit?: string;
+  preCalculated?: boolean;
+}
+
+const smartConditionLibrary: SmartConditionDef[] = [
+  // Category A: "Big 4" Matching Events (Pre-calculated by system)
+  { 
+    value: "price_variance", 
+    label: "Price Variance", 
+    description: "Difference between invoice and PO unit price",
+    category: "matching_events",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> $ Amount" },
+      { value: "gt_percent", label: "> % Percentage" }
+    ],
+    defaultOperator: "gt_percent",
+    preCalculated: true
+  },
+  { 
+    value: "quantity_variance", 
+    label: "Quantity Variance", 
+    description: "Difference between invoiced and PO quantity",
+    category: "matching_events",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> Units" },
+      { value: "gt_percent", label: "> % Percentage" },
+      { value: "any_overage", label: "Any Overage" }
+    ],
+    defaultOperator: "any_overage",
+    preCalculated: true
+  },
+  { 
+    value: "tax_mismatch", 
+    label: "Tax Mismatch", 
+    description: "Difference between calculated and scanned tax",
+    category: "matching_events",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> $ Tolerance" },
+      { value: "gt_percent", label: "> % Tolerance" }
+    ],
+    defaultOperator: "gt_amount",
+    unit: "$",
+    preCalculated: true
+  },
+  { 
+    value: "total_amount_mismatch", 
+    label: "Total Amount Mismatch", 
+    description: "Difference between invoice total and PO total",
+    category: "matching_events",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> $ Amount" },
+      { value: "gt_percent", label: "> % Percentage" }
+    ],
+    defaultOperator: "gt_amount",
+    unit: "$",
+    preCalculated: true
+  },
+
+  // Category B: Process & Validation Flags (Boolean checks)
+  { 
+    value: "missing_po", 
+    label: "Missing PO Number", 
+    description: "Invoice arrived without a PO reference",
+    category: "process_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "missing_grn", 
+    label: "Missing Goods Receipt", 
+    description: "Invoice received but warehouse hasn't confirmed receipt",
+    category: "process_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "duplicate_invoice", 
+    label: "Duplicate Invoice", 
+    description: "Flagged as potential duplicate by AI detection",
+    category: "process_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "future_dated_invoice", 
+    label: "Future Dated Invoice", 
+    description: "Invoice date is later than today",
+    category: "process_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "vendor_not_found", 
+    label: "Supplier Not Found", 
+    description: "AI extracted supplier name but couldn't match to Master Data",
+    category: "process_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "currency_mismatch", 
+    label: "Currency Mismatch", 
+    description: "Invoice currency differs from PO currency",
+    category: "process_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // Category C: Vendor & Business Logic
+  { 
+    value: "vendor_rating", 
+    label: "Supplier Rating", 
+    description: "Filter by supplier risk rating",
+    category: "vendor_logic",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "high_risk", label: "High Risk" },
+      { value: "medium_risk", label: "Medium Risk" },
+      { value: "low_risk", label: "Low Risk" },
+      { value: "not_rated", label: "Not Rated" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "vendor_category", 
+    label: "Supplier Category", 
+    description: "Filter by supplier category type",
+    category: "vendor_logic",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
+    dropdownOptions: [
+      { value: "consulting", label: "Consulting" },
+      { value: "one_time", label: "One-Time Vendor" },
+      { value: "strategic", label: "Strategic Partner" },
+      { value: "preferred", label: "Preferred Supplier" },
+      { value: "standard", label: "Standard" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "invoice_amount", 
+    label: "Invoice Amount", 
+    description: "Total invoice amount threshold",
+    category: "vendor_logic",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" },
+      // Legacy operators for backwards compatibility
+      { value: "greater_than", label: "is greater than" },
+      { value: "less_than", label: "is less than" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+
+  // Invoice Header Data
+  { 
+    value: "vendor_name", 
+    label: "Supplier Name", 
+    description: "Match by supplier name",
+    category: "invoice_header",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "contains", label: "contains" },
+      { value: "starts_with", label: "starts with" },
+      { value: "not_equals", label: "does not equal" }
+    ],
+    defaultOperator: "contains"
+  },
+  { 
+    value: "department", 
+    label: "Department", 
+    description: "Invoice department or business unit",
+    category: "invoice_header",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "not_equals", label: "does not equal" },
+      { value: "contains", label: "contains" },
+      { value: "in", label: "is one of" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "cost_center", 
+    label: "Cost Center", 
+    description: "Cost center code or name",
+    category: "invoice_header",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "not_equals", label: "does not equal" },
+      { value: "starts_with", label: "starts with" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "payment_terms", 
+    label: "Payment Terms", 
+    description: "Invoice payment terms",
+    category: "invoice_header",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "net_30", label: "Net 30" },
+      { value: "net_45", label: "Net 45" },
+      { value: "net_60", label: "Net 60" },
+      { value: "net_90", label: "Net 90" },
+      { value: "due_on_receipt", label: "Due on Receipt" }
+    ],
+    defaultOperator: "equals"
+  },
+
+  // Line Item Data
+  { 
+    value: "gl_code", 
+    label: "GL Code", 
+    description: "General ledger account code",
+    category: "line_item",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "not_equals", label: "does not equal" },
+      { value: "starts_with", label: "starts with" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "starts_with"
+  },
+  { 
+    value: "line_description", 
+    label: "Line Description", 
+    description: "Line item description text",
+    category: "line_item",
+    inputType: "text",
+    operators: [
+      { value: "contains", label: "contains" },
+      { value: "equals", label: "equals" },
+      { value: "not_equals", label: "does not equal" },
+      { value: "starts_with", label: "starts with" }
+    ],
+    defaultOperator: "contains"
+  },
+  // Additional legacy fields for backward compatibility
+  { 
+    value: "vendor_type", 
+    label: "Supplier Type", 
+    description: "Type or classification of supplier",
+    category: "vendor_logic",
+    inputType: "dropdown",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "not_equals", label: "does not equal" }
+    ],
+    dropdownOptions: [
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
+      { value: "standard", label: "Standard" },
+      { value: "one_time", label: "One-Time" },
+      // Legacy values for backwards compatibility
+      { value: "verified", label: "Verified" },
+      { value: "unverified", label: "Unverified" },
+      { value: "blocked", label: "Blocked" },
+      { value: "IT Services", label: "IT Services" },
+      { value: "Consulting", label: "Consulting" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "po_number", 
+    label: "PO Number", 
+    description: "Purchase order number",
+    category: "invoice_header",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "not_equals", label: "does not equal" },
+      { value: "starts_with", label: "starts with" },
+      { value: "contains", label: "contains" },
+      { value: "exists", label: "exists" },
+      { value: "not_exists", label: "does not exist" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "invoice_date", 
+    label: "Invoice Date", 
+    description: "Date on the invoice",
+    category: "invoice_header",
+    inputType: "date",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "before", label: "before" },
+      { value: "after", label: "after" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "due_date", 
+    label: "Due Date", 
+    description: "Payment due date",
+    category: "invoice_header",
+    inputType: "date",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "before", label: "before" },
+      { value: "after", label: "after" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "line_item_count", 
+    label: "Line Item Count", 
+    description: "Number of line items on invoice",
+    category: "invoice_header",
+    inputType: "threshold",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "equals", label: "=" },
+      // Legacy operators for backwards compatibility
+      { value: "greater_than", label: "is greater than" },
+      { value: "less_than", label: "is less than" }
+    ],
+    defaultOperator: "gt"
+  },
+  { 
+    value: "currency", 
+    label: "Currency", 
+    description: "Invoice currency code",
+    category: "invoice_header",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "USD", label: "USD" },
+      { value: "EUR", label: "EUR" },
+      { value: "GBP", label: "GBP" },
+      { value: "CAD", label: "CAD" },
+      { value: "JPY", label: "JPY" }
+    ],
+    defaultOperator: "equals"
+  }
 ];
 
-const exceptionTypeOptions = [
-  { value: "price_variance", label: "Price Variance" },
-  { value: "quantity_variance", label: "Quantity Variance" },
-  { value: "tax_mismatch", label: "Tax Mismatch" },
-  { value: "missing_grn", label: "Missing GRN" },
-  { value: "missing_po", label: "Missing PO" },
-  { value: "duplicate_invoice", label: "Duplicate Invoice" },
-  { value: "invalid_supplier", label: "Invalid Supplier" },
-  { value: "budget_exceeded", label: "Budget Exceeded" },
-  { value: "contract_expired", label: "Contract Expired" },
-  { value: "payment_terms_violation", label: "Payment Terms Violation" }
+// Group conditions by category for UI
+const conditionCategories = [
+  { key: "matching_events", label: "Matching Exceptions", icon: "AlertTriangle" },
+  { key: "process_flags", label: "Process & Validation Flags", icon: "Shield" },
+  { key: "vendor_logic", label: "Supplier & Business Logic", icon: "Building" },
+  { key: "invoice_header", label: "Invoice Header Data", icon: "FileText" },
+  { key: "line_item", label: "Line Item Data", icon: "List" }
 ];
+
+// Legacy fieldOptions for backward compatibility and other rule types
+const fieldOptions = smartConditionLibrary.map(c => ({ value: c.value, label: c.label }));
+
+// Helper to get condition definition
+const getConditionDef = (value: string): SmartConditionDef | undefined => 
+  smartConditionLibrary.find(c => c.value === value);
 
 const roleOptions = [
   { value: "ap_manager", label: "AP Manager" },
@@ -234,8 +587,29 @@ const operatorOptions = [
   { value: "contains", label: "contains" },
   { value: "starts_with", label: "starts with" },
   { value: "exists", label: "exists" },
-  { value: "not_exists", label: "does not exist" }
+  { value: "not_exists", label: "does not exist" },
+  // Aliases for smart condition operators
+  { value: "gt", label: ">" },
+  { value: "gte", label: ">=" },
+  { value: "lt", label: "<" },
+  { value: "lte", label: "<=" },
+  { value: "gt_amount", label: "> $ Amount" },
+  { value: "gt_percent", label: "> % Percentage" },
+  { value: "any_overage", label: "Any Overage" },
+  { value: "before", label: "before" },
+  { value: "after", label: "after" },
+  { value: "in", label: "is one of" }
 ];
+
+// Helper to get operator label from either smart condition def or legacy options
+const getOperatorLabel = (operator: string, condDef?: SmartConditionDef): string => {
+  if (condDef?.operators) {
+    const opDef = condDef.operators.find(o => o.value === operator);
+    if (opDef) return opDef.label;
+  }
+  const legacyOp = operatorOptions.find(o => o.value === operator);
+  return legacyOp?.label || operator;
+};
 
 type ActionOption = { 
   value: string; 
@@ -1026,55 +1400,260 @@ export default function BusinessRules() {
                             {index > 0 && (
                               <Badge variant="secondary" className="shrink-0 text-xs">{group.combinator}</Badge>
                             )}
+                            {/* Smart Condition Field Selector with Grouped Menu */}
                             <Select 
                               value={condition.field} 
-                              onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "field", v)}
+                              onValueChange={(v) => {
+                                const condDef = getConditionDef(v);
+                                updateConditionInGroup(group.id, condition.id, "field", v);
+                                // Handle different input types
+                                if (condDef?.inputType === "boolean") {
+                                  // Boolean conditions use exists operator, no value needed
+                                  updateConditionInGroup(group.id, condition.id, "operator", "exists");
+                                  updateConditionInGroup(group.id, condition.id, "value", "");
+                                } else {
+                                  // Auto-set default operator when field changes
+                                  if (condDef?.defaultOperator) {
+                                    updateConditionInGroup(group.id, condition.id, "operator", condDef.defaultOperator);
+                                  }
+                                  // Clear value when switching condition type
+                                  updateConditionInGroup(group.id, condition.id, "value", "");
+                                }
+                              }}
                             >
-                              <SelectTrigger className="w-[130px]" data-testid={`select-field-${condition.id}`}>
-                                <SelectValue placeholder="Field" />
+                              <SelectTrigger className="w-[180px]" data-testid={`select-field-${condition.id}`}>
+                                <SelectValue placeholder="Select condition..." />
                               </SelectTrigger>
-                              <SelectContent>
-                                {fieldOptions.map(opt => (
-                                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                ))}
+                              <SelectContent className="max-h-[400px]">
+                                {conditionCategories.map(cat => {
+                                  const catConditions = smartConditionLibrary.filter(c => c.category === cat.key);
+                                  if (catConditions.length === 0) return null;
+                                  return (
+                                    <SelectGroup key={cat.key}>
+                                      <SelectLabel className="text-xs font-semibold text-muted-foreground">
+                                        {cat.label}
+                                      </SelectLabel>
+                                      {catConditions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                          <div className="flex items-center gap-2">
+                                            <span>{opt.label}</span>
+                                            {opt.preCalculated && (
+                                              <Badge variant="secondary" className="text-[10px] px-1 py-0">Auto</Badge>
+                                            )}
+                                          </div>
+                                        </SelectItem>
+                                      ))}
+                                    </SelectGroup>
+                                  );
+                                })}
+                                {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary */}
+                                {(() => {
+                                  const knownFields = new Set(smartConditionLibrary.map(c => c.value));
+                                  const collectFields = (g: ConditionGroup): string[] => {
+                                    const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f));
+                                    const nestedFields = g.groups.flatMap(collectFields);
+                                    return [...fields, ...nestedFields];
+                                  };
+                                  // Collect from current condition groups AND all stored rules
+                                  const currentFields = collectFields(conditionGroups);
+                                  const storedFields = rules.flatMap(rule => collectFields(rule.conditionGroups));
+                                  const legacyFields = [...new Set([...currentFields, ...storedFields])];
+                                  if (legacyFields.length === 0) return null;
+                                  return (
+                                    <SelectGroup>
+                                      <SelectLabel className="text-xs font-semibold text-muted-foreground">
+                                        Legacy & Custom
+                                      </SelectLabel>
+                                      {legacyFields.map(field => (
+                                        <SelectItem key={field} value={field}>
+                                          <div className="flex items-center gap-2">
+                                            <span>{field}</span>
+                                            <Badge variant="outline" className="text-[10px] px-1 py-0">Custom</Badge>
+                                          </div>
+                                        </SelectItem>
+                                      ))}
+                                    </SelectGroup>
+                                  );
+                                })()}
                               </SelectContent>
                             </Select>
-                            <Select 
-                              value={condition.operator} 
-                              onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
-                            >
-                              <SelectTrigger className="w-[130px]" data-testid={`select-operator-${condition.id}`}>
-                                <SelectValue placeholder="Operator" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {operatorOptions.map(opt => (
-                                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {condition.field === "exception_type" ? (
-                              <Select
-                                value={condition.value}
-                                onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
-                              >
-                                <SelectTrigger className="flex-1" data-testid={`select-exception-type-${condition.id}`}>
-                                  <SelectValue placeholder="Select exception type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {exceptionTypeOptions.map(opt => (
-                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            ) : (
-                              <Input
-                                placeholder="Value"
-                                value={condition.value}
-                                onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                                className="flex-1"
-                                data-testid={`input-value-${condition.id}`}
-                              />
-                            )}
+
+                            {/* Dynamic Operator/Value based on condition type */}
+                            {(() => {
+                              const condDef = getConditionDef(condition.field);
+                              // Fallback for legacy/unknown fields - show basic operator and value inputs
+                              if (!condDef) {
+                                if (!condition.field) {
+                                  return (
+                                    <span className="text-sm text-muted-foreground italic">Select a condition</span>
+                                  );
+                                }
+                                // Legacy field - show standard operator dropdown and text input
+                                return (
+                                  <>
+                                    <Select 
+                                      value={condition.operator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[130px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue placeholder="Operator" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {operatorOptions.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    <Input
+                                      placeholder="Value"
+                                      value={condition.value}
+                                      onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                      className="flex-1"
+                                      data-testid={`input-value-${condition.id}`}
+                                    />
+                                  </>
+                                );
+                              }
+
+                              // Boolean conditions - no operator or value needed
+                              if (condDef.inputType === "boolean") {
+                                return (
+                                  <Badge variant="outline" className="text-xs">
+                                    = Detected
+                                  </Badge>
+                                );
+                              }
+
+                              // Threshold conditions (Big 4 matching events)
+                              if (condDef.inputType === "threshold" && condDef.operators) {
+                                return (
+                                  <>
+                                    <Select 
+                                      value={condition.operator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[140px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue placeholder="Threshold type" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    {condition.operator !== "any_overage" && (
+                                      <Input
+                                        type="text"
+                                        placeholder={condition.operator?.includes("percent") ? "e.g., 5" : "e.g., 50"}
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="w-24"
+                                        data-testid={`input-value-${condition.id}`}
+                                      />
+                                    )}
+                                    <span className="text-xs text-muted-foreground">
+                                      {condition.operator?.includes("percent") ? "%" : condDef.unit || ""}
+                                    </span>
+                                  </>
+                                );
+                              }
+
+                              // Dropdown conditions
+                              if (condDef.inputType === "dropdown" && condDef.dropdownOptions) {
+                                return (
+                                  <>
+                                    {condDef.operators && condDef.operators.length > 1 && (
+                                      <Select 
+                                        value={condition.operator} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                      >
+                                        <SelectTrigger className="w-[100px]" data-testid={`select-operator-${condition.id}`}>
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {condDef.operators.map(op => (
+                                            <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    <Select
+                                      value={condition.value}
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                    >
+                                      <SelectTrigger className="w-[150px]" data-testid={`select-value-${condition.id}`}>
+                                        <SelectValue placeholder="Select value..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.dropdownOptions.map(opt => (
+                                          <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </>
+                                );
+                              }
+
+                              // Currency conditions
+                              if (condDef.inputType === "currency" && condDef.operators) {
+                                return (
+                                  <>
+                                    <Select 
+                                      value={condition.operator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[80px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-sm text-muted-foreground">$</span>
+                                      <Input
+                                        type="text"
+                                        placeholder="100,000"
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="w-28"
+                                        data-testid={`input-value-${condition.id}`}
+                                      />
+                                    </div>
+                                  </>
+                                );
+                              }
+
+                              // Text conditions (default)
+                              return (
+                                <>
+                                  {condDef.operators && (
+                                    <Select 
+                                      value={condition.operator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[110px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue placeholder="Operator" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  )}
+                                  <Input
+                                    placeholder="Enter value..."
+                                    value={condition.value}
+                                    onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                    className="flex-1"
+                                    data-testid={`input-value-${condition.id}`}
+                                  />
+                                </>
+                              );
+                            })()}
                             {(group.conditions.length > 1 || group.groups.length > 0) && (
                               <Button 
                                 variant="ghost" 
@@ -1453,14 +2032,14 @@ export default function BusinessRules() {
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Clock className="h-4 w-4 text-muted-foreground" />
-                              <span className="text-sm font-medium">SLA / Escalation</span>
+                              <span className="text-sm font-medium">Auto-Reassign after Timeout</span>
                             </div>
                             <Switch checked={slaEnabled} onCheckedChange={setSlaEnabled} data-testid="switch-sla-enabled" />
                           </div>
                           
                           {slaEnabled && (
                             <div className="flex items-center gap-3 pl-6">
-                              <span className="text-sm text-muted-foreground">Escalate if not resolved in</span>
+                              <span className="text-sm text-muted-foreground">If not resolved in</span>
                               <Input
                                 type="number"
                                 value={slaDays}
@@ -1470,7 +2049,7 @@ export default function BusinessRules() {
                                 max="30"
                                 data-testid="input-sla-days"
                               />
-                              <span className="text-sm text-muted-foreground">days to</span>
+                              <span className="text-sm text-muted-foreground">days, reassign ownership to</span>
                               <Select value={slaEscalationRole} onValueChange={setSlaEscalationRole}>
                                 <SelectTrigger className="w-[150px] h-8" data-testid="select-sla-role">
                                   <SelectValue />
@@ -1639,16 +2218,33 @@ export default function BusinessRules() {
                                 </p>
                               )}
                               <div className="space-y-1">
-                                {group.conditions.filter(c => c.field).map((c, i) => (
-                                  <p key={c.id} className="text-sm">
-                                    {i > 0 && <span className="text-muted-foreground text-xs">{group.combinator} </span>}
-                                    <span className="font-medium">{fieldOptions.find(f => f.value === c.field)?.label}</span>
-                                    {" "}
-                                    <span className="text-muted-foreground">{operatorOptions.find(o => o.value === c.operator)?.label}</span>
-                                    {" "}
-                                    <span className="font-medium">{c.value}</span>
-                                  </p>
-                                ))}
+                                {group.conditions.filter(c => c.field).map((c, i) => {
+                                  const condDef = getConditionDef(c.field);
+                                  const operatorLabel = getOperatorLabel(c.operator, condDef);
+                                  const valueLabel = condDef?.dropdownOptions?.find(d => d.value === c.value)?.label || c.value;
+                                  
+                                  return (
+                                    <div key={c.id} className="text-sm flex items-center gap-1 flex-wrap">
+                                      {i > 0 && <span className="text-muted-foreground text-xs">{group.combinator} </span>}
+                                      <span className="font-medium">{condDef?.label || c.field}</span>
+                                      {condDef?.inputType === "boolean" || c.operator === "exists" ? (
+                                        <Badge variant="outline" className="text-xs">Detected</Badge>
+                                      ) : (
+                                        <>
+                                          <span className="text-muted-foreground">{operatorLabel}</span>
+                                          <span className="font-medium">
+                                            {valueLabel}
+                                            {condDef?.unit && !c.operator?.includes("percent") ? ` ${condDef.unit}` : ""}
+                                            {c.operator?.includes("percent") ? "%" : ""}
+                                          </span>
+                                        </>
+                                      )}
+                                      {condDef?.preCalculated && (
+                                        <Badge variant="secondary" className="text-[10px] px-1 py-0">Auto</Badge>
+                                      )}
+                                    </div>
+                                  );
+                                })}
                                 {group.groups.map((nestedGroup, i) => (
                                   <div key={nestedGroup.id} className="mt-1">
                                     {i > 0 || group.conditions.length > 0 ? (
@@ -1736,7 +2332,7 @@ export default function BusinessRules() {
                           {slaEnabled && (
                             <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
                               <Clock className="h-4 w-4" />
-                              <span>Escalate to <strong>{roleOptions.find(r => r.value === slaEscalationRole)?.label}</strong> if not resolved in <strong>{slaDays} days</strong></span>
+                              <span>Auto-reassign to <strong>{roleOptions.find(r => r.value === slaEscalationRole)?.label}</strong> if not resolved in <strong>{slaDays} days</strong></span>
                             </div>
                           )}
                         </div>
