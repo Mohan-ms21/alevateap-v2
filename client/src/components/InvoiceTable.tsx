@@ -1435,21 +1435,26 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1 border-b overflow-x-auto pb-px">
+      <div className="flex items-center gap-6 border-b overflow-x-auto">
         {STATUS_TABS.map((tab) => (
-          <Button
+          <button
             key={tab.id}
-            variant="ghost"
-            size="sm"
-            className={`rounded-none border-b-2 px-4 ${activeStatusTab === tab.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            className={`relative py-2.5 text-sm transition-colors whitespace-nowrap ${
+              activeStatusTab === tab.id 
+                ? 'text-primary font-medium' 
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
             onClick={() => setActiveStatusTab(tab.id)}
             data-testid={`tab-status-${tab.id}`}
           >
             {tab.label}
-            <Badge variant="secondary" className="ml-2 h-5 px-1.5 text-xs">
-              {statusCounts[tab.id] || 0}
-            </Badge>
-          </Button>
+            {statusCounts[tab.id] > 0 && (
+              <span className="ml-1.5 text-xs text-muted-foreground">({statusCounts[tab.id]})</span>
+            )}
+            {activeStatusTab === tab.id && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+            )}
+          </button>
         ))}
       </div>
 

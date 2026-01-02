@@ -887,25 +887,33 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-1 border-b overflow-x-auto pb-px">
-        {QUEUE_TABS.map((tab) => (
-          <Button
-            key={tab.id}
-            variant="ghost"
-            size="sm"
-            className={`rounded-none border-b-2 px-4 ${activeQueueTab === tab.id ? 'border-primary text-foreground font-medium' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-            onClick={() => setActiveQueueTab(tab.id)}
-            data-testid={`tab-queue-${tab.id}`}
-          >
-            {tab.label}
-            <Badge 
-              variant={tab.id === "unassigned" && queueCounts.unassigned > 0 ? "destructive" : "secondary"} 
-              className="ml-2 h-5 px-1.5 text-xs"
+      <div className="flex items-center gap-6 border-b overflow-x-auto">
+        {QUEUE_TABS.map((tab) => {
+          const count = queueCounts[tab.id as keyof typeof queueCounts] || 0;
+          const isUnassignedWithCount = tab.id === "unassigned" && count > 0;
+          return (
+            <button
+              key={tab.id}
+              className={`relative py-2.5 text-sm transition-colors whitespace-nowrap ${
+                activeQueueTab === tab.id 
+                  ? 'text-primary font-medium' 
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              onClick={() => setActiveQueueTab(tab.id)}
+              data-testid={`tab-queue-${tab.id}`}
             >
-              {queueCounts[tab.id as keyof typeof queueCounts] || 0}
-            </Badge>
-          </Button>
-        ))}
+              {tab.label}
+              {count > 0 && (
+                <span className={`ml-1.5 text-xs ${isUnassignedWithCount ? 'text-red-500 font-medium' : 'text-muted-foreground'}`}>
+                  ({count})
+                </span>
+              )}
+              {activeQueueTab === tab.id && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

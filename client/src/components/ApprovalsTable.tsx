@@ -187,12 +187,20 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   costCenter: { label: "Cost Center", type: "text" },
 };
 
+const STATUS_TABS = [
+  { id: "all", label: "All Approvals" },
+  { id: "pending", label: "Pending" },
+  { id: "approved", label: "Approved" },
+  { id: "rejected", label: "Rejected" },
+];
+
 export default function ApprovalsTable({ approvals, onApprove, onReject }: ApprovalsTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [globalFilter, setGlobalFilter] = useState("");
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
+  const [activeStatusTab, setActiveStatusTab] = useState("all");
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -425,14 +433,35 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
   };
 
   const filteredApprovals = useMemo(() => {
-    if (activeFilterRules.length === 0) return approvals;
-    return approvals.filter((approval) => {
-      if (activeFilterLogic === "or") {
-        return activeFilterRules.some((rule) => evaluateFilterRule(approval, rule));
-      }
-      return activeFilterRules.every((rule) => evaluateFilterRule(approval, rule));
-    });
-  }, [approvals, activeFilterRules, activeFilterLogic]);
+    let result = approvals;
+    
+    // Apply status tab filter
+    if (activeStatusTab !== "all") {
+      result = result.filter((approval) => 
+        approval.status.toLowerCase() === activeStatusTab.toLowerCase()
+      );
+    }
+    
+    // Apply custom filter rules
+    if (activeFilterRules.length > 0) {
+      result = result.filter((approval) => {
+        if (activeFilterLogic === "or") {
+          return activeFilterRules.some((rule) => evaluateFilterRule(approval, rule));
+        }
+        return activeFilterRules.every((rule) => evaluateFilterRule(approval, rule));
+      });
+    }
+    
+    return result;
+  }, [approvals, activeStatusTab, activeFilterRules, activeFilterLogic]);
+
+  // Calculate status counts for tabs
+  const statusCounts = useMemo(() => ({
+    all: approvals.length,
+    pending: approvals.filter(a => a.status === "Pending").length,
+    approved: approvals.filter(a => a.status === "Approved").length,
+    rejected: approvals.filter(a => a.status === "Rejected").length,
+  }), [approvals]);
 
   const handleRejectClick = (approvalId: string) => {
     setSelectedApproval(approvalId);
@@ -804,6 +833,31 @@ export default function ApprovalsTable({ approvals, onApprove, onReject }: Appro
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center gap-6 border-b overflow-x-auto">
+        {STATUS_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            className={`relative py-2.5 text-sm transition-colors whitespace-nowrap ${
+              activeStatusTab === tab.id 
+                ? 'text-primary font-medium' 
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            onClick={() => setActiveStatusTab(tab.id)}
+            data-testid={`tab-status-${tab.id}`}
+          >
+            {tab.label}
+            {statusCounts[tab.id as keyof typeof statusCounts] > 0 && (
+              <span className="ml-1.5 text-xs text-muted-foreground">
+                ({statusCounts[tab.id as keyof typeof statusCounts]})
+              </span>
+            )}
+            {activeStatusTab === tab.id && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" />
+            )}
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
