@@ -14,7 +14,7 @@ import {
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, 
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
-  Layers, FlaskConical, History
+  Layers, FlaskConical, History, Clock
 } from "lucide-react";
 
 type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "validation" | "matching";
@@ -167,8 +167,8 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
 
 const fieldOptions = [
   { value: "invoice_amount", label: "Invoice Amount" },
-  { value: "vendor_name", label: "Vendor Name" },
-  { value: "vendor_type", label: "Vendor Type" },
+  { value: "vendor_name", label: "Supplier Name" },
+  { value: "vendor_type", label: "Supplier Type" },
   { value: "po_number", label: "PO Number" },
   { value: "department", label: "Department" },
   { value: "cost_center", label: "Cost Center" },
@@ -176,7 +176,54 @@ const fieldOptions = [
   { value: "due_date", label: "Due Date" },
   { value: "payment_terms", label: "Payment Terms" },
   { value: "line_item_count", label: "Line Item Count" },
-  { value: "currency", label: "Currency" }
+  { value: "currency", label: "Currency" },
+  { value: "exception_type", label: "Exception Type" },
+  { value: "variance_amount", label: "Variance Amount" },
+  { value: "variance_percent", label: "Variance %" }
+];
+
+const exceptionTypeOptions = [
+  { value: "price_variance", label: "Price Variance" },
+  { value: "quantity_variance", label: "Quantity Variance" },
+  { value: "tax_mismatch", label: "Tax Mismatch" },
+  { value: "missing_grn", label: "Missing GRN" },
+  { value: "missing_po", label: "Missing PO" },
+  { value: "duplicate_invoice", label: "Duplicate Invoice" },
+  { value: "invalid_supplier", label: "Invalid Supplier" },
+  { value: "budget_exceeded", label: "Budget Exceeded" },
+  { value: "contract_expired", label: "Contract Expired" },
+  { value: "payment_terms_violation", label: "Payment Terms Violation" }
+];
+
+const roleOptions = [
+  { value: "ap_manager", label: "AP Manager" },
+  { value: "ap_clerk", label: "AP Clerk" },
+  { value: "controller", label: "Controller" },
+  { value: "cfo", label: "CFO" },
+  { value: "buyer", label: "Buyer" },
+  { value: "procurement_manager", label: "Procurement Manager" }
+];
+
+const userOptions = [
+  { value: "john_doe", label: "John Doe" },
+  { value: "jane_smith", label: "Jane Smith" },
+  { value: "mike_johnson", label: "Mike Johnson" },
+  { value: "sarah_williams", label: "Sarah Williams" }
+];
+
+const dynamicOwnerOptions = [
+  { value: "po_requester", label: "PO Requester" },
+  { value: "supplier_owner", label: "Supplier Owner" },
+  { value: "cost_center_owner", label: "Cost Center Owner" },
+  { value: "department_head", label: "Department Head" },
+  { value: "budget_owner", label: "Budget Owner" }
+];
+
+const holdTypeOptions = [
+  { value: "legal_hold", label: "Legal Hold" },
+  { value: "quality_hold", label: "Quality Hold" },
+  { value: "variance_hold", label: "Variance Hold" },
+  { value: "compliance_hold", label: "Compliance Hold" }
 ];
 
 const operatorOptions = [
@@ -190,7 +237,15 @@ const operatorOptions = [
   { value: "not_exists", label: "does not exist" }
 ];
 
-const actionOptions: Record<RuleType, { value: string; label: string }[]> = {
+type ActionOption = { 
+  value: string; 
+  label: string; 
+  category?: string; 
+  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold"; 
+  warning?: boolean;
+};
+
+const actionOptions: Record<RuleType, ActionOption[]> = {
   auto_approval: [
     { value: "approve", label: "Auto-approve invoice" },
     { value: "approve_if_match", label: "Approve if PO matches" },
@@ -208,10 +263,17 @@ const actionOptions: Record<RuleType, { value: string; label: string }[]> = {
     { value: "split_coding", label: "Split across GL codes" }
   ],
   exception: [
-    { value: "create_exception", label: "Create exception for review" },
-    { value: "hold_payment", label: "Hold payment" },
-    { value: "flag_fraud", label: "Flag for fraud review" },
-    { value: "request_docs", label: "Request additional documents" }
+    { value: "assign_to_role", label: "Assign to Role", category: "workflow", requiresInput: "role" },
+    { value: "assign_to_user", label: "Assign to User", category: "workflow", requiresInput: "user" },
+    { value: "assign_to_dynamic", label: "Assign to Dynamic Owner", category: "workflow", requiresInput: "dynamic" },
+    { value: "auto_reject", label: "Auto-Reject Invoice", category: "resolution", requiresInput: "text" },
+    { value: "auto_accept", label: "Auto-Accept (Force)", category: "resolution", warning: true },
+    { value: "place_on_hold", label: "Place on Hold", category: "status", requiresInput: "hold" },
+    { value: "notify_role", label: "Notify Role", category: "notification", requiresInput: "role" },
+    { value: "notify_user", label: "Notify User", category: "notification", requiresInput: "user" },
+    { value: "notify_dynamic", label: "Notify Dynamic Owner", category: "notification", requiresInput: "dynamic" },
+    { value: "request_docs", label: "Request Documents", category: "status" },
+    { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
   ],
   validation: [
     { value: "reject", label: "Reject invoice" },
@@ -328,6 +390,9 @@ export default function BusinessRules() {
   const [rulePriority, setRulePriority] = useState(50);
   const [approvalStrategy, setApprovalStrategy] = useState<ApprovalStrategy>("custom");
   const [routingType, setRoutingType] = useState<RoutingType>("sequential");
+  const [slaEnabled, setSlaEnabled] = useState(false);
+  const [slaDays, setSlaDays] = useState("3");
+  const [slaEscalationRole, setSlaEscalationRole] = useState("ap_manager");
   const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
   const [roleValueFilter, setRoleValueFilter] = useState<Record<string, string>>({});
   
@@ -987,13 +1052,29 @@ export default function BusinessRules() {
                                 ))}
                               </SelectContent>
                             </Select>
-                            <Input
-                              placeholder="Value"
-                              value={condition.value}
-                              onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                              className="flex-1"
-                              data-testid={`input-value-${condition.id}`}
-                            />
+                            {condition.field === "exception_type" ? (
+                              <Select
+                                value={condition.value}
+                                onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                              >
+                                <SelectTrigger className="flex-1" data-testid={`select-exception-type-${condition.id}`}>
+                                  <SelectValue placeholder="Select exception type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {exceptionTypeOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Input
+                                placeholder="Value"
+                                value={condition.value}
+                                onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                className="flex-1"
+                                data-testid={`input-value-${condition.id}`}
+                              />
+                            )}
                             {(group.conditions.length > 1 || group.groups.length > 0) && (
                               <Button 
                                 variant="ghost" 
@@ -1242,6 +1323,168 @@ export default function BusinessRules() {
                           </div>
                         </div>
                       ))
+                    ) : selectedType === "exception" ? (
+                      <div className="space-y-4">
+                        {actions.map((action, index) => {
+                          const selectedAction = actionOptions.exception.find(a => a.value === action.type);
+                          return (
+                            <div key={action.id} className="space-y-2 p-3 border rounded-lg bg-muted/30">
+                              <div className="flex items-center gap-2">
+                                {index > 0 && (
+                                  <Badge variant="secondary" className="shrink-0">AND</Badge>
+                                )}
+                                <Select 
+                                  value={action.type} 
+                                  onValueChange={(v) => updateAction(action.id, "type", v)}
+                                >
+                                  <SelectTrigger className="w-[220px]" data-testid={`select-action-${action.id}`}>
+                                    <SelectValue placeholder="Select action" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Workflow</div>
+                                    {actionOptions.exception.filter(o => o.category === "workflow").map(opt => (
+                                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                    ))}
+                                    <Separator className="my-1" />
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Resolution</div>
+                                    {actionOptions.exception.filter(o => o.category === "resolution").map(opt => (
+                                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                    ))}
+                                    <Separator className="my-1" />
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Status</div>
+                                    {actionOptions.exception.filter(o => o.category === "status").map(opt => (
+                                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                    ))}
+                                    <Separator className="my-1" />
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Notification</div>
+                                    {actionOptions.exception.filter(o => o.category === "notification").map(opt => (
+                                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                
+                                {selectedAction?.requiresInput === "role" && (
+                                  <Select value={action.value} onValueChange={(v) => updateAction(action.id, "value", v)}>
+                                    <SelectTrigger className="w-[180px]" data-testid={`select-action-role-${action.id}`}>
+                                      <SelectValue placeholder="Select role" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {roleOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                
+                                {selectedAction?.requiresInput === "user" && (
+                                  <Select value={action.value} onValueChange={(v) => updateAction(action.id, "value", v)}>
+                                    <SelectTrigger className="w-[180px]" data-testid={`select-action-user-${action.id}`}>
+                                      <SelectValue placeholder="Select user" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {userOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                
+                                {selectedAction?.requiresInput === "dynamic" && (
+                                  <Select value={action.value} onValueChange={(v) => updateAction(action.id, "value", v)}>
+                                    <SelectTrigger className="w-[180px]" data-testid={`select-action-dynamic-${action.id}`}>
+                                      <SelectValue placeholder="Select source" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {dynamicOwnerOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                
+                                {selectedAction?.requiresInput === "hold" && (
+                                  <Select value={action.value} onValueChange={(v) => updateAction(action.id, "value", v)}>
+                                    <SelectTrigger className="w-[180px]" data-testid={`select-action-hold-${action.id}`}>
+                                      <SelectValue placeholder="Select hold type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {holdTypeOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                
+                                {selectedAction?.requiresInput === "text" && (
+                                  <Input
+                                    placeholder="Rejection reason"
+                                    value={action.value}
+                                    onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                                    className="flex-1"
+                                    data-testid={`input-action-text-${action.id}`}
+                                  />
+                                )}
+                                
+                                {actions.length > 1 && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    onClick={() => removeAction(action.id)}
+                                    data-testid={`button-remove-action-${action.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                              
+                              {selectedAction?.warning && (
+                                <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
+                                  <AlertTriangle className="h-3.5 w-3.5" />
+                                  <span>Warning: This bypasses all validation checks</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                        
+                        <Separator />
+                        
+                        <div className="space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <Clock className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-sm font-medium">SLA / Escalation</span>
+                            </div>
+                            <Switch checked={slaEnabled} onCheckedChange={setSlaEnabled} data-testid="switch-sla-enabled" />
+                          </div>
+                          
+                          {slaEnabled && (
+                            <div className="flex items-center gap-3 pl-6">
+                              <span className="text-sm text-muted-foreground">Escalate if not resolved in</span>
+                              <Input
+                                type="number"
+                                value={slaDays}
+                                onChange={(e) => setSlaDays(e.target.value)}
+                                className="w-16 h-8"
+                                min="1"
+                                max="30"
+                                data-testid="input-sla-days"
+                              />
+                              <span className="text-sm text-muted-foreground">days to</span>
+                              <Select value={slaEscalationRole} onValueChange={setSlaEscalationRole}>
+                                <SelectTrigger className="w-[150px] h-8" data-testid="select-sla-role">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {roleOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     ) : (
                       actions.map((action, index) => (
                         <div key={action.id} className="flex items-center gap-2">
@@ -1461,6 +1704,42 @@ export default function BusinessRules() {
                           </div>
                         </div>
                         )
+                      ) : selectedType === "exception" ? (
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>
+                            <div className="space-y-2">
+                              {actions.filter(a => a.type).map((a, i) => {
+                                const actionDef = actionOptions.exception.find(o => o.value === a.type);
+                                const getValueLabel = () => {
+                                  if (!a.value) return null;
+                                  if (actionDef?.requiresInput === "role") return roleOptions.find(r => r.value === a.value)?.label;
+                                  if (actionDef?.requiresInput === "user") return userOptions.find(u => u.value === a.value)?.label;
+                                  if (actionDef?.requiresInput === "dynamic") return dynamicOwnerOptions.find(d => d.value === a.value)?.label;
+                                  if (actionDef?.requiresInput === "hold") return holdTypeOptions.find(h => h.value === a.value)?.label;
+                                  return a.value;
+                                };
+                                return (
+                                  <div key={a.id} className="flex items-center gap-2 text-sm">
+                                    {i > 0 && <span className="text-muted-foreground text-xs">AND</span>}
+                                    <Badge variant="outline" className="text-xs">{actionDef?.category}</Badge>
+                                    <span className="font-medium">{actionDef?.label}</span>
+                                    {a.value && <span className="text-muted-foreground">→ {getValueLabel()}</span>}
+                                    {actionDef?.warning && (
+                                      <Badge variant="destructive" className="text-xs">Warning</Badge>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          {slaEnabled && (
+                            <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
+                              <Clock className="h-4 w-4" />
+                              <span>Escalate to <strong>{roleOptions.find(r => r.value === slaEscalationRole)?.label}</strong> if not resolved in <strong>{slaDays} days</strong></span>
+                            </div>
+                          )}
+                        </div>
                       ) : (
                         <div>
                           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>

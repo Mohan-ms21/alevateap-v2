@@ -1,0 +1,83 @@
+Based on your screenshots (image_c55fb8.png vs image_c501a2.png), the current Exception Rule Builder is missing the most critical half of the equation: "Who fixes it?"
+
+Currently, your builder can flag an issue (e.g., "Flag for fraud review"), but it cannot assign the work. This is why you felt you needed the matrix in Global Settings.
+
+To delete the Global Settings matrix and make this Rule Builder the "Source of Truth," you need to upgrade the THEN (Actions) block significantly.
+
+1. The Missing "Assignment" Actions
+The current actions (Create exception for review, Hold payment) describe the status, not the workflow. You need actions that determine ownership.
+
+Add these Actions to the Dropdown:
+
+Assign to Role: (Select Role → AP Manager)
+
+Assign to User: (Select User → John Doe)
+
+Assign to Dynamic Owner: (Select Source → PO Requester or Vendor Owner)
+
+Auto-Reject Invoice: (Sends email to Vendor immediately).
+
+2. The "Exception Type" Trigger
+In the IF (Conditions) section, your current view shows generic fields (Field, Operator, Value).
+
+Problem: Users don't define exceptions by looking at "Invoice Amount." They define them by looking at the Error Code.
+
+Fix: Add a top-level condition specifically for Exception Type.
+
+Recommended UI:
+
+IF (Condition):
+
+Exception Type IS [ Price Variance ]
+
+AND Variance Amount > [ $10,000 ]
+
+3. Detailed Improvements for the Builder Screen
+Here is exactly how to restructure the screen in image_c55fb8.png to be fully functional.
+
+A. Update the "THEN" Dropdown
+Replace the current generic list with categorized actions:
+
+Action Category	Action Name	Additional Input Field
+Workflow	Route to Resolver	[ Dropdown: Requester / Buyer / AP Team ]
+Workflow	Assign to Role	[ Dropdown: Controller / CFO ]
+Resolution	Auto-Reject Invoice	[ Input: "Rejection Reason Text" ]
+Resolution	Auto-Accept (Force)	[ Warning: "Bypasses validation" ]
+Status	Place on Hold	[ Dropdown: Legal Hold / Quality Hold ]
+
+Export to Sheets
+
+B. Add "SLA / Timeout" (Enterprise Feature)
+Exceptions often get stuck. Add a setting inside the rule:
+
+Setting: "Escalate if not resolved in..."
+
+Input: [ 3 ] Days
+
+Action: [ Move to AP Manager ]
+
+4. Example: How to build the "Price Variance" Rule
+Here is how a user would build the rule that replaces your old Matrix:
+
+Rule Name: High Value Variance Protocol IF:
+
+Exception Type IS Price Variance
+
+AND Invoice Amount > $50,000
+
+THEN:
+
+Action 1: Place on Hold (Status: Variance Hold)
+
+Action 2: Assign to Role (Value: Controller)
+
+Action 3: Notify User (Value: PO Requester)
+
+Summary of Changes Required
+Expand Action List: Add "Assign to..." and "Route to..." actions.
+
+Add Email/Notify: Allow sending a notification without changing ownership (e.g., "Tell the Requester, but assign to the Controller").
+
+Condition Logic: Ensure Exception Type is a selectable field in the "IF" block.
+
+Once you add these, you can safely delete the "Exception Routing Matrix" from Global Settings.

@@ -1733,60 +1733,23 @@ export default function GlobalSettings() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <CardTitle className="text-base">Exception Routing Matrix</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">Route exceptions to appropriate owners by type</CardDescription>
+              <Card className="border-dashed border-muted-foreground/30 bg-muted/20">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+                      <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
                     </div>
-                    <Button size="sm" variant="outline" onClick={addExceptionRoute} data-testid="button-add-route">
-                      <Plus className="h-3.5 w-3.5 mr-1" />
-                      Add Route
-                    </Button>
+                    <div className="flex-1">
+                      <h4 className="text-sm font-semibold">Exception Routing has moved</h4>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Exception routing is now configured via Exception Rules in the Business Rules section.
+                        This provides more granular control with conditions, assignments, and SLA escalation.
+                      </p>
+                    </div>
+                    <a href="/rules" className="text-sm text-primary hover:underline" data-testid="link-exception-rules">
+                      Go to Business Rules →
+                    </a>
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Exception Type</TableHead>
-                        <TableHead>Route To</TableHead>
-                        <TableHead className="w-[50px]"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {exceptionRoutes.map((route, idx) => (
-                        <TableRow key={route.id}>
-                          <TableCell>
-                            <Select value={route.exceptionType} onValueChange={(v) => updateExceptionRoute(route.id, { exceptionType: v })}>
-                              <SelectTrigger className="w-[180px] h-8" data-testid={`select-exception-type-${idx}`}>
-                                <SelectValue placeholder="Select type..." />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {exceptionTypes.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell>
-                            <Select value={route.owner} onValueChange={(v) => updateExceptionRoute(route.id, { owner: v })}>
-                              <SelectTrigger className="w-[160px] h-8" data-testid={`select-exception-owner-${idx}`}>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {ownerOptions.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-                              </SelectContent>
-                            </Select>
-                          </TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="icon" onClick={() => removeExceptionRoute(route.id)} disabled={exceptionRoutes.length === 1}>
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
                 </CardContent>
               </Card>
             </div>
