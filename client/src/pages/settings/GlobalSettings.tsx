@@ -563,8 +563,8 @@ export default function GlobalSettings() {
   const [doaCurrency, setDoaCurrency] = useState("USD");
   const [doaTiers, setDoaTiers] = useState<DoaTier[]>([
     { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"] },
-    { id: "2", minAmount: 10000.01, maxAmount: 50000, requiredRoles: ["AP Manager", "Controller"] },
-    { id: "3", minAmount: 50000.01, maxAmount: null, requiredRoles: ["Controller", "CFO"] },
+    { id: "2", minAmount: 10001, maxAmount: 50000, requiredRoles: ["AP Manager", "Controller"] },
+    { id: "3", minAmount: 50001, maxAmount: 100000000, requiredRoles: ["Controller", "CFO"] },
   ]);
   const [orgChartSource, setOrgChartSource] = useState("identity_provider");
   const [blockSelfApproval, setBlockSelfApproval] = useState(true);
@@ -586,12 +586,13 @@ export default function GlobalSettings() {
 
   const addDoaTier = () => {
     const lastTier = doaTiers[doaTiers.length - 1];
-    // New tier starts at previous max + 0.01 (auto-linked)
-    const newMin = lastTier?.maxAmount !== null ? parseFloat((lastTier.maxAmount + 0.01).toFixed(2)) : 0;
+    // New tier starts at previous max + 1 (auto-linked)
+    const newMin = lastTier?.maxAmount ? lastTier.maxAmount + 1 : 0;
+    const newMax = newMin + 100000; // Default to min + 100k
     setDoaTiers([...doaTiers, {
       id: Date.now().toString(),
       minAmount: newMin,
-      maxAmount: null,
+      maxAmount: newMax,
       requiredRoles: [],
     }]);
   };
@@ -1585,20 +1586,16 @@ export default function GlobalSettings() {
                             )}
                           </TableCell>
                           <TableCell>
-                            {tier.maxAmount !== null ? (
-                              <Input
-                                type="text"
-                                value={tier.maxAmount.toLocaleString()}
-                                onChange={(e) => {
-                                  const numValue = parseFloat(e.target.value.replace(/,/g, '')) || 0;
-                                  updateDoaTier(tier.id, { maxAmount: numValue });
-                                }}
-                                className="w-28 h-8 font-mono"
-                                data-testid={`input-tier-max-${idx}`}
-                              />
-                            ) : (
-                              <span className="text-xs text-muted-foreground">∞ (No limit)</span>
-                            )}
+                            <Input
+                              type="text"
+                              value={(tier.maxAmount ?? 0).toLocaleString()}
+                              onChange={(e) => {
+                                const numValue = parseFloat(e.target.value.replace(/,/g, '')) || 0;
+                                updateDoaTier(tier.id, { maxAmount: numValue });
+                              }}
+                              className="w-28 h-8 font-mono"
+                              data-testid={`input-tier-max-${idx}`}
+                            />
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-2">
@@ -1733,25 +1730,6 @@ export default function GlobalSettings() {
                 </CardContent>
               </Card>
 
-              <Card className="border-dashed border-muted-foreground/30 bg-muted/20">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-lg bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-                      <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="text-sm font-semibold">Exception Routing has moved</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Exception routing is now configured via Exception Rules in the Business Rules section.
-                        This provides more granular control with conditions, assignments, and SLA escalation.
-                      </p>
-                    </div>
-                    <a href="/rules" className="text-sm text-primary hover:underline" data-testid="link-exception-rules">
-                      Go to Business Rules →
-                    </a>
-                  </div>
-                </CardContent>
-              </Card>
             </div>
           )}
 
