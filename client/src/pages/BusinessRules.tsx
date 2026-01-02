@@ -17,8 +17,12 @@ import {
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
-  GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown
+  GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
+  Square, SquareCheck
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+
+type MetricsTimeframe = "7d" | "30d" | "90d" | "all";
 
 type SortColumn = "priority" | "name" | "type" | "status";
 type SortDirection = "asc" | "desc";
@@ -135,6 +139,8 @@ interface BusinessRule {
   approvalStrategy?: ApprovalStrategy;
   isSystemRule?: boolean;
   conditionSummary?: string;
+  stopProcessing?: boolean;
+  metricsCount?: number;
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -700,7 +706,9 @@ const initialRules: BusinessRule[] = [
     aiGenerated: true,
     createdAt: "2024-01-15",
     priority: 10,
-    conditionSummary: "Invoice Amount < $500 AND Supplier Type = Verified"
+    conditionSummary: "Invoice Amount < $500 AND Supplier Type = Verified",
+    stopProcessing: true,
+    metricsCount: 340
   },
   {
     id: "2",
@@ -723,7 +731,9 @@ const initialRules: BusinessRule[] = [
     priority: 5,
     routingType: "sequential",
     approvalStrategy: "custom",
-    conditionSummary: "Invoice Amount > $10,000"
+    conditionSummary: "Invoice Amount > $10,000",
+    stopProcessing: true,
+    metricsCount: 273
   },
   {
     id: "3",
@@ -741,7 +751,9 @@ const initialRules: BusinessRule[] = [
     aiGenerated: false,
     createdAt: "2024-01-08",
     priority: 20,
-    conditionSummary: "Supplier Category = IT Services"
+    conditionSummary: "Supplier Category = IT Services",
+    stopProcessing: false,
+    metricsCount: 232
   },
   {
     id: "4",
@@ -759,7 +771,9 @@ const initialRules: BusinessRule[] = [
     aiGenerated: true,
     createdAt: "2024-01-05",
     priority: 15,
-    conditionSummary: "Price Variance > 10%"
+    conditionSummary: "Price Variance > 10%",
+    stopProcessing: true,
+    metricsCount: 72
   },
   {
     id: "sys-1",
@@ -778,7 +792,9 @@ const initialRules: BusinessRule[] = [
     createdAt: "2023-01-01",
     priority: 80,
     isSystemRule: true,
-    conditionSummary: "Price Variance exists"
+    conditionSummary: "Price Variance exists",
+    stopProcessing: false,
+    metricsCount: 344
   },
   {
     id: "sys-2",
@@ -797,7 +813,9 @@ const initialRules: BusinessRule[] = [
     createdAt: "2023-01-01",
     priority: 81,
     isSystemRule: true,
-    conditionSummary: "Quantity Variance exists"
+    conditionSummary: "Quantity Variance exists",
+    stopProcessing: false,
+    metricsCount: 317
   },
   {
     id: "sys-3",
@@ -816,7 +834,9 @@ const initialRules: BusinessRule[] = [
     createdAt: "2023-01-01",
     priority: 82,
     isSystemRule: true,
-    conditionSummary: "PO Number is missing"
+    conditionSummary: "PO Number is missing",
+    stopProcessing: false,
+    metricsCount: 134
   },
   {
     id: "sys-4",
@@ -835,7 +855,9 @@ const initialRules: BusinessRule[] = [
     createdAt: "2023-01-01",
     priority: 83,
     isSystemRule: true,
-    conditionSummary: "Tax Variance > Tolerance"
+    conditionSummary: "Tax Variance > Tolerance",
+    stopProcessing: false,
+    metricsCount: 198
   },
   {
     id: "sys-5",
@@ -854,7 +876,9 @@ const initialRules: BusinessRule[] = [
     createdAt: "2023-01-01",
     priority: 84,
     isSystemRule: true,
-    conditionSummary: "Duplicate Flag is True"
+    conditionSummary: "Duplicate Flag is True",
+    stopProcessing: true,
+    metricsCount: 347
   }
 ];
 
@@ -888,6 +912,8 @@ export default function BusinessRules() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
+  const [metricsTimeframe, setMetricsTimeframe] = useState<MetricsTimeframe>("30d");
   const [dialogStep, setDialogStep] = useState<"type" | "build" | "ai" | "preview">("type");
   const [selectedType, setSelectedType] = useState<RuleType | null>(null);
   const [useAI, setUseAI] = useState(false);
@@ -1238,6 +1264,51 @@ export default function BusinessRules() {
       : <ArrowDown className="h-4 w-4 ml-1" />;
   };
 
+  const toggleRuleSelection = (ruleId: string) => {
+    setSelectedRules(prev => {
+      const next = new Set(prev);
+      if (next.has(ruleId)) {
+        next.delete(ruleId);
+      } else {
+        next.add(ruleId);
+      }
+      return next;
+    });
+  };
+
+  const selectAllRules = (checked: boolean) => {
+    if (checked) {
+      const selectableRules = filteredRules.filter(r => !r.isSystemRule).map(r => r.id);
+      setSelectedRules(new Set(selectableRules));
+    } else {
+      setSelectedRules(new Set());
+    }
+  };
+
+  const bulkEnable = () => {
+    setRules(prev => prev.map(r => selectedRules.has(r.id) ? { ...r, isActive: true } : r));
+    setSelectedRules(new Set());
+  };
+
+  const bulkDisable = () => {
+    setRules(prev => prev.map(r => selectedRules.has(r.id) ? { ...r, isActive: false } : r));
+    setSelectedRules(new Set());
+  };
+
+  const bulkDelete = () => {
+    setRules(prev => prev.filter(r => !selectedRules.has(r.id)));
+    setSelectedRules(new Set());
+  };
+
+  const getTimeframeLabel = (tf: MetricsTimeframe): string => {
+    switch (tf) {
+      case "7d": return "Last 7 Days";
+      case "30d": return "Last 30 Days";
+      case "90d": return "Last 90 Days";
+      case "all": return "All Time";
+    }
+  };
+
   const filteredRules = useMemo(() => {
     let result = [...rules];
     
@@ -1324,24 +1395,75 @@ export default function BusinessRules() {
           </TabsList>
         </Tabs>
         
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search rules..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8"
-            data-testid="input-search-rules"
-          />
+        <div className="flex items-center gap-3">
+          <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
+            <SelectTrigger className="w-[150px] h-9" data-testid="select-timeframe">
+              <Clock className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="7d">Last 7 Days</SelectItem>
+              <SelectItem value="30d">Last 30 Days</SelectItem>
+              <SelectItem value="90d">Last 90 Days</SelectItem>
+              <SelectItem value="all">All Time</SelectItem>
+            </SelectContent>
+          </Select>
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search rules..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-8"
+              data-testid="input-search-rules"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="text-sm text-muted-foreground">
-        Showing {filteredRules.length} of {rules.length} rules
-        {filteredRules.filter(r => r.isSystemRule).length > 0 && (
-          <span className="ml-2">
-            ({filteredRules.filter(r => r.isSystemRule).length} system rules)
-          </span>
+      <div className="flex items-center justify-between">
+        <div className="text-sm text-muted-foreground">
+          Showing {filteredRules.length} of {rules.length} rules
+          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+            <span className="ml-2">
+              ({filteredRules.filter(r => r.isSystemRule).length} system rules)
+            </span>
+          )}
+        </div>
+        
+        {selectedRules.size > 0 && (
+          <div className="flex items-center gap-2 bg-muted/50 border rounded-md px-3 py-1.5" data-testid="bulk-action-bar">
+            <span className="text-sm font-medium">{selectedRules.size} selected</span>
+            <Separator orientation="vertical" className="h-4" />
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={bulkEnable}
+              className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20"
+              data-testid="button-bulk-enable"
+            >
+              Enable
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={bulkDisable}
+              className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+              data-testid="button-bulk-disable"
+            >
+              Disable
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={bulkDelete}
+              className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+              data-testid="button-bulk-delete"
+            >
+              <Trash2 className="h-4 w-4 mr-1" />
+              Delete
+            </Button>
+          </div>
         )}
       </div>
 
@@ -2701,7 +2823,14 @@ export default function BusinessRules() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-20">
+                <TableHead className="w-10">
+                  <Checkbox
+                    checked={selectedRules.size > 0 && selectedRules.size === filteredRules.filter(r => !r.isSystemRule).length}
+                    onCheckedChange={selectAllRules}
+                    data-testid="checkbox-select-all"
+                  />
+                </TableHead>
+                <TableHead className="w-24">
                   <button 
                     className="flex items-center hover:text-foreground transition-colors"
                     onClick={() => handleSort("priority")}
@@ -2748,12 +2877,12 @@ export default function BusinessRules() {
             </TableHeader>
             <TableBody>
               {filteredRules.map(rule => {
-                const priorityLabel = getPriorityLabel(rule.priority);
                 const priorityColor = rule.priority <= 20 
                   ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
                   : rule.priority <= 50
                     ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
                     : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+                const typeConfig = ruleTypeConfig[rule.ruleType];
                 
                 return (
                   <TableRow 
@@ -2762,6 +2891,17 @@ export default function BusinessRules() {
                     data-testid={`row-rule-${rule.id}`}
                   >
                     <TableCell>
+                      {!rule.isSystemRule ? (
+                        <Checkbox
+                          checked={selectedRules.has(rule.id)}
+                          onCheckedChange={() => toggleRuleSelection(rule.id)}
+                          data-testid={`checkbox-rule-${rule.id}`}
+                        />
+                      ) : (
+                        <div className="w-4" />
+                      )}
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-2">
                         {!rule.isSystemRule && (
                           <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
@@ -2769,6 +2909,11 @@ export default function BusinessRules() {
                         <Badge variant="outline" className={`text-xs ${priorityColor}`}>
                           {rule.priority}
                         </Badge>
+                        {rule.stopProcessing && (
+                          <span title="Stop Processing">
+                            <Octagon className="h-3.5 w-3.5 text-red-500" />
+                          </span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -2786,9 +2931,9 @@ export default function BusinessRules() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="text-xs">
-                        {getRuleTypeLabel(rule.ruleType)}
-                      </Badge>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                        {typeConfig?.label || rule.ruleType}
+                      </span>
                     </TableCell>
                     <TableCell className="hidden lg:table-cell">
                       <span className="text-sm text-muted-foreground">
@@ -2797,7 +2942,7 @@ export default function BusinessRules() {
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                       <div className="text-sm">
-                        <span className="font-medium">{Math.floor(Math.random() * 300) + 50}</span>
+                        <span className="font-medium">{rule.metricsCount || 0}</span>
                         <span className="text-muted-foreground ml-1">invoices</span>
                       </div>
                     </TableCell>
