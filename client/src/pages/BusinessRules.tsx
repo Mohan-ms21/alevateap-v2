@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { 
@@ -200,6 +201,7 @@ interface BusinessRule {
   isSystemRule?: boolean;
   conditionSummary?: string;
   stopProcessing?: boolean;
+  matchingConfig?: MatchingConfig;
   metricsCount?: number;
 }
 
@@ -1691,16 +1693,17 @@ export default function BusinessRules() {
       description: ruleDescription || "Custom business rule",
       ruleType: selectedType || "auto_approval",
       conditionGroups,
-      actions,
+      actions: selectedType === "matching" ? [] : actions,
       isActive: true,
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
       priority: rulePriority,
       routingType: selectedType === "routing" && approvalStrategy === "custom" ? routingType : undefined,
-      approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined
+      approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined,
+      matchingConfig: selectedType === "matching" ? matchingConfig : undefined
     };
     
-    setRules([newRule, ...rules]);
+    setRules(prev => [newRule, ...prev]);
     closeDialog();
   };
 
@@ -1786,6 +1789,8 @@ export default function BusinessRules() {
   const isConditionComplete = isGroupConditionsComplete(conditionGroups);
   const isActionComplete = selectedType === "routing" 
     ? (approvalStrategy === "financial_policy" || actions.every(a => a.roleType && a.roleValue))
+    : selectedType === "matching"
+    ? true
     : actions.every(a => a.type);
   const canProceedToBuild = selectedType !== null;
   const canProceedToPreview = ruleName && isConditionComplete && isActionComplete;
@@ -2771,12 +2776,14 @@ export default function BusinessRules() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-medium">
-                      {selectedType === "routing" ? "THEN (Approvers)" : "THEN (Actions)"}
+                      {selectedType === "routing" ? "THEN (Approvers)" : selectedType === "matching" ? "THEN (Matching Configuration)" : "THEN (Actions)"}
                     </Label>
-                    <Button variant="ghost" size="sm" onClick={addAction} data-testid="button-add-action">
-                      <Plus className="h-4 w-4 mr-1" />
-                      {selectedType === "routing" ? "Add Approver" : "Add Action"}
-                    </Button>
+                    {selectedType !== "matching" && (
+                      <Button variant="ghost" size="sm" onClick={addAction} data-testid="button-add-action">
+                        <Plus className="h-4 w-4 mr-1" />
+                        {selectedType === "routing" ? "Add Approver" : "Add Action"}
+                      </Button>
+                    )}
                   </div>
                   
                   <div className="space-y-3">
@@ -3050,6 +3057,427 @@ export default function BusinessRules() {
                           )}
                         </div>
                       </div>
+                    ) : selectedType === "matching" ? (
+                      <div className="space-y-4" data-testid="matching-config-panel">
+                        <Tabs value={matchingConfigTab} onValueChange={(v) => setMatchingConfigTab(v as typeof matchingConfigTab)}>
+                          <TabsList className="grid w-full grid-cols-3">
+                            <TabsTrigger value="strategy" className="text-xs" data-testid="tab-strategy">
+                              <Scale className="h-3.5 w-3.5 mr-1.5" />
+                              Strategy
+                            </TabsTrigger>
+                            <TabsTrigger value="tolerances" className="text-xs" data-testid="tab-tolerances">
+                              <Percent className="h-3.5 w-3.5 mr-1.5" />
+                              Tolerances
+                            </TabsTrigger>
+                            <TabsTrigger value="exceptions" className="text-xs" data-testid="tab-exceptions">
+                              <Timer className="h-3.5 w-3.5 mr-1.5" />
+                              Exceptions & Timing
+                            </TabsTrigger>
+                          </TabsList>
+                        </Tabs>
+
+                        {matchingConfigTab === "strategy" && (
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm font-medium">Matching Model</Label>
+                              <RadioGroup 
+                                value={matchingConfig.model} 
+                                onValueChange={(v) => setMatchingConfig(prev => ({ ...prev, model: v as MatchingModel }))}
+                                className="grid grid-cols-2 gap-2"
+                              >
+                                <Label 
+                                  className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "2_way_match" ? "border-primary bg-primary/5" : "hover-elevate"}`}
+                                  data-testid="radio-2-way-match"
+                                >
+                                  <RadioGroupItem value="2_way_match" className="mt-0.5" />
+                                  <div className="space-y-1">
+                                    <span className="text-sm font-medium">2-Way Match</span>
+                                    <p className="text-xs text-muted-foreground">Invoice ↔ PO</p>
+                                  </div>
+                                </Label>
+                                <Label 
+                                  className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "3_way_match" ? "border-primary bg-primary/5" : "hover-elevate"}`}
+                                  data-testid="radio-3-way-match"
+                                >
+                                  <RadioGroupItem value="3_way_match" className="mt-0.5" />
+                                  <div className="space-y-1">
+                                    <span className="text-sm font-medium">3-Way Match</span>
+                                    <p className="text-xs text-muted-foreground">Invoice ↔ PO ↔ GR</p>
+                                  </div>
+                                </Label>
+                                <Label 
+                                  className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "4_way_match" ? "border-primary bg-primary/5" : "hover-elevate"}`}
+                                  data-testid="radio-4-way-match"
+                                >
+                                  <RadioGroupItem value="4_way_match" className="mt-0.5" />
+                                  <div className="space-y-1">
+                                    <span className="text-sm font-medium">4-Way Match</span>
+                                    <p className="text-xs text-muted-foreground">Invoice ↔ PO ↔ GR ↔ Inspection</p>
+                                  </div>
+                                </Label>
+                                <Label 
+                                  className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "contract_compliance" ? "border-primary bg-primary/5" : "hover-elevate"}`}
+                                  data-testid="radio-contract-compliance"
+                                >
+                                  <RadioGroupItem value="contract_compliance" className="mt-0.5" />
+                                  <div className="space-y-1">
+                                    <span className="text-sm font-medium">Contract Compliance</span>
+                                    <p className="text-xs text-muted-foreground">Invoice ↔ Contract Terms</p>
+                                  </div>
+                                </Label>
+                              </RadioGroup>
+                            </div>
+
+                            {matchingConfig.model === "contract_compliance" && (
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium">Contract Source</Label>
+                                <Select 
+                                  value={matchingConfig.contractSource || ""} 
+                                  onValueChange={(v) => setMatchingConfig(prev => ({ ...prev, contractSource: v }))}
+                                >
+                                  <SelectTrigger data-testid="select-contract-source">
+                                    <SelectValue placeholder="Select contract source" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="sap_contracts">SAP Contracts (ME31K)</SelectItem>
+                                    <SelectItem value="clm_system">CLM System (Agiloft)</SelectItem>
+                                    <SelectItem value="manual_upload">Manual Upload</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
+
+                            <Separator />
+
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
+                                <Sparkles className="h-4 w-4 text-primary" />
+                                <Label className="text-sm font-medium">AI Features</Label>
+                              </div>
+                              
+                              <div className="space-y-3 pl-6">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <Label htmlFor="uom-conversion" className="text-sm">AI UoM Conversion</Label>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                      </TooltipTrigger>
+                                      <TooltipContent className="max-w-xs">
+                                        <p className="text-xs">Automatically converts between units (e.g., EA ↔ DZ, KG ↔ LB) using AI when PO and invoice units differ</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </div>
+                                  <Switch
+                                    id="uom-conversion"
+                                    checked={matchingConfig.aiFeatures.uomConversion}
+                                    onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                      ...prev, 
+                                      aiFeatures: { ...prev.aiFeatures, uomConversion: v }
+                                    }))}
+                                    data-testid="switch-uom-conversion"
+                                  />
+                                </div>
+
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <Label htmlFor="fuzzy-match" className="text-sm">Fuzzy Description Match</Label>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                        </TooltipTrigger>
+                                        <TooltipContent className="max-w-xs">
+                                          <p className="text-xs">Uses AI to match line items even when descriptions don't match exactly (e.g., "Widget A" ↔ "Type A Widgets")</p>
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    </div>
+                                    <Switch
+                                      id="fuzzy-match"
+                                      checked={matchingConfig.aiFeatures.fuzzyMatch}
+                                      onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        aiFeatures: { ...prev.aiFeatures, fuzzyMatch: v }
+                                      }))}
+                                      data-testid="switch-fuzzy-match"
+                                    />
+                                  </div>
+                                  
+                                  {matchingConfig.aiFeatures.fuzzyMatch && (
+                                    <div className="space-y-2 pt-1">
+                                      <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                        <span>Confidence Threshold</span>
+                                        <span className="font-medium">{matchingConfig.aiFeatures.fuzzyConfidence}%</span>
+                                      </div>
+                                      <Slider
+                                        value={[matchingConfig.aiFeatures.fuzzyConfidence]}
+                                        onValueChange={(v) => setMatchingConfig(prev => ({ 
+                                          ...prev, 
+                                          aiFeatures: { ...prev.aiFeatures, fuzzyConfidence: v[0] }
+                                        }))}
+                                        min={50}
+                                        max={100}
+                                        step={5}
+                                        className="w-full"
+                                        data-testid="slider-fuzzy-confidence"
+                                      />
+                                      <div className="flex justify-between text-xs text-muted-foreground">
+                                        <span>Lenient (50%)</span>
+                                        <span>Strict (100%)</span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {matchingConfigTab === "tolerances" && (
+                          <div className="space-y-4">
+                            <div className="grid grid-cols-2 gap-4">
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium flex items-center gap-2">
+                                  <DollarSign className="h-3.5 w-3.5" />
+                                  Price Tolerance (Amount)
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm text-muted-foreground">±$</span>
+                                  <Input
+                                    type="number"
+                                    value={matchingConfig.tolerances.priceAmount}
+                                    onChange={(e) => setMatchingConfig(prev => ({ 
+                                      ...prev, 
+                                      tolerances: { ...prev.tolerances, priceAmount: e.target.value }
+                                    }))}
+                                    className="w-24"
+                                    min="0"
+                                    step="0.01"
+                                    data-testid="input-price-tolerance-amount"
+                                  />
+                                  <span className="text-sm text-muted-foreground">per line</span>
+                                </div>
+                              </div>
+
+                              <div className="space-y-2">
+                                <Label className="text-sm font-medium flex items-center gap-2">
+                                  <Percent className="h-3.5 w-3.5" />
+                                  Price Tolerance (%)
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm text-muted-foreground">±</span>
+                                  <Input
+                                    type="number"
+                                    value={matchingConfig.tolerances.pricePercent}
+                                    onChange={(e) => setMatchingConfig(prev => ({ 
+                                      ...prev, 
+                                      tolerances: { ...prev.tolerances, pricePercent: e.target.value }
+                                    }))}
+                                    className="w-20"
+                                    min="0"
+                                    max="100"
+                                    step="0.5"
+                                    data-testid="input-price-tolerance-percent"
+                                  />
+                                  <span className="text-sm text-muted-foreground">%</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              <Label className="text-sm font-medium flex items-center gap-2">
+                                <Package className="h-3.5 w-3.5" />
+                                Quantity Tolerance
+                              </Label>
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm text-muted-foreground">±</span>
+                                <Input
+                                  type="number"
+                                  value={matchingConfig.tolerances.quantityPercent}
+                                  onChange={(e) => setMatchingConfig(prev => ({ 
+                                    ...prev, 
+                                    tolerances: { ...prev.tolerances, quantityPercent: e.target.value }
+                                  }))}
+                                  className="w-20"
+                                  min="0"
+                                  max="100"
+                                  step="1"
+                                  data-testid="input-quantity-tolerance"
+                                />
+                                <span className="text-sm text-muted-foreground">% over-receipt allowed</span>
+                              </div>
+                            </div>
+
+                            <Separator />
+
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-sm font-medium">Exclude Freight & Tax from Match</Label>
+                                <Switch
+                                  checked={matchingConfig.tolerances.excludeFreightTax}
+                                  onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                    ...prev, 
+                                    tolerances: { ...prev.tolerances, excludeFreightTax: v }
+                                  }))}
+                                  data-testid="switch-exclude-freight-tax"
+                                />
+                              </div>
+                              
+                              {matchingConfig.tolerances.excludeFreightTax && (
+                                <div className="space-y-3 pl-4 border-l-2 border-muted">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm text-muted-foreground">Tax Tolerance</Label>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm text-muted-foreground">±$</span>
+                                      <Input
+                                        type="number"
+                                        value={matchingConfig.tolerances.taxAmount}
+                                        onChange={(e) => setMatchingConfig(prev => ({ 
+                                          ...prev, 
+                                          tolerances: { ...prev.tolerances, taxAmount: e.target.value }
+                                        }))}
+                                        className="w-24"
+                                        min="0"
+                                        step="0.01"
+                                        data-testid="input-tax-tolerance"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    <Label className="text-sm text-muted-foreground">Freight Handling</Label>
+                                    <RadioGroup 
+                                      value={matchingConfig.tolerances.freightLogic} 
+                                      onValueChange={(v) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, freightLogic: v as FreightLogic }
+                                      }))}
+                                      className="space-y-2"
+                                    >
+                                      <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-freight-strict">
+                                        <RadioGroupItem value="strict_match" />
+                                        Strict Match (freight must match exactly)
+                                      </Label>
+                                      <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-freight-cap">
+                                        <RadioGroupItem value="fixed_cap" />
+                                        <span>Fixed Cap: ±$</span>
+                                        <Input
+                                          type="number"
+                                          value={matchingConfig.tolerances.freightCap}
+                                          onChange={(e) => setMatchingConfig(prev => ({ 
+                                            ...prev, 
+                                            tolerances: { ...prev.tolerances, freightCap: e.target.value }
+                                          }))}
+                                          className="w-20 h-7"
+                                          min="0"
+                                          step="1"
+                                          onClick={(e) => e.stopPropagation()}
+                                          data-testid="input-freight-cap"
+                                        />
+                                      </Label>
+                                      <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-freight-po-buffer">
+                                        <RadioGroupItem value="po_header_buffer" />
+                                        Use PO Header Buffer (if defined)
+                                      </Label>
+                                    </RadioGroup>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {matchingConfigTab === "exceptions" && (
+                          <div className="space-y-4">
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <Clock className="h-4 w-4 text-primary" />
+                                  <Label className="text-sm font-medium">Smart Wait for GR</Label>
+                                </div>
+                                <Switch
+                                  checked={matchingConfig.smartWait.enabled}
+                                  onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                    ...prev, 
+                                    smartWait: { ...prev.smartWait, enabled: v }
+                                  }))}
+                                  data-testid="switch-smart-wait"
+                                />
+                              </div>
+                              <p className="text-xs text-muted-foreground pl-6">
+                                Automatically hold invoices if Goods Receipt is expected soon based on PO delivery date
+                              </p>
+                            </div>
+
+                            {matchingConfig.smartWait.enabled && (
+                              <div className="space-y-4 pl-6 border-l-2 border-muted">
+                                <div className="space-y-2">
+                                  <Label className="text-sm text-muted-foreground">Polling Duration</Label>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-sm text-muted-foreground">Wait up to</span>
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.smartWait.pollingDays}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        smartWait: { ...prev.smartWait, pollingDays: e.target.value }
+                                      }))}
+                                      className="w-16 h-8"
+                                      min="1"
+                                      max="30"
+                                      data-testid="input-polling-days"
+                                    />
+                                    <span className="text-sm text-muted-foreground">days for GR to arrive</span>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                  <Label className="text-sm text-muted-foreground">On Timeout</Label>
+                                  <RadioGroup 
+                                    value={matchingConfig.smartWait.timeoutAction} 
+                                    onValueChange={(v) => setMatchingConfig(prev => ({ 
+                                      ...prev, 
+                                      smartWait: { ...prev.smartWait, timeoutAction: v as TimeoutAction }
+                                    }))}
+                                    className="space-y-2"
+                                  >
+                                    <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-timeout-exception">
+                                      <RadioGroupItem value="raise_exception" />
+                                      <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                      Raise Exception (requires manual review)
+                                    </Label>
+                                    <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-timeout-email">
+                                      <RadioGroupItem value="email_warehouse_mgr" />
+                                      <Mail className="h-3.5 w-3.5 text-blue-500" />
+                                      Email Warehouse Manager for GR confirmation
+                                    </Label>
+                                  </RadioGroup>
+                                </div>
+                              </div>
+                            )}
+
+                            <Separator />
+
+                            <div className="p-3 bg-muted/50 rounded-lg">
+                              <div className="flex items-start gap-2">
+                                <FileText className="h-4 w-4 text-muted-foreground mt-0.5" />
+                                <div className="space-y-1">
+                                  <p className="text-sm font-medium">Exception Resolution</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    When matching fails, an exception will be raised with options to:
+                                  </p>
+                                  <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5 mt-1">
+                                    <li>Request credit memo from supplier</li>
+                                    <li>Adjust PO (if within tolerance)</li>
+                                    <li>Accept variance with approval</li>
+                                    <li>Reject invoice</li>
+                                  </ul>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     ) : (
                       actions.map((action, index) => (
                         <div key={action.id} className="flex items-center gap-2">
@@ -3321,6 +3749,57 @@ export default function BusinessRules() {
                               <span>{slaAction === "escalate" ? "Escalate" : "Reassign"} to <strong>{roleOptions.find(r => r.value === slaEscalationRole)?.label}</strong> if not resolved in <strong>{slaDays} days</strong></span>
                             </div>
                           )}
+                        </div>
+                      ) : selectedType === "matching" ? (
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Matching Configuration</p>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <p className="text-xs text-muted-foreground">Model</p>
+                                <Badge variant="secondary">
+                                  {matchingConfig.model === "2_way_match" && "2-Way Match (Invoice ↔ PO)"}
+                                  {matchingConfig.model === "3_way_match" && "3-Way Match (Invoice ↔ PO ↔ GR)"}
+                                  {matchingConfig.model === "4_way_match" && "4-Way Match (+ Inspection)"}
+                                  {matchingConfig.model === "contract_compliance" && "Contract Compliance"}
+                                </Badge>
+                              </div>
+                              <div className="space-y-1">
+                                <p className="text-xs text-muted-foreground">AI Features</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {matchingConfig.aiFeatures.uomConversion && (
+                                    <Badge variant="outline" className="text-xs gap-1">
+                                      <Sparkles className="h-2.5 w-2.5" />
+                                      UoM Conversion
+                                    </Badge>
+                                  )}
+                                  {matchingConfig.aiFeatures.fuzzyMatch && (
+                                    <Badge variant="outline" className="text-xs gap-1">
+                                      <Sparkles className="h-2.5 w-2.5" />
+                                      Fuzzy Match ({matchingConfig.aiFeatures.fuzzyConfidence}%)
+                                    </Badge>
+                                  )}
+                                  {!matchingConfig.aiFeatures.uomConversion && !matchingConfig.aiFeatures.fuzzyMatch && (
+                                    <span className="text-xs text-muted-foreground">None enabled</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-3 text-sm">
+                            <div>
+                              <p className="text-xs text-muted-foreground">Price Tolerance</p>
+                              <p className="font-medium">±${matchingConfig.tolerances.priceAmount} / {matchingConfig.tolerances.pricePercent}%</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-muted-foreground">Qty Tolerance</p>
+                              <p className="font-medium">±{matchingConfig.tolerances.quantityPercent}%</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-muted-foreground">Smart Wait</p>
+                              <p className="font-medium">{matchingConfig.smartWait.enabled ? `${matchingConfig.smartWait.pollingDays} days` : "Disabled"}</p>
+                            </div>
+                          </div>
                         </div>
                       ) : (
                         <div>
