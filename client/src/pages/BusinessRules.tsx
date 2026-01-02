@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, Fragment } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -3472,9 +3472,8 @@ export default function BusinessRules() {
                       const isExpanded = expandedRows.has(rule.id);
                       
                       return (
-                        <>
-                          <tr 
-                            key={rule.id}
+                        <Fragment key={rule.id}>
+                          <tr
                             className="border-b border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors"
                             data-testid={`row-rule-${rule.id}`}
                           >
@@ -3534,7 +3533,7 @@ export default function BusinessRules() {
                             </td>
                           </tr>
                           {isExpanded && (
-                            <tr key={`${rule.id}-expanded`} className="bg-muted/10">
+                            <tr className="bg-muted/10">
                               <td colSpan={7} className="py-4 px-6">
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                                   <div>
@@ -3553,7 +3552,7 @@ export default function BusinessRules() {
                               </td>
                             </tr>
                           )}
-                        </>
+                        </Fragment>
                       );
                     })}
                   </tbody>
