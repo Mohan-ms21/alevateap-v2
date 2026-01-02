@@ -1557,9 +1557,9 @@ export default function GlobalSettings() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-[100px]">Min ({doaCurrencySymbol})</TableHead>
-                        <TableHead className="w-[120px]">Max ({doaCurrencySymbol})</TableHead>
-                        <TableHead>Approval Chain (Sequential)</TableHead>
+                        <TableHead className="w-[140px]">Min ({doaCurrencySymbol})</TableHead>
+                        <TableHead className="w-[140px]">Max ({doaCurrencySymbol})</TableHead>
+                        <TableHead>Approval Chain</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1569,25 +1569,31 @@ export default function GlobalSettings() {
                           <TableCell>
                             {idx === 0 ? (
                               <Input
-                                type="number"
-                                value={tier.minAmount}
-                                onChange={(e) => updateDoaTier(tier.id, { minAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-20 h-8"
+                                type="text"
+                                value={tier.minAmount.toLocaleString()}
+                                onChange={(e) => {
+                                  const numValue = parseFloat(e.target.value.replace(/,/g, '')) || 0;
+                                  updateDoaTier(tier.id, { minAmount: numValue });
+                                }}
+                                className="w-28 h-8 font-mono"
                                 data-testid={`input-tier-min-${idx}`}
                               />
                             ) : (
-                              <span className="text-sm text-muted-foreground font-mono px-3 py-1.5 bg-muted/50 rounded inline-block w-20 text-center" data-testid={`text-tier-min-${idx}`}>
-                                &gt; {tier.minAmount.toLocaleString()}
+                              <span className="text-sm text-muted-foreground font-mono px-3 py-1.5 bg-muted/50 rounded inline-block w-28 text-center" data-testid={`text-tier-min-${idx}`}>
+                                {tier.minAmount.toLocaleString()}
                               </span>
                             )}
                           </TableCell>
                           <TableCell>
                             {tier.maxAmount !== null ? (
                               <Input
-                                type="number"
-                                value={tier.maxAmount}
-                                onChange={(e) => updateDoaTier(tier.id, { maxAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-24 h-8"
+                                type="text"
+                                value={tier.maxAmount.toLocaleString()}
+                                onChange={(e) => {
+                                  const numValue = parseFloat(e.target.value.replace(/,/g, '')) || 0;
+                                  updateDoaTier(tier.id, { maxAmount: numValue });
+                                }}
+                                className="w-28 h-8 font-mono"
                                 data-testid={`input-tier-max-${idx}`}
                               />
                             ) : (
