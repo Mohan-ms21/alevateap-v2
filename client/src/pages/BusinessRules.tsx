@@ -876,7 +876,8 @@ export default function BusinessRules() {
       }
       return { ...group, groups: group.groups.map(updateGroup) };
     };
-    setConditionGroups(updateGroup(conditionGroups));
+    // Use functional update to avoid stale state issues
+    setConditionGroups(prev => updateGroup(prev));
   };
 
   const updateGroupCombinator = (groupId: string, combinator: LogicOperator) => {
