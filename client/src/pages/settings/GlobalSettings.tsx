@@ -15,7 +15,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator, History, Clock, User, AlertTriangle
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator, History, Clock, User, AlertTriangle, X
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -563,8 +563,8 @@ export default function GlobalSettings() {
   const [doaCurrency, setDoaCurrency] = useState("USD");
   const [doaTiers, setDoaTiers] = useState<DoaTier[]>([
     { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"] },
-    { id: "2", minAmount: 10000, maxAmount: 50000, requiredRoles: ["Controller"] },
-    { id: "3", minAmount: 50000, maxAmount: null, requiredRoles: ["CFO"] },
+    { id: "2", minAmount: 10000.01, maxAmount: 50000, requiredRoles: ["AP Manager", "Controller"] },
+    { id: "3", minAmount: 50000.01, maxAmount: null, requiredRoles: ["Controller", "CFO"] },
   ]);
   const [orgChartSource, setOrgChartSource] = useState("identity_provider");
   const [blockSelfApproval, setBlockSelfApproval] = useState(true);
@@ -586,9 +586,11 @@ export default function GlobalSettings() {
 
   const addDoaTier = () => {
     const lastTier = doaTiers[doaTiers.length - 1];
+    // New tier starts at previous max + 0.01 (auto-linked)
+    const newMin = lastTier?.maxAmount !== null ? parseFloat((lastTier.maxAmount + 0.01).toFixed(2)) : 0;
     setDoaTiers([...doaTiers, {
       id: Date.now().toString(),
-      minAmount: lastTier?.maxAmount || 0,
+      minAmount: newMin,
       maxAmount: null,
       requiredRoles: [],
     }]);
@@ -599,7 +601,33 @@ export default function GlobalSettings() {
   };
 
   const updateDoaTier = (id: string, updates: Partial<DoaTier>) => {
-    setDoaTiers(doaTiers.map(t => t.id === id ? { ...t, ...updates } : t));
+    setDoaTiers(prevTiers => {
+      const tierIndex = prevTiers.findIndex(t => t.id === id);
+      if (tierIndex === -1) return prevTiers;
+      
+      const newTiers = [...prevTiers];
+      newTiers[tierIndex] = { ...newTiers[tierIndex], ...updates };
+      
+      // If maxAmount changed, cascade to update next tier's minAmount
+      if (updates.maxAmount !== undefined && tierIndex < newTiers.length - 1) {
+        const nextMin = updates.maxAmount !== null ? updates.maxAmount + 0.01 : 0;
+        newTiers[tierIndex + 1] = { ...newTiers[tierIndex + 1], minAmount: parseFloat(nextMin.toFixed(2)) };
+      }
+      
+      return newTiers;
+    });
+  };
+  
+  const addApproverToTier = (tierId: string, role: string) => {
+    const tier = doaTiers.find(t => t.id === tierId);
+    if (!tier || tier.requiredRoles.includes(role)) return;
+    updateDoaTier(tierId, { requiredRoles: [...tier.requiredRoles, role] });
+  };
+  
+  const removeApproverFromTier = (tierId: string, role: string) => {
+    const tier = doaTiers.find(t => t.id === tierId);
+    if (!tier) return;
+    updateDoaTier(tierId, { requiredRoles: tier.requiredRoles.filter(r => r !== role) });
   };
 
   const toggleRole = (tierId: string, role: string) => {
@@ -1506,8 +1534,8 @@ export default function GlobalSettings() {
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <CardTitle className="text-base">Delegation of Authority (DoA) Matrix</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">Define approval thresholds based on invoice amounts</CardDescription>
+                      <CardTitle className="text-base">Financial Authority Limits</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">Define sequential approval thresholds based on invoice amounts</CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <Select value={doaCurrency} onValueChange={setDoaCurrency}>
@@ -1529,9 +1557,9 @@ export default function GlobalSettings() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead className="w-[120px]">Min ({doaCurrencySymbol})</TableHead>
+                        <TableHead className="w-[100px]">Min ({doaCurrencySymbol})</TableHead>
                         <TableHead className="w-[120px]">Max ({doaCurrencySymbol})</TableHead>
-                        <TableHead>Required Approvers</TableHead>
+                        <TableHead>Approval Chain (Sequential)</TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1539,13 +1567,19 @@ export default function GlobalSettings() {
                       {doaTiers.map((tier, idx) => (
                         <TableRow key={tier.id}>
                           <TableCell>
-                            <Input
-                              type="number"
-                              value={tier.minAmount}
-                              onChange={(e) => updateDoaTier(tier.id, { minAmount: parseFloat(e.target.value) || 0 })}
-                              className="w-20 h-8"
-                              data-testid={`input-tier-min-${idx}`}
-                            />
+                            {idx === 0 ? (
+                              <Input
+                                type="number"
+                                value={tier.minAmount}
+                                onChange={(e) => updateDoaTier(tier.id, { minAmount: parseFloat(e.target.value) || 0 })}
+                                className="w-20 h-8"
+                                data-testid={`input-tier-min-${idx}`}
+                              />
+                            ) : (
+                              <span className="text-sm text-muted-foreground font-mono px-3 py-1.5 bg-muted/50 rounded inline-block w-20 text-center" data-testid={`text-tier-min-${idx}`}>
+                                &gt; {tier.minAmount.toLocaleString()}
+                              </span>
+                            )}
                           </TableCell>
                           <TableCell>
                             {tier.maxAmount !== null ? (
@@ -1553,25 +1587,72 @@ export default function GlobalSettings() {
                                 type="number"
                                 value={tier.maxAmount}
                                 onChange={(e) => updateDoaTier(tier.id, { maxAmount: parseFloat(e.target.value) || 0 })}
-                                className="w-20 h-8"
+                                className="w-24 h-8"
                                 data-testid={`input-tier-max-${idx}`}
                               />
                             ) : (
-                              <span className="text-xs text-muted-foreground">∞</span>
+                              <span className="text-xs text-muted-foreground">∞ (No limit)</span>
                             )}
                           </TableCell>
                           <TableCell>
-                            <div className="flex flex-wrap gap-1">
-                              {availableRoles.map(role => (
-                                <Badge
-                                  key={role}
-                                  variant={tier.requiredRoles.includes(role) ? "default" : "outline"}
-                                  className="cursor-pointer text-xs"
-                                  onClick={() => toggleRole(tier.id, role)}
-                                >
-                                  {role}
-                                </Badge>
-                              ))}
+                            <div className="flex items-center gap-2">
+                              {/* Selected approvers shown as chain with arrows */}
+                              {tier.requiredRoles.length > 0 && (
+                                <div className="flex items-center gap-1 flex-wrap">
+                                  {tier.requiredRoles.map((role, roleIdx) => (
+                                    <div key={role} className="flex items-center gap-1">
+                                      <Badge 
+                                        variant="default" 
+                                        className="text-xs pr-1 flex items-center gap-1"
+                                      >
+                                        {role}
+                                        <button
+                                          onClick={() => removeApproverFromTier(tier.id, role)}
+                                          className="ml-1 hover:bg-primary-foreground/20 rounded-full p-0.5"
+                                          data-testid={`button-remove-approver-${idx}-${roleIdx}`}
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      </Badge>
+                                      {roleIdx < tier.requiredRoles.length - 1 && (
+                                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                              {/* Multi-select dropdown to add approvers */}
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <Button variant="outline" size="sm" className="text-xs" data-testid={`button-add-approver-${idx}`}>
+                                    <Plus className="h-3 w-3 mr-1" />
+                                    {tier.requiredRoles.length === 0 ? "Select Approvers..." : "Add"}
+                                  </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-48 p-0" align="start">
+                                  <Command>
+                                    <CommandInput placeholder="Search roles..." data-testid={`input-search-roles-${idx}`} />
+                                    <CommandList>
+                                      <CommandEmpty>No roles found.</CommandEmpty>
+                                      <CommandGroup>
+                                        {availableRoles
+                                          .filter(role => !tier.requiredRoles.includes(role))
+                                          .map((role, roleOptionIdx) => (
+                                            <CommandItem
+                                              key={role}
+                                              value={role}
+                                              onSelect={() => addApproverToTier(tier.id, role)}
+                                              className="text-xs cursor-pointer"
+                                              data-testid={`option-role-${idx}-${roleOptionIdx}`}
+                                            >
+                                              {role}
+                                            </CommandItem>
+                                          ))}
+                                      </CommandGroup>
+                                    </CommandList>
+                                  </Command>
+                                </PopoverContent>
+                              </Popover>
                             </div>
                           </TableCell>
                           <TableCell>
