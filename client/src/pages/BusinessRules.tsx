@@ -1,4 +1,4 @@
-import { useState, useMemo, Fragment } from "react";
+import { useState, useMemo } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,26 +18,9 @@ import {
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
-  Square, SquareCheck, ChevronDown
+  Square, SquareCheck
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 
 type MetricsTimeframe = "7d" | "30d" | "90d" | "all";
 
@@ -1129,57 +1112,6 @@ export default function BusinessRules() {
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [isAiThinking, setIsAiThinking] = useState(false);
-  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
-
-  // Drag and drop sensors
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  const toggleRowExpanded = (id: string) => {
-    setExpandedRows(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) {
-        newSet.delete(id);
-      } else {
-        newSet.add(id);
-      }
-      return newSet;
-    });
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    
-    if (over && active.id !== over.id) {
-      setRules(prev => {
-        const customRules = prev.filter(r => !r.isSystemRule);
-        const systemRules = prev.filter(r => r.isSystemRule);
-        
-        const oldIndex = customRules.findIndex(r => r.id === active.id);
-        const newIndex = customRules.findIndex(r => r.id === over.id);
-        
-        if (oldIndex === -1 || newIndex === -1) return prev;
-        
-        const reorderedCustomRules = arrayMove(customRules, oldIndex, newIndex);
-        
-        // Update priorities based on new order (starting from 1)
-        const updatedCustomRules = reorderedCustomRules.map((rule, index) => ({
-          ...rule,
-          priority: index + 1
-        }));
-        
-        return [...updatedCustomRules, ...systemRules];
-      });
-    }
-  };
 
   // Compute legacy fields for backwards compatibility
   const legacyConditionFields = (() => {
@@ -1592,173 +1524,6 @@ export default function BusinessRules() {
     
     return [...customRules, ...systemRules];
   }, [rules, activeCategory, searchQuery, sortColumn, sortDirection]);
-
-  // Memoized subsets for the two sections
-  const customRulesFiltered = useMemo(() => filteredRules.filter(r => !r.isSystemRule), [filteredRules]);
-  const systemRulesFiltered = useMemo(() => filteredRules.filter(r => r.isSystemRule), [filteredRules]);
-
-  // Sortable Row Component for drag-and-drop
-  const SortableRow = ({ rule }: { rule: BusinessRule }) => {
-    const {
-      attributes,
-      listeners,
-      setNodeRef,
-      transform,
-      transition,
-      isDragging,
-    } = useSortable({ id: rule.id });
-
-    const style = {
-      transform: CSS.Transform.toString(transform),
-      transition,
-      opacity: isDragging ? 0.5 : 1,
-    };
-
-    const typeConfig = ruleTypeConfig[rule.ruleType];
-    const isExpanded = expandedRows.has(rule.id);
-
-    return (
-      <>
-        <tr
-          ref={setNodeRef}
-          style={style}
-          className={`border-b border-border/50 hover:bg-muted/30 transition-colors ${isDragging ? "bg-muted/50 z-10" : ""}`}
-          data-testid={`row-rule-${rule.id}`}
-        >
-          {/* Drag handle */}
-          <td className="py-3 px-3 w-10">
-            <button
-              {...attributes}
-              {...listeners}
-              className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded"
-              data-testid={`drag-handle-${rule.id}`}
-            >
-              <GripVertical className="h-4 w-4 text-muted-foreground" />
-            </button>
-          </td>
-          
-          {/* Priority */}
-          <td className="py-3 px-4 w-20">
-            <span className="text-sm font-medium text-foreground">{rule.priority}</span>
-          </td>
-          
-          {/* Rule Name */}
-          <td className="py-3 px-4">
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-foreground">{rule.name}</span>
-              {rule.aiGenerated && (
-                <Badge variant="outline" className="gap-1 text-xs">
-                  <Sparkles className="h-3 w-3" />
-                  AI
-                </Badge>
-              )}
-              {rule.stopProcessing && (
-                <span title="Stop Processing">
-                  <Octagon className="h-3.5 w-3.5 text-red-500" />
-                </span>
-              )}
-            </div>
-          </td>
-          
-          {/* Type */}
-          <td className="py-3 px-4">
-            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-              {typeConfig?.label || rule.ruleType}
-            </span>
-          </td>
-          
-          {/* Metrics (invoices processed) */}
-          <td className="py-3 px-4 hidden md:table-cell">
-            <div className="flex items-center gap-2">
-              <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
-                <div 
-                  className="h-full bg-primary rounded-full"
-                  style={{ width: `${Math.min((rule.metricsCount || 0) / 50, 1) * 100}%` }}
-                />
-              </div>
-              <span className="text-sm text-muted-foreground">{rule.metricsCount || 0}</span>
-            </div>
-          </td>
-          
-          {/* Status */}
-          <td className="py-3 px-4 w-28">
-            <Badge 
-              variant="outline" 
-              className={rule.isActive 
-                ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800" 
-                : "bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/30 dark:text-slate-400 dark:border-slate-700"
-              }
-            >
-              {rule.isActive ? "Active" : "Inactive"}
-            </Badge>
-          </td>
-          
-          {/* Actions */}
-          <td className="py-3 px-4 w-24">
-            <div className="flex items-center gap-1">
-              <Switch 
-                checked={rule.isActive} 
-                onCheckedChange={(active) => toggleRule(rule.id, active)}
-                data-testid={`switch-rule-${rule.id}`}
-              />
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-8 w-8"
-                onClick={() => toggleRowExpanded(rule.id)}
-                data-testid={`button-expand-${rule.id}`}
-              >
-                <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-              </Button>
-            </div>
-          </td>
-        </tr>
-        
-        {/* Expanded row content */}
-        {isExpanded && (
-          <tr className="bg-muted/20">
-            <td colSpan={7} className="py-4 px-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Description</p>
-                  <p className="text-sm">{rule.description || "—"}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Condition Summary</p>
-                  <p className="text-sm">{rule.conditionSummary || "—"}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Time Saved</p>
-                  <p className="text-sm">~{Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month</p>
-                </div>
-                <div className="flex items-end gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => console.log('Edit rule:', rule.id)}
-                    data-testid={`button-edit-${rule.id}`}
-                  >
-                    <Edit className="h-3.5 w-3.5 mr-1.5" />
-                    Edit
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => deleteRule(rule.id)}
-                    data-testid={`button-delete-${rule.id}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                    Delete
-                  </Button>
-                </div>
-              </div>
-            </td>
-          </tr>
-        )}
-      </>
-    );
-  };
 
   return (
     <div className="space-y-5" data-testid="page-business-rules">
@@ -3214,15 +2979,15 @@ export default function BusinessRules() {
               <Sparkles className="h-5 w-5 text-purple-600" />
               <h2 className="font-semibold">Custom Rules</h2>
               <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                {customRulesFiltered.length}
+                {filteredRules.filter(r => !r.isSystemRule).length}
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground -mt-1">
               Rules configured for your specific business logic and automation requirements.
             </p>
-            {customRulesFiltered.length > 0 ? (
+            {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {customRulesFiltered.map(rule => (
+                {filteredRules.filter(r => !r.isSystemRule).map(rule => (
                   <BusinessRuleCard 
                     key={rule.id}
                     name={rule.name}
@@ -3259,20 +3024,20 @@ export default function BusinessRules() {
           </div>
 
           {/* System Rules Section */}
-          {systemRulesFiltered.length > 0 && (
+          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
                 <h2 className="font-semibold">System Rules</h2>
                 <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                  {systemRulesFiltered.length}
+                  {filteredRules.filter(r => r.isSystemRule).length}
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground -mt-1">
                 Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {systemRulesFiltered.map(rule => (
+                {filteredRules.filter(r => r.isSystemRule).map(rule => (
                   <BusinessRuleCard 
                     key={rule.id}
                     name={rule.name}
@@ -3304,84 +3069,176 @@ export default function BusinessRules() {
               <Sparkles className="h-5 w-5 text-purple-600" />
               <h2 className="font-semibold">Custom Rules</h2>
               <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                {customRulesFiltered.length}
+                {filteredRules.filter(r => !r.isSystemRule).length}
               </Badge>
-              <span className="text-xs text-muted-foreground ml-2">Drag rows to reorder priority</span>
             </div>
             <p className="text-sm text-muted-foreground -mt-1">
               Rules configured for your specific business logic and automation requirements.
             </p>
-            {customRulesFiltered.length > 0 ? (
-              <Card className="overflow-hidden">
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleDragEnd}
-                >
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="py-3 px-3 w-10 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider" />
-                        <th className="py-3 px-4 w-20 text-left">
-                          <button 
-                            className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-                            onClick={() => handleSort("priority")}
-                            data-testid="sort-priority"
+            {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <Checkbox
+                          checked={selectedRules.size > 0 && selectedRules.size === filteredRules.filter(r => !r.isSystemRule).length}
+                          onCheckedChange={selectAllRules}
+                          data-testid="checkbox-select-all"
+                        />
+                      </TableHead>
+                      <TableHead className="w-24">
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("priority")}
+                          data-testid="sort-priority"
+                        >
+                          Priority
+                          {getSortIcon("priority")}
+                        </button>
+                      </TableHead>
+                      <TableHead>
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("name")}
+                          data-testid="sort-name"
+                        >
+                          Rule Name
+                          {getSortIcon("name")}
+                        </button>
+                      </TableHead>
+                      <TableHead>
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("type")}
+                          data-testid="sort-type"
+                        >
+                          Type
+                          {getSortIcon("type")}
+                        </button>
+                      </TableHead>
+                      <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                      <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                      <TableHead className="w-24">
+                        <button 
+                          className="flex items-center hover:text-foreground transition-colors"
+                          onClick={() => handleSort("status")}
+                          data-testid="sort-status"
+                        >
+                          Status
+                          {getSortIcon("status")}
+                        </button>
+                      </TableHead>
+                      <TableHead className="w-24">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRules.filter(r => !r.isSystemRule).map(rule => {
+                const priorityColor = rule.priority <= 20 
+                  ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                  : rule.priority <= 50
+                    ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                    : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+                const typeConfig = ruleTypeConfig[rule.ruleType];
+                
+                return (
+                  <TableRow 
+                    key={rule.id} 
+                    className={rule.isSystemRule ? "bg-muted/30" : ""}
+                    data-testid={`row-rule-${rule.id}`}
+                  >
+                    <TableCell>
+                      {!rule.isSystemRule ? (
+                        <Checkbox
+                          checked={selectedRules.has(rule.id)}
+                          onCheckedChange={() => toggleRuleSelection(rule.id)}
+                          data-testid={`checkbox-rule-${rule.id}`}
+                        />
+                      ) : (
+                        <div className="w-4" />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {!rule.isSystemRule && (
+                          <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+                        )}
+                        <Badge variant="outline" className={`text-xs ${priorityColor}`}>
+                          {rule.priority}
+                        </Badge>
+                        {rule.stopProcessing && (
+                          <span title="Stop Processing">
+                            <Octagon className="h-3.5 w-3.5 text-red-500" />
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{rule.name}</span>
+                        {rule.isSystemRule && (
+                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                        {rule.aiGenerated && (
+                          <Badge variant="outline" className="gap-1 text-xs">
+                            <Sparkles className="h-3 w-3" />
+                            AI
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                        {typeConfig?.label || rule.ruleType}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      <span className="text-sm text-muted-foreground">
+                        {rule.conditionSummary || "—"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <div className="text-sm">
+                        <span className="font-medium">{rule.metricsCount || 0}</span>
+                        <span className="text-muted-foreground ml-1">invoices</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Switch 
+                        checked={rule.isActive} 
+                        onCheckedChange={(active) => toggleRule(rule.id, active)}
+                        data-testid={`switch-rule-${rule.id}`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          onClick={() => console.log('Edit rule:', rule.id)}
+                          data-testid={`button-edit-${rule.id}`}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        {!rule.isSystemRule && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            onClick={() => deleteRule(rule.id)}
+                            data-testid={`button-delete-${rule.id}`}
                           >
-                            Priority
-                            {getSortIcon("priority")}
-                          </button>
-                        </th>
-                        <th className="py-3 px-4 text-left">
-                          <button 
-                            className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-                            onClick={() => handleSort("name")}
-                            data-testid="sort-name"
-                          >
-                            Rule Name
-                            {getSortIcon("name")}
-                          </button>
-                        </th>
-                        <th className="py-3 px-4 text-left">
-                          <button 
-                            className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-                            onClick={() => handleSort("type")}
-                            data-testid="sort-type"
-                          >
-                            Type
-                            {getSortIcon("type")}
-                          </button>
-                        </th>
-                        <th className="py-3 px-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider hidden md:table-cell">
-                          Metrics
-                        </th>
-                        <th className="py-3 px-4 w-28 text-left">
-                          <button 
-                            className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-                            onClick={() => handleSort("status")}
-                            data-testid="sort-status"
-                          >
-                            Status
-                            {getSortIcon("status")}
-                          </button>
-                        </th>
-                        <th className="py-3 px-4 w-24 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <SortableContext
-                      items={customRulesFiltered.map(r => r.id)}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      <tbody>
-                        {customRulesFiltered.map(rule => (
-                          <SortableRow key={rule.id} rule={rule} />
-                        ))}
-                      </tbody>
-                    </SortableContext>
-                  </table>
-                </DndContext>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+                  </TableBody>
+                </Table>
               </Card>
             ) : (
               <Card className="border-dashed">
@@ -3399,164 +3256,151 @@ export default function BusinessRules() {
           </div>
 
           {/* System Rules Section */}
-          {systemRulesFiltered.length > 0 && (
+          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
                 <h2 className="font-semibold">System Rules</h2>
                 <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                  {systemRulesFiltered.length}
+                  {filteredRules.filter(r => r.isSystemRule).length}
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground -mt-1">
                 Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
               </p>
-              <Card className="overflow-hidden">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="py-3 px-3 w-10 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                        <Lock className="h-3.5 w-3.5" />
-                      </th>
-                      <th className="py-3 px-4 w-20 text-left">
+              <Card>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10" />
+                      <TableHead className="w-24">
                         <button 
-                          className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+                          className="flex items-center hover:text-foreground transition-colors"
                           onClick={() => handleSort("priority")}
                           data-testid="sort-priority-system"
                         >
                           Priority
                           {getSortIcon("priority")}
                         </button>
-                      </th>
-                      <th className="py-3 px-4 text-left">
+                      </TableHead>
+                      <TableHead>
                         <button 
-                          className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+                          className="flex items-center hover:text-foreground transition-colors"
                           onClick={() => handleSort("name")}
                           data-testid="sort-name-system"
                         >
                           Rule Name
                           {getSortIcon("name")}
                         </button>
-                      </th>
-                      <th className="py-3 px-4 text-left">
+                      </TableHead>
+                      <TableHead>
                         <button 
-                          className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+                          className="flex items-center hover:text-foreground transition-colors"
                           onClick={() => handleSort("type")}
                           data-testid="sort-type-system"
                         >
                           Type
                           {getSortIcon("type")}
                         </button>
-                      </th>
-                      <th className="py-3 px-4 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider hidden md:table-cell">
-                        Metrics
-                      </th>
-                      <th className="py-3 px-4 w-28 text-left">
+                      </TableHead>
+                      <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                      <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                      <TableHead className="w-24">
                         <button 
-                          className="flex items-center text-xs font-medium text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+                          className="flex items-center hover:text-foreground transition-colors"
                           onClick={() => handleSort("status")}
                           data-testid="sort-status-system"
                         >
                           Status
                           {getSortIcon("status")}
                         </button>
-                      </th>
-                      <th className="py-3 px-4 w-16 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                        View
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {systemRulesFiltered.map(rule => {
+                      </TableHead>
+                      <TableHead className="w-24">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredRules.filter(r => r.isSystemRule).map(rule => {
+                      const priorityColor = rule.priority <= 20 
+                        ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                        : rule.priority <= 50
+                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                          : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
                       const typeConfig = ruleTypeConfig[rule.ruleType];
-                      const isExpanded = expandedRows.has(rule.id);
                       
                       return (
-                        <Fragment key={rule.id}>
-                          <tr
-                            className="border-b border-border/50 bg-muted/20 hover:bg-muted/40 transition-colors"
-                            data-testid={`row-rule-${rule.id}`}
-                          >
-                            <td className="py-3 px-3 w-10">
-                              <Lock className="h-4 w-4 text-muted-foreground" />
-                            </td>
-                            <td className="py-3 px-4 w-20">
-                              <span className="text-sm font-medium text-foreground">{rule.priority}</span>
-                            </td>
-                            <td className="py-3 px-4">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium text-foreground">{rule.name}</span>
-                                {rule.stopProcessing && (
-                                  <span title="Stop Processing">
-                                    <Octagon className="h-3.5 w-3.5 text-red-500" />
-                                  </span>
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4">
-                              <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                                {typeConfig?.label || rule.ruleType}
-                              </span>
-                            </td>
-                            <td className="py-3 px-4 hidden md:table-cell">
-                              <div className="flex items-center gap-2">
-                                <div className="w-16 h-1.5 bg-muted rounded-full overflow-hidden">
-                                  <div 
-                                    className="h-full bg-slate-400 dark:bg-slate-500 rounded-full"
-                                    style={{ width: `${Math.min((rule.metricsCount || 0) / 50, 1) * 100}%` }}
-                                  />
-                                </div>
-                                <span className="text-sm text-muted-foreground">{rule.metricsCount || 0}</span>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 w-28">
-                              <Badge 
-                                variant="outline" 
-                                className={rule.isActive 
-                                  ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800" 
-                                  : "bg-slate-50 text-slate-500 border-slate-200 dark:bg-slate-800/30 dark:text-slate-400 dark:border-slate-700"
-                                }
-                              >
-                                {rule.isActive ? "Active" : "Inactive"}
+                        <TableRow 
+                          key={rule.id} 
+                          className="bg-muted/30"
+                          data-testid={`row-rule-${rule.id}`}
+                        >
+                          <TableCell>
+                            <div className="w-4" />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <Badge variant="outline" className={`text-xs ${priorityColor}`}>
+                                {rule.priority}
                               </Badge>
-                            </td>
-                            <td className="py-3 px-4 w-16">
+                              {rule.stopProcessing && (
+                                <span title="Stop Processing">
+                                  <Octagon className="h-3.5 w-3.5 text-red-500" />
+                                </span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium">{rule.name}</span>
+                              <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                              {rule.aiGenerated && (
+                                <Badge variant="outline" className="gap-1 text-xs">
+                                  <Sparkles className="h-3 w-3" />
+                                  AI
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                              {typeConfig?.label || rule.ruleType}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden lg:table-cell">
+                            <span className="text-sm text-muted-foreground">
+                              {rule.conditionSummary || "—"}
+                            </span>
+                          </TableCell>
+                          <TableCell className="hidden md:table-cell">
+                            <div className="text-sm">
+                              <span className="font-medium">{rule.metricsCount || 0}</span>
+                              <span className="text-muted-foreground ml-1">invoices</span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Switch 
+                              checked={rule.isActive} 
+                              onCheckedChange={(active) => toggleRule(rule.id, active)}
+                              data-testid={`switch-rule-${rule.id}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1">
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
                                 className="h-8 w-8"
-                                onClick={() => toggleRowExpanded(rule.id)}
-                                data-testid={`button-expand-${rule.id}`}
+                                onClick={() => console.log('Edit rule:', rule.id)}
+                                data-testid={`button-edit-${rule.id}`}
                               >
-                                <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+                                <Edit className="h-4 w-4" />
                               </Button>
-                            </td>
-                          </tr>
-                          {isExpanded && (
-                            <tr className="bg-muted/10">
-                              <td colSpan={7} className="py-4 px-6">
-                                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                                  <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Description</p>
-                                    <p className="text-sm">{rule.description || "—"}</p>
-                                  </div>
-                                  <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Condition Summary</p>
-                                    <p className="text-sm">{rule.conditionSummary || "—"}</p>
-                                  </div>
-                                  <div>
-                                    <p className="text-xs text-muted-foreground mb-1">Time Saved</p>
-                                    <p className="text-sm">~{Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month</p>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
+                            </div>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </Card>
             </div>
           )}
