@@ -114,7 +114,7 @@ const auditTrailData: AuditEntry[] = [
 
 const menuItems = [
   { id: "general" as const, label: "General & AI", icon: Settings },
-  { id: "financial" as const, label: "Financial Controls", icon: DollarSign },
+  { id: "financial" as const, label: "Posting & Tax Controls", icon: DollarSign },
   { id: "governance" as const, label: "Approval Governance", icon: ShieldCheck },
   { id: "audit" as const, label: "Audit Trail", icon: History },
 ];
