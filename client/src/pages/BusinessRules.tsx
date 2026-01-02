@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,12 +10,21 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { 
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, 
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
-  Layers, FlaskConical, History, Clock
+  Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
+  GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown
 } from "lucide-react";
+
+type SortColumn = "priority" | "name" | "type" | "status";
+type SortDirection = "asc" | "desc";
+
+type ViewMode = "card" | "list";
+type RuleCategory = "all" | "validation" | "matching" | "routing";
 
 type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "validation" | "matching";
 
@@ -124,6 +133,8 @@ interface BusinessRule {
   priority: number;
   routingType?: RoutingType;
   approvalStrategy?: ApprovalStrategy;
+  isSystemRule?: boolean;
+  conditionSummary?: string;
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -688,7 +699,8 @@ const initialRules: BusinessRule[] = [
     isActive: true,
     aiGenerated: true,
     createdAt: "2024-01-15",
-    priority: 10
+    priority: 10,
+    conditionSummary: "Invoice Amount < $500 AND Supplier Type = Verified"
   },
   {
     id: "2",
@@ -710,7 +722,8 @@ const initialRules: BusinessRule[] = [
     createdAt: "2024-01-10",
     priority: 5,
     routingType: "sequential",
-    approvalStrategy: "custom"
+    approvalStrategy: "custom",
+    conditionSummary: "Invoice Amount > $10,000"
   },
   {
     id: "3",
@@ -727,7 +740,8 @@ const initialRules: BusinessRule[] = [
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-01-08",
-    priority: 20
+    priority: 20,
+    conditionSummary: "Supplier Category = IT Services"
   },
   {
     id: "4",
@@ -737,20 +751,143 @@ const initialRules: BusinessRule[] = [
     conditionGroups: {
       id: "root",
       combinator: "AND",
-      conditions: [{ id: "c1", field: "invoice_amount", operator: "greater_than", value: "variance_10" }],
+      conditions: [{ id: "c1", field: "price_variance", operator: "gt_percent", value: "10" }],
       groups: []
     },
     actions: [{ id: "a1", type: "create_exception", value: "Price variance exceeds threshold" }],
     isActive: true,
     aiGenerated: true,
     createdAt: "2024-01-05",
-    priority: 15
+    priority: 15,
+    conditionSummary: "Price Variance > 10%"
+  },
+  {
+    id: "sys-1",
+    name: "Standard Price Variance",
+    description: "Route invoices with price variance to the Buyer who negotiated the PO price.",
+    ruleType: "exception",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "price_variance", operator: "exists", value: "" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_to_dynamic", value: "po_requester" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 80,
+    isSystemRule: true,
+    conditionSummary: "Price Variance exists"
+  },
+  {
+    id: "sys-2",
+    name: "Quantity Mismatch",
+    description: "Route invoices with quantity variance to the Receiver/Warehouse for verification.",
+    ruleType: "exception",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "quantity_variance", operator: "exists", value: "" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_to_role", value: "receiver" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 81,
+    isSystemRule: true,
+    conditionSummary: "Quantity Variance exists"
+  },
+  {
+    id: "sys-3",
+    name: "Missing PO Number",
+    description: "Route invoices without PO reference to the Requester via name matching.",
+    ruleType: "exception",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "missing_po", operator: "exists", value: "" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_to_dynamic", value: "po_requester" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 82,
+    isSystemRule: true,
+    conditionSummary: "PO Number is missing"
+  },
+  {
+    id: "sys-4",
+    name: "Tax Mismatch",
+    description: "Route invoices with tax variance exceeding tolerance to AP Specialist for compliance review.",
+    ruleType: "exception",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "tax_mismatch", operator: "gt_amount", value: "1" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_to_role", value: "ap_clerk" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 83,
+    isSystemRule: true,
+    conditionSummary: "Tax Variance > Tolerance"
+  },
+  {
+    id: "sys-5",
+    name: "Suspected Duplicate",
+    description: "Route suspected duplicate invoices to AP Manager for fraud review and senior approval.",
+    ruleType: "exception",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "duplicate_invoice", operator: "exists", value: "" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_to_role", value: "ap_manager" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 84,
+    isSystemRule: true,
+    conditionSummary: "Duplicate Flag is True"
   }
 ];
+
+const getCategoryForRule = (rule: BusinessRule): RuleCategory[] => {
+  switch (rule.ruleType) {
+    case "validation":
+    case "exception":
+      return ["validation"];
+    case "matching":
+    case "gl_coding":
+      return ["matching"];
+    case "routing":
+    case "auto_approval":
+      return ["routing"];
+    default:
+      return [];
+  }
+};
+
+const getPriorityLabel = (priority: number): string => {
+  if (priority <= 20) return "High";
+  if (priority <= 50) return "Medium";
+  return "Low";
+};
 
 export default function BusinessRules() {
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("card");
+  const [activeCategory, setActiveCategory] = useState<RuleCategory>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [dialogStep, setDialogStep] = useState<"type" | "build" | "ai" | "preview">("type");
   const [selectedType, setSelectedType] = useState<RuleType | null>(null);
   const [useAI, setUseAI] = useState(false);
@@ -1085,17 +1222,127 @@ export default function BusinessRules() {
     return conditions;
   };
 
+  const handleSort = (column: SortColumn) => {
+    if (sortColumn === column) {
+      setSortDirection(prev => prev === "asc" ? "desc" : "asc");
+    } else {
+      setSortColumn(column);
+      setSortDirection("asc");
+    }
+  };
+
+  const getSortIcon = (column: SortColumn) => {
+    if (sortColumn !== column) return <ArrowUpDown className="h-4 w-4 ml-1 opacity-50" />;
+    return sortDirection === "asc" 
+      ? <ArrowUp className="h-4 w-4 ml-1" /> 
+      : <ArrowDown className="h-4 w-4 ml-1" />;
+  };
+
+  const filteredRules = useMemo(() => {
+    let result = [...rules];
+    
+    if (activeCategory !== "all") {
+      result = result.filter(rule => getCategoryForRule(rule).includes(activeCategory));
+    }
+    
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(rule => 
+        rule.name.toLowerCase().includes(query) ||
+        rule.description.toLowerCase().includes(query) ||
+        (rule.conditionSummary && rule.conditionSummary.toLowerCase().includes(query))
+      );
+    }
+    
+    const sortFn = (a: BusinessRule, b: BusinessRule): number => {
+      let comparison = 0;
+      switch (sortColumn) {
+        case "priority":
+          comparison = a.priority - b.priority;
+          break;
+        case "name":
+          comparison = a.name.localeCompare(b.name);
+          break;
+        case "type":
+          comparison = a.ruleType.localeCompare(b.ruleType);
+          break;
+        case "status":
+          comparison = (a.isActive ? 1 : 0) - (b.isActive ? 1 : 0);
+          break;
+      }
+      return sortDirection === "asc" ? comparison : -comparison;
+    };
+    
+    const customRules = result.filter(r => !r.isSystemRule).sort(sortFn);
+    const systemRules = result.filter(r => r.isSystemRule).sort(sortFn);
+    
+    return [...customRules, ...systemRules];
+  }, [rules, activeCategory, searchQuery, sortColumn, sortDirection]);
+
   return (
     <div className="space-y-5" data-testid="page-business-rules">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Business Rules</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage automation rules and workflows</p>
         </div>
-        <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
-          <Plus className="h-4 w-4 mr-2" />
-          Create Rule
-        </Button>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center border rounded-md">
+            <Button 
+              variant={viewMode === "card" ? "secondary" : "ghost"} 
+              size="icon"
+              className="h-8 w-8 rounded-r-none"
+              onClick={() => setViewMode("card")}
+              data-testid="button-view-card"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button 
+              variant={viewMode === "list" ? "secondary" : "ghost"} 
+              size="icon"
+              className="h-8 w-8 rounded-l-none"
+              onClick={() => setViewMode("list")}
+              data-testid="button-view-list"
+            >
+              <List className="h-4 w-4" />
+            </Button>
+          </div>
+          <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Rule
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as RuleCategory)} className="w-full sm:w-auto">
+          <TabsList>
+            <TabsTrigger value="all" data-testid="tab-all-rules">All Rules</TabsTrigger>
+            <TabsTrigger value="validation" data-testid="tab-validation">Validation & Exceptions</TabsTrigger>
+            <TabsTrigger value="matching" data-testid="tab-matching">Matching & Coding</TabsTrigger>
+            <TabsTrigger value="routing" data-testid="tab-routing">Routing & Approval</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search rules..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8"
+            data-testid="input-search-rules"
+          />
+        </div>
+      </div>
+
+      <div className="text-sm text-muted-foreground">
+        Showing {filteredRules.length} of {rules.length} rules
+        {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+          <span className="ml-2">
+            ({filteredRules.filter(r => r.isSystemRule).length} system rules)
+          </span>
+        )}
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
@@ -2427,25 +2674,171 @@ export default function BusinessRules() {
         </DialogContent>
       </Dialog>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {rules.map(rule => (
-          <BusinessRuleCard 
-            key={rule.id}
-            name={rule.name}
-            description={rule.description}
-            ruleType={getRuleTypeLabel(rule.ruleType)}
-            isActive={rule.isActive}
-            aiGenerated={rule.aiGenerated}
-            performance={{
-              invoicesProcessed: Math.floor(Math.random() * 300) + 50,
-              timesSaved: `~${Math.floor(Math.random() * 20) + 2} hours/month`
-            }}
-            onToggle={(active) => toggleRule(rule.id, active)}
-            onEdit={() => console.log('Edit rule:', rule.id)}
-            onDelete={() => deleteRule(rule.id)}
-          />
-        ))}
-      </div>
+      {viewMode === "card" ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {filteredRules.map(rule => (
+            <BusinessRuleCard 
+              key={rule.id}
+              name={rule.name}
+              description={rule.description}
+              ruleType={getRuleTypeLabel(rule.ruleType)}
+              isActive={rule.isActive}
+              aiGenerated={rule.aiGenerated}
+              priority={rule.priority}
+              isSystemRule={rule.isSystemRule}
+              performance={{
+                invoicesProcessed: Math.floor(Math.random() * 300) + 50,
+                timesSaved: `~${Math.floor(Math.random() * 20) + 2} hours/month`
+              }}
+              onToggle={(active) => toggleRule(rule.id, active)}
+              onEdit={() => console.log('Edit rule:', rule.id)}
+              onDelete={() => deleteRule(rule.id)}
+            />
+          ))}
+        </div>
+      ) : (
+        <Card>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-20">
+                  <button 
+                    className="flex items-center hover:text-foreground transition-colors"
+                    onClick={() => handleSort("priority")}
+                    data-testid="sort-priority"
+                  >
+                    Priority
+                    {getSortIcon("priority")}
+                  </button>
+                </TableHead>
+                <TableHead>
+                  <button 
+                    className="flex items-center hover:text-foreground transition-colors"
+                    onClick={() => handleSort("name")}
+                    data-testid="sort-name"
+                  >
+                    Rule Name
+                    {getSortIcon("name")}
+                  </button>
+                </TableHead>
+                <TableHead>
+                  <button 
+                    className="flex items-center hover:text-foreground transition-colors"
+                    onClick={() => handleSort("type")}
+                    data-testid="sort-type"
+                  >
+                    Type
+                    {getSortIcon("type")}
+                  </button>
+                </TableHead>
+                <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                <TableHead className="w-24">
+                  <button 
+                    className="flex items-center hover:text-foreground transition-colors"
+                    onClick={() => handleSort("status")}
+                    data-testid="sort-status"
+                  >
+                    Status
+                    {getSortIcon("status")}
+                  </button>
+                </TableHead>
+                <TableHead className="w-24">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredRules.map(rule => {
+                const priorityLabel = getPriorityLabel(rule.priority);
+                const priorityColor = rule.priority <= 20 
+                  ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                  : rule.priority <= 50
+                    ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                    : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+                
+                return (
+                  <TableRow 
+                    key={rule.id} 
+                    className={rule.isSystemRule ? "bg-muted/30" : ""}
+                    data-testid={`row-rule-${rule.id}`}
+                  >
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {!rule.isSystemRule && (
+                          <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+                        )}
+                        <Badge variant="outline" className={`text-xs ${priorityColor}`}>
+                          {rule.priority}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium">{rule.name}</span>
+                        {rule.isSystemRule && (
+                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                        {rule.aiGenerated && (
+                          <Badge variant="outline" className="gap-1 text-xs">
+                            <Sparkles className="h-3 w-3" />
+                            AI
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-xs">
+                        {getRuleTypeLabel(rule.ruleType)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
+                      <span className="text-sm text-muted-foreground">
+                        {rule.conditionSummary || "—"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <div className="text-sm">
+                        <span className="font-medium">{Math.floor(Math.random() * 300) + 50}</span>
+                        <span className="text-muted-foreground ml-1">invoices</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Switch 
+                        checked={rule.isActive} 
+                        onCheckedChange={(active) => toggleRule(rule.id, active)}
+                        data-testid={`switch-rule-${rule.id}`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8"
+                          onClick={() => console.log('Edit rule:', rule.id)}
+                          data-testid={`button-edit-${rule.id}`}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        {!rule.isSystemRule && (
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8 text-destructive hover:text-destructive"
+                            onClick={() => deleteRule(rule.id)}
+                            data-testid={`button-delete-${rule.id}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
     </div>
   );
 }
