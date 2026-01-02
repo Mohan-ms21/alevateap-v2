@@ -21,7 +21,9 @@ type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "valid
 
 type LogicOperator = "AND" | "OR";
 
-type RoutingType = "sequential" | "parallel" | "dynamic_doa";
+type RoutingType = "sequential" | "parallel";
+
+type ApprovalStrategy = "custom" | "financial_policy";
 
 type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group";
 
@@ -47,10 +49,14 @@ interface Action {
   roleValue?: string;
 }
 
+const approvalStrategyOptions = [
+  { value: "custom", label: "Custom Workflow", description: "Manually define approval steps (e.g., Legal Review, IT Security Check)" },
+  { value: "financial_policy", label: "Apply Financial Policy (DoA)", description: "Route based on Financial Authority Limits defined in Global Settings" }
+];
+
 const routingTypeOptions = [
   { value: "sequential", label: "Sequential", description: "Approvers are routed one after another (Step 1 → Step 2 → Step 3)" },
-  { value: "parallel", label: "Parallel", description: "All approvers receive the request simultaneously" },
-  { value: "dynamic_doa", label: "Dynamic (DoA)", description: "Route up the hierarchy until delegation of authority limit is met" }
+  { value: "parallel", label: "Parallel", description: "All approvers receive the request simultaneously" }
 ];
 
 const roleTypeOptions = [
@@ -117,6 +123,7 @@ interface BusinessRule {
   createdAt: string;
   priority: number;
   routingType?: RoutingType;
+  approvalStrategy?: ApprovalStrategy;
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -266,7 +273,8 @@ const initialRules: BusinessRule[] = [
     aiGenerated: false,
     createdAt: "2024-01-10",
     priority: 5,
-    routingType: "sequential"
+    routingType: "sequential",
+    approvalStrategy: "custom"
   },
   {
     id: "3",
@@ -318,6 +326,7 @@ export default function BusinessRules() {
     { id: "1", type: "", value: "" }
   ]);
   const [rulePriority, setRulePriority] = useState(50);
+  const [approvalStrategy, setApprovalStrategy] = useState<ApprovalStrategy>("custom");
   const [routingType, setRoutingType] = useState<RoutingType>("sequential");
   const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
   const [roleValueFilter, setRoleValueFilter] = useState<Record<string, string>>({});
@@ -335,6 +344,7 @@ export default function BusinessRules() {
     setConditionGroups(createDefaultConditionGroup());
     setActions([{ id: "1", type: "", value: "" }]);
     setRulePriority(50);
+    setApprovalStrategy("custom");
     setRoutingType("sequential");
     setTestResult({ isLoading: false, matchCount: null, sampleInvoices: [] });
     setRoleValueFilter({});
@@ -569,7 +579,8 @@ export default function BusinessRules() {
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
       priority: rulePriority,
-      routingType: selectedType === "routing" ? routingType : undefined
+      routingType: selectedType === "routing" && approvalStrategy === "custom" ? routingType : undefined,
+      approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined
     };
     
     setRules([newRule, ...rules]);
@@ -605,7 +616,7 @@ export default function BusinessRules() {
   
   const isConditionComplete = isGroupConditionsComplete(conditionGroups);
   const isActionComplete = selectedType === "routing" 
-    ? actions.every(a => a.roleType && a.roleValue)
+    ? (approvalStrategy === "financial_policy" || actions.every(a => a.roleType && a.roleValue))
     : actions.every(a => a.type);
   const canProceedToBuild = selectedType !== null;
   const canProceedToPreview = ruleName && isConditionComplete && isActionComplete;
@@ -1024,28 +1035,102 @@ export default function BusinessRules() {
                 <Separator />
 
                 {selectedType === "routing" && (
-                  <div className="space-y-3">
-                    <Label className="text-sm font-medium">Routing Type</Label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {routingTypeOptions.map(opt => (
-                        <div 
-                          key={opt.value}
-                          onClick={() => setRoutingType(opt.value as RoutingType)}
-                          className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                            routingType === opt.value 
-                              ? 'border-primary bg-primary/5' 
-                              : 'border-border hover-elevate'
-                          }`}
-                          data-testid={`routing-type-${opt.value}`}
-                        >
-                          <p className="text-sm font-medium">{opt.label}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{opt.description}</p>
-                        </div>
-                      ))}
+                  <div className="space-y-4">
+                    <div className="space-y-3">
+                      <Label className="text-sm font-medium">Approval Strategy</Label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {approvalStrategyOptions.map(opt => (
+                          <div 
+                            key={opt.value}
+                            onClick={() => {
+                              setApprovalStrategy(opt.value as ApprovalStrategy);
+                              if (opt.value === "financial_policy") {
+                                setActions([]);
+                              } else if (actions.length === 0) {
+                                setActions([{ id: "1", type: "route", value: "", roleType: undefined, roleValue: "" }]);
+                              }
+                            }}
+                            className={`p-4 rounded-lg border cursor-pointer transition-colors ${
+                              approvalStrategy === opt.value 
+                                ? 'border-primary bg-primary/5' 
+                                : 'border-border hover-elevate'
+                            }`}
+                            data-testid={`approval-strategy-${opt.value}`}
+                          >
+                            <p className="text-sm font-medium">{opt.label}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{opt.description}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
+
+                    {approvalStrategy === "custom" && (
+                      <div className="space-y-3">
+                        <Label className="text-sm font-medium">Workflow Structure</Label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {routingTypeOptions.map(opt => (
+                            <div 
+                              key={opt.value}
+                              onClick={() => setRoutingType(opt.value as RoutingType)}
+                              className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                                routingType === opt.value 
+                                  ? 'border-primary bg-primary/5' 
+                                  : 'border-border hover-elevate'
+                              }`}
+                              data-testid={`routing-type-${opt.value}`}
+                            >
+                              <p className="text-sm font-medium">{opt.label}</p>
+                              <p className="text-xs text-muted-foreground mt-1">{opt.description}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {approvalStrategy === "financial_policy" && (
+                      <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                        <CardContent className="p-4">
+                          <div className="flex items-start gap-3">
+                            <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                            <div className="space-y-2">
+                              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                                Financial Authority Limits will be applied
+                              </p>
+                              <p className="text-xs text-blue-700 dark:text-blue-300">
+                                Invoices will route sequentially up the approval chain based on amount thresholds defined in Global Settings. No manual approver configuration needed.
+                              </p>
+                              <div className="mt-3 p-3 bg-white dark:bg-blue-950/40 rounded-md border border-blue-200 dark:border-blue-700">
+                                <p className="text-xs text-muted-foreground mb-2">Preview of Authority Limits:</p>
+                                <div className="space-y-1 text-xs">
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-xs">$0 - $10,000</Badge>
+                                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                    <span>AP Manager</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-xs">$10,000.01 - $50,000</Badge>
+                                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                    <span>AP Manager → Controller</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-xs">$50,000.01+</Badge>
+                                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                    <span>Controller → CFO</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <a href="/settings/global" className="text-xs text-blue-600 dark:text-blue-400 underline hover:no-underline" data-testid="link-view-global-settings">
+                                View Financial Authority Limits in Global Settings →
+                              </a>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    )}
                   </div>
                 )}
 
+                {(selectedType !== "routing" || approvalStrategy === "custom") && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-medium">
@@ -1198,6 +1283,7 @@ export default function BusinessRules() {
                     )}
                   </div>
                 </div>
+                )}
               </div>
 
               {testResult.matchCount !== null && (
@@ -1338,9 +1424,21 @@ export default function BusinessRules() {
                       <Separator />
                       
                       {selectedType === "routing" ? (
+                        approvalStrategy === "financial_policy" ? (
+                          <div className="space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Approval Strategy</p>
+                            <div className="flex items-center gap-2">
+                              <Shield className="h-4 w-4 text-blue-600" />
+                              <span className="text-sm font-medium">Apply Financial Policy (DoA)</span>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              Invoices will be routed based on Financial Authority Limits defined in Global Settings.
+                            </p>
+                          </div>
+                        ) : (
                         <div className="space-y-3">
                           <div>
-                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Routing Type</p>
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Workflow Structure</p>
                             <Badge variant="secondary">
                               {routingTypeOptions.find(o => o.value === routingType)?.label}
                             </Badge>
@@ -1362,6 +1460,7 @@ export default function BusinessRules() {
                             </div>
                           </div>
                         </div>
+                        )
                       ) : (
                         <div>
                           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>
