@@ -766,6 +766,7 @@ export default function BusinessRules() {
   const [routingType, setRoutingType] = useState<RoutingType>("sequential");
   const [slaEnabled, setSlaEnabled] = useState(false);
   const [slaDays, setSlaDays] = useState("3");
+  const [slaAction, setSlaAction] = useState<"escalate" | "reassign">("reassign");
   const [slaEscalationRole, setSlaEscalationRole] = useState("ap_manager");
   const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
   const [roleValueFilter, setRoleValueFilter] = useState<Record<string, string>>({});
@@ -773,6 +774,19 @@ export default function BusinessRules() {
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
   const [isAiThinking, setIsAiThinking] = useState(false);
+
+  // Compute legacy fields for backwards compatibility
+  const legacyConditionFields = (() => {
+    const knownFields = new Set(smartConditionLibrary.map(c => c.value));
+    const collectLegacyFields = (g: ConditionGroup): string[] => {
+      const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f));
+      const nestedFields = g.groups.flatMap(collectLegacyFields);
+      return [...fields, ...nestedFields];
+    };
+    const currentFields = collectLegacyFields(conditionGroups);
+    const storedFields = rules.flatMap(rule => collectLegacyFields(rule.conditionGroups));
+    return Array.from(new Set([...currentFields, ...storedFields]));
+  })();
 
   const resetDialog = () => {
     setDialogStep("type");
@@ -785,6 +799,10 @@ export default function BusinessRules() {
     setRulePriority(50);
     setApprovalStrategy("custom");
     setRoutingType("sequential");
+    setSlaEnabled(false);
+    setSlaDays("3");
+    setSlaAction("reassign");
+    setSlaEscalationRole("ap_manager");
     setTestResult({ isLoading: false, matchCount: null, sampleInvoices: [] });
     setRoleValueFilter({});
     setAiPrompt("");
@@ -1425,56 +1443,37 @@ export default function BusinessRules() {
                                 <SelectValue placeholder="Select condition..." />
                               </SelectTrigger>
                               <SelectContent className="max-h-[400px]">
-                                {conditionCategories.map(cat => {
+                                {conditionCategories.map((cat, catIndex) => {
                                   const catConditions = smartConditionLibrary.filter(c => c.category === cat.key);
                                   if (catConditions.length === 0) return null;
                                   return (
                                     <SelectGroup key={cat.key}>
-                                      <SelectLabel className="text-xs font-semibold text-muted-foreground">
+                                      {catIndex > 0 && <Separator className="my-1" />}
+                                      <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
                                         {cat.label}
                                       </SelectLabel>
                                       {catConditions.map(opt => (
                                         <SelectItem key={opt.value} value={opt.value}>
-                                          <div className="flex items-center gap-2">
-                                            <span>{opt.label}</span>
-                                            {opt.preCalculated && (
-                                              <Badge variant="secondary" className="text-[10px] px-1 py-0">Auto</Badge>
-                                            )}
-                                          </div>
+                                          {opt.label}
                                         </SelectItem>
                                       ))}
                                     </SelectGroup>
                                   );
                                 })}
                                 {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary */}
-                                {(() => {
-                                  const knownFields = new Set(smartConditionLibrary.map(c => c.value));
-                                  const collectFields = (g: ConditionGroup): string[] => {
-                                    const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f));
-                                    const nestedFields = g.groups.flatMap(collectFields);
-                                    return [...fields, ...nestedFields];
-                                  };
-                                  // Collect from current condition groups AND all stored rules
-                                  const currentFields = collectFields(conditionGroups);
-                                  const storedFields = rules.flatMap(rule => collectFields(rule.conditionGroups));
-                                  const legacyFields = [...new Set([...currentFields, ...storedFields])];
-                                  if (legacyFields.length === 0) return null;
-                                  return (
-                                    <SelectGroup>
-                                      <SelectLabel className="text-xs font-semibold text-muted-foreground">
-                                        Legacy & Custom
-                                      </SelectLabel>
-                                      {legacyFields.map(field => (
-                                        <SelectItem key={field} value={field}>
-                                          <div className="flex items-center gap-2">
-                                            <span>{field}</span>
-                                            <Badge variant="outline" className="text-[10px] px-1 py-0">Custom</Badge>
-                                          </div>
-                                        </SelectItem>
-                                      ))}
-                                    </SelectGroup>
-                                  );
-                                })()}
+                                {legacyConditionFields.length > 0 && (
+                                  <SelectGroup key="legacy">
+                                    <Separator className="my-1" />
+                                    <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
+                                      Legacy & Custom
+                                    </SelectLabel>
+                                    {legacyConditionFields.map(field => (
+                                      <SelectItem key={field} value={field}>
+                                        {field}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                )}
                               </SelectContent>
                             </Select>
 
@@ -2038,7 +2037,7 @@ export default function BusinessRules() {
                           </div>
                           
                           {slaEnabled && (
-                            <div className="flex items-center gap-3 pl-6">
+                            <div className="flex items-center gap-3 pl-6 flex-wrap">
                               <span className="text-sm text-muted-foreground">If not resolved in</span>
                               <Input
                                 type="number"
@@ -2049,7 +2048,16 @@ export default function BusinessRules() {
                                 max="30"
                                 data-testid="input-sla-days"
                               />
-                              <span className="text-sm text-muted-foreground">days, reassign ownership to</span>
+                              <span className="text-sm text-muted-foreground">days,</span>
+                              <Select value={slaAction} onValueChange={(v) => setSlaAction(v as "escalate" | "reassign")}>
+                                <SelectTrigger className="w-[130px] h-8" data-testid="select-sla-action">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="escalate">Escalate to</SelectItem>
+                                  <SelectItem value="reassign">Reassign to</SelectItem>
+                                </SelectContent>
+                              </Select>
                               <Select value={slaEscalationRole} onValueChange={setSlaEscalationRole}>
                                 <SelectTrigger className="w-[150px] h-8" data-testid="select-sla-role">
                                   <SelectValue />
@@ -2332,7 +2340,7 @@ export default function BusinessRules() {
                           {slaEnabled && (
                             <div className="flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
                               <Clock className="h-4 w-4" />
-                              <span>Auto-reassign to <strong>{roleOptions.find(r => r.value === slaEscalationRole)?.label}</strong> if not resolved in <strong>{slaDays} days</strong></span>
+                              <span>{slaAction === "escalate" ? "Escalate" : "Reassign"} to <strong>{roleOptions.find(r => r.value === slaEscalationRole)?.label}</strong> if not resolved in <strong>{slaDays} days</strong></span>
                             </div>
                           )}
                         </div>
