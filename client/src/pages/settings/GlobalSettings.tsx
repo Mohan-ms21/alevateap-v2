@@ -15,7 +15,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator, History, Clock, User
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator, History, Clock, User, AlertTriangle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -86,6 +86,8 @@ interface FiscalPeriod {
   startDate: string;
   endDate: string;
   status: "open" | "closed";
+  pendingInvoices: number;
+  totalPosted: number;
 }
 
 interface AuditEntry {
@@ -680,6 +682,18 @@ export default function GlobalSettings() {
       const startDate = `${periodYear}-${String(periodMonth + 1).padStart(2, '0')}-01`;
       const endDate = `${periodYear}-${String(periodMonth + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
       
+      // Generate mock operational data - past periods have data, future periods don't
+      const today = new Date();
+      const periodStartDate = new Date(startDate);
+      const isPastPeriod = periodStartDate < today;
+      const isCurrentPeriod = periodStartDate.getMonth() === today.getMonth() && periodStartDate.getFullYear() === today.getFullYear();
+      
+      // Mock data: past periods have posted amounts and mostly 0 pending, current period has some pending
+      const pendingInvoices = isCurrentPeriod ? Math.floor(Math.random() * 20) + 5 : 
+                              isPastPeriod ? Math.floor(Math.random() * 3) : 0;
+      const totalPosted = isPastPeriod || isCurrentPeriod ? 
+                          Math.floor(Math.random() * 500000) + 50000 : 0;
+      
       periods.push({
         id: `period-${i + 1}`,
         periodNumber: i + 1,
@@ -687,6 +701,8 @@ export default function GlobalSettings() {
         startDate,
         endDate,
         status: "open",
+        pendingInvoices,
+        totalPosted,
       });
     }
     setFiscalPeriods(periods);
@@ -1089,7 +1105,7 @@ export default function GlobalSettings() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="absolute_only">Absolute Only</SelectItem>
+                        <SelectItem value="absolute_only">Amount Only</SelectItem>
                         <SelectItem value="percentage_only">Percentage Only</SelectItem>
                         <SelectItem value="lower_of">Lower of Amount or %</SelectItem>
                       </SelectContent>
@@ -1306,45 +1322,73 @@ export default function GlobalSettings() {
                           <TableHead className="w-[100px]">Name</TableHead>
                           <TableHead>Start Date</TableHead>
                           <TableHead>End Date</TableHead>
+                          <TableHead className="w-[100px] text-right">Pending Invoices</TableHead>
+                          <TableHead className="w-[120px] text-right">Total Posted ($)</TableHead>
                           <TableHead className="w-[100px]">Status</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {fiscalPeriods.map((period, idx) => (
-                          <TableRow key={period.id} data-testid={`row-period-${period.periodNumber}`}>
-                            <TableCell className="font-mono">{period.periodNumber}</TableCell>
-                            <TableCell className="font-medium">{period.name}</TableCell>
-                            <TableCell>
-                              <Input
-                                type="date"
-                                value={period.startDate}
-                                onChange={(e) => updateFiscalPeriod(period.id, { startDate: e.target.value })}
-                                className="w-[140px] h-8"
-                                data-testid={`input-start-date-${idx}`}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <Input
-                                type="date"
-                                value={period.endDate}
-                                onChange={(e) => updateFiscalPeriod(period.id, { endDate: e.target.value })}
-                                className="w-[140px] h-8"
-                                data-testid={`input-end-date-${idx}`}
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <Button
-                                variant={period.status === "open" ? "default" : "secondary"}
-                                size="sm"
-                                onClick={() => togglePeriodStatus(period.id)}
-                                className="w-[80px]"
-                                data-testid={`button-toggle-status-${idx}`}
-                              >
-                                {period.status === "open" ? "Open" : "Closed"}
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        {fiscalPeriods.map((period, idx) => {
+                          const isPastOrCurrent = new Date(period.endDate) <= new Date();
+                          const hasPendingWarning = period.pendingInvoices > 0 && isPastOrCurrent;
+                          const hasZeroPostedWarning = period.totalPosted === 0 && isPastOrCurrent;
+                          
+                          return (
+                            <TableRow key={period.id} data-testid={`row-period-${period.periodNumber}`}>
+                              <TableCell className="font-mono">{period.periodNumber}</TableCell>
+                              <TableCell className="font-medium">{period.name}</TableCell>
+                              <TableCell>
+                                <Input
+                                  type="date"
+                                  value={period.startDate}
+                                  onChange={(e) => updateFiscalPeriod(period.id, { startDate: e.target.value })}
+                                  className="w-[140px] h-8"
+                                  data-testid={`input-start-date-${idx}`}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <Input
+                                  type="date"
+                                  value={period.endDate}
+                                  onChange={(e) => updateFiscalPeriod(period.id, { endDate: e.target.value })}
+                                  className="w-[140px] h-8"
+                                  data-testid={`input-end-date-${idx}`}
+                                />
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {hasPendingWarning && (
+                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                  )}
+                                  <span className={hasPendingWarning ? "text-amber-600 font-medium" : ""}>
+                                    {period.pendingInvoices}
+                                  </span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1.5">
+                                  {hasZeroPostedWarning && (
+                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                  )}
+                                  <span className={hasZeroPostedWarning ? "text-amber-600 font-medium" : ""}>
+                                    ${period.totalPosted.toLocaleString()}
+                                  </span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant={period.status === "open" ? "default" : "secondary"}
+                                  size="sm"
+                                  onClick={() => togglePeriodStatus(period.id)}
+                                  className="w-[80px]"
+                                  data-testid={`button-toggle-status-${idx}`}
+                                >
+                                  {period.status === "open" ? "Open" : "Closed"}
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
                       </TableBody>
                     </Table>
                   )}
