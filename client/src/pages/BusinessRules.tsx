@@ -3074,7 +3074,7 @@ export default function BusinessRules() {
               Rules configured for your specific business logic and automation requirements.
             </p>
             {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
-              <Card>
+              <div className="border rounded-md bg-background">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -3237,7 +3237,7 @@ export default function BusinessRules() {
               })}
                   </TableBody>
                 </Table>
-              </Card>
+              </div>
             ) : (
               <Card className="border-dashed">
                 <CardContent className="p-8 text-center">
@@ -3266,7 +3266,7 @@ export default function BusinessRules() {
               <p className="text-sm text-muted-foreground -mt-1">
                 Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
               </p>
-              <Card>
+              <div className="border rounded-md bg-background">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -3399,7 +3399,7 @@ export default function BusinessRules() {
                     })}
                   </TableBody>
                 </Table>
-              </Card>
+              </div>
             </div>
           )}
         </div>
