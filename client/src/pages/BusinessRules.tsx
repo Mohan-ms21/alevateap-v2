@@ -2920,44 +2920,166 @@ export default function BusinessRules() {
                     )}
 
                     {approvalStrategy === "financial_policy" && (
-                      <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
-                            <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
-                            <div className="space-y-2">
-                              <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                                Financial Authority Limits will be applied
-                              </p>
-                              <p className="text-xs text-blue-700 dark:text-blue-300">
-                                Invoices will route sequentially up the approval chain based on amount thresholds defined in Global Settings. No manual approver configuration needed.
-                              </p>
-                              <div className="mt-3 p-3 bg-white dark:bg-blue-950/40 rounded-md border border-blue-200 dark:border-blue-700">
-                                <p className="text-xs text-muted-foreground mb-2">Preview of Authority Limits:</p>
-                                <div className="space-y-1 text-xs">
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant="outline" className="text-xs">$0 - $10,000</Badge>
-                                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                                    <span>AP Manager</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant="outline" className="text-xs">$10,000.01 - $50,000</Badge>
-                                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                                    <span>AP Manager → Controller</span>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant="outline" className="text-xs">$50,000.01+</Badge>
-                                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                                    <span>Controller → CFO</span>
+                      <>
+                        <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+                          <CardContent className="p-4">
+                            <div className="flex items-start gap-3">
+                              <Shield className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                              <div className="space-y-2">
+                                <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                                  Financial Authority Limits will be applied
+                                </p>
+                                <p className="text-xs text-blue-700 dark:text-blue-300">
+                                  Invoices will route sequentially up the approval chain based on amount thresholds defined in Global Settings. No manual approver configuration needed.
+                                </p>
+                                <div className="mt-3 p-3 bg-white dark:bg-blue-950/40 rounded-md border border-blue-200 dark:border-blue-700">
+                                  <p className="text-xs text-muted-foreground mb-2">Preview of Authority Limits:</p>
+                                  <div className="space-y-1 text-xs">
+                                    <div className="flex items-center gap-2">
+                                      <Badge variant="outline" className="text-xs">$0 - $10,000</Badge>
+                                      <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                      <span>AP Manager</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Badge variant="outline" className="text-xs">$10,000.01 - $50,000</Badge>
+                                      <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                      <span>AP Manager → Controller</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <Badge variant="outline" className="text-xs">$50,000.01+</Badge>
+                                      <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                                      <span>Controller → CFO</span>
+                                    </div>
                                   </div>
                                 </div>
+                                <a href="/settings/global" className="text-xs text-blue-600 dark:text-blue-400 underline hover:no-underline" data-testid="link-view-global-settings">
+                                  View Financial Authority Limits in Global Settings →
+                                </a>
                               </div>
-                              <a href="/settings/global" className="text-xs text-blue-600 dark:text-blue-400 underline hover:no-underline" data-testid="link-view-global-settings">
-                                View Financial Authority Limits in Global Settings →
-                              </a>
                             </div>
+                          </CardContent>
+                        </Card>
+
+                        <div className="mt-4 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <Label className="text-sm font-medium">Post-Policy Workflow (Optional)</Label>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                Allows you to add specific approvers (e.g., Compliance Team) after the DoA chain is complete.
+                              </p>
+                            </div>
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={addAction}
+                              data-testid="button-add-post-policy-step"
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Add Additional Step
+                            </Button>
                           </div>
-                        </CardContent>
-                      </Card>
+                          
+                          {actions.length > 0 && (
+                            <div className="space-y-2 mt-3">
+                              {actions.map((action, index) => (
+                                <div key={action.id} className="p-3 bg-muted/30 rounded-lg border border-dashed border-muted-foreground/30">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <Badge variant="outline" className="text-xs">
+                                      Post-DoA Step {index + 1}
+                                    </Badge>
+                                    <Button 
+                                      variant="ghost" 
+                                      size="icon"
+                                      className="h-6 w-6"
+                                      onClick={() => removeAction(action.id)}
+                                      data-testid={`button-remove-post-policy-${action.id}`}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                  
+                                  <div className="grid grid-cols-2 gap-2">
+                                    <div>
+                                      <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                      <Select 
+                                        value={action.roleType || ""} 
+                                        onValueChange={(v) => {
+                                          setActions(prev => prev.map(a => a.id === action.id 
+                                            ? { ...a, roleType: v as RoleType, roleValue: "" } 
+                                            : a
+                                          ));
+                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                        }}
+                                      >
+                                        <SelectTrigger className="mt-1" data-testid={`select-post-policy-role-type-${action.id}`}>
+                                          <SelectValue placeholder="Select type" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {roleTypeOptions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                              <div>
+                                                <p className="font-medium">{opt.label}</p>
+                                                <p className="text-xs text-muted-foreground">{opt.description}</p>
+                                              </div>
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    <div className="relative">
+                                      <Label className="text-xs text-muted-foreground">
+                                        {action.roleType === "user_role" && "Select Role"}
+                                        {action.roleType === "hierarchy_relative" && "Select Relationship"}
+                                        {action.roleType === "specific_user" && "Search User"}
+                                        {action.roleType === "user_group" && "Select Group"}
+                                        {!action.roleType && "Select Approver"}
+                                      </Label>
+                                      <div className="relative">
+                                        <Input
+                                          placeholder={action.roleType ? "Type to search..." : "Select type first"}
+                                          value={action.roleValue || roleValueFilter[action.id] || ""}
+                                          onChange={(e) => {
+                                            setRoleValueFilter(prev => ({ ...prev, [action.id]: e.target.value }));
+                                            if (action.roleValue) {
+                                              setActions(prev => prev.map(a => a.id === action.id ? { ...a, roleValue: "" } : a));
+                                            }
+                                          }}
+                                          onFocus={() => {
+                                            if (action.roleValue) {
+                                              setRoleValueFilter(prev => ({ ...prev, [action.id]: action.roleValue || "" }));
+                                              setActions(prev => prev.map(a => a.id === action.id ? { ...a, roleValue: "" } : a));
+                                            }
+                                          }}
+                                          disabled={!action.roleType}
+                                          className="mt-1"
+                                          data-testid={`input-post-policy-role-value-${action.id}`}
+                                        />
+                                        {action.roleType && !action.roleValue && getFilteredSuggestions(action.id, action.roleType).length > 0 && (
+                                          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-40 overflow-auto">
+                                            {getFilteredSuggestions(action.id, action.roleType).map((suggestion, i) => (
+                                              <div
+                                                key={i}
+                                                className="px-3 py-2 text-sm cursor-pointer hover-elevate"
+                                                onClick={() => {
+                                                  setActions(prev => prev.map(a => a.id === action.id ? { ...a, roleValue: suggestion } : a));
+                                                  setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                                }}
+                                                data-testid={`post-policy-suggestion-${action.id}-${i}`}
+                                              >
+                                                {suggestion}
+                                              </div>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 )}
