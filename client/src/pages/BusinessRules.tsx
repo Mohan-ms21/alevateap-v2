@@ -1331,11 +1331,12 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
     zIndex: isDragging ? 1000 : 'auto' as const,
   };
 
+  // Priority colors: Orange for High, Amber for Medium, Teal for Low (matching BusinessRuleCard)
   const priorityColor = rule.priority <= 20 
-    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+    ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
     : rule.priority <= 50
       ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-      : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+      : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
   const typeConfig = ruleTypeConfig[rule.ruleType];
 
   return (
@@ -1450,11 +1451,12 @@ interface StaticRowProps {
 }
 
 function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig }: StaticRowProps) {
+  // Priority colors: Orange for High, Amber for Medium, Teal for Low (matching BusinessRuleCard)
   const priorityColor = rule.priority <= 20 
-    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+    ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
     : rule.priority <= 50
       ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-      : "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400";
+      : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
   const typeConfig = ruleTypeConfig[rule.ruleType];
 
   return (
