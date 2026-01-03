@@ -54,11 +54,14 @@ interface BusinessRuleCardProps {
 
 function getPriorityBadge(priority: number) {
   if (priority <= 20) {
-    return { label: "High", className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-red-200 dark:border-red-800" };
+    // High Priority: Orange (#ff2900 from Status Colors palette) - distinct from red Validation tags
+    return { label: "High", className: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-800" };
   } else if (priority <= 50) {
+    // Medium Priority: Amber/Yellow (#ffc600 from Status Colors palette)
     return { label: "Medium", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800" };
   } else {
-    return { label: "Low", className: "bg-slate-100 text-slate-600 dark:bg-slate-800/50 dark:text-slate-400 border-slate-200 dark:border-slate-700" };
+    // Low Priority: Teal (#0499a9 from Data Visualization palette) - distinct from grey System tags
+    return { label: "Low", className: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 border-teal-200 dark:border-teal-800" };
   }
 }
 
