@@ -55,6 +55,7 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   ExternalLink,
   FileCheck,
@@ -252,6 +253,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [reassignDialogOpen, setReassignDialogOpen] = useState(false);
   const [reassignExceptionId, setReassignExceptionId] = useState<string | null>(null);
   const [selectedNewAssignee, setSelectedNewAssignee] = useState("");
+  const [assigneeSearchQuery, setAssigneeSearchQuery] = useState("");
 
   const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
   const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
@@ -574,8 +576,21 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const handleReassignClick = (exceptionId: string) => {
     setReassignExceptionId(exceptionId);
     setSelectedNewAssignee("");
+    setAssigneeSearchQuery("");
     setReassignDialogOpen(true);
   };
+
+  const filteredAssignees = useMemo(() => {
+    if (assigneeSearchQuery.length < 2) {
+      return AVAILABLE_ASSIGNEES;
+    }
+    const query = assigneeSearchQuery.toLowerCase();
+    return AVAILABLE_ASSIGNEES.filter(
+      (assignee) =>
+        assignee.name.toLowerCase().includes(query) ||
+        assignee.role.toLowerCase().includes(query)
+    );
+  }, [assigneeSearchQuery]);
 
   const handleSubmitReassign = () => {
     if (reassignExceptionId && selectedNewAssignee && onReassign) {
@@ -1441,33 +1456,63 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
           <div className="py-4 space-y-4">
             <div className="space-y-3">
               <Label>Assign To</Label>
-              <div className="space-y-2">
-                {AVAILABLE_ASSIGNEES.map((assignee) => (
-                  <label
-                    key={assignee.id}
-                    htmlFor={`assignee-${assignee.id}`}
-                    className={`flex items-center space-x-3 p-3 rounded-md border cursor-pointer hover-elevate ${selectedNewAssignee === assignee.name ? "border-foreground bg-muted/50" : "border-border"}`}
-                    data-testid={`radio-assignee-${assignee.id}`}
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search users or groups..."
+                  value={assigneeSearchQuery}
+                  onChange={(e) => setAssigneeSearchQuery(e.target.value)}
+                  className="pl-9"
+                  data-testid="input-assignee-search"
+                />
+                {assigneeSearchQuery && (
+                  <button
+                    onClick={() => setAssigneeSearchQuery("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    data-testid="button-clear-assignee-search"
                   >
-                    <RadioGroup value={selectedNewAssignee} onValueChange={setSelectedNewAssignee}>
-                      <RadioGroupItem value={assignee.name} id={`assignee-${assignee.id}`} />
-                    </RadioGroup>
-                    <div className="flex items-center gap-2 flex-1">
-                      {assignee.id === "ai_agent" ? (
-                        <Bot className="h-4 w-4 text-muted-foreground" />
-                      ) : (
-                        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
-                          <span className="text-xs font-medium">{assignee.name.split(" ").map(n => n[0]).join("")}</span>
-                        </div>
-                      )}
-                      <div>
-                        <span className="font-medium">{assignee.name}</span>
-                        <p className="text-xs text-muted-foreground">{assignee.role}</p>
-                      </div>
-                    </div>
-                  </label>
-                ))}
+                    <X className="h-4 w-4" />
+                  </button>
+                )}
               </div>
+              {assigneeSearchQuery.length > 0 && assigneeSearchQuery.length < 2 && (
+                <p className="text-xs text-muted-foreground">Type at least 2 characters to search</p>
+              )}
+              <ScrollArea className="h-[320px] pr-3">
+                <div className="space-y-2">
+                  {filteredAssignees.length === 0 ? (
+                    <div className="text-center py-6 text-muted-foreground">
+                      <p className="text-sm">No users found matching "{assigneeSearchQuery}"</p>
+                    </div>
+                  ) : (
+                    filteredAssignees.map((assignee) => (
+                      <label
+                        key={assignee.id}
+                        htmlFor={`assignee-${assignee.id}`}
+                        className={`flex items-center space-x-3 p-3 rounded-md border cursor-pointer hover-elevate ${selectedNewAssignee === assignee.name ? "border-foreground bg-muted/50" : "border-border"}`}
+                        data-testid={`radio-assignee-${assignee.id}`}
+                      >
+                        <RadioGroup value={selectedNewAssignee} onValueChange={setSelectedNewAssignee}>
+                          <RadioGroupItem value={assignee.name} id={`assignee-${assignee.id}`} />
+                        </RadioGroup>
+                        <div className="flex items-center gap-2 flex-1">
+                          {assignee.id === "ai_agent" ? (
+                            <Bot className="h-4 w-4 text-muted-foreground" />
+                          ) : (
+                            <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center">
+                              <span className="text-xs font-medium">{assignee.name.split(" ").map(n => n[0]).join("")}</span>
+                            </div>
+                          )}
+                          <div>
+                            <span className="font-medium">{assignee.name}</span>
+                            <p className="text-xs text-muted-foreground">{assignee.role}</p>
+                          </div>
+                        </div>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </ScrollArea>
             </div>
           </div>
           <DialogFooter>
