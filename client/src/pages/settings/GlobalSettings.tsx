@@ -1004,12 +1004,7 @@ export default function GlobalSettings() {
                         <SelectContent>
                           <SelectItem value="rules-only">Rules Only</SelectItem>
                           <SelectItem value="ai-assisted">AI Assisted</SelectItem>
-                          <SelectItem value="ai-agents" disabled>
-                            <span className="flex items-center gap-2">
-                              AI Agents
-                              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground">Coming soon</Badge>
-                            </span>
-                          </SelectItem>
+                          <SelectItem value="ai-agents">AI Agents</SelectItem>
                         </SelectContent>
                       </Select>
                       {autonomousLevel === "ai-agents" && (
