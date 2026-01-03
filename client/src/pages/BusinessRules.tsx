@@ -773,7 +773,7 @@ const matchingConditionLibrary: MatchingConditionDef[] = [
 ];
 
 const matchingConditionCategories = [
-  { key: "critical_segmentation" as MatchingConditionCategory, label: "Critical Segmentation (Top Priority)" },
+  { key: "critical_segmentation" as MatchingConditionCategory, label: "Key Categories" },
   { key: "operational_scope" as MatchingConditionCategory, label: "Operational Scope" },
   { key: "specific_targets" as MatchingConditionCategory, label: "Specific Targets" }
 ];
