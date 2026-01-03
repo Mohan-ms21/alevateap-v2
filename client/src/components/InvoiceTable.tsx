@@ -1591,7 +1591,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             </PopoverTrigger>
             <PopoverContent align="end" className="w-56 p-2">
               <div className="space-y-1">
-                <div className="px-2 py-1.5 text-sm font-medium">Toggle & Reorder</div>
+                <div className="px-2 py-1.5 text-sm font-medium">Customize columns</div>
                 <div className="border-t my-1" />
                 {columnOrder
                   .filter((colId) => allColumns.some((c) => c.id === colId))
@@ -1633,6 +1633,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                           checked={column.getIsVisible()}
                           onCheckedChange={(value) => column.toggleVisibility(!!value)}
                           onClick={(e) => e.stopPropagation()}
+                          className="data-[state=checked]:bg-[#E31B54] data-[state=checked]:border-[#E31B54]"
                           data-testid={`toggle-column-${column.id}`}
                         />
                         <span className="text-sm flex-1 truncate">{COLUMN_CONFIG[column.id]?.label || column.id}</span>
