@@ -114,7 +114,7 @@ export default function BusinessRuleCard({
               </span>
               {priorityBadge && (
                 <Badge variant="outline" className={`text-xs ${priorityBadge.className}`}>
-                  Priority: {priority} ({priorityBadge.label})
+                  Priority: {priority}
                 </Badge>
               )}
               {isSystemRule && (
