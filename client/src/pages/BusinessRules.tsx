@@ -3613,7 +3613,7 @@ export default function BusinessRules() {
                                       value={condition.operator} 
                                       onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
                                     >
-                                      <SelectTrigger className="w-[110px]" data-testid={`select-operator-${condition.id}`}>
+                                      <SelectTrigger className="w-[140px]" data-testid={`select-operator-${condition.id}`}>
                                         <SelectValue placeholder="Operator" />
                                       </SelectTrigger>
                                       <SelectContent>
@@ -3623,13 +3623,15 @@ export default function BusinessRules() {
                                       </SelectContent>
                                     </Select>
                                   )}
-                                  <Input
-                                    placeholder="Enter value..."
-                                    value={condition.value}
-                                    onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                                    className="flex-1"
-                                    data-testid={`input-value-${condition.id}`}
-                                  />
+                                  {!operatorsWithoutValue.includes(condition.operator) && (
+                                    <Input
+                                      placeholder="Enter value..."
+                                      value={condition.value}
+                                      onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                      className="flex-1"
+                                      data-testid={`input-value-${condition.id}`}
+                                    />
+                                  )}
                                 </>
                               );
                             })()}
