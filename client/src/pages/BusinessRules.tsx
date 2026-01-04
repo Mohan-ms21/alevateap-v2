@@ -64,6 +64,7 @@ interface LineSplitConfig {
   fallback: LineSplitFallback;
   headerChargesApproval: HeaderChargesApproval;
   freightRouteTo?: string;
+  freightRouteToValue?: string;
   postAction: LineSplitPostAction;
   headerApproverStrategy: ApprovalStrategy;
   signoffSteps: LineSplitSignoffStep[];
@@ -3521,19 +3522,37 @@ export default function BusinessRules() {
                               {lineSplitConfig.headerChargesApproval === "separate_approval" && (
                                 <div className="mt-3 pl-6 space-y-2">
                                   <Label className="text-sm text-muted-foreground">Route Freight To</Label>
-                                  <Select 
-                                    value={lineSplitConfig.freightRouteTo || "specific_user"} 
-                                    onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, freightRouteTo: v }))}
-                                  >
-                                    <SelectTrigger data-testid="select-freight-route-to">
-                                      <SelectValue placeholder="Select routing..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="specific_user">Specific User</SelectItem>
-                                      <SelectItem value="specific_role">Specific Role</SelectItem>
-                                      <SelectItem value="dynamic_requester">Dynamic: Requester</SelectItem>
-                                    </SelectContent>
-                                  </Select>
+                                  <div className="flex gap-2">
+                                    <Select 
+                                      value={lineSplitConfig.freightRouteTo || "specific_user"} 
+                                      onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, freightRouteTo: v, freightRouteToValue: "" }))}
+                                    >
+                                      <SelectTrigger className="w-[180px]" data-testid="select-freight-route-to">
+                                        <SelectValue placeholder="Select type" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="specific_user">Specific User</SelectItem>
+                                        <SelectItem value="specific_role">Specific Role</SelectItem>
+                                        <SelectItem value="dynamic_requester">Dynamic: Requester</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    {(lineSplitConfig.freightRouteTo === "specific_user" || lineSplitConfig.freightRouteTo === "specific_role" || !lineSplitConfig.freightRouteTo) && (
+                                      <Input 
+                                        placeholder={
+                                          lineSplitConfig.freightRouteTo === "specific_role" 
+                                            ? "Enter role name..." 
+                                            : lineSplitConfig.freightRouteTo === "specific_user"
+                                            ? "Enter user name or email..."
+                                            : "Select type first"
+                                        }
+                                        value={lineSplitConfig.freightRouteToValue || ""}
+                                        onChange={(e) => setLineSplitConfig(prev => ({ ...prev, freightRouteToValue: e.target.value }))}
+                                        className="flex-1"
+                                        disabled={!lineSplitConfig.freightRouteTo}
+                                        data-testid="input-freight-route-to-value"
+                                      />
+                                    )}
+                                  </div>
                                 </div>
                               )}
                             </div>
