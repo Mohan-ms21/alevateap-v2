@@ -1,0 +1,34 @@
+**Task:** Upgrade the Routing Rule Builder to support "Line-Item Split" (Hybrid) workflows.
+
+**Context:**
+We are adding a sophisticated "Split-and-Merge" capability to the Routing Rule Builder.
+Currently, users can only select `Sequential` or `Parallel` structures, which route the *entire* invoice.
+We need a third structure: **`Line-Item Split`**, which groups invoice lines by a specific criteria (e.g., Cost Center, Project) and routes them to different owners simultaneously, followed by an optional "Header Level" approval (the V-Model).
+
+**Requirement 1: Update "Workflow Structure" Selection**
+In the "THEN" action section, add `Line-Item Split` as a 3rd option.
+* **Icon:** Use a branching icon (one node splitting into three).
+* **Tooltip:** "Splits invoice lines into separate approval groups based on coding (Cost Center, Project, etc.), then merges for final sign-off."
+
+**Requirement 2: Build the Configuration Component**
+When `structure === 'line_split'`, render a new component `<LineSplitConfig />` with two distinct sections:
+
+**Section A: The Split Strategy (Line Level)**
+1.  **"Group Lines By" (Dropdown):**
+    * *Crucial:* Do not limit this to Cost Center.
+    * **Options:** `Cost Center`, `Project Code (WBS)`, `GL Account`, `Department`, `Item Category`.
+2.  **"Route Each Group To" (Dropdown):**
+    * **Options:** `Dynamic: Group Owner` (e.g., Cost Center Manager), `Specific User`, `Specific Role`.
+3.  **"Fallback Approver" (Dropdown):**
+    * *Label:* "If no owner found for a group:"
+    * **Options:** `Route to AP Manager`, `Auto-Reject Line`.
+
+**Section B: The Post-Split Workflow (Header Level)**
+* *Visual:* Draw a small arrow pointing down from Section A to Section B to imply flow.
+* *Label:* "After all lines are approved:"
+* **Next Step (Radio/Select):**
+    * Option 1: **`Mark Invoice as Approved`** (No further steps).
+    * Option 2: **`Route to Header Approver`** (Trigger a final sign-off).
+* **Conditional UI:**
+    * If "Route to Header Approver" is selected, render the existing "Strategy Selector" (Custom Workflow OR Apply Financial Policy).
+    * *Use Case:* This allows the "V-Model" where Line Managers approve first, then the CFO signs off based on the Total Amount.

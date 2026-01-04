@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,7 +21,7 @@ import {
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
-  Percent, Mail
+  Percent, Mail, Network, ArrowDownToLine, CheckCheck
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -42,7 +42,50 @@ type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "valid
 
 type LogicOperator = "AND" | "OR";
 
-type RoutingType = "sequential" | "parallel";
+type RoutingType = "sequential" | "parallel" | "line_split";
+
+// Line-Item Split configuration types
+type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "item_category";
+type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
+type LineSplitFallback = "ap_manager" | "auto_reject";
+type LineSplitPostAction = "mark_approved" | "header_approver";
+
+interface LineSplitConfig {
+  groupBy: LineSplitGroupBy;
+  routeTo: LineSplitRouteTo;
+  routeToValue: string;
+  fallback: LineSplitFallback;
+  postAction: LineSplitPostAction;
+  headerApproverStrategy: ApprovalStrategy;
+}
+
+const defaultLineSplitConfig: LineSplitConfig = {
+  groupBy: "cost_center",
+  routeTo: "dynamic_owner",
+  routeToValue: "",
+  fallback: "ap_manager",
+  postAction: "mark_approved",
+  headerApproverStrategy: "custom"
+};
+
+const lineSplitGroupByOptions = [
+  { value: "cost_center", label: "Cost Center" },
+  { value: "project_code", label: "Project Code (WBS)" },
+  { value: "gl_account", label: "GL Account" },
+  { value: "department", label: "Department" },
+  { value: "item_category", label: "Item Category" }
+];
+
+const lineSplitRouteToOptions = [
+  { value: "dynamic_owner", label: "Dynamic: Group Owner", description: "Routes to the owner of each group (e.g., Cost Center Manager for Cost Center splits, Project Lead for Project splits)" },
+  { value: "specific_user", label: "Specific User", description: "A named individual approver" },
+  { value: "specific_role", label: "Specific Role", description: "A defined role (e.g., Procurement Lead)" }
+];
+
+const lineSplitFallbackOptions = [
+  { value: "ap_manager", label: "Route to AP Manager" },
+  { value: "auto_reject", label: "Auto-Reject Line" }
+];
 
 type ApprovalStrategy = "custom" | "financial_policy";
 
@@ -129,8 +172,9 @@ const approvalStrategyOptions = [
 ];
 
 const routingTypeOptions = [
-  { value: "sequential", label: "Sequential", description: "Approvers are routed one after another (Step 1 → Step 2 → Step 3)" },
-  { value: "parallel", label: "Parallel", description: "All approvers receive the request simultaneously" }
+  { value: "sequential", label: "Sequential", description: "Approvers are routed one after another (Step 1 → Step 2 → Step 3)", icon: "ArrowRight" },
+  { value: "parallel", label: "Parallel", description: "All approvers receive the request simultaneously", icon: "Layers" },
+  { value: "line_split", label: "Line-Item Split", description: "Split invoice lines by coding (Cost Center, Project) for parallel approval, then merge", icon: "Network" }
 ];
 
 const roleTypeOptions = [
@@ -202,6 +246,7 @@ interface BusinessRule {
   conditionSummary?: string;
   stopProcessing?: boolean;
   matchingConfig?: MatchingConfig;
+  lineSplitConfig?: LineSplitConfig;
   metricsCount?: number;
 }
 
@@ -1897,6 +1942,9 @@ export default function BusinessRules() {
   const [matchingConfig, setMatchingConfig] = useState<MatchingConfig>(defaultMatchingConfig);
   const [matchingConfigTab, setMatchingConfigTab] = useState<"strategy" | "tolerances" | "exceptions">("strategy");
   
+  // Line-Item Split configuration state
+  const [lineSplitConfig, setLineSplitConfig] = useState<LineSplitConfig>(defaultLineSplitConfig);
+  
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
   const [showReorderConfirm, setShowReorderConfirm] = useState(false);
@@ -1947,6 +1995,7 @@ export default function BusinessRules() {
     setAiMessages([]);
     setMatchingConfig(defaultMatchingConfig);
     setMatchingConfigTab("strategy");
+    setLineSplitConfig(defaultLineSplitConfig);
   };
 
   const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
@@ -2172,14 +2221,15 @@ export default function BusinessRules() {
       description: ruleDescription || "Custom business rule",
       ruleType: selectedType || "auto_approval",
       conditionGroups,
-      actions: selectedType === "matching" ? [] : actions,
+      actions: selectedType === "matching" ? [] : (selectedType === "routing" && routingType === "line_split" ? [] : actions),
       isActive: true,
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
       priority: rulePriority,
       routingType: selectedType === "routing" && approvalStrategy === "custom" ? routingType : undefined,
       approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined,
-      matchingConfig: selectedType === "matching" ? matchingConfig : undefined
+      matchingConfig: selectedType === "matching" ? matchingConfig : undefined,
+      lineSplitConfig: selectedType === "routing" && routingType === "line_split" ? lineSplitConfig : undefined
     };
     
     setRules(prev => [newRule, ...prev]);
@@ -3240,23 +3290,221 @@ export default function BusinessRules() {
                     {approvalStrategy === "custom" && (
                       <div className="space-y-3">
                         <Label className="text-sm font-medium">Workflow Structure</Label>
-                        <div className="grid grid-cols-2 gap-2">
-                          {routingTypeOptions.map(opt => (
-                            <div 
-                              key={opt.value}
-                              onClick={() => setRoutingType(opt.value as RoutingType)}
-                              className={`p-3 rounded-lg border cursor-pointer transition-colors ${
-                                routingType === opt.value 
-                                  ? 'border-primary bg-primary/5' 
-                                  : 'border-border hover-elevate'
-                              }`}
-                              data-testid={`routing-type-${opt.value}`}
-                            >
-                              <p className="text-sm font-medium">{opt.label}</p>
-                              <p className="text-xs text-muted-foreground mt-1">{opt.description}</p>
-                            </div>
-                          ))}
+                        <div className="grid grid-cols-3 gap-2">
+                          {routingTypeOptions.map(opt => {
+                            const IconComponent = opt.icon === "ArrowRight" ? ArrowRight : opt.icon === "Layers" ? Layers : Network;
+                            const isLineSplit = opt.value === "line_split";
+                            
+                            const card = (
+                              <div 
+                                key={opt.value}
+                                onClick={() => setRoutingType(opt.value as RoutingType)}
+                                className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                                  routingType === opt.value 
+                                    ? 'border-primary bg-primary/5' 
+                                    : 'border-border hover-elevate'
+                                }`}
+                                data-testid={`routing-type-${opt.value}`}
+                              >
+                                <div className="flex items-center gap-2 mb-1">
+                                  <IconComponent className="h-4 w-4 text-muted-foreground" />
+                                  <p className="text-sm font-medium">{opt.label}</p>
+                                </div>
+                                <p className="text-xs text-muted-foreground">{opt.description}</p>
+                              </div>
+                            );
+                            
+                            return isLineSplit ? (
+                              <Tooltip key={opt.value}>
+                                <TooltipTrigger asChild>
+                                  {card}
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-xs">
+                                  <p className="text-sm">Splits invoice lines into separate approval groups based on coding (Cost Center, Project, etc.), then merges for final sign-off.</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : card;
+                          })}
                         </div>
+                      </div>
+                    )}
+
+                    {/* Line-Item Split Configuration */}
+                    {approvalStrategy === "custom" && routingType === "line_split" && (
+                      <div className="space-y-4">
+                        {/* Section A: Split Strategy (Line Level) */}
+                        <Card className="border-2 border-dashed">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center gap-2">
+                              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
+                                <span className="text-xs font-semibold text-primary">A</span>
+                              </div>
+                              <div>
+                                <CardTitle className="text-sm">Split Strategy (Line Level)</CardTitle>
+                                <CardDescription className="text-xs">Define how invoice lines are grouped and routed</CardDescription>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                            {/* Group Lines By */}
+                            <div className="space-y-2">
+                              <Label className="text-sm">Group Lines By</Label>
+                              <Select 
+                                value={lineSplitConfig.groupBy} 
+                                onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, groupBy: v as LineSplitGroupBy }))}
+                              >
+                                <SelectTrigger data-testid="select-line-split-group-by">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {lineSplitGroupByOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            {/* Route Each Group To */}
+                            <div className="space-y-2">
+                              <Label className="text-sm">Route Each Group To</Label>
+                              <Select 
+                                value={lineSplitConfig.routeTo} 
+                                onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, routeTo: v as LineSplitRouteTo, routeToValue: "" }))}
+                              >
+                                <SelectTrigger data-testid="select-line-split-route-to">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {lineSplitRouteToOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>
+                                      <div>
+                                        <p className="font-medium">{opt.label}</p>
+                                        <p className="text-xs text-muted-foreground">{opt.description}</p>
+                                      </div>
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {(lineSplitConfig.routeTo === "specific_user" || lineSplitConfig.routeTo === "specific_role") && (
+                                <Input 
+                                  placeholder={lineSplitConfig.routeTo === "specific_user" ? "Enter user name..." : "Enter role name..."}
+                                  value={lineSplitConfig.routeToValue}
+                                  onChange={(e) => setLineSplitConfig(prev => ({ ...prev, routeToValue: e.target.value }))}
+                                  className="mt-2"
+                                  data-testid="input-line-split-route-to-value"
+                                />
+                              )}
+                            </div>
+
+                            {/* Fallback Approver */}
+                            <div className="space-y-2">
+                              <Label className="text-sm">If no owner found for a group:</Label>
+                              <Select 
+                                value={lineSplitConfig.fallback} 
+                                onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, fallback: v as LineSplitFallback }))}
+                              >
+                                <SelectTrigger data-testid="select-line-split-fallback">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {lineSplitFallbackOptions.map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </CardContent>
+                        </Card>
+
+                        {/* Visual Arrow */}
+                        <div className="flex justify-center">
+                          <div className="flex flex-col items-center gap-1 text-muted-foreground">
+                            <ArrowDownToLine className="h-5 w-5" />
+                            <span className="text-xs">Then</span>
+                          </div>
+                        </div>
+
+                        {/* Section B: Post-Split Workflow (Header Level) */}
+                        <Card className="border-2 border-dashed">
+                          <CardHeader className="pb-3">
+                            <div className="flex items-center gap-2">
+                              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
+                                <span className="text-xs font-semibold text-primary">B</span>
+                              </div>
+                              <div>
+                                <CardTitle className="text-sm">Post-Split Workflow (Header Level)</CardTitle>
+                                <CardDescription className="text-xs">After all lines are approved:</CardDescription>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent className="space-y-4">
+                            <RadioGroup 
+                              value={lineSplitConfig.postAction} 
+                              onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, postAction: v as LineSplitPostAction }))}
+                              className="space-y-3"
+                            >
+                              <div className="flex items-start space-x-3">
+                                <RadioGroupItem value="mark_approved" id="post-mark-approved" className="mt-0.5" data-testid="radio-post-mark-approved" />
+                                <div className="space-y-1">
+                                  <Label htmlFor="post-mark-approved" className="text-sm font-medium cursor-pointer flex items-center gap-2">
+                                    <CheckCheck className="h-4 w-4 text-green-600" />
+                                    Mark Invoice as Approved
+                                  </Label>
+                                  <p className="text-xs text-muted-foreground">No further approval steps. Invoice proceeds to posting.</p>
+                                </div>
+                              </div>
+                              <div className="flex items-start space-x-3">
+                                <RadioGroupItem value="header_approver" id="post-header-approver" className="mt-0.5" data-testid="radio-post-header-approver" />
+                                <div className="space-y-1">
+                                  <Label htmlFor="post-header-approver" className="text-sm font-medium cursor-pointer flex items-center gap-2">
+                                    <Shield className="h-4 w-4 text-blue-600" />
+                                    Route to Header Approver
+                                  </Label>
+                                  <p className="text-xs text-muted-foreground">Trigger a final sign-off at the invoice header level (e.g., CFO approval based on Total Amount).</p>
+                                </div>
+                              </div>
+                            </RadioGroup>
+
+                            {/* Conditional: Header Approver Strategy */}
+                            {lineSplitConfig.postAction === "header_approver" && (
+                              <div className="mt-4 pt-4 border-t space-y-3">
+                                <Label className="text-sm font-medium">Header Approval Strategy</Label>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {approvalStrategyOptions.map(opt => (
+                                    <div 
+                                      key={opt.value}
+                                      onClick={() => setLineSplitConfig(prev => ({ ...prev, headerApproverStrategy: opt.value as ApprovalStrategy }))}
+                                      className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                                        lineSplitConfig.headerApproverStrategy === opt.value 
+                                          ? 'border-primary bg-primary/5' 
+                                          : 'border-border hover-elevate'
+                                      }`}
+                                      data-testid={`header-approval-strategy-${opt.value}`}
+                                    >
+                                      <p className="text-sm font-medium">{opt.label}</p>
+                                      <p className="text-xs text-muted-foreground mt-1">{opt.description}</p>
+                                    </div>
+                                  ))}
+                                </div>
+                                
+                                {lineSplitConfig.headerApproverStrategy === "financial_policy" && (
+                                  <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 mt-3">
+                                    <CardContent className="p-3">
+                                      <div className="flex items-start gap-2">
+                                        <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                                        <div>
+                                          <p className="text-xs text-blue-700 dark:text-blue-300">
+                                            Financial Authority Limits will be applied at the header level after all line approvals are complete.
+                                          </p>
+                                        </div>
+                                      </div>
+                                    </CardContent>
+                                  </Card>
+                                )}
+                              </div>
+                            )}
+                          </CardContent>
+                        </Card>
                       </div>
                     )}
 
