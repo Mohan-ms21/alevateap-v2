@@ -759,21 +759,24 @@ function InvoiceContent({
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge Type</TableHead><TableHead>Description</TableHead><TableHead>Allocation / GL</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                 <TableBody>
                   <TableRow data-testid="charge-row-shipping">
                     <TableCell><div className="flex items-center gap-2"><Truck className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Shipping</span></div></TableCell>
                     <TableCell className="text-muted-foreground">Standard Ground Delivery</TableCell>
+                    <TableCell><span className="font-mono text-sm">CC-1000-IT</span></TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(45.00)}</TableCell>
                   </TableRow>
                   <TableRow data-testid="charge-row-handling">
                     <TableCell><div className="flex items-center gap-2"><Package className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Handling</span></div></TableCell>
                     <TableCell className="text-muted-foreground">Packaging and handling fees</TableCell>
+                    <TableCell><Badge variant="secondary" className="text-xs">Prorated</Badge></TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(15.00)}</TableCell>
                   </TableRow>
                   <TableRow data-testid="charge-row-misc">
                     <TableCell><div className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Miscellaneous</span></div></TableCell>
                     <TableCell className="text-muted-foreground">Environmental fee</TableCell>
+                    <TableCell><span className="text-destructive text-sm font-medium">Unallocated</span></TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(5.00)}</TableCell>
                   </TableRow>
                 </TableBody>

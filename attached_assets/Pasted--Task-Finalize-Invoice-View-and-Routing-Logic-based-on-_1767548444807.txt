@@ -1,0 +1,41 @@
+**Task:** Finalize Invoice View and Routing Logic based on "Other Charges" requirements.
+
+**Context:**
+We are refining the display of "Other Charges" (Freight, Handling) to show budget allocation, and updating the Rule Builder to distinguish between "Freight" (Negotiable) and "Tax" (Statutory).
+
+---
+
+### **Part 1: Update Invoice View - "Other Charges" Table**
+**Target Component:** `<OtherChargesTable />` (or the equivalent component rendering the Other Charges tab).
+
+**Requirement:**
+The current table (`image_202adf.png`) lists "Charge Type", "Description", and "Amount". It is missing **Allocation** info.
+* **Add a new Column:** "Allocation / GL".
+* **Position:** Between "Description" and "Amount".
+* **Data Logic:**
+    * If the charge is specific to a cost center, display the Cost Center code (e.g., `CC-1000-IT`).
+    * If the charge is prorated across all lines, display a badge: `Prorated`.
+    * If the charge is unassigned, display: `Unallocated` (in red/warning color).
+
+**Visual:**
+| Charge Type | Description | **Allocation / GL** | Amount |
+| :--- | :--- | :--- | :--- |
+| Shipping | Ground Delivery | `CC-1000-IT` | $45.00 |
+| Handling | Packaging Fee | `Prorated` | $15.00 |
+
+---
+
+### **Part 2: Update Routing Rule Builder - Logic & Labels**
+**Target Component:** `<LineSplitConfig />` (Section A).
+
+**Requirement 1: Rename "Header Charges" Label**
+* **Current Label:** "Header Charges (Tax/Freight) Approval".
+* **New Label:** **"Header Charges (Freight & Misc) Approval"**.
+* **Reason:** Tax is statutory and usually prorated automatically. We want to clarify that this routing rule applies specifically to negotiable charges like Shipping.
+
+**Requirement 2: Implement "Separate Approval" Input**
+* **Current Bug:** Selecting "Require Separate Approval" (Radio Button) currently shows no input field.
+* **Fix:** When `Require Separate Approval` is selected, immediately render a **Conditional Dropdown** below it.
+    * **Label:** "Route Freight To"
+    * **Input:** Dropdown Selector (Users/Roles).
+    * **Options:** `Specific User`, `Specific Role`, `Dynamic: Requester`.

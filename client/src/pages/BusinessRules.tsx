@@ -63,6 +63,7 @@ interface LineSplitConfig {
   routeToValue: string;
   fallback: LineSplitFallback;
   headerChargesApproval: HeaderChargesApproval;
+  freightRouteTo?: string;
   postAction: LineSplitPostAction;
   headerApproverStrategy: ApprovalStrategy;
   signoffSteps: LineSplitSignoffStep[];
@@ -3488,10 +3489,10 @@ export default function BusinessRules() {
                               </Select>
                             </div>
 
-                            {/* Header Charges (Tax/Freight) Approval */}
+                            {/* Header Charges (Freight & Misc) Approval */}
                             <div className="space-y-2 pt-3 border-t">
                               <div className="flex items-center gap-2">
-                                <Label className="text-sm">Header Charges (Tax/Freight) Approval</Label>
+                                <Label className="text-sm">Header Charges (Freight & Misc) Approval</Label>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
@@ -3515,6 +3516,26 @@ export default function BusinessRules() {
                                   <Label htmlFor="header-charges-separate" className="text-sm cursor-pointer">Require Separate Approval</Label>
                                 </div>
                               </RadioGroup>
+
+                              {/* Conditional: Route Freight To dropdown when separate_approval selected */}
+                              {lineSplitConfig.headerChargesApproval === "separate_approval" && (
+                                <div className="mt-3 pl-6 space-y-2">
+                                  <Label className="text-sm text-muted-foreground">Route Freight To</Label>
+                                  <Select 
+                                    value={lineSplitConfig.freightRouteTo || "specific_user"} 
+                                    onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, freightRouteTo: v }))}
+                                  >
+                                    <SelectTrigger data-testid="select-freight-route-to">
+                                      <SelectValue placeholder="Select routing..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="specific_user">Specific User</SelectItem>
+                                      <SelectItem value="specific_role">Specific Role</SelectItem>
+                                      <SelectItem value="dynamic_requester">Dynamic: Requester</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              )}
                             </div>
                           </CardContent>
                         </Card>
