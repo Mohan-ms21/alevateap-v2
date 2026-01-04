@@ -599,14 +599,13 @@ const smartConditionLibrary: SmartConditionDef[] = [
     category: "invoice_header",
     inputType: "text",
     operators: [
-      { value: "equals", label: "equals" },
-      { value: "not_equals", label: "does not equal" },
-      { value: "starts_with", label: "starts with" },
-      { value: "contains", label: "contains" },
-      { value: "exists", label: "exists" },
-      { value: "not_exists", label: "does not exist" }
+      { value: "exists", label: "Exists" },
+      { value: "not_exists", label: "Does Not Exist" },
+      { value: "equals", label: "Equals" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "contains", label: "Contains" }
     ],
-    defaultOperator: "equals"
+    defaultOperator: "exists"
   },
   { 
     value: "invoice_date", 
@@ -756,10 +755,13 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     label: "PO Number",
     description: "Purchase Order reference",
     category: "vendor_origin",
-    inputType: "boolean",
+    inputType: "text",
     operators: [
       { value: "exists", label: "Exists" },
-      { value: "missing", label: "Missing" }
+      { value: "not_exists", label: "Does Not Exist" },
+      { value: "equals", label: "Equals" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "contains", label: "Contains" }
     ],
     defaultOperator: "exists"
   },
@@ -1149,11 +1151,13 @@ const routingConditionLibrary: RoutingConditionDef[] = [
     category: "vendor_invoice_details",
     inputType: "text",
     operators: [
-      { value: "equals", label: "equals" },
-      { value: "exists", label: "exists" },
-      { value: "not_exists", label: "does not exist" }
+      { value: "exists", label: "Exists" },
+      { value: "not_exists", label: "Does Not Exist" },
+      { value: "equals", label: "Equals" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "contains", label: "Contains" }
     ],
-    defaultOperator: "equals"
+    defaultOperator: "exists"
   },
   { 
     value: "payment_terms", 
