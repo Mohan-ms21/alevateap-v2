@@ -2522,13 +2522,33 @@ export default function BusinessRules() {
   };
 
   const handleSaveRule = () => {
+    // For coding_allocation rules, embed split allocation config into the action value
+    let finalActions = actions;
+    if (selectedType === "coding_allocation" && actions[0]?.type === "split_allocation") {
+      finalActions = actions.map((a, i) => i === 0 ? {
+        ...a,
+        value: JSON.stringify({
+          mode: splitAllocationConfig.mode,
+          allocations: splitAllocationConfig.allocations,
+          stopProcessing: codingStopProcessing
+        })
+      } : a);
+    } else if (selectedType === "coding_allocation") {
+      // For non-split actions, still store stopProcessing flag
+      finalActions = actions.map((a, i) => i === 0 ? {
+        ...a,
+        value: a.value || "",
+        stopProcessing: codingStopProcessing
+      } : a);
+    }
+    
     const newRule: BusinessRule = {
       id: Date.now().toString(),
       name: ruleName || "New Rule",
       description: ruleDescription || "Custom business rule",
       ruleType: selectedType || "auto_approval",
       conditionGroups,
-      actions: selectedType === "matching" ? [] : (selectedType === "routing" && routingType === "line_split" ? [] : actions),
+      actions: selectedType === "matching" ? [] : (selectedType === "routing" && routingType === "line_split" ? [] : finalActions),
       isActive: true,
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
@@ -2623,10 +2643,26 @@ export default function BusinessRules() {
   };
   
   const isConditionComplete = isGroupConditionsComplete(conditionGroups);
+  
+  // Validate split allocation completeness for coding_allocation rules
+  const isSplitAllocationValid = () => {
+    if (selectedType !== "coding_allocation") return true;
+    if (actions[0]?.type !== "split_allocation") return true;
+    // In percentage mode, must total exactly 100%
+    if (splitAllocationConfig.mode === "percentage") {
+      const total = splitAllocationConfig.allocations.reduce((sum, a) => sum + (a.value || 0), 0);
+      return total === 100;
+    }
+    // In fixed mode, must have at least one allocation with GL
+    return splitAllocationConfig.allocations.some(a => a.gl && a.value > 0);
+  };
+  
   const isActionComplete = selectedType === "routing" 
     ? (approvalStrategy === "financial_policy" || actions.every(a => a.roleType && a.roleValue))
     : selectedType === "matching"
     ? true
+    : selectedType === "coding_allocation"
+    ? (actions.every(a => a.type) && isSplitAllocationValid())
     : actions.every(a => a.type);
   const canProceedToBuild = selectedType !== null;
   const canProceedToPreview = ruleName && isConditionComplete && isActionComplete;
@@ -4344,10 +4380,10 @@ export default function BusinessRules() {
                   {selectedType === "coding_allocation" && (() => {
                     const scope = detectScope(conditionGroups);
                     return scope === "line_level" ? (
-                      <div className="flex items-center gap-2 p-3 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                      <div className="flex items-center gap-2 p-3 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800" data-testid="banner-scope-line-level">
                         <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
                         <div className="flex-1">
-                          <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                          <p className="text-sm font-medium text-blue-700 dark:text-blue-300" data-testid="text-scope-line-level">
                             Applying to <strong>matching lines only</strong>
                           </p>
                           <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
@@ -4356,10 +4392,10 @@ export default function BusinessRules() {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-2 p-3 rounded-md bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
+                      <div className="flex items-center gap-2 p-3 rounded-md bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800" data-testid="banner-scope-header-level">
                         <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0" />
                         <div className="flex-1">
-                          <p className="text-sm font-medium text-orange-700 dark:text-orange-300">
+                          <p className="text-sm font-medium text-orange-700 dark:text-orange-300" data-testid="text-scope-header-level">
                             Applying to <strong>all invoice lines</strong>
                           </p>
                           <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
@@ -5403,7 +5439,7 @@ export default function BusinessRules() {
                             onCheckedChange={(v) => setCodingStopProcessing(!!v)}
                             data-testid="checkbox-stop-processing"
                           />
-                          <Label htmlFor="stop-processing" className="text-sm cursor-pointer">
+                          <Label htmlFor="stop-processing" className="text-sm cursor-pointer" data-testid="label-stop-processing">
                             Stop processing further rules for these lines
                           </Label>
                           <Tooltip>
