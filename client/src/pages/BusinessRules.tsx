@@ -3224,8 +3224,19 @@ export default function BusinessRules() {
                                   
                                   // For Auto-Approval rules: use auto-approval specific conditions
                                   if (selectedType === "auto_approval") {
+                                    // Check if Non-PO Invoice is selected anywhere in the conditions
+                                    const collectConditions = (g: ConditionGroup): Condition[] => {
+                                      return [...g.conditions, ...g.groups.flatMap(collectConditions)];
+                                    };
+                                    const allConditions = collectConditions(conditionGroups);
+                                    const hasNonPoInvoice = allConditions.some(c => c.field === "invoice_type" && c.value === "non_po_invoice");
+                                    
                                     return autoApprovalConditionCategories.map((cat, idx) => {
-                                      const catConditions = autoApprovalConditionLibrary.filter(c => c.category === cat.key);
+                                      let catConditions = autoApprovalConditionLibrary.filter(c => c.category === cat.key);
+                                      // Hide matching_status when Non-PO Invoice is selected
+                                      if (hasNonPoInvoice) {
+                                        catConditions = catConditions.filter(c => c.value !== "matching_status");
+                                      }
                                       if (catConditions.length === 0) return null;
                                       return (
                                         <SelectGroup key={cat.key}>
@@ -3233,11 +3244,25 @@ export default function BusinessRules() {
                                           <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
                                             {cat.label}
                                           </SelectLabel>
-                                          {catConditions.map(opt => (
-                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
-                                              {opt.label}
-                                            </SelectItem>
-                                          ))}
+                                          {catConditions.map(opt => {
+                                            const isMatchingStatus = opt.value === "matching_status";
+                                            const isDisabled = isMatchingStatus && hasNonPoInvoice;
+                                            return (
+                                              <SelectItem 
+                                                key={opt.value} 
+                                                value={opt.value} 
+                                                textValue={opt.label}
+                                                disabled={isDisabled}
+                                              >
+                                                <span className={isDisabled ? "text-muted-foreground" : ""}>
+                                                  {opt.label}
+                                                  {isDisabled && (
+                                                    <span className="text-xs ml-1">(N/A for Non-PO)</span>
+                                                  )}
+                                                </span>
+                                              </SelectItem>
+                                            );
+                                          })}
                                         </SelectGroup>
                                       );
                                     });
@@ -3391,6 +3416,12 @@ export default function BusinessRules() {
 
                               // Dropdown conditions
                               if (condDef.inputType === "dropdown" && condDef.dropdownOptions) {
+                                // Filter matching_status options for auto-approval: hide "Exception"
+                                let filteredOptions = condDef.dropdownOptions;
+                                if (selectedType === "auto_approval" && condition.field === "matching_status") {
+                                  filteredOptions = condDef.dropdownOptions.filter(opt => opt.value !== "exception");
+                                }
+                                
                                 return (
                                   <>
                                     {condDef.operators && condDef.operators.length > 1 && (
@@ -3416,7 +3447,7 @@ export default function BusinessRules() {
                                         <SelectValue placeholder="Select value..." />
                                       </SelectTrigger>
                                       <SelectContent>
-                                        {condDef.dropdownOptions.map(opt => (
+                                        {filteredOptions.map(opt => (
                                           <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                                         ))}
                                       </SelectContent>
@@ -5465,7 +5496,7 @@ export default function BusinessRules() {
                                 </div>
                                 <div>
                                   <p className="text-xs text-muted-foreground">ERP Sync</p>
-                                  <p className="font-medium">{touchlessConfig.postingStrategy === "post_immediately" ? "Immediate" : "Hold for Due Date"}</p>
+                                  <p className="font-medium">{touchlessConfig.postingStrategy === "post_immediately" ? "Immediate" : `${touchlessConfig.holdDaysBuffer}d before due`}</p>
                                 </div>
                               </div>
                             </div>
