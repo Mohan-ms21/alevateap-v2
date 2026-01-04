@@ -763,6 +763,20 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     ],
     defaultOperator: "exists"
   },
+  {
+    value: "invoice_type",
+    label: "Invoice Type",
+    description: "Type of invoice document",
+    category: "vendor_origin",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "po_invoice", label: "PO Invoice" },
+      { value: "non_po_invoice", label: "Non-PO Invoice" },
+      { value: "credit_memo", label: "Credit Memo" }
+    ],
+    defaultOperator: "equals"
+  },
   // Group 3: Financial Scope (Standard Header Data)
   {
     value: "total_amount",
@@ -2153,6 +2167,7 @@ export default function BusinessRules() {
     maxAutoApprovalAmount: "",
     auditSamplingRate: 0,
     postingStrategy: "post_immediately" as "post_immediately" | "wait_for_due_date",
+    holdDaysBuffer: 3,
     sendDigestEmail: false,
     digestEmailRecipient: ""
   });
@@ -5056,12 +5071,23 @@ export default function BusinessRules() {
                                         Post Immediately
                                         <span className="text-xs text-muted-foreground">(Sync to ERP as soon as approved)</span>
                                       </Label>
-                                      <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-wait-for-due-date">
-                                        <RadioGroupItem value="wait_for_due_date" />
+                                      <div className="flex items-center gap-2 text-sm" data-testid="radio-wait-for-due-date">
+                                        <RadioGroupItem value="wait_for_due_date" id="wait_for_due_date" />
                                         <Clock className="h-3.5 w-3.5 text-blue-600" />
-                                        Hold for Due Date
-                                        <span className="text-xs text-muted-foreground">(Wait to sync until X days before due date)</span>
-                                      </Label>
+                                        <Label htmlFor="wait_for_due_date" className="cursor-pointer flex items-center gap-1.5">
+                                          Hold for Due Date: Sync
+                                          <Input
+                                            type="number"
+                                            min={0}
+                                            value={touchlessConfig.holdDaysBuffer}
+                                            onChange={(e) => setTouchlessConfig(prev => ({ ...prev, holdDaysBuffer: parseInt(e.target.value) || 0 }))}
+                                            onClick={(e) => e.stopPropagation()}
+                                            className="w-14 h-7 text-center px-1"
+                                            data-testid="input-hold-days-buffer"
+                                          />
+                                          days before due date
+                                        </Label>
+                                      </div>
                                     </RadioGroup>
                                   </div>
                                 </div>
