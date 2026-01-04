@@ -21,7 +21,7 @@ import {
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
-  Percent, Mail, Network, ArrowDownToLine, CheckCheck
+  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -1479,6 +1479,49 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
   ]
 };
 
+// Line-item fields for scope detection (Coding & Allocation)
+const LINE_ITEM_FIELDS = ["gl_code", "line_description", "item_category", "line_amount", "line_item_amount"];
+
+// Scope detection for Coding & Allocation rules
+type RuleScope = "header_level" | "line_level";
+
+const detectScope = (conditionGroup: ConditionGroup): RuleScope => {
+  // Recursively check if any condition uses a line-item field
+  const hasLineItemField = (group: ConditionGroup): boolean => {
+    // Check conditions in current group
+    for (const cond of group.conditions) {
+      if (LINE_ITEM_FIELDS.includes(cond.field)) {
+        return true;
+      }
+    }
+    // Recursively check nested groups
+    for (const nestedGroup of group.groups) {
+      if (hasLineItemField(nestedGroup)) {
+        return true;
+      }
+    }
+    return false;
+  };
+  
+  return hasLineItemField(conditionGroup) ? "line_level" : "header_level";
+};
+
+// Split Allocation types
+interface AllocationRow {
+  id: string;
+  gl: string;
+  costCenter: string;
+  project: string;
+  value: number;
+}
+
+type SplitMode = "percentage" | "fixed";
+
+interface SplitAllocationConfig {
+  mode: SplitMode;
+  allocations: AllocationRow[];
+}
+
 const createDefaultConditionGroup = (): ConditionGroup => ({
   id: "root",
   combinator: "AND",
@@ -2172,6 +2215,13 @@ export default function BusinessRules() {
     sendDigestEmail: false,
     digestEmailRecipient: ""
   });
+  
+  // Coding & Allocation configuration state
+  const [splitAllocationConfig, setSplitAllocationConfig] = useState<SplitAllocationConfig>({
+    mode: "percentage",
+    allocations: [{ id: "1", gl: "", costCenter: "", project: "", value: 0 }]
+  });
+  const [codingStopProcessing, setCodingStopProcessing] = useState(false);
   
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
@@ -4282,13 +4332,43 @@ export default function BusinessRules() {
                     <Label className="text-sm font-medium">
                       {selectedType === "routing" ? "THEN (Approvers)" : selectedType === "matching" ? "THEN (Matching Configuration)" : "THEN (Actions)"}
                     </Label>
-                    {selectedType !== "matching" && (
+                    {selectedType !== "matching" && selectedType !== "coding_allocation" && (
                       <Button variant="ghost" size="sm" onClick={addAction} data-testid="button-add-action">
                         <Plus className="h-4 w-4 mr-1" />
                         {selectedType === "routing" ? "Add Approver" : "Add Action"}
                       </Button>
                     )}
                   </div>
+                  
+                  {/* Scope Badge for Coding & Allocation rules */}
+                  {selectedType === "coding_allocation" && (() => {
+                    const scope = detectScope(conditionGroups);
+                    return scope === "line_level" ? (
+                      <div className="flex items-center gap-2 p-3 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                        <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-blue-700 dark:text-blue-300">
+                            Applying to <strong>matching lines only</strong>
+                          </p>
+                          <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
+                            Actions will only apply to individual lines that meet the criteria. Non-matching lines will be ignored.
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 p-3 rounded-md bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
+                        <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-orange-700 dark:text-orange-300">
+                            Applying to <strong>all invoice lines</strong>
+                          </p>
+                          <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
+                            This rule matches the Invoice Header, so the action will overwrite the coding for EVERY line on the invoice.
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })()}
                   
                   <div className="space-y-3">
                     {selectedType === "routing" ? (
@@ -5126,6 +5206,216 @@ export default function BusinessRules() {
                           )}
                         </div>
                       ))
+                    ) : selectedType === "coding_allocation" ? (
+                      <div className="space-y-4">
+                        {/* Action Dropdown */}
+                        <div className="flex items-center gap-2">
+                          <Select 
+                            value={actions[0]?.type || ""} 
+                            onValueChange={(v) => {
+                              if (actions.length > 0) {
+                                updateAction(actions[0].id, "type", v);
+                              }
+                            }}
+                          >
+                            <SelectTrigger className="w-[240px]" data-testid="select-coding-action">
+                              <SelectValue placeholder="Select action" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {actionOptions.coding_allocation.map(opt => (
+                                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          
+                          {/* Value input for simple assignments */}
+                          {actions[0]?.type && actions[0].type !== "split_allocation" && (
+                            <Input
+                              placeholder={actions[0].type === "assign_gl" ? "GL Account (e.g., 6500)" : actions[0].type === "assign_cost_center" ? "Cost Center (e.g., IT-100)" : "Project / WBS"}
+                              value={actions[0].value}
+                              onChange={(e) => updateAction(actions[0].id, "value", e.target.value)}
+                              className="flex-1"
+                              data-testid="input-coding-value"
+                            />
+                          )}
+                        </div>
+                        
+                        {/* Split Allocation Table */}
+                        {actions[0]?.type === "split_allocation" && (
+                          <Card className="border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/20">
+                            <CardHeader className="pb-2">
+                              <CardTitle className="text-sm flex items-center gap-2">
+                                <Layers className="h-4 w-4 text-purple-600" />
+                                Allocation Logic
+                              </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                              {/* Split Mode Radio Group */}
+                              <div className="space-y-2">
+                                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Split Mode</Label>
+                                <RadioGroup 
+                                  value={splitAllocationConfig.mode} 
+                                  onValueChange={(v) => setSplitAllocationConfig(prev => ({ ...prev, mode: v as SplitMode }))}
+                                  className="flex gap-4"
+                                >
+                                  <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-split-percentage">
+                                    <RadioGroupItem value="percentage" />
+                                    <Percent className="h-3.5 w-3.5" />
+                                    Percentage (%)
+                                  </Label>
+                                  <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-split-fixed">
+                                    <RadioGroupItem value="fixed" />
+                                    <DollarSign className="h-3.5 w-3.5" />
+                                    Fixed Amount ($)
+                                  </Label>
+                                </RadioGroup>
+                              </div>
+                              
+                              {/* Allocation Table */}
+                              <div className="space-y-2">
+                                <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                                  <div className="col-span-3">GL Account</div>
+                                  <div className="col-span-3">Cost Center</div>
+                                  <div className="col-span-3">Project</div>
+                                  <div className="col-span-2">{splitAllocationConfig.mode === "percentage" ? "%" : "$"}</div>
+                                  <div className="col-span-1"></div>
+                                </div>
+                                
+                                {splitAllocationConfig.allocations.map((row, idx) => (
+                                  <div key={row.id} className="grid grid-cols-12 gap-2 items-center">
+                                    <div className="col-span-3">
+                                      <Input
+                                        placeholder="6000"
+                                        value={row.gl}
+                                        onChange={(e) => setSplitAllocationConfig(prev => ({
+                                          ...prev,
+                                          allocations: prev.allocations.map(a => a.id === row.id ? { ...a, gl: e.target.value } : a)
+                                        }))}
+                                        className="h-8"
+                                        data-testid={`input-alloc-gl-${idx}`}
+                                      />
+                                    </div>
+                                    <div className="col-span-3">
+                                      <Input
+                                        placeholder="IT-100"
+                                        value={row.costCenter}
+                                        onChange={(e) => setSplitAllocationConfig(prev => ({
+                                          ...prev,
+                                          allocations: prev.allocations.map(a => a.id === row.id ? { ...a, costCenter: e.target.value } : a)
+                                        }))}
+                                        className="h-8"
+                                        data-testid={`input-alloc-cc-${idx}`}
+                                      />
+                                    </div>
+                                    <div className="col-span-3">
+                                      <Input
+                                        placeholder="Optional"
+                                        value={row.project}
+                                        onChange={(e) => setSplitAllocationConfig(prev => ({
+                                          ...prev,
+                                          allocations: prev.allocations.map(a => a.id === row.id ? { ...a, project: e.target.value } : a)
+                                        }))}
+                                        className="h-8"
+                                        data-testid={`input-alloc-project-${idx}`}
+                                      />
+                                    </div>
+                                    <div className="col-span-2">
+                                      <Input
+                                        type="number"
+                                        min={0}
+                                        max={splitAllocationConfig.mode === "percentage" ? 100 : undefined}
+                                        step={splitAllocationConfig.mode === "percentage" ? 1 : 0.01}
+                                        value={row.value || ""}
+                                        onChange={(e) => setSplitAllocationConfig(prev => ({
+                                          ...prev,
+                                          allocations: prev.allocations.map(a => a.id === row.id ? { ...a, value: parseFloat(e.target.value) || 0 } : a)
+                                        }))}
+                                        className="h-8"
+                                        data-testid={`input-alloc-value-${idx}`}
+                                      />
+                                    </div>
+                                    <div className="col-span-1 flex justify-center">
+                                      {splitAllocationConfig.allocations.length > 1 && (
+                                        <Button 
+                                          variant="ghost" 
+                                          size="icon" 
+                                          className="h-7 w-7"
+                                          onClick={() => setSplitAllocationConfig(prev => ({
+                                            ...prev,
+                                            allocations: prev.allocations.filter(a => a.id !== row.id)
+                                          }))}
+                                          data-testid={`button-remove-alloc-${idx}`}
+                                        >
+                                          <X className="h-3.5 w-3.5" />
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </div>
+                                ))}
+                                
+                                <Button 
+                                  variant="outline" 
+                                  size="sm" 
+                                  className="w-full mt-2"
+                                  onClick={() => setSplitAllocationConfig(prev => ({
+                                    ...prev,
+                                    allocations: [...prev.allocations, { id: String(Date.now()), gl: "", costCenter: "", project: "", value: 0 }]
+                                  }))}
+                                  data-testid="button-add-allocation-row"
+                                >
+                                  <Plus className="h-3.5 w-3.5 mr-1" />
+                                  Add Row
+                                </Button>
+                              </div>
+                              
+                              {/* Validation Footer */}
+                              {splitAllocationConfig.mode === "percentage" && (() => {
+                                const total = splitAllocationConfig.allocations.reduce((sum, a) => sum + (a.value || 0), 0);
+                                const remaining = 100 - total;
+                                const isValid = remaining === 0;
+                                return (
+                                  <div className={`flex items-center justify-between p-2 rounded-md ${isValid ? "bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800" : "bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800"}`}>
+                                    <span className={`text-sm font-medium ${isValid ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"}`}>
+                                      {isValid ? (
+                                        <span className="flex items-center gap-1">
+                                          <CheckCircle className="h-4 w-4" />
+                                          Allocation complete (100%)
+                                        </span>
+                                      ) : (
+                                        <span>Remaining: {remaining}%</span>
+                                      )}
+                                    </span>
+                                    <span className={`text-xs ${isValid ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                                      Total: {total}%
+                                    </span>
+                                  </div>
+                                );
+                              })()}
+                            </CardContent>
+                          </Card>
+                        )}
+                        
+                        {/* Stop Processing Toggle */}
+                        <div className="flex items-center gap-2 pt-2 border-t border-dashed">
+                          <Checkbox
+                            id="stop-processing"
+                            checked={codingStopProcessing}
+                            onCheckedChange={(v) => setCodingStopProcessing(!!v)}
+                            data-testid="checkbox-stop-processing"
+                          />
+                          <Label htmlFor="stop-processing" className="text-sm cursor-pointer">
+                            Stop processing further rules for these lines
+                          </Label>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs">
+                              <p className="text-xs">Enable this to prevent other Coding & Allocation rules from running on lines matched by this rule. Useful for stacking rules (e.g., "Code Laptops first, then code everything else").</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                      </div>
                     ) : (
                       actions.map((action, index) => (
                         <div key={action.id} className="flex items-center gap-2">
