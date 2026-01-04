@@ -112,7 +112,7 @@ interface Approver {
   role: string;
   email: string;
   status: "pending" | "approved" | "rejected" | "skipped" | "delegated";
-  approvalType: "sequential" | "parallel";
+  approvalType: "sequential" | "parallel" | "split";
   approvalLevel: number;
   stepOrder: number;
   isLineLevel: boolean;
@@ -126,6 +126,11 @@ interface Approver {
   isOverdue: boolean;
   canBypass: boolean;
   isMandatory: boolean;
+  splitGroupBy?: "cost_center" | "project" | "gl_account" | "department";
+  splitGroupValue?: string;
+  splitGroupAmount?: number;
+  triggerCondition?: string;
+  isPostSplit?: boolean;
 }
 
 interface ApprovalChain {
@@ -223,6 +228,7 @@ export default function InvoiceDetail() {
   const [activeSection, setActiveSection] = useState("summary");
   const [showSectionNav, setShowSectionNav] = useState(true);
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
+  const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -323,9 +329,9 @@ export default function InvoiceDetail() {
     approvers: [
       { id: "apr-1", name: "John Smith", initials: "JS", role: "AP Clerk", email: "john.smith@company.com", status: "approved", approvalType: "sequential", approvalLevel: 1, stepOrder: 1, isLineLevel: false, actionDate: "2024-01-15 15:00:00", comments: "Verified invoice details", slaHours: 4, slaDeadline: "2024-01-15 18:40:00", isOverdue: false, canBypass: false, isMandatory: true },
       { id: "apr-2", name: "David Chen", initials: "DC", role: "AP Manager", email: "david.chen@company.com", status: "pending", approvalType: "sequential", approvalLevel: 2, stepOrder: 2, isLineLevel: false, slaHours: 24, slaDeadline: "2024-01-16 14:40:00", isOverdue: false, canBypass: true, isMandatory: true },
-      { id: "apr-3", name: "Lisa Wang", initials: "LW", role: "IT Budget Owner", email: "lisa.wang@company.com", status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"], slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: false, isMandatory: true },
-      { id: "apr-4", name: "Robert Brown", initials: "RB", role: "Cost Center Owner", email: "robert.brown@company.com", status: "pending", approvalType: "parallel", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"], slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: true, isMandatory: false },
-      { id: "apr-5", name: "Jennifer Lee", initials: "JL", role: "Finance Director", email: "jennifer.lee@company.com", status: "pending", approvalType: "sequential", approvalLevel: 4, stepOrder: 4, isLineLevel: false, slaHours: 72, slaDeadline: "2024-01-18 14:40:00", isOverdue: false, canBypass: false, isMandatory: true },
+      { id: "apr-3", name: "Lisa Wang", initials: "LW", role: "IT Budget Owner", email: "lisa.wang@company.com", status: "pending", approvalType: "split", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["1", "2"], slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: false, isMandatory: true, splitGroupBy: "cost_center", splitGroupValue: "IT-Ops", splitGroupAmount: 1400.00 },
+      { id: "apr-4", name: "Robert Brown", initials: "RB", role: "Project Lead", email: "robert.brown@company.com", status: "pending", approvalType: "split", approvalLevel: 3, stepOrder: 3, isLineLevel: true, lineIds: ["3"], slaHours: 48, slaDeadline: "2024-01-17 14:40:00", isOverdue: false, canBypass: true, isMandatory: true, splitGroupBy: "project", splitGroupValue: "Alpha-Redesign", splitGroupAmount: 800.00 },
+      { id: "apr-5", name: "Jennifer Lee", initials: "JL", role: "Finance Director", email: "jennifer.lee@company.com", status: "pending", approvalType: "sequential", approvalLevel: 4, stepOrder: 4, isLineLevel: false, slaHours: 72, slaDeadline: "2024-01-18 14:40:00", isOverdue: false, canBypass: false, isMandatory: true, isPostSplit: true, triggerCondition: "Amount > $2,000" },
     ],
   };
 
@@ -520,6 +526,7 @@ export default function InvoiceDetail() {
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                     auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
+                    highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
                   />
                 </div>
               </ScrollArea>
@@ -536,6 +543,7 @@ export default function InvoiceDetail() {
                 showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                 selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                 auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
+                highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
               />
             </div>
           </ScrollArea>
@@ -613,13 +621,15 @@ interface InvoiceContentProps {
   auditViewMode: "journey" | "full";
   setAuditViewMode: (mode: "journey" | "full") => void;
   invoiceJourney: JourneyStep[];
+  highlightedLineIds: string[] | null;
+  setHighlightedLineIds: (lineIds: string[] | null) => void;
 }
 
 function InvoiceContent({
   invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, supplierContacts, approvalChain,
   comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
-  auditViewMode, setAuditViewMode, invoiceJourney,
+  auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -708,7 +718,7 @@ function InvoiceContent({
                   <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {lineItems.map((line) => (
-                      <TableRow key={line.id} className={`${line.variance ? 'bg-destructive/5' : ''} ${!line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate`} data-testid={`row-line-${line.id}`}>
+                      <TableRow key={line.id} className={`${highlightedLineIds?.includes(line.id) ? 'bg-purple-100 dark:bg-purple-900/40 ring-2 ring-purple-400 ring-inset' : line.variance ? 'bg-destructive/5' : !line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate transition-colors duration-200`} data-testid={`row-line-${line.id}`}>
                         <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
                         <TableCell><Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge></TableCell>
                         <TableCell><div className="flex items-center gap-2"><span className="font-medium">{line.description}</span>{line.variance && <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>}</div>{!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}</TableCell>
@@ -801,7 +811,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <ApprovalChainCard approvalChain={approvalChain} showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog} selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition} />
+          <ApprovalChainCard approvalChain={approvalChain} showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog} selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition} onHoverSplitGroup={(lineIds) => setHighlightedLineIds(lineIds)} />
         </div>
 
         <div className="space-y-6">
@@ -907,11 +917,23 @@ function InvoiceContent({
   );
 }
 
-function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition }: {
-  approvalChain: ApprovalChain; showAddApproverDialog: boolean; setShowAddApproverDialog: (v: boolean) => void; selectedInsertPosition: number; setSelectedInsertPosition: (v: number) => void;
+function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition, onHoverSplitGroup }: {
+  approvalChain: ApprovalChain; showAddApproverDialog: boolean; setShowAddApproverDialog: (v: boolean) => void; selectedInsertPosition: number; setSelectedInsertPosition: (v: number) => void; onHoverSplitGroup?: (lineIds: string[] | null) => void;
 }) {
   const getStatusBadge = (status: Approver["status"]) => {
     switch (status) { case "approved": return <Badge className="bg-green-600">Approved</Badge>; case "rejected": return <Badge variant="destructive">Rejected</Badge>; case "skipped": return <Badge variant="secondary">Skipped</Badge>; case "delegated": return <Badge className="bg-blue-600">Delegated</Badge>; default: return <Badge variant="outline">Pending</Badge>; }
+  };
+
+  const getSplitGroupLabel = (approver: Approver) => {
+    if (!approver.splitGroupBy || !approver.splitGroupValue) return null;
+    const amount = approver.splitGroupAmount ? ` ($${approver.splitGroupAmount.toLocaleString()})` : "";
+    switch (approver.splitGroupBy) {
+      case "cost_center": return `Cost Center: ${approver.splitGroupValue}${amount}`;
+      case "project": return `Project: ${approver.splitGroupValue}${amount}`;
+      case "gl_account": return `GL: ${approver.splitGroupValue}${amount}`;
+      case "department": return `Department: ${approver.splitGroupValue}${amount}`;
+      default: return null;
+    }
   };
 
   const groupedApprovers = approvalChain.approvers.reduce((acc, apr) => { const key = `${apr.approvalLevel}-${apr.stepOrder}`; if (!acc[key]) acc[key] = []; acc[key].push(apr); return acc; }, {} as Record<string, Approver[]>);
@@ -927,31 +949,158 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
         <p className="text-sm text-muted-foreground mt-1">Step {approvalChain.currentStep} of {approvalChain.totalSteps} • Started {approvalChain.startedAt}</p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-3">
+        <div className="space-y-0">
           {steps.map(([key, approvers], stepIdx) => {
-            const isParallel = approvers.length > 1;
+            const isSplit = approvers.some(a => a.approvalType === "split");
+            const isParallel = approvers.length > 1 && !isSplit;
             const stepNumber = stepIdx + 1;
             const isCurrentStep = stepNumber === approvalChain.currentStep;
+            const isPostSplit = approvers.some(a => a.isPostSplit);
+            const prevStepWasSplit = stepIdx > 0 && steps[stepIdx - 1][1].some(a => a.approvalType === "split");
+
             return (
-              <div key={key}>
-                <div className="flex items-center gap-2 mb-2"><div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${isCurrentStep ? 'bg-primary text-primary-foreground' : approvers.every(a => a.status === 'approved') ? 'bg-green-600 text-white' : 'bg-muted text-muted-foreground'}`}>{stepNumber}</div><span className="text-sm font-medium">Level {approvers[0].approvalLevel}</span>{isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}{approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}<Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}><Plus className="h-3 w-3 mr-1" />Insert</Button></div>
-                <div className={`${isParallel ? 'grid grid-cols-2 gap-2' : ''}`}>
-                  {approvers.map((approver) => (
-                    <div key={approver.id} className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : ''}`} data-testid={`approver-${approver.id}`}>
-                      <div className="flex items-start justify-between"><div className="flex items-center gap-2"><Avatar className="h-8 w-8"><AvatarFallback className="text-xs">{approver.initials}</AvatarFallback></Avatar><div><div className="flex items-center gap-2"><span className="text-sm font-medium">{approver.name}</span>{getStatusBadge(approver.status)}</div><p className="text-xs text-muted-foreground">{approver.role}</p></div></div><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Send Reminder</DropdownMenuItem><DropdownMenuItem>Delegate</DropdownMenuItem><DropdownMenuItem>Reassign</DropdownMenuItem>{approver.canBypass && <DropdownMenuItem>Bypass</DropdownMenuItem>}<DropdownMenuSeparator /><DropdownMenuItem className="text-destructive">Remove</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
-                      <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Clock className="h-3 w-3" />SLA: {approver.slaHours}h</span>{approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}{!approver.isMandatory && <span className="text-amber-600">Optional</span>}</div>
-                      {approver.isLineLevel && approver.lineIds && <div className="mt-2 text-xs"><span className="text-muted-foreground">Lines: </span><span className="font-mono">#{approver.lineIds.join(', #')}</span></div>}
-                      {approver.actionDate && <div className="mt-2 text-xs text-muted-foreground">{approver.status === 'approved' ? 'Approved' : 'Actioned'} on {approver.actionDate}{approver.comments && <p className="italic mt-1">"{approver.comments}"</p>}</div>}
-                      {approver.delegatedTo && <div className="mt-2 text-xs text-blue-600">Delegated to: {approver.delegatedTo}</div>}
-                    </div>
-                  ))}
+              <div key={key} className="relative">
+                {/* Synchronization Gate before post-split step */}
+                {isPostSplit && prevStepWasSplit && (
+                  <div className="flex items-center justify-center py-3 my-2">
+                    <div className="flex-1 border-t border-dashed border-muted-foreground/40" />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="mx-3 flex items-center gap-2 px-3 py-1.5 bg-muted/50 rounded-full border border-dashed">
+                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground font-medium">Sync Gate</span>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">Waiting for all line approvals to complete</p>
+                      </TooltipContent>
+                    </Tooltip>
+                    <div className="flex-1 border-t border-dashed border-muted-foreground/40" />
+                  </div>
+                )}
+
+                {/* Step Header */}
+                <div className="flex items-center gap-2 mb-2 mt-3">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${isCurrentStep ? 'bg-primary text-primary-foreground' : approvers.every(a => a.status === 'approved') ? 'bg-green-600 text-white' : 'bg-muted text-muted-foreground'}`}>{stepNumber}</div>
+                  <span className="text-sm font-medium">Level {approvers[0].approvalLevel}</span>
+                  {isSplit && <Badge variant="outline" className="text-xs border-purple-500 text-purple-600"><GitBranch className="h-3 w-3 mr-1" />Split</Badge>}
+                  {isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}
+                  {approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}
+                  <Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}><Plus className="h-3 w-3 mr-1" />Insert</Button>
                 </div>
+
+                {/* Split Visualization with Tree Structure */}
+                {isSplit ? (
+                  <div className="relative ml-3">
+                    {/* Vertical line from parent */}
+                    <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-purple-300 dark:bg-purple-700" />
+                    
+                    <div className="space-y-2 pl-6">
+                      {approvers.map((approver, aprIdx) => (
+                        <div 
+                          key={approver.id} 
+                          className="relative"
+                          onMouseEnter={() => onHoverSplitGroup?.(approver.lineIds || null)}
+                          onMouseLeave={() => onHoverSplitGroup?.(null)}
+                        >
+                          {/* Horizontal branch line */}
+                          <div className="absolute -left-6 top-1/2 w-6 h-0.5 bg-purple-300 dark:bg-purple-700" />
+                          {/* Branch node */}
+                          <div className="absolute -left-6 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-purple-500" />
+                          
+                          <div className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : 'border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/20'}`} data-testid={`approver-${approver.id}`}>
+                            {/* Split Group Context Label */}
+                            {getSplitGroupLabel(approver) && (
+                              <div className="mb-2 pb-2 border-b border-purple-200 dark:border-purple-800">
+                                <span className="text-xs font-medium text-purple-700 dark:text-purple-300">{getSplitGroupLabel(approver)}</span>
+                              </div>
+                            )}
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-8 w-8 border-2 border-purple-300 dark:border-purple-700"><AvatarFallback className="text-xs bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">{approver.initials}</AvatarFallback></Avatar>
+                                <div>
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-sm font-medium">{approver.name}</span>
+                                    {getStatusBadge(approver.status)}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground">{approver.role}</p>
+                                </div>
+                              </div>
+                              <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Send Reminder</DropdownMenuItem><DropdownMenuItem>Delegate</DropdownMenuItem><DropdownMenuItem>Reassign</DropdownMenuItem>{approver.canBypass && <DropdownMenuItem>Bypass</DropdownMenuItem>}<DropdownMenuSeparator /><DropdownMenuItem className="text-destructive">Remove</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                            </div>
+                            <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+                              <span className="flex items-center gap-1"><Clock className="h-3 w-3" />SLA: {approver.slaHours}h</span>
+                              {approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}
+                              {!approver.isMandatory && <span className="text-amber-600">Optional</span>}
+                            </div>
+                            {approver.isLineLevel && approver.lineIds && (
+                              <div className="mt-2 text-xs">
+                                <span className="text-muted-foreground">Lines: </span>
+                                <span className="font-mono">#{approver.lineIds.join(', #')}</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  /* Regular Sequential/Parallel Layout */
+                  <div className={`${isParallel ? 'grid grid-cols-2 gap-2' : ''}`}>
+                    {approvers.map((approver) => (
+                      <div key={approver.id} className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : ''}`} data-testid={`approver-${approver.id}`}>
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-2">
+                            <Avatar className="h-8 w-8"><AvatarFallback className="text-xs">{approver.initials}</AvatarFallback></Avatar>
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium">{approver.name}</span>
+                                {getStatusBadge(approver.status)}
+                                {/* Trigger Badge for post-split steps */}
+                                {approver.triggerCondition && (
+                                  <Badge variant="outline" className="text-xs bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/30 dark:border-amber-700 dark:text-amber-400">
+                                    <Zap className="h-3 w-3 mr-1" />
+                                    Trigger: {approver.triggerCondition}
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground">{approver.role}</p>
+                            </div>
+                          </div>
+                          <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><MoreHorizontal className="h-3 w-3" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem>Send Reminder</DropdownMenuItem><DropdownMenuItem>Delegate</DropdownMenuItem><DropdownMenuItem>Reassign</DropdownMenuItem>{approver.canBypass && <DropdownMenuItem>Bypass</DropdownMenuItem>}<DropdownMenuSeparator /><DropdownMenuItem className="text-destructive">Remove</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+                        </div>
+                        <div className="mt-2 flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
+                          <span className="flex items-center gap-1"><Clock className="h-3 w-3" />SLA: {approver.slaHours}h</span>
+                          {approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}
+                          {!approver.isMandatory && <span className="text-amber-600">Optional</span>}
+                        </div>
+                        {approver.isLineLevel && approver.lineIds && <div className="mt-2 text-xs"><span className="text-muted-foreground">Lines: </span><span className="font-mono">#{approver.lineIds.join(', #')}</span></div>}
+                        {approver.actionDate && <div className="mt-2 text-xs text-muted-foreground">{approver.status === 'approved' ? 'Approved' : 'Actioned'} on {approver.actionDate}{approver.comments && <p className="italic mt-1">"{approver.comments}"</p>}</div>}
+                        {approver.delegatedTo && <div className="mt-2 text-xs text-blue-600">Delegated to: {approver.delegatedTo}</div>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Connecting line to next step */}
+                {stepIdx < steps.length - 1 && !isSplit && (
+                  <div className="flex justify-center py-2">
+                    <div className="w-0.5 h-4 bg-border" />
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
         <Separator />
-        <div className="flex items-center justify-between text-sm"><div className="flex items-center gap-4"><div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /><span className="text-muted-foreground">Approved</span></div><div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div><div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div></div></div>
+        <div className="flex items-center justify-between text-sm flex-wrap gap-2">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /><span className="text-muted-foreground">Approved</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-purple-500" /><span className="text-muted-foreground">Split</span></div>
+          </div>
+        </div>
       </CardContent>
       <Dialog open={showAddApproverDialog} onOpenChange={setShowAddApproverDialog}>
         <DialogContent><DialogHeader><DialogTitle>Add Approver</DialogTitle><DialogDescription>Add a new approver to the approval chain.</DialogDescription></DialogHeader>

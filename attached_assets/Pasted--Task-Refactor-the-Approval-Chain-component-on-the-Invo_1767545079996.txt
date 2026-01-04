@@ -1,0 +1,32 @@
+**Task:** Refactor the "Approval Chain" component on the Invoice View page to support "Split" visualization.
+
+**Context:**
+Currently, our Approval Chain (`<ApprovalTimeline />`) renders a flat vertical list.
+With the new "Line-Item Split" feature, we need to visualize parallel branches where different users own different parts of the invoice.
+
+**Requirement 1: Visual Branching (The Fork)**
+* If a step contains multiple parallel approvers (from a Split rule), do not stack them vertically inside a gray box.
+* **UI Change:** Render a visible **Branch Line** connecting the previous step (Parent) to these parallel steps (Children).
+* It should look like a tree structure: One vertical line splitting into multiple horizontal nodes.
+
+**Requirement 2: Dynamic Context Labels**
+The current card shows "Lines: #3". This is insufficient.
+* **Logic:** Look at the `split_config.group_by` field from the rule.
+* **Display:** Update the text on the card to reflect *what* they are approving.
+    * If Group By = Cost Center -> Display **"Cost Center: IT-Ops ($4,500)"**
+    * If Group By = Project -> Display **"Project: Alpha-Redesign ($12,000)"**
+    * If Group By = GL Account -> Display **"GL: 6005-Software ($500)"**
+* *Note:* The dollar amount should be the sum of the lines assigned to that specific group.
+
+**Requirement 3: The "Synchronization Gate"**
+If there is a step *after* the split (e.g., a CFO sign-off at Level 4), add a visual separator between the Split steps and the Final step.
+* **Icon:** A small "Lock" or "Merge" icon.
+* **Tooltip:** "Waiting for all line approvals to complete."
+
+**Requirement 4: Header Trigger Badges**
+For steps that are added via "Global Policy" (like the CFO at the end), add a small pill/badge to the card header.
+* **Text:** `Trigger: Amount > $50k`
+* **Why:** This explains to the user *why* a new person was added to the chain after the split.
+
+**Interaction:**
+* When a user hovers over a "Split Group" card (e.g., The Project Alpha card), highlight the corresponding rows in the "Line Items" table.
