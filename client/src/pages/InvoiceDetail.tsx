@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,10 +13,32 @@ import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+
+// Helper function to calculate proration allocation breakdown
+interface ProrationAllocation {
+  lineNumber: number;
+  description: string;
+  allocatedAmount: number;
+}
+
+function calculateProration(chargeAmount: number, lineItems: { lineNumber: number; description: string; lineAmount: number }[]): ProrationAllocation[] {
+  const totalLineAmount = lineItems.reduce((sum, item) => sum + item.lineAmount, 0);
+  if (totalLineAmount === 0) return [];
+  
+  return lineItems
+    .filter(item => item.lineAmount > 0)
+    .map(item => ({
+      lineNumber: item.lineNumber,
+      description: item.description,
+      allocatedAmount: (item.lineAmount / totalLineAmount) * chargeAmount
+    }))
+    .sort((a, b) => b.allocatedAmount - a.allocatedAmount);
+}
 
 interface ActiveUser {
   id: string;
@@ -759,23 +781,50 @@ function InvoiceContent({
             </CardHeader>
             <CardContent className="p-0">
               <Table>
-                <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge Type</TableHead><TableHead>Description</TableHead><TableHead>Allocation / GL</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge Type</TableHead><TableHead>Description</TableHead><TableHead>GL Account</TableHead><TableHead>Cost Center</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
                 <TableBody>
                   <TableRow data-testid="charge-row-shipping">
                     <TableCell><div className="flex items-center gap-2"><Truck className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Shipping</span></div></TableCell>
                     <TableCell className="text-muted-foreground">Standard Ground Delivery</TableCell>
+                    <TableCell><span className="font-mono text-sm">6200-Freight</span></TableCell>
                     <TableCell><span className="font-mono text-sm">CC-1000-IT</span></TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(45.00)}</TableCell>
                   </TableRow>
                   <TableRow data-testid="charge-row-handling">
                     <TableCell><div className="flex items-center gap-2"><Package className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Handling</span></div></TableCell>
                     <TableCell className="text-muted-foreground">Packaging and handling fees</TableCell>
-                    <TableCell><Badge variant="secondary" className="text-xs">Prorated</Badge></TableCell>
+                    <TableCell><span className="font-mono text-sm">6210-Handling</span></TableCell>
+                    <TableCell>
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Badge variant="secondary" className="bg-gray-100 text-gray-600 cursor-pointer text-xs gap-1" data-testid="badge-prorated-handling">
+                            Prorated <Info className="h-3 w-3" />
+                          </Badge>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-72 p-3" align="start">
+                          <div className="space-y-2">
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Allocation Breakdown (By Value)</p>
+                            <div className="space-y-1.5">
+                              {calculateProration(15.00, lineItems).slice(0, 5).map((alloc, idx) => (
+                                <div key={idx} className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground truncate max-w-[180px]">#{alloc.lineNumber} {alloc.description}</span>
+                                  <span className="font-mono font-medium">{formatCurrency(alloc.allocatedAmount)}</span>
+                                </div>
+                              ))}
+                              {calculateProration(15.00, lineItems).length > 5 && (
+                                <p className="text-xs text-muted-foreground italic">And {calculateProration(15.00, lineItems).length - 5} others...</p>
+                              )}
+                            </div>
+                          </div>
+                        </PopoverContent>
+                      </Popover>
+                    </TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(15.00)}</TableCell>
                   </TableRow>
                   <TableRow data-testid="charge-row-misc">
                     <TableCell><div className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Miscellaneous</span></div></TableCell>
                     <TableCell className="text-muted-foreground">Environmental fee</TableCell>
+                    <TableCell><span className="font-mono text-sm">6300-Misc</span></TableCell>
                     <TableCell><span className="text-destructive text-sm font-medium">Unallocated</span></TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(5.00)}</TableCell>
                   </TableRow>
