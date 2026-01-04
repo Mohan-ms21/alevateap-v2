@@ -1,0 +1,90 @@
+**Task:** Overhaul the "GL Coding" Rule Builder into a "Coding & Allocation" Engine.
+
+**Context:**
+We are upgrading the "GL Coding" feature. It needs to support complex use cases like splitting costs across departments and handling "mixed" invoices where only specific lines need to be coded.
+This involves renaming the feature, adding a "Split Allocation" table, and visualizing the rule's scope (Header vs. Line).
+
+---
+
+### **Part 1: Renaming & Entry Point**
+**Requirement 1: Rename Rule Type**
+* **Target:** The "Select Rule Type" menu and the Rule Builder Header.
+* **Old Name:** "GL Coding"
+* **New Name:** **"Coding & Allocation"**
+* **New Description:** "Automatically assign GL accounts, Cost Centers, and Project codes, or apply percentage splits."
+* **Icon:** Keep existing purple icon.
+
+---
+
+### **Part 2: Visualizing Rule Scope (The Logic Filter)**
+**Requirement 2: Scope Detection Logic**
+* Create a helper function `detectScope(conditions)`.
+* **Logic:**
+    * If **ANY** condition uses a field from the "Line Item Data" group (e.g., `Line Description`, `Item Category`, `GL Account`, `Line Amount`):
+        * Set Scope = **"Line-Level (Filter)"**.
+    * If **ALL** conditions are from "Invoice Header Data" (e.g., `Vendor`, `Total Amount`, `Date`):
+        * Set Scope = **"Header-Level (Global)"**.
+
+**Requirement 3: The Scope Badge**
+* Render a visible Banner/Badge at the very top of the "THEN" (Action) card to warn the user.
+* **If Scope == Line-Level:**
+    * **Style:** Blue Background / Info Icon.
+    * **Text:** "Applying to **matching lines only**."
+    * *Tooltip:* "Actions will only apply to individual lines that meet the criteria (e.g., lines containing 'Laptop'). Non-matching lines will be ignored."
+* **If Scope == Header-Level:**
+    * **Style:** Orange Background / Warning Icon.
+    * **Text:** "Applying to **all invoice lines**."
+    * *Tooltip:* "This rule matches the Invoice Header, so the action will overwrite the coding for EVERY line on the invoice."
+
+**Requirement 4: "Stop Processing" Toggle**
+* At the bottom of the "THEN" card, add a checkbox:
+* `[ ] Stop processing further rules for these lines`.
+* *Logic:* Crucial for stacking rules (e.g., "Code Laptops first, then code everything else").
+
+---
+
+### **Part 3: The "THEN" Actions & Split UI**
+**Requirement 5: Update Action Dropdown**
+In the "THEN" Action dropdown, provide these granular options:
+1.  `Assign GL Account`
+2.  `Assign Cost Center`
+3.  `Assign Project / WBS` (New)
+4.  `Apply Split Allocation` (Renamed from "Split across GL codes")
+
+**Requirement 6: Build the <SplitAllocationTable />**
+When **Action === 'Apply Split Allocation'**, render a configuration card with a table.
+
+**Card Layout:**
+* **Header:** "Allocation Logic"
+* **Split Mode (Radio Group):**
+    * `(o) Percentage (%)` (Default).
+    * `( ) Fixed Amount ($)`.
+
+**The Table Columns:**
+1.  **GL Account:** Searchable Dropdown.
+2.  **Cost Center:** Searchable Dropdown.
+3.  **Project:** Searchable Dropdown (Optional).
+4.  **Value:** Number Input.
+    * *Validation:* If Mode is %, sum must equal 100%.
+
+**Validation & Footer:**
+* Display a counter below the table: **"Remaining: X%"**.
+* **Visual:**
+    * If `Remaining == 0`: Text is **Green**.
+    * If `Remaining != 0`: Text is **Red** (Disable "Save" button).
+
+**Output JSON Structure:**
+```json
+{
+  "rule_type": "coding_allocation",
+  "scope": "line_level",
+  "stop_processing": true,
+  "then_action": {
+    "type": "split_allocation",
+    "mode": "percentage",
+    "allocations": [
+      { "gl": "6000", "cc": "IT-100", "project": null, "value": 50 },
+      { "gl": "6000", "cc": "Sales-200", "project": null, "value": 50 }
+    ]
+  }
+}

@@ -38,7 +38,7 @@ type SortDirection = "asc" | "desc";
 type ViewMode = "card" | "list";
 type RuleCategory = "all" | "validation" | "matching" | "routing";
 
-type RuleType = "auto_approval" | "routing" | "gl_coding" | "exception" | "validation" | "matching";
+type RuleType = "auto_approval" | "routing" | "coding_allocation" | "exception" | "validation" | "matching";
 
 type LogicOperator = "AND" | "OR";
 
@@ -276,9 +276,9 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     icon: GitBranch,
     color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
   },
-  gl_coding: {
-    label: "GL Coding",
-    description: "Assign GL codes based on invoice attributes",
+  coding_allocation: {
+    label: "Coding & Allocation",
+    description: "Automatically assign GL accounts, Cost Centers, and Project codes, or apply percentage splits",
     icon: DollarSign,
     color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
   },
@@ -1447,10 +1447,11 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "route_to_cfo", label: "Escalate to CFO" },
     { value: "add_reviewer", label: "Add additional reviewer" }
   ],
-  gl_coding: [
-    { value: "assign_gl", label: "Assign GL code" },
-    { value: "assign_cost_center", label: "Assign cost center" },
-    { value: "split_coding", label: "Split across GL codes" }
+  coding_allocation: [
+    { value: "assign_gl", label: "Assign GL Account" },
+    { value: "assign_cost_center", label: "Assign Cost Center" },
+    { value: "assign_project", label: "Assign Project / WBS" },
+    { value: "split_allocation", label: "Apply Split Allocation" }
   ],
   exception: [
     { value: "assign_to_role", label: "Assign to Role", category: "workflow", requiresInput: "role" },
@@ -1538,7 +1539,7 @@ const initialRules: BusinessRule[] = [
     id: "3",
     name: "GL Code Assignment for IT Services",
     description: "Automatically assign GL code 6500 to all invoices from IT service vendors.",
-    ruleType: "gl_coding",
+    ruleType: "coding_allocation",
     conditionGroups: {
       id: "root",
       combinator: "AND",
@@ -1667,7 +1668,7 @@ const initialRules: BusinessRule[] = [
     id: "9",
     name: "GL Code for Marketing Spend",
     description: "Assign GL code 7200 to all marketing and advertising expenses.",
-    ruleType: "gl_coding",
+    ruleType: "coding_allocation",
     conditionGroups: {
       id: "root",
       combinator: "OR",
@@ -1862,7 +1863,7 @@ const getCategoryForRule = (rule: BusinessRule): RuleCategory[] => {
     case "exception":
       return ["validation"];
     case "matching":
-    case "gl_coding":
+    case "coding_allocation":
       return ["matching"];
     case "routing":
     case "auto_approval":
