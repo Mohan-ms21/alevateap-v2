@@ -1944,6 +1944,7 @@ export default function BusinessRules() {
   
   // Line-Item Split configuration state
   const [lineSplitConfig, setLineSplitConfig] = useState<LineSplitConfig>(defaultLineSplitConfig);
+  const [lineSplitRouteFilter, setLineSplitRouteFilter] = useState("");
   
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
@@ -1991,6 +1992,7 @@ export default function BusinessRules() {
     setSlaEscalationRole("ap_manager");
     setTestResult({ isLoading: false, matchCount: null, sampleInvoices: [] });
     setRoleValueFilter({});
+    setLineSplitRouteFilter("");
     setAiPrompt("");
     setAiMessages([]);
     setMatchingConfig(defaultMatchingConfig);
@@ -3367,33 +3369,92 @@ export default function BusinessRules() {
                             {/* Route Each Group To */}
                             <div className="space-y-2">
                               <Label className="text-sm">Route Each Group To</Label>
-                              <Select 
-                                value={lineSplitConfig.routeTo} 
-                                onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, routeTo: v as LineSplitRouteTo, routeToValue: "" }))}
-                              >
-                                <SelectTrigger data-testid="select-line-split-route-to">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {lineSplitRouteToOptions.map(opt => (
-                                    <SelectItem key={opt.value} value={opt.value}>
-                                      <div>
-                                        <p className="font-medium">{opt.label}</p>
-                                        <p className="text-xs text-muted-foreground">{opt.description}</p>
-                                      </div>
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              {(lineSplitConfig.routeTo === "specific_user" || lineSplitConfig.routeTo === "specific_role") && (
-                                <Input 
-                                  placeholder={lineSplitConfig.routeTo === "specific_user" ? "Enter user name..." : "Enter role name..."}
-                                  value={lineSplitConfig.routeToValue}
-                                  onChange={(e) => setLineSplitConfig(prev => ({ ...prev, routeToValue: e.target.value }))}
-                                  className="mt-2"
-                                  data-testid="input-line-split-route-to-value"
-                                />
-                              )}
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                  <Select 
+                                    value={lineSplitConfig.routeTo} 
+                                    onValueChange={(v) => {
+                                      setLineSplitConfig(prev => ({ ...prev, routeTo: v as LineSplitRouteTo, routeToValue: "" }));
+                                      setLineSplitRouteFilter("");
+                                    }}
+                                  >
+                                    <SelectTrigger className="mt-1" data-testid="select-line-split-route-to">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {lineSplitRouteToOptions.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                          <div>
+                                            <p className="font-medium">{opt.label}</p>
+                                            <p className="text-xs text-muted-foreground">{opt.description}</p>
+                                          </div>
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                                <div className="relative">
+                                  <Label className="text-xs text-muted-foreground">
+                                    {lineSplitConfig.routeTo === "specific_user" && "Search User"}
+                                    {lineSplitConfig.routeTo === "specific_role" && "Select Role"}
+                                    {lineSplitConfig.routeTo === "dynamic_owner" && "Auto-mapped"}
+                                  </Label>
+                                  {lineSplitConfig.routeTo === "dynamic_owner" ? (
+                                    <div className="mt-1 h-9 px-3 py-2 bg-muted/50 border border-dashed rounded-md flex items-center text-sm text-muted-foreground">
+                                      Based on {lineSplitGroupByOptions.find(o => o.value === lineSplitConfig.groupBy)?.label || "Group"} owner
+                                    </div>
+                                  ) : (
+                                    <div className="relative">
+                                      <Input
+                                        placeholder="Type to search..."
+                                        value={lineSplitConfig.routeToValue || lineSplitRouteFilter}
+                                        onChange={(e) => {
+                                          setLineSplitRouteFilter(e.target.value);
+                                          if (lineSplitConfig.routeToValue) {
+                                            setLineSplitConfig(prev => ({ ...prev, routeToValue: "" }));
+                                          }
+                                        }}
+                                        onFocus={() => {
+                                          if (lineSplitConfig.routeToValue) {
+                                            setLineSplitRouteFilter(lineSplitConfig.routeToValue);
+                                            setLineSplitConfig(prev => ({ ...prev, routeToValue: "" }));
+                                          }
+                                        }}
+                                        className="mt-1"
+                                        data-testid="input-line-split-route-to-value"
+                                      />
+                                      {!lineSplitConfig.routeToValue && (() => {
+                                        const suggestions = lineSplitConfig.routeTo === "specific_user" 
+                                          ? specificUserSuggestions 
+                                          : lineSplitConfig.routeTo === "specific_role" 
+                                            ? userRoleSuggestions 
+                                            : [];
+                                        const filtered = lineSplitRouteFilter 
+                                          ? suggestions.filter(s => s.toLowerCase().includes(lineSplitRouteFilter.toLowerCase()))
+                                          : suggestions;
+                                        return filtered.length > 0 ? (
+                                          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-40 overflow-auto">
+                                            {filtered.map((suggestion, i) => (
+                                              <div
+                                                key={i}
+                                                className="px-3 py-2 text-sm cursor-pointer hover-elevate"
+                                                onClick={() => {
+                                                  setLineSplitConfig(prev => ({ ...prev, routeToValue: suggestion }));
+                                                  setLineSplitRouteFilter("");
+                                                }}
+                                                data-testid={`line-split-route-suggestion-${i}`}
+                                              >
+                                                {suggestion}
+                                              </div>
+                                            ))}
+                                          </div>
+                                        ) : null;
+                                      })()}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
                             </div>
 
                             {/* Fallback Approver */}
