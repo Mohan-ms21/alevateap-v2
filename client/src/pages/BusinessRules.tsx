@@ -3600,8 +3600,8 @@ export default function BusinessRules() {
                                     );
                                   });
                                 })()}
-                                {/* Advanced Fields - show any persisted field not in smartConditionLibrary (not for matching or routing rules) */}
-                                {selectedType !== "matching" && selectedType !== "routing" && legacyConditionFields.length > 0 && (
+                                {/* Advanced Fields - show any persisted field not in smartConditionLibrary (not for matching, routing, or coding_allocation rules) */}
+                                {selectedType !== "matching" && selectedType !== "routing" && selectedType !== "coding_allocation" && legacyConditionFields.length > 0 && (
                                   <SelectGroup key="legacy">
                                     <Separator className="my-1" />
                                     <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
@@ -4600,8 +4600,15 @@ export default function BusinessRules() {
                     )}
                   </div>
                   
-                  {/* Scope Badge for Coding & Allocation rules */}
+                  {/* Scope Badge for Coding & Allocation rules - only show when at least one condition has a field selected */}
                   {selectedType === "coding_allocation" && (() => {
+                    // Check if any condition has a field selected
+                    const hasFieldSelected = (group: ConditionGroup): boolean => {
+                      if (group.conditions.some(c => c.field && c.field.length > 0)) return true;
+                      return group.groups.some(g => hasFieldSelected(g));
+                    };
+                    if (!hasFieldSelected(conditionGroups)) return null;
+                    
                     const scope = detectScope(conditionGroups);
                     return scope === "line_level" ? (
                       <div className="flex items-center gap-2 p-3 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800" data-testid="banner-scope-line-level">
