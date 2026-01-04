@@ -1201,6 +1201,193 @@ const routingConditionCategories = [
 const getRoutingConditionDef = (value: string): RoutingConditionDef | undefined =>
   routingConditionLibrary.find(c => c.value === value);
 
+// Coding & Allocation Rule-specific conditions
+type CodingConditionCategory = "line_item_details" | "header_vendor";
+
+interface CodingConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: CodingConditionCategory;
+  scope: "line" | "global";
+}
+
+const codingConditionLibrary: CodingConditionDef[] = [
+  // Group 1: Line Item Details (Scope: Line)
+  {
+    value: "item_description",
+    label: "Item Description",
+    description: "Description text of the line item",
+    category: "line_item_details",
+    scope: "line",
+    inputType: "text",
+    operators: [
+      { value: "contains", label: "Contains" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "equals", label: "Equals" }
+    ],
+    defaultOperator: "contains"
+  },
+  {
+    value: "item_category",
+    label: "Item Category",
+    description: "Category classification of the line item",
+    category: "line_item_details",
+    scope: "line",
+    inputType: "dropdown",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    dropdownOptions: [
+      { value: "material", label: "Material" },
+      { value: "service", label: "Service" },
+      { value: "asset", label: "Asset" },
+      { value: "consumable", label: "Consumable" },
+      { value: "software", label: "Software" },
+      { value: "travel", label: "Travel" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "line_amount",
+    label: "Line Amount",
+    description: "Amount value of the line item",
+    category: "line_item_details",
+    scope: "line",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+  {
+    value: "unit_price",
+    label: "Unit Price",
+    description: "Price per unit of the line item",
+    category: "line_item_details",
+    scope: "line",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+  {
+    value: "sku_part_number",
+    label: "SKU / Part Number",
+    description: "Stock keeping unit or part number",
+    category: "line_item_details",
+    scope: "line",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "contains", label: "Contains" }
+    ],
+    defaultOperator: "starts_with"
+  },
+  // Group 2: Header & Vendor (Scope: Global)
+  {
+    value: "supplier_name",
+    label: "Supplier Name",
+    description: "Name of the supplier/vendor",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "contains", label: "Contains" },
+      { value: "starts_with", label: "Starts With" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "supplier_category",
+    label: "Supplier Category",
+    description: "Category classification of the supplier",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "Equals" }],
+    dropdownOptions: [
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
+      { value: "approved", label: "Approved" },
+      { value: "new", label: "New" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "currency",
+    label: "Currency",
+    description: "Invoice currency code",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "Equals" }],
+    dropdownOptions: [
+      { value: "USD", label: "USD" },
+      { value: "EUR", label: "EUR" },
+      { value: "GBP", label: "GBP" },
+      { value: "CAD", label: "CAD" },
+      { value: "JPY", label: "JPY" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "department",
+    label: "Department",
+    description: "Department responsible for the invoice",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "Equals" }],
+    dropdownOptions: [
+      { value: "engineering", label: "Engineering" },
+      { value: "marketing", label: "Marketing" },
+      { value: "sales", label: "Sales" },
+      { value: "finance", label: "Finance" },
+      { value: "hr", label: "Human Resources" },
+      { value: "operations", label: "Operations" },
+      { value: "it", label: "IT" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "total_amount",
+    label: "Total Amount",
+    description: "Total invoice amount",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "lte",
+    unit: "$"
+  }
+];
+
+const codingConditionCategories = [
+  { key: "line_item_details" as CodingConditionCategory, label: "Line Item Details", scope: "line" },
+  { key: "header_vendor" as CodingConditionCategory, label: "Header & Vendor", scope: "global" }
+];
+
+const getCodingConditionDef = (value: string): CodingConditionDef | undefined =>
+  codingConditionLibrary.find(c => c.value === value);
+
 // Matching Rule-specific conditions - shows only relevant fields for matching configuration
 type MatchingConditionCategory = "critical_segmentation" | "operational_scope" | "specific_targets";
 
@@ -1484,7 +1671,8 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
 };
 
 // Line-item fields for scope detection (Coding & Allocation)
-const LINE_ITEM_FIELDS = ["gl_code", "line_description", "item_category", "line_amount", "line_item_amount"];
+// These correspond to fields with scope: "line" in codingConditionLibrary
+const LINE_ITEM_FIELDS = ["item_description", "item_category", "line_amount", "unit_price", "sku_part_number"];
 
 // Scope detection for Coding & Allocation rules
 type RuleScope = "header_level" | "line_level";
@@ -1494,7 +1682,9 @@ const detectScope = (conditionGroup: ConditionGroup): RuleScope => {
   const hasLineItemField = (group: ConditionGroup): boolean => {
     // Check conditions in current group
     for (const cond of group.conditions) {
-      if (LINE_ITEM_FIELDS.includes(cond.field)) {
+      // Check if field is in line-item fields list OR has scope: "line" in codingConditionLibrary
+      const codingDef = codingConditionLibrary.find(c => c.value === cond.field);
+      if (LINE_ITEM_FIELDS.includes(cond.field) || (codingDef && codingDef.scope === "line")) {
         return true;
       }
     }
@@ -3357,6 +3547,32 @@ export default function BusinessRules() {
                                     });
                                   }
                                   
+                                  // For Coding & Allocation rules: use coding-specific condition library
+                                  if (selectedType === "coding_allocation") {
+                                    return codingConditionCategories.map((cat, idx) => {
+                                      const catConditions = codingConditionLibrary.filter(c => c.category === cat.key);
+                                      if (catConditions.length === 0) return null;
+                                      return (
+                                        <SelectGroup key={cat.key}>
+                                          {idx > 0 && <Separator className="my-1" />}
+                                          <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
+                                            <span className="flex items-center gap-2">
+                                              {cat.label}
+                                              <span className={`text-xs px-1.5 py-0.5 rounded ${cat.scope === "line" ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" : "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300"}`}>
+                                                {cat.scope === "line" ? "Line" : "Global"}
+                                              </span>
+                                            </span>
+                                          </SelectLabel>
+                                          {catConditions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
+                                              {opt.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      );
+                                    });
+                                  }
+                                  
                                   // For other rule types: use standard condition library
                                   const filteredCategories = conditionCategories.filter(cat => {
                                     // Only show matching_events and process_flags for Exception rules
@@ -3410,7 +3626,9 @@ export default function BusinessRules() {
                                   ? getRoutingConditionDef(condition.field)
                                   : selectedType === "auto_approval"
                                     ? getAutoApprovalConditionDef(condition.field)
-                                    : getConditionDef(condition.field);
+                                    : selectedType === "coding_allocation"
+                                      ? getCodingConditionDef(condition.field)
+                                      : getConditionDef(condition.field);
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
