@@ -261,7 +261,6 @@ export default function InvoiceDetail() {
   const [showSectionNav, setShowSectionNav] = useState(true);
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
-  const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -355,21 +354,6 @@ export default function InvoiceDetail() {
     },
     { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
   ];
-  
-  const toggleLineExpansion = (lineId: string) => {
-    setExpandedLineIds(prev => prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]);
-  };
-  
-  const getEffectiveAllocations = (line: LineItem): LineAllocation[] => {
-    if (line.allocations && line.allocations.length > 0) {
-      return line.allocations;
-    }
-    return [{ id: `${line.id}-default`, glAccount: line.glAccount, costCenter: line.costCenter, project: line.projectWbs, percentage: 100, amount: line.lineAmount }];
-  };
-  
-  const hasSplitAllocations = (line: LineItem): boolean => {
-    return (line.allocations?.length ?? 0) > 1;
-  };
 
   const attachments: Attachment[] = [
     { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
@@ -692,6 +676,23 @@ function InvoiceContent({
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
+  
+  const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
+  
+  const toggleLineExpansion = (lineId: string) => {
+    setExpandedLineIds(prev => prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]);
+  };
+  
+  const getEffectiveAllocations = (line: LineItem): LineAllocation[] => {
+    if (line.allocations && line.allocations.length > 0) {
+      return line.allocations;
+    }
+    return [{ id: `${line.id}-default`, glAccount: line.glAccount, costCenter: line.costCenter, project: line.projectWbs, percentage: 100, amount: line.lineAmount }];
+  };
+  
+  const hasSplitAllocations = (line: LineItem): boolean => {
+    return (line.allocations?.length ?? 0) > 1;
+  };
 
   return (
     <div className="space-y-6">
