@@ -1,0 +1,56 @@
+**Task:** Final Polish for "Routing Rule Builder" and "Invoice Approval View".
+
+**Context:**
+We have implemented the "Line-Item Split" (V-Model) logic. Based on the final design review, we need to refine the UI to improve usability, clarify statuses, and handle edge cases (like Freight/Tax approval).
+
+---
+
+### **Part 1: Update the Routing Rule Builder (<LineSplitConfig />)**
+
+**Requirement 1: Add "Header Charges" Logic (Section A)**
+In the "Section A: Split Strategy" card, add a new setting at the very bottom:
+* **Label:** "Header Charges (Tax/Freight) Approval"
+* **Input:** Radio Button Group
+    * Option 1: **`Assign to Largest Line Owner`** (Default).
+    * Option 2: **`Require Separate Approval`**.
+* *Tooltip:* "Determines who approves invoice charges that are not assigned to specific lines (e.g., Shipping fees)."
+
+**Requirement 2: Dynamic "Approver" Input**
+In Section A, inside the "Route Each Group To" block:
+* **Current Behavior:** It shows a static gray box "Auto-mapped: Based on Cost Center owner."
+* **New Behavior:**
+    * If `Approver Type` == `Dynamic: Group Owner`: Show the gray "Auto-mapped" box.
+    * If `Approver Type` == `Specific User`: **Hide** the gray box and show a **"Search User"** input field.
+    * If `Approver Type` == `Specific Role`: **Hide** the gray box and show a **"Select Role"** dropdown.
+
+**Requirement 3: Fix Section B Nesting & Labels**
+In "Section B: Post-Split Workflow":
+* **Nesting:** If the user selects "Custom Workflow", render the "Step 1 / Add Step" builder **INSIDE** the dashed gray border of Section B (do not render it below the card).
+* **Renaming:** Update the following labels to be more business-friendly:
+    * Change "Route to Header Approver" -> **"Requires Final Sign-off"**.
+    * Change "Mark Invoice as Approved" -> **"Complete Workflow"**.
+    * Change "Header Approval Strategy" -> **"Sign-off Logic"**.
+
+---
+
+### **Part 2: Update the Invoice Approval View (<ApprovalChain />)**
+
+**Requirement 4: Interactive Line Pills**
+In the Split Cards (Level 3), currently "Lines: #1, #2" is plain text.
+* **Change:** Render these as clickable pills/links.
+* **Interaction:** Clicking `[#1, #2]` should trigger a mock function `onFilterLines([1, 2])` (This would filter the Line Items table in the real app).
+* **Style:** Use a subtle blue text or pill background to indicate interactivity.
+
+**Requirement 5: Status Clarity ("Pending" vs "Queued")**
+Currently, future steps show "Pending" even if the current step isn't finished.
+* **Logic Update:**
+    * If `step.status === 'pending'` AND `previous_step.status !== 'approved'`: Display Label as **"Queued"** (or "Waiting").
+    * Keep "Pending" only for the step that is *currently* active (the clock is ticking).
+
+**Requirement 6: Safety - Hide "Insert" on Splits**
+* **Logic:** If a workflow step is type `split` (the parallel branches), **HIDE** the `+ Insert` button.
+* **Reason:** Users should not be allowed to inject ad-hoc steps into a complex split rule directly from the invoice view. They must edit the rule instead.
+
+**Requirement 7: Visual Polish (The Fork)**
+* Improve the connecting line between the Parent Step (Level 2) and the Split Step (Level 3).
+* Instead of a floating bracket, render a **"Y" shaped line** connecting the bottom center of Level 2 to the left nodes of Level 3.

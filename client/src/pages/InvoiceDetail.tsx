@@ -811,7 +811,7 @@ function InvoiceContent({
             </CardContent>
           </Card>
 
-          <ApprovalChainCard approvalChain={approvalChain} showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog} selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition} onHoverSplitGroup={(lineIds) => setHighlightedLineIds(lineIds)} />
+          <ApprovalChainCard approvalChain={approvalChain} showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog} selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition} onHoverSplitGroup={(lineIds) => setHighlightedLineIds(lineIds)} onFilterLines={(lineIds) => console.log('Filter lines:', lineIds)} />
         </div>
 
         <div className="space-y-6">
@@ -917,11 +917,38 @@ function InvoiceContent({
   );
 }
 
-function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition, onHoverSplitGroup }: {
-  approvalChain: ApprovalChain; showAddApproverDialog: boolean; setShowAddApproverDialog: (v: boolean) => void; selectedInsertPosition: number; setSelectedInsertPosition: (v: number) => void; onHoverSplitGroup?: (lineIds: string[] | null) => void;
+function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition, onHoverSplitGroup, onFilterLines }: {
+  approvalChain: ApprovalChain; showAddApproverDialog: boolean; setShowAddApproverDialog: (v: boolean) => void; selectedInsertPosition: number; setSelectedInsertPosition: (v: number) => void; onHoverSplitGroup?: (lineIds: string[] | null) => void; onFilterLines?: (lineIds: number[]) => void;
 }) {
-  const getStatusBadge = (status: Approver["status"]) => {
-    switch (status) { case "approved": return <Badge className="bg-green-600">Approved</Badge>; case "rejected": return <Badge variant="destructive">Rejected</Badge>; case "skipped": return <Badge variant="secondary">Skipped</Badge>; case "delegated": return <Badge className="bg-blue-600">Delegated</Badge>; default: return <Badge variant="outline">Pending</Badge>; }
+  // Requirement 5: Status clarity - "Queued" vs "Pending"
+  const getStatusBadge = (status: Approver["status"], isQueued: boolean = false) => {
+    switch (status) { 
+      case "approved": return <Badge className="bg-green-600">Approved</Badge>; 
+      case "rejected": return <Badge variant="destructive">Rejected</Badge>; 
+      case "skipped": return <Badge variant="secondary">Skipped</Badge>; 
+      case "delegated": return <Badge className="bg-blue-600">Delegated</Badge>; 
+      default: return isQueued ? <Badge variant="outline" className="text-muted-foreground">Queued</Badge> : <Badge variant="outline">Pending</Badge>; 
+    }
+  };
+
+  // Requirement 4: Interactive Line Pills - render clickable line pills
+  const renderLinePills = (lineIds: string[]) => {
+    const numericIds = lineIds.map(id => parseInt(id.replace('#', ''), 10)).filter(n => !isNaN(n));
+    return (
+      <div className="mt-2 text-xs flex items-center gap-1 flex-wrap">
+        <span className="text-muted-foreground">Lines:</span>
+        {lineIds.map((lineId, idx) => (
+          <button
+            key={lineId}
+            className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-800/50 font-mono text-xs cursor-pointer transition-colors"
+            onClick={() => onFilterLines?.(numericIds)}
+            data-testid={`pill-line-${lineId}`}
+          >
+            #{lineId}
+          </button>
+        ))}
+      </div>
+    );
   };
 
   const getSplitGroupLabel = (approver: Approver) => {
@@ -957,6 +984,9 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
             const isCurrentStep = stepNumber === approvalChain.currentStep;
             const isPostSplit = approvers.some(a => a.isPostSplit);
             const prevStepWasSplit = stepIdx > 0 && steps[stepIdx - 1][1].some(a => a.approvalType === "split");
+            // Requirement 5: Determine if step is queued (pending but previous step not complete)
+            const prevStepApproved = stepIdx === 0 || steps[stepIdx - 1][1].every(a => a.status === 'approved' || a.status === 'skipped');
+            const isQueued = !isCurrentStep && !prevStepApproved;
 
             return (
               <div key={key} className="relative">
@@ -986,8 +1016,29 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                   {isSplit && <Badge variant="outline" className="text-xs border-purple-500 text-purple-600"><GitBranch className="h-3 w-3 mr-1" />Split</Badge>}
                   {isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}
                   {approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}
-                  <Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}><Plus className="h-3 w-3 mr-1" />Insert</Button>
+                  {/* Requirement 6: Hide Insert button on split steps */}
+                  {!isSplit && (
+                    <Button variant="ghost" size="sm" className="h-6 text-xs ml-auto" onClick={() => { setSelectedInsertPosition(stepNumber); setShowAddApproverDialog(true); }} data-testid={`button-insert-before-${stepNumber}`}><Plus className="h-3 w-3 mr-1" />Insert</Button>
+                  )}
                 </div>
+
+                {/* Requirement 7: Y-shaped fork connector before split */}
+                {isSplit && (
+                  <div className="relative ml-3 mb-2">
+                    <svg className="w-full h-6" viewBox="0 0 100 24" preserveAspectRatio="xMidYMid meet">
+                      <path 
+                        d="M50 0 L50 8 L10 20 M50 8 L90 20" 
+                        fill="none" 
+                        stroke="currentColor" 
+                        strokeWidth="2" 
+                        className="text-purple-400 dark:text-purple-600"
+                        strokeLinecap="round"
+                      />
+                      <circle cx="10" cy="20" r="3" className="fill-purple-500" />
+                      <circle cx="90" cy="20" r="3" className="fill-purple-500" />
+                    </svg>
+                  </div>
+                )}
 
                 {/* Split Visualization with Tree Structure */}
                 {isSplit ? (
@@ -1021,7 +1072,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                                 <div>
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-sm font-medium">{approver.name}</span>
-                                    {getStatusBadge(approver.status)}
+                                    {getStatusBadge(approver.status, isQueued && approver.status === 'pending')}
                                   </div>
                                   <p className="text-xs text-muted-foreground">{approver.role}</p>
                                 </div>
@@ -1033,12 +1084,8 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                               {approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}
                               {!approver.isMandatory && <span className="text-amber-600">Optional</span>}
                             </div>
-                            {approver.isLineLevel && approver.lineIds && (
-                              <div className="mt-2 text-xs">
-                                <span className="text-muted-foreground">Lines: </span>
-                                <span className="font-mono">#{approver.lineIds.join(', #')}</span>
-                              </div>
-                            )}
+                            {/* Requirement 4: Interactive line pills */}
+                            {approver.isLineLevel && approver.lineIds && renderLinePills(approver.lineIds)}
                           </div>
                         </div>
                       ))}
@@ -1055,7 +1102,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                             <div>
                               <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-sm font-medium">{approver.name}</span>
-                                {getStatusBadge(approver.status)}
+                                {getStatusBadge(approver.status, isQueued && approver.status === 'pending')}
                                 {/* Trigger Badge for post-split steps */}
                                 {approver.triggerCondition && (
                                   <Badge variant="outline" className="text-xs bg-amber-50 border-amber-300 text-amber-700 dark:bg-amber-950/30 dark:border-amber-700 dark:text-amber-400">
@@ -1074,7 +1121,8 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                           {approver.isOverdue && <span className="text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />Overdue</span>}
                           {!approver.isMandatory && <span className="text-amber-600">Optional</span>}
                         </div>
-                        {approver.isLineLevel && approver.lineIds && <div className="mt-2 text-xs"><span className="text-muted-foreground">Lines: </span><span className="font-mono">#{approver.lineIds.join(', #')}</span></div>}
+                        {/* Requirement 4: Interactive line pills */}
+                        {approver.isLineLevel && approver.lineIds && renderLinePills(approver.lineIds)}
                         {approver.actionDate && <div className="mt-2 text-xs text-muted-foreground">{approver.status === 'approved' ? 'Approved' : 'Actioned'} on {approver.actionDate}{approver.comments && <p className="italic mt-1">"{approver.comments}"</p>}</div>}
                         {approver.delegatedTo && <div className="mt-2 text-xs text-blue-600">Delegated to: {approver.delegatedTo}</div>}
                       </div>
@@ -1098,6 +1146,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /><span className="text-muted-foreground">Approved</span></div>
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div>
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted border border-dashed" /><span className="text-muted-foreground">Queued</span></div>
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-purple-500" /><span className="text-muted-foreground">Split</span></div>
           </div>
         </div>
