@@ -1013,7 +1013,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                 <div className="flex items-center gap-2 mb-2 mt-3">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${isCurrentStep ? 'bg-primary text-primary-foreground' : approvers.every(a => a.status === 'approved') ? 'bg-green-600 text-white' : 'bg-muted text-muted-foreground'}`}>{stepNumber}</div>
                   <span className="text-sm font-medium">Level {approvers[0].approvalLevel}</span>
-                  {isSplit && <Badge variant="outline" className="text-xs border-purple-500 text-purple-600"><GitBranch className="h-3 w-3 mr-1" />Split</Badge>}
+                  {isSplit && <Badge variant="outline" className="text-xs border-[#556b82] text-[#556b82]"><GitBranch className="h-3 w-3 mr-1" />Split</Badge>}
                   {isParallel && <Badge variant="outline" className="text-xs"><GitBranch className="h-3 w-3 mr-1" />Parallel</Badge>}
                   {approvers.some(a => a.isLineLevel) && <Badge variant="secondary" className="text-xs">Line-Level</Badge>}
                   {/* Requirement 6: Hide Insert button on split steps */}
@@ -1029,13 +1029,12 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                       <path 
                         d="M50 0 L50 8 L10 20 M50 8 L90 20" 
                         fill="none" 
-                        stroke="currentColor" 
+                        stroke="#556b82" 
                         strokeWidth="2" 
-                        className="text-purple-400 dark:text-purple-600"
                         strokeLinecap="round"
                       />
-                      <circle cx="10" cy="20" r="3" className="fill-purple-500" />
-                      <circle cx="90" cy="20" r="3" className="fill-purple-500" />
+                      <circle cx="10" cy="20" r="3" fill="#556b82" />
+                      <circle cx="90" cy="20" r="3" fill="#556b82" />
                     </svg>
                   </div>
                 )}
@@ -1044,7 +1043,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                 {isSplit ? (
                   <div className="relative ml-3">
                     {/* Vertical line from parent */}
-                    <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-purple-300 dark:bg-purple-700" />
+                    <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-[#556b82]/40 dark:bg-[#556b82]/60" />
                     
                     <div className="space-y-2 pl-6">
                       {approvers.map((approver, aprIdx) => (
@@ -1055,20 +1054,20 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
                           onMouseLeave={() => onHoverSplitGroup?.(null)}
                         >
                           {/* Horizontal branch line */}
-                          <div className="absolute -left-6 top-1/2 w-6 h-0.5 bg-purple-300 dark:bg-purple-700" />
+                          <div className="absolute -left-6 top-1/2 w-6 h-0.5 bg-[#556b82]/40 dark:bg-[#556b82]/60" />
                           {/* Branch node */}
-                          <div className="absolute -left-6 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-purple-500" />
+                          <div className="absolute -left-6 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#556b82]" />
                           
-                          <div className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : 'border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/20'}`} data-testid={`approver-${approver.id}`}>
+                          <div className={`p-3 rounded-md border ${isCurrentStep && approver.status === 'pending' ? 'border-primary bg-primary/5' : ''} ${approver.isOverdue ? 'border-destructive bg-destructive/5' : 'border-[#556b82]/30 dark:border-[#556b82]/40 bg-[#556b82]/5 dark:bg-[#556b82]/10'}`} data-testid={`approver-${approver.id}`}>
                             {/* Split Group Context Label */}
                             {getSplitGroupLabel(approver) && (
-                              <div className="mb-2 pb-2 border-b border-purple-200 dark:border-purple-800">
-                                <span className="text-xs font-medium text-purple-700 dark:text-purple-300">{getSplitGroupLabel(approver)}</span>
+                              <div className="mb-2 pb-2 border-b border-[#556b82]/20 dark:border-[#556b82]/30">
+                                <span className="text-xs font-medium text-[#556b82] dark:text-[#8ba3bf]">{getSplitGroupLabel(approver)}</span>
                               </div>
                             )}
                             <div className="flex items-start justify-between">
                               <div className="flex items-center gap-2">
-                                <Avatar className="h-8 w-8 border-2 border-purple-300 dark:border-purple-700"><AvatarFallback className="text-xs bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">{approver.initials}</AvatarFallback></Avatar>
+                                <Avatar className="h-8 w-8 border-2 border-[#556b82]/40 dark:border-[#556b82]/50"><AvatarFallback className="text-xs bg-[#556b82]/15 text-[#556b82] dark:bg-[#556b82]/20 dark:text-[#8ba3bf]">{approver.initials}</AvatarFallback></Avatar>
                                 <div>
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-sm font-medium">{approver.name}</span>
@@ -1147,7 +1146,7 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-primary" /><span className="text-muted-foreground">Current</span></div>
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted" /><span className="text-muted-foreground">Pending</span></div>
             <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-muted border border-dashed" /><span className="text-muted-foreground">Queued</span></div>
-            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-purple-500" /><span className="text-muted-foreground">Split</span></div>
+            <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-[#556b82]" /><span className="text-muted-foreground">Split</span></div>
           </div>
         </div>
       </CardContent>
