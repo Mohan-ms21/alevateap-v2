@@ -1,0 +1,51 @@
+**Task:** Upgrade the "Auto-Approval" Rule Builder - Action Configuration.
+
+**Context:**
+We have finalized the "IF" conditions (Validation/Trust).
+Now we need to upgrade the "THEN" section. Currently, it is a simple dropdown.
+We need to replace it with a **Touchless Configuration Card** that adds "Safety Caps" and "Audit Sampling" to prevent runaway automation.
+
+**Requirement 1: Clean up Action Options**
+In the "THEN" Action dropdown:
+* **Remove:** "Approve if PO matches" (Redundant, as this is now covered by IF conditions).
+* **Keep:** "Auto-approve invoice", "Skip to payment".
+
+**Requirement 2: Build the <TouchlessSafetyConfig /> Component**
+When the user selects **Action = "Auto-approve invoice"**, render a configuration card below the dropdown.
+
+**Visual Structure of the Card:**
+* **Header:** "🛡️ Safety & Execution Strategy"
+* **Background:** Light Green/Mint (to signal "Safe/Approved").
+
+**Inputs inside the Card:**
+
+**A. Hard Limits (The Safety Net)**
+* **Field 1:** "Max Auto-Approval Amount"
+    * *Input:* Currency Input (e.g., $1,000.00).
+    * *Logic:* Invoices above this amount will be skipped by this rule (fail-safe).
+* **Field 2:** "Audit Sampling Rate"
+    * *Input:* Slider (0% to 100%).
+    * *Label:* "Randomly flag for manual review"
+    * *Tooltip:* "Example: Set to 5% to force 1 in every 20 invoices to go to a human, even if they match perfectly."
+
+**B. Timing & Notification**
+* **Field 3:** "Posting Strategy" (Radio Group)
+    * Option A: **`Post Immediately`** (Real-time).
+    * Option B: **`Hold until Due Date`** (Optimizes Cash Flow).
+* **Field 4:** "Notifications" (Checkbox)
+    * `[ ]` Send digest email to AP Manager.
+
+**Requirement 3: "Legacy" Field Polish**
+In the "IF" Condition dropdown:
+* Rename the section "Legacy & Custom" to **"Advanced Fields"**.
+* Ensure field labels are formatted as Title Case (e.g., "Supplier Tax ID" instead of "supplier_tax_id").
+
+**Output JSON Update:**
+The payload should nest these configs under the action:
+```json
+"then_action": {
+  "type": "auto_approve",
+  "safety_cap": 5000.00,
+  "audit_rate": 5, // 5%
+  "timing": "immediate"
+}
