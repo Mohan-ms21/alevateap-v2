@@ -850,7 +850,7 @@ function InvoiceContent({
                                       const totalPercent = allocations.reduce((sum, a) => sum + a.percentage, 0);
                                       const isValid = totalPercent === 100;
                                       return (
-                                        <Badge variant={isValid ? "default" : "destructive"} className="text-xs" data-testid={`badge-alloc-validation-${line.id}`}>
+                                        <Badge variant={isValid ? "default" : "destructive"} className={`text-xs ${isValid ? 'bg-[#30914c] hover:bg-[#30914c]/90 text-white' : ''}`} data-testid={`badge-alloc-validation-${line.id}`}>
                                           {isValid ? 'Valid (100%)' : `Invalid (${totalPercent}%)`}
                                         </Badge>
                                       );
