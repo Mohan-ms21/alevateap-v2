@@ -669,24 +669,26 @@ const smartConditionLibrary: SmartConditionDef[] = [
   }
 ];
 
-// Auto-Approval Rule-specific conditions
-type AutoApprovalConditionCategory = "matching_criteria" | "trust_scoring" | "invoice_source";
+// Auto-Approval Rule-specific conditions - 4 groups
+type AutoApprovalConditionCategory = "validation_trust" | "vendor_origin" | "financial_scope" | "line_coding";
 
 interface AutoApprovalConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: AutoApprovalConditionCategory;
+  searchable?: boolean;
 }
 
 const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
+  // Group 1: Validation & Trust (Safety Fields - kept at top as best practice)
   {
     value: "matching_status",
     label: "Matching Status",
     description: "Result of PO/Invoice matching process",
-    category: "matching_criteria",
+    category: "validation_trust",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
     dropdownOptions: [
       { value: "perfect_match", label: "Perfect Match" },
-      { value: "variance_under_1", label: "Variance < 1%" },
+      { value: "within_tolerance", label: "Within Tolerance" },
       { value: "exception", label: "Exception" }
     ],
     defaultOperator: "equals"
@@ -695,11 +697,11 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     value: "vendor_trust_score",
     label: "Vendor Trust Score",
     description: "Supplier reliability and trust rating",
-    category: "trust_scoring",
+    category: "validation_trust",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
     dropdownOptions: [
-      { value: "high", label: "High (90+)" },
+      { value: "high", label: "High" },
       { value: "medium", label: "Medium" },
       { value: "low", label: "Low" }
     ],
@@ -709,7 +711,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     value: "invoice_source",
     label: "Invoice Source",
     description: "How the invoice was received",
-    category: "invoice_source",
+    category: "validation_trust",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
     dropdownOptions: [
@@ -718,13 +720,139 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
       { value: "scan", label: "Scan" }
     ],
     defaultOperator: "equals"
+  },
+  // Group 2: Vendor & Origin (Standard Header Data)
+  {
+    value: "supplier_name",
+    label: "Supplier Name",
+    description: "Name of the supplier/vendor",
+    category: "vendor_origin",
+    inputType: "text",
+    searchable: true,
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "contains", label: "contains" },
+      { value: "starts_with", label: "starts with" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "supplier_category",
+    label: "Supplier Category",
+    description: "Category classification of the supplier",
+    category: "vendor_origin",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
+      { value: "approved", label: "Approved" },
+      { value: "new", label: "New" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "po_number",
+    label: "PO Number",
+    description: "Purchase Order reference",
+    category: "vendor_origin",
+    inputType: "boolean",
+    operators: [
+      { value: "exists", label: "Exists" },
+      { value: "missing", label: "Missing" }
+    ],
+    defaultOperator: "exists"
+  },
+  // Group 3: Financial Scope (Standard Header Data)
+  {
+    value: "total_amount",
+    label: "Total Amount",
+    description: "Total invoice amount",
+    category: "financial_scope",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "lte",
+    unit: "$"
+  },
+  {
+    value: "currency",
+    label: "Currency",
+    description: "Invoice currency code",
+    category: "financial_scope",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "USD", label: "USD" },
+      { value: "EUR", label: "EUR" },
+      { value: "GBP", label: "GBP" },
+      { value: "CAD", label: "CAD" },
+      { value: "JPY", label: "JPY" }
+    ],
+    defaultOperator: "equals"
+  },
+  // Group 4: Line & Coding (Standard Line Data)
+  {
+    value: "gl_account",
+    label: "GL Account",
+    description: "General Ledger account code",
+    category: "line_coding",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "5000", label: "5000 - Cost of Goods Sold" },
+      { value: "6000", label: "6000 - Operating Expenses" },
+      { value: "6100", label: "6100 - Professional Services" },
+      { value: "6200", label: "6200 - Freight & Shipping" },
+      { value: "6300", label: "6300 - Miscellaneous" },
+      { value: "7000", label: "7000 - Capital Expenditures" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "item_category",
+    label: "Item Category",
+    description: "Category of the line item",
+    category: "line_coding",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "raw_materials", label: "Raw Materials" },
+      { value: "finished_goods", label: "Finished Goods" },
+      { value: "services", label: "Services" },
+      { value: "mro", label: "MRO (Maintenance, Repair, Operations)" },
+      { value: "indirect", label: "Indirect" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "cost_center",
+    label: "Cost Center",
+    description: "Cost center assignment",
+    category: "line_coding",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "CC-1000", label: "CC-1000 - Corporate" },
+      { value: "CC-2000", label: "CC-2000 - Manufacturing" },
+      { value: "CC-3000", label: "CC-3000 - Sales & Marketing" },
+      { value: "CC-4000", label: "CC-4000 - R&D" },
+      { value: "CC-5000", label: "CC-5000 - IT" }
+    ],
+    defaultOperator: "equals"
   }
 ];
 
 const autoApprovalConditionCategories = [
-  { key: "matching_criteria" as AutoApprovalConditionCategory, label: "Matching Criteria" },
-  { key: "trust_scoring" as AutoApprovalConditionCategory, label: "Trust Scoring" },
-  { key: "invoice_source" as AutoApprovalConditionCategory, label: "Invoice Source" }
+  { key: "validation_trust" as AutoApprovalConditionCategory, label: "Validation & Trust" },
+  { key: "vendor_origin" as AutoApprovalConditionCategory, label: "Vendor & Origin" },
+  { key: "financial_scope" as AutoApprovalConditionCategory, label: "Financial Scope" },
+  { key: "line_coding" as AutoApprovalConditionCategory, label: "Line & Coding" }
 ];
 
 const getAutoApprovalConditionDef = (value: string): AutoApprovalConditionDef | undefined =>
@@ -1277,7 +1405,8 @@ const operatorOptions = [
 ];
 
 // Helper to get operator label from either smart condition def or legacy options
-const getOperatorLabel = (operator: string, condDef?: SmartConditionDef): string => {
+// Generic type accepts any condition def with operators property
+const getOperatorLabel = (operator: string, condDef?: { operators?: { value: string; label: string }[] }): string => {
   if (condDef?.operators) {
     const opDef = condDef.operators.find(o => o.value === operator);
     if (opDef) return opDef.label;
@@ -2146,7 +2275,26 @@ export default function BusinessRules() {
       if (group.id === groupId) {
         return {
           ...group,
-          conditions: group.conditions.map(c => c.id === conditionId ? { ...c, [field]: value } : c)
+          conditions: group.conditions.map(c => {
+            if (c.id !== conditionId) return c;
+            
+            // When field changes, set default operator for the new field type
+            if (field === "field" && value) {
+              const condDef = selectedType === "matching"
+                ? getMatchingConditionDef(value)
+                : selectedType === "routing"
+                  ? getRoutingConditionDef(value)
+                  : selectedType === "auto_approval"
+                    ? getAutoApprovalConditionDef(value)
+                    : getConditionDef(value);
+              
+              if (condDef?.defaultOperator) {
+                return { ...c, [field]: value, operator: condDef.defaultOperator, value: "" };
+              }
+            }
+            
+            return { ...c, [field]: value };
+          })
         };
       }
       return { ...group, groups: group.groups.map(updateGroup) };
@@ -3159,8 +3307,25 @@ export default function BusinessRules() {
                                 );
                               }
 
-                              // Boolean conditions - no operator or value needed
+                              // Boolean conditions - show operator selector if operators exist (Exists/Missing)
                               if (condDef.inputType === "boolean") {
+                                if (condDef.operators && condDef.operators.length > 1) {
+                                  return (
+                                    <Select 
+                                      value={condition.operator || condDef.defaultOperator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[100px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  );
+                                }
                                 return (
                                   <Badge variant="outline" className="text-xs">
                                     = Detected
@@ -5098,7 +5263,14 @@ export default function BusinessRules() {
                                     <div key={c.id} className="text-sm flex items-center gap-1 flex-wrap">
                                       {i > 0 && <span className="text-muted-foreground text-xs">{group.combinator} </span>}
                                       <span className="font-medium">{condDef?.label || c.field}</span>
-                                      {condDef?.inputType === "boolean" || c.operator === "exists" ? (
+                                      {condDef?.inputType === "boolean" ? (
+                                        <Badge variant="outline" className="text-xs">
+                                          {(() => {
+                                            const effectiveOp = c.operator || condDef?.defaultOperator || "exists";
+                                            return effectiveOp === "missing" ? "Missing" : "Exists";
+                                          })()}
+                                        </Badge>
+                                      ) : c.operator === "exists" ? (
                                         <Badge variant="outline" className="text-xs">Detected</Badge>
                                       ) : (
                                         <>
