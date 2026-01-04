@@ -82,6 +82,15 @@ interface TaxLine {
   taxType: "standard" | "withholding";
 }
 
+interface LineAllocation {
+  id: string;
+  glAccount: string;
+  costCenter: string;
+  project: string;
+  percentage: number;
+  amount: number;
+}
+
 interface LineItem {
   id: string;
   lineNumber: number;
@@ -104,6 +113,7 @@ interface LineItem {
   variance?: { amount: number; percent: number };
   approvalStatus?: "pending" | "approved" | "rejected";
   approver?: string;
+  allocations?: LineAllocation[];
 }
 
 interface Attachment {
@@ -328,11 +338,39 @@ export default function InvoiceDetail() {
   ];
 
   const lineItems: LineItem[] = [
-    { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00 },
+    { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
+      allocations: [
+        { id: "1-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "", percentage: 50, amount: 400.00 },
+        { id: "1-2", glAccount: "5100-IT Equipment", costCenter: "CC-2000 Finance", project: "", percentage: 50, amount: 400.00 }
+      ]
+    },
     { id: "2", lineNumber: 20, lineType: "Item", isPOLine: true, description: "Dell Monitor - 27\" 4K UHD", quantity: 4, uom: "EA", unitPrice: 150.00, lineAmount: 600.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 20, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 60.00 },
-    { id: "3", lineNumber: 30, lineType: "Item", isPOLine: true, description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 }, approvalStatus: "pending", approver: "David Chen" },
+    { id: "3", lineNumber: 30, lineType: "Item", isPOLine: true, description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 }, approvalStatus: "pending", approver: "David Chen",
+      allocations: [
+        { id: "3-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "PRJ-Alpha", percentage: 40, amount: 320.00 },
+        { id: "3-2", glAccount: "5100-IT Equipment", costCenter: "CC-2000 Finance", project: "PRJ-Beta", percentage: 35, amount: 280.00 },
+        { id: "3-3", glAccount: "5200-Peripherals", costCenter: "CC-3000 Ops", project: "", percentage: 25, amount: 200.00 }
+      ]
+    },
     { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
   ];
+
+  const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
+  
+  const toggleLineExpansion = (lineId: string) => {
+    setExpandedLineIds(prev => prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]);
+  };
+  
+  const getEffectiveAllocations = (line: LineItem): LineAllocation[] => {
+    if (line.allocations && line.allocations.length > 0) {
+      return line.allocations;
+    }
+    return [{ id: `${line.id}-default`, glAccount: line.glAccount, costCenter: line.costCenter, project: line.projectWbs, percentage: 100, amount: line.lineAmount }];
+  };
+  
+  const hasSplitAllocations = (line: LineItem): boolean => {
+    return (line.allocations?.length ?? 0) > 1;
+  };
 
   const attachments: Attachment[] = [
     { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
@@ -737,17 +775,151 @@ function InvoiceContent({
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <Table>
-                  <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[30px]"></TableHead><TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {lineItems.map((line) => (
-                      <TableRow key={line.id} className={`${highlightedLineIds?.includes(line.id) ? 'bg-purple-100 dark:bg-purple-900/40 ring-2 ring-purple-400 ring-inset' : line.variance ? 'bg-destructive/5' : !line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate transition-colors duration-200`} data-testid={`row-line-${line.id}`}>
-                        <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
-                        <TableCell><Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge></TableCell>
-                        <TableCell><div className="flex items-center gap-2"><span className="font-medium">{line.description}</span>{line.variance && <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>}</div>{!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}</TableCell>
-                        <TableCell className="text-right font-mono">{line.quantity}</TableCell><TableCell className="text-muted-foreground">{line.uom}</TableCell><TableCell className="text-right font-mono">{formatCurrency(line.unitPrice)}</TableCell><TableCell className="text-right font-mono font-medium">{formatCurrency(line.lineAmount)}</TableCell><TableCell className="text-right font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></TableCell><TableCell className="text-xs">{line.glAccount}</TableCell><TableCell className="text-xs">{line.costCenter}</TableCell><TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
-                        <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
-                      </TableRow>
-                    ))}
+                    {lineItems.map((line) => {
+                      const isExpanded = expandedLineIds.includes(line.id);
+                      const isSplit = hasSplitAllocations(line);
+                      const allocations = getEffectiveAllocations(line);
+                      
+                      return (
+                        <>
+                          <TableRow key={line.id} className={`${highlightedLineIds?.includes(line.id) ? 'bg-purple-100 dark:bg-purple-900/40 ring-2 ring-purple-400 ring-inset' : line.variance ? 'bg-destructive/5' : !line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate transition-colors duration-200`} data-testid={`row-line-${line.id}`}>
+                            <TableCell className="px-2">
+                              {isSplit && (
+                                <Button 
+                                  variant="ghost" 
+                                  size="icon" 
+                                  className="h-6 w-6" 
+                                  onClick={() => toggleLineExpansion(line.id)}
+                                  data-testid={`button-expand-line-${line.id}`}
+                                >
+                                  <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
+                                </Button>
+                              )}
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
+                            <TableCell><Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge></TableCell>
+                            <TableCell><div className="flex items-center gap-2"><span className="font-medium">{line.description}</span>{line.variance && <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>}</div>{!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}</TableCell>
+                            <TableCell className="text-right font-mono">{line.quantity}</TableCell>
+                            <TableCell className="text-muted-foreground">{line.uom}</TableCell>
+                            <TableCell className="text-right font-mono">{formatCurrency(line.unitPrice)}</TableCell>
+                            <TableCell className="text-right font-mono font-medium">{formatCurrency(line.lineAmount)}</TableCell>
+                            <TableCell className="text-right font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></TableCell>
+                            <TableCell className="text-xs">
+                              {isSplit ? (
+                                <Badge 
+                                  variant="secondary" 
+                                  className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs"
+                                  onClick={() => toggleLineExpansion(line.id)}
+                                  data-testid={`badge-split-gl-${line.id}`}
+                                >
+                                  <GitBranch className="h-3 w-3" />
+                                  Split ({allocations.length})
+                                </Badge>
+                              ) : (
+                                line.glAccount
+                              )}
+                            </TableCell>
+                            <TableCell className="text-xs">
+                              {isSplit ? (
+                                <Badge 
+                                  variant="secondary" 
+                                  className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs"
+                                  onClick={() => toggleLineExpansion(line.id)}
+                                  data-testid={`badge-split-cc-${line.id}`}
+                                >
+                                  <GitBranch className="h-3 w-3" />
+                                  Split ({allocations.length})
+                                </Badge>
+                              ) : (
+                                line.costCenter
+                              )}
+                            </TableCell>
+                            <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
+                            <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
+                          </TableRow>
+                          
+                          {isExpanded && isSplit && (
+                            <TableRow key={`${line.id}-expansion`} className="bg-gray-50 dark:bg-gray-900/50" data-testid={`row-line-expansion-${line.id}`}>
+                              <TableCell colSpan={13} className="p-0">
+                                <div className="ml-8 mr-4 my-2 p-3 rounded-md border border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-950">
+                                  <div className="flex items-center justify-between mb-2">
+                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Allocation Breakdown</span>
+                                    {(() => {
+                                      const totalPercent = allocations.reduce((sum, a) => sum + a.percentage, 0);
+                                      const isValid = totalPercent === 100;
+                                      return (
+                                        <Badge variant={isValid ? "default" : "destructive"} className="text-xs" data-testid={`badge-alloc-validation-${line.id}`}>
+                                          {isValid ? 'Valid (100%)' : `Invalid (${totalPercent}%)`}
+                                        </Badge>
+                                      );
+                                    })()}
+                                  </div>
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow className="bg-muted/20">
+                                        <TableHead className="text-xs w-[150px]">GL Account</TableHead>
+                                        <TableHead className="text-xs w-[120px]">Cost Center</TableHead>
+                                        <TableHead className="text-xs w-[100px]">Project</TableHead>
+                                        <TableHead className="text-xs text-right w-[80px]">%</TableHead>
+                                        <TableHead className="text-xs text-right w-[100px]">Amount</TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      {allocations.map((alloc, idx) => (
+                                        <TableRow key={alloc.id} data-testid={`row-alloc-${line.id}-${idx}`}>
+                                          <TableCell className="text-xs font-mono py-1.5">
+                                            <Input 
+                                              value={alloc.glAccount} 
+                                              className="h-7 text-xs"
+                                              readOnly
+                                              data-testid={`input-alloc-gl-${line.id}-${idx}`}
+                                            />
+                                          </TableCell>
+                                          <TableCell className="text-xs py-1.5">
+                                            <Input 
+                                              value={alloc.costCenter} 
+                                              className="h-7 text-xs"
+                                              readOnly
+                                              data-testid={`input-alloc-cc-${line.id}-${idx}`}
+                                            />
+                                          </TableCell>
+                                          <TableCell className="text-xs py-1.5">
+                                            <Input 
+                                              value={alloc.project || "—"} 
+                                              className="h-7 text-xs"
+                                              readOnly
+                                              data-testid={`input-alloc-project-${line.id}-${idx}`}
+                                            />
+                                          </TableCell>
+                                          <TableCell className="text-right py-1.5">
+                                            <Input 
+                                              type="number"
+                                              value={alloc.percentage} 
+                                              className="h-7 text-xs text-right w-16"
+                                              data-testid={`input-alloc-percent-${line.id}-${idx}`}
+                                            />
+                                          </TableCell>
+                                          <TableCell className="text-right font-mono py-1.5">
+                                            <Input 
+                                              type="number"
+                                              value={alloc.amount.toFixed(2)} 
+                                              className="h-7 text-xs text-right w-24"
+                                              data-testid={`input-alloc-amount-${line.id}-${idx}`}
+                                            />
+                                          </TableCell>
+                                        </TableRow>
+                                      ))}
+                                    </TableBody>
+                                  </Table>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
