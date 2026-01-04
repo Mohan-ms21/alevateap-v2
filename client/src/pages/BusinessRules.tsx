@@ -1425,8 +1425,7 @@ type ActionOption = {
 
 const actionOptions: Record<RuleType, ActionOption[]> = {
   auto_approval: [
-    { value: "approve", label: "Auto-approve invoice" },
-    { value: "skip_approval", label: "Skip to payment" }
+    { value: "approve", label: "Auto-Approve & Post" }
   ],
   routing: [
     { value: "route_to_approver", label: "Route to approver" },
@@ -2411,7 +2410,7 @@ export default function BusinessRules() {
           groups: []
         };
         generatedActions = [{ id: "1", type: "approve", value: "auto" }];
-        responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Invoice amount is less than $1,000\n- Vendor is verified\n\n**Action:** Auto-approve invoice\n\nYou can adjust the threshold or add more conditions.";
+        responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Invoice amount is less than $1,000\n- Vendor is verified\n\n**Action:** Auto-Approve & Post\n\nYou can adjust the threshold or add more conditions.";
       } else if (isRoutingRule || selectedType === "routing") {
         generatedName = "Route High-Value Invoices";
         generatedConditionGroups = {
@@ -4976,23 +4975,23 @@ export default function BusinessRules() {
                               <CardHeader className="pb-2">
                                 <CardTitle className="text-sm flex items-center gap-2">
                                   <span>🛡️</span>
-                                  Safety & Execution Strategy
+                                  Touchless Execution Strategy
                                 </CardTitle>
                               </CardHeader>
                               <CardContent className="space-y-4">
-                                {/* Section A: Hard Limits (The Safety Net) */}
+                                {/* Section A: Guardrails (The Safety Net) */}
                                 <div className="space-y-3">
-                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Hard Limits (The Safety Net)</Label>
+                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Guardrails (The Safety Net)</Label>
                                   
                                   <div className="space-y-2">
                                     <div className="flex items-center gap-2">
-                                      <Label className="text-sm">Max Auto-Approval Amount</Label>
+                                      <Label className="text-sm">Safety Cap</Label>
                                       <Tooltip>
                                         <TooltipTrigger asChild>
                                           <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                                         </TooltipTrigger>
                                         <TooltipContent side="top" className="max-w-xs">
-                                          <p className="text-sm">Invoices above this amount will skip this rule and fall through to standard routing.</p>
+                                          <p className="text-sm">Invoices above this amount will NOT auto-approve, even if conditions are met.</p>
                                         </TooltipContent>
                                       </Tooltip>
                                     </div>
@@ -5011,7 +5010,7 @@ export default function BusinessRules() {
                                   
                                   <div className="space-y-2">
                                     <div className="flex items-center gap-2">
-                                      <Label className="text-sm">Audit Sampling Rate</Label>
+                                      <Label className="text-sm">Random Audit Rate</Label>
                                       {touchlessConfig.auditSamplingRate === 0 && (
                                         <Tooltip>
                                           <TooltipTrigger asChild>
@@ -5023,17 +5022,7 @@ export default function BusinessRules() {
                                         </Tooltip>
                                       )}
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                      <p className="text-xs text-muted-foreground">Randomly flag for manual review</p>
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                                        </TooltipTrigger>
-                                        <TooltipContent side="top" className="max-w-xs">
-                                          <p className="text-sm">Example: Set to 5% to force 1 in every 20 invoices to go to a human, even if they match perfectly.</p>
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    </div>
+                                    <p className="text-xs text-muted-foreground">% of invoices to flag for manual review to ensure compliance.</p>
                                     <div className="flex items-center gap-4">
                                       <Slider
                                         value={[touchlessConfig.auditSamplingRate]}
@@ -5050,12 +5039,12 @@ export default function BusinessRules() {
                                 
                                 <Separator />
                                 
-                                {/* Section B: Timing & Notification */}
+                                {/* Section B: Posting Logic */}
                                 <div className="space-y-3">
-                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Timing & Notification</Label>
+                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Posting Logic</Label>
                                   
                                   <div className="space-y-2">
-                                    <Label className="text-sm">Posting Strategy</Label>
+                                    <Label className="text-sm">ERP Sync Timing</Label>
                                     <RadioGroup 
                                       value={touchlessConfig.postingStrategy} 
                                       onValueChange={(v) => setTouchlessConfig(prev => ({ ...prev, postingStrategy: v as "post_immediately" | "wait_for_due_date" }))}
@@ -5065,45 +5054,15 @@ export default function BusinessRules() {
                                         <RadioGroupItem value="post_immediately" />
                                         <Zap className="h-3.5 w-3.5 text-green-600" />
                                         Post Immediately
+                                        <span className="text-xs text-muted-foreground">(Sync to ERP as soon as approved)</span>
                                       </Label>
                                       <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-wait-for-due-date">
                                         <RadioGroupItem value="wait_for_due_date" />
                                         <Clock className="h-3.5 w-3.5 text-blue-600" />
-                                        Hold until Due Date
+                                        Hold for Due Date
+                                        <span className="text-xs text-muted-foreground">(Wait to sync until X days before due date)</span>
                                       </Label>
                                     </RadioGroup>
-                                  </div>
-                                  
-                                  <div className="space-y-2 pt-2">
-                                    <div className="flex items-center gap-2">
-                                      <Checkbox 
-                                        id="send-digest-email" 
-                                        checked={touchlessConfig.sendDigestEmail}
-                                        onCheckedChange={(checked) => setTouchlessConfig(prev => ({ ...prev, sendDigestEmail: !!checked }))}
-                                        data-testid="checkbox-send-digest-email"
-                                      />
-                                      <Label htmlFor="send-digest-email" className="text-sm cursor-pointer">Send digest email to AP Manager</Label>
-                                    </div>
-                                    {touchlessConfig.sendDigestEmail && (
-                                      <Select 
-                                        value={touchlessConfig.digestEmailRecipient} 
-                                        onValueChange={(v) => setTouchlessConfig(prev => ({ ...prev, digestEmailRecipient: v }))}
-                                      >
-                                        <SelectTrigger className="mt-1" data-testid="select-digest-email-recipient">
-                                          <SelectValue placeholder="Select User/Role" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Roles</div>
-                                          <SelectItem value="ap_manager">AP Manager</SelectItem>
-                                          <SelectItem value="finance_controller">Finance Controller</SelectItem>
-                                          <SelectItem value="cfo">CFO</SelectItem>
-                                          <Separator className="my-1" />
-                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Users</div>
-                                          <SelectItem value="sarah.johnson@company.com">Sarah Johnson</SelectItem>
-                                          <SelectItem value="mike.chen@company.com">Mike Chen</SelectItem>
-                                        </SelectContent>
-                                      </Select>
-                                    )}
                                   </div>
                                 </div>
                               </CardContent>
@@ -5465,26 +5424,22 @@ export default function BusinessRules() {
                           </div>
                           {actions.some(a => a.type === "approve") && (
                             <div className="border-l-2 border-green-500 pl-3 space-y-2">
-                              <p className="text-xs font-medium text-green-700 dark:text-green-400 uppercase tracking-wide">Touchless Configuration</p>
-                              <div className="grid grid-cols-2 gap-2 text-sm">
+                              <p className="text-xs font-medium text-green-700 dark:text-green-400 uppercase tracking-wide">Touchless Execution</p>
+                              <div className="grid grid-cols-3 gap-2 text-sm">
                                 <div>
-                                  <p className="text-xs text-muted-foreground">Max Amount</p>
+                                  <p className="text-xs text-muted-foreground">Safety Cap</p>
                                   <p className="font-medium">{touchlessConfig.maxAutoApprovalAmount ? `$${touchlessConfig.maxAutoApprovalAmount}` : "Unlimited"}</p>
                                 </div>
                                 <div>
-                                  <p className="text-xs text-muted-foreground">Audit Sampling</p>
+                                  <p className="text-xs text-muted-foreground">Audit Rate</p>
                                   <p className="font-medium flex items-center gap-1">
                                     {touchlessConfig.auditSamplingRate}%
                                     {touchlessConfig.auditSamplingRate === 0 && <AlertTriangle className="h-3 w-3 text-amber-500" />}
                                   </p>
                                 </div>
                                 <div>
-                                  <p className="text-xs text-muted-foreground">Posting</p>
-                                  <p className="font-medium">{touchlessConfig.postingStrategy === "post_immediately" ? "Immediate" : "Wait for Due Date"}</p>
-                                </div>
-                                <div>
-                                  <p className="text-xs text-muted-foreground">Notification</p>
-                                  <p className="font-medium">{touchlessConfig.sendDigestEmail ? `Digest → ${touchlessConfig.digestEmailRecipient || "Not set"}` : "None"}</p>
+                                  <p className="text-xs text-muted-foreground">ERP Sync</p>
+                                  <p className="font-medium">{touchlessConfig.postingStrategy === "post_immediately" ? "Immediate" : "Hold for Due Date"}</p>
                                 </div>
                               </div>
                             </div>
