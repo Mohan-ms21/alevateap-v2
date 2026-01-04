@@ -620,6 +620,322 @@ const conditionCategories = [
   { key: "line_item", label: "Line Item Data", icon: "List" }
 ];
 
+// Routing Rule-specific conditions - organized by manager's mental model
+type RoutingConditionCategory = "financial_scope" | "organization_ownership" | "project_classification" | "vendor_invoice_details";
+
+interface RoutingConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: RoutingConditionCategory;
+}
+
+const routingConditionLibrary: RoutingConditionDef[] = [
+  // Financial Scope
+  { 
+    value: "total_amount", 
+    label: "Total Amount", 
+    description: "Total invoice amount",
+    category: "financial_scope",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "lte", label: "<=" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+  { 
+    value: "total_tax_amount", 
+    label: "Total Tax Amount", 
+    description: "Total tax on the invoice",
+    category: "financial_scope",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+  { 
+    value: "line_item_amount", 
+    label: "Line Item Amount", 
+    description: "Amount on individual line items",
+    category: "financial_scope",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+  { 
+    value: "unit_price", 
+    label: "Unit Price", 
+    description: "Price per unit on line items",
+    category: "financial_scope",
+    inputType: "currency",
+    operators: [
+      { value: "gt", label: ">" },
+      { value: "gte", label: ">=" },
+      { value: "lt", label: "<" },
+      { value: "equals", label: "=" }
+    ],
+    defaultOperator: "gt",
+    unit: "$"
+  },
+  { 
+    value: "currency", 
+    label: "Currency", 
+    description: "Invoice currency code",
+    category: "financial_scope",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "USD", label: "USD" },
+      { value: "EUR", label: "EUR" },
+      { value: "GBP", label: "GBP" },
+      { value: "CAD", label: "CAD" },
+      { value: "JPY", label: "JPY" }
+    ],
+    defaultOperator: "equals"
+  },
+
+  // Organization & Ownership
+  { 
+    value: "cost_center", 
+    label: "Cost Center", 
+    description: "Cost center assignment",
+    category: "organization_ownership",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "contains", label: "contains" },
+      { value: "starts_with", label: "starts with" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "department", 
+    label: "Department", 
+    description: "Department name or code",
+    category: "organization_ownership",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
+    dropdownOptions: [
+      { value: "finance", label: "Finance" },
+      { value: "operations", label: "Operations" },
+      { value: "it", label: "IT" },
+      { value: "hr", label: "Human Resources" },
+      { value: "marketing", label: "Marketing" },
+      { value: "sales", label: "Sales" },
+      { value: "procurement", label: "Procurement" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "company_code", 
+    label: "Company Code (Entity)", 
+    description: "Legal entity or company code",
+    category: "organization_ownership",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "in", label: "is one of" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "requester_name", 
+    label: "Requester Name", 
+    description: "Person who requested the purchase",
+    category: "organization_ownership",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "equals"
+  },
+
+  // Project & Classification
+  { 
+    value: "gl_account", 
+    label: "GL Account", 
+    description: "General ledger account code",
+    category: "project_classification",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "starts_with", label: "starts with" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "project_code", 
+    label: "Project Code (WBS)", 
+    description: "Project or WBS element",
+    category: "project_classification",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "starts_with", label: "starts with" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "item_category", 
+    label: "Item Category", 
+    description: "Category of items on the invoice",
+    category: "project_classification",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
+    dropdownOptions: [
+      { value: "material", label: "Material" },
+      { value: "service", label: "Service" },
+      { value: "asset", label: "Asset" },
+      { value: "consumable", label: "Consumable" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "item_description", 
+    label: "Item Description", 
+    description: "Description text on line items",
+    category: "project_classification",
+    inputType: "text",
+    operators: [
+      { value: "contains", label: "contains" },
+      { value: "starts_with", label: "starts with" }
+    ],
+    defaultOperator: "contains"
+  },
+
+  // Vendor & Invoice Details
+  { 
+    value: "supplier_name", 
+    label: "Supplier Name", 
+    description: "Name of the supplier",
+    category: "vendor_invoice_details",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "contains", label: "contains" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "supplier_category", 
+    label: "Supplier Category", 
+    description: "Category of the supplier",
+    category: "vendor_invoice_details",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
+    dropdownOptions: [
+      { value: "strategic", label: "Strategic Partner" },
+      { value: "preferred", label: "Preferred Supplier" },
+      { value: "standard", label: "Standard" },
+      { value: "one_time", label: "One-Time Vendor" },
+      { value: "high_risk", label: "High Risk" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "invoice_date", 
+    label: "Invoice Date", 
+    description: "Date on the invoice",
+    category: "vendor_invoice_details",
+    inputType: "date",
+    operators: [
+      { value: "before", label: "before" },
+      { value: "after", label: "after" },
+      { value: "equals", label: "equals" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "due_date", 
+    label: "Due Date", 
+    description: "Payment due date",
+    category: "vendor_invoice_details",
+    inputType: "date",
+    operators: [
+      { value: "before", label: "before" },
+      { value: "after", label: "after" },
+      { value: "equals", label: "equals" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "is_non_po_invoice", 
+    label: "Is Non-PO Invoice", 
+    description: "Invoice without a purchase order",
+    category: "vendor_invoice_details",
+    inputType: "boolean"
+  },
+  { 
+    value: "po_number", 
+    label: "PO Number", 
+    description: "Purchase order number",
+    category: "vendor_invoice_details",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "equals" },
+      { value: "exists", label: "exists" },
+      { value: "not_exists", label: "does not exist" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "payment_terms", 
+    label: "Payment Terms", 
+    description: "Payment terms code",
+    category: "vendor_invoice_details",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "net_30", label: "Net 30" },
+      { value: "net_45", label: "Net 45" },
+      { value: "net_60", label: "Net 60" },
+      { value: "net_90", label: "Net 90" },
+      { value: "due_on_receipt", label: "Due on Receipt" },
+      { value: "2_10_net_30", label: "2/10 Net 30" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "invoice_urgency", 
+    label: "Invoice Urgency", 
+    description: "Urgency level of the invoice",
+    category: "vendor_invoice_details",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "standard", label: "Standard" },
+      { value: "express", label: "Express" }
+    ],
+    defaultOperator: "equals"
+  }
+];
+
+const routingConditionCategories = [
+  { key: "financial_scope" as RoutingConditionCategory, label: "Financial Scope" },
+  { key: "organization_ownership" as RoutingConditionCategory, label: "Organization & Ownership" },
+  { key: "project_classification" as RoutingConditionCategory, label: "Project & Classification" },
+  { key: "vendor_invoice_details" as RoutingConditionCategory, label: "Vendor & Invoice Details" }
+];
+
+const getRoutingConditionDef = (value: string): RoutingConditionDef | undefined =>
+  routingConditionLibrary.find(c => c.value === value);
+
 // Matching Rule-specific conditions - shows only relevant fields for matching configuration
 type MatchingConditionCategory = "critical_segmentation" | "operational_scope" | "specific_targets";
 
@@ -2531,10 +2847,12 @@ export default function BusinessRules() {
                             <Select 
                               value={condition.field} 
                               onValueChange={(v) => {
-                                // Use matching-specific or standard condition def based on rule type
+                                // Use rule-type-specific condition def
                                 const condDef = selectedType === "matching" 
                                   ? getMatchingConditionDef(v) 
-                                  : getConditionDef(v);
+                                  : selectedType === "routing"
+                                    ? getRoutingConditionDef(v)
+                                    : getConditionDef(v);
                                 updateConditionInGroup(group.id, condition.id, "field", v);
                                 // Handle different input types
                                 if (condDef?.inputType === "boolean") {
@@ -2560,6 +2878,27 @@ export default function BusinessRules() {
                                   if (selectedType === "matching") {
                                     return matchingConditionCategories.map((cat, idx) => {
                                       const catConditions = matchingConditionLibrary.filter(c => c.category === cat.key);
+                                      if (catConditions.length === 0) return null;
+                                      return (
+                                        <SelectGroup key={cat.key}>
+                                          {idx > 0 && <Separator className="my-1" />}
+                                          <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
+                                            {cat.label}
+                                          </SelectLabel>
+                                          {catConditions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                              {opt.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      );
+                                    });
+                                  }
+                                  
+                                  // For Routing rules: use routing-specific condition library with 4 categories
+                                  if (selectedType === "routing") {
+                                    return routingConditionCategories.map((cat, idx) => {
+                                      const catConditions = routingConditionLibrary.filter(c => c.category === cat.key);
                                       if (catConditions.length === 0) return null;
                                       return (
                                         <SelectGroup key={cat.key}>
@@ -2604,8 +2943,8 @@ export default function BusinessRules() {
                                     );
                                   });
                                 })()}
-                                {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary (not for matching rules) */}
-                                {selectedType !== "matching" && legacyConditionFields.length > 0 && (
+                                {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary (not for matching or routing rules) */}
+                                {selectedType !== "matching" && selectedType !== "routing" && legacyConditionFields.length > 0 && (
                                   <SelectGroup key="legacy">
                                     <Separator className="my-1" />
                                     <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
@@ -2623,10 +2962,12 @@ export default function BusinessRules() {
 
                             {/* Dynamic Operator/Value based on condition type */}
                             {(() => {
-                              // Use matching-specific or standard condition def based on rule type
+                              // Use rule-type-specific condition def
                               const condDef = selectedType === "matching"
                                 ? getMatchingConditionDef(condition.field)
-                                : getConditionDef(condition.field);
+                                : selectedType === "routing"
+                                  ? getRoutingConditionDef(condition.field)
+                                  : getConditionDef(condition.field);
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
