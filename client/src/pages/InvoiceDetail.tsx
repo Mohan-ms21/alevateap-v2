@@ -261,6 +261,7 @@ export default function InvoiceDetail() {
   const [showSectionNav, setShowSectionNav] = useState(true);
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
+  const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -354,8 +355,6 @@ export default function InvoiceDetail() {
     },
     { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
   ];
-
-  const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
   
   const toggleLineExpansion = (lineId: string) => {
     setExpandedLineIds(prev => prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]);
