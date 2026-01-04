@@ -1,0 +1,33 @@
+**Task:** Finalize the "Routing Rule Builder" for the Line-Item Split (Hybrid) feature.
+
+**Context:**
+We have implemented the "Split-and-Merge" (V-Model) workflow structure.
+Based on design review, we need to add a missing logic for "Header Charges" (Tax/Freight) and refine the UI nesting for better usability.
+
+**Requirement 1: Add "Header Charges" Logic (Section A)**
+In the "Section A: Split Strategy" card, add a new setting at the very bottom:
+* **Label:** "Header Charges (Tax/Freight) Approval"
+* **Input:** Radio Button Group
+    * Option 1: **`Assign to Largest Line Owner`** (Default).
+    * Option 2: **`Require Separate Approval`**.
+* *Tooltip:* "Determines who approves invoice charges that are not assigned to specific lines (e.g., Shipping fees)."
+
+**Requirement 2: Dynamic "Approver" Input**
+In Section A, inside the "Route Each Group To" block:
+* **Current Behavior:** It shows a static gray box "Auto-mapped: Based on Cost Center owner."
+* **New Behavior:**
+    * If `Approver Type` == `Dynamic: Group Owner`: Show the gray "Auto-mapped" box.
+    * If `Approver Type` == `Specific User`: **Hide** the gray box and show a **"Search User"** input field.
+    * If `Approver Type` == `Specific Role`: **Hide** the gray box and show a **"Select Role"** dropdown.
+
+**Requirement 3: Fix Section B Nesting**
+When the user selects "Custom Workflow" in "Section B: Post-Split Workflow":
+* **Current Issue:** The "THEN (Approvers)" builder appears *below* the card, looking disconnected.
+* **Fix:** Render the "Step 1 / Add Step" builder **INSIDE** the dashed gray border of Section B.
+* *Goal:* Visually confirm that this approval chain happens *during* the Post-Split phase.
+
+**Requirement 4: Rename Labels (Polish)**
+Update the text labels in Section B to be more business-friendly:
+* Change "Route to Header Approver" -> **"Requires Final Sign-off"**.
+* Change "Mark Invoice as Approved" -> **"Complete Workflow"**.
+* Change "Header Approval Strategy" -> **"Sign-off Logic"**.

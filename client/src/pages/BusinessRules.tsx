@@ -49,14 +49,23 @@ type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "departm
 type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
 type LineSplitFallback = "ap_manager" | "auto_reject";
 type LineSplitPostAction = "mark_approved" | "header_approver";
+type HeaderChargesApproval = "largest_line_owner" | "separate_approval";
+
+interface LineSplitSignoffStep {
+  id: string;
+  roleType?: RoleType;
+  roleValue?: string;
+}
 
 interface LineSplitConfig {
   groupBy: LineSplitGroupBy;
   routeTo: LineSplitRouteTo;
   routeToValue: string;
   fallback: LineSplitFallback;
+  headerChargesApproval: HeaderChargesApproval;
   postAction: LineSplitPostAction;
   headerApproverStrategy: ApprovalStrategy;
+  signoffSteps: LineSplitSignoffStep[];
 }
 
 const defaultLineSplitConfig: LineSplitConfig = {
@@ -64,8 +73,10 @@ const defaultLineSplitConfig: LineSplitConfig = {
   routeTo: "dynamic_owner",
   routeToValue: "",
   fallback: "ap_manager",
+  headerChargesApproval: "largest_line_owner",
   postAction: "mark_approved",
-  headerApproverStrategy: "custom"
+  headerApproverStrategy: "custom",
+  signoffSteps: []
 };
 
 const lineSplitGroupByOptions = [
@@ -1945,6 +1956,7 @@ export default function BusinessRules() {
   // Line-Item Split configuration state
   const [lineSplitConfig, setLineSplitConfig] = useState<LineSplitConfig>(defaultLineSplitConfig);
   const [lineSplitRouteFilter, setLineSplitRouteFilter] = useState("");
+  const [signoffStepFilter, setSignoffStepFilter] = useState<Record<string, string>>({});
   
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
@@ -1993,6 +2005,7 @@ export default function BusinessRules() {
     setTestResult({ isLoading: false, matchCount: null, sampleInvoices: [] });
     setRoleValueFilter({});
     setLineSplitRouteFilter("");
+    setSignoffStepFilter({});
     setAiPrompt("");
     setAiMessages([]);
     setMatchingConfig(defaultMatchingConfig);
@@ -3474,6 +3487,35 @@ export default function BusinessRules() {
                                 </SelectContent>
                               </Select>
                             </div>
+
+                            {/* Header Charges (Tax/Freight) Approval */}
+                            <div className="space-y-2 pt-3 border-t">
+                              <div className="flex items-center gap-2">
+                                <Label className="text-sm">Header Charges (Tax/Freight) Approval</Label>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                  </TooltipTrigger>
+                                  <TooltipContent side="top" className="max-w-xs">
+                                    <p className="text-sm">Determines who approves invoice charges that are not assigned to specific lines (e.g., Shipping fees).</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
+                              <RadioGroup 
+                                value={lineSplitConfig.headerChargesApproval} 
+                                onValueChange={(v) => setLineSplitConfig(prev => ({ ...prev, headerChargesApproval: v as HeaderChargesApproval }))}
+                                className="flex flex-col gap-2"
+                              >
+                                <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="largest_line_owner" id="header-charges-largest" data-testid="radio-header-charges-largest" />
+                                  <Label htmlFor="header-charges-largest" className="text-sm cursor-pointer">Assign to Largest Line Owner</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                  <RadioGroupItem value="separate_approval" id="header-charges-separate" data-testid="radio-header-charges-separate" />
+                                  <Label htmlFor="header-charges-separate" className="text-sm cursor-pointer">Require Separate Approval</Label>
+                                </div>
+                              </RadioGroup>
+                            </div>
                           </CardContent>
                         </Card>
 
@@ -3509,7 +3551,7 @@ export default function BusinessRules() {
                                 <div className="space-y-1">
                                   <Label htmlFor="post-mark-approved" className="text-sm font-medium cursor-pointer flex items-center gap-2">
                                     <CheckCheck className="h-4 w-4 text-green-600" />
-                                    Mark Invoice as Approved
+                                    Complete Workflow
                                   </Label>
                                   <p className="text-xs text-muted-foreground">No further approval steps. Invoice proceeds to posting.</p>
                                 </div>
@@ -3519,17 +3561,17 @@ export default function BusinessRules() {
                                 <div className="space-y-1">
                                   <Label htmlFor="post-header-approver" className="text-sm font-medium cursor-pointer flex items-center gap-2">
                                     <Shield className="h-4 w-4 text-blue-600" />
-                                    Route to Header Approver
+                                    Requires Final Sign-off
                                   </Label>
                                   <p className="text-xs text-muted-foreground">Trigger a final sign-off at the invoice header level (e.g., CFO approval based on Total Amount).</p>
                                 </div>
                               </div>
                             </RadioGroup>
 
-                            {/* Conditional: Header Approver Strategy */}
+                            {/* Conditional: Sign-off Logic */}
                             {lineSplitConfig.postAction === "header_approver" && (
                               <div className="mt-4 pt-4 border-t space-y-3">
-                                <Label className="text-sm font-medium">Header Approval Strategy</Label>
+                                <Label className="text-sm font-medium">Sign-off Logic</Label>
                                 <div className="grid grid-cols-2 gap-2">
                                   {approvalStrategyOptions.map(opt => (
                                     <div 
@@ -3561,6 +3603,157 @@ export default function BusinessRules() {
                                       </div>
                                     </CardContent>
                                   </Card>
+                                )}
+
+                                {/* Custom Workflow Builder - nested inside Section B */}
+                                {lineSplitConfig.headerApproverStrategy === "custom" && (
+                                  <div className="mt-3 space-y-3">
+                                    <div className="flex items-center justify-between">
+                                      <Label className="text-xs text-muted-foreground">Sign-off Approvers</Label>
+                                      <Button 
+                                        variant="ghost" 
+                                        size="sm" 
+                                        onClick={() => {
+                                          const newStep: LineSplitSignoffStep = { id: Date.now().toString() };
+                                          setLineSplitConfig(prev => ({ ...prev, signoffSteps: [...prev.signoffSteps, newStep] }));
+                                        }}
+                                        data-testid="button-add-signoff-approver"
+                                      >
+                                        <Plus className="h-3 w-3 mr-1" />
+                                        Add Step
+                                      </Button>
+                                    </div>
+                                    
+                                    <div className="space-y-2">
+                                      {lineSplitConfig.signoffSteps.length === 0 ? (
+                                        <div className="p-4 border-2 border-dashed rounded-lg text-center">
+                                          <p className="text-xs text-muted-foreground">No approvers configured. Click "Add Step" to add sign-off approvers.</p>
+                                        </div>
+                                      ) : (
+                                        lineSplitConfig.signoffSteps.map((step, index) => (
+                                          <div key={step.id} className="p-3 bg-muted/50 rounded-lg border">
+                                            <div className="flex items-center justify-between mb-2">
+                                              <Badge variant="outline" className="text-xs">Step {index + 1}</Badge>
+                                              <Button 
+                                                variant="ghost" 
+                                                size="icon"
+                                                className="h-5 w-5"
+                                                onClick={() => {
+                                                  setLineSplitConfig(prev => ({ 
+                                                    ...prev, 
+                                                    signoffSteps: prev.signoffSteps.filter(s => s.id !== step.id) 
+                                                  }));
+                                                }}
+                                                data-testid={`button-remove-signoff-${step.id}`}
+                                              >
+                                                <Trash2 className="h-3 w-3" />
+                                              </Button>
+                                            </div>
+                                            
+                                            <div className="grid grid-cols-2 gap-2">
+                                              <div>
+                                                <Label className="text-xs text-muted-foreground">Approver Type</Label>
+                                                <Select 
+                                                  value={step.roleType || ""} 
+                                                  onValueChange={(v) => {
+                                                    setLineSplitConfig(prev => ({ 
+                                                      ...prev, 
+                                                      signoffSteps: prev.signoffSteps.map(s => s.id === step.id 
+                                                        ? { ...s, roleType: v as RoleType, roleValue: "" } 
+                                                        : s
+                                                      )
+                                                    }));
+                                                    setSignoffStepFilter(prev => ({ ...prev, [step.id]: "" }));
+                                                  }}
+                                                >
+                                                  <SelectTrigger className="mt-1 h-8 text-xs" data-testid={`select-signoff-role-type-${step.id}`}>
+                                                    <SelectValue placeholder="Select type" />
+                                                  </SelectTrigger>
+                                                  <SelectContent>
+                                                    {roleTypeOptions.map(opt => (
+                                                      <SelectItem key={opt.value} value={opt.value}>
+                                                        <div>
+                                                          <p className="font-medium text-xs">{opt.label}</p>
+                                                        </div>
+                                                      </SelectItem>
+                                                    ))}
+                                                  </SelectContent>
+                                                </Select>
+                                              </div>
+                                              
+                                              <div className="relative">
+                                                <Label className="text-xs text-muted-foreground">
+                                                  {step.roleType === "user_role" && "Select Role"}
+                                                  {step.roleType === "hierarchy_relative" && "Select Relationship"}
+                                                  {step.roleType === "specific_user" && "Search User"}
+                                                  {step.roleType === "user_group" && "Select Group"}
+                                                  {!step.roleType && "Select Approver"}
+                                                </Label>
+                                                <div className="relative">
+                                                  <Input
+                                                    placeholder={step.roleType ? "Type to search..." : "Select type first"}
+                                                    value={step.roleValue || signoffStepFilter[step.id] || ""}
+                                                    onChange={(e) => {
+                                                      setSignoffStepFilter(prev => ({ ...prev, [step.id]: e.target.value }));
+                                                      if (step.roleValue) {
+                                                        setLineSplitConfig(prev => ({ 
+                                                          ...prev, 
+                                                          signoffSteps: prev.signoffSteps.map(s => s.id === step.id ? { ...s, roleValue: "" } : s)
+                                                        }));
+                                                      }
+                                                    }}
+                                                    onFocus={() => {
+                                                      if (step.roleValue) {
+                                                        setSignoffStepFilter(prev => ({ ...prev, [step.id]: step.roleValue || "" }));
+                                                        setLineSplitConfig(prev => ({ 
+                                                          ...prev, 
+                                                          signoffSteps: prev.signoffSteps.map(s => s.id === step.id ? { ...s, roleValue: "" } : s)
+                                                        }));
+                                                      }
+                                                    }}
+                                                    disabled={!step.roleType}
+                                                    className="mt-1 h-8 text-xs"
+                                                    data-testid={`input-signoff-role-value-${step.id}`}
+                                                  />
+                                                  {step.roleType && !step.roleValue && (() => {
+                                                    const suggestions = step.roleType === "user_role" ? userRoleSuggestions
+                                                      : step.roleType === "hierarchy_relative" ? hierarchyRelativeSuggestions
+                                                      : step.roleType === "specific_user" ? specificUserSuggestions
+                                                      : step.roleType === "user_group" ? userGroupSuggestions
+                                                      : [];
+                                                    const filter = signoffStepFilter[step.id] || "";
+                                                    const filtered = filter 
+                                                      ? suggestions.filter(s => s.toLowerCase().includes(filter.toLowerCase()))
+                                                      : suggestions;
+                                                    return filtered.length > 0 ? (
+                                                      <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
+                                                        {filtered.map((suggestion, i) => (
+                                                          <div
+                                                            key={i}
+                                                            className="px-2 py-1.5 text-xs cursor-pointer hover-elevate"
+                                                            onClick={() => {
+                                                              setLineSplitConfig(prev => ({ 
+                                                                ...prev, 
+                                                                signoffSteps: prev.signoffSteps.map(s => s.id === step.id ? { ...s, roleValue: suggestion } : s)
+                                                              }));
+                                                              setSignoffStepFilter(prev => ({ ...prev, [step.id]: "" }));
+                                                            }}
+                                                            data-testid={`signoff-suggestion-${step.id}-${i}`}
+                                                          >
+                                                            {suggestion}
+                                                          </div>
+                                                        ))}
+                                                      </div>
+                                                    ) : null;
+                                                  })()}
+                                                </div>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        ))
+                                      )}
+                                    </div>
+                                  </div>
                                 )}
                               </div>
                             )}
@@ -3734,7 +3927,7 @@ export default function BusinessRules() {
                   </div>
                 )}
 
-                {(selectedType !== "routing" || approvalStrategy === "custom") && (
+                {(selectedType !== "routing" || (approvalStrategy === "custom" && routingType !== "line_split")) && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <Label className="text-sm font-medium">
