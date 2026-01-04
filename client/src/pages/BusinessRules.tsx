@@ -21,7 +21,7 @@ import {
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
-  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X
+  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -3335,7 +3335,19 @@ export default function BusinessRules() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="rule-priority">Priority (1-100)</Label>
+                    <Label htmlFor="rule-priority" className="flex items-center gap-1">
+                      Priority (1-100)
+                      {selectedType === "coding_allocation" && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Lightbulb className="h-3.5 w-3.5 text-amber-500 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs">
+                            <p className="text-xs">Rules run in priority order. You can stack multiple rules to code different lines on the same invoice.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                    </Label>
                     <div className="flex items-center gap-2">
                       <Input
                         id="rule-priority"
@@ -5508,7 +5520,17 @@ export default function BusinessRules() {
                         </div>
                         
                         {/* Split Allocation Table */}
-                        {actions[0]?.type === "split_allocation" && (
+                        {actions[0]?.type === "split_allocation" && (() => {
+                          // Calculate current scope for conditional split mode logic
+                          const currentScope = detectScope(conditionGroups);
+                          const isLineLevelScope = currentScope === "line_level";
+                          
+                          // Auto-switch to percentage if line-level and currently on fixed
+                          if (isLineLevelScope && splitAllocationConfig.mode === "fixed") {
+                            setSplitAllocationConfig(prev => ({ ...prev, mode: "percentage" }));
+                          }
+                          
+                          return (
                           <Card className="border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/20">
                             <CardHeader className="pb-2">
                               <CardTitle className="text-sm flex items-center gap-2">
@@ -5530,11 +5552,26 @@ export default function BusinessRules() {
                                     <Percent className="h-3.5 w-3.5" />
                                     Percentage (%)
                                   </Label>
-                                  <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-split-fixed">
-                                    <RadioGroupItem value="fixed" />
-                                    <DollarSign className="h-3.5 w-3.5" />
-                                    Fixed Amount ($)
-                                  </Label>
+                                  {isLineLevelScope ? (
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Label className="flex items-center gap-2 text-sm cursor-not-allowed opacity-50" data-testid="radio-split-fixed">
+                                          <RadioGroupItem value="fixed" disabled />
+                                          <DollarSign className="h-3.5 w-3.5" />
+                                          Fixed Amount ($)
+                                        </Label>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="top" className="max-w-xs">
+                                        <p className="text-xs">Line-level rules must use Percentages to ensure they scale correctly across different line amounts.</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  ) : (
+                                    <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-split-fixed">
+                                      <RadioGroupItem value="fixed" />
+                                      <DollarSign className="h-3.5 w-3.5" />
+                                      Fixed Amount ($)
+                                    </Label>
+                                  )}
                                 </RadioGroup>
                               </div>
                               
@@ -5658,9 +5695,20 @@ export default function BusinessRules() {
                                   </div>
                                 );
                               })()}
+                              
+                              {/* Fixed Amount Mode Warning */}
+                              {splitAllocationConfig.mode === "fixed" && (
+                                <div className="flex items-center gap-2 p-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" data-testid="banner-fixed-amount-warning">
+                                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                                    Ensure fixed amounts match the expected invoice total. Fixed splits only work correctly when the sum equals the actual invoice amount.
+                                  </p>
+                                </div>
+                              )}
                             </CardContent>
                           </Card>
-                        )}
+                          );
+                        })()}
                         
                         {/* Stop Processing Toggle */}
                         <div className="flex items-center gap-2 pt-2 border-t border-dashed">
