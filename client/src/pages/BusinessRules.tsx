@@ -3232,11 +3232,7 @@ export default function BusinessRules() {
                                     const hasNonPoInvoice = allConditions.some(c => c.field === "invoice_type" && c.value === "non_po_invoice");
                                     
                                     return autoApprovalConditionCategories.map((cat, idx) => {
-                                      let catConditions = autoApprovalConditionLibrary.filter(c => c.category === cat.key);
-                                      // Hide matching_status when Non-PO Invoice is selected
-                                      if (hasNonPoInvoice) {
-                                        catConditions = catConditions.filter(c => c.value !== "matching_status");
-                                      }
+                                      const catConditions = autoApprovalConditionLibrary.filter(c => c.category === cat.key);
                                       if (catConditions.length === 0) return null;
                                       return (
                                         <SelectGroup key={cat.key}>
@@ -3246,18 +3242,20 @@ export default function BusinessRules() {
                                           </SelectLabel>
                                           {catConditions.map(opt => {
                                             const isMatchingStatus = opt.value === "matching_status";
-                                            const isDisabled = isMatchingStatus && hasNonPoInvoice;
+                                            const isDisabledByNonPo = isMatchingStatus && hasNonPoInvoice;
                                             return (
                                               <SelectItem 
-                                                key={opt.value} 
+                                                key={opt.value}
                                                 value={opt.value} 
                                                 textValue={opt.label}
-                                                disabled={isDisabled}
+                                                disabled={isDisabledByNonPo}
+                                                className={isDisabledByNonPo ? "opacity-50 cursor-not-allowed" : ""}
+                                                title={isDisabledByNonPo ? "Matching Status is only applicable to PO Invoices." : undefined}
                                               >
-                                                <span className={isDisabled ? "text-muted-foreground" : ""}>
+                                                <span className="flex items-center gap-1">
                                                   {opt.label}
-                                                  {isDisabled && (
-                                                    <span className="text-xs ml-1">(N/A for Non-PO)</span>
+                                                  {isDisabledByNonPo && (
+                                                    <span className="text-xs text-muted-foreground italic">(PO Invoices only)</span>
                                                   )}
                                                 </span>
                                               </SelectItem>
