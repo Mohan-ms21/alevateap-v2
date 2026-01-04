@@ -1719,12 +1719,12 @@ const initialRules: BusinessRule[] = [
   {
     id: "12",
     name: "Rush Payment Routing",
-    description: "Route invoices marked as urgent to Payments team for same-day processing.",
+    description: "Route invoices with due dates within 3 days to Payments team for same-day processing.",
     ruleType: "routing",
     conditionGroups: {
       id: "root",
       combinator: "AND",
-      conditions: [{ id: "c1", field: "payment_urgency", operator: "equals", value: "urgent" }],
+      conditions: [{ id: "c1", field: "due_date", operator: "before", value: "3_days" }],
       groups: []
     },
     actions: [{ id: "a1", type: "route", value: "", roleType: "user_role", roleValue: "Payments Team" }],
@@ -1732,7 +1732,7 @@ const initialRules: BusinessRule[] = [
     aiGenerated: false,
     createdAt: "2024-02-01",
     priority: 2,
-    conditionSummary: "Payment Urgency = Urgent",
+    conditionSummary: "Due Date < 3 Days",
     stopProcessing: true,
     metricsCount: 34
   },
@@ -2176,9 +2176,17 @@ export default function BusinessRules() {
 
   // Compute legacy fields for backwards compatibility
   const legacyConditionFields = (() => {
-    const knownFields = new Set(smartConditionLibrary.map(c => c.value));
+    // Collect all known fields from all condition libraries
+    const knownFields = new Set([
+      ...smartConditionLibrary.map(c => c.value),
+      ...autoApprovalConditionLibrary.map(c => c.value),
+      ...routingConditionLibrary.map(c => c.value),
+      ...matchingConditionLibrary.map(c => c.value)
+    ]);
+    // Also exclude fields that should not appear in Advanced Fields
+    const excludedFields = new Set(["item_category", "expense_category", "gl_account", "payment_urgency"]);
     const collectLegacyFields = (g: ConditionGroup): string[] => {
-      const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f));
+      const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f) && !excludedFields.has(f));
       const nestedFields = g.groups.flatMap(collectLegacyFields);
       return [...fields, ...nestedFields];
     };
@@ -3170,7 +3178,7 @@ export default function BusinessRules() {
                                             {cat.label}
                                           </SelectLabel>
                                           {catConditions.map(opt => (
-                                            <SelectItem key={opt.value} value={opt.value}>
+                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
                                               {opt.label}
                                             </SelectItem>
                                           ))}
@@ -3191,7 +3199,7 @@ export default function BusinessRules() {
                                             {cat.label}
                                           </SelectLabel>
                                           {catConditions.map(opt => (
-                                            <SelectItem key={opt.value} value={opt.value}>
+                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
                                               {opt.label}
                                             </SelectItem>
                                           ))}
@@ -3212,7 +3220,7 @@ export default function BusinessRules() {
                                             {cat.label}
                                           </SelectLabel>
                                           {catConditions.map(opt => (
-                                            <SelectItem key={opt.value} value={opt.value}>
+                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
                                               {opt.label}
                                             </SelectItem>
                                           ))}
@@ -3240,7 +3248,7 @@ export default function BusinessRules() {
                                           {cat.label}
                                         </SelectLabel>
                                         {catConditions.map(opt => (
-                                          <SelectItem key={opt.value} value={opt.value}>
+                                          <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
                                             {opt.label}
                                           </SelectItem>
                                         ))}
