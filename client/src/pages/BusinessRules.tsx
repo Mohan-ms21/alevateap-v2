@@ -3248,16 +3248,16 @@ export default function BusinessRules() {
                                     );
                                   });
                                 })()}
-                                {/* Legacy & Custom fields - show any persisted field not in smartConditionLibrary (not for matching or routing rules) */}
+                                {/* Advanced Fields - show any persisted field not in smartConditionLibrary (not for matching or routing rules) */}
                                 {selectedType !== "matching" && selectedType !== "routing" && legacyConditionFields.length > 0 && (
                                   <SelectGroup key="legacy">
                                     <Separator className="my-1" />
                                     <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
-                                      Legacy & Custom
+                                      Advanced Fields
                                     </SelectLabel>
                                     {legacyConditionFields.map(field => (
                                       <SelectItem key={field} value={field}>
-                                        {field}
+                                        {field.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ')}
                                       </SelectItem>
                                     ))}
                                   </SelectGroup>
@@ -4967,14 +4967,14 @@ export default function BusinessRules() {
                             <Card className="border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20">
                               <CardHeader className="pb-2">
                                 <CardTitle className="text-sm flex items-center gap-2">
-                                  <Shield className="h-4 w-4 text-green-600" />
-                                  Touchless Processing Configuration
+                                  <span>🛡️</span>
+                                  Safety & Execution Strategy
                                 </CardTitle>
                               </CardHeader>
                               <CardContent className="space-y-4">
-                                {/* Section A: Safety Guardrails */}
+                                {/* Section A: Hard Limits (The Safety Net) */}
                                 <div className="space-y-3">
-                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Safety Guardrails</Label>
+                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Hard Limits (The Safety Net)</Label>
                                   
                                   <div className="space-y-2">
                                     <div className="flex items-center gap-2">
@@ -5015,7 +5015,17 @@ export default function BusinessRules() {
                                         </Tooltip>
                                       )}
                                     </div>
-                                    <p className="text-xs text-muted-foreground">Randomly flag for manual review</p>
+                                    <div className="flex items-center gap-2">
+                                      <p className="text-xs text-muted-foreground">Randomly flag for manual review</p>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                        </TooltipTrigger>
+                                        <TooltipContent side="top" className="max-w-xs">
+                                          <p className="text-sm">Example: Set to 5% to force 1 in every 20 invoices to go to a human, even if they match perfectly.</p>
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    </div>
                                     <div className="flex items-center gap-4">
                                       <Slider
                                         value={[touchlessConfig.auditSamplingRate]}
@@ -5032,9 +5042,9 @@ export default function BusinessRules() {
                                 
                                 <Separator />
                                 
-                                {/* Section B: Execution Logic */}
+                                {/* Section B: Timing & Notification */}
                                 <div className="space-y-3">
-                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Execution Logic</Label>
+                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Timing & Notification</Label>
                                   
                                   <div className="space-y-2">
                                     <Label className="text-sm">Posting Strategy</Label>
@@ -5051,7 +5061,7 @@ export default function BusinessRules() {
                                       <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-wait-for-due-date">
                                         <RadioGroupItem value="wait_for_due_date" />
                                         <Clock className="h-3.5 w-3.5 text-blue-600" />
-                                        Wait for Due Date (Hold logic)
+                                        Hold until Due Date
                                       </Label>
                                     </RadioGroup>
                                   </div>
@@ -5064,7 +5074,7 @@ export default function BusinessRules() {
                                         onCheckedChange={(checked) => setTouchlessConfig(prev => ({ ...prev, sendDigestEmail: !!checked }))}
                                         data-testid="checkbox-send-digest-email"
                                       />
-                                      <Label htmlFor="send-digest-email" className="text-sm cursor-pointer">Send Digest Email</Label>
+                                      <Label htmlFor="send-digest-email" className="text-sm cursor-pointer">Send digest email to AP Manager</Label>
                                     </div>
                                     {touchlessConfig.sendDigestEmail && (
                                       <Select 
