@@ -795,13 +795,13 @@ function InvoiceContent({
                     <TableCell className="text-muted-foreground">Packaging and handling fees</TableCell>
                     <TableCell><span className="font-mono text-sm">6210-Handling</span></TableCell>
                     <TableCell>
-                      <Popover>
-                        <PopoverTrigger asChild>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
                           <Badge variant="secondary" className="bg-gray-100 text-gray-600 cursor-pointer text-xs gap-1" data-testid="badge-prorated-handling">
                             Prorated <Info className="h-3 w-3" />
                           </Badge>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-72 p-3" align="start">
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" align="start" className="w-72 p-3">
                           <div className="space-y-2">
                             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Allocation Breakdown (By Value)</p>
                             <div className="space-y-1.5">
@@ -816,8 +816,8 @@ function InvoiceContent({
                               )}
                             </div>
                           </div>
-                        </PopoverContent>
-                      </Popover>
+                        </TooltipContent>
+                      </Tooltip>
                     </TableCell>
                     <TableCell className="text-right font-mono font-medium">{formatCurrency(15.00)}</TableCell>
                   </TableRow>
