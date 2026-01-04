@@ -669,6 +669,67 @@ const smartConditionLibrary: SmartConditionDef[] = [
   }
 ];
 
+// Auto-Approval Rule-specific conditions
+type AutoApprovalConditionCategory = "matching_criteria" | "trust_scoring" | "invoice_source";
+
+interface AutoApprovalConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: AutoApprovalConditionCategory;
+}
+
+const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
+  {
+    value: "matching_status",
+    label: "Matching Status",
+    description: "Result of PO/Invoice matching process",
+    category: "matching_criteria",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "perfect_match", label: "Perfect Match" },
+      { value: "variance_under_1", label: "Variance < 1%" },
+      { value: "exception", label: "Exception" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "vendor_trust_score",
+    label: "Vendor Trust Score",
+    description: "Supplier reliability and trust rating",
+    category: "trust_scoring",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "high", label: "High (90+)" },
+      { value: "medium", label: "Medium" },
+      { value: "low", label: "Low" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "invoice_source",
+    label: "Invoice Source",
+    description: "How the invoice was received",
+    category: "invoice_source",
+    inputType: "dropdown",
+    operators: [{ value: "equals", label: "equals" }],
+    dropdownOptions: [
+      { value: "edi", label: "EDI" },
+      { value: "portal", label: "Portal" },
+      { value: "scan", label: "Scan" }
+    ],
+    defaultOperator: "equals"
+  }
+];
+
+const autoApprovalConditionCategories = [
+  { key: "matching_criteria" as AutoApprovalConditionCategory, label: "Matching Criteria" },
+  { key: "trust_scoring" as AutoApprovalConditionCategory, label: "Trust Scoring" },
+  { key: "invoice_source" as AutoApprovalConditionCategory, label: "Invoice Source" }
+];
+
+const getAutoApprovalConditionDef = (value: string): AutoApprovalConditionDef | undefined =>
+  autoApprovalConditionLibrary.find(c => c.value === value);
+
 // Group conditions by category for UI
 const conditionCategories = [
   { key: "matching_events", label: "Matching Exceptions", icon: "AlertTriangle" },
@@ -1236,7 +1297,6 @@ type ActionOption = {
 const actionOptions: Record<RuleType, ActionOption[]> = {
   auto_approval: [
     { value: "approve", label: "Auto-approve invoice" },
-    { value: "approve_if_match", label: "Approve if PO matches" },
     { value: "skip_approval", label: "Skip to payment" }
   ],
   routing: [
@@ -1959,6 +2019,15 @@ export default function BusinessRules() {
   const [lineSplitConfig, setLineSplitConfig] = useState<LineSplitConfig>(defaultLineSplitConfig);
   const [lineSplitRouteFilter, setLineSplitRouteFilter] = useState("");
   const [signoffStepFilter, setSignoffStepFilter] = useState<Record<string, string>>({});
+  
+  // Touchless/Auto-Approval configuration state
+  const [touchlessConfig, setTouchlessConfig] = useState({
+    maxAutoApprovalAmount: "",
+    auditSamplingRate: 0,
+    postingStrategy: "post_immediately" as "post_immediately" | "wait_for_due_date",
+    sendDigestEmail: false,
+    digestEmailRecipient: ""
+  });
   
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
@@ -2983,6 +3052,27 @@ export default function BusinessRules() {
                                     });
                                   }
                                   
+                                  // For Auto-Approval rules: use auto-approval specific conditions
+                                  if (selectedType === "auto_approval") {
+                                    return autoApprovalConditionCategories.map((cat, idx) => {
+                                      const catConditions = autoApprovalConditionLibrary.filter(c => c.category === cat.key);
+                                      if (catConditions.length === 0) return null;
+                                      return (
+                                        <SelectGroup key={cat.key}>
+                                          {idx > 0 && <Separator className="my-1" />}
+                                          <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
+                                            {cat.label}
+                                          </SelectLabel>
+                                          {catConditions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                              {opt.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      );
+                                    });
+                                  }
+                                  
                                   // For other rule types: use standard condition library
                                   const filteredCategories = conditionCategories.filter(cat => {
                                     // Only show matching_events and process_flags for Exception rules
@@ -3034,7 +3124,9 @@ export default function BusinessRules() {
                                 ? getMatchingConditionDef(condition.field)
                                 : selectedType === "routing"
                                   ? getRoutingConditionDef(condition.field)
-                                  : getConditionDef(condition.field);
+                                  : selectedType === "auto_approval"
+                                    ? getAutoApprovalConditionDef(condition.field)
+                                    : getConditionDef(condition.field);
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
@@ -4673,6 +4765,169 @@ export default function BusinessRules() {
                           </div>
                         )}
                       </div>
+                    ) : selectedType === "auto_approval" ? (
+                      actions.map((action, index) => (
+                        <div key={action.id} className="space-y-3">
+                          <div className="flex items-center gap-2">
+                            {index > 0 && (
+                              <Badge variant="secondary" className="shrink-0">AND</Badge>
+                            )}
+                            <Select 
+                              value={action.type} 
+                              onValueChange={(v) => updateAction(action.id, "type", v)}
+                            >
+                              <SelectTrigger className="w-[200px]" data-testid={`select-action-${action.id}`}>
+                                <SelectValue placeholder="Select action" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {actionOptions.auto_approval.map(opt => (
+                                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {actions.length > 1 && (
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                onClick={() => removeAction(action.id)}
+                                data-testid={`button-remove-action-${action.id}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </div>
+                          
+                          {/* TouchlessConfig Component - shown when action is "approve" */}
+                          {action.type === "approve" && (
+                            <Card className="border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20">
+                              <CardHeader className="pb-2">
+                                <CardTitle className="text-sm flex items-center gap-2">
+                                  <Shield className="h-4 w-4 text-green-600" />
+                                  Touchless Processing Configuration
+                                </CardTitle>
+                              </CardHeader>
+                              <CardContent className="space-y-4">
+                                {/* Section A: Safety Guardrails */}
+                                <div className="space-y-3">
+                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Safety Guardrails</Label>
+                                  
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      <Label className="text-sm">Max Auto-Approval Amount</Label>
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                        </TooltipTrigger>
+                                        <TooltipContent side="top" className="max-w-xs">
+                                          <p className="text-sm">Invoices above this amount will skip this rule and fall through to standard routing.</p>
+                                        </TooltipContent>
+                                      </Tooltip>
+                                    </div>
+                                    <div className="relative">
+                                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                      <Input 
+                                        type="number"
+                                        placeholder="e.g., 5000"
+                                        value={touchlessConfig.maxAutoApprovalAmount}
+                                        onChange={(e) => setTouchlessConfig(prev => ({ ...prev, maxAutoApprovalAmount: e.target.value }))}
+                                        className="pl-9"
+                                        data-testid="input-max-auto-approval-amount"
+                                      />
+                                    </div>
+                                  </div>
+                                  
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      <Label className="text-sm">Audit Sampling Rate</Label>
+                                      {touchlessConfig.auditSamplingRate === 0 && (
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <AlertTriangle className="h-4 w-4 text-amber-500 cursor-help" />
+                                          </TooltipTrigger>
+                                          <TooltipContent side="top" className="max-w-xs">
+                                            <p className="text-sm">Recommended to keep &gt;1% for compliance.</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">Randomly flag for manual review</p>
+                                    <div className="flex items-center gap-4">
+                                      <Slider
+                                        value={[touchlessConfig.auditSamplingRate]}
+                                        onValueChange={(v) => setTouchlessConfig(prev => ({ ...prev, auditSamplingRate: v[0] }))}
+                                        max={100}
+                                        step={1}
+                                        className="flex-1"
+                                        data-testid="slider-audit-sampling-rate"
+                                      />
+                                      <span className="text-sm font-mono w-12 text-right">{touchlessConfig.auditSamplingRate}%</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                <Separator />
+                                
+                                {/* Section B: Execution Logic */}
+                                <div className="space-y-3">
+                                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Execution Logic</Label>
+                                  
+                                  <div className="space-y-2">
+                                    <Label className="text-sm">Posting Strategy</Label>
+                                    <RadioGroup 
+                                      value={touchlessConfig.postingStrategy} 
+                                      onValueChange={(v) => setTouchlessConfig(prev => ({ ...prev, postingStrategy: v as "post_immediately" | "wait_for_due_date" }))}
+                                      className="space-y-2"
+                                    >
+                                      <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-post-immediately">
+                                        <RadioGroupItem value="post_immediately" />
+                                        <Zap className="h-3.5 w-3.5 text-green-600" />
+                                        Post Immediately
+                                      </Label>
+                                      <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-wait-for-due-date">
+                                        <RadioGroupItem value="wait_for_due_date" />
+                                        <Clock className="h-3.5 w-3.5 text-blue-600" />
+                                        Wait for Due Date (Hold logic)
+                                      </Label>
+                                    </RadioGroup>
+                                  </div>
+                                  
+                                  <div className="space-y-2 pt-2">
+                                    <div className="flex items-center gap-2">
+                                      <Checkbox 
+                                        id="send-digest-email" 
+                                        checked={touchlessConfig.sendDigestEmail}
+                                        onCheckedChange={(checked) => setTouchlessConfig(prev => ({ ...prev, sendDigestEmail: !!checked }))}
+                                        data-testid="checkbox-send-digest-email"
+                                      />
+                                      <Label htmlFor="send-digest-email" className="text-sm cursor-pointer">Send Digest Email</Label>
+                                    </div>
+                                    {touchlessConfig.sendDigestEmail && (
+                                      <Select 
+                                        value={touchlessConfig.digestEmailRecipient} 
+                                        onValueChange={(v) => setTouchlessConfig(prev => ({ ...prev, digestEmailRecipient: v }))}
+                                      >
+                                        <SelectTrigger className="mt-1" data-testid="select-digest-email-recipient">
+                                          <SelectValue placeholder="Select User/Role" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Roles</div>
+                                          <SelectItem value="ap_manager">AP Manager</SelectItem>
+                                          <SelectItem value="finance_controller">Finance Controller</SelectItem>
+                                          <SelectItem value="cfo">CFO</SelectItem>
+                                          <Separator className="my-1" />
+                                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Users</div>
+                                          <SelectItem value="sarah.johnson@company.com">Sarah Johnson</SelectItem>
+                                          <SelectItem value="mike.chen@company.com">Mike Chen</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          )}
+                        </div>
+                      ))
                     ) : (
                       actions.map((action, index) => (
                         <div key={action.id} className="flex items-center gap-2">
@@ -4828,7 +5083,14 @@ export default function BusinessRules() {
                               )}
                               <div className="space-y-1">
                                 {group.conditions.filter(c => c.field).map((c, i) => {
-                                  const condDef = getConditionDef(c.field);
+                                  // Use type-specific condition definition getter
+                                  const condDef = selectedType === "matching"
+                                    ? getMatchingConditionDef(c.field)
+                                    : selectedType === "routing"
+                                      ? getRoutingConditionDef(c.field)
+                                      : selectedType === "auto_approval"
+                                        ? getAutoApprovalConditionDef(c.field)
+                                        : getConditionDef(c.field);
                                   const operatorLabel = getOperatorLabel(c.operator, condDef);
                                   const valueLabel = condDef?.dropdownOptions?.find(d => d.value === c.value)?.label || c.value;
                                   
@@ -4995,6 +5257,48 @@ export default function BusinessRules() {
                               <p className="font-medium">{matchingConfig.smartWait.enabled ? `${matchingConfig.smartWait.pollingDays} days` : "Disabled"}</p>
                             </div>
                           </div>
+                        </div>
+                      ) : selectedType === "auto_approval" ? (
+                        <div className="space-y-3">
+                          <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>
+                            <div className="space-y-1">
+                              {actions.filter(a => a.type).map((a, i) => (
+                                <p key={a.id} className="text-sm">
+                                  {i > 0 && <span className="text-muted-foreground">AND </span>}
+                                  <span className="font-medium">
+                                    {actionOptions.auto_approval.find(o => o.value === a.type)?.label}
+                                  </span>
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                          {actions.some(a => a.type === "approve") && (
+                            <div className="border-l-2 border-green-500 pl-3 space-y-2">
+                              <p className="text-xs font-medium text-green-700 dark:text-green-400 uppercase tracking-wide">Touchless Configuration</p>
+                              <div className="grid grid-cols-2 gap-2 text-sm">
+                                <div>
+                                  <p className="text-xs text-muted-foreground">Max Amount</p>
+                                  <p className="font-medium">{touchlessConfig.maxAutoApprovalAmount ? `$${touchlessConfig.maxAutoApprovalAmount}` : "Unlimited"}</p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-muted-foreground">Audit Sampling</p>
+                                  <p className="font-medium flex items-center gap-1">
+                                    {touchlessConfig.auditSamplingRate}%
+                                    {touchlessConfig.auditSamplingRate === 0 && <AlertTriangle className="h-3 w-3 text-amber-500" />}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-muted-foreground">Posting</p>
+                                  <p className="font-medium">{touchlessConfig.postingStrategy === "post_immediately" ? "Immediate" : "Wait for Due Date"}</p>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-muted-foreground">Notification</p>
+                                  <p className="font-medium">{touchlessConfig.sendDigestEmail ? `Digest → ${touchlessConfig.digestEmailRecipient || "Not set"}` : "None"}</p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <div>

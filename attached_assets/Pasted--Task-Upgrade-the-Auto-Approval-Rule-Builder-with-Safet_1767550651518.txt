@@ -1,0 +1,53 @@
+**Task:** Upgrade the "Auto-Approval" Rule Builder with Safety & Audit features.
+
+**Context:**
+We are refining the "Auto-Approval" rule type. Currently, it acts as a simple trigger.
+To ensure compliance, we need to add "Guardrails" (Safety Caps and Audit Sampling) directly into the configuration.
+
+**Requirement 1: Refactor "IF" Conditions**
+When `Rule Type === 'Auto-Approval'`, add these specific options to the "IF" dropdown:
+* **Matching Status:** (Options: `Perfect Match`, `Variance < 1%`, `Exception`).
+* **Vendor Trust Score:** (Options: `High (90+)`, `Medium`, `Low`).
+* **Invoice Source:** (Options: `EDI`, `Portal`, `Scan`).
+
+**Requirement 2: Remove Redundant Actions**
+In the "THEN" dropdown:
+* **Remove:** "Approve if PO matches" (This logic is now handled by the `Matching Status` condition).
+* **Keep:** "Auto-approve invoice".
+
+**Requirement 3: Build the <TouchlessConfig /> Component**
+When Action is "Auto-approve invoice", replace the simple input with a **Configuration Card**:
+
+**Section A: Safety Guardrails**
+1.  **Max Auto-Approval Amount:** Input ($).
+    * *Tooltip:* "Invoices above this amount will skip this rule and fall through to standard routing."
+2.  **Audit Sampling Rate:** Slider (0% - 100%).
+    * *Label:* "Randomly flag for manual review"
+    * *Default:* 0%.
+
+**Section B: Execution Logic**
+1.  **Posting Strategy (Radio):**
+    * `Post Immediately` (Default).
+    * `Wait for Due Date` (Hold logic).
+2.  **Notification (Checkbox):**
+    * `Send Digest Email` -> Input: [ Select User/Role ].
+
+**Output JSON Structure:**
+```json
+{
+  "rule_type": "auto_approval",
+  "if_conditions": [
+    { "field": "matching_status", "operator": "equals", "value": "perfect_match" }
+  ],
+  "then_action": {
+    "type": "auto_approve",
+    "safety_config": {
+      "max_amount": 5000.00,
+      "audit_sample_rate": 5 // 5%
+    },
+    "execution_config": {
+      "strategy": "post_immediately",
+      "notify_digest": "ap_manager"
+    }
+  }
+}
