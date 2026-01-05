@@ -6233,7 +6233,7 @@ export default function BusinessRules() {
                                     </Label>
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <Select 
-                                        value={action.roleType || "ap_clerk"} 
+                                        value={action.roleType || "specific_user"} 
                                         onValueChange={(v) => {
                                           updateAction(action.id, "roleType", v as RoleType);
                                           if (v !== "specific_user") {
@@ -6252,16 +6252,16 @@ export default function BusinessRules() {
                                               Specific User
                                             </span>
                                           </SelectItem>
-                                          <SelectItem value="ap_clerk">
+                                          <SelectItem value="ap_specialist">
                                             <span className="flex items-center gap-2">
                                               <Users className="h-3.5 w-3.5" />
-                                              AP Clerk Role
+                                              AP Specialist
                                             </span>
                                           </SelectItem>
                                           <SelectItem value="ap_manager">
                                             <span className="flex items-center gap-2">
                                               <Users className="h-3.5 w-3.5" />
-                                              AP Manager Role
+                                              AP Manager
                                             </span>
                                           </SelectItem>
                                         </SelectContent>
