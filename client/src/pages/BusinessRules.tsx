@@ -3323,8 +3323,8 @@ export default function BusinessRules() {
               </DialogHeader>
 
               <div className="space-y-5 py-4">
-                <div className="flex items-start gap-4">
-                  <div className="flex-1">
+                <div className="grid grid-cols-[1fr_auto] gap-4">
+                  <div className="space-y-1.5">
                     <Label htmlFor="rule-name">Rule Name</Label>
                     <Input
                       id="rule-name"
@@ -3334,7 +3334,7 @@ export default function BusinessRules() {
                       data-testid="input-rule-name"
                     />
                   </div>
-                  <div>
+                  <div className="space-y-1.5">
                     <Label htmlFor="rule-priority" className="flex items-center gap-1 whitespace-nowrap">
                       Priority (1-100)
                       {selectedType === "coding_allocation" && (
