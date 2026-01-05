@@ -1,0 +1,47 @@
+**Task:** Finalize "Validation Rule" Builder (The Data Gatekeeper).
+
+**Context:**
+We are building the final rule type: **Validation Rules**.
+* **Goal:** Check for missing or invalid data *before* processing starts.
+* **Distinction:** Unlike Exception rules (which manage variances), Validation rules strictly **Reject** or **Flag** bad data.
+
+**Requirement 1: "IF" Condition Dropdown (Data Hygiene)**
+In `<ConditionBuilder />`, when `rule_type === 'validation'`, populate these specific groups:
+
+* **Mandatory Header Fields:**
+    * `Invoice Number`
+    * `Invoice Date`
+    * `Total Amount`
+    * `Currency`
+* **Tax & Compliance:**
+    * `Supplier Tax ID`
+    * `Bill-To Address` (Entity Match)
+    * `Ship-To Address`
+* **PO Compliance:**
+    * `PO Number` (Crucial for "No PO, No Pay" policies)
+* **Line Data:**
+    * `Line Item Count`
+    * `Unit Price`
+
+* **Operators:** Ensure specific operators exist for validation: `Is Empty`, `Is Not Empty`, `Is Future Dated`, `Is Negative`, `Is Older Than (Days)`.
+
+**Requirement 2: "THEN" Action Dropdown (Enforcement)**
+In `<ActionBuilder />`, render these strict options:
+
+* **`Reject & Return to Vendor`** (External Rejection)
+    * *Color:* Text-Red-600 (Critical Action).
+* **`Route to Internal Data Review`** (Internal Fix - e.g., bad OCR)
+* **`Flag with Warning`** (Soft Validation - Yellow).
+
+**Requirement 3: Dynamic Rejection Message (The Killer Feature)**
+If the user selects **`Reject & Return to Vendor`**:
+* **Render Input:** A Text Area labeled **"Vendor Rejection Message"**.
+* **Feature:** Add a "Dynamic Tag" helper below the box:
+    * *Text:* "Available Tags: `{Missing_Field}`, `{Invoice_Number}`, `{Invoice_Date}`"
+    * *Default Value:* "Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."
+* **Validation:** Required field.
+
+**Requirement 4: Visual Polish**
+* **Header Badge:** Add a small info alert at the top of the modal:
+    * ℹ️ *Validation rules run first. Invoices failing these rules are stopped before matching or approval.*
+* **Color Coding:** Use **Red (`#FF5630`)** for the "Reject" action dropdown item to signify the severity.

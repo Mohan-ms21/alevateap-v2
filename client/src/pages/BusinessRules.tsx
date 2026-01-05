@@ -22,7 +22,8 @@ import {
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search, BarChart3,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
-  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe
+  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
+  XCircle, CornerDownRight
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -366,7 +367,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
 };
 
 // Smart Condition Library - Pre-built condition types with typed inputs
-type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency";
+type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency" | "validation";
 
 interface SmartConditionDef {
   value: string;
@@ -1120,6 +1121,160 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
 
 const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefined =>
   exceptionConditionLibrary.find(c => c.value === value);
+
+// Validation Rule-specific conditions - Data Hygiene checks
+type ValidationConditionCategory = "mandatory_header_fields" | "tax_compliance" | "po_compliance" | "line_data";
+
+interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: ValidationConditionCategory;
+}
+
+const validationConditionCategories = [
+  { key: "mandatory_header_fields" as ValidationConditionCategory, label: "Mandatory Header Fields" },
+  { key: "tax_compliance" as ValidationConditionCategory, label: "Tax & Compliance" },
+  { key: "po_compliance" as ValidationConditionCategory, label: "PO Compliance" },
+  { key: "line_data" as ValidationConditionCategory, label: "Line Data" }
+];
+
+const validationConditionLibrary: ValidationConditionDef[] = [
+  // Group 1: Mandatory Header Fields
+  { 
+    value: "invoice_number", 
+    label: "Invoice Number", 
+    description: "The unique invoice identifier from the supplier",
+    category: "mandatory_header_fields",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "invoice_date", 
+    label: "Invoice Date", 
+    description: "The date on the invoice document",
+    category: "mandatory_header_fields",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
+      { value: "is_future_dated", label: "Is Future Dated" },
+      { value: "is_older_than_days", label: "Is Older Than (Days)" }
+    ],
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "total_amount", 
+    label: "Total Amount", 
+    description: "The total invoice amount",
+    category: "mandatory_header_fields",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
+      { value: "is_negative", label: "Is Negative" },
+      { value: "is_zero", label: "Is Zero" }
+    ],
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "currency", 
+    label: "Currency", 
+    description: "The invoice currency code",
+    category: "mandatory_header_fields",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    defaultOperator: "is_empty"
+  },
+
+  // Group 2: Tax & Compliance
+  { 
+    value: "supplier_tax_id", 
+    label: "Supplier Tax ID", 
+    description: "The supplier's tax identification number",
+    category: "tax_compliance",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "bill_to_address", 
+    label: "Bill-To Address", 
+    description: "The billing address on the invoice (Entity Match)",
+    category: "tax_compliance",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "ship_to_address", 
+    label: "Ship-To Address", 
+    description: "The shipping address on the invoice",
+    category: "tax_compliance",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    defaultOperator: "is_empty"
+  },
+
+  // Group 3: PO Compliance
+  { 
+    value: "po_number", 
+    label: "PO Number", 
+    description: "Purchase Order reference (crucial for 'No PO, No Pay' policies)",
+    category: "po_compliance",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    defaultOperator: "is_empty"
+  },
+
+  // Group 4: Line Data
+  { 
+    value: "line_item_count", 
+    label: "Line Item Count", 
+    description: "The number of line items on the invoice",
+    category: "line_data",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_zero", label: "Is Zero" },
+      { value: "gt", label: ">" },
+      { value: "lt", label: "<" }
+    ],
+    defaultOperator: "is_zero"
+  },
+  { 
+    value: "unit_price", 
+    label: "Unit Price", 
+    description: "The unit price on line items",
+    category: "line_data",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_negative", label: "Is Negative" },
+      { value: "is_zero", label: "Is Zero" }
+    ],
+    defaultOperator: "is_empty"
+  }
+];
+
+const getValidationConditionDef = (value: string): ValidationConditionDef | undefined =>
+  validationConditionLibrary.find(c => c.value === value);
 
 // Routing Rule-specific conditions - organized by manager's mental model
 type RoutingConditionCategory = "financial_scope" | "organization_ownership" | "project_classification" | "vendor_invoice_details";
@@ -1902,9 +2057,9 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
   ],
   validation: [
-    { value: "reject", label: "Reject invoice" },
-    { value: "require_correction", label: "Require correction" },
-    { value: "warn", label: "Add warning note" }
+    { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "text" },
+    { value: "route_internal_review", label: "Route to Internal Data Review", category: "internal" },
+    { value: "flag_warning", label: "Flag with Warning", category: "soft" }
   ],
   matching: [
     { value: "match_po", label: "Match with Purchase Order" },
@@ -4155,6 +4310,16 @@ export default function BusinessRules() {
                 </div>
 
                 <Separator />
+                
+                {/* Validation Rule Info Banner */}
+                {selectedType === "validation" && (
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800" data-testid="banner-validation-info">
+                    <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      Validation rules run first. Invoices failing these rules are stopped before matching or approval.
+                    </p>
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -4411,6 +4576,30 @@ export default function BusinessRules() {
                                     });
                                   }
                                   
+                                  // For Validation rules: use validation-specific condition library with 4 categories
+                                  if (selectedType === "validation") {
+                                    return validationConditionCategories.map((cat, idx) => {
+                                      const catConditions = validationConditionLibrary.filter(c => c.category === cat.key);
+                                      if (catConditions.length === 0) return null;
+                                      return (
+                                        <SelectGroup key={cat.key}>
+                                          {idx > 0 && <Separator className="my-1" />}
+                                          <SelectLabel 
+                                            className="text-sm font-semibold py-1.5 text-gray-900 dark:text-gray-100"
+                                            data-testid={`validation-category-${cat.key}`}
+                                          >
+                                            {cat.label}
+                                          </SelectLabel>
+                                          {catConditions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
+                                              {opt.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      );
+                                    });
+                                  }
+                                  
                                   // For other rule types: use standard condition library
                                   // Exclude exception-specific categories (matching_events, process_flags) since they are now handled by exception rules
                                   const filteredCategories = conditionCategories.filter(cat => 
@@ -4465,7 +4654,9 @@ export default function BusinessRules() {
                                       ? getCodingConditionDef(condition.field)
                                       : selectedType === "exception"
                                         ? getExceptionConditionDef(condition.field)
-                                        : getConditionDef(condition.field);
+                                        : selectedType === "validation"
+                                          ? getValidationConditionDef(condition.field)
+                                          : getConditionDef(condition.field);
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
@@ -4647,6 +4838,40 @@ export default function BusinessRules() {
                                         data-testid={`input-value-${condition.id}`}
                                       />
                                     </div>
+                                  </>
+                                );
+                              }
+
+                              // Validation conditions - show operator, optional value for "Is Older Than (Days)" or numeric operators
+                              if (condDef.inputType === "validation" && condDef.operators) {
+                                const needsValueInput = condition.operator === "is_older_than_days" || 
+                                                        condition.operator === "gt" || 
+                                                        condition.operator === "lt";
+                                return (
+                                  <>
+                                    <Select 
+                                      value={condition.operator || condDef.defaultOperator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[160px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue placeholder="Select check..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    {needsValueInput && (
+                                      <Input
+                                        type="number"
+                                        placeholder={condition.operator === "is_older_than_days" ? "Days" : "Value"}
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="w-20"
+                                        data-testid={`input-value-${condition.id}`}
+                                      />
+                                    )}
                                   </>
                                 );
                               }
@@ -5856,6 +6081,91 @@ export default function BusinessRules() {
                           )}
                         </div>
                       </div>
+                    ) : selectedType === "validation" ? (
+                      <div className="space-y-4" data-testid="validation-action-panel">
+                        {actions.map((action, index) => {
+                          const selectedAction = actionOptions.validation.find(a => a.value === action.type);
+                          return (
+                            <div key={action.id} className="space-y-3 p-3 border rounded-lg bg-muted/30">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {index > 0 && (
+                                  <Badge variant="secondary" className="shrink-0">OR</Badge>
+                                )}
+                                <Select 
+                                  value={action.type} 
+                                  onValueChange={(v) => updateAction(action.id, "type", v)}
+                                >
+                                  <SelectTrigger className="w-[250px]" data-testid={`select-action-${action.id}`}>
+                                    <SelectValue placeholder="Select enforcement action" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {actionOptions.validation.map(opt => (
+                                      <SelectItem 
+                                        key={opt.value} 
+                                        value={opt.value}
+                                        className={opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : ""}
+                                      >
+                                        <span className="flex items-center gap-2">
+                                          {opt.category === "critical" && <XCircle className="h-3.5 w-3.5" />}
+                                          {opt.category === "internal" && <CornerDownRight className="h-3.5 w-3.5" />}
+                                          {opt.category === "soft" && <AlertTriangle className="h-3.5 w-3.5" />}
+                                          {opt.label}
+                                        </span>
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                
+                                {actions.length > 1 && (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    onClick={() => removeAction(action.id)}
+                                    data-testid={`button-remove-action-${action.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                              
+                              {/* Dynamic Rejection Message for "Reject & Return to Vendor" */}
+                              {selectedAction?.value === "reject_return_vendor" && (
+                                <div className="space-y-2 pl-2 border-l-2 border-red-300 dark:border-red-700">
+                                  <Label className="text-sm font-medium text-red-700 dark:text-red-400">
+                                    Vendor Rejection Message <span className="text-red-500">*</span>
+                                  </Label>
+                                  <textarea
+                                    placeholder="Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."
+                                    value={action.value || "Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."}
+                                    onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                                    className="w-full min-h-[80px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                    data-testid={`textarea-rejection-message-${action.id}`}
+                                  />
+                                  <div className="flex items-start gap-2 p-2 rounded bg-muted/50">
+                                    <Info className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
+                                    <p className="text-xs text-muted-foreground">
+                                      <span className="font-medium">Available Tags:</span>{" "}
+                                      <code className="px-1 py-0.5 rounded bg-muted text-xs">{"{Missing_Field}"}</code>,{" "}
+                                      <code className="px-1 py-0.5 rounded bg-muted text-xs">{"{Invoice_Number}"}</code>,{" "}
+                                      <code className="px-1 py-0.5 rounded bg-muted text-xs">{"{Invoice_Date}"}</code>
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                              
+                              {/* Warning color indicator for Flag with Warning */}
+                              {selectedAction?.category === "soft" && (
+                                <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                                    Invoice will continue processing with a warning flag visible to approvers.
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
                     ) : selectedType === "matching" ? (
                       <div className="space-y-4" data-testid="matching-config-panel">
                         <Tabs value={matchingConfigTab} onValueChange={(v) => setMatchingConfigTab(v as typeof matchingConfigTab)}>
@@ -6667,7 +6977,7 @@ export default function BusinessRules() {
                           </Tooltip>
                         </div>
                       </div>
-                    ) : (
+                    ) : selectedType ? (
                       actions.map((action, index) => (
                         <div key={action.id} className="flex items-center gap-2">
                           {index > 0 && (
@@ -6681,7 +6991,7 @@ export default function BusinessRules() {
                               <SelectValue placeholder="Select action" />
                             </SelectTrigger>
                             <SelectContent>
-                              {actionOptions[selectedType].map(opt => (
+                              {(actionOptions[selectedType as RuleType] || []).map((opt: ActionOption) => (
                                 <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                               ))}
                             </SelectContent>
@@ -6705,7 +7015,7 @@ export default function BusinessRules() {
                           )}
                         </div>
                       ))
-                    )}
+                    ) : null}
                   </div>
                 </div>
                 )}
