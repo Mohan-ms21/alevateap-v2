@@ -3323,8 +3323,8 @@ export default function BusinessRules() {
               </DialogHeader>
 
               <div className="space-y-5 py-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
+                <div className="flex items-end gap-4">
+                  <div className="flex-1">
                     <Label htmlFor="rule-name">Rule Name</Label>
                     <Input
                       id="rule-name"
@@ -3334,8 +3334,8 @@ export default function BusinessRules() {
                       data-testid="input-rule-name"
                     />
                   </div>
-                  <div>
-                    <Label htmlFor="rule-priority" className="flex items-center gap-1">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="rule-priority" className="flex items-center gap-1 whitespace-nowrap">
                       Priority (1-100)
                       {selectedType === "coding_allocation" && (
                         <Tooltip>
@@ -3348,19 +3348,17 @@ export default function BusinessRules() {
                         </Tooltip>
                       )}
                     </Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id="rule-priority"
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={rulePriority}
-                        onChange={(e) => setRulePriority(Math.max(1, Math.min(100, parseInt(e.target.value) || 50)))}
-                        className="w-20"
-                        data-testid="input-rule-priority"
-                      />
-                      <span className="text-xs text-muted-foreground">Lower = higher priority</span>
-                    </div>
+                    <Input
+                      id="rule-priority"
+                      type="number"
+                      min={1}
+                      max={100}
+                      value={rulePriority}
+                      onChange={(e) => setRulePriority(Math.max(1, Math.min(100, parseInt(e.target.value) || 50)))}
+                      className="w-20"
+                      data-testid="input-rule-priority"
+                    />
+                    <span className="text-xs text-muted-foreground whitespace-nowrap">Lower = higher priority</span>
                   </div>
                 </div>
                 <div>
