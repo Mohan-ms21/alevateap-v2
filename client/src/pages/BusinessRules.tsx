@@ -302,7 +302,26 @@ interface BusinessRule {
   matchingConfig?: MatchingConfig;
   lineSplitConfig?: LineSplitConfig;
   metricsCount?: number;
+  lastTriggeredAt?: string | null;
   scope?: EntityScope;
+}
+
+// Helper function for relative time display
+function getRelativeTime(dateStr: string | null | undefined): string {
+  if (!dateStr) return "Never";
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+  
+  if (diffMins < 1) return "Just now";
+  if (diffMins < 60) return `${diffMins} min${diffMins > 1 ? 's' : ''} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
+  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)} week${Math.floor(diffDays / 7) > 1 ? 's' : ''} ago`;
+  return date.toLocaleDateString();
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -1787,7 +1806,8 @@ const initialRules: BusinessRule[] = [
     priority: 10,
     conditionSummary: "Invoice Amount < $500 AND Supplier Type = Verified",
     stopProcessing: true,
-    metricsCount: 340
+    metricsCount: 340,
+    lastTriggeredAt: new Date(Date.now() - 2 * 60000).toISOString()
   },
   {
     id: "2",
@@ -1812,7 +1832,8 @@ const initialRules: BusinessRule[] = [
     approvalStrategy: "custom",
     conditionSummary: "Invoice Amount > $10,000",
     stopProcessing: true,
-    metricsCount: 273
+    metricsCount: 273,
+    lastTriggeredAt: new Date(Date.now() - 45 * 60000).toISOString()
   },
   {
     id: "3",
@@ -2297,9 +2318,14 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
         </span>
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        <div className="text-sm">
-          <span className="font-medium">{rule.metricsCount || 0}</span>
-          <span className="text-muted-foreground ml-1">invoices</span>
+        <div className="text-sm space-y-0.5">
+          <div>
+            <span className="font-medium">{rule.metricsCount || 0}</span>
+            <span className="text-muted-foreground ml-1">invoices</span>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Last run: {getRelativeTime(rule.lastTriggeredAt)}
+          </div>
         </div>
       </TableCell>
       <TableCell>
@@ -2441,9 +2467,14 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
         </span>
       </TableCell>
       <TableCell className="hidden md:table-cell">
-        <div className="text-sm">
-          <span className="font-medium">{rule.metricsCount || 0}</span>
-          <span className="text-muted-foreground ml-1">invoices</span>
+        <div className="text-sm space-y-0.5">
+          <div>
+            <span className="font-medium">{rule.metricsCount || 0}</span>
+            <span className="text-muted-foreground ml-1">invoices</span>
+          </div>
+          <div className="text-xs text-muted-foreground">
+            Last run: {getRelativeTime(rule.lastTriggeredAt)}
+          </div>
         </div>
       </TableCell>
       <TableCell>
@@ -2542,6 +2573,7 @@ export default function BusinessRules() {
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
   const [showReorderConfirm, setShowReorderConfirm] = useState(false);
+  const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   
   // Multi-Entity Scope state
   const [ruleScope, setRuleScope] = useState<EntityScope>(defaultEntityScope);
@@ -3348,14 +3380,14 @@ export default function BusinessRules() {
         </div>
         
         {selectedRules.size > 0 && (
-          <div className="flex items-center gap-2 bg-muted/50 border rounded-md px-3 py-1.5" data-testid="bulk-action-bar">
-            <span className="text-sm font-medium">{selectedRules.size} selected</span>
-            <Separator orientation="vertical" className="h-4" />
+          <div className="flex items-center gap-3 bg-slate-900 dark:bg-slate-800 text-white rounded-md px-4 py-2 shadow-lg" data-testid="bulk-action-bar">
+            <span className="text-sm font-medium">{selectedRules.size} rule{selectedRules.size > 1 ? 's' : ''} selected</span>
+            <Separator orientation="vertical" className="h-4 bg-slate-600" />
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={bulkEnable}
-              className="text-green-600 hover:text-green-700 hover:bg-green-50 dark:hover:bg-green-900/20"
+              className="text-green-400 hover:text-green-300 hover:bg-green-900/30"
               data-testid="button-bulk-enable"
             >
               Enable
@@ -3364,7 +3396,7 @@ export default function BusinessRules() {
               variant="ghost" 
               size="sm" 
               onClick={bulkDisable}
-              className="text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+              className="text-amber-400 hover:text-amber-300 hover:bg-amber-900/30"
               data-testid="button-bulk-disable"
             >
               Disable
@@ -3372,12 +3404,22 @@ export default function BusinessRules() {
             <Button 
               variant="ghost" 
               size="sm" 
-              onClick={bulkDelete}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+              onClick={() => setShowBulkDeleteConfirm(true)}
+              className="text-red-400 hover:text-red-300 hover:bg-red-900/30"
               data-testid="button-bulk-delete"
             >
               <Trash2 className="h-4 w-4 mr-1" />
               Delete
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setSelectedRules(new Set())}
+              className="text-slate-400 hover:text-slate-200 hover:bg-slate-700"
+              data-testid="button-bulk-cancel"
+            >
+              <X className="h-4 w-4 mr-1" />
+              Cancel
             </Button>
           </div>
         )}
@@ -7023,9 +7065,14 @@ export default function BusinessRules() {
                             </span>
                           </TableCell>
                           <TableCell className="hidden md:table-cell">
-                            <div className="text-sm">
-                              <span className="font-medium">{rule.metricsCount || 0}</span>
-                              <span className="text-muted-foreground ml-1">invoices</span>
+                            <div className="text-sm space-y-0.5">
+                              <div>
+                                <span className="font-medium">{rule.metricsCount || 0}</span>
+                                <span className="text-muted-foreground ml-1">invoices</span>
+                              </div>
+                              <div className="text-xs text-muted-foreground">
+                                Last run: {getRelativeTime(rule.lastTriggeredAt)}
+                              </div>
                             </div>
                           </TableCell>
                           <TableCell>
@@ -7058,6 +7105,33 @@ export default function BusinessRules() {
           )}
         </div>
       )}
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <AlertDialog open={showBulkDeleteConfirm} onOpenChange={setShowBulkDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {selectedRules.size} Rule{selectedRules.size > 1 ? 's' : ''}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. The selected rules will be permanently deleted and will no longer process invoices.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-bulk-delete">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                bulkDelete();
+                setShowBulkDeleteConfirm(false);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-bulk-delete"
+            >
+              Delete Rules
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Reorder Confirmation Dialog */}
       <AlertDialog open={showReorderConfirm} onOpenChange={handleReorderDialogChange}>
