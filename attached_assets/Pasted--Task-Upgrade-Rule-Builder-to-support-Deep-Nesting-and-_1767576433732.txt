@@ -1,0 +1,49 @@
+**Task:** Upgrade Rule Builder to support "Deep Nesting" and Logic Groups.
+
+**Context:**
+Currently, our Rule Builder visuals suggest nesting, but the logic is incomplete.
+Users need to be able to add multiple conditions *inside* a specific group (e.g., `(A OR B OR C)`), rather than just one.
+We need to update the recursive Group component to be fully self-contained.
+
+**Requirement 1: Update Data Structure (Recursive)**
+Ensure the rule state supports infinite nesting.
+* **Structure:**
+    ```json
+    {
+      "id": "group_1",
+      "type": "group",
+      "operator": "AND", // Independent of parent
+      "children": [
+        { "type": "condition", "field": "Department", ... },
+        { "type": "condition", "field": "Cost Center", ... },
+        { "type": "group", "operator": "OR", "children": [...] } // Nested Group
+      ]
+    }
+    ```
+
+**Requirement 2: Update UI - The Group Container**
+Modify the `<ConditionGroup />` (or recursive builder component):
+1.  **Independent Operator Toggle:**
+    * The "AND" / "OR" pill at the top-left of the group line must be **clickable**.
+    * *Interaction:* Clicking it toggles between `AND` and `OR` for *that specific group only*.
+2.  **The "Group Footer" (Crucial):**
+    * At the bottom of *every* group container (inside the dotted vertical line), add a dedicated toolbar row.
+    * **Button 1:** `+ Add Condition` (Adds a new condition row *inside this group*).
+    * **Button 2:** `+ Add Nested Group` (Adds a new sub-group *inside this group*).
+    * **Button 3:** `Trash Icon` (Deletes this entire group).
+
+**Requirement 3: Interaction Logic**
+* **Top Level:** The main canvas is effectively the "Root Group". It should also have the "Add Condition / Add Group" buttons at the bottom.
+* **Visual Hierarchy:**
+    * Indent nested groups slightly.
+    * Ensure the "Vertical Line" connects the Operator Pill to the Group Footer so the user visually understands the scope of the logic.
+
+**Visual Reference:**
+If I have a group defining `(A OR B)`, it should look like:
+```text
+[ OR v ] ---------------------------------
+|  [ Field: A ] [ Op: = ] [ Val: 1 ] [x] |
+|  [ Field: B ] [ Op: = ] [ Val: 2 ] [x] |
+|                                        |
+|  [+ Condition]  [+ Group]              |
+------------------------------------------

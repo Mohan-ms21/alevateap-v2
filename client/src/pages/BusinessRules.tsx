@@ -3379,19 +3379,7 @@ export default function BusinessRules() {
                 <Separator />
 
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-sm font-medium">IF (Conditions)</Label>
-                    <div className="flex items-center gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => addNestedGroup("root")} data-testid="button-add-group">
-                        <Layers className="h-4 w-4 mr-1" />
-                        Add Group
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => addConditionToGroup("root")} data-testid="button-add-condition">
-                        <Plus className="h-4 w-4 mr-1" />
-                        Add Condition
-                      </Button>
-                    </div>
-                  </div>
+                  <Label className="text-sm font-medium">IF (Conditions)</Label>
                   
                   {(() => {
                     const renderConditionGroup = (group: ConditionGroup, depth: number = 0, parentId: string | null = null): JSX.Element => (
@@ -3411,15 +3399,6 @@ export default function BusinessRules() {
                               {group.combinator}
                             </Button>
                             <span className="text-xs text-muted-foreground">Group</span>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-6 w-6"
-                              onClick={() => parentId && removeNestedGroup(parentId, group.id)}
-                              data-testid={`button-remove-group-${group.id}`}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
                           </div>
                         )}
                         {depth === 0 && (
@@ -3885,18 +3864,41 @@ export default function BusinessRules() {
                           </div>
                         ))}
                         
-                        {depth > 0 && (
+                        {/* Group Footer - Add Condition / Add Nested Group buttons */}
+                        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-dashed border-muted-foreground/20">
                           <Button 
                             variant="ghost" 
                             size="sm" 
                             onClick={() => addConditionToGroup(group.id)} 
-                            className="text-xs h-7 mt-1"
+                            className="text-xs h-7"
                             data-testid={`button-add-condition-to-group-${group.id}`}
                           >
                             <Plus className="h-3 w-3 mr-1" />
-                            Add to group
+                            Add Condition
                           </Button>
-                        )}
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => addNestedGroup(group.id)} 
+                            className="text-xs h-7"
+                            data-testid={`button-add-nested-group-${group.id}`}
+                          >
+                            <Layers className="h-3 w-3 mr-1" />
+                            Add Group
+                          </Button>
+                          {depth > 0 && parentId && (
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              onClick={() => removeNestedGroup(parentId, group.id)}
+                              className="text-xs h-7 text-destructive hover:text-destructive ml-auto"
+                              data-testid={`button-delete-group-${group.id}`}
+                            >
+                              <Trash2 className="h-3 w-3 mr-1" />
+                              Delete Group
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     );
                     return renderConditionGroup(conditionGroups);
