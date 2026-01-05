@@ -1,0 +1,70 @@
+{
+  "id": "rule-auto-001",
+  "name": "Auto-approve Low-Value Trusted Supplier Invoices",
+  "description": "Automatically approve invoices under $1,000 from trusted suppliers with perfect matching status",
+  "ruleType": "auto_approval",
+  "isActive": true,
+  "priority": 10,
+  "stopProcessing": false,
+  "scope": {
+    "tenantId": "tenant-acme-corp",
+    "erpSystems": ["SAP_S4HANA"],
+    "companyCodes": ["1000", "2000"],
+    "buyers": ["ACME US", "ACME EU"]
+  },
+  "conditionGroups": {
+    "id": "root",
+    "combinator": "AND",
+    "conditions": [
+      {
+        "id": "cond-1",
+        "field": "matching_status",
+        "operator": "equals",
+        "value": "perfect_match"
+      },
+      {
+        "id": "cond-2",
+        "field": "vendor_trust_score",
+        "operator": "equals",
+        "value": "high"
+      },
+      {
+        "id": "cond-3",
+        "field": "total_amount",
+        "operator": "lte",
+        "value": "1000"
+      },
+      {
+        "id": "cond-4",
+        "field": "invoice_type",
+        "operator": "equals",
+        "value": "po_invoice"
+      }
+    ],
+    "groups": []
+  },
+  "actions": [
+    {
+      "id": "action-1",
+      "type": "approve",
+      "value": ""
+    }
+  ],
+  "touchlessConfig": {
+    "guardrails": {
+      "maxAutoApprovalAmount": 5000,
+      "auditSamplingRate": 5
+    },
+    "postingLogic": {
+      "postingStrategy": "post_immediately"
+    }
+  },
+  "aiGenerated": false,
+  "metadata": {
+    "createdAt": "2026-01-05T14:30:00Z",
+    "updatedAt": "2026-01-05T14:30:00Z",
+    "createdBy": "john.smith@acme.com",
+    "version": 1,
+    "metricsCount": 0
+  }
+}

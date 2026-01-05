@@ -1,0 +1,109 @@
+{
+  "id": "rule-auto-002",
+  "name": "Auto-approve Strategic Supplier Operating Expenses",
+  "description": "Auto-approve EDI or Portal invoices from strategic suppliers for operating expense GL accounts",
+  "ruleType": "auto_approval",
+  "isActive": true,
+  "priority": 20,
+  "stopProcessing": true,
+  "scope": {
+    "tenantId": "tenant-acme-corp",
+    "erpSystems": ["SAP_S4HANA", "ORACLE_ERP"],
+    "companyCodes": ["1000", "2000", "3000"],
+    "buyers": []
+  },
+  "conditionGroups": {
+    "id": "root",
+    "combinator": "AND",
+    "conditions": [
+      {
+        "id": "cond-1",
+        "field": "supplier_category",
+        "operator": "equals",
+        "value": "strategic"
+      },
+      {
+        "id": "cond-2",
+        "field": "matching_status",
+        "operator": "equals",
+        "value": "within_tolerance"
+      },
+      {
+        "id": "cond-3",
+        "field": "total_amount",
+        "operator": "lte",
+        "value": "10000"
+      }
+    ],
+    "groups": [
+      {
+        "id": "nested-source",
+        "combinator": "OR",
+        "conditions": [
+          {
+            "id": "cond-4",
+            "field": "invoice_source",
+            "operator": "equals",
+            "value": "edi"
+          },
+          {
+            "id": "cond-5",
+            "field": "invoice_source",
+            "operator": "equals",
+            "value": "portal"
+          }
+        ],
+        "groups": []
+      },
+      {
+        "id": "nested-gl",
+        "combinator": "OR",
+        "conditions": [
+          {
+            "id": "cond-6",
+            "field": "gl_account",
+            "operator": "equals",
+            "value": "6000"
+          },
+          {
+            "id": "cond-7",
+            "field": "gl_account",
+            "operator": "equals",
+            "value": "6100"
+          },
+          {
+            "id": "cond-8",
+            "field": "gl_account",
+            "operator": "equals",
+            "value": "6200"
+          }
+        ],
+        "groups": []
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "action-1",
+      "type": "approve",
+      "value": ""
+    }
+  ],
+  "touchlessConfig": {
+    "guardrails": {
+      "maxAutoApprovalAmount": 25000,
+      "auditSamplingRate": 2
+    },
+    "postingLogic": {
+      "postingStrategy": "wait_for_due_date"
+    }
+  },
+  "aiGenerated": false,
+  "metadata": {
+    "createdAt": "2026-01-05T15:45:00Z",
+    "updatedAt": "2026-01-05T15:45:00Z",
+    "createdBy": "jane.doe@acme.com",
+    "version": 1,
+    "metricsCount": 0
+  }
+}
