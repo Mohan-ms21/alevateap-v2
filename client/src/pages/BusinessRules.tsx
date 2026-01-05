@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -2977,6 +2977,48 @@ export default function BusinessRules() {
   const [slaEscalationRole, setSlaEscalationRole] = useState("ap_manager");
   const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
   const [roleValueFilter, setRoleValueFilter] = useState<Record<string, string>>({});
+  
+  // Ref map for rejection message textareas (for tag insertion)
+  const rejectionTextareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  
+  // Available tags for rejection messages
+  const rejectionMessageTags = [
+    { tag: "{Invoice_Number}", label: "Invoice Number" },
+    { tag: "{Invoice_Date}", label: "Invoice Date" },
+    { tag: "{Missing_Field}", label: "Missing Field" },
+    { tag: "{Rule_Description}", label: "Rule Description" }
+  ];
+  
+  // Handler to insert tag into rejection message at cursor position
+  const handleInsertTag = (actionId: string, tagName: string) => {
+    const textarea = rejectionTextareaRefs.current[actionId];
+    const currentAction = actions.find(a => a.id === actionId);
+    if (!currentAction) return;
+    
+    const currentValue = currentAction.value || "";
+    let newValue: string;
+    
+    if (textarea) {
+      // Insert at cursor position if textarea is available
+      const start = textarea.selectionStart || currentValue.length;
+      const end = textarea.selectionEnd || currentValue.length;
+      newValue = currentValue.slice(0, start) + tagName + currentValue.slice(end);
+      
+      // Update the action value
+      updateAction(actionId, "value", newValue);
+      
+      // Focus and set cursor position after the inserted tag
+      setTimeout(() => {
+        textarea.focus();
+        const newCursorPos = start + tagName.length;
+        textarea.setSelectionRange(newCursorPos, newCursorPos);
+      }, 0);
+    } else {
+      // Append to end if no textarea ref
+      newValue = currentValue + tagName;
+      updateAction(actionId, "value", newValue);
+    }
+  };
   
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
@@ -6144,6 +6186,7 @@ export default function BusinessRules() {
                                     Vendor Rejection Message <span className="text-red-500">*</span>
                                   </Label>
                                   <textarea
+                                    ref={(el) => { rejectionTextareaRefs.current[action.id] = el; }}
                                     placeholder="Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."
                                     value={action.value || "Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."}
                                     onChange={(e) => updateAction(action.id, "value", e.target.value)}
@@ -6152,12 +6195,21 @@ export default function BusinessRules() {
                                   />
                                   <div className="flex items-start gap-2 p-2 rounded bg-muted/50">
                                     <Info className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                                    <p className="text-xs text-muted-foreground">
-                                      <span className="font-medium">Available Tags:</span>{" "}
-                                      <code className="px-1 py-0.5 rounded bg-muted text-xs">{"{Missing_Field}"}</code>,{" "}
-                                      <code className="px-1 py-0.5 rounded bg-muted text-xs">{"{Invoice_Number}"}</code>,{" "}
-                                      <code className="px-1 py-0.5 rounded bg-muted text-xs">{"{Invoice_Date}"}</code>
-                                    </p>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="text-xs text-muted-foreground font-medium">Click to insert:</span>
+                                      {rejectionMessageTags.map((tagItem) => (
+                                        <button
+                                          key={tagItem.tag}
+                                          type="button"
+                                          onClick={() => handleInsertTag(action.id, tagItem.tag)}
+                                          title="Click to insert variable"
+                                          className="px-1.5 py-0.5 rounded bg-muted text-xs font-mono cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                                          data-testid={`button-insert-tag-${tagItem.tag.replace(/[{}]/g, '')}`}
+                                        >
+                                          {tagItem.tag}
+                                        </button>
+                                      ))}
+                                    </div>
                                   </div>
                                 </div>
                               )}
