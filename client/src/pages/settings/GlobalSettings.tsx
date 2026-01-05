@@ -1013,7 +1013,7 @@ export default function GlobalSettings() {
                     </p>
                   </div>
 
-                  {autonomousLevel !== "rules-only" && (
+                  {autonomousLevel === "ai-agents" && (
                     <div className="flex items-center gap-4">
                       <Label className="min-w-[140px] flex items-center">
                         Confidence Threshold
