@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -124,6 +125,7 @@ interface Action {
   value: string;
   roleType?: RoleType;
   roleValue?: string;
+  auditComment?: string;
 }
 
 // Matching Rule Configuration Types
@@ -1641,6 +1643,13 @@ const dynamicOwnerOptions = [
   { value: "budget_owner", label: "Budget Owner" }
 ];
 
+// Document Owner Target Role options (for Exception Rule assignment)
+const documentOwnerTargetRoles = [
+  { value: "po_requester", label: "PO Requester", description: "Best for Price Variances" },
+  { value: "buyer", label: "Buyer", description: "Contract negotiator" },
+  { value: "cost_center_manager", label: "Cost Center Manager", description: "Budget owner" }
+];
+
 const holdTypeOptions = [
   { value: "legal_hold", label: "Legal Hold" },
   { value: "quality_hold", label: "Quality Hold" },
@@ -1685,7 +1694,7 @@ type ActionOption = {
   value: string; 
   label: string; 
   category?: string; 
-  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold"; 
+  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment"; 
   warning?: boolean;
 };
 
@@ -1706,16 +1715,15 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "split_allocation", label: "Apply Split Allocation" }
   ],
   exception: [
-    { value: "assign_to_role", label: "Assign to Role", category: "workflow", requiresInput: "role" },
-    { value: "assign_to_user", label: "Assign to User", category: "workflow", requiresInput: "user" },
-    { value: "assign_to_dynamic", label: "Assign to Dynamic Owner", category: "workflow", requiresInput: "dynamic" },
+    // Resolution Assignment group
+    { value: "assign_to_user", label: "Assign to User", category: "assignment", requiresInput: "user" },
+    { value: "assign_to_role", label: "Assign to Role", category: "assignment", requiresInput: "role" },
+    { value: "assign_to_document_owner", label: "Assign to Document Owner", category: "assignment", requiresInput: "document_owner" },
+    // Automated Resolution group
+    { value: "auto_accept_force", label: "Auto-Accept (Force Match)", category: "resolution", requiresInput: "audit_comment", warning: true },
     { value: "auto_reject", label: "Auto-Reject Invoice", category: "resolution", requiresInput: "text" },
-    { value: "auto_accept", label: "Auto-Accept (Force)", category: "resolution", warning: true },
+    // Status Flags group
     { value: "place_on_hold", label: "Place on Hold", category: "status", requiresInput: "hold" },
-    { value: "notify_role", label: "Notify Role", category: "notification", requiresInput: "role" },
-    { value: "notify_user", label: "Notify User", category: "notification", requiresInput: "user" },
-    { value: "notify_dynamic", label: "Notify Dynamic Owner", category: "notification", requiresInput: "dynamic" },
-    { value: "request_docs", label: "Request Documents", category: "status" },
     { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
   ],
   validation: [
@@ -2610,6 +2618,7 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
 }
 
 export default function BusinessRules() {
+  const { toast } = useToast();
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
@@ -3008,6 +3017,19 @@ export default function BusinessRules() {
   };
 
   const handleSaveRule = () => {
+    // Validate Auto-Accept (Force Match) requires audit comment
+    if (selectedType === "exception") {
+      const autoAcceptAction = actions.find(a => a.type === "auto_accept_force");
+      if (autoAcceptAction && !autoAcceptAction.auditComment?.trim()) {
+        toast({
+          title: "Validation Error",
+          description: "Auto-Accept (Force Match) requires a Reason Code / Audit Comment for audit trail compliance.",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+    
     // For coding_allocation rules, embed split allocation config into the action value
     let finalActions = actions;
     if (selectedType === "coding_allocation" && actions[0]?.type === "split_allocation") {
@@ -4306,6 +4328,8 @@ export default function BusinessRules() {
 
                               // Threshold conditions (Big 4 matching events)
                               if (condDef.inputType === "threshold" && condDef.operators) {
+                                const isPercentOperator = condition.operator?.includes("percent");
+                                const isCurrencyOperator = condition.operator?.includes("amount");
                                 return (
                                   <>
                                     <Select 
@@ -4322,18 +4346,23 @@ export default function BusinessRules() {
                                       </SelectContent>
                                     </Select>
                                     {condition.operator !== "any_overage" && (
-                                      <Input
-                                        type="text"
-                                        placeholder={condition.operator?.includes("percent") ? "e.g., 5" : "e.g., 50"}
-                                        value={condition.value}
-                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                                        className="w-24"
-                                        data-testid={`input-value-${condition.id}`}
-                                      />
+                                      <div className="flex items-center border rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2" data-testid={`input-wrapper-${condition.id}`}>
+                                        {isCurrencyOperator && (
+                                          <span className="px-2 py-1.5 text-sm text-muted-foreground bg-muted border-r" data-testid={`prefix-currency-${condition.id}`}>$</span>
+                                        )}
+                                        <Input
+                                          type="text"
+                                          placeholder={isPercentOperator ? "e.g., 5" : "e.g., 50"}
+                                          value={condition.value}
+                                          onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                          className="w-20 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                          data-testid={`input-value-${condition.id}`}
+                                        />
+                                        {isPercentOperator && (
+                                          <span className="px-2 py-1.5 text-sm text-muted-foreground bg-muted border-l" data-testid={`suffix-percent-${condition.id}`}>%</span>
+                                        )}
+                                      </div>
                                     )}
-                                    <span className="text-xs text-muted-foreground">
-                                      {condition.operator?.includes("percent") ? "%" : condDef.unit || ""}
-                                    </span>
                                   </>
                                 );
                               }
@@ -5431,23 +5460,18 @@ export default function BusinessRules() {
                                     <SelectValue placeholder="Select action" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Workflow</div>
-                                    {actionOptions.exception.filter(o => o.category === "workflow").map(opt => (
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Resolution Assignment</div>
+                                    {actionOptions.exception.filter(o => o.category === "assignment").map(opt => (
                                       <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                                     ))}
                                     <Separator className="my-1" />
-                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Resolution</div>
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Automated Resolution</div>
                                     {actionOptions.exception.filter(o => o.category === "resolution").map(opt => (
                                       <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                                     ))}
                                     <Separator className="my-1" />
-                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Status</div>
+                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Status Flags</div>
                                     {actionOptions.exception.filter(o => o.category === "status").map(opt => (
-                                      <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                    ))}
-                                    <Separator className="my-1" />
-                                    <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Notification</div>
-                                    {actionOptions.exception.filter(o => o.category === "notification").map(opt => (
                                       <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
                                     ))}
                                   </SelectContent>
@@ -5515,6 +5539,24 @@ export default function BusinessRules() {
                                   />
                                 )}
                                 
+                                {selectedAction?.requiresInput === "document_owner" && (
+                                  <Select value={action.value || "po_requester"} onValueChange={(v) => updateAction(action.id, "value", v)}>
+                                    <SelectTrigger className="w-[200px]" data-testid={`select-action-document-owner-${action.id}`}>
+                                      <SelectValue placeholder="Select target role" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">Target Role</div>
+                                      {documentOwnerTargetRoles.map(opt => (
+                                        <SelectItem key={opt.value} value={opt.value}>
+                                          <div className="flex flex-col">
+                                            <span>{opt.label}</span>
+                                          </div>
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
+                                
                                 {actions.length > 1 && (
                                   <Button 
                                     variant="ghost" 
@@ -5531,6 +5573,26 @@ export default function BusinessRules() {
                                 <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
                                   <AlertTriangle className="h-3.5 w-3.5" />
                                   <span>Warning: This bypasses all validation checks</span>
+                                </div>
+                              )}
+                              
+                              {selectedAction?.requiresInput === "audit_comment" && (
+                                <div className="space-y-2 mt-2">
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Reason Code / Audit Comment</span>
+                                    <Badge variant="outline" className="text-xs text-destructive border-destructive">Required</Badge>
+                                  </div>
+                                  <Input
+                                    placeholder="e.g., Small variance under $10 is immaterial."
+                                    value={action.auditComment || ""}
+                                    onChange={(e) => updateAction(action.id, "auditComment", e.target.value)}
+                                    className={`${!action.auditComment ? 'border-destructive' : ''}`}
+                                    data-testid={`input-audit-comment-${action.id}`}
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    This comment will be logged in the audit trail explaining why the variance was accepted.
+                                  </p>
                                 </div>
                               )}
                             </div>
