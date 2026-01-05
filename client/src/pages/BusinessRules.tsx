@@ -3399,48 +3399,72 @@ export default function BusinessRules() {
                         key={group.id} 
                         className={`space-y-2 ${depth > 0 ? 'ml-4 pl-3 border-l-2 border-dashed border-muted-foreground/30' : ''}`}
                       >
-                        {depth > 0 && (
-                          <div className="flex items-center gap-2 mb-2">
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => updateGroupCombinator(group.id, group.combinator === "AND" ? "OR" : "AND")}
-                              className="h-6 px-2 text-xs"
-                              data-testid={`toggle-combinator-${group.id}`}
-                            >
-                              {group.combinator}
-                            </Button>
-                            <span className="text-xs text-muted-foreground">Group</span>
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              className="h-6 w-6 text-destructive hover:text-destructive"
-                              onClick={() => parentId && removeNestedGroup(parentId, group.id)}
-                              data-testid={`button-remove-group-${group.id}`}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        )}
-                        {depth === 0 && (
-                          <div className="flex items-center gap-2 mb-2">
-                            <Button 
-                              variant="outline" 
-                              size="sm" 
-                              onClick={() => updateGroupCombinator(group.id, group.combinator === "AND" ? "OR" : "AND")}
-                              className="h-6 px-2 text-xs"
-                              data-testid={`toggle-combinator-${group.id}`}
-                            >
-                              Match {group.combinator === "AND" ? "ALL" : "ANY"}
-                            </Button>
-                            <span className="text-xs text-muted-foreground">of the following conditions</span>
-                          </div>
-                        )}
+                        {/* Group Header with Dropdown Toggle */}
+                        <div className="flex items-center gap-2 mb-2">
+                          {depth === 0 ? (
+                            /* Root Group: Full descriptive header */
+                            <>
+                              <Select
+                                value={group.combinator}
+                                onValueChange={(v: LogicOperator) => updateGroupCombinator(group.id, v)}
+                              >
+                                <SelectTrigger className="w-[130px] h-7 text-xs" data-testid={`select-combinator-${group.id}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="AND">Match ALL (AND)</SelectItem>
+                                  <SelectItem value="OR">Match ANY (OR)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <span className="text-xs text-muted-foreground">of the following conditions</span>
+                            </>
+                          ) : (
+                            /* Nested Group: Compact header with delete */
+                            <>
+                              <span className="text-xs text-muted-foreground">Match</span>
+                              <Select
+                                value={group.combinator}
+                                onValueChange={(v: LogicOperator) => updateGroupCombinator(group.id, v)}
+                              >
+                                <SelectTrigger className="w-[100px] h-6 text-xs" data-testid={`select-combinator-${group.id}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="AND">ALL (AND)</SelectItem>
+                                  <SelectItem value="OR">ANY (OR)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <span className="text-xs text-muted-foreground">of these:</span>
+                              <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-6 w-6 text-destructive hover:text-destructive ml-auto"
+                                onClick={() => parentId && removeNestedGroup(parentId, group.id)}
+                                data-testid={`button-remove-group-${group.id}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
                         
                         {group.conditions.map((condition, index) => (
                           <div key={condition.id} className="flex items-center gap-2">
                             {index > 0 && (
-                              <Badge variant="secondary" className="shrink-0 text-xs">{group.combinator}</Badge>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge 
+                                    variant="outline" 
+                                    className="shrink-0 text-xs cursor-default bg-muted/50 text-muted-foreground border-muted-foreground/30"
+                                    data-testid={`badge-connector-${condition.id}`}
+                                  >
+                                    {group.combinator}
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="left" sideOffset={5}>
+                                  <p className="text-xs">Controlled by group operator above</p>
+                                </TooltipContent>
+                              </Tooltip>
                             )}
                             {/* Smart Condition Field Selector with Grouped Menu */}
                             <Select 
@@ -3880,7 +3904,20 @@ export default function BusinessRules() {
                         
                         {group.groups.map(nestedGroup => (
                           <div key={nestedGroup.id} className="mt-2">
-                            <Badge variant="secondary" className="mb-2 text-xs">{group.combinator}</Badge>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Badge 
+                                  variant="outline" 
+                                  className="mb-2 text-xs cursor-default bg-muted/50 text-muted-foreground border-muted-foreground/30"
+                                  data-testid={`badge-group-connector-${nestedGroup.id}`}
+                                >
+                                  {group.combinator}
+                                </Badge>
+                              </TooltipTrigger>
+                              <TooltipContent side="left" sideOffset={5}>
+                                <p className="text-xs">Controlled by parent group operator</p>
+                              </TooltipContent>
+                            </Tooltip>
                             {renderConditionGroup(nestedGroup, depth + 1, group.id)}
                           </div>
                         ))}
