@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { 
-  Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, 
+  Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, ChevronDown,
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
@@ -2465,8 +2465,26 @@ export default function BusinessRules() {
   
   // Multi-Entity Scope state
   const [ruleScope, setRuleScope] = useState<EntityScope>(defaultEntityScope);
-  const [scopeFilter, setScopeFilter] = useState<string>("all");
+  const [scopeFilter, setScopeFilter] = useState<string[]>(["all"]);
+  const [scopeFilterOpen, setScopeFilterOpen] = useState(false);
   const [scopeDropdownOpen, setScopeDropdownOpen] = useState(false);
+
+  // Click-outside handler to close dropdowns
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      // Close scope filter dropdown if clicking outside
+      if (scopeFilterOpen && !target.closest('[data-testid="button-scope-filter"]') && !target.closest('[data-scope-filter-dropdown]')) {
+        setScopeFilterOpen(false);
+      }
+      // Close entity selector dropdown if clicking outside
+      if (scopeDropdownOpen && !target.closest('[data-testid="button-scope-entity-dropdown"]') && !target.closest('[data-entity-dropdown]')) {
+        setScopeDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [scopeFilterOpen, scopeDropdownOpen]);
 
   // DnD-kit sensors
   const sensors = useSensors(
@@ -3007,19 +3025,22 @@ export default function BusinessRules() {
       );
     }
     
-    // Apply scope context filter
-    if (scopeFilter !== "all") {
+    // Apply scope context filter (multi-select)
+    if (!scopeFilter.includes("all")) {
       result = result.filter(rule => {
-        // Global rules apply to everything, so include them when filtering by entity
+        // Check for "global" filter
+        const showGlobal = scopeFilter.includes("global");
+        
+        // Global or unspecified scope rules
         if (rule.scope?.type === "global" || !rule.scope) {
-          // When showing "global only", only show global rules
-          if (scopeFilter === "global") return true;
-          // When filtering by entity, include global rules (they're inherited)
-          return true;
+          // Only show if "global" is selected
+          return showGlobal;
         }
-        // Specific scope rules - check if company code is included
-        if (scopeFilter === "global") return false;
-        return rule.scope.companyCodes.includes(scopeFilter);
+        
+        // Specific scope rules - check if any selected entity matches
+        const selectedEntities = scopeFilter.filter(f => f !== "global");
+        if (selectedEntities.length === 0) return false;
+        return rule.scope.companyCodes.some(code => selectedEntities.includes(code));
       });
     }
     
@@ -3116,20 +3137,91 @@ export default function BusinessRules() {
         </Tabs>
         
         <div className="flex items-center gap-3">
-          <Select value={scopeFilter} onValueChange={setScopeFilter}>
-            <SelectTrigger className="w-[170px] h-9" data-testid="select-scope-filter">
-              <Layers className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-              <SelectValue placeholder="Context Filter" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>Scope Filter</SelectLabel>
-                {scopeFilterOptions.map(opt => (
-                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <div className="relative">
+            <Button
+              variant="outline"
+              className="w-[170px] h-9 justify-between"
+              onClick={() => setScopeFilterOpen(prev => !prev)}
+              data-testid="button-scope-filter"
+            >
+              <div className="flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-sm truncate">
+                  {scopeFilter.includes("all") 
+                    ? "All Scopes" 
+                    : scopeFilter.length === 1 
+                      ? (scopeFilter[0] === "global" ? "Global Only" : scopeFilter[0])
+                      : `${scopeFilter.length} selected`}
+                </span>
+              </div>
+              <ChevronDown className={`h-4 w-4 transition-transform ${scopeFilterOpen ? 'rotate-180' : ''}`} />
+            </Button>
+            
+            {scopeFilterOpen && (
+              <Card className="absolute z-50 mt-1 w-[200px] max-h-80 overflow-y-auto right-0" data-scope-filter-dropdown>
+                <CardContent className="p-2 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground px-2 py-1">Scope Filter</p>
+                  <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
+                    <Checkbox
+                      checked={scopeFilter.includes("all")}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setScopeFilter(["all"]);
+                        }
+                      }}
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      data-testid="checkbox-scope-all"
+                    />
+                    <span className="text-sm">Show All Scopes</span>
+                  </label>
+                  <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
+                    <Checkbox
+                      checked={scopeFilter.includes("global")}
+                      onCheckedChange={(checked) => {
+                        setScopeFilter(prev => {
+                          const newVal = prev.filter(f => f !== "all");
+                          if (checked) {
+                            return [...newVal.filter(f => f !== "global"), "global"];
+                          } else {
+                            const result = newVal.filter(f => f !== "global");
+                            return result.length === 0 ? ["all"] : result;
+                          }
+                        });
+                      }}
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      data-testid="checkbox-scope-global"
+                    />
+                    <span className="text-sm">Global Rules Only</span>
+                  </label>
+                  <Separator className="my-1" />
+                  {companyEntityOptions.map(entity => (
+                    <label 
+                      key={entity.value}
+                      className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
+                    >
+                      <Checkbox
+                        checked={scopeFilter.includes(entity.value)}
+                        onCheckedChange={(checked) => {
+                          setScopeFilter(prev => {
+                            const newVal = prev.filter(f => f !== "all");
+                            if (checked) {
+                              return [...newVal.filter(f => f !== entity.value), entity.value];
+                            } else {
+                              const result = newVal.filter(f => f !== entity.value);
+                              return result.length === 0 ? ["all"] : result;
+                            }
+                          });
+                        }}
+                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                        data-testid={`checkbox-scope-${entity.value}`}
+                      />
+                      <span className="text-sm">{entity.value}</span>
+                    </label>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </div>
           <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
             <SelectTrigger className="w-[150px] h-9" data-testid="select-timeframe">
               <Clock className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
@@ -3450,6 +3542,27 @@ export default function BusinessRules() {
                   
                   {ruleScope.type === "specific" && (
                     <div className="space-y-2">
+                      {/* Selected entity tags displayed above dropdown */}
+                      {ruleScope.companyCodes.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {ruleScope.companyCodes.map(code => (
+                            <Badge key={code} variant="secondary" className="text-xs">
+                              {code}
+                              <button 
+                                className="ml-1 hover:text-destructive"
+                                onClick={() => setRuleScope(prev => ({
+                                  ...prev, 
+                                  companyCodes: prev.companyCodes.filter(c => c !== code)
+                                }))}
+                                data-testid={`button-remove-entity-${code}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      
                       <div className="relative">
                         <Button
                           variant="outline"
@@ -3462,11 +3575,11 @@ export default function BusinessRules() {
                               ? "Select Company Entities..." 
                               : `${ruleScope.companyCodes.length} Entity${ruleScope.companyCodes.length > 1 ? 's' : ''} selected`}
                           </span>
-                          <ChevronRight className={`h-4 w-4 transition-transform ${scopeDropdownOpen ? 'rotate-90' : ''}`} />
+                          <ChevronDown className={`h-4 w-4 transition-transform ${scopeDropdownOpen ? 'rotate-180' : ''}`} />
                         </Button>
                         
                         {scopeDropdownOpen && (
-                          <Card className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto">
+                          <Card className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto" data-entity-dropdown>
                             <CardContent className="p-2 space-y-1">
                               {["North America", "Europe", "Asia Pacific"].map(region => (
                                 <div key={region} className="space-y-1">
@@ -3488,6 +3601,7 @@ export default function BusinessRules() {
                                                 : prev.companyCodes.filter(c => c !== entity.value)
                                             }));
                                           }}
+                                          className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                                           data-testid={`checkbox-entity-${entity.value}`}
                                         />
                                         <span className="text-sm">{entity.label}</span>
@@ -3500,25 +3614,6 @@ export default function BusinessRules() {
                           </Card>
                         )}
                       </div>
-                      
-                      {ruleScope.companyCodes.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
-                          {ruleScope.companyCodes.map(code => (
-                            <Badge key={code} variant="secondary" className="text-xs">
-                              {code}
-                              <button 
-                                className="ml-1 hover:text-destructive"
-                                onClick={() => setRuleScope(prev => ({
-                                  ...prev, 
-                                  companyCodes: prev.companyCodes.filter(c => c !== code)
-                                }))}
-                              >
-                                <X className="h-3 w-3" />
-                              </button>
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
