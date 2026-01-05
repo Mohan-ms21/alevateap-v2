@@ -23,7 +23,7 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight
+  XCircle, CornerDownRight, User, Users
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -104,7 +104,7 @@ const lineSplitFallbackOptions = [
 
 type ApprovalStrategy = "custom" | "financial_policy";
 
-type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group";
+type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group" | "ap_clerk" | "ap_manager";
 
 interface Condition {
   id: string;
@@ -6093,7 +6093,16 @@ export default function BusinessRules() {
                                 )}
                                 <Select 
                                   value={action.type} 
-                                  onValueChange={(v) => updateAction(action.id, "type", v)}
+                                  onValueChange={(v) => {
+                                    setActions(prev => prev.map(a => {
+                                      if (a.id !== action.id) return a;
+                                      const updated: Action = { ...a, type: v };
+                                      if (v === "route_internal_review" && !a.roleType) {
+                                        updated.roleType = "ap_clerk";
+                                      }
+                                      return updated;
+                                    }));
+                                  }}
                                 >
                                   <SelectTrigger className="w-[250px]" data-testid={`select-action-${action.id}`}>
                                     <SelectValue placeholder="Select enforcement action" />
@@ -6160,6 +6169,70 @@ export default function BusinessRules() {
                                   <p className="text-xs text-amber-700 dark:text-amber-300">
                                     Invoice will continue processing with a warning flag visible to approvers.
                                   </p>
+                                </div>
+                              )}
+                              
+                              {/* Internal Routing Target for "Route to Internal Data Review" */}
+                              {selectedAction?.value === "route_internal_review" && (
+                                <div className="space-y-3 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium">
+                                      Assign Data Review Task To <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Select 
+                                      value={action.roleType || "ap_clerk"} 
+                                      onValueChange={(v) => updateAction(action.id, "roleType", v as RoleType)}
+                                    >
+                                      <SelectTrigger className="w-[220px]" data-testid={`select-review-target-${action.id}`}>
+                                        <SelectValue placeholder="Select assignee" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="specific_user">
+                                          <span className="flex items-center gap-2">
+                                            <User className="h-3.5 w-3.5" />
+                                            Specific User
+                                          </span>
+                                        </SelectItem>
+                                        <SelectItem value="ap_clerk">
+                                          <span className="flex items-center gap-2">
+                                            <Users className="h-3.5 w-3.5" />
+                                            AP Clerk Role
+                                          </span>
+                                        </SelectItem>
+                                        <SelectItem value="ap_manager">
+                                          <span className="flex items-center gap-2">
+                                            <Users className="h-3.5 w-3.5" />
+                                            AP Manager Role
+                                          </span>
+                                        </SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    
+                                    {/* User selector when "Specific User" is chosen */}
+                                    {action.roleType === "specific_user" && (
+                                      <Select 
+                                        value={action.roleValue || ""} 
+                                        onValueChange={(v) => updateAction(action.id, "roleValue", v)}
+                                      >
+                                        <SelectTrigger className="w-[220px]" data-testid={`select-specific-user-${action.id}`}>
+                                          <SelectValue placeholder="Select user..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="john.smith@company.com">John Smith</SelectItem>
+                                          <SelectItem value="sarah.jones@company.com">Sarah Jones</SelectItem>
+                                          <SelectItem value="mike.wilson@company.com">Mike Wilson</SelectItem>
+                                          <SelectItem value="lisa.chen@company.com">Lisa Chen</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                  </div>
+                                  
+                                  <div className="flex items-start gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                                    <Info className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                                      This user/role will receive a task to correct the data before the invoice enters the approval workflow.
+                                    </p>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -7356,15 +7429,26 @@ export default function BusinessRules() {
                         <div>
                           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-2">Actions</p>
                           <div className="space-y-1">
-                            {actions.filter(a => a.type).map((a, i) => (
-                              <p key={a.id} className="text-sm">
-                                {i > 0 && <span className="text-muted-foreground">AND </span>}
-                                <span className="font-medium">
-                                  {actionOptions[selectedType].find(o => o.value === a.type)?.label}
-                                </span>
-                                {a.value && <span className="text-muted-foreground"> → {a.value}</span>}
-                              </p>
-                            ))}
+                            {actions.filter(a => a.type).map((a, i) => {
+                              const getRoleLabel = (roleType?: RoleType, roleValue?: string) => {
+                                if (roleType === "specific_user" && roleValue) return roleValue;
+                                if (roleType === "ap_clerk") return "AP Clerk Role";
+                                if (roleType === "ap_manager") return "AP Manager Role";
+                                return null;
+                              };
+                              const roleLabel = a.type === "route_internal_review" ? getRoleLabel(a.roleType, a.roleValue) : null;
+                              
+                              return (
+                                <p key={a.id} className="text-sm">
+                                  {i > 0 && <span className="text-muted-foreground">AND </span>}
+                                  <span className="font-medium">
+                                    {actionOptions[selectedType].find(o => o.value === a.type)?.label}
+                                  </span>
+                                  {roleLabel && <span className="text-muted-foreground"> → {roleLabel}</span>}
+                                  {a.type !== "route_internal_review" && a.value && <span className="text-muted-foreground"> → {a.value}</span>}
+                                </p>
+                              );
+                            })}
                           </div>
                         </div>
                       )}
@@ -7385,7 +7469,19 @@ export default function BusinessRules() {
                   <ChevronLeft className="h-4 w-4 mr-2" />
                   Edit
                 </Button>
-                <Button onClick={handleSaveRule} data-testid="button-save-rule">
+                <Button 
+                  onClick={handleSaveRule} 
+                  disabled={
+                    selectedType === "validation" && (
+                      actions.some(a => a.type === "reject_return_vendor" && (!a.value || a.value.trim() === "")) ||
+                      actions.some(a => a.type === "route_internal_review" && (
+                        !a.roleType || 
+                        (a.roleType === "specific_user" && !a.roleValue)
+                      ))
+                    )
+                  }
+                  data-testid="button-save-rule"
+                >
                   <CheckCircle className="h-4 w-4 mr-2" />
                   Save Rule
                 </Button>
