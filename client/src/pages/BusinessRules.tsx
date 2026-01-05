@@ -4396,8 +4396,7 @@ export default function BusinessRules() {
                                         <SelectGroup key={cat.key}>
                                           {idx > 0 && <Separator className="my-1" />}
                                           <SelectLabel 
-                                            className="text-sm font-semibold py-1.5"
-                                            style={{ color: '#775A85' }}
+                                            className="text-sm font-semibold py-1.5 text-gray-900 dark:text-gray-100"
                                             data-testid={`exception-category-${cat.key}`}
                                           >
                                             {cat.label}
