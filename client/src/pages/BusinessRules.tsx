@@ -104,7 +104,7 @@ const lineSplitFallbackOptions = [
 
 type ApprovalStrategy = "custom" | "financial_policy";
 
-type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group" | "ap_clerk" | "ap_manager";
+type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group" | "ap_specialist" | "ap_manager";
 
 interface Condition {
   id: string;
@@ -6235,11 +6235,14 @@ export default function BusinessRules() {
                                       <Select 
                                         value={action.roleType || "specific_user"} 
                                         onValueChange={(v) => {
-                                          updateAction(action.id, "roleType", v as RoleType);
-                                          if (v !== "specific_user") {
-                                            updateAction(action.id, "roleValue", "");
-                                          }
+                                          // Clear filter first to prevent state conflicts
                                           setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                          // Update roleType
+                                          setActions(prev => prev.map(a => 
+                                            a.id === action.id 
+                                              ? { ...a, roleType: v as RoleType, roleValue: v !== "specific_user" ? "" : a.roleValue }
+                                              : a
+                                          ));
                                         }}
                                       >
                                         <SelectTrigger className="w-[180px]" data-testid={`select-review-target-${action.id}`}>
