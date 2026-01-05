@@ -5394,21 +5394,21 @@ export default function BusinessRules() {
                                         <TooltipTrigger asChild>
                                           <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                                         </TooltipTrigger>
-                                        <TooltipContent side="top" className="max-w-xs">
+                                        <TooltipContent side="right" align="start" sideOffset={8} className="max-w-xs z-[100]">
                                           <p className="text-sm">Invoices above this amount will NOT auto-approve, even if conditions are met.</p>
                                         </TooltipContent>
                                       </Tooltip>
-                                    </div>
-                                    <div className="relative">
-                                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                      <Input 
-                                        type="number"
-                                        placeholder="e.g., 5000"
-                                        value={touchlessConfig.maxAutoApprovalAmount}
-                                        onChange={(e) => setTouchlessConfig(prev => ({ ...prev, maxAutoApprovalAmount: e.target.value }))}
-                                        className="pl-9"
-                                        data-testid="input-max-auto-approval-amount"
-                                      />
+                                      <div className="relative flex-1 max-w-[200px]">
+                                        <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input 
+                                          type="number"
+                                          placeholder="e.g., 5000"
+                                          value={touchlessConfig.maxAutoApprovalAmount}
+                                          onChange={(e) => setTouchlessConfig(prev => ({ ...prev, maxAutoApprovalAmount: e.target.value }))}
+                                          className="pl-9"
+                                          data-testid="input-max-auto-approval-amount"
+                                        />
+                                      </div>
                                     </div>
                                   </div>
                                   
@@ -5458,13 +5458,13 @@ export default function BusinessRules() {
                                         <RadioGroupItem value="post_immediately" />
                                         <Zap className="h-3.5 w-3.5 text-green-600" />
                                         Post Immediately
-                                        <span className="text-xs text-muted-foreground">(Sync to ERP as soon as approved)</span>
+                                        <span className="text-xs text-muted-foreground">(Post to ERP as soon as approved)</span>
                                       </Label>
                                       <div className="flex items-center gap-2 text-sm" data-testid="radio-wait-for-due-date">
                                         <RadioGroupItem value="wait_for_due_date" id="wait_for_due_date" />
                                         <Clock className="h-3.5 w-3.5 text-blue-600" />
                                         <Label htmlFor="wait_for_due_date" className="cursor-pointer flex items-center gap-1.5">
-                                          Hold for Due Date: Sync
+                                          Hold for Due Date: Post
                                           <Input
                                             type="number"
                                             min={0}
