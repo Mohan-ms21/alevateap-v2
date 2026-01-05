@@ -18,7 +18,7 @@ import {
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, ChevronDown,
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
-  Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
+  Layers, FlaskConical, History, Clock, LayoutGrid, List, Search, BarChart3,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe
@@ -3303,18 +3303,27 @@ export default function BusinessRules() {
               </Card>
             )}
           </div>
-          <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
-            <SelectTrigger className="w-[150px] h-9" data-testid="select-timeframe">
-              <Clock className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7d">Last 7 Days</SelectItem>
-              <SelectItem value="30d">Last 30 Days</SelectItem>
-              <SelectItem value="90d">Last 90 Days</SelectItem>
-              <SelectItem value="all">All Time</SelectItem>
-            </SelectContent>
-          </Select>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
+                  <SelectTrigger className="w-[200px] h-9" data-testid="select-timeframe">
+                    <BarChart3 className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+                    <span className="text-sm">Metrics: {getTimeframeLabel(metricsTimeframe)}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7d">Last 7 Days</SelectItem>
+                    <SelectItem value="30d">Last 30 Days</SelectItem>
+                    <SelectItem value="90d">Last 90 Days</SelectItem>
+                    <SelectItem value="all">All Time</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-xs">
+              <p className="text-xs">Adjusts the performance metrics displayed on each rule (e.g., Invoices Processed). This does not hide rules from the list.</p>
+            </TooltipContent>
+          </Tooltip>
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
