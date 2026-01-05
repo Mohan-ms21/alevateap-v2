@@ -21,7 +21,7 @@ import {
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search,
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
-  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb
+  Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -2168,9 +2168,10 @@ interface SortableRowProps {
   onDelete: () => void;
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any }>;
   dragDisabled?: boolean;
+  scopeFilter: string[];
 }
 
-function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false }: SortableRowProps) {
+function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -2194,6 +2195,11 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
       ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
       : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
   const typeConfig = ruleTypeConfig[rule.ruleType];
+  
+  // Check if this is an inherited global rule (shown because of entity filter)
+  const isInherited = !scopeFilter.includes("all") && 
+    !scopeFilter.includes("global") && 
+    (rule.scope?.type === "global" || !rule.scope);
 
   return (
     <TableRow 
@@ -2244,7 +2250,41 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
               AI
             </Badge>
           )}
+          {isInherited && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="gap-1 text-xs bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800">
+                  <Lock className="h-3 w-3" />
+                  Inherited
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">This global rule applies to all entities. Editing will affect other entities.</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
         </div>
+      </TableCell>
+      <TableCell>
+        {rule.scope?.type === "global" || !rule.scope ? (
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Globe className="h-3.5 w-3.5" />
+            <span className="text-sm">Global</span>
+          </div>
+        ) : rule.scope.companyCodes.length === 1 ? (
+          <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Badge variant="secondary" className="text-xs cursor-help">
+                {rule.scope.companyCodes.length} Entities
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="text-xs">{rule.scope.companyCodes.join(", ")}</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </TableCell>
       <TableCell>
         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
@@ -2304,9 +2344,10 @@ interface StaticRowProps {
   onEdit: () => void;
   onDelete: () => void;
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any }>;
+  scopeFilter: string[];
 }
 
-function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig }: StaticRowProps) {
+function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter }: StaticRowProps) {
   // Priority colors: Orange for High, Amber for Medium, Teal for Low (matching BusinessRuleCard)
   const priorityColor = rule.priority <= 20 
     ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
@@ -2314,6 +2355,11 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
       ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
       : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
   const typeConfig = ruleTypeConfig[rule.ruleType];
+  
+  // Check if this is an inherited global rule (shown because of entity filter)
+  const isInherited = !scopeFilter.includes("all") && 
+    !scopeFilter.includes("global") && 
+    (rule.scope?.type === "global" || !rule.scope);
 
   return (
     <TableRow data-testid={`row-rule-${rule.id}`}>
@@ -2348,7 +2394,41 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
               AI
             </Badge>
           )}
+          {isInherited && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="gap-1 text-xs bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800">
+                  <Lock className="h-3 w-3" />
+                  Inherited
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">This global rule applies to all entities. Editing will affect other entities.</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
         </div>
+      </TableCell>
+      <TableCell>
+        {rule.scope?.type === "global" || !rule.scope ? (
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Globe className="h-3.5 w-3.5" />
+            <span className="text-sm">Global</span>
+          </div>
+        ) : rule.scope.companyCodes.length === 1 ? (
+          <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Badge variant="secondary" className="text-xs cursor-help">
+                {rule.scope.companyCodes.length} Entities
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="text-xs">{rule.scope.companyCodes.join(", ")}</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </TableCell>
       <TableCell>
         <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
@@ -2468,6 +2548,7 @@ export default function BusinessRules() {
   const [scopeFilter, setScopeFilter] = useState<string[]>(["all"]);
   const [scopeFilterOpen, setScopeFilterOpen] = useState(false);
   const [scopeDropdownOpen, setScopeDropdownOpen] = useState(false);
+  const [entityErpFilter, setEntityErpFilter] = useState<string | null>(null);
 
   // Click-outside handler to close dropdowns
   useEffect(() => {
@@ -3579,17 +3660,64 @@ export default function BusinessRules() {
                         </Button>
                         
                         {scopeDropdownOpen && (
-                          <Card className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto" data-entity-dropdown>
-                            <CardContent className="p-2 space-y-1">
-                              {["North America", "Europe", "Asia Pacific"].map(region => (
-                                <div key={region} className="space-y-1">
-                                  <p className="text-xs font-medium text-muted-foreground px-2 py-1">{region}</p>
-                                  {companyEntityOptions
-                                    .filter(e => e.region === region)
-                                    .map(entity => (
+                          <Card className="absolute z-50 mt-1 w-full max-h-72 overflow-y-auto" data-entity-dropdown>
+                            <CardContent className="p-2 space-y-2">
+                              {/* ERP Quick Filter Chips */}
+                              <div className="flex items-center gap-1.5 px-2 py-1 border-b pb-2">
+                                <span className="text-xs text-muted-foreground">Filter:</span>
+                                {["All", "SAP", "Oracle", "NetSuite"].map(erp => (
+                                  <button
+                                    key={erp}
+                                    onClick={() => setEntityErpFilter(erp === "All" ? null : erp)}
+                                    className={`text-xs px-2 py-0.5 rounded-md transition-colors ${
+                                      (erp === "All" && entityErpFilter === null) || entityErpFilter === erp
+                                        ? "bg-primary text-primary-foreground"
+                                        : "text-muted-foreground hover:bg-muted"
+                                    }`}
+                                    data-testid={`button-filter-erp-${erp.toLowerCase()}`}
+                                  >
+                                    {erp}
+                                  </button>
+                                ))}
+                              </div>
+                              
+                              {["North America", "Europe", "Asia Pacific"].map(region => {
+                                const regionEntities = companyEntityOptions.filter(
+                                  e => e.region === region && (entityErpFilter === null || e.erpSystem === entityErpFilter)
+                                );
+                                if (regionEntities.length === 0) return null;
+                                
+                                const allSelected = regionEntities.every(e => ruleScope.companyCodes.includes(e.value));
+                                const someSelected = regionEntities.some(e => ruleScope.companyCodes.includes(e.value));
+                                
+                                return (
+                                  <div key={region} className="space-y-1">
+                                    <button
+                                      onClick={() => {
+                                        const regionCodes = regionEntities.map(e => e.value);
+                                        setRuleScope(prev => ({
+                                          ...prev,
+                                          companyCodes: allSelected
+                                            ? prev.companyCodes.filter(c => !regionCodes.includes(c))
+                                            : Array.from(new Set([...prev.companyCodes, ...regionCodes]))
+                                        }));
+                                      }}
+                                      className="w-full text-left px-2 py-1 rounded-md hover-elevate cursor-pointer flex items-center gap-2"
+                                      data-testid={`button-toggle-region-${region.replace(/\s+/g, '-').toLowerCase()}`}
+                                    >
+                                      <Checkbox
+                                        checked={allSelected}
+                                        className={`pointer-events-none ${someSelected && !allSelected ? 'opacity-50' : ''} data-[state=checked]:bg-primary data-[state=checked]:border-primary`}
+                                      />
+                                      <span className="text-xs font-medium text-muted-foreground">{region}</span>
+                                      <span className="text-xs text-muted-foreground ml-auto">
+                                        {regionEntities.filter(e => ruleScope.companyCodes.includes(e.value)).length}/{regionEntities.length}
+                                      </span>
+                                    </button>
+                                    {regionEntities.map(entity => (
                                       <label 
                                         key={entity.value}
-                                        className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
+                                        className="flex items-center gap-2 px-2 py-1.5 ml-4 rounded-md hover-elevate cursor-pointer"
                                       >
                                         <Checkbox
                                           checked={ruleScope.companyCodes.includes(entity.value)}
@@ -3608,8 +3736,9 @@ export default function BusinessRules() {
                                         <Badge variant="outline" className="text-xs ml-auto">{entity.erpSystem}</Badge>
                                       </label>
                                     ))}
-                                </div>
-                              ))}
+                                  </div>
+                                );
+                              })}
                             </CardContent>
                           </Card>
                         )}
@@ -6653,6 +6782,7 @@ export default function BusinessRules() {
                         </TableHead>
                         <TableHead className="w-24">Priority</TableHead>
                         <TableHead>Rule Name</TableHead>
+                        <TableHead className="w-28">Scope</TableHead>
                         <TableHead>Type</TableHead>
                         <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
                         <TableHead className="hidden md:table-cell">Metrics</TableHead>
@@ -6671,6 +6801,7 @@ export default function BusinessRules() {
                           onEdit={() => console.log('Edit rule:', rule.id)}
                           onDelete={() => deleteRule(rule.id)}
                           ruleTypeConfig={ruleTypeConfig}
+                          scopeFilter={scopeFilter}
                         />
                       ))}
                     </TableBody>
@@ -6696,6 +6827,7 @@ export default function BusinessRules() {
                           </TableHead>
                           <TableHead className="w-24">Priority</TableHead>
                           <TableHead>Rule Name</TableHead>
+                          <TableHead className="w-28">Scope</TableHead>
                           <TableHead>Type</TableHead>
                           <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
                           <TableHead className="hidden md:table-cell">Metrics</TableHead>
@@ -6719,6 +6851,7 @@ export default function BusinessRules() {
                               onDelete={() => deleteRule(rule.id)}
                               ruleTypeConfig={ruleTypeConfig}
                               dragDisabled={false}
+                              scopeFilter={scopeFilter}
                             />
                           ))}
                         </TableBody>
@@ -6780,6 +6913,7 @@ export default function BusinessRules() {
                           {getSortIcon("name")}
                         </button>
                       </TableHead>
+                      <TableHead className="w-28">Scope</TableHead>
                       <TableHead>
                         <button 
                           className="flex items-center hover:text-foreground transition-colors"
@@ -6847,6 +6981,27 @@ export default function BusinessRules() {
                                 </Badge>
                               )}
                             </div>
+                          </TableCell>
+                          <TableCell>
+                            {rule.scope?.type === "global" || !rule.scope ? (
+                              <div className="flex items-center gap-1.5 text-muted-foreground">
+                                <Globe className="h-3.5 w-3.5" />
+                                <span className="text-sm">Global</span>
+                              </div>
+                            ) : rule.scope.companyCodes.length === 1 ? (
+                              <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+                            ) : (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge variant="secondary" className="text-xs cursor-help">
+                                    {rule.scope.companyCodes.length} Entities
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p className="text-xs">{rule.scope.companyCodes.join(", ")}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
                           </TableCell>
                           <TableCell>
                             <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
