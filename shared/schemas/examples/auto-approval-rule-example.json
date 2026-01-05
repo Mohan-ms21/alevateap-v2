@@ -6,12 +6,6 @@
   "isActive": true,
   "priority": 10,
   "stopProcessing": false,
-  "scope": {
-    "tenantId": "tenant-acme-corp",
-    "erpSystems": ["SAP_S4HANA"],
-    "companyCodes": ["1000", "2000"],
-    "buyers": ["ACME US", "ACME EU"]
-  },
   "conditionGroups": {
     "id": "root",
     "combinator": "AND",

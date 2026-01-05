@@ -47,34 +47,6 @@
       "description": "If true, stop evaluating subsequent rules when this rule matches",
       "default": false
     },
-    "scope": {
-      "type": "object",
-      "description": "Scope of the rule - which entities it applies to",
-      "properties": {
-        "tenantId": {
-          "type": "string",
-          "description": "Tenant/customer this rule belongs to"
-        },
-        "erpSystems": {
-          "type": "array",
-          "description": "ERP systems this rule applies to (empty = all)",
-          "items": {
-            "type": "string",
-            "enum": ["SAP_S4HANA", "SAP_ECC", "ORACLE_ERP", "MS_DYNAMICS", "NETSUITE"]
-          }
-        },
-        "companyCodes": {
-          "type": "array",
-          "description": "Company codes this rule applies to (empty = all)",
-          "items": { "type": "string" }
-        },
-        "buyers": {
-          "type": "array",
-          "description": "Buyer entities this rule applies to (empty = all)",
-          "items": { "type": "string" }
-        }
-      }
-    },
     "conditionGroups": {
       "$ref": "#/$defs/ConditionGroup",
       "description": "Root condition group containing all conditions (supports nested groups for complex logic)"
@@ -367,11 +339,6 @@
       "isActive": true,
       "priority": 10,
       "stopProcessing": true,
-      "scope": {
-        "tenantId": "tenant-001",
-        "erpSystems": ["SAP_S4HANA"],
-        "companyCodes": ["1000", "2000"]
-      },
       "conditionGroups": {
         "id": "root",
         "combinator": "AND",
