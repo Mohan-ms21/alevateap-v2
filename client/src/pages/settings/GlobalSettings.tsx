@@ -1007,9 +1007,6 @@ export default function GlobalSettings() {
                           <SelectItem value="ai-agents">AI Agents</SelectItem>
                         </SelectContent>
                       </Select>
-                      {autonomousLevel === "ai-agents" && (
-                        <Badge variant="secondary" className="text-xs">Recommended</Badge>
-                      )}
                     </div>
                     <p className="text-xs text-muted-foreground ml-[156px]">
                       {autonomyDescriptions[autonomousLevel]}
