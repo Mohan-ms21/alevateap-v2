@@ -6,6 +6,11 @@
   "isActive": true,
   "priority": 20,
   "stopProcessing": true,
+  "scope": {
+    "type": "specific",
+    "companyCodes": ["US-100", "US-200", "CA-100"],
+    "erpSystems": ["SAP"]
+  },
   "conditionGroups": {
     "id": "root",
     "combinator": "AND",

@@ -242,6 +242,47 @@ interface TestResult {
   sampleInvoices: { id: string; vendor: string; amount: string }[];
 }
 
+// Multi-Entity Scope for Rules
+type EntityScopeType = "global" | "specific";
+
+interface EntityScope {
+  type: EntityScopeType;
+  companyCodes: string[];
+  erpSystems: string[];
+}
+
+const defaultEntityScope: EntityScope = {
+  type: "global",
+  companyCodes: [],
+  erpSystems: []
+};
+
+// Available Company Entities for multi-select
+const companyEntityOptions = [
+  { value: "US-100", label: "US-100", region: "North America", erpSystem: "SAP" },
+  { value: "US-200", label: "US-200", region: "North America", erpSystem: "SAP" },
+  { value: "CA-100", label: "CA-100", region: "North America", erpSystem: "SAP" },
+  { value: "DE-100", label: "DE-100", region: "Europe", erpSystem: "SAP" },
+  { value: "DE-200", label: "DE-200", region: "Europe", erpSystem: "SAP" },
+  { value: "UK-100", label: "UK-100", region: "Europe", erpSystem: "Oracle" },
+  { value: "FR-100", label: "FR-100", region: "Europe", erpSystem: "Oracle" },
+  { value: "JP-100", label: "JP-100", region: "Asia Pacific", erpSystem: "NetSuite" },
+  { value: "AU-100", label: "AU-100", region: "Asia Pacific", erpSystem: "NetSuite" }
+];
+
+// Context filter options for dashboard
+const scopeFilterOptions = [
+  { value: "all", label: "Show All Scopes" },
+  { value: "global", label: "Global Rules Only" },
+  ...companyEntityOptions.map(e => ({ value: e.value, label: e.value }))
+];
+
+// ID-based condition fields that require validation warning in multi-entity mode
+const idBasedConditionFields = [
+  "vendor_id", "supplier_id", "gl_account", "cost_center", "project_code",
+  "po_number", "contract_id", "material_number", "asset_number"
+];
+
 interface BusinessRule {
   id: string;
   name: string;
@@ -261,6 +302,7 @@ interface BusinessRule {
   matchingConfig?: MatchingConfig;
   lineSplitConfig?: LineSplitConfig;
   metricsCount?: number;
+  scope?: EntityScope;
 }
 
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
@@ -2420,6 +2462,11 @@ export default function BusinessRules() {
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
   const [showReorderConfirm, setShowReorderConfirm] = useState(false);
+  
+  // Multi-Entity Scope state
+  const [ruleScope, setRuleScope] = useState<EntityScope>(defaultEntityScope);
+  const [scopeFilter, setScopeFilter] = useState<string>("all");
+  const [scopeDropdownOpen, setScopeDropdownOpen] = useState(false);
 
   // DnD-kit sensors
   const sensors = useSensors(
@@ -2478,6 +2525,8 @@ export default function BusinessRules() {
     setMatchingConfig(defaultMatchingConfig);
     setMatchingConfigTab("strategy");
     setLineSplitConfig(defaultLineSplitConfig);
+    setRuleScope(defaultEntityScope);
+    setScopeDropdownOpen(false);
   };
 
   const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
@@ -2489,6 +2538,19 @@ export default function BusinessRules() {
       default: return [];
     }
   };
+  
+  // Helper to check if any condition uses ID-based fields
+  const hasIdBasedConditions = useMemo(() => {
+    const checkGroup = (group: ConditionGroup): boolean => {
+      const hasIdField = group.conditions.some(c => idBasedConditionFields.includes(c.field));
+      if (hasIdField) return true;
+      return group.groups.some(checkGroup);
+    };
+    return checkGroup(conditionGroups);
+  }, [conditionGroups]);
+  
+  // Show warning when multi-entity + ID-based conditions
+  const showMultiEntityWarning = ruleScope.type === "specific" && ruleScope.companyCodes.length > 1 && hasIdBasedConditions;
 
   const getFilteredSuggestions = (actionId: string, roleType: RoleType | undefined): string[] => {
     const suggestions = getSuggestionsForRoleType(roleType);
@@ -2945,6 +3007,22 @@ export default function BusinessRules() {
       );
     }
     
+    // Apply scope context filter
+    if (scopeFilter !== "all") {
+      result = result.filter(rule => {
+        // Global rules apply to everything, so include them when filtering by entity
+        if (rule.scope?.type === "global" || !rule.scope) {
+          // When showing "global only", only show global rules
+          if (scopeFilter === "global") return true;
+          // When filtering by entity, include global rules (they're inherited)
+          return true;
+        }
+        // Specific scope rules - check if company code is included
+        if (scopeFilter === "global") return false;
+        return rule.scope.companyCodes.includes(scopeFilter);
+      });
+    }
+    
     const sortFn = (a: BusinessRule, b: BusinessRule): number => {
       let comparison = 0;
       switch (sortColumn) {
@@ -2968,7 +3046,7 @@ export default function BusinessRules() {
     const systemRules = result.filter(r => r.isSystemRule).sort(sortFn);
     
     return [...customRules, ...systemRules];
-  }, [rules, activeCategory, searchQuery, sortColumn, sortDirection]);
+  }, [rules, activeCategory, searchQuery, sortColumn, sortDirection, scopeFilter]);
 
   // Get all custom rules sorted by priority (canonical order for drag-and-drop)
   const allCustomRulesSorted = useMemo(() => {
@@ -3038,6 +3116,20 @@ export default function BusinessRules() {
         </Tabs>
         
         <div className="flex items-center gap-3">
+          <Select value={scopeFilter} onValueChange={setScopeFilter}>
+            <SelectTrigger className="w-[170px] h-9" data-testid="select-scope-filter">
+              <Layers className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+              <SelectValue placeholder="Context Filter" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectLabel>Scope Filter</SelectLabel>
+                {scopeFilterOptions.map(opt => (
+                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
           <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
             <SelectTrigger className="w-[150px] h-9" data-testid="select-timeframe">
               <Clock className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
@@ -3323,6 +3415,116 @@ export default function BusinessRules() {
               </DialogHeader>
 
               <div className="space-y-5 py-4">
+                {/* Rule Scope Selector */}
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Label className="text-sm font-medium">Rule Scope</Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent side="right" className="max-w-xs">
+                        <p className="text-xs">Define which entities this rule applies to. Global rules apply to all entities. Specific rules apply only to selected company codes.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2">
+                      <RadioGroup 
+                        value={ruleScope.type} 
+                        onValueChange={(v) => setRuleScope(prev => ({ ...prev, type: v as EntityScopeType, companyCodes: v === "global" ? [] : prev.companyCodes }))}
+                        className="flex items-center gap-4"
+                      >
+                        <div className="flex items-center gap-2">
+                          <RadioGroupItem value="global" id="scope-global" data-testid="radio-scope-global" />
+                          <Label htmlFor="scope-global" className="text-sm cursor-pointer">Global (All Entities)</Label>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <RadioGroupItem value="specific" id="scope-specific" data-testid="radio-scope-specific" />
+                          <Label htmlFor="scope-specific" className="text-sm cursor-pointer">Specific Entities</Label>
+                        </div>
+                      </RadioGroup>
+                    </div>
+                  </div>
+                  
+                  {ruleScope.type === "specific" && (
+                    <div className="space-y-2">
+                      <div className="relative">
+                        <Button
+                          variant="outline"
+                          className="w-full justify-between"
+                          onClick={() => setScopeDropdownOpen(prev => !prev)}
+                          data-testid="button-scope-entity-dropdown"
+                        >
+                          <span className="text-sm">
+                            {ruleScope.companyCodes.length === 0 
+                              ? "Select Company Entities..." 
+                              : `${ruleScope.companyCodes.length} Entity${ruleScope.companyCodes.length > 1 ? 's' : ''} selected`}
+                          </span>
+                          <ChevronRight className={`h-4 w-4 transition-transform ${scopeDropdownOpen ? 'rotate-90' : ''}`} />
+                        </Button>
+                        
+                        {scopeDropdownOpen && (
+                          <Card className="absolute z-50 mt-1 w-full max-h-64 overflow-y-auto">
+                            <CardContent className="p-2 space-y-1">
+                              {["North America", "Europe", "Asia Pacific"].map(region => (
+                                <div key={region} className="space-y-1">
+                                  <p className="text-xs font-medium text-muted-foreground px-2 py-1">{region}</p>
+                                  {companyEntityOptions
+                                    .filter(e => e.region === region)
+                                    .map(entity => (
+                                      <label 
+                                        key={entity.value}
+                                        className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
+                                      >
+                                        <Checkbox
+                                          checked={ruleScope.companyCodes.includes(entity.value)}
+                                          onCheckedChange={(checked) => {
+                                            setRuleScope(prev => ({
+                                              ...prev,
+                                              companyCodes: checked 
+                                                ? [...prev.companyCodes, entity.value]
+                                                : prev.companyCodes.filter(c => c !== entity.value)
+                                            }));
+                                          }}
+                                          data-testid={`checkbox-entity-${entity.value}`}
+                                        />
+                                        <span className="text-sm">{entity.label}</span>
+                                        <Badge variant="outline" className="text-xs ml-auto">{entity.erpSystem}</Badge>
+                                      </label>
+                                    ))}
+                                </div>
+                              ))}
+                            </CardContent>
+                          </Card>
+                        )}
+                      </div>
+                      
+                      {ruleScope.companyCodes.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {ruleScope.companyCodes.map(code => (
+                            <Badge key={code} variant="secondary" className="text-xs">
+                              {code}
+                              <button 
+                                className="ml-1 hover:text-destructive"
+                                onClick={() => setRuleScope(prev => ({
+                                  ...prev, 
+                                  companyCodes: prev.companyCodes.filter(c => c !== code)
+                                }))}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+                
+                <Separator />
+                
                 <div className="grid grid-cols-[1fr_auto] gap-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="rule-name">Rule Name</Label>
@@ -3963,6 +4165,27 @@ export default function BusinessRules() {
                     );
                     return renderConditionGroup(conditionGroups);
                   })()}
+                  
+                  {/* Multi-Entity Warning for ID-based conditions */}
+                  {showMultiEntityWarning && (
+                    <Card className="bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 mt-3">
+                      <CardContent className="p-3">
+                        <div className="flex gap-2">
+                          <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                              Multi-Entity ID Validation Warning
+                            </p>
+                            <p className="text-xs text-amber-700 dark:text-amber-300">
+                              You have selected multiple entities. Ensure that specific IDs (Vendor ID, GL Account, Cost Center, etc.) 
+                              exist in ALL selected entities, or this rule will fail for some regions. 
+                              Consider using category-based conditions (e.g., "Supplier Category" instead of "Supplier ID") for better cross-entity compatibility.
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
                 </div>
 
                 <Separator />

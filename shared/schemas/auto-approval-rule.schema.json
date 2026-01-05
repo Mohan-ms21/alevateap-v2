@@ -47,6 +47,10 @@
       "description": "If true, stop evaluating subsequent rules when this rule matches",
       "default": false
     },
+    "scope": {
+      "$ref": "#/$defs/EntityScope",
+      "description": "Entity scope defining which company codes/ERP systems this rule applies to"
+    },
     "conditionGroups": {
       "$ref": "#/$defs/ConditionGroup",
       "description": "Root condition group containing all conditions (supports nested groups for complex logic)"
@@ -100,6 +104,35 @@
     }
   },
   "$defs": {
+    "EntityScope": {
+      "type": "object",
+      "description": "Defines which entities (company codes/ERP systems) this rule applies to",
+      "required": ["type", "companyCodes"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["global", "specific"],
+          "description": "Scope type: 'global' applies to all entities, 'specific' applies only to selected company codes",
+          "default": "global"
+        },
+        "companyCodes": {
+          "type": "array",
+          "description": "List of company codes this rule applies to (empty for global scope)",
+          "items": {
+            "type": "string"
+          },
+          "examples": [["US-100", "US-200"], ["DE-100", "UK-100"]]
+        },
+        "erpSystems": {
+          "type": "array",
+          "description": "Optional: ERP systems this rule applies to",
+          "items": {
+            "type": "string",
+            "enum": ["SAP", "Oracle", "NetSuite", "Dynamics"]
+          }
+        }
+      }
+    },
     "ConditionGroup": {
       "type": "object",
       "description": "A group of conditions with a logical operator. Supports nesting for complex logic like (A AND B) OR (C AND D)",

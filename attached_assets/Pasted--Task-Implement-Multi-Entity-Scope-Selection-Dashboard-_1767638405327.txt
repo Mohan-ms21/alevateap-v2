@@ -1,0 +1,41 @@
+**Task:** Implement Multi-Entity Scope Selection & Dashboard Filtering.
+
+**Context:**
+We are upgrading the Rule Engine to support Multi-Tenant/Multi-Entity hierarchies.
+1. Creating a rule requires selecting multiple entities (e.g., "North America").
+2. Viewing rules requires filtering by entity context.
+
+**Requirement 1: Update <RuleScopeSelector /> (Create/Edit Modal)**
+* **Component:** The Scope Selector at the top of the Rule Builder.
+* **Update Input:** Change "Company Entity" from Single Select to **Multi-Select Checkbox Dropdown**.
+* **Logic:**
+    * Allow selecting multiple items (e.g., `['US-100', 'US-200']`).
+    * Display selected count: "2 Entities selected" (with tooltip showing names).
+* **Validation Warning:**
+    * If multiple entities are selected, checking for "Specific Vendor ID" or "Specific GL ID" becomes risky.
+    * Add a warning banner if the user selects an ID-based condition while in Multi-Entity mode:
+    * *"⚠️ Warning: You have selected multiple entities. Ensure that Vendor ID '12345' exists in ALL selected entities, or this rule will fail for some regions. Consider using 'Vendor Category' instead."*
+
+**Requirement 2: Update <RulesDashboard /> (Main Grid)**
+* **Target:** The main list view (`image_c7457c.png`).
+* **New Component:** Add a **"Context Filter"** dropdown at the top right (next to "Create Rule").
+* **Options:**
+    * `Show All Scopes` (Default)
+    * `Global Rules Only`
+    * `[List of Company Codes]` (e.g., US-100, DE-200)
+* **Filtering Logic:**
+    * If `US-100` is selected, show:
+        * Rules where `scope.type === 'global'` (Inherited).
+        * Rules where `scope.company_codes` INCLUDES `US-100`.
+    * *Goal:* Show the user the effective list of rules running for that specific entity.
+
+**Requirement 3: Data Structure Update**
+Update the rule payload to store an array of codes.
+```json
+{
+  "scope": {
+    "type": "specific", // or 'global'
+    "company_codes": ["US-100", "US-200"], // Array of strings
+    "erp_systems": ["SAP"]
+  }
+}

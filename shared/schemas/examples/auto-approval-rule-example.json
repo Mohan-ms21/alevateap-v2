@@ -6,6 +6,11 @@
   "isActive": true,
   "priority": 10,
   "stopProcessing": false,
+  "scope": {
+    "type": "global",
+    "companyCodes": [],
+    "erpSystems": []
+  },
   "conditionGroups": {
     "id": "root",
     "combinator": "AND",
