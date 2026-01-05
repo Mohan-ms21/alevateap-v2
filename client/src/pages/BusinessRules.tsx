@@ -3627,10 +3627,10 @@ export default function BusinessRules() {
                       {ruleScope.companyCodes.length > 0 && (
                         <div className="flex flex-wrap gap-1">
                           {ruleScope.companyCodes.map(code => (
-                            <Badge key={code} variant="secondary" className="text-xs">
+                            <Badge key={code} variant="outline" className="text-xs bg-primary/10 text-primary border-primary/30">
                               {code}
                               <button 
-                                className="ml-1 hover:text-destructive"
+                                className="ml-1 hover:text-primary/70"
                                 onClick={() => setRuleScope(prev => ({
                                   ...prev, 
                                   companyCodes: prev.companyCodes.filter(c => c !== code)
