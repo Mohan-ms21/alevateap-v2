@@ -2,18 +2,45 @@
 
 ## Overview
 
-Alevate AP is an AI-powered accounts payable automation platform by Serrala, built for enterprise invoice processing. It provides intelligent invoice intake, validation, matching, routing, approval workflows, exception handling, ERP posting, and payment synchronization. The application follows a Carbon Design System aesthetic with Linear-inspired modern enterprise styling.
+Alevate AP is an AI-powered accounts payable automation platform by Serrala, built for enterprise invoice processing. It provides intelligent invoice processing, validation, matching, routing, approval workflows, exception handling, ERP posting, and payment synchronization. The application follows a Carbon Design System aesthetic with Linear-inspired modern enterprise styling.
+
+**Important**: OCR and data extraction is OUT OF SCOPE for Alevate AP. Invoice capture, OCR, and field extraction is handled by a separate product called "Serrala Capture". Alevate AP receives pre-extracted invoice data from Capture.
 
 ## Product Context
 
 Alevate AP is part of the Serrala product suite. The primary goal is to:
-1. **Intake invoices** from Alevate Capture
+1. **Receive invoices** from Serrala Capture (already extracted via OCR/IDP)
 2. **Process invoices** through validation, matching, and coding
 3. **Route invoices** to appropriate users for processing
 4. **Handle exceptions** and route to exception handlers
 5. **Route for approval** through multi-level approval workflows
 6. **Post to ERP** via pre-built connectors
 7. **Sync payment status** from ERP back to Alevate AP
+
+## Multi-Tenancy & Multi-ERP Architecture
+
+Alevate AP supports:
+- **Multi-tenancy**: Each customer (tenant) has isolated data and configuration
+- **Multi-ERP Integration**: Connect to multiple ERP systems simultaneously (SAP, Oracle, Dynamics, NetSuite, etc.)
+- **Multi-Company Code**: Support multiple company codes/entities per ERP
+- **Unified View**: Holistic dashboard across all ERPs and company codes per customer
+
+## Business Rules Engine
+
+Alevate AP supports 6 types of configurable business rules (Settings → Business Rules):
+
+1. **Matching Rule** - Match invoices with purchase orders and receipts (3-way matching)
+2. **Validation Rule** - Validate invoice data against business requirements
+3. **Routing Rule** - Route invoices to specific approvers or workflows
+4. **Coding & Allocation** - Auto-assign GL accounts, Cost Centers, Project codes, or percentage splits
+5. **Auto-Approval** - Automatically approve invoices based on conditions
+6. **Exception Rule** - Create exceptions for review based on conditions
+
+## Settings & Configuration
+
+Configuration is organized under Settings:
+- **Global Settings** - AI Processing Mode, System Defaults, Tolerance Thresholds
+- **Business Rules** - All 6 rule types with visual rule builder
 
 ## System Architecture
 
