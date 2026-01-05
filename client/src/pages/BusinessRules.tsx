@@ -3323,7 +3323,7 @@ export default function BusinessRules() {
               </DialogHeader>
 
               <div className="space-y-5 py-4">
-                <div className="flex items-end gap-4">
+                <div className="flex items-start gap-4">
                   <div className="flex-1">
                     <Label htmlFor="rule-name">Rule Name</Label>
                     <Input
@@ -3334,7 +3334,7 @@ export default function BusinessRules() {
                       data-testid="input-rule-name"
                     />
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div>
                     <Label htmlFor="rule-priority" className="flex items-center gap-1 whitespace-nowrap">
                       Priority (1-100)
                       {selectedType === "coding_allocation" && (
@@ -3348,17 +3348,19 @@ export default function BusinessRules() {
                         </Tooltip>
                       )}
                     </Label>
-                    <Input
-                      id="rule-priority"
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={rulePriority}
-                      onChange={(e) => setRulePriority(Math.max(1, Math.min(100, parseInt(e.target.value) || 50)))}
-                      className="w-20"
-                      data-testid="input-rule-priority"
-                    />
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">Lower = higher priority</span>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="rule-priority"
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={rulePriority}
+                        onChange={(e) => setRulePriority(Math.max(1, Math.min(100, parseInt(e.target.value) || 50)))}
+                        className="w-20"
+                        data-testid="input-rule-priority"
+                      />
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">Lower = higher priority</span>
+                    </div>
                   </div>
                 </div>
                 <div>
