@@ -6104,7 +6104,7 @@ export default function BusinessRules() {
                                     }));
                                   }}
                                 >
-                                  <SelectTrigger className="w-[250px]" data-testid={`select-action-${action.id}`}>
+                                  <SelectTrigger className="w-[300px]" data-testid={`select-action-${action.id}`}>
                                     <SelectValue placeholder="Select enforcement action" />
                                   </SelectTrigger>
                                   <SelectContent>
@@ -6179,52 +6179,94 @@ export default function BusinessRules() {
                                     <Label className="text-sm font-medium">
                                       Assign Data Review Task To <span className="text-red-500">*</span>
                                     </Label>
-                                    <Select 
-                                      value={action.roleType || "ap_clerk"} 
-                                      onValueChange={(v) => updateAction(action.id, "roleType", v as RoleType)}
-                                    >
-                                      <SelectTrigger className="w-[220px]" data-testid={`select-review-target-${action.id}`}>
-                                        <SelectValue placeholder="Select assignee" />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="specific_user">
-                                          <span className="flex items-center gap-2">
-                                            <User className="h-3.5 w-3.5" />
-                                            Specific User
-                                          </span>
-                                        </SelectItem>
-                                        <SelectItem value="ap_clerk">
-                                          <span className="flex items-center gap-2">
-                                            <Users className="h-3.5 w-3.5" />
-                                            AP Clerk Role
-                                          </span>
-                                        </SelectItem>
-                                        <SelectItem value="ap_manager">
-                                          <span className="flex items-center gap-2">
-                                            <Users className="h-3.5 w-3.5" />
-                                            AP Manager Role
-                                          </span>
-                                        </SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                    
-                                    {/* User selector when "Specific User" is chosen */}
-                                    {action.roleType === "specific_user" && (
+                                    <div className="flex items-center gap-2 flex-wrap">
                                       <Select 
-                                        value={action.roleValue || ""} 
-                                        onValueChange={(v) => updateAction(action.id, "roleValue", v)}
+                                        value={action.roleType || "ap_clerk"} 
+                                        onValueChange={(v) => {
+                                          updateAction(action.id, "roleType", v as RoleType);
+                                          if (v !== "specific_user") {
+                                            updateAction(action.id, "roleValue", "");
+                                          }
+                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                        }}
                                       >
-                                        <SelectTrigger className="w-[220px]" data-testid={`select-specific-user-${action.id}`}>
-                                          <SelectValue placeholder="Select user..." />
+                                        <SelectTrigger className="w-[180px]" data-testid={`select-review-target-${action.id}`}>
+                                          <SelectValue placeholder="Select assignee" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          <SelectItem value="john.smith@company.com">John Smith</SelectItem>
-                                          <SelectItem value="sarah.jones@company.com">Sarah Jones</SelectItem>
-                                          <SelectItem value="mike.wilson@company.com">Mike Wilson</SelectItem>
-                                          <SelectItem value="lisa.chen@company.com">Lisa Chen</SelectItem>
+                                          <SelectItem value="specific_user">
+                                            <span className="flex items-center gap-2">
+                                              <User className="h-3.5 w-3.5" />
+                                              Specific User
+                                            </span>
+                                          </SelectItem>
+                                          <SelectItem value="ap_clerk">
+                                            <span className="flex items-center gap-2">
+                                              <Users className="h-3.5 w-3.5" />
+                                              AP Clerk Role
+                                            </span>
+                                          </SelectItem>
+                                          <SelectItem value="ap_manager">
+                                            <span className="flex items-center gap-2">
+                                              <Users className="h-3.5 w-3.5" />
+                                              AP Manager Role
+                                            </span>
+                                          </SelectItem>
                                         </SelectContent>
                                       </Select>
-                                    )}
+                                      
+                                      {/* Inline user search when "Specific User" is chosen */}
+                                      {action.roleType === "specific_user" && (
+                                        <div className="relative flex-1 min-w-[200px]">
+                                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                          <Input
+                                            placeholder="Search user..."
+                                            value={action.roleValue || roleValueFilter[action.id] || ""}
+                                            onChange={(e) => {
+                                              const val = e.target.value;
+                                              setRoleValueFilter(prev => ({ ...prev, [action.id]: val }));
+                                              if (action.roleValue) {
+                                                updateAction(action.id, "roleValue", "");
+                                              }
+                                            }}
+                                            className="pl-8 h-9"
+                                            data-testid={`input-user-search-${action.id}`}
+                                          />
+                                          {/* Autocomplete dropdown - shows after 2+ characters */}
+                                          {(() => {
+                                            const filter = roleValueFilter[action.id] || "";
+                                            if (filter.length < 2 || action.roleValue) return null;
+                                            const suggestions = specificUserSuggestions.filter(s => 
+                                              s.toLowerCase().includes(filter.toLowerCase())
+                                            );
+                                            if (suggestions.length === 0) return (
+                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
+                                                <p className="text-xs text-muted-foreground">No users found</p>
+                                              </div>
+                                            );
+                                            return (
+                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
+                                                {suggestions.map((suggestion, i) => (
+                                                  <button
+                                                    key={i}
+                                                    type="button"
+                                                    className="w-full px-3 py-1.5 text-left text-sm hover-elevate cursor-pointer flex items-center gap-2"
+                                                    onClick={() => {
+                                                      updateAction(action.id, "roleValue", suggestion);
+                                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                                    }}
+                                                    data-testid={`option-user-${i}`}
+                                                  >
+                                                    <User className="h-3.5 w-3.5 text-muted-foreground" />
+                                                    {suggestion}
+                                                  </button>
+                                                ))}
+                                              </div>
+                                            );
+                                          })()}
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                   
                                   <div className="flex items-start gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
