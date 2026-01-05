@@ -8,6 +8,7 @@ import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe,
 interface EntityScope {
   type: "global" | "specific";
   companyCodes: string[];
+  erpSystems?: string[];
 }
 
 // Rule type color configuration matching List View

@@ -1807,7 +1807,8 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Invoice Amount < $500 AND Supplier Type = Verified",
     stopProcessing: true,
     metricsCount: 340,
-    lastTriggeredAt: new Date(Date.now() - 2 * 60000).toISOString()
+    lastTriggeredAt: new Date(Date.now() - 2 * 60000).toISOString(),
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "2",
@@ -1853,7 +1854,8 @@ const initialRules: BusinessRule[] = [
     priority: 20,
     conditionSummary: "Supplier Category = IT Services",
     stopProcessing: false,
-    metricsCount: 232
+    metricsCount: 232,
+    scope: { type: "specific", companyCodes: ["US-100"], erpSystems: ["SAP"] }
   },
   {
     id: "4",
@@ -1942,7 +1944,8 @@ const initialRules: BusinessRule[] = [
     priority: 12,
     conditionSummary: "Category = Utilities AND Supplier = Pre-Approved",
     stopProcessing: true,
-    metricsCount: 423
+    metricsCount: 423,
+    scope: { type: "specific", companyCodes: ["DE-200", "DE-201"], erpSystems: ["SAP"] }
   },
   {
     id: "8",
@@ -1962,7 +1965,8 @@ const initialRules: BusinessRule[] = [
     priority: 8,
     conditionSummary: "Supplier Country != USA",
     stopProcessing: false,
-    metricsCount: 187
+    metricsCount: 187,
+    scope: { type: "specific", companyCodes: ["US-100", "US-101", "CA-300"], erpSystems: ["SAP", "Oracle"] }
   },
   {
     id: "9",
@@ -2048,7 +2052,102 @@ const initialRules: BusinessRule[] = [
     priority: 2,
     conditionSummary: "Due Date < 3 Days",
     stopProcessing: true,
-    metricsCount: 34
+    metricsCount: 34,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
+  },
+  {
+    id: "13",
+    name: "UK VAT Validation",
+    description: "Validate VAT registration number for all UK supplier invoices.",
+    ruleType: "validation",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "supplier_country", operator: "equals", value: "UK" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "validate_vat", value: "" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-02-05",
+    priority: 18,
+    conditionSummary: "Supplier Country = UK",
+    stopProcessing: false,
+    metricsCount: 89,
+    lastTriggeredAt: new Date(Date.now() - 5 * 60000).toISOString(),
+    scope: { type: "specific", companyCodes: ["UK-400"], erpSystems: ["Oracle"] }
+  },
+  {
+    id: "14",
+    name: "APAC Compliance Check",
+    description: "Route APAC invoices through regional compliance team for regulatory review.",
+    ruleType: "routing",
+    conditionGroups: {
+      id: "root",
+      combinator: "OR",
+      conditions: [
+        { id: "c1", field: "supplier_country", operator: "equals", value: "Japan" },
+        { id: "c2", field: "supplier_country", operator: "equals", value: "Singapore" },
+        { id: "c3", field: "supplier_country", operator: "equals", value: "Australia" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "route", value: "", roleType: "user_role", roleValue: "APAC Compliance" }],
+    isActive: true,
+    aiGenerated: true,
+    createdAt: "2024-02-08",
+    priority: 16,
+    conditionSummary: "Supplier Country in APAC Region",
+    stopProcessing: false,
+    metricsCount: 156,
+    lastTriggeredAt: new Date(Date.now() - 30 * 60000).toISOString(),
+    scope: { type: "specific", companyCodes: ["JP-500", "SG-501", "AU-502"], erpSystems: ["NetSuite"] }
+  },
+  {
+    id: "15",
+    name: "Oracle ERP GL Mapping",
+    description: "Map legacy GL codes to new Oracle chart of accounts structure.",
+    ruleType: "coding_allocation",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [{ id: "c1", field: "erp_system", operator: "equals", value: "Oracle" }],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "map_gl", value: "" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-02-10",
+    priority: 24,
+    conditionSummary: "ERP System = Oracle",
+    stopProcessing: false,
+    metricsCount: 445,
+    lastTriggeredAt: new Date(Date.now() - 10 * 60000).toISOString(),
+    scope: { type: "specific", companyCodes: ["US-101", "UK-400"], erpSystems: ["Oracle"] }
+  },
+  {
+    id: "16",
+    name: "NetSuite Auto-Posting",
+    description: "Automatically post approved invoices to NetSuite with matched purchase orders.",
+    ruleType: "auto_approval",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "status", operator: "equals", value: "approved" },
+        { id: "c2", field: "po_matched", operator: "equals", value: "true" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "post_to_erp", value: "" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2024-02-12",
+    priority: 30,
+    conditionSummary: "Status = Approved AND PO Matched",
+    stopProcessing: true,
+    metricsCount: 278,
+    scope: { type: "specific", companyCodes: ["JP-500", "SG-501"], erpSystems: ["NetSuite"] }
   },
   {
     id: "sys-1",
