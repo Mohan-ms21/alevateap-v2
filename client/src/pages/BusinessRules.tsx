@@ -946,6 +946,181 @@ const conditionCategories = [
   { key: "line_item", label: "Line Item Data", icon: "List" }
 ];
 
+// Exception Rule-specific conditions - organized by exception type categories
+type ExceptionConditionCategory = "matching_discrepancies" | "po_receiving_issues" | "vendor_compliance" | "integrity_fraud_flags";
+
+interface ExceptionConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: ExceptionConditionCategory;
+}
+
+const exceptionConditionCategories = [
+  { key: "matching_discrepancies" as ExceptionConditionCategory, label: "Matching Discrepancies" },
+  { key: "po_receiving_issues" as ExceptionConditionCategory, label: "PO & Receiving Issues" },
+  { key: "vendor_compliance" as ExceptionConditionCategory, label: "Vendor & Compliance" },
+  { key: "integrity_fraud_flags" as ExceptionConditionCategory, label: "Integrity & Fraud Flags" }
+];
+
+const exceptionConditionLibrary: ExceptionConditionDef[] = [
+  // Group 1: Matching Discrepancies
+  { 
+    value: "price_variance", 
+    label: "Price Variance", 
+    description: "Difference between invoice and PO unit price",
+    category: "matching_discrepancies",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> Amount ($)" },
+      { value: "gt_percent", label: "> Percentage (%)" }
+    ],
+    defaultOperator: "gt_percent",
+    preCalculated: true
+  },
+  { 
+    value: "quantity_variance", 
+    label: "Quantity Variance", 
+    description: "Difference between invoiced and PO quantity",
+    category: "matching_discrepancies",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> Amount ($)" },
+      { value: "gt_percent", label: "> Percentage (%)" }
+    ],
+    defaultOperator: "gt_percent",
+    preCalculated: true
+  },
+  { 
+    value: "tax_mismatch", 
+    label: "Tax Variance", 
+    description: "Difference between calculated and scanned tax",
+    category: "matching_discrepancies",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> Amount ($)" },
+      { value: "gt_percent", label: "> Percentage (%)" }
+    ],
+    defaultOperator: "gt_amount",
+    preCalculated: true
+  },
+  { 
+    value: "total_amount_mismatch", 
+    label: "Total Amount Mismatch", 
+    description: "Difference between invoice total and PO total",
+    category: "matching_discrepancies",
+    inputType: "threshold",
+    operators: [
+      { value: "gt_amount", label: "> Amount ($)" },
+      { value: "gt_percent", label: "> Percentage (%)" }
+    ],
+    defaultOperator: "gt_amount",
+    preCalculated: true
+  },
+  { 
+    value: "uom_mismatch", 
+    label: "UOM Mismatch", 
+    description: "Unit of measure differs between invoice and PO",
+    category: "matching_discrepancies",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // Group 2: PO & Receiving Issues
+  { 
+    value: "missing_grn", 
+    label: "Missing Goods Receipt", 
+    description: "Invoice received but goods receipt not yet posted",
+    category: "po_receiving_issues",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "missing_po", 
+    label: "Missing PO Number", 
+    description: "Invoice arrived without a PO reference",
+    category: "po_receiving_issues",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "po_invalid_closed", 
+    label: "PO Invalid / Closed", 
+    description: "Referenced PO is closed, cancelled, or invalid",
+    category: "po_receiving_issues",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "unexpected_line", 
+    label: "Unexpected Line", 
+    description: "Invoice contains line item not on the PO",
+    category: "po_receiving_issues",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // Group 3: Vendor & Compliance
+  { 
+    value: "vendor_not_found", 
+    label: "Supplier Not Found", 
+    description: "Invoice supplier doesn't match any master data record",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "vendor_blocked", 
+    label: "Supplier Blocked", 
+    description: "Supplier is blocked for payment or purchasing",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "bank_details_changed", 
+    label: "Bank Details Changed", 
+    description: "Invoice bank details differ from master data",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "currency_mismatch", 
+    label: "Currency Mismatch", 
+    description: "Invoice currency differs from PO or supplier default",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "contract_expired", 
+    label: "Contract Expired", 
+    description: "Referenced contract has expired",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // Group 4: Integrity & Fraud Flags
+  { 
+    value: "duplicate_invoice", 
+    label: "Suspected Duplicate", 
+    description: "Invoice flagged as potential duplicate",
+    category: "integrity_fraud_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "future_dated_invoice", 
+    label: "Future Dated Invoice", 
+    description: "Invoice date is later than today",
+    category: "integrity_fraud_flags",
+    inputType: "boolean",
+    preCalculated: true
+  }
+];
+
+const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefined =>
+  exceptionConditionLibrary.find(c => c.value === value);
+
 // Routing Rule-specific conditions - organized by manager's mental model
 type RoutingConditionCategory = "financial_scope" | "organization_ownership" | "project_classification" | "vendor_invoice_details";
 
@@ -4212,14 +4387,36 @@ export default function BusinessRules() {
                                     });
                                   }
                                   
+                                  // For Exception rules: use exception-specific condition library with 4 categories
+                                  if (selectedType === "exception") {
+                                    return exceptionConditionCategories.map((cat, idx) => {
+                                      const catConditions = exceptionConditionLibrary.filter(c => c.category === cat.key);
+                                      if (catConditions.length === 0) return null;
+                                      return (
+                                        <SelectGroup key={cat.key}>
+                                          {idx > 0 && <Separator className="my-1" />}
+                                          <SelectLabel 
+                                            className="text-sm font-semibold py-1.5"
+                                            style={{ color: '#775A85' }}
+                                            data-testid={`exception-category-${cat.key}`}
+                                          >
+                                            {cat.label}
+                                          </SelectLabel>
+                                          {catConditions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value} textValue={opt.label}>
+                                              {opt.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectGroup>
+                                      );
+                                    });
+                                  }
+                                  
                                   // For other rule types: use standard condition library
-                                  const filteredCategories = conditionCategories.filter(cat => {
-                                    // Only show matching_events and process_flags for Exception rules
-                                    if (cat.key === "matching_events" || cat.key === "process_flags") {
-                                      return selectedType === "exception";
-                                    }
-                                    return true;
-                                  });
+                                  // Exclude exception-specific categories (matching_events, process_flags) since they are now handled by exception rules
+                                  const filteredCategories = conditionCategories.filter(cat => 
+                                    cat.key !== "matching_events" && cat.key !== "process_flags"
+                                  );
                                   
                                   return filteredCategories.map((cat, idx) => {
                                     const catConditions = smartConditionLibrary.filter(c => c.category === cat.key);
@@ -4267,7 +4464,9 @@ export default function BusinessRules() {
                                     ? getAutoApprovalConditionDef(condition.field)
                                     : selectedType === "coding_allocation"
                                       ? getCodingConditionDef(condition.field)
-                                      : getConditionDef(condition.field);
+                                      : selectedType === "exception"
+                                        ? getExceptionConditionDef(condition.field)
+                                        : getConditionDef(condition.field);
                               // Fallback for legacy/unknown fields - show basic operator and value inputs
                               if (!condDef) {
                                 if (!condition.field) {
@@ -4302,6 +4501,18 @@ export default function BusinessRules() {
 
                               // Boolean conditions - show operator selector if operators exist (Exists/Missing)
                               if (condDef.inputType === "boolean") {
+                                // For exception rules: show fixed "is True" indicator (no value input needed)
+                                if (selectedType === "exception") {
+                                  return (
+                                    <Badge 
+                                      variant="outline" 
+                                      className="text-xs font-medium"
+                                      data-testid={`badge-is-true-${condition.id}`}
+                                    >
+                                      is True
+                                    </Badge>
+                                  );
+                                }
                                 if (condDef.operators && condDef.operators.length > 1) {
                                   return (
                                     <Select 
