@@ -3,7 +3,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon } from "lucide-react";
+import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2 } from "lucide-react";
+
+interface EntityScope {
+  type: "global" | "specific";
+  companyCodes: string[];
+}
 
 // Rule type color configuration matching List View
 const ruleTypeConfig: Record<string, { label: string; color: string }> = {
@@ -42,6 +47,8 @@ interface BusinessRuleCardProps {
   priority?: number;
   isSystemRule?: boolean;
   stopProcessing?: boolean;
+  scope?: EntityScope;
+  isInherited?: boolean;
   performance?: {
     invoicesProcessed: number;
     timesSaved: string;
@@ -74,6 +81,8 @@ export default function BusinessRuleCard({
   priority,
   isSystemRule = false,
   stopProcessing = false,
+  scope,
+  isInherited = false,
   performance,
   onToggle,
   onEdit,
@@ -82,6 +91,53 @@ export default function BusinessRuleCard({
 }: BusinessRuleCardProps) {
   const priorityBadge = priority !== undefined ? getPriorityBadge(priority) : null;
   const typeConfig = ruleTypeConfig[ruleType.toLowerCase()];
+  
+  const isGlobal = !scope || scope.type === "global";
+  const entityCount = scope?.companyCodes?.length || 0;
+  
+  const renderScopeBadge = () => {
+    if (isGlobal) {
+      return (
+        <div className="flex items-center gap-1">
+          {isInherited && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Lock className="h-3 w-3 text-muted-foreground" />
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">This is a Global rule. It cannot be edited at the Local level.</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            <Globe className="h-3 w-3" />
+            Global
+          </span>
+        </div>
+      );
+    } else if (entityCount === 1) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">
+          <Building2 className="h-3 w-3" />
+          {scope.companyCodes[0]}
+        </span>
+      );
+    } else {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 cursor-help">
+              <Building2 className="h-3 w-3" />
+              {entityCount} Entities
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="text-xs">{scope.companyCodes.join(", ")}</p>
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+  };
   
   return (
     <Card 
@@ -124,11 +180,14 @@ export default function BusinessRuleCard({
               )}
             </div>
           </div>
-          <Switch 
-            checked={isActive} 
-            onCheckedChange={onToggle}
-            data-testid="switch-rule-active"
-          />
+          <div className="flex flex-col items-end gap-2">
+            {renderScopeBadge()}
+            <Switch 
+              checked={isActive} 
+              onCheckedChange={onToggle}
+              data-testid="switch-rule-active"
+            />
+          </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 pt-0">

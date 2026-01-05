@@ -3122,6 +3122,11 @@ export default function BusinessRules() {
     }
   };
 
+  // Check if filtering by specific entity (not "all" and not only "global")
+  const isFilteringBySpecificEntity = !scopeFilter.includes("all") && 
+    !scopeFilter.includes("global") && 
+    scopeFilter.some(f => f !== "global");
+
   const filteredRules = useMemo(() => {
     let result = [...rules];
     
@@ -6736,6 +6741,8 @@ export default function BusinessRules() {
                     priority={rule.priority}
                     isSystemRule={rule.isSystemRule}
                     stopProcessing={rule.stopProcessing}
+                    scope={rule.scope}
+                    isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
                     performance={{
                       invoicesProcessed: rule.metricsCount || 0,
                       timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
@@ -6786,6 +6793,8 @@ export default function BusinessRules() {
                     priority={rule.priority}
                     isSystemRule={rule.isSystemRule}
                     stopProcessing={rule.stopProcessing}
+                    scope={rule.scope}
+                    isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
                     performance={{
                       invoicesProcessed: rule.metricsCount || 0,
                       timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
