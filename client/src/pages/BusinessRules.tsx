@@ -1025,8 +1025,8 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     preCalculated: true
   },
   { 
-    value: "currency_match", 
-    label: "Currency Match", 
+    value: "currency_mismatch_exception", 
+    label: "Currency Mismatch", 
     description: "Invoice currency does not match PO or expected currency",
     category: "matching_discrepancies",
     inputType: "boolean",
