@@ -15,7 +15,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, Calculator, History, Clock, User, AlertTriangle, X
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -104,8 +104,8 @@ interface AuditEntry {
 const auditTrailData: AuditEntry[] = [
   { id: "1", timestamp: "2026-01-02 14:32:15", user: "Sarah Johnson", section: "General & AI", field: "AI Autonomy Level", oldValue: "Rules Only", newValue: "AI-Assisted", action: "updated" },
   { id: "2", timestamp: "2026-01-02 14:28:42", user: "Sarah Johnson", section: "General & AI", field: "Confidence Threshold", oldValue: "80%", newValue: "85%", action: "updated" },
-  { id: "3", timestamp: "2026-01-02 10:15:33", user: "Michael Chen", section: "Financial Controls", field: "Tax Tolerance Amount", oldValue: "$0.25", newValue: "$0.50", action: "updated" },
-  { id: "4", timestamp: "2026-01-01 16:45:21", user: "Michael Chen", section: "Financial Controls", field: "Tax Difference GL Account", oldValue: "-", newValue: "600500", action: "updated" },
+  { id: "3", timestamp: "2026-01-02 10:15:33", user: "Michael Chen", section: "Financial Controls", field: "Closed Period Action", oldValue: "Block / Error", newValue: "Auto-Move", action: "updated" },
+  { id: "4", timestamp: "2026-01-01 16:45:21", user: "Michael Chen", section: "Financial Controls", field: "Back-Posting Window", oldValue: "3 Days", newValue: "5 Days", action: "updated" },
   { id: "5", timestamp: "2026-01-01 11:22:18", user: "Emily Davis", section: "Approval Governance", field: "DoA Tier", oldValue: "-", newValue: "$50,000+ requires CFO", action: "created" },
   { id: "6", timestamp: "2025-12-30 09:18:45", user: "Emily Davis", section: "Approval Governance", field: "Block Self-Approval", oldValue: "Disabled", newValue: "Enabled", action: "updated" },
   { id: "7", timestamp: "2025-12-29 15:33:22", user: "John Smith", section: "General & AI", field: "Base Currency", oldValue: "EUR", newValue: "USD", action: "updated" },
@@ -531,12 +531,7 @@ export default function GlobalSettings() {
   const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
   const [dataRetention, setDataRetention] = useState("7");
 
-  // Financial Controls - Tax Validation Engine
-  const [toleranceLogic, setToleranceLogic] = useState("absolute_only");
-  const [taxTolerance, setTaxTolerance] = useState("0.50");
-  const [taxTolerancePercent, setTaxTolerancePercent] = useState("0.5");
-  const [taxDifferenceGlAccount, setTaxDifferenceGlAccount] = useState("");
-  const [validateVendorTaxCode, setValidateVendorTaxCode] = useState(true);
+  // Financial Controls - Posting Configuration
   const [postingDateSource, setPostingDateSource] = useState("invoice_date");
   const [fiscalYearStart, setFiscalYearStart] = useState("01");
   const [closedPeriodAction, setClosedPeriodAction] = useState("auto_move");
@@ -1114,115 +1109,6 @@ export default function GlobalSettings() {
 
           {activeSection === "financial" && (
             <div className="space-y-4">
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Calculator className="h-4 w-4" />
-                    Tax Tolerance & Validation
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1">Configure how tax variances are calculated and booked.</p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <Label className="min-w-[160px] flex items-center">
-                      Tolerance Logic
-                      <InfoTooltip content="Determines how tax tolerance is applied: Absolute amount only, Percentage only, or whichever is lower." />
-                    </Label>
-                    <Select value={toleranceLogic} onValueChange={setToleranceLogic}>
-                      <SelectTrigger className="w-[280px]" data-testid="select-tolerance-logic">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="absolute_only">Amount Only</SelectItem>
-                        <SelectItem value="percentage_only">Percentage Only</SelectItem>
-                        <SelectItem value="lower_of">Lower of Amount or %</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {(toleranceLogic === "absolute_only" || toleranceLogic === "lower_of") && (
-                    <div className="flex items-center gap-4">
-                      <Label className="min-w-[160px] flex items-center">
-                        Tax Tolerance Amount
-                        <InfoTooltip content="Maximum absolute tax variance allowed before flagging an exception." />
-                      </Label>
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={taxTolerance}
-                          onChange={(e) => setTaxTolerance(e.target.value)}
-                          className="w-24"
-                          data-testid="input-tax-tolerance"
-                        />
-                        <span className="text-muted-foreground text-sm">{baseCurrency}</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {(toleranceLogic === "percentage_only" || toleranceLogic === "lower_of") && (
-                    <div className="flex items-center gap-4">
-                      <Label className="min-w-[160px] flex items-center">
-                        Tax Tolerance %
-                        <InfoTooltip content="Maximum percentage tax variance allowed before flagging an exception." />
-                      </Label>
-                      <div className="flex items-center gap-1">
-                        <Input
-                          type="number"
-                          step="0.1"
-                          value={taxTolerancePercent}
-                          onChange={(e) => setTaxTolerancePercent(e.target.value)}
-                          className="w-20"
-                          data-testid="input-tax-tolerance-percent"
-                        />
-                        <span className="text-muted-foreground">%</span>
-                      </div>
-                    </div>
-                  )}
-
-                  <Separator className="my-2" />
-
-                  <div className="flex items-center gap-4">
-                    <Label className="min-w-[160px] flex items-center">
-                      Tax Difference GL Account
-                      <InfoTooltip content="GL account to book small tax differences that fall within tolerance. Required for balanced ERP entries." />
-                    </Label>
-                    <Select value={taxDifferenceGlAccount} onValueChange={setTaxDifferenceGlAccount}>
-                      <SelectTrigger className="w-[280px]" data-testid="select-tax-difference-gl">
-                        <SelectValue placeholder="Select GL account..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="6900-00">6900-00 · Small Differences Write-off</SelectItem>
-                        <SelectItem value="6901-00">6901-00 · Tax Rounding Adjustments</SelectItem>
-                        <SelectItem value="6905-00">6905-00 · Miscellaneous Tax Expense</SelectItem>
-                        <SelectItem value="7800-00">7800-00 · Other Income/Expense</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <Separator className="my-2" />
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <Label className="flex items-center">
-                        Validate Against Supplier Tax Code
-                        <InfoTooltip content="When enabled, compares scanned tax amounts against expected tax based on Supplier Master tax code configuration." />
-                      </Label>
-                    </div>
-                    <Switch
-                      checked={validateVendorTaxCode}
-                      onCheckedChange={setValidateVendorTaxCode}
-                      data-testid="switch-validate-vendor-tax"
-                    />
-                  </div>
-                  {validateVendorTaxCode && (
-                    <p className="text-xs text-muted-foreground ml-0 pl-0">
-                      System will look up the Supplier Master tax code (e.g., CA-HST 13%), calculate expected tax, and compare against scanned amount.
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base">Posting Configuration</CardTitle>
