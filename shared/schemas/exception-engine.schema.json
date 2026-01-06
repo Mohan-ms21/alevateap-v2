@@ -1,0 +1,194 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "exception-engine.schema.json",
+  "title": "Exception Engine Schema",
+  "description": "Defines the Role-Based Waterfall logic for exception processing in Alevate AP",
+  "type": "object",
+  "definitions": {
+    "Persona": {
+      "type": "string",
+      "enum": ["ap_specialist", "ap_manager", "buyer", "requester", "controller", "treasury"],
+      "description": "The role/persona responsible for resolving specific exception types"
+    },
+    "ExceptionType": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Unique identifier for the exception type"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable name"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["matching_discrepancy", "po_receiving", "vendor_compliance", "integrity_fraud", "process_workflow"]
+        },
+        "defaultOwner": {
+          "$ref": "#/definitions/Persona",
+          "description": "Default persona responsible for this exception type"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "description": "Priority for waterfall ordering. Lower number = higher priority (processed first)"
+        }
+      },
+      "required": ["code", "name", "category", "defaultOwner", "priority"]
+    },
+    "ExceptionInstance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique instance ID"
+        },
+        "invoiceId": {
+          "type": "string"
+        },
+        "exceptionTypeCode": {
+          "type": "string"
+        },
+        "assignedPersona": {
+          "$ref": "#/definitions/Persona"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "pending", "resolved", "escalated"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "invoiceId", "exceptionTypeCode", "assignedPersona", "priority", "status"]
+    },
+    "WaterfallProcessingResult": {
+      "type": "object",
+      "description": "Result of the Role-Based Waterfall algorithm",
+      "properties": {
+        "activePersona": {
+          "$ref": "#/definitions/Persona",
+          "description": "The persona with highest priority (lowest number) exception"
+        },
+        "activeExceptions": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ExceptionInstance" },
+          "description": "All exceptions belonging to the active persona - shown to user"
+        },
+        "pendingExceptions": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/ExceptionInstance" },
+          "description": "Exceptions for other personas - hidden/queued until active persona completes"
+        }
+      },
+      "required": ["activePersona", "activeExceptions", "pendingExceptions"]
+    }
+  },
+  "properties": {
+    "algorithm": {
+      "type": "object",
+      "description": "Role-Based Waterfall Exception Grouping Algorithm",
+      "properties": {
+        "name": { "const": "Role-Based Waterfall" },
+        "version": { "const": "1.0" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "step": { "type": "integer" },
+              "name": { "type": "string" },
+              "description": { "type": "string" }
+            }
+          },
+          "default": [
+            {
+              "step": 1,
+              "name": "Identify Exceptions",
+              "description": "Run all validation/exception rules against the invoice. Returns list of triggered exceptions with their type codes."
+            },
+            {
+              "step": 2,
+              "name": "Map to Persona",
+              "description": "For each exception, lookup the defaultOwner (persona) and priority from the ExceptionType configuration. Each exception inherits the priority of its type."
+            },
+            {
+              "step": 3,
+              "name": "Determine Active Persona",
+              "description": "Find the Persona with the highest priority exception (lowest priority number). This becomes the 'Active Persona' for the current workflow stage."
+            },
+            {
+              "step": 4,
+              "name": "Filter & Group",
+              "description": "Select ALL exceptions belonging to the Active Persona. Mark these as 'active' status. All other exceptions are marked as 'pending' (hidden from user)."
+            },
+            {
+              "step": 5,
+              "name": "Present to User",
+              "description": "Display only the active exceptions to the assigned persona. Pending exceptions are not shown until the current persona resolves all active items."
+            },
+            {
+              "step": 6,
+              "name": "Cascade on Resolution",
+              "description": "When all active exceptions are resolved, re-run steps 3-5 with remaining pending exceptions. The next highest-priority persona becomes active."
+            }
+          ]
+        }
+      }
+    },
+    "exceptionTypes": {
+      "type": "array",
+      "description": "Default exception type configurations with persona assignments",
+      "items": { "$ref": "#/definitions/ExceptionType" },
+      "default": [
+        { "code": "suspected_duplicate", "name": "Suspected Duplicate", "category": "integrity_fraud", "defaultOwner": "ap_specialist", "priority": 10 },
+        { "code": "missing_po", "name": "Missing PO Reference", "category": "po_receiving", "defaultOwner": "ap_specialist", "priority": 15 },
+        { "code": "vendor_not_found", "name": "Vendor Not Found", "category": "vendor_compliance", "defaultOwner": "ap_specialist", "priority": 20 },
+        { "code": "missing_grn", "name": "Missing Goods Receipt", "category": "po_receiving", "defaultOwner": "requester", "priority": 25 },
+        { "code": "quantity_mismatch", "name": "Quantity Mismatch", "category": "matching_discrepancy", "defaultOwner": "buyer", "priority": 30 },
+        { "code": "price_variance", "name": "Price Variance", "category": "matching_discrepancy", "defaultOwner": "buyer", "priority": 35 },
+        { "code": "tax_discrepancy", "name": "Tax Discrepancy", "category": "matching_discrepancy", "defaultOwner": "ap_specialist", "priority": 40 },
+        { "code": "approval_limit_exceeded", "name": "Approval Limit Exceeded", "category": "process_workflow", "defaultOwner": "ap_manager", "priority": 50 },
+        { "code": "contract_expired", "name": "Contract Expired", "category": "vendor_compliance", "defaultOwner": "buyer", "priority": 55 },
+        { "code": "bank_account_changed", "name": "Bank Account Changed", "category": "integrity_fraud", "defaultOwner": "treasury", "priority": 60 }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "scenario": "Invoice with 3 AP Specialist exceptions and 1 Buyer exception",
+      "input": {
+        "invoiceId": "INV-2026-001234",
+        "detectedExceptions": [
+          { "code": "suspected_duplicate", "priority": 10 },
+          { "code": "missing_po", "priority": 15 },
+          { "code": "tax_discrepancy", "priority": 40 },
+          { "code": "price_variance", "priority": 35 }
+        ]
+      },
+      "processing": {
+        "step1": "4 exceptions identified",
+        "step2": "Mapped: suspected_duplicate->AP Specialist(10), missing_po->AP Specialist(15), tax_discrepancy->AP Specialist(40), price_variance->Buyer(35)",
+        "step3": "Active Persona = AP Specialist (has priority 10, lowest number)",
+        "step4": "Active = [suspected_duplicate, missing_po, tax_discrepancy]. Pending = [price_variance]"
+      },
+      "output": {
+        "activePersona": "ap_specialist",
+        "activeExceptions": [
+          { "code": "suspected_duplicate", "name": "Suspected Duplicate", "priority": 10 },
+          { "code": "missing_po", "name": "Missing PO Reference", "priority": 15 },
+          { "code": "tax_discrepancy", "name": "Tax Discrepancy", "priority": 40 }
+        ],
+        "pendingExceptions": [
+          { "code": "price_variance", "name": "Price Variance", "priority": 35, "note": "Hidden until AP Specialist resolves all 3 exceptions" }
+        ]
+      }
+    }
+  ]
+}

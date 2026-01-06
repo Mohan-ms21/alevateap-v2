@@ -1277,7 +1277,8 @@ export default function GlobalSettings() {
                       <div className="flex items-center gap-4">
                         <Label className="min-w-[140px] flex items-center">
                           Assign Resolution To
-                          <InfoTooltip content="This user/role will receive a task to authorize posting to the next open period." />
+                          <span className="text-destructive ml-0.5">*</span>
+                          <InfoTooltip content="Required. This user/role will receive a task to authorize posting to the next open period." />
                         </Label>
                         <Select value={closedPeriodAssignee} onValueChange={setClosedPeriodAssignee}>
                           <SelectTrigger className="w-[200px]" data-testid="select-closed-period-assignee">
@@ -1291,15 +1292,25 @@ export default function GlobalSettings() {
                         </Select>
                       </div>
                       {closedPeriodAssignee === "specific_user" && (
-                        <div className="flex items-center gap-4">
-                          <Label className="min-w-[140px]">Select User</Label>
-                          <Input
-                            placeholder="Enter username or email"
-                            value={closedPeriodSpecificUser}
-                            onChange={(e) => setClosedPeriodSpecificUser(e.target.value)}
-                            className="w-[200px]"
-                            data-testid="input-closed-period-specific-user"
-                          />
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-4">
+                            <Label className="min-w-[140px] flex items-center">
+                              Select User
+                              <span className="text-destructive ml-0.5">*</span>
+                            </Label>
+                            <Input
+                              placeholder="Enter username or email"
+                              value={closedPeriodSpecificUser}
+                              onChange={(e) => setClosedPeriodSpecificUser(e.target.value)}
+                              className={`w-[200px] ${!closedPeriodSpecificUser.trim() ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+                              data-testid="input-closed-period-specific-user"
+                            />
+                          </div>
+                          {!closedPeriodSpecificUser.trim() && (
+                            <p className="text-xs text-destructive ml-[156px]">
+                              User is required when "Specific User" is selected
+                            </p>
+                          )}
                         </div>
                       )}
                       <p className="text-xs text-muted-foreground">
