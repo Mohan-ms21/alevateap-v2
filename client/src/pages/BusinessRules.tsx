@@ -948,7 +948,7 @@ const conditionCategories = [
 ];
 
 // Exception Rule-specific conditions - organized by exception type categories
-type ExceptionConditionCategory = "matching_discrepancies" | "po_receiving_issues" | "vendor_compliance" | "integrity_fraud_flags";
+type ExceptionConditionCategory = "matching_discrepancies" | "po_receiving_issues" | "vendor_compliance" | "integrity_fraud_flags" | "process_workflow";
 
 interface ExceptionConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ExceptionConditionCategory;
@@ -958,7 +958,8 @@ const exceptionConditionCategories = [
   { key: "matching_discrepancies" as ExceptionConditionCategory, label: "Matching Discrepancies" },
   { key: "po_receiving_issues" as ExceptionConditionCategory, label: "PO & Receiving Issues" },
   { key: "vendor_compliance" as ExceptionConditionCategory, label: "Vendor & Compliance" },
-  { key: "integrity_fraud_flags" as ExceptionConditionCategory, label: "Integrity & Fraud Flags" }
+  { key: "integrity_fraud_flags" as ExceptionConditionCategory, label: "Integrity & Fraud Flags" },
+  { key: "process_workflow" as ExceptionConditionCategory, label: "Process & Workflow" }
 ];
 
 const exceptionConditionLibrary: ExceptionConditionDef[] = [
@@ -1019,6 +1020,22 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     value: "uom_mismatch", 
     label: "UOM Mismatch", 
     description: "Unit of measure differs between invoice and PO",
+    category: "matching_discrepancies",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "currency_match", 
+    label: "Currency Match", 
+    description: "Invoice currency does not match PO or expected currency",
+    category: "matching_discrepancies",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "unplanned_freight", 
+    label: "Unplanned Freight", 
+    description: "Freight charges on invoice not anticipated in PO",
     category: "matching_discrepancies",
     inputType: "boolean",
     preCalculated: true
@@ -1114,6 +1131,40 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     label: "Future Dated Invoice", 
     description: "Invoice date is later than today",
     category: "integrity_fraud_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "zero_value_invoice", 
+    label: "Zero Value Invoice", 
+    description: "Invoice total amount is zero",
+    category: "integrity_fraud_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "missing_cost_object", 
+    label: "Missing Cost Object", 
+    description: "Required cost center or project code is missing",
+    category: "integrity_fraud_flags",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // Group 5: Process & Workflow
+  { 
+    value: "posting_period_closed", 
+    label: "Posting Period Closed", 
+    description: "Target posting period is closed in the ERP system",
+    category: "process_workflow",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "approval_limit_exceeded", 
+    label: "Approval Limit Exceeded", 
+    description: "Invoice amount exceeds approver's authorization limit",
+    category: "process_workflow",
     inputType: "boolean",
     preCalculated: true
   }
