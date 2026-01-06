@@ -4357,15 +4357,15 @@ export default function BusinessRules() {
                   <div className="space-y-1.5">
                     <Label htmlFor="rule-priority" className="flex items-center gap-1 whitespace-nowrap">
                       Priority (1-100)
-                      <Tooltip>
+                      <Tooltip delayDuration={0}>
                         <TooltipTrigger asChild>
                           <Lightbulb className="h-3.5 w-3.5 text-amber-500 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="left" className="max-w-sm z-[100]">
+                        <TooltipContent side="bottom" align="end" className="max-w-[280px] z-[9999]" sideOffset={5}>
                           {selectedType === "coding_allocation" ? (
-                            <p className="text-xs">Determines execution order. Coding rules are <strong>Stackable</strong>: Multiple rules can apply to the same invoice unless 'Stop Processing' is checked.</p>
+                            <p className="text-xs leading-relaxed">Determines execution order. Coding rules are <strong>Stackable</strong>: Multiple rules can apply to the same invoice unless 'Stop Processing' is checked.</p>
                           ) : (
-                            <p className="text-xs">Determines execution order. <strong>First Match Wins</strong>. The system stops checking lower-priority rules once a match is found.</p>
+                            <p className="text-xs leading-relaxed">Determines execution order. <strong>First Match Wins</strong>: The system stops checking lower-priority rules once a match is found.</p>
                           )}
                         </TooltipContent>
                       </Tooltip>
