@@ -4361,7 +4361,7 @@ export default function BusinessRules() {
                         <TooltipTrigger asChild>
                           <Lightbulb className="h-3.5 w-3.5 text-amber-500 cursor-help" />
                         </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs">
+                        <TooltipContent side="left" className="max-w-sm z-[100]">
                           {selectedType === "coding_allocation" ? (
                             <p className="text-xs">Determines execution order. Coding rules are <strong>Stackable</strong>: Multiple rules can apply to the same invoice unless 'Stop Processing' is checked.</p>
                           ) : (
