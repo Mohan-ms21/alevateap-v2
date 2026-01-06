@@ -1153,14 +1153,6 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
 
   // Group 5: Process & Workflow
   { 
-    value: "posting_period_closed", 
-    label: "Posting Period Closed", 
-    description: "Target posting period is closed in the ERP system",
-    category: "process_workflow",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
     value: "approval_limit_exceeded", 
     label: "Approval Limit Exceeded", 
     description: "Invoice amount exceeds approver's authorization limit",
@@ -3189,6 +3181,8 @@ export default function BusinessRules() {
     setLineSplitConfig(defaultLineSplitConfig);
     setRuleScope(defaultEntityScope);
     setScopeDropdownOpen(false);
+    // Reset Stop Processing: Coding rules default to false (stackable), other types default to true (first-match-wins)
+    setCodingStopProcessing(false);
   };
 
   const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
@@ -4363,16 +4357,18 @@ export default function BusinessRules() {
                   <div className="space-y-1.5">
                     <Label htmlFor="rule-priority" className="flex items-center gap-1 whitespace-nowrap">
                       Priority (1-100)
-                      {selectedType === "coding_allocation" && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Lightbulb className="h-3.5 w-3.5 text-amber-500 cursor-help" />
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-xs">
-                            <p className="text-xs">Rules run in priority order. You can stack multiple rules to code different lines on the same invoice.</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      )}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Lightbulb className="h-3.5 w-3.5 text-amber-500 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
+                          {selectedType === "coding_allocation" ? (
+                            <p className="text-xs">Determines execution order. Coding rules are <strong>Stackable</strong>: Multiple rules can apply to the same invoice unless 'Stop Processing' is checked.</p>
+                          ) : (
+                            <p className="text-xs">Determines execution order. <strong>First Match Wins</strong>. The system stops checking lower-priority rules once a match is found.</p>
+                          )}
+                        </TooltipContent>
+                      </Tooltip>
                     </Label>
                     <div className="flex items-center gap-2">
                       <Input
