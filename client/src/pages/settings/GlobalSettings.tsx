@@ -540,6 +540,8 @@ export default function GlobalSettings() {
   const [postingDateSource, setPostingDateSource] = useState("invoice_date");
   const [fiscalYearStart, setFiscalYearStart] = useState("01");
   const [closedPeriodAction, setClosedPeriodAction] = useState("auto_move");
+  const [closedPeriodAssignee, setClosedPeriodAssignee] = useState("ap_manager");
+  const [closedPeriodSpecificUser, setClosedPeriodSpecificUser] = useState("");
   const [apGracePeriod, setApGracePeriod] = useState("5");
   const [fiscalYearVariant, setFiscalYearVariant] = useState("jan_dec");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
@@ -1268,6 +1270,43 @@ export default function GlobalSettings() {
                       )}
                     </div>
                   </div>
+
+                  {/* Closed Period Resolution Assignment - Only shown when Block/Error is selected */}
+                  {closedPeriodAction === "block" && (
+                    <div className="ml-[156px] space-y-3 p-3 rounded-lg border border-dashed bg-muted/30">
+                      <div className="flex items-center gap-4">
+                        <Label className="min-w-[140px] flex items-center">
+                          Assign Resolution To
+                          <InfoTooltip content="This user/role will receive a task to authorize posting to the next open period." />
+                        </Label>
+                        <Select value={closedPeriodAssignee} onValueChange={setClosedPeriodAssignee}>
+                          <SelectTrigger className="w-[200px]" data-testid="select-closed-period-assignee">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="ap_manager">AP Manager (Role)</SelectItem>
+                            <SelectItem value="controller">Controller (Role)</SelectItem>
+                            <SelectItem value="specific_user">Specific User</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {closedPeriodAssignee === "specific_user" && (
+                        <div className="flex items-center gap-4">
+                          <Label className="min-w-[140px]">Select User</Label>
+                          <Input
+                            placeholder="Enter username or email"
+                            value={closedPeriodSpecificUser}
+                            onChange={(e) => setClosedPeriodSpecificUser(e.target.value)}
+                            className="w-[200px]"
+                            data-testid="input-closed-period-specific-user"
+                          />
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        When an invoice cannot be posted due to a closed period, this user/role will receive a task to review and authorize posting to the next available open period.
+                      </p>
+                    </div>
+                  )}
 
                   <div className="flex items-center gap-4">
                     <Label className="min-w-[140px] flex items-center">
