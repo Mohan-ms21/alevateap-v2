@@ -343,6 +343,76 @@ const cityProvinces: Record<string, string[]> = {
   VN: ["Ho Chi Minh City", "Hanoi", "Da Nang", "Hai Phong", "Can Tho"],
 };
 
+const taxCodesByCountry: Record<string, { code: string; description: string; rate: number }[]> = {
+  CA: [
+    { code: "HST13", description: "HST Ontario", rate: 13 },
+    { code: "HST15", description: "HST Atlantic", rate: 15 },
+    { code: "GST5", description: "GST", rate: 5 },
+    { code: "GST5+PST7", description: "GST + BC PST", rate: 12 },
+    { code: "GST5+QST10", description: "GST + Quebec QST", rate: 14.975 },
+    { code: "ZR-CA", description: "Zero Rated", rate: 0 },
+    { code: "EX-CA", description: "Exempt", rate: 0 },
+  ],
+  US: [
+    { code: "ST-NY", description: "New York Sales Tax", rate: 8 },
+    { code: "ST-CA", description: "California Sales Tax", rate: 7.25 },
+    { code: "ST-TX", description: "Texas Sales Tax", rate: 6.25 },
+    { code: "ST-FL", description: "Florida Sales Tax", rate: 6 },
+    { code: "ST-WA", description: "Washington Sales Tax", rate: 6.5 },
+    { code: "ZR-US", description: "Zero Rated", rate: 0 },
+    { code: "EX-US", description: "Exempt", rate: 0 },
+  ],
+  DE: [
+    { code: "UST19", description: "German VAT Standard", rate: 19 },
+    { code: "UST7", description: "German VAT Reduced", rate: 7 },
+    { code: "RC-DE", description: "Reverse Charge", rate: 0 },
+    { code: "IG-DE", description: "Intra-Community", rate: 0 },
+    { code: "EX-DE", description: "Exempt", rate: 0 },
+  ],
+  GB: [
+    { code: "VAT20", description: "UK VAT Standard", rate: 20 },
+    { code: "VAT5", description: "UK VAT Reduced", rate: 5 },
+    { code: "VAT0", description: "UK VAT Zero", rate: 0 },
+    { code: "RC-GB", description: "Reverse Charge", rate: 0 },
+    { code: "EX-GB", description: "Exempt", rate: 0 },
+  ],
+  FR: [
+    { code: "TVA20", description: "French VAT Standard", rate: 20 },
+    { code: "TVA10", description: "French VAT Intermediate", rate: 10 },
+    { code: "TVA5.5", description: "French VAT Reduced", rate: 5.5 },
+    { code: "TVA2.1", description: "French VAT Super Reduced", rate: 2.1 },
+    { code: "RC-FR", description: "Reverse Charge", rate: 0 },
+    { code: "EX-FR", description: "Exempt", rate: 0 },
+  ],
+  NL: [
+    { code: "BTW21", description: "Dutch VAT Standard", rate: 21 },
+    { code: "BTW9", description: "Dutch VAT Reduced", rate: 9 },
+    { code: "BTW0", description: "Dutch VAT Zero", rate: 0 },
+    { code: "RC-NL", description: "Reverse Charge", rate: 0 },
+  ],
+  CH: [
+    { code: "MWST8.1", description: "Swiss VAT Standard", rate: 8.1 },
+    { code: "MWST2.6", description: "Swiss VAT Reduced", rate: 2.6 },
+    { code: "MWST3.8", description: "Swiss VAT Accommodation", rate: 3.8 },
+    { code: "EX-CH", description: "Exempt", rate: 0 },
+  ],
+  JP: [
+    { code: "JCT10", description: "Japan Consumption Tax", rate: 10 },
+    { code: "JCT8", description: "Japan Reduced Rate", rate: 8 },
+    { code: "EX-JP", description: "Exempt", rate: 0 },
+  ],
+  AU: [
+    { code: "GST10", description: "Australian GST", rate: 10 },
+    { code: "GST-F", description: "GST Free", rate: 0 },
+    { code: "INP", description: "Input Taxed", rate: 0 },
+  ],
+  MX: [
+    { code: "IVA16", description: "Mexican IVA Standard", rate: 16 },
+    { code: "IVA0", description: "Mexican IVA Zero", rate: 0 },
+    { code: "EX-MX", description: "Exempt", rate: 0 },
+  ],
+};
+
 const taxCodes = [
   { value: "VAT_STD", label: "VAT Standard", rate: "20%" },
   { value: "VAT_RED", label: "VAT Reduced", rate: "5%" },
@@ -577,9 +647,9 @@ export default function GlobalSettings() {
     setFiscalPeriodsMap(prev => ({ ...prev, [periodKey]: periods }));
   };
   const [taxCodeDefaults, setTaxCodeDefaults] = useState<TaxCodeDefault[]>([
-    { id: "1", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "Ontario", taxCode: "HST", taxRate: "13%" },
-    { id: "2", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "British Columbia", taxCode: "GST", taxRate: "5%" },
-    { id: "3", vendorCountry: "DE", shipToCountry: "DE", cityProvince: "Hamburg", taxCode: "UST", taxRate: "19%" },
+    { id: "1", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "Ontario", taxCode: "HST13", taxRate: "13%" },
+    { id: "2", vendorCountry: "CA", shipToCountry: "CA", cityProvince: "British Columbia", taxCode: "GST5+PST7", taxRate: "12%" },
+    { id: "3", vendorCountry: "DE", shipToCountry: "DE", cityProvince: "", taxCode: "UST19", taxRate: "19%" },
   ]);
 
   // Governance Settings
@@ -1502,13 +1572,32 @@ export default function GlobalSettings() {
                               </Select>
                             </TableCell>
                             <TableCell className="py-1 px-2">
-                              <Input
-                                value={mapping.taxCode}
-                                onChange={(e) => updateTaxCodeDefault(mapping.id, { taxCode: e.target.value })}
-                                className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5 font-mono"
-                                placeholder="e.g. HST13"
-                                data-testid={`input-tax-code-${idx}`}
-                              />
+                              <Select
+                                value={mapping.taxCode || "__none__"}
+                                onValueChange={(val) => {
+                                  if (val === "__none__") {
+                                    updateTaxCodeDefault(mapping.id, { taxCode: "", taxRate: "" });
+                                  } else {
+                                    const taxInfo = (taxCodesByCountry[mapping.shipToCountry] || []).find(t => t.code === val);
+                                    updateTaxCodeDefault(mapping.id, { 
+                                      taxCode: val, 
+                                      taxRate: taxInfo ? `${taxInfo.rate}%` : "" 
+                                    });
+                                  }
+                                }}
+                              >
+                                <SelectTrigger className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5 font-mono" data-testid={`select-tax-code-${idx}`}>
+                                  <SelectValue placeholder="Select tax code" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="__none__">-- Select --</SelectItem>
+                                  {(taxCodesByCountry[mapping.shipToCountry] || []).map(tax => (
+                                    <SelectItem key={tax.code} value={tax.code}>
+                                      {tax.code} - {tax.description} ({tax.rate}%)
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </TableCell>
                             <TableCell className="py-1 px-2 text-right">
                               <Input
