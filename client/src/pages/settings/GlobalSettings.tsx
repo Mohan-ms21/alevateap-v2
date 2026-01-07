@@ -676,6 +676,7 @@ export default function GlobalSettings() {
   const [timeoutSpecificRole, setTimeoutSpecificRole] = useState("");
   const [showUserSearch, setShowUserSearch] = useState(false);
   const [showRoleSearch, setShowRoleSearch] = useState(false);
+  const [approvalReminder, setApprovalReminder] = useState(true);
   
   // Edit & Re-Approval Policy (Workflow Restart Logic)
   const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
@@ -1862,8 +1863,8 @@ export default function GlobalSettings() {
                   <CardDescription className="text-xs mt-0.5">Configure approval behavior, timeouts, and escalation actions</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="flex items-center justify-between">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="flex items-center gap-3">
                       <Label className="flex items-center">
                         Block Self-Approval
                         <InfoTooltip content="Prevent users from approving invoices they created or submitted (SoD compliance)." />
@@ -1874,7 +1875,7 @@ export default function GlobalSettings() {
                     <div className="flex items-center gap-3">
                       <Label className="flex items-center whitespace-nowrap">
                         Approval Timeout
-                        <InfoTooltip content="Days before escalation or reminder triggers." />
+                        <InfoTooltip content="Number of days an approver has to act before timeout action is triggered." />
                       </Label>
                       <div className="flex items-center gap-2">
                         <Input
@@ -1888,6 +1889,14 @@ export default function GlobalSettings() {
                         />
                         <span className="text-sm text-muted-foreground">days</span>
                       </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <Label className="flex items-center whitespace-nowrap">
+                        Approval Reminder
+                        <InfoTooltip content="Send reminder notifications before timeout. Reminders are sent at 50% and 75% of the timeout period." />
+                      </Label>
+                      <Switch checked={approvalReminder} onCheckedChange={setApprovalReminder} data-testid="switch-approval-reminder" />
                     </div>
                   </div>
 
@@ -2012,7 +2021,7 @@ export default function GlobalSettings() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Edit & Re-Approval Policy</CardTitle>
+                  <CardTitle className="text-base">Restart Approvals Policy</CardTitle>
                   <CardDescription className="text-xs mt-0.5">Define when workflow should restart after invoice modifications</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -2021,34 +2030,30 @@ export default function GlobalSettings() {
                   </p>
                   
                   <div className="space-y-3">
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-center gap-3">
                       <Checkbox
                         id="restart-amount"
                         checked={restartOnAmountIncrease}
                         onCheckedChange={(checked) => setRestartOnAmountIncrease(checked as boolean)}
                         data-testid="checkbox-restart-amount"
                       />
-                      <div className="flex-1">
-                        <Label htmlFor="restart-amount" className="text-sm cursor-pointer">
-                          Total Amount increases by more than
-                        </Label>
-                        <div className="flex items-center gap-2 mt-1">
-                          <Input
-                            type="number"
-                            min="1"
-                            max="100"
-                            value={restartAmountThreshold}
-                            onChange={(e) => setRestartAmountThreshold(e.target.value)}
-                            className="w-16 h-7"
-                            disabled={!restartOnAmountIncrease}
-                            data-testid="input-restart-amount-threshold"
-                          />
-                          <span className="text-sm text-muted-foreground">%</span>
-                        </div>
-                      </div>
+                      <Label htmlFor="restart-amount" className="text-sm cursor-pointer">
+                        Total Amount increases by more than
+                      </Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={restartAmountThreshold}
+                        onChange={(e) => setRestartAmountThreshold(e.target.value)}
+                        className="w-16 h-7"
+                        disabled={!restartOnAmountIncrease}
+                        data-testid="input-restart-amount-threshold"
+                      />
+                      <span className="text-sm text-muted-foreground">%</span>
                     </div>
                     
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-center gap-3">
                       <Checkbox
                         id="restart-coding"
                         checked={restartOnCodingChange}
@@ -2060,7 +2065,7 @@ export default function GlobalSettings() {
                       </Label>
                     </div>
                     
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-center gap-3">
                       <Checkbox
                         id="restart-supplier"
                         checked={restartOnSupplierChange}
