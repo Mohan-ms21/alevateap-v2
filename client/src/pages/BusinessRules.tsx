@@ -2085,6 +2085,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "assign_gl", label: "Assign GL Account" },
     { value: "assign_cost_center", label: "Assign Cost Center" },
     { value: "assign_project", label: "Assign Project / WBS" },
+    { value: "assign_tax_code", label: "Assign Tax Code" },
     { value: "split_allocation", label: "Apply Split Allocation" }
   ],
   exception: [
@@ -2111,6 +2112,22 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "tolerance_check", label: "Apply tolerance matching" }
   ]
 };
+
+// Tax Codes for Coding Rules (master_data.tax_codes)
+const taxCodeOptions = [
+  { code: "NOTAX", description: "No Tax / Exempt", rate: 0 },
+  { code: "GST5", description: "GST - Canada", rate: 5 },
+  { code: "HST13", description: "HST - Ontario", rate: 13 },
+  { code: "HST15", description: "HST - Atlantic", rate: 15 },
+  { code: "PST7", description: "PST - British Columbia", rate: 7 },
+  { code: "QST", description: "QST - Quebec", rate: 9.975 },
+  { code: "UST19", description: "UST - Germany", rate: 19 },
+  { code: "UST7", description: "UST - Reduced (Germany)", rate: 7 },
+  { code: "VAT20", description: "VAT - UK Standard", rate: 20 },
+  { code: "VAT5", description: "VAT - UK Reduced", rate: 5 },
+  { code: "IVA21", description: "IVA - Spain", rate: 21 },
+  { code: "SALES", description: "US Sales Tax (Avg)", rate: 8 },
+];
 
 // Line-item fields for scope detection (Coding & Allocation)
 // These correspond to fields with scope: "line" in codingConditionLibrary
@@ -6971,7 +6988,7 @@ export default function BusinessRules() {
                           </Select>
                           
                           {/* Value input for simple assignments */}
-                          {actions[0]?.type && actions[0].type !== "split_allocation" && (
+                          {actions[0]?.type && actions[0].type !== "split_allocation" && actions[0].type !== "assign_tax_code" && (
                             <Input
                               placeholder={actions[0].type === "assign_gl" ? "GL Account (e.g., 6500)" : actions[0].type === "assign_cost_center" ? "Cost Center (e.g., IT-100)" : "Project / WBS"}
                               value={actions[0].value}
@@ -6979,6 +6996,25 @@ export default function BusinessRules() {
                               className="flex-1"
                               data-testid="input-coding-value"
                             />
+                          )}
+                          
+                          {/* Tax Code searchable dropdown */}
+                          {actions[0]?.type === "assign_tax_code" && (
+                            <Select
+                              value={actions[0].value}
+                              onValueChange={(v) => updateAction(actions[0].id, "value", v)}
+                            >
+                              <SelectTrigger className="flex-1" data-testid="select-tax-code-value">
+                                <SelectValue placeholder="Select tax code..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {taxCodeOptions.map(tax => (
+                                  <SelectItem key={tax.code} value={tax.code}>
+                                    {tax.code} - {tax.description} ({tax.rate}%)
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           )}
                         </div>
                         
