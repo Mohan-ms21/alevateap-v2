@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -28,123 +29,261 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
-import { Plus, GripVertical, Pencil, Trash2 } from "lucide-react";
+import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List } from "lucide-react";
 
 interface Field {
   id: string;
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "select" | "currency";
+  type: "text" | "number" | "date" | "select" | "currency" | "textarea";
   required: boolean;
   aiExtractable: boolean;
-  isCustom: boolean;
+  isSystem: boolean;
+  helpText?: string;
 }
 
-const standardFields: Field[] = [
-  { id: "1", name: "invoice_number", label: "Invoice Number", type: "text", required: true, aiExtractable: true, isCustom: false },
-  { id: "2", name: "vendor_name", label: "Vendor Name", type: "text", required: true, aiExtractable: true, isCustom: false },
-  { id: "3", name: "invoice_date", label: "Invoice Date", type: "date", required: true, aiExtractable: true, isCustom: false },
-  { id: "4", name: "due_date", label: "Due Date", type: "date", required: true, aiExtractable: true, isCustom: false },
-  { id: "5", name: "amount", label: "Total Amount", type: "currency", required: true, aiExtractable: true, isCustom: false },
-  { id: "6", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, aiExtractable: true, isCustom: false },
-  { id: "7", name: "po_number", label: "PO Number", type: "text", required: false, aiExtractable: true, isCustom: false },
-  { id: "8", name: "currency", label: "Currency", type: "select", required: true, aiExtractable: true, isCustom: false },
+const standardHeaderFields: Field[] = [
+  { id: "h1", name: "invoice_number", label: "Invoice Number", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique invoice identifier from the supplier" },
+  { id: "h2", name: "vendor_name", label: "Supplier Name", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
+  { id: "h3", name: "invoice_date", label: "Invoice Date", type: "date", required: true, aiExtractable: true, isSystem: true },
+  { id: "h4", name: "due_date", label: "Due Date", type: "date", required: true, aiExtractable: true, isSystem: true },
+  { id: "h5", name: "total_amount", label: "Total Amount", type: "currency", required: true, aiExtractable: true, isSystem: true },
+  { id: "h6", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, aiExtractable: true, isSystem: true },
+  { id: "h7", name: "po_number", label: "PO Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
+  { id: "h8", name: "currency", label: "Currency", type: "select", required: true, aiExtractable: true, isSystem: true },
+  { id: "h9", name: "payment_terms", label: "Payment Terms", type: "select", required: false, aiExtractable: true, isSystem: true },
 ];
 
-const initialCustomFields: Field[] = [
-  { id: "c1", name: "project_code", label: "Project Code", type: "text", required: false, aiExtractable: true, isCustom: true },
-  { id: "c2", name: "department", label: "Department", type: "select", required: false, aiExtractable: false, isCustom: true },
+const standardLineFields: Field[] = [
+  { id: "l1", name: "line_number", label: "Line #", type: "number", required: true, aiExtractable: true, isSystem: true },
+  { id: "l2", name: "description", label: "Description", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Line item description from invoice" },
+  { id: "l3", name: "quantity", label: "Quantity", type: "number", required: true, aiExtractable: true, isSystem: true },
+  { id: "l4", name: "unit_price", label: "Unit Price", type: "currency", required: true, aiExtractable: true, isSystem: true },
+  { id: "l5", name: "line_amount", label: "Line Amount", type: "currency", required: true, aiExtractable: true, isSystem: true },
+  { id: "l6", name: "gl_account", label: "GL Account", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "General Ledger account for coding" },
+  { id: "l7", name: "cost_center", label: "Cost Center", type: "select", required: false, aiExtractable: false, isSystem: true },
+  { id: "l8", name: "tax_code", label: "Tax Code", type: "select", required: false, aiExtractable: true, isSystem: true },
+];
+
+const initialCustomHeaderFields: Field[] = [
+  { id: "ch1", name: "project_code", label: "Project Code", type: "select", required: false, aiExtractable: true, isSystem: false, helpText: "Select the primary project for this invoice" },
+  { id: "ch2", name: "department", label: "Department", type: "select", required: false, aiExtractable: false, isSystem: false },
+  { id: "ch3", name: "internal_notes", label: "Internal Notes", type: "textarea", required: false, aiExtractable: false, isSystem: false, helpText: "Notes visible only to AP team" },
+];
+
+const initialCustomLineFields: Field[] = [
+  { id: "cl1", name: "wbs_element", label: "WBS Element", type: "select", required: false, aiExtractable: false, isSystem: false, helpText: "Work Breakdown Structure element" },
+  { id: "cl2", name: "profit_center", label: "Profit Center", type: "select", required: false, aiExtractable: false, isSystem: false },
 ];
 
 export default function FieldSettings() {
-  const [customFields, setCustomFields] = useState<Field[]>(initialCustomFields);
+  const [activeTab, setActiveTab] = useState("header");
+  const [customHeaderFields, setCustomHeaderFields] = useState<Field[]>(initialCustomHeaderFields);
+  const [customLineFields, setCustomLineFields] = useState<Field[]>(initialCustomLineFields);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingField, setEditingField] = useState<Field | null>(null);
-  const [newField, setNewField] = useState({ name: "", label: "", type: "text" as Field["type"], required: false, aiExtractable: true });
+  const [dialogContext, setDialogContext] = useState<"header" | "line">("header");
+  const [newField, setNewField] = useState({ 
+    name: "", 
+    label: "", 
+    type: "text" as Field["type"], 
+    required: false, 
+    aiExtractable: false,
+    helpText: ""
+  });
+
+  const handleOpenAddDialog = (context: "header" | "line") => {
+    setDialogContext(context);
+    setNewField({ name: "", label: "", type: "text", required: false, aiExtractable: false, helpText: "" });
+    setIsDialogOpen(true);
+  };
 
   const handleAddField = () => {
-    if (!newField.name || !newField.label) return;
+    if (!newField.label) return;
     const field: Field = {
       id: `c${Date.now()}`,
-      name: newField.name.toLowerCase().replace(/\s+/g, "_"),
+      name: newField.label.toLowerCase().replace(/\s+/g, "_"),
       label: newField.label,
       type: newField.type,
       required: newField.required,
       aiExtractable: newField.aiExtractable,
-      isCustom: true,
+      isSystem: false,
+      helpText: newField.helpText || undefined,
     };
-    setCustomFields([...customFields, field]);
-    setNewField({ name: "", label: "", type: "text", required: false, aiExtractable: true });
+    
+    if (dialogContext === "header") {
+      setCustomHeaderFields([...customHeaderFields, field]);
+    } else {
+      setCustomLineFields([...customLineFields, field]);
+    }
+    setNewField({ name: "", label: "", type: "text", required: false, aiExtractable: false, helpText: "" });
     setIsDialogOpen(false);
   };
 
-  const handleDeleteField = (id: string) => {
-    setCustomFields(customFields.filter(f => f.id !== id));
+  const handleDeleteField = (id: string, context: "header" | "line") => {
+    if (context === "header") {
+      setCustomHeaderFields(customHeaderFields.filter(f => f.id !== id));
+    } else {
+      setCustomLineFields(customLineFields.filter(f => f.id !== id));
+    }
   };
 
-  const renderFieldTable = (fields: Field[], title: string, description: string, isEditable: boolean) => (
+  const handleToggleAiExtractable = (id: string, context: "header" | "line", checked: boolean) => {
+    if (context === "header") {
+      setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, aiExtractable: checked } : f));
+    } else {
+      setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, aiExtractable: checked } : f));
+    }
+  };
+
+  const handleToggleRequired = (id: string, context: "header" | "line", checked: boolean) => {
+    if (context === "header") {
+      setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, required: checked } : f));
+    } else {
+      setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, required: checked } : f));
+    }
+  };
+
+  const renderFieldRow = (field: Field, context: "header" | "line") => {
+    const isEditable = !field.isSystem;
+    
+    return (
+      <TableRow key={field.id} data-testid={`row-field-${field.id}`}>
+        <TableCell>
+          {isEditable ? (
+            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+          ) : (
+            <Lock className="h-3.5 w-3.5 text-muted-foreground/50" />
+          )}
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-sm">{field.name}</span>
+            {field.isSystem && (
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                System
+              </Badge>
+            )}
+          </div>
+        </TableCell>
+        <TableCell>{field.label}</TableCell>
+        <TableCell>
+          <Badge variant="outline" className="capitalize text-xs">{field.type}</Badge>
+        </TableCell>
+        <TableCell>
+          <Switch 
+            checked={field.required} 
+            disabled={field.isSystem}
+            onCheckedChange={(checked) => handleToggleRequired(field.id, context, checked)}
+            data-testid={`switch-required-${field.id}`}
+          />
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center gap-1.5">
+            <Switch 
+              checked={field.aiExtractable} 
+              disabled={field.isSystem}
+              onCheckedChange={(checked) => handleToggleAiExtractable(field.id, context, checked)}
+              data-testid={`switch-ai-${field.id}`}
+            />
+            {!field.isSystem && field.aiExtractable && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 text-amber-500 cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[200px]">
+                  <p className="text-xs">Requires update to Extraction Rules</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        </TableCell>
+        <TableCell className="max-w-[200px]">
+          {field.helpText ? (
+            <span className="text-xs text-muted-foreground truncate block" title={field.helpText}>
+              {field.helpText}
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground/50">—</span>
+          )}
+        </TableCell>
+        <TableCell className="text-right">
+          {isEditable && (
+            <div className="flex justify-end gap-1">
+              <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-edit-field-${field.id}`}>
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8" 
+                onClick={() => handleDeleteField(field.id, context)} 
+                data-testid={`button-delete-field-${field.id}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </TableCell>
+      </TableRow>
+    );
+  };
+
+  const renderFieldTable = (
+    systemFields: Field[], 
+    customFields: Field[], 
+    context: "header" | "line",
+    title: string,
+    description: string
+  ) => (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <CardTitle>{title}</CardTitle>
+            <CardTitle className="text-base">{title}</CardTitle>
             <CardDescription>{description}</CardDescription>
           </div>
-          {isEditable && (
-            <Button size="sm" onClick={() => setIsDialogOpen(true)} data-testid="button-add-field">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Field
-            </Button>
-          )}
+          <Button 
+            size="sm" 
+            onClick={() => handleOpenAddDialog(context)} 
+            data-testid={`button-add-${context}-field`}
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add {context === "header" ? "Header Field" : "Line Column"}
+          </Button>
         </div>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              {isEditable && <TableHead className="w-10"></TableHead>}
+              <TableHead className="w-10"></TableHead>
               <TableHead>Field Name</TableHead>
               <TableHead>Label</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Required</TableHead>
               <TableHead>AI Extractable</TableHead>
-              {isEditable && <TableHead className="text-right">Actions</TableHead>}
+              <TableHead>Help Text</TableHead>
+              <TableHead className="text-right w-24">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {fields.map((field) => (
-              <TableRow key={field.id} data-testid={`row-field-${field.id}`}>
-                {isEditable && (
-                  <TableCell>
-                    <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
-                  </TableCell>
-                )}
-                <TableCell className="font-mono text-sm">{field.name}</TableCell>
-                <TableCell>{field.label}</TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="capitalize">{field.type}</Badge>
+            {systemFields.map((field) => renderFieldRow(field, context))}
+            {customFields.length > 0 && (
+              <TableRow>
+                <TableCell colSpan={8} className="bg-muted/30 py-2">
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Custom Fields
+                  </span>
                 </TableCell>
-                <TableCell>
-                  <Switch checked={field.required} disabled={!isEditable} />
-                </TableCell>
-                <TableCell>
-                  <Switch checked={field.aiExtractable} disabled={!isEditable} />
-                </TableCell>
-                {isEditable && (
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-edit-field-${field.id}`}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleDeleteField(field.id)} data-testid={`button-delete-field-${field.id}`}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                )}
               </TableRow>
-            ))}
+            )}
+            {customFields.map((field) => renderFieldRow(field, context))}
           </TableBody>
         </Table>
       </CardContent>
@@ -157,17 +296,53 @@ export default function FieldSettings() {
 
       <div>
         <h1 className="text-2xl font-semibold">Field Settings</h1>
-        <p className="text-muted-foreground text-sm mt-1">Manage standard invoice fields and create custom fields</p>
+        <p className="text-muted-foreground text-sm mt-1">
+          Configure invoice header fields and line item columns for data capture
+        </p>
       </div>
 
-      {renderFieldTable(standardFields, "Standard Fields", "Core invoice fields required for processing", false)}
-      {renderFieldTable(customFields, "Custom Fields", "Additional fields specific to your organization", true)}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="header" className="gap-2" data-testid="tab-header-fields">
+            <FileText className="h-4 w-4" />
+            Header Fields
+          </TabsTrigger>
+          <TabsTrigger value="line" className="gap-2" data-testid="tab-line-fields">
+            <List className="h-4 w-4" />
+            Line Item Fields
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="header" className="space-y-4">
+          {renderFieldTable(
+            standardHeaderFields,
+            customHeaderFields,
+            "header",
+            "Invoice Header Fields",
+            "Fields that appear at the invoice level (e.g., Invoice #, Date, Supplier)"
+          )}
+        </TabsContent>
+
+        <TabsContent value="line" className="space-y-4">
+          {renderFieldTable(
+            standardLineFields,
+            customLineFields,
+            "line",
+            "Line Item Columns",
+            "Columns that appear in the invoice line items table (e.g., Qty, Unit Price, Description)"
+          )}
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Custom Field</DialogTitle>
-            <DialogDescription>Create a new custom field for invoice data capture</DialogDescription>
+            <DialogTitle>
+              Add Custom {dialogContext === "header" ? "Header Field" : "Line Column"}
+            </DialogTitle>
+            <DialogDescription>
+              Create a new {dialogContext === "header" ? "field for invoice headers" : "column for line items"}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -175,15 +350,15 @@ export default function FieldSettings() {
               <Input
                 id="field-label"
                 value={newField.label}
-                onChange={(e) => setNewField({ ...newField, label: e.target.value, name: e.target.value })}
-                placeholder="e.g., Project Code"
+                onChange={(e) => setNewField({ ...newField, label: e.target.value })}
+                placeholder={dialogContext === "header" ? "e.g., Project Code" : "e.g., WBS Element"}
                 data-testid="input-field-label"
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="field-type">Field Type</Label>
               <Select value={newField.type} onValueChange={(v: Field["type"]) => setNewField({ ...newField, type: v })}>
-                <SelectTrigger>
+                <SelectTrigger data-testid="select-field-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -192,8 +367,19 @@ export default function FieldSettings() {
                   <SelectItem value="date">Date</SelectItem>
                   <SelectItem value="currency">Currency</SelectItem>
                   <SelectItem value="select">Dropdown</SelectItem>
+                  <SelectItem value="textarea">Text Area</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="field-help">Help Text (optional)</Label>
+              <Input
+                id="field-help"
+                value={newField.helpText}
+                onChange={(e) => setNewField({ ...newField, helpText: e.target.value })}
+                placeholder="Tooltip shown to AP Clerk on invoice screen"
+                data-testid="input-field-help"
+              />
             </div>
             <div className="flex items-center justify-between">
               <Label htmlFor="field-required">Required Field</Label>
@@ -201,20 +387,36 @@ export default function FieldSettings() {
                 id="field-required"
                 checked={newField.required}
                 onCheckedChange={(checked) => setNewField({ ...newField, required: checked })}
+                data-testid="switch-new-required"
               />
             </div>
             <div className="flex items-center justify-between">
-              <Label htmlFor="field-ai">AI Extractable</Label>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="field-ai">AI Extractable</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-[220px]">
+                    <p className="text-xs">Enable AI to extract this field from invoice documents. Requires Extraction Rules configuration.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Switch
                 id="field-ai"
                 checked={newField.aiExtractable}
                 onCheckedChange={(checked) => setNewField({ ...newField, aiExtractable: checked })}
+                data-testid="switch-new-ai"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)} data-testid="button-cancel-add-field">Cancel</Button>
-            <Button onClick={handleAddField} data-testid="button-submit-add-field">Add Field</Button>
+            <Button variant="outline" onClick={() => setIsDialogOpen(false)} data-testid="button-cancel-add-field">
+              Cancel
+            </Button>
+            <Button onClick={handleAddField} disabled={!newField.label} data-testid="button-submit-add-field">
+              Add {dialogContext === "header" ? "Field" : "Column"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
