@@ -51,6 +51,7 @@ interface DoaTier {
   minAmount: number;
   maxAmount: number | null;
   requiredRoles: string[];
+  requireDualSignature: boolean;
 }
 
 interface ExceptionRoute {
@@ -571,9 +572,9 @@ export default function GlobalSettings() {
   // Governance Settings
   const [doaCurrency, setDoaCurrency] = useState("USD");
   const [doaTiers, setDoaTiers] = useState<DoaTier[]>([
-    { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"] },
-    { id: "2", minAmount: 10001, maxAmount: 50000, requiredRoles: ["AP Manager", "Controller"] },
-    { id: "3", minAmount: 50001, maxAmount: 100000000, requiredRoles: ["Controller", "CFO"] },
+    { id: "1", minAmount: 0, maxAmount: 10000, requiredRoles: ["AP Manager"], requireDualSignature: false },
+    { id: "2", minAmount: 10001, maxAmount: 50000, requiredRoles: ["AP Manager", "Controller"], requireDualSignature: true },
+    { id: "3", minAmount: 50001, maxAmount: 100000000, requiredRoles: ["Controller", "CFO"], requireDualSignature: true },
   ]);
   const [orgChartSource, setOrgChartSource] = useState("identity_provider");
   const [blockSelfApproval, setBlockSelfApproval] = useState(true);
@@ -614,6 +615,7 @@ export default function GlobalSettings() {
       minAmount: newMin,
       maxAmount: newMax,
       requiredRoles: [],
+      requireDualSignature: false,
     }]);
   };
 
@@ -1552,6 +1554,12 @@ export default function GlobalSettings() {
                         <TableHead className="w-[140px]">Min ({doaCurrencySymbol})</TableHead>
                         <TableHead className="w-[140px]">Max ({doaCurrencySymbol})</TableHead>
                         <TableHead>Approval Chain</TableHead>
+                        <TableHead className="w-[100px] text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            Dual Sig.
+                            <InfoTooltip content="Requires minimum 2 approvers for this tier. Does not limit maximum approvers." />
+                          </div>
+                        </TableHead>
                         <TableHead className="w-[50px]"></TableHead>
                       </TableRow>
                     </TableHeader>
@@ -1664,6 +1672,20 @@ export default function GlobalSettings() {
                                 </PopoverContent>
                               </Popover>
                             </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <div className="flex items-center justify-center">
+                              <Checkbox
+                                checked={tier.requireDualSignature}
+                                onCheckedChange={(checked) => updateDoaTier(tier.id, { requireDualSignature: checked as boolean })}
+                                data-testid={`checkbox-dual-sig-${idx}`}
+                              />
+                            </div>
+                            {tier.requireDualSignature && tier.requiredRoles.length < 2 && (
+                              <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
+                                Need 2+ approvers
+                              </p>
+                            )}
                           </TableCell>
                           <TableCell>
                             <Button variant="ghost" size="icon" onClick={() => removeDoaTier(tier.id)} disabled={doaTiers.length === 1}>
