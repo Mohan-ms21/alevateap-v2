@@ -1714,8 +1714,8 @@ export default function GlobalSettings() {
                         <TableHead>Approval Chain</TableHead>
                         <TableHead className="w-[100px] text-center">
                           <div className="flex items-center justify-center gap-1">
-                            Dual Sig.
-                            <InfoTooltip content="Requires minimum 2 approvers for this tier. Does not limit maximum approvers." />
+                            Require All
+                            <InfoTooltip content="If checked, all approvers in the chain must approve. If unchecked, only the final approver is required." />
                           </div>
                         </TableHead>
                         <TableHead className="w-[50px]"></TableHead>
@@ -1754,28 +1754,25 @@ export default function GlobalSettings() {
                               data-testid={`input-tier-max-${idx}`}
                             />
                           </TableCell>
-                          <TableCell>
+                          <TableCell className="py-3">
                             <div className="flex items-center gap-2">
                               {/* Selected approvers shown as chain with arrows */}
                               {tier.requiredRoles.length > 0 && (
-                                <div className="flex items-center gap-1 flex-wrap">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   {tier.requiredRoles.map((role, roleIdx) => (
-                                    <div key={role} className="flex items-center gap-1">
-                                      <Badge 
-                                        variant="default" 
-                                        className="text-xs pr-1 flex items-center gap-1"
-                                      >
+                                    <div key={role} className="flex items-center gap-1.5">
+                                      <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-muted text-foreground">
                                         {role}
                                         <button
                                           onClick={() => removeApproverFromTier(tier.id, role)}
-                                          className="ml-1 hover:bg-primary-foreground/20 rounded-full p-0.5"
+                                          className="ml-0.5 hover:bg-foreground/10 rounded-full p-0.5"
                                           data-testid={`button-remove-approver-${idx}-${roleIdx}`}
                                         >
                                           <X className="h-3 w-3" />
                                         </button>
-                                      </Badge>
+                                      </span>
                                       {roleIdx < tier.requiredRoles.length - 1 && (
-                                        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                                        <span className="text-xs text-muted-foreground/60">›</span>
                                       )}
                                     </div>
                                   ))}
@@ -1784,10 +1781,20 @@ export default function GlobalSettings() {
                               {/* Multi-select dropdown to add approvers (User Groups) */}
                               <Popover>
                                 <PopoverTrigger asChild>
-                                  <Button variant="outline" size="sm" className="text-xs" data-testid={`button-add-approver-${idx}`}>
-                                    <Plus className="h-3 w-3 mr-1" />
-                                    {tier.requiredRoles.length === 0 ? "Select Group..." : "Add"}
-                                  </Button>
+                                  {tier.requiredRoles.length === 0 ? (
+                                    <Button variant="outline" size="sm" className="text-xs" data-testid={`button-add-approver-${idx}`}>
+                                      <Plus className="h-3 w-3 mr-1" />
+                                      Select Group...
+                                    </Button>
+                                  ) : (
+                                    <button
+                                      className="text-xs text-primary hover:text-primary/80 flex items-center gap-0.5"
+                                      data-testid={`button-add-approver-${idx}`}
+                                    >
+                                      <Plus className="h-3 w-3" />
+                                      Add
+                                    </button>
+                                  )}
                                 </PopoverTrigger>
                                 <PopoverContent className="w-56 p-0" align="start">
                                   <Command>
@@ -1831,19 +1838,14 @@ export default function GlobalSettings() {
                               </Popover>
                             </div>
                           </TableCell>
-                          <TableCell className="text-center">
+                          <TableCell className="text-center py-3">
                             <div className="flex items-center justify-center">
                               <Checkbox
                                 checked={tier.requireDualSignature}
                                 onCheckedChange={(checked) => updateDoaTier(tier.id, { requireDualSignature: checked as boolean })}
-                                data-testid={`checkbox-dual-sig-${idx}`}
+                                data-testid={`checkbox-require-all-${idx}`}
                               />
                             </div>
-                            {tier.requireDualSignature && tier.requiredRoles.length < 2 && (
-                              <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-1">
-                                Need 2+ approvers
-                              </p>
-                            )}
                           </TableCell>
                           <TableCell>
                             <Button variant="ghost" size="icon" onClick={() => removeDoaTier(tier.id)} disabled={doaTiers.length === 1}>
