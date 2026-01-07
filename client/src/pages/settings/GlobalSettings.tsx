@@ -173,6 +173,15 @@ const availableUserGroups = [
   "Treasury",
 ];
 
+const mockUsers = [
+  { id: "1", name: "Sarah Johnson", email: "sarah.johnson@company.com", role: "AP Manager" },
+  { id: "2", name: "Michael Chen", email: "michael.chen@company.com", role: "Controller" },
+  { id: "3", name: "Emily Rodriguez", email: "emily.rodriguez@company.com", role: "CFO" },
+  { id: "4", name: "David Kim", email: "david.kim@company.com", role: "AP Specialist" },
+  { id: "5", name: "Lisa Wang", email: "lisa.wang@company.com", role: "Finance Director" },
+  { id: "6", name: "James Thompson", email: "james.thompson@company.com", role: "Admin" },
+];
+
 const exceptionTypes = [
   { value: "price_variance", label: "Price Variance" },
   { value: "tax", label: "Tax" },
@@ -662,10 +671,11 @@ export default function GlobalSettings() {
   const [orgChartSource, setOrgChartSource] = useState("identity_provider");
   const [blockSelfApproval, setBlockSelfApproval] = useState(true);
   const [approvalTimeout, setApprovalTimeout] = useState("3");
-  
-  // Dual Signature Compliance
-  const [requireDualSignature, setRequireDualSignature] = useState(false);
-  const [dualSignatureThreshold, setDualSignatureThreshold] = useState("50000");
+  const [timeoutAction, setTimeoutAction] = useState("escalate_manager");
+  const [timeoutSpecificUser, setTimeoutSpecificUser] = useState("");
+  const [timeoutSpecificRole, setTimeoutSpecificRole] = useState("");
+  const [showUserSearch, setShowUserSearch] = useState(false);
+  const [showRoleSearch, setShowRoleSearch] = useState(false);
   
   // Edit & Re-Approval Policy (Workflow Restart Logic)
   const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
@@ -1848,110 +1858,155 @@ export default function GlobalSettings() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Identity & Organization</CardTitle>
+                  <CardTitle className="text-base">General Approval Policies</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">Configure approval behavior, timeouts, and escalation actions</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <Label className="min-w-[140px] flex items-center">
-                      Org Chart Source
-                      <InfoTooltip content="Source for reporting hierarchy used in dynamic approval routing." />
-                    </Label>
-                    <Select value={orgChartSource} onValueChange={setOrgChartSource}>
-                      <SelectTrigger className="w-[220px]" data-testid="select-org-source">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="identity_provider">Identity Provider (AD/SSO)</SelectItem>
-                        <SelectItem value="manual">Manual Configuration</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {orgChartSource === "identity_provider" && (
-                      <Button variant="outline" size="sm" data-testid="button-map-attributes">
-                        <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                        Map Attributes
-                      </Button>
-                    )}
-                  </div>
-
-                  <Separator />
-
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="flex items-center justify-between">
                       <Label className="flex items-center">
                         Block Self-Approval
                         <InfoTooltip content="Prevent users from approving invoices they created or submitted (SoD compliance)." />
                       </Label>
+                      <Switch checked={blockSelfApproval} onCheckedChange={setBlockSelfApproval} data-testid="switch-self-approval" />
                     </div>
-                    <Switch checked={blockSelfApproval} onCheckedChange={setBlockSelfApproval} data-testid="switch-self-approval" />
-                  </div>
 
-                  <div className="flex items-center gap-4">
-                    <Label className="min-w-[140px] flex items-center">
-                      Approval Timeout
-                      <InfoTooltip content="Days before escalation or reminder triggers." />
-                    </Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        min="1"
-                        max="30"
-                        value={approvalTimeout}
-                        onChange={(e) => setApprovalTimeout(e.target.value)}
-                        className="w-16 h-8"
-                        data-testid="input-timeout"
-                      />
-                      <span className="text-sm text-muted-foreground">days</span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Compliance Controls</CardTitle>
-                  <CardDescription className="text-xs mt-0.5">Separation of duties and dual signature requirements</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center">
-                      <Label className="flex items-center">
-                        Require Dual Signature
-                        <InfoTooltip content="Require a second approver for invoices exceeding the specified threshold amount." />
+                    <div className="flex items-center gap-3">
+                      <Label className="flex items-center whitespace-nowrap">
+                        Approval Timeout
+                        <InfoTooltip content="Days before escalation or reminder triggers." />
                       </Label>
-                    </div>
-                    <Switch 
-                      checked={requireDualSignature} 
-                      onCheckedChange={setRequireDualSignature} 
-                      data-testid="switch-dual-signature" 
-                    />
-                  </div>
-                  
-                  {requireDualSignature && (
-                    <div className="ml-0 p-3 rounded-lg border border-dashed bg-muted/30">
-                      <div className="flex items-center gap-4">
-                        <Label className="min-w-[120px] flex items-center">
-                          If Amount &gt;
-                          <InfoTooltip content="Invoices exceeding this threshold will require approval from two different approvers." />
-                        </Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="text"
-                            value={parseInt(dualSignatureThreshold).toLocaleString()}
-                            onChange={(e) => {
-                              const numValue = e.target.value.replace(/,/g, '');
-                              setDualSignatureThreshold(numValue);
-                            }}
-                            className="w-32 h-8 font-mono"
-                            data-testid="input-dual-signature-threshold"
-                          />
-                          <span className="text-sm text-muted-foreground">{baseCurrency}</span>
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min="1"
+                          max="30"
+                          value={approvalTimeout}
+                          onChange={(e) => setApprovalTimeout(e.target.value)}
+                          className="w-16 h-8"
+                          data-testid="input-timeout"
+                        />
+                        <span className="text-sm text-muted-foreground">days</span>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Invoices above this amount will require two separate approvers before posting.
-                      </p>
                     </div>
-                  )}
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center gap-4 flex-wrap">
+                    <Label className="flex items-center whitespace-nowrap">
+                      Action on Timeout
+                      <InfoTooltip content="Action to take when an approval request exceeds the timeout period." />
+                    </Label>
+                    <Select value={timeoutAction} onValueChange={(val) => {
+                      setTimeoutAction(val);
+                      if (val !== "notify_user") setTimeoutSpecificUser("");
+                      if (val !== "notify_role") setTimeoutSpecificRole("");
+                    }}>
+                      <SelectTrigger className="w-[200px] h-8" data-testid="select-timeout-action">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="escalate_manager">Escalate to Manager</SelectItem>
+                        <SelectItem value="notify_user">Notify Specific User</SelectItem>
+                        <SelectItem value="notify_role">Notify Specific Role</SelectItem>
+                        <SelectItem value="notify_admin">Notify Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+
+                    {timeoutAction === "notify_user" && (
+                      <Popover open={showUserSearch} onOpenChange={setShowUserSearch}>
+                        <PopoverTrigger asChild>
+                          <Button variant="outline" size="sm" className="h-8 min-w-[180px] justify-start" data-testid="button-select-timeout-user">
+                            <User className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                            {timeoutSpecificUser ? mockUsers.find(u => u.id === timeoutSpecificUser)?.name : "Select user..."}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-64 p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search users..." data-testid="input-search-timeout-users" />
+                            <CommandList>
+                              <CommandEmpty>No users found.</CommandEmpty>
+                              <CommandGroup>
+                                {mockUsers.map((user) => (
+                                  <CommandItem
+                                    key={user.id}
+                                    value={user.name}
+                                    onSelect={() => {
+                                      setTimeoutSpecificUser(user.id);
+                                      setShowUserSearch(false);
+                                    }}
+                                    className="text-xs cursor-pointer"
+                                    data-testid={`option-timeout-user-${user.id}`}
+                                  >
+                                    <div className="flex flex-col">
+                                      <span>{user.name}</span>
+                                      <span className="text-muted-foreground text-[10px]">{user.email}</span>
+                                    </div>
+                                    {timeoutSpecificUser === user.id && <Check className="h-3.5 w-3.5 ml-auto" />}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+
+                    {timeoutAction === "notify_role" && (
+                      <Popover open={showRoleSearch} onOpenChange={setShowRoleSearch}>
+                        <PopoverTrigger asChild>
+                          <Button variant="outline" size="sm" className="h-8 min-w-[180px] justify-start" data-testid="button-select-timeout-role">
+                            <Users className="h-3.5 w-3.5 mr-2 text-muted-foreground" />
+                            {timeoutSpecificRole || "Select role..."}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-56 p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search roles..." data-testid="input-search-timeout-roles" />
+                            <CommandList>
+                              <CommandEmpty>No roles found.</CommandEmpty>
+                              <CommandGroup heading="Roles">
+                                {availableRoles.map((role) => (
+                                  <CommandItem
+                                    key={role}
+                                    value={role}
+                                    onSelect={() => {
+                                      setTimeoutSpecificRole(role);
+                                      setShowRoleSearch(false);
+                                    }}
+                                    className="text-xs cursor-pointer"
+                                    data-testid={`option-timeout-role-${role}`}
+                                  >
+                                    {role}
+                                    {timeoutSpecificRole === role && <Check className="h-3.5 w-3.5 ml-auto" />}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                              <CommandGroup heading="User Groups">
+                                {availableUserGroups.map((group) => (
+                                  <CommandItem
+                                    key={group}
+                                    value={group}
+                                    onSelect={() => {
+                                      setTimeoutSpecificRole(group);
+                                      setShowRoleSearch(false);
+                                    }}
+                                    className="text-xs cursor-pointer"
+                                    data-testid={`option-timeout-group-${group}`}
+                                  >
+                                    <Users className="h-3 w-3 mr-2 text-muted-foreground" />
+                                    {group}
+                                    {timeoutSpecificRole === group && <Check className="h-3.5 w-3.5 ml-auto" />}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
 
