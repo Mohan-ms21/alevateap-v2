@@ -459,7 +459,7 @@ function InfoTooltip({ content }: { content: string }) {
       <TooltipTrigger asChild>
         <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help ml-1.5" />
       </TooltipTrigger>
-      <TooltipContent side="right" className="max-w-[250px]">
+      <TooltipContent side="right" className="max-w-[350px]">
         <p className="text-xs">{content}</p>
       </TooltipContent>
     </Tooltip>
@@ -676,7 +676,7 @@ export default function GlobalSettings() {
   const [timeoutSpecificRole, setTimeoutSpecificRole] = useState("");
   const [showUserSearch, setShowUserSearch] = useState(false);
   const [showRoleSearch, setShowRoleSearch] = useState(false);
-  const [approvalReminder, setApprovalReminder] = useState(true);
+  const [approvalReminder, setApprovalReminder] = useState("2");
   
   // Edit & Re-Approval Policy (Workflow Restart Logic)
   const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
@@ -1894,9 +1894,20 @@ export default function GlobalSettings() {
                     <div className="flex items-center gap-3">
                       <Label className="flex items-center whitespace-nowrap">
                         Approval Reminder
-                        <InfoTooltip content="Send reminder notifications before timeout. Reminders are sent at 50% and 75% of the timeout period." />
+                        <InfoTooltip content="Number of days before timeout to send reminder notifications. Reminders are sent at 50% and 75% of the timeout period." />
                       </Label>
-                      <Switch checked={approvalReminder} onCheckedChange={setApprovalReminder} data-testid="switch-approval-reminder" />
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min="1"
+                          max="30"
+                          value={approvalReminder}
+                          onChange={(e) => setApprovalReminder(e.target.value)}
+                          className="w-16 h-8"
+                          data-testid="input-approval-reminder"
+                        />
+                        <span className="text-sm text-muted-foreground">days</span>
+                      </div>
                     </div>
                   </div>
 
