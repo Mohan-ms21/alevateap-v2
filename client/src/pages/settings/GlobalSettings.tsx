@@ -535,6 +535,7 @@ export default function GlobalSettings() {
   const [postingDateSource, setPostingDateSource] = useState("invoice_date");
   const [fiscalYearStart, setFiscalYearStart] = useState("01");
   const [closedPeriodAction, setClosedPeriodAction] = useState("auto_move");
+  const [autoMoveTarget, setAutoMoveTarget] = useState("first_day_of_period");
   const [closedPeriodAssignee, setClosedPeriodAssignee] = useState("ap_manager");
   const [closedPeriodSpecificUser, setClosedPeriodSpecificUser] = useState("");
   const [apGracePeriod, setApGracePeriod] = useState("5");
@@ -1157,6 +1158,35 @@ export default function GlobalSettings() {
                     </div>
                   </div>
 
+                  {/* Posting Date Logic - Only shown when Auto-Move is selected */}
+                  {closedPeriodAction === "auto_move" && (
+                    <div className="ml-[156px] space-y-2 p-3 rounded-lg border border-dashed bg-muted/30">
+                      <div className="flex items-center gap-4">
+                        <Label className="min-w-[100px] flex items-center">
+                          Move To
+                          <InfoTooltip content="When auto-moving to an open period, determines which date to use. Example: Invoice dated Jan 31, Jan is closed, today is Feb 4. 'First Day' would post to Feb 1, 'Current Date' would post to Feb 4." />
+                        </Label>
+                        <Select value={autoMoveTarget} onValueChange={setAutoMoveTarget}>
+                          <SelectTrigger className="w-[240px]" data-testid="select-auto-move-target">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="first_day_of_period">First Day of Current Period</SelectItem>
+                            <SelectItem value="current_system_date">Current System Date</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {autoMoveTarget === "first_day_of_period" && (
+                          <Badge variant="secondary" className="text-xs">Accrual-Friendly</Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        {autoMoveTarget === "first_day_of_period" 
+                          ? "Invoices will be posted to the first day of the next open period, maintaining cleaner period-end accruals."
+                          : "Invoices will be posted using today's date, reflecting actual processing time."}
+                      </p>
+                    </div>
+                  )}
+
                   {/* Closed Period Resolution Assignment - Only shown when Block/Error is selected */}
                   {closedPeriodAction === "block" && (
                     <div className="ml-[156px] space-y-3 p-3 rounded-lg border border-dashed bg-muted/30">
@@ -1487,7 +1517,13 @@ export default function GlobalSettings() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
+                  <div className="flex items-start gap-2 p-3 rounded-md bg-muted/50 border border-dashed">
+                    <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                    <p className="text-xs text-muted-foreground">
+                      These limits apply to all invoices unless a specific Routing Rule overrides them.
+                    </p>
+                  </div>
                   <Table>
                     <TableHeader>
                       <TableRow>
