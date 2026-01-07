@@ -1420,6 +1420,120 @@ export default function GlobalSettings() {
                   )}
                 </CardContent>
               </Card>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <div>
+                    <CardTitle className="text-base">Jurisdiction Tax Mappings</CardTitle>
+                    <CardDescription className="text-xs mt-0.5">
+                      Define default tax codes based on Ship-To location. These mappings are used only if no Invoice, PO, or specific Allocation Rule applies.
+                    </CardDescription>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="border rounded-md overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30 hover:bg-muted/30">
+                          <TableHead className="h-8 text-xs font-medium py-1.5 px-2">Supplier Country</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-1.5 px-2">Ship-To Country</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-1.5 px-2">Province / State</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-1.5 px-2">Default Tax Code</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-1.5 px-2 w-[80px] text-right">Rate (%)</TableHead>
+                          <TableHead className="h-8 text-xs font-medium py-1.5 px-2 w-[60px]"></TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {taxCodeDefaults.map((mapping, idx) => (
+                          <TableRow key={mapping.id} className="hover:bg-muted/20" data-testid={`row-tax-mapping-${mapping.id}`}>
+                            <TableCell className="py-1 px-2">
+                              <Select
+                                value={mapping.vendorCountry}
+                                onValueChange={(val) => updateTaxCodeDefault(mapping.id, { vendorCountry: val })}
+                              >
+                                <SelectTrigger className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5" data-testid={`select-vendor-country-${idx}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {countryOptions.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                            <TableCell className="py-1 px-2">
+                              <Select
+                                value={mapping.shipToCountry}
+                                onValueChange={(val) => updateTaxCodeDefault(mapping.id, { shipToCountry: val })}
+                              >
+                                <SelectTrigger className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5" data-testid={`select-ship-to-country-${idx}`}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {countryOptions.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                            <TableCell className="py-1 px-2">
+                              <Select
+                                value={mapping.cityProvince}
+                                onValueChange={(val) => updateTaxCodeDefault(mapping.id, { cityProvince: val })}
+                              >
+                                <SelectTrigger className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5" data-testid={`select-province-${idx}`}>
+                                  <SelectValue placeholder="Any" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="">Any</SelectItem>
+                                  {(cityProvinces[mapping.shipToCountry] || []).map(p => (
+                                    <SelectItem key={p} value={p}>{p}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                            <TableCell className="py-1 px-2">
+                              <Input
+                                value={mapping.taxCode}
+                                onChange={(e) => updateTaxCodeDefault(mapping.id, { taxCode: e.target.value })}
+                                className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5 font-mono"
+                                placeholder="e.g. HST13"
+                                data-testid={`input-tax-code-${idx}`}
+                              />
+                            </TableCell>
+                            <TableCell className="py-1 px-2 text-right">
+                              <Input
+                                value={mapping.taxRate.replace('%', '')}
+                                onChange={(e) => updateTaxCodeDefault(mapping.id, { taxRate: e.target.value + '%' })}
+                                className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5 w-16 text-right font-mono"
+                                placeholder="0"
+                                data-testid={`input-tax-rate-${idx}`}
+                              />
+                            </TableCell>
+                            <TableCell className="py-1 px-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                onClick={() => removeTaxCodeDefault(mapping.id)}
+                                data-testid={`button-delete-mapping-${idx}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={addTaxCodeDefault}
+                    className="mt-2 h-7 text-xs text-muted-foreground"
+                    data-testid="button-add-tax-mapping"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add Mapping
+                  </Button>
+                </CardContent>
+              </Card>
             </div>
           )}
 
