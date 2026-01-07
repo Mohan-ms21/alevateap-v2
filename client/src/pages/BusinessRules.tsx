@@ -1813,6 +1813,76 @@ const codingConditionLibrary: CodingConditionDef[] = [
     ],
     defaultOperator: "lte",
     unit: "$"
+  },
+  {
+    value: "supplier_country",
+    label: "Supplier Country",
+    description: "Country where the supplier is located",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "dropdown",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    dropdownOptions: [
+      { value: "CA", label: "Canada" },
+      { value: "US", label: "United States" },
+      { value: "DE", label: "Germany" },
+      { value: "GB", label: "United Kingdom" },
+      { value: "FR", label: "France" },
+      { value: "JP", label: "Japan" },
+      { value: "AU", label: "Australia" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "ship_to_country",
+    label: "Ship-to Country",
+    description: "Country where goods/services are delivered",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "dropdown",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    dropdownOptions: [
+      { value: "CA", label: "Canada" },
+      { value: "US", label: "United States" },
+      { value: "DE", label: "Germany" },
+      { value: "GB", label: "United Kingdom" },
+      { value: "FR", label: "France" },
+      { value: "JP", label: "Japan" },
+      { value: "AU", label: "Australia" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "province_state",
+    label: "Province / State",
+    description: "Province or state for tax jurisdiction",
+    category: "header_vendor",
+    scope: "global",
+    inputType: "dropdown",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    dropdownOptions: [
+      { value: "ON", label: "Ontario" },
+      { value: "BC", label: "British Columbia" },
+      { value: "QC", label: "Quebec" },
+      { value: "AB", label: "Alberta" },
+      { value: "NS", label: "Nova Scotia" },
+      { value: "NB", label: "New Brunswick" },
+      { value: "CA", label: "California" },
+      { value: "NY", label: "New York" },
+      { value: "TX", label: "Texas" },
+      { value: "BY", label: "Bavaria (Germany)" },
+      { value: "HH", label: "Hamburg (Germany)" }
+    ],
+    defaultOperator: "equals"
   }
 ];
 
@@ -2651,6 +2721,80 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Duplicate Flag is True",
     stopProcessing: true,
     metricsCount: 347
+  },
+  {
+    id: "sys-tax-1",
+    name: "Tax Code: HST - Ontario (CA)",
+    description: "Assign HST 13% tax code for domestic transactions in Ontario, Canada.",
+    ruleType: "coding_allocation",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "supplier_country", operator: "equals", value: "CA" },
+        { id: "c2", field: "ship_to_country", operator: "equals", value: "CA" },
+        { id: "c3", field: "province_state", operator: "equals", value: "ON" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_tax_code", value: "HST13" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 100,
+    isSystemRule: true,
+    conditionSummary: "Supplier Country = CA AND Ship-to = CA AND Province = Ontario",
+    stopProcessing: false,
+    metricsCount: 0
+  },
+  {
+    id: "sys-tax-2",
+    name: "Tax Code: GST - British Columbia (CA)",
+    description: "Assign GST 5% tax code for domestic transactions in British Columbia, Canada.",
+    ruleType: "coding_allocation",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "supplier_country", operator: "equals", value: "CA" },
+        { id: "c2", field: "ship_to_country", operator: "equals", value: "CA" },
+        { id: "c3", field: "province_state", operator: "equals", value: "BC" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_tax_code", value: "GST5" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 100,
+    isSystemRule: true,
+    conditionSummary: "Supplier Country = CA AND Ship-to = CA AND Province = BC",
+    stopProcessing: false,
+    metricsCount: 0
+  },
+  {
+    id: "sys-tax-3",
+    name: "Tax Code: UST - Germany",
+    description: "Assign UST 19% tax code for domestic transactions in Germany.",
+    ruleType: "coding_allocation",
+    conditionGroups: {
+      id: "root",
+      combinator: "AND",
+      conditions: [
+        { id: "c1", field: "supplier_country", operator: "equals", value: "DE" },
+        { id: "c2", field: "ship_to_country", operator: "equals", value: "DE" }
+      ],
+      groups: []
+    },
+    actions: [{ id: "a1", type: "assign_tax_code", value: "UST19" }],
+    isActive: true,
+    aiGenerated: false,
+    createdAt: "2023-01-01",
+    priority: 100,
+    isSystemRule: true,
+    conditionSummary: "Supplier Country = DE AND Ship-to = DE",
+    stopProcessing: false,
+    metricsCount: 0
   }
 ];
 
