@@ -41,15 +41,6 @@ const settingsCategories: SettingsCategory[] = [
     keywords: ["autonomous", "ai", "confidence", "threshold", "processing", "behavior", "system"],
   },
   {
-    id: "entity",
-    title: "Entity Management",
-    description: "Manage company codes, business units, and organizational structure",
-    icon: Building2,
-    href: "/settings/entity-management",
-    subItems: ["Company Codes", "Business Units", "Legal Entities"],
-    keywords: ["company", "business", "unit", "entity", "organization", "structure", "code"],
-  },
-  {
     id: "business-rules",
     title: "Business Rules",
     description: "Create and manage automation rules for invoice processing",
@@ -57,6 +48,15 @@ const settingsCategories: SettingsCategory[] = [
     href: "/rules",
     subItems: ["Routing Rules", "Approval Rules", "Validation Rules", "Auto-Coding Rules"],
     keywords: ["rules", "automation", "routing", "approval", "validation", "coding", "workflow"],
+  },
+  {
+    id: "entity",
+    title: "Entity Management",
+    description: "Manage company codes, business units, and organizational structure",
+    icon: Building2,
+    href: "/settings/entity-management",
+    subItems: ["Company Codes", "Business Units", "Legal Entities"],
+    keywords: ["company", "business", "unit", "entity", "organization", "structure", "code"],
   },
   {
     id: "self-service",
