@@ -147,6 +147,16 @@ const dateFormats = [
 ];
 
 const availableRoles = ["AP Clerk", "AP Manager", "Controller", "CFO", "Buyer", "VP Finance"];
+const availableUserGroups = [
+  "AP Team",
+  "Finance Leadership", 
+  "Budget Owners",
+  "Department Managers",
+  "Procurement Team",
+  "Executive Committee",
+  "Accounts Payable",
+  "Treasury",
+];
 
 const exceptionTypes = [
   { value: "price_variance", label: "Price Variance" },
@@ -567,6 +577,17 @@ export default function GlobalSettings() {
   const [orgChartSource, setOrgChartSource] = useState("identity_provider");
   const [blockSelfApproval, setBlockSelfApproval] = useState(true);
   const [approvalTimeout, setApprovalTimeout] = useState("3");
+  
+  // Dual Signature Compliance
+  const [requireDualSignature, setRequireDualSignature] = useState(false);
+  const [dualSignatureThreshold, setDualSignatureThreshold] = useState("50000");
+  
+  // Edit & Re-Approval Policy (Workflow Restart Logic)
+  const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
+  const [restartAmountThreshold, setRestartAmountThreshold] = useState("10");
+  const [restartOnCodingChange, setRestartOnCodingChange] = useState(true);
+  const [restartOnSupplierChange, setRestartOnSupplierChange] = useState(true);
+  
   const [exceptionRoutes, setExceptionRoutes] = useState<ExceptionRoute[]>([
     { id: "1", exceptionType: "price_variance", owner: "buyer" },
     { id: "2", exceptionType: "tax", owner: "ap_clerk" },
@@ -1593,20 +1614,36 @@ export default function GlobalSettings() {
                                   ))}
                                 </div>
                               )}
-                              {/* Multi-select dropdown to add approvers */}
+                              {/* Multi-select dropdown to add approvers (User Groups) */}
                               <Popover>
                                 <PopoverTrigger asChild>
                                   <Button variant="outline" size="sm" className="text-xs" data-testid={`button-add-approver-${idx}`}>
                                     <Plus className="h-3 w-3 mr-1" />
-                                    {tier.requiredRoles.length === 0 ? "Select Approvers..." : "Add"}
+                                    {tier.requiredRoles.length === 0 ? "Select Group..." : "Add"}
                                   </Button>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-48 p-0" align="start">
+                                <PopoverContent className="w-56 p-0" align="start">
                                   <Command>
-                                    <CommandInput placeholder="Search roles..." data-testid={`input-search-roles-${idx}`} />
+                                    <CommandInput placeholder="Search user groups..." data-testid={`input-search-groups-${idx}`} />
                                     <CommandList>
-                                      <CommandEmpty>No roles found.</CommandEmpty>
-                                      <CommandGroup>
+                                      <CommandEmpty>No groups found.</CommandEmpty>
+                                      <CommandGroup heading="User Groups">
+                                        {availableUserGroups
+                                          .filter(group => !tier.requiredRoles.includes(group))
+                                          .map((group, groupOptionIdx) => (
+                                            <CommandItem
+                                              key={group}
+                                              value={group}
+                                              onSelect={() => addApproverToTier(tier.id, group)}
+                                              className="text-xs cursor-pointer"
+                                              data-testid={`option-group-${idx}-${groupOptionIdx}`}
+                                            >
+                                              <Users className="h-3 w-3 mr-2 text-muted-foreground" />
+                                              {group}
+                                            </CommandItem>
+                                          ))}
+                                      </CommandGroup>
+                                      <CommandGroup heading="Roles">
                                         {availableRoles
                                           .filter(role => !tier.requiredRoles.includes(role))
                                           .map((role, roleOptionIdx) => (
@@ -1694,6 +1731,120 @@ export default function GlobalSettings() {
                         data-testid="input-timeout"
                       />
                       <span className="text-sm text-muted-foreground">days</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Compliance Controls</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">Separation of duties and dual signature requirements</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <Label className="flex items-center">
+                        Require Dual Signature
+                        <InfoTooltip content="Require a second approver for invoices exceeding the specified threshold amount." />
+                      </Label>
+                    </div>
+                    <Switch 
+                      checked={requireDualSignature} 
+                      onCheckedChange={setRequireDualSignature} 
+                      data-testid="switch-dual-signature" 
+                    />
+                  </div>
+                  
+                  {requireDualSignature && (
+                    <div className="ml-0 p-3 rounded-lg border border-dashed bg-muted/30">
+                      <div className="flex items-center gap-4">
+                        <Label className="min-w-[120px] flex items-center">
+                          If Amount &gt;
+                          <InfoTooltip content="Invoices exceeding this threshold will require approval from two different approvers." />
+                        </Label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="text"
+                            value={parseInt(dualSignatureThreshold).toLocaleString()}
+                            onChange={(e) => {
+                              const numValue = e.target.value.replace(/,/g, '');
+                              setDualSignatureThreshold(numValue);
+                            }}
+                            className="w-32 h-8 font-mono"
+                            data-testid="input-dual-signature-threshold"
+                          />
+                          <span className="text-sm text-muted-foreground">{baseCurrency}</span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Invoices above this amount will require two separate approvers before posting.
+                      </p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Edit & Re-Approval Policy</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">Define when workflow should restart after invoice modifications</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-xs text-muted-foreground">
+                    When any of the following conditions are met after an invoice has entered the approval workflow, the approval process will restart from the beginning.
+                  </p>
+                  
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="restart-amount"
+                        checked={restartOnAmountIncrease}
+                        onCheckedChange={(checked) => setRestartOnAmountIncrease(checked as boolean)}
+                        data-testid="checkbox-restart-amount"
+                      />
+                      <div className="flex-1">
+                        <Label htmlFor="restart-amount" className="text-sm cursor-pointer">
+                          Total Amount increases by more than
+                        </Label>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Input
+                            type="number"
+                            min="1"
+                            max="100"
+                            value={restartAmountThreshold}
+                            onChange={(e) => setRestartAmountThreshold(e.target.value)}
+                            className="w-16 h-7"
+                            disabled={!restartOnAmountIncrease}
+                            data-testid="input-restart-amount-threshold"
+                          />
+                          <span className="text-sm text-muted-foreground">%</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="restart-coding"
+                        checked={restartOnCodingChange}
+                        onCheckedChange={(checked) => setRestartOnCodingChange(checked as boolean)}
+                        data-testid="checkbox-restart-coding"
+                      />
+                      <Label htmlFor="restart-coding" className="text-sm cursor-pointer">
+                        GL Account or Cost Center is modified
+                      </Label>
+                    </div>
+                    
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id="restart-supplier"
+                        checked={restartOnSupplierChange}
+                        onCheckedChange={(checked) => setRestartOnSupplierChange(checked as boolean)}
+                        data-testid="checkbox-restart-supplier"
+                      />
+                      <Label htmlFor="restart-supplier" className="text-sm cursor-pointer">
+                        Supplier is modified
+                      </Label>
                     </div>
                   </div>
                 </CardContent>
