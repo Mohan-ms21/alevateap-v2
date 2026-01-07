@@ -16,7 +16,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -1506,11 +1506,35 @@ export default function GlobalSettings() {
 
               <Card>
                 <CardHeader className="pb-2">
-                  <div>
-                    <CardTitle className="text-base">Jurisdiction Tax Mappings</CardTitle>
-                    <CardDescription className="text-xs mt-0.5">
-                      Define default tax codes based on Ship-To location. These mappings are used only if no Invoice, PO, or specific Allocation Rule applies.
-                    </CardDescription>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <CardTitle className="text-base">Jurisdiction Tax Mappings</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">
+                        Define default tax codes based on Ship-To location. These mappings are used only if no Invoice, PO, or specific Allocation Rule applies.
+                      </CardDescription>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="h-7 text-xs"
+                        onClick={() => toast({ title: "Export Started", description: "Tax mappings exported to CSV file." })}
+                        data-testid="button-export-tax-mappings"
+                      >
+                        <Download className="h-3.5 w-3.5 mr-1.5" />
+                        Export
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="h-7 text-xs"
+                        onClick={() => toast({ title: "Import", description: "Select a CSV file to import tax mappings." })}
+                        data-testid="button-import-tax-mappings"
+                      >
+                        <Upload className="h-3.5 w-3.5 mr-1.5" />
+                        Import
+                      </Button>
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0">
