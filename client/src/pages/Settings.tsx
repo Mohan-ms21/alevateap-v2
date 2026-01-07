@@ -29,6 +29,18 @@ interface SettingsCategory {
   keywords?: string[];
 }
 
+// Data Visualization & Tertiary color palette for sub-item tags
+const tagColorPalettes: Record<string, { bg: string; text: string }> = {
+  "global": { bg: "#e352b4", text: "#ffffff" },      // Magenta/Purple
+  "business-rules": { bg: "#ffc600", text: "#1a1a1a" }, // Yellow
+  "fields": { bg: "#04999a", text: "#ffffff" },      // Teal
+  "entity": { bg: "#2e9b9b", text: "#ffffff" },      // Medium Teal
+  "master-data": { bg: "#a7d6e1", text: "#1a1a1a" }, // Light Teal
+  "erp": { bg: "#b647a7", text: "#ffffff" },         // Purple/Pink
+  "self-service": { bg: "#1e4c4f", text: "#ffffff" }, // Dark Teal
+  "users": { bg: "#948bb5", text: "#ffffff" },       // Purple/Gray
+};
+
 const settingsCategories: SettingsCategory[] = [
   {
     id: "global",
@@ -181,11 +193,18 @@ export default function Settings() {
                 {category.subItems && (
                   <div className="mt-4 pt-3 border-t">
                     <div className="flex flex-wrap gap-1.5">
-                      {category.subItems.slice(0, 3).map((item) => (
-                        <span key={item} className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
-                          {item}
-                        </span>
-                      ))}
+                      {category.subItems.slice(0, 3).map((item) => {
+                        const colors = tagColorPalettes[category.id] || { bg: "#e5e7eb", text: "#374151" };
+                        return (
+                          <span 
+                            key={item} 
+                            className="text-xs px-2 py-0.5 rounded"
+                            style={{ backgroundColor: colors.bg, color: colors.text }}
+                          >
+                            {item}
+                          </span>
+                        );
+                      })}
                       {category.subItems.length > 3 && (
                         <span className="text-xs text-muted-foreground">
                           +{category.subItems.length - 3} more
