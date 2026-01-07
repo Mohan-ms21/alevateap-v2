@@ -132,6 +132,19 @@ const currencies = [
   { value: "CAD", label: "CAD" },
 ];
 
+const countryOptions = [
+  { value: "CA", label: "Canada" },
+  { value: "US", label: "United States" },
+  { value: "DE", label: "Germany" },
+  { value: "GB", label: "United Kingdom" },
+  { value: "FR", label: "France" },
+  { value: "JP", label: "Japan" },
+  { value: "AU", label: "Australia" },
+  { value: "NL", label: "Netherlands" },
+  { value: "CH", label: "Switzerland" },
+  { value: "MX", label: "Mexico" },
+];
+
 const timezones = [
   { value: "UTC", label: "UTC" },
   { value: "America/New_York", label: "ET" },
