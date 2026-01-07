@@ -27,21 +27,21 @@
 
   --card-border: 220 10% 89%;
 
-  --sidebar: 220 10% 89%;
+  --sidebar: 0 0% 100%;
 
-  --sidebar-foreground: 220 10% 15%;
+  --sidebar-foreground: 220 10% 45%;
 
-  --sidebar-border: 220 10% 89%;
+  --sidebar-border: 220 10% 92%;
 
-  --sidebar-primary: 338 94% 50%;
+  --sidebar-primary: 338 96% 53%;
 
   --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 213 100% 96%;
+  --sidebar-accent: 338 96% 53%;
 
-  --sidebar-accent-foreground: 220 10% 15%;
+  --sidebar-accent-foreground: 0 0% 100%;
 
-  --sidebar-ring: 338 94% 50%;
+  --sidebar-ring: 338 96% 53%;
 
   --popover: 0 0% 100%;
 
@@ -49,7 +49,7 @@
 
   --popover-border: 220 9% 78%;
 
-  --primary: 338 94% 50%;
+  --primary: 338 96% 53%;
 
   --primary-foreground: 0 0% 100%;
 
@@ -73,16 +73,16 @@
   --link: 213 100% 56%;
   --selection: 213 100% 96%;
   --icon-disabled: 220 11% 64%;
-  --icon-active: 338 94% 50%;
+  --icon-active: 338 96% 53%;
   --checkbox-border: 220 9% 78%;
-  --checkbox-active: 338 94% 50%;
+  --checkbox-active: 338 96% 53%;
   --table-header: 210 12% 94%;
   --section-bg: 220 10% 89%;
   --separator: 210 12% 94%;
 
   --input: 220 9% 78%;
-  --ring: 338 94% 50%;
-  --chart-1: 338 94% 50%;
+  --ring: 338 96% 53%;
+  --chart-1: 338 96% 53%;
   --chart-2: 213 100% 56%;
   --chart-3: 280 65% 45%;
   --chart-4: 45 85% 45%;
@@ -159,19 +159,19 @@
 
   --sidebar: 220 10% 10%;
 
-  --sidebar-foreground: 220 5% 92%;
+  --sidebar-foreground: 220 5% 65%;
 
   --sidebar-border: 220 9% 18%;
 
-  --sidebar-primary: 338 94% 55%;
+  --sidebar-primary: 338 96% 53%;
 
   --sidebar-primary-foreground: 0 0% 100%;
 
-  --sidebar-accent: 220 15% 18%;
+  --sidebar-accent: 338 96% 53%;
 
-  --sidebar-accent-foreground: 220 5% 92%;
+  --sidebar-accent-foreground: 0 0% 100%;
 
-  --sidebar-ring: 338 94% 55%;
+  --sidebar-ring: 338 96% 53%;
 
   --popover: 220 10% 14%;
 
@@ -179,7 +179,7 @@
 
   --popover-border: 220 9% 22%;
 
-  --primary: 338 94% 55%;
+  --primary: 338 96% 53%;
 
   --primary-foreground: 0 0% 100%;
 
@@ -203,16 +203,16 @@
   --link: 213 100% 65%;
   --selection: 220 15% 20%;
   --icon-disabled: 220 10% 45%;
-  --icon-active: 338 94% 60%;
+  --icon-active: 338 96% 53%;
   --checkbox-border: 220 9% 35%;
-  --checkbox-active: 338 94% 55%;
+  --checkbox-active: 338 96% 53%;
   --table-header: 220 10% 14%;
   --section-bg: 220 10% 12%;
   --separator: 220 9% 18%;
 
   --input: 220 9% 30%;
-  --ring: 338 94% 55%;
-  --chart-1: 338 94% 65%;
+  --ring: 338 96% 53%;
+  --chart-1: 338 96% 53%;
   --chart-2: 213 100% 65%;
   --chart-3: 280 65% 65%;
   --chart-4: 45 85% 65%;
