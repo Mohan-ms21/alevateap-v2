@@ -1487,14 +1487,14 @@ export default function GlobalSettings() {
                             </TableCell>
                             <TableCell className="py-1 px-2">
                               <Select
-                                value={mapping.cityProvince}
-                                onValueChange={(val) => updateTaxCodeDefault(mapping.id, { cityProvince: val })}
+                                value={mapping.cityProvince || "__any__"}
+                                onValueChange={(val) => updateTaxCodeDefault(mapping.id, { cityProvince: val === "__any__" ? "" : val })}
                               >
                                 <SelectTrigger className="h-7 text-xs border-0 bg-transparent shadow-none hover:bg-muted/50 focus:bg-muted/50 px-1.5" data-testid={`select-province-${idx}`}>
                                   <SelectValue placeholder="Any" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="">Any</SelectItem>
+                                  <SelectItem value="__any__">Any</SelectItem>
                                   {(cityProvinces[mapping.shipToCountry] || []).map(p => (
                                     <SelectItem key={p} value={p}>{p}</SelectItem>
                                   ))}
