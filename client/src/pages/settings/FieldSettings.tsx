@@ -88,14 +88,20 @@ const standardHeaderFields: Field[] = [
 ];
 
 const standardLineFields: Field[] = [
-  { id: "l1", name: "line_number", label: "Line #", type: "number", required: true, aiExtractable: true, isSystem: true },
+  { id: "l1", name: "line_type", label: "Line Type", type: "select", required: true, aiExtractable: false, isSystem: true, helpText: "Type of line item" },
   { id: "l2", name: "description", label: "Description", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Line item description from invoice" },
-  { id: "l3", name: "quantity", label: "Quantity", type: "number", required: true, aiExtractable: true, isSystem: true },
-  { id: "l4", name: "unit_price", label: "Unit Price", type: "currency", required: true, aiExtractable: true, isSystem: true },
-  { id: "l5", name: "line_amount", label: "Line Amount", type: "currency", required: true, aiExtractable: true, isSystem: true },
-  { id: "l6", name: "gl_account", label: "GL Account", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "General Ledger account for coding" },
-  { id: "l7", name: "cost_center", label: "Cost Center", type: "select", required: false, aiExtractable: false, isSystem: true },
-  { id: "l8", name: "tax_code", label: "Tax Code", type: "select", required: false, aiExtractable: true, isSystem: true },
+  { id: "l3", name: "quantity", label: "Quantity", type: "number", required: true, aiExtractable: true, isSystem: true, helpText: "Quantity of items" },
+  { id: "l4", name: "uom", label: "UOM (Unit of Measure)", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Unit of measure lookup" },
+  { id: "l5", name: "unit_price", label: "Unit Price", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Price per unit" },
+  { id: "l6", name: "tax", label: "Tax", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Tax code lookup" },
+  { id: "l7", name: "line_amount", label: "Line Amount", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Total amount for line" },
+  { id: "l8", name: "gl_account", label: "GL Account", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "General Ledger account for coding" },
+  { id: "l9", name: "cost_center", label: "Cost Center", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "Cost center lookup" },
+  { id: "l10", name: "project_wbs_code", label: "Project / WBS Code", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "Project or WBS element lookup" },
+  { id: "l11", name: "po_number", label: "PO Number", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Purchase Order reference" },
+  { id: "l12", name: "po_line_reference", label: "PO Line Reference", type: "number", required: false, aiExtractable: true, isSystem: true, helpText: "PO line number" },
+  { id: "l13", name: "grn_reference", label: "GRN Reference", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Goods Receipt Note reference" },
+  { id: "l14", name: "delivery_note", label: "Delivery Note", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference" },
 ];
 
 const initialCustomHeaderFields: Field[] = [
