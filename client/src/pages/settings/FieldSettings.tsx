@@ -98,6 +98,10 @@ const standardHeaderFields: Field[] = [
   { id: "h17", name: "contract_reference", label: "Contract Reference", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Associated contract number" },
   { id: "h18", name: "payment_terms", label: "Payment Terms", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Payment terms lookup" },
   { id: "h19", name: "current_assignee", label: "Current Assignee", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
+  { id: "h20", name: "supplier_vat_id", label: "Supplier VAT ID", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Supplier's VAT registration number" },
+  { id: "h21", name: "iban", label: "IBAN", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "International Bank Account Number" },
+  { id: "h22", name: "delivery_note", label: "Delivery Note", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference number" },
+  { id: "h23", name: "posted_document", label: "Posted Document", type: "text", required: false, aiExtractable: false, isSystem: true, helpText: "ERP document number after posting" },
 ];
 
 const standardLineFields: Field[] = [
