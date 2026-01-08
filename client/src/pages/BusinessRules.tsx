@@ -2976,9 +2976,10 @@ interface SortableRowProps {
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
   dragDisabled?: boolean;
   scopeFilter: string[];
+  isLast?: boolean;
 }
 
-function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter }: SortableRowProps) {
+function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter, isLast = false }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -3017,7 +3018,44 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
         />
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          {/* Visual Flow Connector */}
+          <div className="relative flex flex-col items-center mr-1">
+            {/* Top connector line */}
+            {rowIndex > 1 && (
+              <div className="absolute -top-4 w-0.5 h-4 bg-border" />
+            )}
+            {/* Flow indicator icon */}
+            {rule.stopProcessing ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="w-5 h-5 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                    <Octagon className="h-3 w-3 text-red-600 dark:text-red-400" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs font-medium">Stop Processing</p>
+                  <p className="text-xs text-muted-foreground">No further rules execute after this</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                    <ArrowDown className="h-3 w-3 text-green-600 dark:text-green-400" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs font-medium">Continue</p>
+                  <p className="text-xs text-muted-foreground">Proceeds to next rule</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {/* Bottom connector line */}
+            {!isLast && !rule.stopProcessing && (
+              <div className="absolute -bottom-4 w-0.5 h-4 bg-border" />
+            )}
+          </div>
           {!dragDisabled ? (
             <button
               {...attributes}
@@ -3033,11 +3071,6 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
             </span>
           )}
           <span className="text-sm font-medium text-muted-foreground w-4 text-center">{rowIndex}</span>
-          {rule.stopProcessing && (
-            <span title="Stop Processing">
-              <Octagon className="h-3.5 w-3.5 text-red-500" />
-            </span>
-          )}
         </div>
       </TableCell>
       <TableCell>
@@ -3157,9 +3190,10 @@ interface StaticRowProps {
   onDelete: () => void;
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
   scopeFilter: string[];
+  isLast?: boolean;
 }
 
-function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter }: StaticRowProps) {
+function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter, isLast = false }: StaticRowProps) {
   const typeConfig = ruleTypeConfig[rule.ruleType];
   
   // Check if this is an inherited global rule (shown because of entity filter)
@@ -3177,16 +3211,48 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
         />
       </TableCell>
       <TableCell>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          {/* Visual Flow Connector */}
+          <div className="relative flex flex-col items-center mr-1">
+            {/* Top connector line */}
+            {rowIndex > 1 && (
+              <div className="absolute -top-4 w-0.5 h-4 bg-border" />
+            )}
+            {/* Flow indicator icon */}
+            {rule.stopProcessing ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="w-5 h-5 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                    <Octagon className="h-3 w-3 text-red-600 dark:text-red-400" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs font-medium">Stop Processing</p>
+                  <p className="text-xs text-muted-foreground">No further rules execute after this</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                    <ArrowDown className="h-3 w-3 text-green-600 dark:text-green-400" />
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="text-xs font-medium">Continue</p>
+                  <p className="text-xs text-muted-foreground">Proceeds to next rule</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {/* Bottom connector line */}
+            {!isLast && !rule.stopProcessing && (
+              <div className="absolute -bottom-4 w-0.5 h-4 bg-border" />
+            )}
+          </div>
           <span title="Clear search/filters to reorder">
             <GripVertical className="h-4 w-4 text-muted-foreground/30" />
           </span>
           <span className="text-sm font-medium text-muted-foreground w-4 text-center">{rowIndex}</span>
-          {rule.stopProcessing && (
-            <span title="Stop Processing">
-              <Octagon className="h-3.5 w-3.5 text-red-500" />
-            </span>
-          )}
         </div>
       </TableCell>
       <TableCell>
@@ -4461,7 +4527,14 @@ export default function BusinessRules() {
                         <Card 
                           key={type}
                           className={`cursor-pointer hover-elevate transition-all ${selectedType === type ? 'ring-2 ring-primary' : ''}`}
-                          onClick={() => setSelectedType(type)}
+                          onClick={() => {
+                            setSelectedType(type);
+                            // Set default Stop Processing based on rule type
+                            // TRUE for Data Quality (validation) and Auto-Approval (first-match-wins behavior)
+                            // FALSE for Coding & Allocation, Matching, Exception, Routing (accumulate behavior)
+                            const shouldStopByDefault = type === "validation" || type === "auto_approval";
+                            setCodingStopProcessing(shouldStopByDefault);
+                          }}
                           data-testid={`card-rule-type-${type}`}
                         >
                           <CardContent className="p-3">
@@ -4604,14 +4677,56 @@ export default function BusinessRules() {
           {dialogStep === "build" && selectedType && (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <FileCheck className="h-5 w-5 text-primary" />
-                  Build Rule
-                  <Badge variant="outline" className="ml-2">{ruleTypeConfig[selectedType].label}</Badge>
-                </DialogTitle>
-                <DialogDescription>
-                  Define conditions and actions for your rule
-                </DialogDescription>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <DialogTitle className="flex items-center gap-2">
+                      <FileCheck className="h-5 w-5 text-primary" />
+                      Build Rule
+                      <Badge variant="outline" className="ml-2">{ruleTypeConfig[selectedType].label}</Badge>
+                    </DialogTitle>
+                    <DialogDescription>
+                      Define conditions and actions for your rule
+                    </DialogDescription>
+                  </div>
+                  {/* Prominent Stop Processing Toggle - Top Right */}
+                  <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-colors ${
+                    codingStopProcessing 
+                      ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800' 
+                      : 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800'
+                  }`}>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div className="flex items-center gap-2 cursor-help">
+                          {codingStopProcessing ? (
+                            <Octagon className="h-4 w-4 text-red-600 dark:text-red-400" />
+                          ) : (
+                            <ArrowDown className="h-4 w-4 text-green-600 dark:text-green-400" />
+                          )}
+                          <span className={`text-sm font-medium ${
+                            codingStopProcessing 
+                              ? 'text-red-700 dark:text-red-300' 
+                              : 'text-green-700 dark:text-green-300'
+                          }`}>
+                            {codingStopProcessing ? 'Stop After' : 'Continue'}
+                          </span>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent side="left" className="max-w-xs">
+                        <p className="text-xs font-medium mb-1">Execution Behavior</p>
+                        <p className="text-xs text-muted-foreground">
+                          {codingStopProcessing 
+                            ? 'When this rule triggers, no further rules in any phase will execute for this invoice.' 
+                            : 'After this rule triggers, processing continues to the next rule in sequence.'}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                    <Switch
+                      checked={codingStopProcessing}
+                      onCheckedChange={setCodingStopProcessing}
+                      data-testid="switch-stop-processing"
+                    />
+                  </div>
+                </div>
               </DialogHeader>
 
               <div className="space-y-5 py-4">
@@ -8091,26 +8206,6 @@ export default function BusinessRules() {
                           );
                         })()}
                         
-                        {/* Stop Processing Toggle */}
-                        <div className="flex items-center gap-2 pt-2 border-t border-dashed">
-                          <Checkbox
-                            id="stop-processing"
-                            checked={codingStopProcessing}
-                            onCheckedChange={(v) => setCodingStopProcessing(!!v)}
-                            data-testid="checkbox-stop-processing"
-                          />
-                          <Label htmlFor="stop-processing" className="text-sm cursor-pointer" data-testid="label-stop-processing">
-                            Stop processing further rules for these lines
-                          </Label>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="max-w-xs">
-                              <p className="text-xs">Enable this to prevent other Coding & Allocation rules from running on lines matched by this rule. Useful for stacking rules (e.g., "Code Laptops first, then code everything else").</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
                       </div>
                     ) : selectedType ? (
                       actions.map((action, index) => (
@@ -8607,18 +8702,18 @@ export default function BusinessRules() {
             )}
           </div>
 
-          {/* System Rules Section */}
+          {/* System Safety Nets Section - Grid View */}
           {filteredRules.filter(r => r.isSystemRule).length > 0 && (
-            <div className="space-y-3">
+            <div className="space-y-3 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-                <h2 className="font-semibold">System Rules</h2>
+                <Lock className="h-5 w-5 text-slate-600 dark:text-slate-400" />
+                <h2 className="font-semibold">System Safety Nets</h2>
                 <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                   {filteredRules.filter(r => r.isSystemRule).length}
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground -mt-1">
-                Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
+                Protected system rules that ensure compliance and data integrity. These run last and cannot be modified.
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {filteredRules.filter(r => r.isSystemRule).map(rule => (
@@ -8702,6 +8797,7 @@ export default function BusinessRules() {
                           onDelete={() => deleteRule(rule.id)}
                           ruleTypeConfig={ruleTypeConfig}
                           scopeFilter={scopeFilter}
+                          isLast={index === visibleCustomRules.length - 1}
                         />
                       ))}
                     </TableBody>
@@ -8795,6 +8891,7 @@ export default function BusinessRules() {
                                     ruleTypeConfig={ruleTypeConfig}
                                     dragDisabled={false}
                                     scopeFilter={scopeFilter}
+                                    isLast={index === phaseRules.length - 1}
                                   />
                                 ))}
                               </TableBody>
@@ -8851,6 +8948,7 @@ export default function BusinessRules() {
                               ruleTypeConfig={ruleTypeConfig}
                               dragDisabled={false}
                               scopeFilter={scopeFilter}
+                              isLast={index === visibleCustomRules.length - 1}
                             />
                           ))}
                         </TableBody>
@@ -8874,18 +8972,18 @@ export default function BusinessRules() {
             )}
           </div>
 
-          {/* System Rules Section */}
+          {/* System Safety Nets Section - List View */}
           {filteredRules.filter(r => r.isSystemRule).length > 0 && (
-            <div className="space-y-3">
+            <div className="space-y-3 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-                <h2 className="font-semibold">System Rules</h2>
+                <Lock className="h-5 w-5 text-slate-600 dark:text-slate-400" />
+                <h2 className="font-semibold">System Safety Nets</h2>
                 <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                   {filteredRules.filter(r => r.isSystemRule).length}
                 </Badge>
               </div>
               <p className="text-sm text-muted-foreground -mt-1">
-                Pre-configured rules that ensure compliance and data integrity. These cannot be deleted.
+                Protected system rules that ensure compliance and data integrity. These run last and cannot be modified.
               </p>
               <div className="border rounded-md bg-background">
                 <Table>
