@@ -5393,14 +5393,18 @@ export default function BusinessRules() {
                                     </div>
                                     
                                     {/* Summary text */}
-                                    {crossFieldData.triggerField && crossFieldData.targetField && crossFieldData.requirement && (
+                                    {crossFieldData.triggerField && crossFieldData.triggerOperator && crossFieldData.targetField && crossFieldData.requirement && (
                                       <div className="text-xs text-muted-foreground pt-2 border-t">
                                         <span className="font-medium">Summary:</span>{" "}
                                         {crossFieldData.requirement === "is_required" ? "Require" : crossFieldData.requirement === "is_not_allowed" ? "Disallow" : "Validate"}{" "}
-                                        <span className="font-medium">{crossFieldTargetFields.find(f => f.value === crossFieldData.targetField)?.label}</span>{" "}
+                                        <span className="font-medium">{crossFieldTargetFields.find(f => f.value === crossFieldData.targetField)?.label || crossFieldData.targetField}</span>{" "}
                                         when{" "}
-                                        <span className="font-medium">{selectedTrigger?.label}</span>{" "}
-                                        {availableOperators.find(o => o.value === crossFieldData.triggerOperator)?.label?.toLowerCase() || crossFieldData.triggerOperator}{" "}
+                                        <span className="font-medium">{selectedTrigger?.label || crossFieldData.triggerField}</span>{" "}
+                                        {(() => {
+                                          const allOperators = Object.values(crossFieldTriggerOperators).flat();
+                                          const opLabel = allOperators.find(o => o.value === crossFieldData.triggerOperator)?.label;
+                                          return opLabel?.toLowerCase() || crossFieldData.triggerOperator.replace(/_/g, " ");
+                                        })()}{" "}
                                         <span className="font-medium">{crossFieldData.triggerValue}</span>
                                         {crossFieldData.pattern && <> (matching <code className="bg-muted px-1 rounded">{crossFieldData.pattern}</code>)</>}
                                       </div>
