@@ -464,14 +464,7 @@ export default function FieldSettings() {
           </Label>
           <Select value={selectedEntity} onValueChange={setSelectedEntity}>
             <SelectTrigger id="entity-select" className="w-[220px]" data-testid="select-entity-scope">
-              <div className="flex items-center gap-2">
-                {selectedEntity === "global" ? (
-                  <Globe className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <Building2 className="h-4 w-4 text-muted-foreground" />
-                )}
-                <SelectValue />
-              </div>
+              <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {availableEntities.map((entity) => (
