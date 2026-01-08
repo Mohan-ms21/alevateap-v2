@@ -84,7 +84,7 @@ const standardHeaderFields: Field[] = [
   { id: "h16", name: "po_number", label: "PO Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
   { id: "h17", name: "contract_reference", label: "Contract Reference", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Associated contract number" },
   { id: "h18", name: "payment_terms", label: "Payment Terms", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Payment terms lookup" },
-  { id: "h19", name: "assignee", label: "Assignee", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
+  { id: "h19", name: "current_assignee", label: "Current Assignee", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
 ];
 
 const standardLineFields: Field[] = [
