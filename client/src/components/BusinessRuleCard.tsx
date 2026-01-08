@@ -12,30 +12,41 @@ interface EntityScope {
 }
 
 // Rule type color configuration matching List View
-const ruleTypeConfig: Record<string, { label: string; color: string }> = {
+const ruleTypeConfig: Record<string, { label: string; color: string; phase: number }> = {
   "auto_approval": { 
     label: "Auto-Approval", 
-    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" 
+    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+    phase: 5
   },
   "exception": { 
     label: "Exception Rule", 
-    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" 
+    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+    phase: 4
   },
   "routing": { 
     label: "Routing Rule", 
-    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" 
+    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+    phase: 5
   },
   "gl_coding": { 
     label: "GL Coding", 
-    color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400" 
+    color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+    phase: 3
+  },
+  "coding_allocation": { 
+    label: "Coding & Allocation", 
+    color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+    phase: 3
   },
   "validation": { 
-    label: "Validation", 
-    color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" 
+    label: "Data Quality", 
+    color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+    phase: 1
   },
   "matching": { 
     label: "Matching", 
-    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400" 
+    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
+    phase: 2
   },
 };
 
@@ -60,18 +71,6 @@ interface BusinessRuleCardProps {
   showDragHandle?: boolean;
 }
 
-function getPriorityBadge(priority: number) {
-  if (priority <= 20) {
-    // High Priority: Orange (#ff2900 from Status Colors palette) - distinct from red Validation tags
-    return { label: "High", className: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 border-orange-200 dark:border-orange-800" };
-  } else if (priority <= 50) {
-    // Medium Priority: Amber/Yellow (#ffc600 from Status Colors palette)
-    return { label: "Medium", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200 dark:border-amber-800" };
-  } else {
-    // Low Priority: Teal (#0499a9 from Data Visualization palette) - distinct from grey System tags
-    return { label: "Low", className: "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 border-teal-200 dark:border-teal-800" };
-  }
-}
 
 export default function BusinessRuleCard({
   name,
@@ -90,8 +89,7 @@ export default function BusinessRuleCard({
   onDelete,
   showDragHandle = false
 }: BusinessRuleCardProps) {
-  const priorityBadge = priority !== undefined ? getPriorityBadge(priority) : null;
-  const typeConfig = ruleTypeConfig[ruleType.toLowerCase()];
+  const typeConfig = ruleTypeConfig[ruleType.toLowerCase()] || ruleTypeConfig[ruleType];
   
   const isGlobal = !scope || scope.type === "global";
   const entityCount = scope?.companyCodes?.length || 0;
@@ -166,14 +164,12 @@ export default function BusinessRuleCard({
               )}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
+              <Badge variant="outline" className="text-xs">
+                Phase {typeConfig?.phase || 5}
+              </Badge>
               <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
                 {typeConfig?.label || ruleType}
               </span>
-              {priorityBadge && (
-                <Badge variant="outline" className={`text-xs ${priorityBadge.className}`}>
-                  Priority: {priority}
-                </Badge>
-              )}
               {isSystemRule && (
                 <Badge variant="outline" className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
                   System

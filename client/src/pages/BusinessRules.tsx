@@ -2963,15 +2963,11 @@ const getCategoryForRule = (rule: BusinessRule): RuleCategory[] => {
   }
 };
 
-const getPriorityLabel = (priority: number): string => {
-  if (priority <= 20) return "High";
-  if (priority <= 50) return "Medium";
-  return "Low";
-};
 
 // Sortable Row Component for drag-and-drop
 interface SortableRowProps {
   rule: BusinessRule;
+  rowIndex: number;
   isSelected: boolean;
   onToggleSelection: () => void;
   onToggleRule: (active: boolean) => void;
@@ -2982,7 +2978,7 @@ interface SortableRowProps {
   scopeFilter: string[];
 }
 
-function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter }: SortableRowProps) {
+function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -2999,12 +2995,6 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
     zIndex: isDragging ? 1000 : 'auto' as const,
   };
 
-  // Priority colors: Orange for High, Amber for Medium, Teal for Low (matching BusinessRuleCard)
-  const priorityColor = rule.priority <= 20 
-    ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-    : rule.priority <= 50
-      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-      : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
   const typeConfig = ruleTypeConfig[rule.ruleType];
   
   // Check if this is an inherited global rule (shown because of entity filter)
@@ -3042,9 +3032,7 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
               <GripVertical className="h-4 w-4 text-muted-foreground/30" />
             </span>
           )}
-          <Badge variant="outline" className={`text-xs ${priorityColor}`}>
-            {rule.priority}
-          </Badge>
+          <span className="text-sm font-medium text-muted-foreground w-4 text-center">{rowIndex}</span>
           {rule.stopProcessing && (
             <span title="Stop Processing">
               <Octagon className="h-3.5 w-3.5 text-red-500" />
@@ -3161,6 +3149,7 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
 // Static Row Component for when drag is disabled (no useSortable hook)
 interface StaticRowProps {
   rule: BusinessRule;
+  rowIndex: number;
   isSelected: boolean;
   onToggleSelection: () => void;
   onToggleRule: (active: boolean) => void;
@@ -3170,13 +3159,7 @@ interface StaticRowProps {
   scopeFilter: string[];
 }
 
-function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter }: StaticRowProps) {
-  // Priority colors: Orange for High, Amber for Medium, Teal for Low (matching BusinessRuleCard)
-  const priorityColor = rule.priority <= 20 
-    ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-    : rule.priority <= 50
-      ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-      : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
+function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter }: StaticRowProps) {
   const typeConfig = ruleTypeConfig[rule.ruleType];
   
   // Check if this is an inherited global rule (shown because of entity filter)
@@ -3198,9 +3181,7 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
           <span title="Clear search/filters to reorder">
             <GripVertical className="h-4 w-4 text-muted-foreground/30" />
           </span>
-          <Badge variant="outline" className={`text-xs ${priorityColor}`}>
-            {rule.priority}
-          </Badge>
+          <span className="text-sm font-medium text-muted-foreground w-4 text-center">{rowIndex}</span>
           {rule.stopProcessing && (
             <span title="Stop Processing">
               <Octagon className="h-3.5 w-3.5 text-red-500" />
@@ -3335,7 +3316,6 @@ export default function BusinessRules() {
   const [actions, setActions] = useState<Action[]>([
     { id: "1", type: "", value: "" }
   ]);
-  const [rulePriority, setRulePriority] = useState(50);
   const [approvalStrategy, setApprovalStrategy] = useState<ApprovalStrategy>("custom");
   const [routingType, setRoutingType] = useState<RoutingType>("sequential");
   const [slaEnabled, setSlaEnabled] = useState(false);
@@ -3489,7 +3469,6 @@ export default function BusinessRules() {
     setRuleDescription("");
     setConditionGroups(createDefaultConditionGroup());
     setActions([{ id: "1", type: "", value: "" }]);
-    setRulePriority(50);
     setApprovalStrategy("custom");
     setRoutingType("sequential");
     setSlaEnabled(false);
@@ -3806,6 +3785,17 @@ export default function BusinessRules() {
       } : a);
     }
     
+    // Auto-calculate priority: append to end of phase group
+    const rulePhase = ruleTypeConfig[selectedType || "auto_approval"]?.phase || 5;
+    const rulesInSamePhase = rules.filter(r => {
+      const phase = ruleTypeConfig[r.ruleType]?.phase || 5;
+      return phase === rulePhase && !r.isSystemRule;
+    });
+    const maxPriorityInPhase = rulesInSamePhase.length > 0 
+      ? Math.max(...rulesInSamePhase.map(r => r.priority))
+      : 0;
+    const newPriority = maxPriorityInPhase + 10;
+    
     const newRule: BusinessRule = {
       id: Date.now().toString(),
       name: ruleName || "New Rule",
@@ -3816,7 +3806,7 @@ export default function BusinessRules() {
       isActive: true,
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
-      priority: rulePriority,
+      priority: newPriority,
       routingType: selectedType === "routing" && approvalStrategy === "custom" ? routingType : undefined,
       approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined,
       matchingConfig: selectedType === "matching" ? matchingConfig : undefined,
@@ -4101,6 +4091,29 @@ export default function BusinessRules() {
   }, [rules]);
 
   // Phase definitions for section headers
+  // 
+  // EXECUTION STRATEGY BY PHASE (Backend Logic):
+  // ============================================
+  // Phase 1 - Data Quality: RUN_ALL_ACCUMULATE
+  //   Execute all active rules. Collect ALL error messages. If ErrorCount > 0, status = Rejected.
+  //
+  // Phase 2 - Matching: FIRST_MATCH_WINS
+  //   Execute rules in order. First condition returning TRUE applies action and STOPS processing this phase.
+  //
+  // Phase 3 - Coding & Allocation: RUN_ALL_FILL_GAPS
+  //   Execute all rules. If target field already set by previous rule, SKIP that action (unless "Overwrite" enabled).
+  //
+  // Phase 4 - Exception: RUN_ALL_ACCUMULATE
+  //   Execute all rules. Add multiple flags (e.g., "Price Variance" AND "Tax Mismatch").
+  //
+  // Phase 5 - Routing & Approval: Mixed
+  //   - Routing: RUN_ALL_ACCUMULATE - Append approvers to chain (do not replace unless specified)
+  //   - Auto-Approval: FIRST_MATCH_WINS - First matching rule approves and stops
+  //
+  // STOP PROCESSING OVERRIDE:
+  //   If a rule has "Stop Processing" enabled, execute its action then immediately EXIT the rule engine
+  //   for the current invoice (skip all subsequent rules in ALL phases).
+  //
   const phaseDefinitions = [
     { phase: 1, label: "Phase 1: Data Quality", category: "validation" as RuleCategory },
     { phase: 2, label: "Phase 2: Matching", category: "matching" as RuleCategory },
@@ -4763,47 +4776,15 @@ export default function BusinessRules() {
                 
                 <Separator />
                 
-                <div className="grid grid-cols-[1fr_auto] gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="rule-name">Rule Name</Label>
-                    <Input
-                      id="rule-name"
-                      placeholder="Enter a descriptive name"
-                      value={ruleName}
-                      onChange={(e) => setRuleName(e.target.value)}
-                      data-testid="input-rule-name"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="rule-priority" className="flex items-center gap-1 whitespace-nowrap">
-                      Priority (1-100)
-                      <Tooltip delayDuration={0}>
-                        <TooltipTrigger asChild>
-                          <Lightbulb className="h-3.5 w-3.5 text-amber-500 cursor-help" />
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" align="end" className="max-w-[280px] z-[9999]" sideOffset={5}>
-                          {selectedType === "coding_allocation" ? (
-                            <p className="text-xs leading-relaxed">Determines execution order. Coding rules are <strong>Stackable</strong>: Multiple rules can apply to the same invoice unless 'Stop Processing' is checked.</p>
-                          ) : (
-                            <p className="text-xs leading-relaxed">Determines execution order. <strong>First Match Wins</strong>: The system stops checking lower-priority rules once a match is found.</p>
-                          )}
-                        </TooltipContent>
-                      </Tooltip>
-                    </Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id="rule-priority"
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={rulePriority}
-                        onChange={(e) => setRulePriority(Math.max(1, Math.min(100, parseInt(e.target.value) || 50)))}
-                        className="w-20"
-                        data-testid="input-rule-priority"
-                      />
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">Lower = higher priority</span>
-                    </div>
-                  </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rule-name">Rule Name</Label>
+                  <Input
+                    id="rule-name"
+                    placeholder="Enter a descriptive name"
+                    value={ruleName}
+                    onChange={(e) => setRuleName(e.target.value)}
+                    data-testid="input-rule-name"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="rule-desc">Description</Label>
@@ -8254,11 +8235,11 @@ export default function BusinessRules() {
                               AI
                             </Badge>
                           )}
-                          <Badge variant="outline" className="gap-1">
-                            Priority: {rulePriority}
-                          </Badge>
                         </CardTitle>
-                        <Badge variant="secondary" className="mt-1">{ruleTypeConfig[selectedType].label}</Badge>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Badge variant="outline" className="text-xs">Phase {ruleTypeConfig[selectedType].phase}</Badge>
+                          <Badge variant="secondary">{ruleTypeConfig[selectedType].label}</Badge>
+                        </div>
                       </div>
                       <Switch defaultChecked data-testid="switch-rule-enabled" />
                     </div>
@@ -8698,7 +8679,7 @@ export default function BusinessRules() {
                             data-testid="checkbox-select-all"
                           />
                         </TableHead>
-                        <TableHead className="w-24">Priority</TableHead>
+                        <TableHead className="w-12">#</TableHead>
                         <TableHead>Rule Name</TableHead>
                         <TableHead className="w-28">Scope</TableHead>
                         <TableHead>Type</TableHead>
@@ -8709,8 +8690,9 @@ export default function BusinessRules() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {visibleCustomRules.map(rule => (
+                      {visibleCustomRules.map((rule, index) => (
                         <StaticRow
+                          rowIndex={index + 1}
                           key={rule.id}
                           rule={rule}
                           isSelected={selectedRules.has(rule.id)}
@@ -8785,7 +8767,7 @@ export default function BusinessRules() {
                                     data-testid={`checkbox-select-all-phase-${phaseDef.phase}`}
                                   />
                                 </TableHead>
-                                <TableHead className="w-24">Priority</TableHead>
+                                <TableHead className="w-12">#</TableHead>
                                 <TableHead>Rule Name</TableHead>
                                 <TableHead className="w-28">Scope</TableHead>
                                 <TableHead>Type</TableHead>
@@ -8800,9 +8782,10 @@ export default function BusinessRules() {
                               strategy={verticalListSortingStrategy}
                             >
                               <TableBody>
-                                {phaseRules.map(rule => (
+                                {phaseRules.map((rule, index) => (
                                   <SortableRow
                                     key={rule.id}
+                                    rowIndex={index + 1}
                                     rule={rule}
                                     isSelected={selectedRules.has(rule.id)}
                                     onToggleSelection={() => toggleRuleSelection(rule.id)}
@@ -8840,7 +8823,7 @@ export default function BusinessRules() {
                               data-testid="checkbox-select-all"
                             />
                           </TableHead>
-                          <TableHead className="w-24">Priority</TableHead>
+                          <TableHead className="w-12">#</TableHead>
                           <TableHead>Rule Name</TableHead>
                           <TableHead className="w-28">Scope</TableHead>
                           <TableHead>Type</TableHead>
@@ -8855,9 +8838,10 @@ export default function BusinessRules() {
                         strategy={verticalListSortingStrategy}
                       >
                         <TableBody>
-                          {visibleCustomRules.map(rule => (
+                          {visibleCustomRules.map((rule, index) => (
                             <SortableRow
                               key={rule.id}
+                              rowIndex={index + 1}
                               rule={rule}
                               isSelected={selectedRules.has(rule.id)}
                               onToggleSelection={() => toggleRuleSelection(rule.id)}
