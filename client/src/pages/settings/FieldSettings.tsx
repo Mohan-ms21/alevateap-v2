@@ -266,6 +266,16 @@ export default function FieldSettings() {
                 System
               </Badge>
             )}
+            {(field.name === "credit_note_number" || field.name === "credit_reason") && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[220px]">
+                  <p className="text-xs">Only shown for Credit Note document type</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
           </div>
         </TableCell>
         <TableCell>
@@ -277,7 +287,6 @@ export default function FieldSettings() {
         <TableCell>
           <Switch 
             checked={field.required} 
-            disabled={field.isSystem}
             onCheckedChange={(checked) => handleToggleRequired(field.id, context, checked)}
             data-testid={`switch-required-${field.id}`}
           />
