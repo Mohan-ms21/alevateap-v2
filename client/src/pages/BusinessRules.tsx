@@ -1166,28 +1166,27 @@ const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefi
   exceptionConditionLibrary.find(c => c.value === value);
 
 // Data Quality Rule-specific conditions - Advanced logic checks (NOT simple mandatory fields - those go in Field Settings)
-type ValidationConditionCategory = "date_logic" | "format_regex" | "financial_math" | "conditional";
+type ValidationConditionCategory = "date_fields" | "format_id_fields" | "financial_fields" | "context_fields";
 
 interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ValidationConditionCategory;
   showRegexInput?: boolean; // Show regex pattern input when regex operator selected
-  crossFieldLogic?: boolean; // Enables cross-field conditional UI
 }
 
 const validationConditionCategories = [
-  { key: "date_logic" as ValidationConditionCategory, label: "Date Logic", icon: "calendar" },
-  { key: "format_regex" as ValidationConditionCategory, label: "Format & Regex", icon: "regex" },
-  { key: "financial_math" as ValidationConditionCategory, label: "Financial Math", icon: "calculator" },
-  { key: "conditional" as ValidationConditionCategory, label: "Conditional Checks", icon: "git-branch" }
+  { key: "date_fields" as ValidationConditionCategory, label: "Date Fields", icon: "calendar" },
+  { key: "format_id_fields" as ValidationConditionCategory, label: "Format & ID Fields", icon: "regex" },
+  { key: "financial_fields" as ValidationConditionCategory, label: "Financial Fields", icon: "calculator" },
+  { key: "context_fields" as ValidationConditionCategory, label: "Context Fields", icon: "globe" }
 ];
 
 const validationConditionLibrary: ValidationConditionDef[] = [
-  // Group A: Date Logic - Fields: Invoice Date, Due Date, Received Date
+  // --- Date Fields ---
   { 
     value: "invoice_date", 
     label: "Invoice Date", 
     description: "Check date-based validation rules for Invoice Date",
-    category: "date_logic",
+    category: "date_fields",
     inputType: "validation",
     operators: [
       { value: "is_older_than_days", label: "Is Older Than (Days)" },
@@ -1201,7 +1200,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     value: "due_date", 
     label: "Due Date", 
     description: "Check date-based validation rules for Due Date",
-    category: "date_logic",
+    category: "date_fields",
     inputType: "validation",
     operators: [
       { value: "is_older_than_days", label: "Is Older Than (Days)" },
@@ -1215,7 +1214,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     value: "received_date", 
     label: "Received Date", 
     description: "Check date-based validation rules for Received Date",
-    category: "date_logic",
+    category: "date_fields",
     inputType: "validation",
     operators: [
       { value: "is_older_than_days", label: "Is Older Than (Days)" },
@@ -1226,12 +1225,12 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     defaultOperator: "is_before_field"
   },
 
-  // Group B: Format & Regex - Fields: PO Number, Supplier Tax ID, Invoice Number, IBAN
+  // --- Format & ID Fields ---
   { 
     value: "po_number", 
     label: "PO Number", 
     description: "Validate PO Number format using pattern matching or regex",
-    category: "format_regex",
+    category: "format_id_fields",
     inputType: "validation",
     showRegexInput: true,
     operators: [
@@ -1246,7 +1245,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     value: "supplier_tax_id", 
     label: "Supplier Tax ID", 
     description: "Validate Supplier Tax ID format (VAT, EIN, etc.) using regex",
-    category: "format_regex",
+    category: "format_id_fields",
     inputType: "validation",
     showRegexInput: true,
     operators: [
@@ -1261,7 +1260,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     value: "invoice_number", 
     label: "Invoice Number", 
     description: "Validate Invoice Number format using pattern matching or regex",
-    category: "format_regex",
+    category: "format_id_fields",
     inputType: "validation",
     showRegexInput: true,
     operators: [
@@ -1273,10 +1272,27 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     defaultOperator: "matches_regex"
   },
   { 
+    value: "contract_id", 
+    label: "Contract ID", 
+    description: "Validate Contract ID format using pattern matching or regex",
+    category: "format_id_fields",
+    inputType: "validation",
+    showRegexInput: true,
+    operators: [
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" },
+      { value: "exists", label: "Exists" },
+      { value: "not_exists", label: "Does Not Exist" }
+    ],
+    defaultOperator: "matches_regex"
+  },
+  { 
     value: "iban", 
     label: "IBAN", 
     description: "Validate IBAN format using country-specific regex patterns",
-    category: "format_regex",
+    category: "format_id_fields",
     inputType: "validation",
     showRegexInput: true,
     operators: [
@@ -1288,12 +1304,12 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     defaultOperator: "matches_regex"
   },
 
-  // Group C: Financial Math - Fields: Total Amount, Tax Amount
+  // --- Financial Fields ---
   { 
     value: "total_amount", 
     label: "Total Amount", 
     description: "Validate total amount calculations and integrity",
-    category: "financial_math",
+    category: "financial_fields",
     inputType: "validation",
     operators: [
       { value: "not_equals_sum_of_lines", label: "Does Not Equal Sum of Lines" },
@@ -1303,10 +1319,10 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     defaultOperator: "not_equals_sum_of_lines"
   },
   { 
-    value: "tax_amount", 
-    label: "Tax Amount", 
-    description: "Validate tax amount calculations and percentages",
-    category: "financial_math",
+    value: "tax_amount_ocr", 
+    label: "Tax Amount (OCR Extracted)", 
+    description: "Validate OCR-extracted tax amount calculations and percentages",
+    category: "financial_fields",
     inputType: "validation",
     operators: [
       { value: "not_equals_sum_of_lines", label: "Does Not Equal Sum of Lines" },
@@ -1315,22 +1331,73 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     ],
     defaultOperator: "exceeds_percent_of_net"
   },
-
-  // Group D: Conditional Checks - Cross-field logic
   { 
-    value: "cross_field_check", 
-    label: "Cross-Field Condition", 
-    description: "Check if Field A condition is true AND Field B meets another condition",
-    category: "conditional",
+    value: "line_item_count", 
+    label: "Line Item Count", 
+    description: "Validate number of line items on the invoice",
+    category: "financial_fields",
     inputType: "validation",
-    crossFieldLogic: true,
     operators: [
-      { value: "and_field_empty", label: "AND Field Is Empty" },
-      { value: "and_field_not_empty", label: "AND Field Is Not Empty" },
-      { value: "and_field_equals", label: "AND Field Equals" },
-      { value: "and_field_not_equals", label: "AND Field Does Not Equal" }
+      { value: "gt", label: "Greater Than" },
+      { value: "lt", label: "Less Than" },
+      { value: "equals", label: "Equals" },
+      { value: "is_zero", label: "Is Zero" }
     ],
-    defaultOperator: "and_field_empty"
+    defaultOperator: "is_zero"
+  },
+
+  // --- Context Fields ---
+  { 
+    value: "supplier_country", 
+    label: "Supplier Country", 
+    description: "Supplier's country of origin",
+    category: "context_fields",
+    inputType: "validation",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "ship_to_country", 
+    label: "Ship-To Country", 
+    description: "Destination country for goods/services",
+    category: "context_fields",
+    inputType: "validation",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "erp_system", 
+    label: "ERP System", 
+    description: "Target ERP system for this invoice",
+    category: "context_fields",
+    inputType: "validation",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "source", 
+    label: "Source (Email/Scan/API)", 
+    description: "How the invoice was received",
+    category: "context_fields",
+    inputType: "validation",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    defaultOperator: "equals"
   }
 ];
 
@@ -3450,11 +3517,24 @@ export default function BusinessRules() {
                   ? getRoutingConditionDef(value)
                   : selectedType === "auto_approval"
                     ? getAutoApprovalConditionDef(value)
-                    : getConditionDef(value);
+                    : selectedType === "validation"
+                      ? getValidationConditionDef(value)
+                      : selectedType === "exception"
+                        ? getExceptionConditionDef(value)
+                        : getConditionDef(value);
               
               if (condDef?.defaultOperator) {
                 return { ...c, [field]: value, operator: condDef.defaultOperator, value: "" };
               }
+            }
+            
+            // When operator changes to exists/not_exists/is_in_future/is_negative/is_zero/not_equals_sum_of_lines, clear value
+            if (field === "operator" && (
+              value === "exists" || value === "not_exists" || 
+              value === "is_in_future" || value === "is_negative" || 
+              value === "is_zero" || value === "not_equals_sum_of_lines"
+            )) {
+              return { ...c, operator: value, value: "" };
             }
             
             return { ...c, [field]: value };
@@ -4684,26 +4764,8 @@ export default function BusinessRules() {
                             <Select 
                               value={condition.field} 
                               onValueChange={(v) => {
-                                // Use rule-type-specific condition def
-                                const condDef = selectedType === "matching" 
-                                  ? getMatchingConditionDef(v) 
-                                  : selectedType === "routing"
-                                    ? getRoutingConditionDef(v)
-                                    : getConditionDef(v);
+                                // Use rule-type-specific condition def - updateConditionInGroup handles setting default operator
                                 updateConditionInGroup(group.id, condition.id, "field", v);
-                                // Handle different input types
-                                if (condDef?.inputType === "boolean") {
-                                  // Boolean conditions use exists operator, no value needed
-                                  updateConditionInGroup(group.id, condition.id, "operator", "exists");
-                                  updateConditionInGroup(group.id, condition.id, "value", "");
-                                } else {
-                                  // Auto-set default operator when field changes
-                                  if (condDef?.defaultOperator) {
-                                    updateConditionInGroup(group.id, condition.id, "operator", condDef.defaultOperator);
-                                  }
-                                  // Clear value when switching condition type
-                                  updateConditionInGroup(group.id, condition.id, "value", "");
-                                }
                               }}
                             >
                               <SelectTrigger className="w-[180px]" data-testid={`select-field-${condition.id}`}>
@@ -5116,12 +5178,16 @@ export default function BusinessRules() {
                               // Validation conditions - show operator and context-appropriate value inputs
                               if (condDef.inputType === "validation" && condDef.operators) {
                                 const validationCondDef = condDef as ValidationConditionDef;
-                                const isRegexOperator = condition.operator === "matches_regex" || condition.operator === "not_matches_regex";
-                                const isContainsOperator = condition.operator === "contains" || condition.operator === "not_contains";
-                                const needsDaysInput = condition.operator === "is_older_than_days";
-                                const needsFieldSelect = condition.operator === "is_before_field" || condition.operator === "is_after_field";
-                                const needsPercentInput = condition.operator === "exceeds_percent_of_net";
-                                const isCrossField = validationCondDef.crossFieldLogic;
+                                const effectiveOperator = condition.operator || condDef.defaultOperator;
+                                const isRegexOperator = effectiveOperator === "matches_regex" || effectiveOperator === "not_matches_regex";
+                                const isContainsOperator = effectiveOperator === "contains" || effectiveOperator === "not_contains";
+                                const needsDaysInput = effectiveOperator === "is_older_than_days";
+                                const needsFieldSelect = effectiveOperator === "is_before_field" || effectiveOperator === "is_after_field";
+                                const needsPercentInput = effectiveOperator === "exceeds_percent_of_net";
+                                const needsCountInput = effectiveOperator === "gt" || effectiveOperator === "lt" || effectiveOperator === "equals";
+                                const isExistsOperator = effectiveOperator === "exists" || effectiveOperator === "not_exists";
+                                const isNoValueOperator = effectiveOperator === "is_in_future" || effectiveOperator === "is_negative" || effectiveOperator === "not_equals_sum_of_lines" || effectiveOperator === "is_zero";
+                                const isContextField = validationCondDef.category === "context_fields";
                                 
                                 return (
                                   <>
@@ -5228,45 +5294,108 @@ export default function BusinessRules() {
                                       </div>
                                     )}
                                     
-                                    {/* Cross-field logic UI */}
-                                    {isCrossField && (
-                                      <div className="flex items-center gap-2">
-                                        <Select 
-                                          value={condition.value?.split(":")[0] || ""} 
-                                          onValueChange={(v) => {
-                                            const currentSecondValue = condition.value?.split(":")[1] || "";
-                                            updateConditionInGroup(group.id, condition.id, "value", `${v}:${currentSecondValue}`);
-                                          }}
-                                        >
-                                          <SelectTrigger className="w-[140px]" data-testid={`select-field-a-${condition.id}`}>
-                                            <SelectValue placeholder="Field A..." />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            <SelectItem value="po_number">PO Number</SelectItem>
-                                            <SelectItem value="cost_center">Cost Center</SelectItem>
-                                            <SelectItem value="supplier_tax_id">Supplier Tax ID</SelectItem>
-                                            <SelectItem value="delivery_note">Delivery Note</SelectItem>
-                                          </SelectContent>
-                                        </Select>
-                                        <span className="text-sm text-muted-foreground">when</span>
-                                        <Select 
-                                          value={condition.value?.split(":")[1] || ""} 
-                                          onValueChange={(v) => {
-                                            const currentFirstValue = condition.value?.split(":")[0] || "";
-                                            updateConditionInGroup(group.id, condition.id, "value", `${currentFirstValue}:${v}`);
-                                          }}
-                                        >
-                                          <SelectTrigger className="w-[140px]" data-testid={`select-field-b-${condition.id}`}>
-                                            <SelectValue placeholder="Field B..." />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            <SelectItem value="invoice_type_goods">Invoice Type = Goods</SelectItem>
-                                            <SelectItem value="invoice_type_services">Invoice Type = Services</SelectItem>
-                                            <SelectItem value="amount_over_1000">Amount &gt; $1,000</SelectItem>
-                                            <SelectItem value="amount_over_10000">Amount &gt; $10,000</SelectItem>
-                                          </SelectContent>
-                                        </Select>
-                                      </div>
+                                    {/* Count input for line item count */}
+                                    {needsCountInput && condition.field === "line_item_count" && (
+                                      <Input
+                                        type="number"
+                                        placeholder="0"
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="w-20"
+                                        data-testid={`input-count-${condition.id}`}
+                                      />
+                                    )}
+                                    
+                                    {/* Exists/Not Exists operators - no value input needed */}
+                                    {isExistsOperator && (
+                                      <span className="text-sm text-muted-foreground italic">(No value needed)</span>
+                                    )}
+                                    
+                                    {/* No value operators - is_in_future, is_negative, etc. */}
+                                    {isNoValueOperator && !isExistsOperator && (
+                                      <span className="text-sm text-muted-foreground italic">(Auto-calculated)</span>
+                                    )}
+                                    
+                                    {/* Context fields - dropdown selectors (only show when value is needed) */}
+                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "supplier_country" && (
+                                      <Select 
+                                        value={condition.value} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                      >
+                                        <SelectTrigger className="w-[160px]" data-testid={`select-country-${condition.id}`}>
+                                          <SelectValue placeholder="Select country..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="US">United States</SelectItem>
+                                          <SelectItem value="DE">Germany</SelectItem>
+                                          <SelectItem value="GB">United Kingdom</SelectItem>
+                                          <SelectItem value="FR">France</SelectItem>
+                                          <SelectItem value="CN">China</SelectItem>
+                                          <SelectItem value="JP">Japan</SelectItem>
+                                          <SelectItem value="IN">India</SelectItem>
+                                          <SelectItem value="BR">Brazil</SelectItem>
+                                          <SelectItem value="MX">Mexico</SelectItem>
+                                          <SelectItem value="CA">Canada</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    
+                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "ship_to_country" && (
+                                      <Select 
+                                        value={condition.value} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                      >
+                                        <SelectTrigger className="w-[160px]" data-testid={`select-ship-country-${condition.id}`}>
+                                          <SelectValue placeholder="Select country..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="US">United States</SelectItem>
+                                          <SelectItem value="DE">Germany</SelectItem>
+                                          <SelectItem value="GB">United Kingdom</SelectItem>
+                                          <SelectItem value="FR">France</SelectItem>
+                                          <SelectItem value="CN">China</SelectItem>
+                                          <SelectItem value="JP">Japan</SelectItem>
+                                          <SelectItem value="IN">India</SelectItem>
+                                          <SelectItem value="BR">Brazil</SelectItem>
+                                          <SelectItem value="MX">Mexico</SelectItem>
+                                          <SelectItem value="CA">Canada</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    
+                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "erp_system" && (
+                                      <Select 
+                                        value={condition.value} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                      >
+                                        <SelectTrigger className="w-[160px]" data-testid={`select-erp-${condition.id}`}>
+                                          <SelectValue placeholder="Select ERP..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="SAP">SAP</SelectItem>
+                                          <SelectItem value="Oracle">Oracle</SelectItem>
+                                          <SelectItem value="NetSuite">NetSuite</SelectItem>
+                                          <SelectItem value="Dynamics">Microsoft Dynamics</SelectItem>
+                                          <SelectItem value="Workday">Workday</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    
+                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "source" && (
+                                      <Select 
+                                        value={condition.value} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                      >
+                                        <SelectTrigger className="w-[140px]" data-testid={`select-source-${condition.id}`}>
+                                          <SelectValue placeholder="Select source..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="email">Email</SelectItem>
+                                          <SelectItem value="scan">Scan/Upload</SelectItem>
+                                          <SelectItem value="api">API Integration</SelectItem>
+                                          <SelectItem value="portal">Supplier Portal</SelectItem>
+                                        </SelectContent>
+                                      </Select>
                                     )}
                                   </>
                                 );
