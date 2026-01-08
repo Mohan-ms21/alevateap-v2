@@ -3100,9 +3100,8 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
       <TableCell>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-              <span className="opacity-60">{typeConfig?.phase || ''}</span>
-              {typeConfig?.label || rule.ruleType}
+            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+              {typeConfig?.phase}. {typeConfig?.label || rule.ruleType}
             </span>
           </TooltipTrigger>
           <TooltipContent>
@@ -3257,9 +3256,8 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
       <TableCell>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-              <span className="opacity-60">{typeConfig?.phase || ''}</span>
-              {typeConfig?.label || rule.ruleType}
+            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+              {typeConfig?.phase}. {typeConfig?.label || rule.ruleType}
             </span>
           </TooltipTrigger>
           <TooltipContent>
@@ -3846,6 +3844,23 @@ export default function BusinessRules() {
     // Only allow reorder when showing full list
     if (isDragDisabled) return;
     
+    // Get the dragged and target rules
+    const draggedRule = allCustomRulesSorted.find(r => r.id === active.id);
+    const targetRule = allCustomRulesSorted.find(r => r.id === over.id);
+    
+    if (!draggedRule || !targetRule) return;
+    
+    // Get phases for both rules
+    const draggedPhase = ruleTypeConfig[draggedRule.ruleType]?.phase || 5;
+    const targetPhase = ruleTypeConfig[targetRule.ruleType]?.phase || 5;
+    
+    // In "All Rules" view, only allow reordering within the same phase
+    if (activeCategory === "all" && draggedPhase !== targetPhase) {
+      // Block cross-phase drag - snap back (do nothing)
+      return;
+    }
+    
+    // If in a filtered view (specific category), allow full reordering within that category
     // Use the consistent sorted custom rules list (not filtered)
     const oldIndex = allCustomRulesSorted.findIndex(r => r.id === active.id);
     const newIndex = allCustomRulesSorted.findIndex(r => r.id === over.id);
@@ -4085,13 +4100,44 @@ export default function BusinessRules() {
       .sort((a, b) => a.priority - b.priority);
   }, [rules]);
 
+  // Phase definitions for section headers
+  const phaseDefinitions = [
+    { phase: 1, label: "Phase 1: Data Quality", category: "validation" as RuleCategory },
+    { phase: 2, label: "Phase 2: Matching", category: "matching" as RuleCategory },
+    { phase: 3, label: "Phase 3: Coding & Allocation", category: "coding" as RuleCategory },
+    { phase: 4, label: "Phase 4: Exception", category: "exception" as RuleCategory },
+    { phase: 5, label: "Phase 5: Routing & Approval", category: "routing" as RuleCategory },
+  ];
+
+  // Group custom rules by phase for "All Rules" view
+  const rulesByPhase = useMemo(() => {
+    const grouped: Record<number, BusinessRule[]> = {};
+    phaseDefinitions.forEach(p => { grouped[p.phase] = []; });
+    
+    allCustomRulesSorted.forEach(rule => {
+      const phase = ruleTypeConfig[rule.ruleType]?.phase || 5;
+      if (!grouped[phase]) grouped[phase] = [];
+      grouped[phase].push(rule);
+    });
+    
+    // Sort within each phase by priority
+    Object.keys(grouped).forEach(phase => {
+      grouped[Number(phase)].sort((a, b) => a.priority - b.priority);
+    });
+    
+    return grouped;
+  }, [allCustomRulesSorted]);
+
   // Get visible custom rules (after all filters applied)
   const visibleCustomRules = useMemo(() => {
     return filteredRules.filter(r => !r.isSystemRule);
   }, [filteredRules]);
 
-  // Check if drag-and-drop should be disabled (when any filters reduce the visible set)
-  const isDragDisabled = visibleCustomRules.length !== allCustomRulesSorted.length;
+  // Check if drag-and-drop should be disabled (when search or scope filters are active)
+  // Category tabs don't disable DnD - they just filter which rules to show
+  const hasSearchFilter = searchQuery.trim().length > 0;
+  const hasScopeFilter = !scopeFilter.includes("all");
+  const isDragDisabled = hasSearchFilter || hasScopeFilter;
 
   // Clear pending reorder when filters change (to prevent stale state)
   useEffect(() => {
@@ -8679,8 +8725,105 @@ export default function BusinessRules() {
                     </TableBody>
                   </Table>
                 </div>
+              ) : activeCategory === "all" ? (
+                // "All Rules" view with phase-based section headers and constrained drag
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <div className="space-y-4">
+                    {phaseDefinitions.map(phaseDef => {
+                      const phaseRules = rulesByPhase[phaseDef.phase] || [];
+                      if (phaseRules.length === 0) return null;
+                      
+                      return (
+                        <div key={phaseDef.phase} className="border rounded-md bg-background overflow-hidden">
+                          {/* Phase Section Header */}
+                          <div className="px-4 py-2 bg-muted/50 border-b flex items-center gap-2">
+                            <Badge variant="outline" className="text-xs font-semibold">
+                              {phaseDef.phase}
+                            </Badge>
+                            <span className="font-medium text-sm">{phaseDef.label}</span>
+                            <Badge variant="secondary" className="ml-auto text-xs">
+                              {phaseRules.length} {phaseRules.length === 1 ? 'rule' : 'rules'}
+                            </Badge>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="text-xs text-muted-foreground cursor-help flex items-center gap-1">
+                                  <GripVertical className="h-3 w-3" />
+                                  Reorder within phase
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">Drag rules to reorder within this phase only. Cross-phase reordering is not allowed.</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead className="w-10">
+                                  <Checkbox
+                                    checked={phaseRules.every(r => selectedRules.has(r.id)) && phaseRules.length > 0}
+                                    onCheckedChange={() => {
+                                      const allSelected = phaseRules.every(r => selectedRules.has(r.id));
+                                      if (allSelected) {
+                                        setSelectedRules(prev => {
+                                          const newSet = new Set(prev);
+                                          phaseRules.forEach(r => newSet.delete(r.id));
+                                          return newSet;
+                                        });
+                                      } else {
+                                        setSelectedRules(prev => {
+                                          const newSet = new Set(prev);
+                                          phaseRules.forEach(r => newSet.add(r.id));
+                                          return newSet;
+                                        });
+                                      }
+                                    }}
+                                    data-testid={`checkbox-select-all-phase-${phaseDef.phase}`}
+                                  />
+                                </TableHead>
+                                <TableHead className="w-24">Priority</TableHead>
+                                <TableHead>Rule Name</TableHead>
+                                <TableHead className="w-28">Scope</TableHead>
+                                <TableHead>Type</TableHead>
+                                <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
+                                <TableHead className="hidden md:table-cell">Metrics</TableHead>
+                                <TableHead className="w-24">Status</TableHead>
+                                <TableHead className="w-24">Actions</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <SortableContext
+                              items={phaseRules.map(r => r.id)}
+                              strategy={verticalListSortingStrategy}
+                            >
+                              <TableBody>
+                                {phaseRules.map(rule => (
+                                  <SortableRow
+                                    key={rule.id}
+                                    rule={rule}
+                                    isSelected={selectedRules.has(rule.id)}
+                                    onToggleSelection={() => toggleRuleSelection(rule.id)}
+                                    onToggleRule={(active) => toggleRule(rule.id, active)}
+                                    onEdit={() => console.log('Edit rule:', rule.id)}
+                                    onDelete={() => deleteRule(rule.id)}
+                                    ruleTypeConfig={ruleTypeConfig}
+                                    dragDisabled={false}
+                                    scopeFilter={scopeFilter}
+                                  />
+                                ))}
+                              </TableBody>
+                            </SortableContext>
+                          </Table>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </DndContext>
               ) : (
-                // When no filters are active, enable full drag-and-drop
+                // Filtered view (specific category) - flat list with full drag-and-drop
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
@@ -8692,7 +8835,7 @@ export default function BusinessRules() {
                         <TableRow>
                           <TableHead className="w-10">
                             <Checkbox
-                              checked={selectedRules.size > 0 && selectedRules.size === allCustomRulesSorted.length}
+                              checked={selectedRules.size > 0 && selectedRules.size === visibleCustomRules.length}
                               onCheckedChange={selectAllRules}
                               data-testid="checkbox-select-all"
                             />
@@ -8708,11 +8851,11 @@ export default function BusinessRules() {
                         </TableRow>
                       </TableHeader>
                       <SortableContext
-                        items={allCustomRulesSorted.map(r => r.id)}
+                        items={visibleCustomRules.map(r => r.id)}
                         strategy={verticalListSortingStrategy}
                       >
                         <TableBody>
-                          {allCustomRulesSorted.map(rule => (
+                          {visibleCustomRules.map(rule => (
                             <SortableRow
                               key={rule.id}
                               rule={rule}
@@ -8878,9 +9021,8 @@ export default function BusinessRules() {
                           <TableCell>
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                                  <span className="opacity-60">{ruleTypeConfig[rule.ruleType]?.phase || ''}</span>
-                                  {typeConfig?.label || rule.ruleType}
+                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                                  {typeConfig?.phase}. {typeConfig?.label || rule.ruleType}
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>
