@@ -340,7 +340,7 @@ export default function FieldSettings() {
             data-testid={`button-add-${context}-field`}
           >
             <Plus className="h-4 w-4 mr-2" />
-            Add {context === "header" ? "Header Field" : "Line Column"}
+            Add {context === "header" ? "Header Field" : "Line Item Field"}
           </Button>
         </div>
       </CardHeader>
@@ -426,8 +426,8 @@ export default function FieldSettings() {
             standardLineFields,
             customLineFields,
             "line",
-            "Line Item Columns",
-            "Columns that appear in the invoice line items table (e.g., Qty, Unit Price, Description)"
+            "Invoice Line Item Fields",
+            "Fields that appear in the invoice line items table (e.g., Qty, Unit Price, Description)"
           )}
         </TabsContent>
       </Tabs>
@@ -436,10 +436,10 @@ export default function FieldSettings() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              Add Custom {dialogContext === "header" ? "Header Field" : "Line Column"}
+              Add Custom {dialogContext === "header" ? "Header Field" : "Line Item Field"}
             </DialogTitle>
             <DialogDescription>
-              Create a new {dialogContext === "header" ? "field for invoice headers" : "column for line items"}
+              Create a new {dialogContext === "header" ? "field for invoice headers" : "field for invoice line items"}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -667,7 +667,7 @@ export default function FieldSettings() {
               Cancel
             </Button>
             <Button onClick={handleAddField} disabled={!newField.label || !newField.name} data-testid="button-submit-add-field">
-              Add {dialogContext === "header" ? "Field" : "Column"}
+              Add Field
             </Button>
           </DialogFooter>
         </DialogContent>
