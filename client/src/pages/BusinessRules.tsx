@@ -3156,7 +3156,6 @@ export default function BusinessRules() {
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
-  const [selectedEntity, setSelectedEntity] = useState("global");
   const [activeCategory, setActiveCategory] = useState<RuleCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
@@ -3916,47 +3915,7 @@ export default function BusinessRules() {
           <h1 className="text-2xl font-semibold">Business Rules</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage automation rules and workflows</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Label className="text-sm text-muted-foreground whitespace-nowrap">Configure for:</Label>
-            <Select value={selectedEntity} onValueChange={setSelectedEntity}>
-              <SelectTrigger className="w-[220px]" data-testid="select-entity-scope">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="global">
-                  <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-muted-foreground" />
-                    <span>Global (Default)</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="1000">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                    <span>1000 - US Operations</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="2000">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                    <span>2000 - Europe Operations</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="3000">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                    <span>3000 - APAC Operations</span>
-                  </div>
-                </SelectItem>
-                <SelectItem value="4000">
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
-                    <span>4000 - Latin America</span>
-                  </div>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <div className="flex items-center gap-2">
           <div className="flex items-center border rounded-md">
             <Button 
               variant={viewMode === "card" ? "secondary" : "ghost"} 
@@ -4030,6 +3989,7 @@ export default function BusinessRules() {
                       className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                       data-testid="checkbox-scope-all"
                     />
+                    <Layers className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="text-sm">Show All Scopes</span>
                   </label>
                   <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
@@ -4049,7 +4009,8 @@ export default function BusinessRules() {
                       className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                       data-testid="checkbox-scope-global"
                     />
-                    <span className="text-sm">Global Rules Only</span>
+                    <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-sm">Global</span>
                   </label>
                   <Separator className="my-1" />
                   {companyEntityOptions.map(entity => (
@@ -4073,6 +4034,7 @@ export default function BusinessRules() {
                         className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                         data-testid={`checkbox-scope-${entity.value}`}
                       />
+                      <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-sm">{entity.value}</span>
                     </label>
                   ))}
