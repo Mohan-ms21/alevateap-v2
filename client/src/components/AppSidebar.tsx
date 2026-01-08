@@ -19,7 +19,8 @@ import {
   Package,
   ShoppingCart,
   DollarSign,
-  Cpu
+  Cpu,
+  Scale
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -45,6 +46,7 @@ const masterDataItems = [
 ];
 
 const setupMenuItems = [
+  { title: "Business Rules", url: "/rules", icon: Scale },
   { title: "Digital Workforce", url: "/agents", icon: Cpu },
   { title: "Settings", url: "/settings", icon: Settings },
 ];

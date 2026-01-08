@@ -15,7 +15,6 @@ import {
   Settings2,
   Search,
   Bot,
-  BookOpen,
 } from "lucide-react";
 
 interface SettingsCategory {
@@ -32,7 +31,6 @@ interface SettingsCategory {
 // Data Visualization & Tertiary color palette for sub-item tags
 const tagColorPalettes: Record<string, { bg: string; text: string }> = {
   "global": { bg: "#e352b4", text: "#ffffff" },      // Magenta/Purple
-  "business-rules": { bg: "#ffc600", text: "#1a1a1a" }, // Yellow
   "fields": { bg: "#04999a", text: "#ffffff" },      // Teal
   "entity": { bg: "#2e9b9b", text: "#ffffff" },      // Medium Teal
   "master-data": { bg: "#a7d6e1", text: "#1a1a1a" }, // Light Teal
@@ -51,15 +49,6 @@ const settingsCategories: SettingsCategory[] = [
     badge: "AI Agents",
     subItems: ["Autonomous Level", "AI Confidence Thresholds", "Processing Defaults"],
     keywords: ["autonomous", "ai", "confidence", "threshold", "processing", "behavior", "system"],
-  },
-  {
-    id: "business-rules",
-    title: "Business Rules",
-    description: "Create and manage automation rules for invoice processing",
-    icon: BookOpen,
-    href: "/rules",
-    subItems: ["Routing Rules", "Approval Rules", "Validation Rules", "Auto-Coding Rules"],
-    keywords: ["rules", "automation", "routing", "approval", "validation", "coding", "workflow"],
   },
   {
     id: "fields",
