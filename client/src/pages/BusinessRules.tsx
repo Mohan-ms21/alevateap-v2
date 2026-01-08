@@ -353,7 +353,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
   },
   validation: {
-    label: "Validation Rule",
+    label: "Data Quality Rule",
     description: "Validate logic, formats, and conditional requirements. (Use Field Settings for simple mandatory fields)",
     icon: Shield,
     color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
@@ -1165,247 +1165,172 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
 const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefined =>
   exceptionConditionLibrary.find(c => c.value === value);
 
-// Validation Rule-specific conditions - Advanced logic checks (NOT simple mandatory fields - those go in Field Settings)
-type ValidationConditionCategory = "date_logic" | "format_logic" | "arithmetic" | "conditional" | "compliance";
+// Data Quality Rule-specific conditions - Advanced logic checks (NOT simple mandatory fields - those go in Field Settings)
+type ValidationConditionCategory = "date_logic" | "format_regex" | "financial_math" | "conditional";
 
 interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ValidationConditionCategory;
-  fieldSettingsRedirect?: boolean; // Show tooltip to redirect to Field Settings
+  showRegexInput?: boolean; // Show regex pattern input when regex operator selected
+  crossFieldLogic?: boolean; // Enables cross-field conditional UI
 }
 
 const validationConditionCategories = [
-  { key: "date_logic" as ValidationConditionCategory, label: "Date Logic" },
-  { key: "format_logic" as ValidationConditionCategory, label: "Format Logic" },
-  { key: "arithmetic" as ValidationConditionCategory, label: "Arithmetic" },
-  { key: "conditional" as ValidationConditionCategory, label: "Conditional" },
-  { key: "compliance" as ValidationConditionCategory, label: "Compliance" }
+  { key: "date_logic" as ValidationConditionCategory, label: "Date Logic", icon: "calendar" },
+  { key: "format_regex" as ValidationConditionCategory, label: "Format & Regex", icon: "regex" },
+  { key: "financial_math" as ValidationConditionCategory, label: "Financial Math", icon: "calculator" },
+  { key: "conditional" as ValidationConditionCategory, label: "Conditional Checks", icon: "git-branch" }
 ];
 
 const validationConditionLibrary: ValidationConditionDef[] = [
-  // Group 1: Date Logic
+  // Group A: Date Logic - Fields: Invoice Date, Due Date, Received Date
   { 
-    value: "invoice_date_future", 
-    label: "Invoice Date is Future", 
-    description: "Checks if the invoice date is in the future",
+    value: "invoice_date", 
+    label: "Invoice Date", 
+    description: "Check date-based validation rules for Invoice Date",
     category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_future_dated", label: "Is Future Dated" }
-    ],
-    defaultOperator: "is_future_dated"
-  },
-  { 
-    value: "invoice_date_age", 
-    label: "Invoice Date Age", 
-    description: "Checks if the invoice date is older than X days",
-    category: "date_logic",
-    inputType: "validation",
-    operators: [
-      { value: "is_older_than_days", label: "Is Older Than (Days)" }
+      { value: "is_older_than_days", label: "Is Older Than (Days)" },
+      { value: "is_in_future", label: "Is In Future" },
+      { value: "is_before_field", label: "Is Before (Field)" },
+      { value: "is_after_field", label: "Is After (Field)" }
     ],
     defaultOperator: "is_older_than_days"
   },
   { 
-    value: "due_date_past", 
-    label: "Due Date is Past Due", 
-    description: "Checks if the payment due date has already passed",
+    value: "due_date", 
+    label: "Due Date", 
+    description: "Check date-based validation rules for Due Date",
     category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_past_due", label: "Is Past Due" },
-      { value: "is_within_days", label: "Is Within (Days)" }
+      { value: "is_older_than_days", label: "Is Older Than (Days)" },
+      { value: "is_in_future", label: "Is In Future" },
+      { value: "is_before_field", label: "Is Before (Field)" },
+      { value: "is_after_field", label: "Is After (Field)" }
     ],
-    defaultOperator: "is_past_due"
+    defaultOperator: "is_older_than_days"
   },
   { 
-    value: "received_before_invoice", 
-    label: "Received Before Invoice Date", 
-    description: "Checks if received date is before invoice date (suspicious)",
+    value: "received_date", 
+    label: "Received Date", 
+    description: "Check date-based validation rules for Received Date",
     category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_before_invoice_date", label: "Is Before Invoice Date" }
+      { value: "is_older_than_days", label: "Is Older Than (Days)" },
+      { value: "is_in_future", label: "Is In Future" },
+      { value: "is_before_field", label: "Is Before (Field)" },
+      { value: "is_after_field", label: "Is After (Field)" }
     ],
-    defaultOperator: "is_before_invoice_date"
+    defaultOperator: "is_before_field"
   },
 
-  // Group 2: Format Logic
+  // Group B: Format & Regex - Fields: PO Number, Supplier Tax ID, Invoice Number, IBAN
   { 
-    value: "po_number_format", 
-    label: "PO Number Format", 
-    description: "Validates PO number matches expected format pattern",
-    category: "format_logic",
+    value: "po_number", 
+    label: "PO Number", 
+    description: "Validate PO Number format using pattern matching or regex",
+    category: "format_regex",
     inputType: "validation",
+    showRegexInput: true,
     operators: [
-      { value: "format_mismatch", label: "Format Mismatch" },
-      { value: "format_match", label: "Format Match" }
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" }
     ],
-    defaultOperator: "format_mismatch"
+    defaultOperator: "matches_regex"
   },
   { 
-    value: "tax_id_format", 
-    label: "Tax ID Format", 
-    description: "Validates supplier tax ID matches expected format (VAT, EIN, etc.)",
-    category: "format_logic",
+    value: "supplier_tax_id", 
+    label: "Supplier Tax ID", 
+    description: "Validate Supplier Tax ID format (VAT, EIN, etc.) using regex",
+    category: "format_regex",
     inputType: "validation",
+    showRegexInput: true,
     operators: [
-      { value: "format_mismatch", label: "Format Mismatch" },
-      { value: "format_match", label: "Format Match" }
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" }
     ],
-    defaultOperator: "format_mismatch"
+    defaultOperator: "matches_regex"
   },
   { 
-    value: "iban_format", 
-    label: "IBAN Format", 
-    description: "Validates IBAN matches expected country format",
-    category: "format_logic",
+    value: "invoice_number", 
+    label: "Invoice Number", 
+    description: "Validate Invoice Number format using pattern matching or regex",
+    category: "format_regex",
     inputType: "validation",
+    showRegexInput: true,
     operators: [
-      { value: "format_mismatch", label: "Format Mismatch" },
-      { value: "format_match", label: "Format Match" }
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" }
     ],
-    defaultOperator: "format_mismatch"
+    defaultOperator: "matches_regex"
   },
   { 
-    value: "invoice_number_format", 
-    label: "Invoice Number Format", 
-    description: "Validates invoice number matches expected supplier format",
-    category: "format_logic",
+    value: "iban", 
+    label: "IBAN", 
+    description: "Validate IBAN format using country-specific regex patterns",
+    category: "format_regex",
     inputType: "validation",
+    showRegexInput: true,
     operators: [
-      { value: "format_mismatch", label: "Format Mismatch" },
-      { value: "format_match", label: "Format Match" }
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" }
     ],
-    defaultOperator: "format_mismatch"
+    defaultOperator: "matches_regex"
   },
 
-  // Group 3: Arithmetic
+  // Group C: Financial Math - Fields: Total Amount, Tax Amount
   { 
-    value: "line_total_header_mismatch", 
-    label: "Line Total vs Header Mismatch", 
-    description: "Sum of line amounts does not equal header total amount",
-    category: "arithmetic",
+    value: "total_amount", 
+    label: "Total Amount", 
+    description: "Validate total amount calculations and integrity",
+    category: "financial_math",
     inputType: "validation",
     operators: [
-      { value: "not_equals", label: "Does Not Equal" },
-      { value: "variance_exceeds", label: "Variance Exceeds" }
-    ],
-    defaultOperator: "not_equals"
-  },
-  { 
-    value: "tax_calculation_error", 
-    label: "Tax Calculation Error", 
-    description: "Calculated tax amount differs from stated tax amount",
-    category: "arithmetic",
-    inputType: "validation",
-    operators: [
-      { value: "not_equals", label: "Does Not Equal" },
-      { value: "variance_exceeds_percent", label: "Variance Exceeds %" }
-    ],
-    defaultOperator: "not_equals"
-  },
-  { 
-    value: "unit_price_line_mismatch", 
-    label: "Unit Price x Qty Mismatch", 
-    description: "Unit price multiplied by quantity does not equal line amount",
-    category: "arithmetic",
-    inputType: "validation",
-    operators: [
-      { value: "not_equals", label: "Does Not Equal" }
-    ],
-    defaultOperator: "not_equals"
-  },
-  { 
-    value: "negative_amount", 
-    label: "Negative Amount", 
-    description: "Invoice total or line amount is negative (not a credit note)",
-    category: "arithmetic",
-    inputType: "validation",
-    operators: [
+      { value: "not_equals_sum_of_lines", label: "Does Not Equal Sum of Lines" },
+      { value: "exceeds_percent_of_net", label: "Exceeds % of Net Amount" },
       { value: "is_negative", label: "Is Negative" }
     ],
-    defaultOperator: "is_negative"
+    defaultOperator: "not_equals_sum_of_lines"
+  },
+  { 
+    value: "tax_amount", 
+    label: "Tax Amount", 
+    description: "Validate tax amount calculations and percentages",
+    category: "financial_math",
+    inputType: "validation",
+    operators: [
+      { value: "not_equals_sum_of_lines", label: "Does Not Equal Sum of Lines" },
+      { value: "exceeds_percent_of_net", label: "Exceeds % of Net Amount" },
+      { value: "is_negative", label: "Is Negative" }
+    ],
+    defaultOperator: "exceeds_percent_of_net"
   },
 
-  // Group 4: Conditional (Field X is empty WHEN Field Y equals Z)
+  // Group D: Conditional Checks - Cross-field logic
   { 
-    value: "po_required_when", 
-    label: "PO Required When", 
-    description: "PO Number is empty when invoice type requires it",
+    value: "cross_field_check", 
+    label: "Cross-Field Condition", 
+    description: "Check if Field A condition is true AND Field B meets another condition",
     category: "conditional",
     inputType: "validation",
+    crossFieldLogic: true,
     operators: [
-      { value: "is_empty_when", label: "Is Empty When" }
+      { value: "and_field_empty", label: "AND Field Is Empty" },
+      { value: "and_field_not_empty", label: "AND Field Is Not Empty" },
+      { value: "and_field_equals", label: "AND Field Equals" },
+      { value: "and_field_not_equals", label: "AND Field Does Not Equal" }
     ],
-    defaultOperator: "is_empty_when"
-  },
-  { 
-    value: "cost_center_required_when", 
-    label: "Cost Center Required When", 
-    description: "Cost Center is empty when GL Account requires it",
-    category: "conditional",
-    inputType: "validation",
-    operators: [
-      { value: "is_empty_when", label: "Is Empty When" }
-    ],
-    defaultOperator: "is_empty_when"
-  },
-  { 
-    value: "tax_id_required_when", 
-    label: "Tax ID Required When", 
-    description: "Supplier Tax ID is empty when amount exceeds threshold",
-    category: "conditional",
-    inputType: "validation",
-    operators: [
-      { value: "is_empty_when", label: "Is Empty When" }
-    ],
-    defaultOperator: "is_empty_when"
-  },
-  { 
-    value: "delivery_note_required_when", 
-    label: "Delivery Note Required When", 
-    description: "Delivery Note is empty when invoice type is goods-based",
-    category: "conditional",
-    inputType: "validation",
-    operators: [
-      { value: "is_empty_when", label: "Is Empty When" }
-    ],
-    defaultOperator: "is_empty_when"
-  },
-
-  // Group 5: Compliance
-  { 
-    value: "duplicate_invoice_check", 
-    label: "Duplicate Invoice", 
-    description: "Invoice number already exists for this supplier",
-    category: "compliance",
-    inputType: "validation",
-    operators: [
-      { value: "is_duplicate", label: "Is Duplicate" }
-    ],
-    defaultOperator: "is_duplicate"
-  },
-  { 
-    value: "blocked_vendor", 
-    label: "Blocked Vendor", 
-    description: "Supplier is on the blocked vendor list",
-    category: "compliance",
-    inputType: "validation",
-    operators: [
-      { value: "is_blocked", label: "Is Blocked" }
-    ],
-    defaultOperator: "is_blocked"
-  },
-  { 
-    value: "payment_terms_violation", 
-    label: "Payment Terms Violation", 
-    description: "Invoice payment terms do not match contract terms",
-    category: "compliance",
-    inputType: "validation",
-    operators: [
-      { value: "not_matching", label: "Does Not Match Contract" }
-    ],
-    defaultOperator: "not_matching"
+    defaultOperator: "and_field_empty"
   }
 ];
 
