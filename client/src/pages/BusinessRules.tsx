@@ -38,7 +38,7 @@ type SortColumn = "priority" | "name" | "type" | "status";
 type SortDirection = "asc" | "desc";
 
 type ViewMode = "card" | "list";
-type RuleCategory = "all" | "validation" | "matching" | "routing";
+type RuleCategory = "all" | "validation" | "matching" | "coding" | "exception" | "routing";
 
 type RuleType = "auto_approval" | "routing" | "coding_allocation" | "exception" | "validation" | "matching";
 
@@ -327,42 +327,55 @@ function getRelativeTime(dateStr: string | null | undefined): string {
   return date.toLocaleDateString();
 }
 
-const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string }> = {
-  auto_approval: {
-    label: "Auto-Approval",
-    description: "Automatically approve invoices based on conditions",
-    icon: CheckCircle,
-    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-  },
-  routing: {
-    label: "Routing Rule",
-    description: "Route invoices to specific approvers or workflows",
-    icon: GitBranch,
-    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-  },
-  coding_allocation: {
-    label: "Coding & Allocation",
-    description: "Automatically assign GL accounts, Cost Centers, and Project codes, or apply percentage splits",
-    icon: DollarSign,
-    color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
-  },
-  exception: {
-    label: "Exception Rule",
-    description: "Create exceptions for review based on conditions",
-    icon: AlertTriangle,
-    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-  },
+// Phase execution order: 1-Data Quality, 2-Matching, 3-Coding, 4-Exception, 5-Routing
+const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string; phase: number; phaseLabel: string }> = {
   validation: {
     label: "Data Quality Rule",
     description: "Validate logic, formats, and conditional requirements. (Use Field Settings for simple mandatory fields)",
     icon: Shield,
-    color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+    color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+    phase: 1,
+    phaseLabel: "Phase 1: Validate Input"
   },
   matching: {
     label: "Matching Rule",
-    description: "Match invoices with purchase orders and receipts",
+    description: "Match invoices with purchase orders and receipts, inherit PO data, and calculate variance",
     icon: Link2,
-    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400"
+    color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
+    phase: 2,
+    phaseLabel: "Phase 2: Match & Calculate"
+  },
+  coding_allocation: {
+    label: "Coding & Allocation",
+    description: "Automatically assign GL accounts, Cost Centers, and Project codes. Only applies if target field is empty or invoice is Non-PO.",
+    icon: DollarSign,
+    color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
+    phase: 3,
+    phaseLabel: "Phase 3: Enrich Data"
+  },
+  exception: {
+    label: "Exception Rule",
+    description: "Create exceptions for review based on matching results and coding outcomes",
+    icon: AlertTriangle,
+    color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+    phase: 4,
+    phaseLabel: "Phase 4: Validate Output"
+  },
+  routing: {
+    label: "Routing Rule",
+    description: "Route invoices to specific approvers or workflows based on final data",
+    icon: GitBranch,
+    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+    phase: 5,
+    phaseLabel: "Phase 5: Route & Approve"
+  },
+  auto_approval: {
+    label: "Auto-Approval",
+    description: "Automatically approve invoices based on conditions",
+    icon: CheckCircle,
+    color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
+    phase: 5,
+    phaseLabel: "Phase 5: Route & Approve"
   }
 };
 
@@ -2935,11 +2948,13 @@ const initialRules: BusinessRule[] = [
 const getCategoryForRule = (rule: BusinessRule): RuleCategory[] => {
   switch (rule.ruleType) {
     case "validation":
-    case "exception":
       return ["validation"];
     case "matching":
-    case "coding_allocation":
       return ["matching"];
+    case "coding_allocation":
+      return ["coding"];
+    case "exception":
+      return ["exception"];
     case "routing":
     case "auto_approval":
       return ["routing"];
@@ -2962,7 +2977,7 @@ interface SortableRowProps {
   onToggleRule: (active: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
-  ruleTypeConfig: Record<string, { label: string; color: string; icon: any }>;
+  ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
   dragDisabled?: boolean;
   scopeFilter: string[];
 }
@@ -3083,9 +3098,17 @@ function SortableRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit
         )}
       </TableCell>
       <TableCell>
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-          {typeConfig?.label || rule.ruleType}
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+              <span className="opacity-60">{typeConfig?.phase || ''}</span>
+              {typeConfig?.label || rule.ruleType}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="text-xs">{typeConfig?.phaseLabel || 'Execution phase'}</p>
+          </TooltipContent>
+        </Tooltip>
       </TableCell>
       <TableCell className="hidden lg:table-cell">
         <span className="text-sm text-muted-foreground">
@@ -3144,7 +3167,7 @@ interface StaticRowProps {
   onToggleRule: (active: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
-  ruleTypeConfig: Record<string, { label: string; color: string; icon: any }>;
+  ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
   scopeFilter: string[];
 }
 
@@ -3232,9 +3255,17 @@ function StaticRow({ rule, isSelected, onToggleSelection, onToggleRule, onEdit, 
         )}
       </TableCell>
       <TableCell>
-        <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-          {typeConfig?.label || rule.ruleType}
-        </span>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+              <span className="opacity-60">{typeConfig?.phase || ''}</span>
+              {typeConfig?.label || rule.ruleType}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="text-xs">{typeConfig?.phaseLabel || 'Execution phase'}</p>
+          </TooltipContent>
+        </Tooltip>
       </TableCell>
       <TableCell className="hidden lg:table-cell">
         <span className="text-sm text-muted-foreground">
@@ -4010,15 +4041,27 @@ export default function BusinessRules() {
     
     const sortFn = (a: BusinessRule, b: BusinessRule): number => {
       let comparison = 0;
+      // Get phase numbers for execution order
+      const phaseA = ruleTypeConfig[a.ruleType]?.phase || 99;
+      const phaseB = ruleTypeConfig[b.ruleType]?.phase || 99;
+      
       switch (sortColumn) {
         case "priority":
-          comparison = a.priority - b.priority;
+          // Sort by phase first, then by priority within phase
+          comparison = phaseA - phaseB;
+          if (comparison === 0) {
+            comparison = a.priority - b.priority;
+          }
           break;
         case "name":
           comparison = a.name.localeCompare(b.name);
           break;
         case "type":
-          comparison = a.ruleType.localeCompare(b.ruleType);
+          // Sort by phase (execution order) instead of alphabetical
+          comparison = phaseA - phaseB;
+          if (comparison === 0) {
+            comparison = a.priority - b.priority;
+          }
           break;
         case "status":
           comparison = (a.isActive ? 1 : 0) - (b.isActive ? 1 : 0);
@@ -4092,11 +4135,23 @@ export default function BusinessRules() {
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as RuleCategory)} className="w-full sm:w-auto">
-          <TabsList>
-            <TabsTrigger value="all" data-testid="tab-all-rules">All Rules</TabsTrigger>
-            <TabsTrigger value="validation" data-testid="tab-validation">Validation & Exceptions</TabsTrigger>
-            <TabsTrigger value="matching" data-testid="tab-matching">Matching & Coding</TabsTrigger>
-            <TabsTrigger value="routing" data-testid="tab-routing">Routing & Approval</TabsTrigger>
+          <TabsList className="flex-wrap h-auto gap-1 p-1">
+            <TabsTrigger value="all" data-testid="tab-all-rules" className="text-xs">All</TabsTrigger>
+            <TabsTrigger value="validation" data-testid="tab-validation" className="text-xs">
+              <span className="hidden sm:inline">1.</span> Data Quality
+            </TabsTrigger>
+            <TabsTrigger value="matching" data-testid="tab-matching" className="text-xs">
+              <span className="hidden sm:inline">2.</span> Matching
+            </TabsTrigger>
+            <TabsTrigger value="coding" data-testid="tab-coding" className="text-xs">
+              <span className="hidden sm:inline">3.</span> Coding
+            </TabsTrigger>
+            <TabsTrigger value="exception" data-testid="tab-exception" className="text-xs">
+              <span className="hidden sm:inline">4.</span> Exception
+            </TabsTrigger>
+            <TabsTrigger value="routing" data-testid="tab-routing" className="text-xs">
+              <span className="hidden sm:inline">5.</span> Routing
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         
@@ -4335,8 +4390,11 @@ export default function BusinessRules() {
 
                 <div>
                   <Label className="text-sm font-medium mb-3 block">Select Rule Type</Label>
+                  <p className="text-xs text-muted-foreground mb-3">Rules execute in phase order (1→5). Within each phase, priority determines order.</p>
                   <div className="grid grid-cols-1 gap-2">
-                    {(Object.keys(ruleTypeConfig) as RuleType[]).map((type) => {
+                    {(Object.keys(ruleTypeConfig) as RuleType[])
+                      .sort((a, b) => ruleTypeConfig[a].phase - ruleTypeConfig[b].phase)
+                      .map((type) => {
                       const config = ruleTypeConfig[type];
                       return (
                         <Card 
@@ -4347,6 +4405,9 @@ export default function BusinessRules() {
                         >
                           <CardContent className="p-3">
                             <div className="flex items-center gap-3">
+                              <div className="flex items-center justify-center w-6 h-6 rounded-full bg-muted text-muted-foreground text-xs font-semibold">
+                                {config.phase}
+                              </div>
                               <div className={`p-2 rounded-lg ${config.color}`}>
                                 <config.icon className="h-4 w-4" />
                               </div>
@@ -4717,6 +4778,26 @@ export default function BusinessRules() {
                     <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
                     <p className="text-sm text-blue-700 dark:text-blue-300">
                       Data Quality rules validate date logic, format/regex patterns, and financial calculations. For simple mandatory field requirements, configure them in <span className="font-medium">Settings &gt; Field Settings</span> instead.
+                    </p>
+                  </div>
+                )}
+                
+                {/* Coding & Allocation Rule Info Banner - Implicit Condition */}
+                {selectedType === "coding_allocation" && (
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800" data-testid="banner-coding-info">
+                    <Info className="h-4 w-4 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0" />
+                    <p className="text-sm text-purple-700 dark:text-purple-300">
+                      <strong>Protected PO Data:</strong> Coding rules only apply if the target field is currently empty OR if the invoice is Non-PO. This prevents overwriting valid data inherited from Purchase Orders during the Matching phase.
+                    </p>
+                  </div>
+                )}
+                
+                {/* Exception Rule Info Banner - Runs After Coding */}
+                {selectedType === "exception" && (
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" data-testid="banner-exception-info">
+                    <Info className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                    <p className="text-sm text-amber-700 dark:text-amber-300">
+                      Exception rules run <strong>after</strong> Matching and Coding phases. This allows you to create exceptions like "Missing Cost Center" that only trigger if Coding Rules failed to find a match.
                     </p>
                   </div>
                 )}
@@ -8692,9 +8773,17 @@ export default function BusinessRules() {
                             )}
                           </TableCell>
                           <TableCell>
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                              {typeConfig?.label || rule.ruleType}
-                            </span>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                                  <span className="opacity-60">{ruleTypeConfig[rule.ruleType]?.phase || ''}</span>
+                                  {typeConfig?.label || rule.ruleType}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">{ruleTypeConfig[rule.ruleType]?.phaseLabel || 'Execution phase'}</p>
+                              </TooltipContent>
+                            </Tooltip>
                           </TableCell>
                           <TableCell className="hidden lg:table-cell">
                             <span className="text-sm text-muted-foreground">
