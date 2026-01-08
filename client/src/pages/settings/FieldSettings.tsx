@@ -66,15 +66,25 @@ interface Field {
 }
 
 const standardHeaderFields: Field[] = [
-  { id: "h1", name: "invoice_number", label: "Invoice Number", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique invoice identifier from the supplier" },
-  { id: "h2", name: "vendor_name", label: "Supplier Name", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
-  { id: "h3", name: "invoice_date", label: "Invoice Date", type: "date", required: true, aiExtractable: true, isSystem: true },
-  { id: "h4", name: "due_date", label: "Due Date", type: "date", required: true, aiExtractable: true, isSystem: true },
-  { id: "h5", name: "total_amount", label: "Total Amount", type: "currency", required: true, aiExtractable: true, isSystem: true },
-  { id: "h6", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, aiExtractable: true, isSystem: true },
-  { id: "h7", name: "po_number", label: "PO Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
-  { id: "h8", name: "currency", label: "Currency", type: "select", required: true, aiExtractable: true, isSystem: true },
-  { id: "h9", name: "payment_terms", label: "Payment Terms", type: "select", required: false, aiExtractable: true, isSystem: true },
+  { id: "h1", name: "source", label: "Source", type: "select", required: true, aiExtractable: false, isSystem: true, helpText: "Invoice ingestion source" },
+  { id: "h2", name: "invoice_type", label: "Invoice Type", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "Type of invoice document" },
+  { id: "h3", name: "invoice_number", label: "Invoice Number", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique invoice identifier from the supplier" },
+  { id: "h4", name: "credit_note_number", label: "Credit Note Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Applicable for Credit Note documents only" },
+  { id: "h5", name: "credit_reason", label: "Credit Reason", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Reason for credit note issuance" },
+  { id: "h6", name: "supplier_name", label: "Supplier Name", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
+  { id: "h7", name: "supplier_id", label: "Supplier ID", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique supplier identifier" },
+  { id: "h8", name: "invoice_date", label: "Invoice Date", type: "date", required: true, aiExtractable: true, isSystem: true, helpText: "Date on the invoice document" },
+  { id: "h9", name: "invoice_received_date", label: "Invoice Received Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date invoice was received" },
+  { id: "h10", name: "posting_date", label: "Posting Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date for ERP posting" },
+  { id: "h11", name: "due_date", label: "Due Date", type: "date", required: true, aiExtractable: true, isSystem: true, helpText: "Payment due date" },
+  { id: "h12", name: "currency", label: "Currency", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "ISO currency code" },
+  { id: "h13", name: "total_net_amount", label: "Total Net Amount", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Invoice amount before tax" },
+  { id: "h14", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, aiExtractable: true, isSystem: true, helpText: "Total tax amount" },
+  { id: "h15", name: "total_gross_amount", label: "Total Gross Amount", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Invoice amount including tax" },
+  { id: "h16", name: "po_number", label: "PO Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
+  { id: "h17", name: "contract_reference", label: "Contract Reference", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Associated contract number" },
+  { id: "h18", name: "payment_terms", label: "Payment Terms", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Payment terms lookup" },
+  { id: "h19", name: "assignee", label: "Assignee", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
 ];
 
 const standardLineFields: Field[] = [
