@@ -68,6 +68,7 @@ interface Field {
   label: string;
   type: "text" | "number" | "date" | "select" | "multiselect" | "currency" | "textarea";
   required: boolean;
+  hidden: boolean;
   aiExtractable: boolean;
   isSystem: boolean;
   helpText?: string;
@@ -79,57 +80,57 @@ interface Field {
 }
 
 const standardHeaderFields: Field[] = [
-  { id: "h1", name: "source", label: "Source", type: "select", required: true, aiExtractable: false, isSystem: true, helpText: "Invoice ingestion source" },
-  { id: "h2", name: "invoice_type", label: "Invoice Type", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "Type of invoice document" },
-  { id: "h3", name: "invoice_number", label: "Invoice Number", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique invoice identifier from the supplier" },
-  { id: "h4", name: "credit_note_number", label: "Credit Note Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Applicable for Credit Note documents only" },
-  { id: "h5", name: "credit_reason", label: "Credit Reason", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Reason for credit note issuance" },
-  { id: "h6", name: "supplier_name", label: "Supplier Name", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
-  { id: "h7", name: "supplier_id", label: "Supplier ID", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique supplier identifier" },
-  { id: "h8", name: "invoice_date", label: "Invoice Date", type: "date", required: true, aiExtractable: true, isSystem: true, helpText: "Date on the invoice document" },
-  { id: "h9", name: "received_date", label: "Received Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date invoice was received" },
-  { id: "h10", name: "posting_date", label: "Posting Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date for ERP posting" },
-  { id: "h11", name: "due_date", label: "Due Date", type: "date", required: true, aiExtractable: true, isSystem: true, helpText: "Payment due date" },
-  { id: "h12", name: "currency", label: "Currency", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "ISO currency code" },
-  { id: "h13", name: "total_net_amount", label: "Total Net Amount", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Invoice amount before tax" },
-  { id: "h14", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, aiExtractable: true, isSystem: true, helpText: "Total tax amount" },
-  { id: "h15", name: "total_gross_amount", label: "Total Gross Amount", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Invoice amount including tax" },
-  { id: "h16", name: "po_number", label: "PO Number", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
-  { id: "h17", name: "contract_reference", label: "Contract Reference", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Associated contract number" },
-  { id: "h18", name: "payment_terms", label: "Payment Terms", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Payment terms lookup" },
-  { id: "h19", name: "current_assignee", label: "Current Assignee", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
-  { id: "h20", name: "supplier_vat_id", label: "Supplier VAT ID", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Supplier's VAT registration number" },
-  { id: "h21", name: "iban", label: "IBAN", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "International Bank Account Number" },
-  { id: "h22", name: "delivery_note", label: "Delivery Note", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference number" },
-  { id: "h23", name: "posted_document", label: "Posted Document", type: "text", required: false, aiExtractable: false, isSystem: true, helpText: "ERP document number after posting" },
+  { id: "h1", name: "source", label: "Source", type: "select", required: true, hidden: false, aiExtractable: false, isSystem: true, helpText: "Invoice ingestion source" },
+  { id: "h2", name: "invoice_type", label: "Invoice Type", type: "select", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Type of invoice document" },
+  { id: "h3", name: "invoice_number", label: "Invoice Number", type: "text", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Unique invoice identifier from the supplier" },
+  { id: "h4", name: "credit_note_number", label: "Credit Note Number", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Applicable for Credit Note documents only" },
+  { id: "h5", name: "credit_reason", label: "Credit Reason", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Reason for credit note issuance" },
+  { id: "h6", name: "supplier_name", label: "Supplier Name", type: "select", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
+  { id: "h7", name: "supplier_id", label: "Supplier ID", type: "text", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Unique supplier identifier" },
+  { id: "h8", name: "invoice_date", label: "Invoice Date", type: "date", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Date on the invoice document" },
+  { id: "h9", name: "received_date", label: "Received Date", type: "date", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Date invoice was received" },
+  { id: "h10", name: "posting_date", label: "Posting Date", type: "date", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Date for ERP posting" },
+  { id: "h11", name: "due_date", label: "Due Date", type: "date", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Payment due date" },
+  { id: "h12", name: "currency", label: "Currency", type: "select", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "ISO currency code" },
+  { id: "h13", name: "total_net_amount", label: "Total Net Amount", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Invoice amount before tax" },
+  { id: "h14", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Total tax amount" },
+  { id: "h15", name: "total_gross_amount", label: "Total Gross Amount", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Invoice amount including tax" },
+  { id: "h16", name: "po_number", label: "PO Number", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
+  { id: "h17", name: "contract_reference", label: "Contract Reference", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Associated contract number" },
+  { id: "h18", name: "payment_terms", label: "Payment Terms", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Payment terms lookup" },
+  { id: "h19", name: "current_assignee", label: "Current Assignee", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
+  { id: "h20", name: "supplier_vat_id", label: "Supplier VAT ID", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Supplier's VAT registration number" },
+  { id: "h21", name: "iban", label: "IBAN", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "International Bank Account Number" },
+  { id: "h22", name: "delivery_note", label: "Delivery Note", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference number" },
+  { id: "h23", name: "posted_document", label: "Posted Document", type: "text", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "ERP document number after posting" },
 ];
 
 const standardLineFields: Field[] = [
-  { id: "l1", name: "line_type", label: "Line Type", type: "select", required: true, aiExtractable: false, isSystem: true, helpText: "Type of line item" },
-  { id: "l2", name: "description", label: "Description", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Line item description from invoice" },
-  { id: "l3", name: "quantity", label: "Quantity", type: "number", required: true, aiExtractable: true, isSystem: true, helpText: "Quantity of items" },
-  { id: "l4", name: "uom", label: "UOM (Unit of Measure)", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Unit of measure lookup" },
-  { id: "l5", name: "unit_price", label: "Unit Price", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Price per unit" },
-  { id: "l6", name: "tax", label: "Tax", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Tax code lookup" },
-  { id: "l7", name: "line_amount", label: "Line Amount", type: "currency", required: true, aiExtractable: true, isSystem: true, helpText: "Total amount for line" },
-  { id: "l8", name: "gl_account", label: "GL Account", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "General Ledger account for coding" },
-  { id: "l9", name: "cost_center", label: "Cost Center", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "Cost center lookup" },
-  { id: "l10", name: "project_wbs_code", label: "Project / WBS Code", type: "select", required: false, aiExtractable: false, isSystem: true, helpText: "Project or WBS element lookup" },
-  { id: "l11", name: "po_number", label: "PO Number", type: "select", required: false, aiExtractable: true, isSystem: true, helpText: "Purchase Order reference" },
-  { id: "l12", name: "po_line_reference", label: "PO Line Reference", type: "number", required: false, aiExtractable: true, isSystem: true, helpText: "PO line number" },
-  { id: "l13", name: "grn_reference", label: "GRN Reference", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Goods Receipt Note reference" },
-  { id: "l14", name: "delivery_note", label: "Delivery Note", type: "text", required: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference" },
+  { id: "l1", name: "line_type", label: "Line Type", type: "select", required: true, hidden: false, aiExtractable: false, isSystem: true, helpText: "Type of line item" },
+  { id: "l2", name: "description", label: "Description", type: "text", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Line item description from invoice" },
+  { id: "l3", name: "quantity", label: "Quantity", type: "number", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Quantity of items" },
+  { id: "l4", name: "uom", label: "UOM (Unit of Measure)", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Unit of measure lookup" },
+  { id: "l5", name: "unit_price", label: "Unit Price", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Price per unit" },
+  { id: "l6", name: "tax", label: "Tax", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Tax code lookup" },
+  { id: "l7", name: "line_amount", label: "Line Amount", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Total amount for line" },
+  { id: "l8", name: "gl_account", label: "GL Account", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "General Ledger account for coding" },
+  { id: "l9", name: "cost_center", label: "Cost Center", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Cost center lookup" },
+  { id: "l10", name: "project_wbs_code", label: "Project / WBS Code", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Project or WBS element lookup" },
+  { id: "l11", name: "po_number", label: "PO Number", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Purchase Order reference" },
+  { id: "l12", name: "po_line_reference", label: "PO Line Reference", type: "number", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "PO line number" },
+  { id: "l13", name: "grn_reference", label: "GRN Reference", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Goods Receipt Note reference" },
+  { id: "l14", name: "delivery_note", label: "Delivery Note", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference" },
 ];
 
 const initialCustomHeaderFields: Field[] = [
-  { id: "ch1", name: "project_code", label: "Project Code", type: "select", required: false, aiExtractable: true, isSystem: false, helpText: "Select the primary project for this invoice" },
-  { id: "ch2", name: "department", label: "Department", type: "select", required: false, aiExtractable: false, isSystem: false },
-  { id: "ch3", name: "internal_notes", label: "Internal Notes", type: "textarea", required: false, aiExtractable: false, isSystem: false, helpText: "Notes visible only to AP team" },
+  { id: "ch1", name: "project_code", label: "Project Code", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: false, helpText: "Select the primary project for this invoice" },
+  { id: "ch2", name: "department", label: "Department", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false },
+  { id: "ch3", name: "internal_notes", label: "Internal Notes", type: "textarea", required: false, hidden: false, aiExtractable: false, isSystem: false, helpText: "Notes visible only to AP team" },
 ];
 
 const initialCustomLineFields: Field[] = [
-  { id: "cl1", name: "wbs_element", label: "WBS Element", type: "select", required: false, aiExtractable: false, isSystem: false, helpText: "Work Breakdown Structure element" },
-  { id: "cl2", name: "profit_center", label: "Profit Center", type: "select", required: false, aiExtractable: false, isSystem: false },
+  { id: "cl1", name: "wbs_element", label: "WBS Element", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false, helpText: "Work Breakdown Structure element" },
+  { id: "cl2", name: "profit_center", label: "Profit Center", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false },
 ];
 
 export default function FieldSettings() {
@@ -186,6 +187,7 @@ export default function FieldSettings() {
       label: newField.label,
       type: newField.type,
       required: newField.required,
+      hidden: false,
       aiExtractable: newField.aiExtractable,
       isSystem: false,
       helpText: newField.helpText || undefined,
@@ -250,6 +252,14 @@ export default function FieldSettings() {
     }
   };
 
+  const handleToggleHidden = (id: string, context: "header" | "line", checked: boolean) => {
+    if (context === "header") {
+      setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+    } else {
+      setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+    }
+  };
+
   const renderFieldRow = (field: Field, context: "header" | "line") => {
     const isEditable = !field.isSystem;
     
@@ -293,6 +303,13 @@ export default function FieldSettings() {
             checked={field.required} 
             onCheckedChange={(checked) => handleToggleRequired(field.id, context, checked)}
             data-testid={`switch-required-${field.id}`}
+          />
+        </TableCell>
+        <TableCell>
+          <Switch 
+            checked={field.hidden} 
+            onCheckedChange={(checked) => handleToggleHidden(field.id, context, checked)}
+            data-testid={`switch-hidden-${field.id}`}
           />
         </TableCell>
         <TableCell>
@@ -391,6 +408,7 @@ export default function FieldSettings() {
               </TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Required</TableHead>
+              <TableHead>Hide</TableHead>
               <TableHead>AI Extractable</TableHead>
               <TableHead>Help Text</TableHead>
               <TableHead className="text-right w-24">Actions</TableHead>
@@ -400,7 +418,7 @@ export default function FieldSettings() {
             {systemFields.map((field) => renderFieldRow(field, context))}
             {customFields.length > 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="bg-muted/30 py-2">
+                <TableCell colSpan={9} className="bg-muted/30 py-2">
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Custom Fields
                   </span>
