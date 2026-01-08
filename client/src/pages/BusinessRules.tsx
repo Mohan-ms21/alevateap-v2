@@ -7806,7 +7806,7 @@ export default function BusinessRules() {
                                   {isLineLevelScope ? (
                                     <Tooltip>
                                       <TooltipTrigger asChild>
-                                        <Label className="flex items-center gap-2 text-sm cursor-not-allowed opacity-50" data-testid="radio-split-fixed">
+                                        <Label className="flex items-center gap-2 text-sm cursor-not-allowed text-gray-400" data-testid="radio-split-fixed">
                                           <RadioGroupItem value="fixed" disabled />
                                           <DollarSign className="h-3.5 w-3.5" />
                                           Fixed Amount ($)
@@ -7828,6 +7828,33 @@ export default function BusinessRules() {
                               
                               {/* Allocation Table */}
                               <div className="space-y-2">
+                                {/* Math Helper - Distribute Evenly */}
+                                {splitAllocationConfig.mode === "percentage" && splitAllocationConfig.allocations.length > 1 && (
+                                  <div className="flex justify-end">
+                                    <button
+                                      type="button"
+                                      className="text-xs text-primary hover:underline cursor-pointer flex items-center gap-1"
+                                      onClick={() => {
+                                        const rowCount = splitAllocationConfig.allocations.length;
+                                        const baseValue = Math.floor((100 / rowCount) * 100) / 100;
+                                        const totalBase = baseValue * (rowCount - 1);
+                                        const lastValue = Math.round((100 - totalBase) * 100) / 100;
+                                        
+                                        setSplitAllocationConfig(prev => ({
+                                          ...prev,
+                                          allocations: prev.allocations.map((a, idx) => ({
+                                            ...a,
+                                            value: idx === prev.allocations.length - 1 ? lastValue : baseValue
+                                          }))
+                                        }));
+                                      }}
+                                      data-testid="button-distribute-evenly"
+                                    >
+                                      <Percent className="h-3 w-3" />
+                                      Distribute Evenly
+                                    </button>
+                                  </div>
+                                )}
                                 <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
                                   <div className="col-span-3">GL Account</div>
                                   <div className="col-span-3">Cost Center</div>
@@ -7912,10 +7939,15 @@ export default function BusinessRules() {
                                   variant="outline" 
                                   size="sm" 
                                   className="w-full mt-2"
-                                  onClick={() => setSplitAllocationConfig(prev => ({
-                                    ...prev,
-                                    allocations: [...prev.allocations, { id: String(Date.now()), gl: "", costCenter: "", project: "", value: 0 }]
-                                  }))}
+                                  onClick={() => setSplitAllocationConfig(prev => {
+                                    // Calculate remaining percentage for Fill Remainder logic
+                                    const currentTotal = prev.allocations.reduce((sum, a) => sum + (a.value || 0), 0);
+                                    const remainingValue = prev.mode === "percentage" ? Math.max(0, Math.round((100 - currentTotal) * 100) / 100) : 0;
+                                    return {
+                                      ...prev,
+                                      allocations: [...prev.allocations, { id: String(Date.now()), gl: "", costCenter: "", project: "", value: remainingValue }]
+                                    };
+                                  })}
                                   data-testid="button-add-allocation-row"
                                 >
                                   <Plus className="h-3.5 w-3.5 mr-1" />
