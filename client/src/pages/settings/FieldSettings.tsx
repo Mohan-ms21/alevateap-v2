@@ -49,6 +49,19 @@ const toSnakeCase = (str: string): string => {
     .replace(/^_|_$/g, "");
 };
 
+const getTypeLabel = (type: string): string => {
+  const labels: Record<string, string> = {
+    text: "Text",
+    number: "Number",
+    date: "Date",
+    select: "Single Select",
+    multiselect: "Multi-Select",
+    currency: "Currency",
+    textarea: "Text Area",
+  };
+  return labels[type] || type;
+};
+
 interface Field {
   id: string;
   name: string;
@@ -259,7 +272,7 @@ export default function FieldSettings() {
           <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{field.name}</code>
         </TableCell>
         <TableCell>
-          <Badge variant="outline" className="capitalize text-xs">{field.type}</Badge>
+          <Badge variant="outline" className="text-xs">{getTypeLabel(field.type)}</Badge>
         </TableCell>
         <TableCell>
           <Switch 
@@ -502,7 +515,7 @@ export default function FieldSettings() {
                   <SelectItem value="number">Number</SelectItem>
                   <SelectItem value="date">Date</SelectItem>
                   <SelectItem value="currency">Currency</SelectItem>
-                  <SelectItem value="select">Dropdown (Select)</SelectItem>
+                  <SelectItem value="select">Single Select</SelectItem>
                   <SelectItem value="multiselect">Multi-Select</SelectItem>
                   <SelectItem value="textarea">Text Area</SelectItem>
                 </SelectContent>
