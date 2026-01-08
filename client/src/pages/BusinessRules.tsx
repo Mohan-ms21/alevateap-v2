@@ -2155,7 +2155,8 @@ type ActionOption = {
   value: string; 
   label: string; 
   category?: string; 
-  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment"; 
+  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment" | "rejection_reason"; 
+  description?: string;
   warning?: boolean;
 };
 
@@ -6367,6 +6368,20 @@ export default function BusinessRules() {
                                     className="flex-1"
                                     data-testid={`input-action-text-${action.id}`}
                                   />
+                                )}
+                                
+                                {selectedAction?.requiresInput === "rejection_reason" && (
+                                  <div className="flex-1 space-y-1">
+                                    <Input
+                                      placeholder="Enter rejection reason to send to vendor..."
+                                      value={action.value}
+                                      onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                                      data-testid={`input-rejection-reason-${action.id}`}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                      This message will be auto-emailed to the vendor.
+                                    </p>
+                                  </div>
                                 )}
                                 
                                 {selectedAction?.requiresInput === "document_owner" && (
