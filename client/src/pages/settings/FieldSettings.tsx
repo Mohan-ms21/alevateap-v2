@@ -74,7 +74,7 @@ const standardHeaderFields: Field[] = [
   { id: "h6", name: "supplier_name", label: "Supplier Name", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
   { id: "h7", name: "supplier_id", label: "Supplier ID", type: "text", required: true, aiExtractable: true, isSystem: true, helpText: "Unique supplier identifier" },
   { id: "h8", name: "invoice_date", label: "Invoice Date", type: "date", required: true, aiExtractable: true, isSystem: true, helpText: "Date on the invoice document" },
-  { id: "h9", name: "invoice_received_date", label: "Invoice Received Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date invoice was received" },
+  { id: "h9", name: "received_date", label: "Received Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date invoice was received" },
   { id: "h10", name: "posting_date", label: "Posting Date", type: "date", required: false, aiExtractable: false, isSystem: true, helpText: "Date for ERP posting" },
   { id: "h11", name: "due_date", label: "Due Date", type: "date", required: true, aiExtractable: true, isSystem: true, helpText: "Payment due date" },
   { id: "h12", name: "currency", label: "Currency", type: "select", required: true, aiExtractable: true, isSystem: true, helpText: "ISO currency code" },
