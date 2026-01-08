@@ -1245,7 +1245,7 @@ export default function GlobalSettings() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="invoice_date">Use Invoice Date</SelectItem>
-                          <SelectItem value="receipt_date">Use Receipt Date</SelectItem>
+                          <SelectItem value="received_date">Use Received Date</SelectItem>
                           <SelectItem value="system_date">Use Current System Date</SelectItem>
                         </SelectContent>
                       </Select>
