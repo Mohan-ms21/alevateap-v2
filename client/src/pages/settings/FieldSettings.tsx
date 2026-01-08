@@ -62,6 +62,7 @@ interface Field {
   textValidation?: "none" | "numeric" | "alphanumeric";
   maxLength?: number;
   dateConstraint?: "any" | "past" | "future";
+  dateFormat?: string;
 }
 
 const standardHeaderFields: Field[] = [
@@ -114,7 +115,8 @@ export default function FieldSettings() {
     dropdownOptions: "",
     textValidation: "none" as "none" | "numeric" | "alphanumeric",
     maxLength: 255,
-    dateConstraint: "any" as "any" | "past" | "future"
+    dateConstraint: "any" as "any" | "past" | "future",
+    dateFormat: "MM/DD/YYYY"
   });
 
   const handleOpenAddDialog = (context: "header" | "line") => {
@@ -129,7 +131,8 @@ export default function FieldSettings() {
       dropdownOptions: "",
       textValidation: "none",
       maxLength: 255,
-      dateConstraint: "any"
+      dateConstraint: "any",
+      dateFormat: "MM/DD/YYYY"
     });
     setIsDialogOpen(true);
   };
@@ -158,12 +161,15 @@ export default function FieldSettings() {
     if (newField.type === "select" || newField.type === "multiselect") {
       field.dropdownOptions = parseDropdownOptions(newField.dropdownOptions);
     }
+    if (newField.type === "text" || newField.type === "textarea") {
+      field.maxLength = newField.maxLength;
+    }
     if (newField.type === "text") {
       field.textValidation = newField.textValidation;
-      field.maxLength = newField.maxLength;
     }
     if (newField.type === "date") {
       field.dateConstraint = newField.dateConstraint;
+      field.dateFormat = newField.dateFormat;
     }
     
     if (dialogContext === "header") {
@@ -181,7 +187,8 @@ export default function FieldSettings() {
       dropdownOptions: "",
       textValidation: "none",
       maxLength: 255,
-      dateConstraint: "any"
+      dateConstraint: "any",
+      dateFormat: "MM/DD/YYYY"
     });
     setIsDialogOpen(false);
   };
@@ -538,21 +545,58 @@ export default function FieldSettings() {
             )}
 
             {newField.type === "date" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="field-date-constraint">Date Constraint</Label>
+                  <Select 
+                    value={newField.dateConstraint} 
+                    onValueChange={(v: "any" | "past" | "future") => setNewField({ ...newField, dateConstraint: v })}
+                  >
+                    <SelectTrigger data-testid="select-date-constraint">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">Any Date</SelectItem>
+                      <SelectItem value="past">Past Only</SelectItem>
+                      <SelectItem value="future">Future Only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="field-date-format">Date Format</Label>
+                  <Select 
+                    value={newField.dateFormat} 
+                    onValueChange={(v: string) => setNewField({ ...newField, dateFormat: v })}
+                  >
+                    <SelectTrigger data-testid="select-date-format">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
+                      <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
+                      <SelectItem value="YYYY-MM-DD">YYYY-MM-DD (ISO)</SelectItem>
+                      <SelectItem value="DD-MMM-YYYY">DD-MMM-YYYY</SelectItem>
+                      <SelectItem value="MMM DD, YYYY">MMM DD, YYYY</SelectItem>
+                      <SelectItem value="DD.MM.YYYY">DD.MM.YYYY</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+
+            {newField.type === "textarea" && (
               <div className="space-y-2">
-                <Label htmlFor="field-date-constraint">Date Constraint</Label>
-                <Select 
-                  value={newField.dateConstraint} 
-                  onValueChange={(v: "any" | "past" | "future") => setNewField({ ...newField, dateConstraint: v })}
-                >
-                  <SelectTrigger data-testid="select-date-constraint">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="any">Any Date</SelectItem>
-                    <SelectItem value="past">Past Only</SelectItem>
-                    <SelectItem value="future">Future Only</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="field-textarea-maxlength">Max Character Length</Label>
+                <Input
+                  id="field-textarea-maxlength"
+                  type="number"
+                  value={newField.maxLength}
+                  onChange={(e) => setNewField({ ...newField, maxLength: parseInt(e.target.value) || 255 })}
+                  min={1}
+                  max={10000}
+                  className="w-32"
+                  data-testid="input-textarea-max-length"
+                />
               </div>
             )}
 
