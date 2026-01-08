@@ -150,6 +150,8 @@ const availableEntities: Entity[] = [
 export default function FieldSettings() {
   const [activeTab, setActiveTab] = useState("header");
   const [selectedEntity, setSelectedEntity] = useState("global");
+  const [systemHeaderFields, setSystemHeaderFields] = useState<Field[]>(standardHeaderFields);
+  const [systemLineFields, setSystemLineFields] = useState<Field[]>(standardLineFields);
   const [customHeaderFields, setCustomHeaderFields] = useState<Field[]>(initialCustomHeaderFields);
   const [customLineFields, setCustomLineFields] = useState<Field[]>(initialCustomLineFields);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -259,19 +261,35 @@ export default function FieldSettings() {
     }
   };
 
-  const handleToggleRequired = (id: string, context: "header" | "line", checked: boolean) => {
+  const handleToggleRequired = (id: string, context: "header" | "line", checked: boolean, isSystem: boolean) => {
     if (context === "header") {
-      setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, required: checked } : f));
+      if (isSystem) {
+        setSystemHeaderFields(systemHeaderFields.map(f => f.id === id ? { ...f, required: checked } : f));
+      } else {
+        setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, required: checked } : f));
+      }
     } else {
-      setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, required: checked } : f));
+      if (isSystem) {
+        setSystemLineFields(systemLineFields.map(f => f.id === id ? { ...f, required: checked } : f));
+      } else {
+        setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, required: checked } : f));
+      }
     }
   };
 
-  const handleToggleHidden = (id: string, context: "header" | "line", checked: boolean) => {
+  const handleToggleHidden = (id: string, context: "header" | "line", checked: boolean, isSystem: boolean) => {
     if (context === "header") {
-      setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+      if (isSystem) {
+        setSystemHeaderFields(systemHeaderFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+      } else {
+        setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+      }
     } else {
-      setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+      if (isSystem) {
+        setSystemLineFields(systemLineFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+      } else {
+        setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
+      }
     }
   };
 
@@ -316,14 +334,14 @@ export default function FieldSettings() {
         <TableCell>
           <Switch 
             checked={field.required} 
-            onCheckedChange={(checked) => handleToggleRequired(field.id, context, checked)}
+            onCheckedChange={(checked) => handleToggleRequired(field.id, context, checked, field.isSystem)}
             data-testid={`switch-required-${field.id}`}
           />
         </TableCell>
         <TableCell>
           <Switch 
             checked={field.hidden} 
-            onCheckedChange={(checked) => handleToggleHidden(field.id, context, checked)}
+            onCheckedChange={(checked) => handleToggleHidden(field.id, context, checked, field.isSystem)}
             data-testid={`switch-hidden-${field.id}`}
           />
         </TableCell>
@@ -508,7 +526,7 @@ export default function FieldSettings() {
 
         <TabsContent value="header" className="space-y-4">
           {renderFieldTable(
-            standardHeaderFields,
+            systemHeaderFields,
             customHeaderFields,
             "header",
             "Invoice Header Fields",
@@ -518,7 +536,7 @@ export default function FieldSettings() {
 
         <TabsContent value="line" className="space-y-4">
           {renderFieldTable(
-            standardLineFields,
+            systemLineFields,
             customLineFields,
             "line",
             "Invoice Line Item Fields",
