@@ -354,7 +354,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   validation: {
     label: "Validation Rule",
-    description: "Validate invoice data against business requirements",
+    description: "Validate logic, formats, and conditional requirements. (Use Field Settings for simple mandatory fields)",
     icon: Shield,
     color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
   },
@@ -1165,154 +1165,247 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
 const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefined =>
   exceptionConditionLibrary.find(c => c.value === value);
 
-// Validation Rule-specific conditions - Data Hygiene checks
-type ValidationConditionCategory = "mandatory_header_fields" | "tax_compliance" | "po_compliance" | "line_data";
+// Validation Rule-specific conditions - Advanced logic checks (NOT simple mandatory fields - those go in Field Settings)
+type ValidationConditionCategory = "date_logic" | "format_logic" | "arithmetic" | "conditional" | "compliance";
 
 interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ValidationConditionCategory;
+  fieldSettingsRedirect?: boolean; // Show tooltip to redirect to Field Settings
 }
 
 const validationConditionCategories = [
-  { key: "mandatory_header_fields" as ValidationConditionCategory, label: "Mandatory Header Fields" },
-  { key: "tax_compliance" as ValidationConditionCategory, label: "Tax & Compliance" },
-  { key: "po_compliance" as ValidationConditionCategory, label: "PO Compliance" },
-  { key: "line_data" as ValidationConditionCategory, label: "Line Data" }
+  { key: "date_logic" as ValidationConditionCategory, label: "Date Logic" },
+  { key: "format_logic" as ValidationConditionCategory, label: "Format Logic" },
+  { key: "arithmetic" as ValidationConditionCategory, label: "Arithmetic" },
+  { key: "conditional" as ValidationConditionCategory, label: "Conditional" },
+  { key: "compliance" as ValidationConditionCategory, label: "Compliance" }
 ];
 
 const validationConditionLibrary: ValidationConditionDef[] = [
-  // Group 1: Mandatory Header Fields
+  // Group 1: Date Logic
   { 
-    value: "invoice_number", 
-    label: "Invoice Number", 
-    description: "The unique invoice identifier from the supplier",
-    category: "mandatory_header_fields",
+    value: "invoice_date_future", 
+    label: "Invoice Date is Future", 
+    description: "Checks if the invoice date is in the future",
+    category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" }
+      { value: "is_future_dated", label: "Is Future Dated" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "is_future_dated"
   },
   { 
-    value: "invoice_date", 
-    label: "Invoice Date", 
-    description: "The date on the invoice document",
-    category: "mandatory_header_fields",
+    value: "invoice_date_age", 
+    label: "Invoice Date Age", 
+    description: "Checks if the invoice date is older than X days",
+    category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" },
-      { value: "is_future_dated", label: "Is Future Dated" },
       { value: "is_older_than_days", label: "Is Older Than (Days)" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "is_older_than_days"
   },
   { 
-    value: "total_amount", 
-    label: "Total Amount", 
-    description: "The total invoice amount",
-    category: "mandatory_header_fields",
+    value: "due_date_past", 
+    label: "Due Date is Past Due", 
+    description: "Checks if the payment due date has already passed",
+    category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" },
-      { value: "is_negative", label: "Is Negative" },
-      { value: "is_zero", label: "Is Zero" }
+      { value: "is_past_due", label: "Is Past Due" },
+      { value: "is_within_days", label: "Is Within (Days)" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "is_past_due"
   },
   { 
-    value: "currency", 
-    label: "Currency", 
-    description: "The invoice currency code",
-    category: "mandatory_header_fields",
+    value: "received_before_invoice", 
+    label: "Received Before Invoice Date", 
+    description: "Checks if received date is before invoice date (suspicious)",
+    category: "date_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" }
+      { value: "is_before_invoice_date", label: "Is Before Invoice Date" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "is_before_invoice_date"
   },
 
-  // Group 2: Tax & Compliance
+  // Group 2: Format Logic
   { 
-    value: "supplier_tax_id", 
-    label: "Supplier Tax ID", 
-    description: "The supplier's tax identification number",
-    category: "tax_compliance",
+    value: "po_number_format", 
+    label: "PO Number Format", 
+    description: "Validates PO number matches expected format pattern",
+    category: "format_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" }
+      { value: "format_mismatch", label: "Format Mismatch" },
+      { value: "format_match", label: "Format Match" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "format_mismatch"
   },
   { 
-    value: "bill_to_address", 
-    label: "Bill-To Address", 
-    description: "The billing address on the invoice (Entity Match)",
-    category: "tax_compliance",
+    value: "tax_id_format", 
+    label: "Tax ID Format", 
+    description: "Validates supplier tax ID matches expected format (VAT, EIN, etc.)",
+    category: "format_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" }
+      { value: "format_mismatch", label: "Format Mismatch" },
+      { value: "format_match", label: "Format Match" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "format_mismatch"
   },
   { 
-    value: "ship_to_address", 
-    label: "Ship-To Address", 
-    description: "The shipping address on the invoice",
-    category: "tax_compliance",
+    value: "iban_format", 
+    label: "IBAN Format", 
+    description: "Validates IBAN matches expected country format",
+    category: "format_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" }
+      { value: "format_mismatch", label: "Format Mismatch" },
+      { value: "format_match", label: "Format Match" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "format_mismatch"
   },
-
-  // Group 3: PO Compliance
   { 
-    value: "po_number", 
-    label: "PO Number", 
-    description: "Purchase Order reference (crucial for 'No PO, No Pay' policies)",
-    category: "po_compliance",
+    value: "invoice_number_format", 
+    label: "Invoice Number Format", 
+    description: "Validates invoice number matches expected supplier format",
+    category: "format_logic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_not_empty", label: "Is Not Empty" }
+      { value: "format_mismatch", label: "Format Mismatch" },
+      { value: "format_match", label: "Format Match" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "format_mismatch"
   },
 
-  // Group 4: Line Data
+  // Group 3: Arithmetic
   { 
-    value: "line_item_count", 
-    label: "Line Item Count", 
-    description: "The number of line items on the invoice",
-    category: "line_data",
+    value: "line_total_header_mismatch", 
+    label: "Line Total vs Header Mismatch", 
+    description: "Sum of line amounts does not equal header total amount",
+    category: "arithmetic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_zero", label: "Is Zero" },
-      { value: "gt", label: ">" },
-      { value: "lt", label: "<" }
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "variance_exceeds", label: "Variance Exceeds" }
     ],
-    defaultOperator: "is_zero"
+    defaultOperator: "not_equals"
   },
   { 
-    value: "unit_price", 
-    label: "Unit Price", 
-    description: "The unit price on line items",
-    category: "line_data",
+    value: "tax_calculation_error", 
+    label: "Tax Calculation Error", 
+    description: "Calculated tax amount differs from stated tax amount",
+    category: "arithmetic",
     inputType: "validation",
     operators: [
-      { value: "is_empty", label: "Is Empty" },
-      { value: "is_negative", label: "Is Negative" },
-      { value: "is_zero", label: "Is Zero" }
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "variance_exceeds_percent", label: "Variance Exceeds %" }
     ],
-    defaultOperator: "is_empty"
+    defaultOperator: "not_equals"
+  },
+  { 
+    value: "unit_price_line_mismatch", 
+    label: "Unit Price x Qty Mismatch", 
+    description: "Unit price multiplied by quantity does not equal line amount",
+    category: "arithmetic",
+    inputType: "validation",
+    operators: [
+      { value: "not_equals", label: "Does Not Equal" }
+    ],
+    defaultOperator: "not_equals"
+  },
+  { 
+    value: "negative_amount", 
+    label: "Negative Amount", 
+    description: "Invoice total or line amount is negative (not a credit note)",
+    category: "arithmetic",
+    inputType: "validation",
+    operators: [
+      { value: "is_negative", label: "Is Negative" }
+    ],
+    defaultOperator: "is_negative"
+  },
+
+  // Group 4: Conditional (Field X is empty WHEN Field Y equals Z)
+  { 
+    value: "po_required_when", 
+    label: "PO Required When", 
+    description: "PO Number is empty when invoice type requires it",
+    category: "conditional",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty_when", label: "Is Empty When" }
+    ],
+    defaultOperator: "is_empty_when"
+  },
+  { 
+    value: "cost_center_required_when", 
+    label: "Cost Center Required When", 
+    description: "Cost Center is empty when GL Account requires it",
+    category: "conditional",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty_when", label: "Is Empty When" }
+    ],
+    defaultOperator: "is_empty_when"
+  },
+  { 
+    value: "tax_id_required_when", 
+    label: "Tax ID Required When", 
+    description: "Supplier Tax ID is empty when amount exceeds threshold",
+    category: "conditional",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty_when", label: "Is Empty When" }
+    ],
+    defaultOperator: "is_empty_when"
+  },
+  { 
+    value: "delivery_note_required_when", 
+    label: "Delivery Note Required When", 
+    description: "Delivery Note is empty when invoice type is goods-based",
+    category: "conditional",
+    inputType: "validation",
+    operators: [
+      { value: "is_empty_when", label: "Is Empty When" }
+    ],
+    defaultOperator: "is_empty_when"
+  },
+
+  // Group 5: Compliance
+  { 
+    value: "duplicate_invoice_check", 
+    label: "Duplicate Invoice", 
+    description: "Invoice number already exists for this supplier",
+    category: "compliance",
+    inputType: "validation",
+    operators: [
+      { value: "is_duplicate", label: "Is Duplicate" }
+    ],
+    defaultOperator: "is_duplicate"
+  },
+  { 
+    value: "blocked_vendor", 
+    label: "Blocked Vendor", 
+    description: "Supplier is on the blocked vendor list",
+    category: "compliance",
+    inputType: "validation",
+    operators: [
+      { value: "is_blocked", label: "Is Blocked" }
+    ],
+    defaultOperator: "is_blocked"
+  },
+  { 
+    value: "payment_terms_violation", 
+    label: "Payment Terms Violation", 
+    description: "Invoice payment terms do not match contract terms",
+    category: "compliance",
+    inputType: "validation",
+    operators: [
+      { value: "not_matching", label: "Does Not Match Contract" }
+    ],
+    defaultOperator: "not_matching"
   }
 ];
 
@@ -2172,6 +2265,8 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
   ],
   validation: [
     { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "text" },
+    { value: "escalate_compliance", label: "Auto-Escalate to Compliance Team", category: "critical" },
+    { value: "hold_payment", label: "Hold Payment (Allow Processing)", category: "hold" },
     { value: "route_internal_review", label: "Route to Internal Data Review", category: "internal" },
     { value: "flag_warning", label: "Flag with Warning", category: "soft" }
   ],
@@ -2347,24 +2442,23 @@ const initialRules: BusinessRule[] = [
   },
   {
     id: "5",
-    name: "Validate Required Fields",
-    description: "Reject invoices missing critical fields like supplier tax ID or payment terms.",
+    name: "Line Total Mismatch Check",
+    description: "Flag invoices where line item totals don't match the header total amount.",
     ruleType: "validation",
     conditionGroups: {
       id: "root",
-      combinator: "OR",
+      combinator: "AND",
       conditions: [
-        { id: "c1", field: "supplier_tax_id", operator: "is_empty", value: "" },
-        { id: "c2", field: "payment_terms", operator: "is_empty", value: "" }
+        { id: "c1", field: "line_total_header_mismatch", operator: "not_equals", value: "" }
       ],
       groups: []
     },
-    actions: [{ id: "a1", type: "reject", value: "Missing required fields" }],
+    actions: [{ id: "a1", type: "escalate_compliance", value: "" }],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-01-12",
     priority: 3,
-    conditionSummary: "Supplier Tax ID or Payment Terms is empty",
+    conditionSummary: "Line Total does not equal Header Total",
     stopProcessing: true,
     metricsCount: 89
   },
@@ -2461,16 +2555,16 @@ const initialRules: BusinessRule[] = [
   },
   {
     id: "10",
-    name: "Validate Invoice Date",
+    name: "Validate Invoice Date Age",
     description: "Flag invoices with dates more than 90 days in the past for review.",
     ruleType: "validation",
     conditionGroups: {
       id: "root",
       combinator: "AND",
-      conditions: [{ id: "c1", field: "invoice_date", operator: "older_than_days", value: "90" }],
+      conditions: [{ id: "c1", field: "invoice_date_age", operator: "is_older_than_days", value: "90" }],
       groups: []
     },
-    actions: [{ id: "a1", type: "warn", value: "Invoice date exceeds 90 days" }],
+    actions: [{ id: "a1", type: "hold_payment", value: "" }],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-01-28",
@@ -2525,21 +2619,21 @@ const initialRules: BusinessRule[] = [
   },
   {
     id: "13",
-    name: "UK VAT Validation",
-    description: "Validate VAT registration number for all UK supplier invoices.",
+    name: "UK VAT Format Validation",
+    description: "Validate VAT registration number format for all UK supplier invoices.",
     ruleType: "validation",
     conditionGroups: {
       id: "root",
       combinator: "AND",
-      conditions: [{ id: "c1", field: "supplier_country", operator: "equals", value: "UK" }],
+      conditions: [{ id: "c1", field: "tax_id_format", operator: "format_mismatch", value: "" }],
       groups: []
     },
-    actions: [{ id: "a1", type: "validate_vat", value: "" }],
+    actions: [{ id: "a1", type: "reject_return_vendor", value: "Invalid VAT registration number format" }],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-02-05",
     priority: 18,
-    conditionSummary: "Supplier Country = UK",
+    conditionSummary: "Tax ID Format Mismatch",
     stopProcessing: false,
     metricsCount: 89,
     lastTriggeredAt: new Date(Date.now() - 5 * 60000).toISOString(),
@@ -4569,7 +4663,7 @@ export default function BusinessRules() {
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800" data-testid="banner-validation-info">
                     <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
                     <p className="text-sm text-blue-700 dark:text-blue-300">
-                      Validation rules run first. Invoices failing these rules are stopped before matching or approval.
+                      Use validation rules for advanced logic checks (date validation, format matching, arithmetic errors). For simple mandatory field requirements, configure them in <span className="font-medium">Settings &gt; Field Settings</span> instead.
                     </p>
                   </div>
                 )}
