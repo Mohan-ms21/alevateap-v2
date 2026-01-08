@@ -5006,8 +5006,8 @@ export default function BusinessRules() {
                                     );
                                   });
                                 })()}
-                                {/* Advanced Fields - show any persisted field not in smartConditionLibrary (not for matching, routing, or coding_allocation rules) */}
-                                {selectedType !== "matching" && selectedType !== "routing" && selectedType !== "coding_allocation" && legacyConditionFields.length > 0 && (
+                                {/* Advanced Fields - show any persisted field not in smartConditionLibrary (not for matching, routing, coding_allocation, validation, or exception rules) */}
+                                {selectedType !== "matching" && selectedType !== "routing" && selectedType !== "coding_allocation" && selectedType !== "validation" && selectedType !== "exception" && legacyConditionFields.length > 0 && (
                                   <SelectGroup key="legacy">
                                     <Separator className="my-1" />
                                     <SelectLabel className="text-sm font-semibold text-foreground py-1.5">
