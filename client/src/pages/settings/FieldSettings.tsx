@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Table,
   TableBody,
@@ -51,11 +53,15 @@ interface Field {
   id: string;
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "select" | "currency" | "textarea";
+  type: "text" | "number" | "date" | "select" | "multiselect" | "currency" | "textarea";
   required: boolean;
   aiExtractable: boolean;
   isSystem: boolean;
   helpText?: string;
+  dropdownOptions?: string[];
+  textValidation?: "none" | "numeric" | "alphanumeric";
+  maxLength?: number;
+  dateConstraint?: "any" | "past" | "future";
 }
 
 const standardHeaderFields: Field[] = [
@@ -104,17 +110,40 @@ export default function FieldSettings() {
     type: "text" as Field["type"], 
     required: false, 
     aiExtractable: false,
-    helpText: ""
+    helpText: "",
+    dropdownOptions: "",
+    textValidation: "none" as "none" | "numeric" | "alphanumeric",
+    maxLength: 255,
+    dateConstraint: "any" as "any" | "past" | "future"
   });
 
   const handleOpenAddDialog = (context: "header" | "line") => {
     setDialogContext(context);
-    setNewField({ name: "", label: "", type: "text", required: false, aiExtractable: false, helpText: "" });
+    setNewField({ 
+      name: "", 
+      label: "", 
+      type: "text", 
+      required: false, 
+      aiExtractable: false, 
+      helpText: "",
+      dropdownOptions: "",
+      textValidation: "none",
+      maxLength: 255,
+      dateConstraint: "any"
+    });
     setIsDialogOpen(true);
+  };
+
+  const parseDropdownOptions = (input: string): string[] => {
+    return input
+      .split(/[\n,]+/)
+      .map(opt => opt.trim())
+      .filter(opt => opt.length > 0);
   };
 
   const handleAddField = () => {
     if (!newField.label || !newField.name) return;
+    
     const field: Field = {
       id: `c${Date.now()}`,
       name: newField.name,
@@ -125,13 +154,35 @@ export default function FieldSettings() {
       isSystem: false,
       helpText: newField.helpText || undefined,
     };
+
+    if (newField.type === "select" || newField.type === "multiselect") {
+      field.dropdownOptions = parseDropdownOptions(newField.dropdownOptions);
+    }
+    if (newField.type === "text") {
+      field.textValidation = newField.textValidation;
+      field.maxLength = newField.maxLength;
+    }
+    if (newField.type === "date") {
+      field.dateConstraint = newField.dateConstraint;
+    }
     
     if (dialogContext === "header") {
       setCustomHeaderFields([...customHeaderFields, field]);
     } else {
       setCustomLineFields([...customLineFields, field]);
     }
-    setNewField({ name: "", label: "", type: "text", required: false, aiExtractable: false, helpText: "" });
+    setNewField({ 
+      name: "", 
+      label: "", 
+      type: "text", 
+      required: false, 
+      aiExtractable: false, 
+      helpText: "",
+      dropdownOptions: "",
+      textValidation: "none",
+      maxLength: 255,
+      dateConstraint: "any"
+    });
     setIsDialogOpen(false);
   };
 
@@ -359,7 +410,7 @@ export default function FieldSettings() {
       </Tabs>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               Add Custom {dialogContext === "header" ? "Header Field" : "Line Column"}
@@ -428,11 +479,83 @@ export default function FieldSettings() {
                   <SelectItem value="number">Number</SelectItem>
                   <SelectItem value="date">Date</SelectItem>
                   <SelectItem value="currency">Currency</SelectItem>
-                  <SelectItem value="select">Dropdown</SelectItem>
+                  <SelectItem value="select">Dropdown (Select)</SelectItem>
+                  <SelectItem value="multiselect">Multi-Select</SelectItem>
                   <SelectItem value="textarea">Text Area</SelectItem>
                 </SelectContent>
               </Select>
             </div>
+
+            {(newField.type === "select" || newField.type === "multiselect") && (
+              <div className="space-y-2">
+                <Label htmlFor="field-options">Dropdown Options</Label>
+                <Textarea
+                  id="field-options"
+                  value={newField.dropdownOptions}
+                  onChange={(e) => setNewField({ ...newField, dropdownOptions: e.target.value })}
+                  placeholder="Enter options separated by commas or new lines (e.g. Option A, Option B)"
+                  className="min-h-[80px]"
+                  data-testid="textarea-dropdown-options"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Separate options with commas or new lines. Great for pasting from Excel.
+                </p>
+              </div>
+            )}
+
+            {newField.type === "text" && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="field-validation">Validation</Label>
+                  <Select 
+                    value={newField.textValidation} 
+                    onValueChange={(v: "none" | "numeric" | "alphanumeric") => setNewField({ ...newField, textValidation: v })}
+                  >
+                    <SelectTrigger data-testid="select-text-validation">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      <SelectItem value="numeric">Numeric Only</SelectItem>
+                      <SelectItem value="alphanumeric">Alphanumeric</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="field-maxlength">Max Character Length</Label>
+                  <Input
+                    id="field-maxlength"
+                    type="number"
+                    value={newField.maxLength}
+                    onChange={(e) => setNewField({ ...newField, maxLength: parseInt(e.target.value) || 255 })}
+                    min={1}
+                    max={4000}
+                    className="w-32"
+                    data-testid="input-max-length"
+                  />
+                </div>
+              </>
+            )}
+
+            {newField.type === "date" && (
+              <div className="space-y-2">
+                <Label htmlFor="field-date-constraint">Date Constraint</Label>
+                <Select 
+                  value={newField.dateConstraint} 
+                  onValueChange={(v: "any" | "past" | "future") => setNewField({ ...newField, dateConstraint: v })}
+                >
+                  <SelectTrigger data-testid="select-date-constraint">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="any">Any Date</SelectItem>
+                    <SelectItem value="past">Past Only</SelectItem>
+                    <SelectItem value="future">Future Only</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label htmlFor="field-help">Help Text (optional)</Label>
               <Input
@@ -471,6 +594,13 @@ export default function FieldSettings() {
                 data-testid="switch-new-ai"
               />
             </div>
+
+            <Alert className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900">
+              <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <AlertDescription className="text-xs text-blue-800 dark:text-blue-300">
+                Custom fields are used for internal processing and extraction. Posting these fields to an ERP is currently supported only for OpenAPI and File-based (FBDI) integrations.
+              </AlertDescription>
+            </Alert>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)} data-testid="button-cancel-add-field">
