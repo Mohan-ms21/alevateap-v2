@@ -37,7 +37,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
-import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List, HelpCircle } from "lucide-react";
+import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List, HelpCircle, Globe, Building2 } from "lucide-react";
 
 const toSnakeCase = (str: string): string => {
   return str
@@ -133,8 +133,23 @@ const initialCustomLineFields: Field[] = [
   { id: "cl2", name: "profit_center", label: "Profit Center", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false },
 ];
 
+interface Entity {
+  id: string;
+  name: string;
+  type: "global" | "company_code";
+}
+
+const availableEntities: Entity[] = [
+  { id: "global", name: "Global (Default)", type: "global" },
+  { id: "1000", name: "1000 - US Operations", type: "company_code" },
+  { id: "2000", name: "2000 - Europe Operations", type: "company_code" },
+  { id: "3000", name: "3000 - APAC Operations", type: "company_code" },
+  { id: "4000", name: "4000 - Latin America", type: "company_code" },
+];
+
 export default function FieldSettings() {
   const [activeTab, setActiveTab] = useState("header");
+  const [selectedEntity, setSelectedEntity] = useState("global");
   const [customHeaderFields, setCustomHeaderFields] = useState<Field[]>(initialCustomHeaderFields);
   const [customLineFields, setCustomLineFields] = useState<Field[]>(initialCustomLineFields);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -436,12 +451,55 @@ export default function FieldSettings() {
     <div className="space-y-6" data-testid="page-field-settings">
       <SettingsBreadcrumb items={[{ label: "Field Settings" }]} />
 
-      <div>
-        <h1 className="text-2xl font-semibold">Field Settings</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Configure invoice header fields and line item columns for data capture
-        </p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-semibold">Field Settings</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Configure invoice header fields and line item columns for data capture
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Label htmlFor="entity-select" className="text-sm text-muted-foreground whitespace-nowrap">
+            Configure for:
+          </Label>
+          <Select value={selectedEntity} onValueChange={setSelectedEntity}>
+            <SelectTrigger id="entity-select" className="w-[220px]" data-testid="select-entity-scope">
+              <div className="flex items-center gap-2">
+                {selectedEntity === "global" ? (
+                  <Globe className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <Building2 className="h-4 w-4 text-muted-foreground" />
+                )}
+                <SelectValue />
+              </div>
+            </SelectTrigger>
+            <SelectContent>
+              {availableEntities.map((entity) => (
+                <SelectItem key={entity.id} value={entity.id} data-testid={`option-entity-${entity.id}`}>
+                  <div className="flex items-center gap-2">
+                    {entity.type === "global" ? (
+                      <Globe className="h-4 w-4 text-muted-foreground" />
+                    ) : (
+                      <Building2 className="h-4 w-4 text-muted-foreground" />
+                    )}
+                    <span>{entity.name}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
+
+      {selectedEntity !== "global" && (
+        <Alert>
+          <Info className="h-4 w-4" />
+          <AlertDescription>
+            Configuring field settings for <strong>{availableEntities.find(e => e.id === selectedEntity)?.name}</strong>. 
+            Settings inherit from Global and can be overridden at the company code level.
+          </AlertDescription>
+        </Alert>
+      )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList>
