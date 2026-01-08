@@ -23,7 +23,7 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight, User, Users
+  XCircle, CornerDownRight, User, Users, Building2
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -3156,6 +3156,7 @@ export default function BusinessRules() {
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
+  const [selectedEntity, setSelectedEntity] = useState("global");
   const [activeCategory, setActiveCategory] = useState<RuleCategory>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
@@ -3910,12 +3911,52 @@ export default function BusinessRules() {
 
   return (
     <div className="space-y-5" data-testid="page-business-rules">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold">Business Rules</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage automation rules and workflows</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label className="text-sm text-muted-foreground whitespace-nowrap">Configure for:</Label>
+            <Select value={selectedEntity} onValueChange={setSelectedEntity}>
+              <SelectTrigger className="w-[220px]" data-testid="select-entity-scope">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="global">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-muted-foreground" />
+                    <span>Global (Default)</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="1000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>1000 - US Operations</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="2000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>2000 - Europe Operations</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="3000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>3000 - APAC Operations</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="4000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>4000 - Latin America</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="flex items-center border rounded-md">
             <Button 
               variant={viewMode === "card" ? "secondary" : "ghost"} 

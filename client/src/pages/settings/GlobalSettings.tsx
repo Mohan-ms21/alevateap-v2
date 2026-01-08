@@ -1042,17 +1042,42 @@ export default function GlobalSettings() {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
-            <Globe className="h-4 w-4 text-muted-foreground" />
+            <Label className="text-sm text-muted-foreground whitespace-nowrap">Configure for:</Label>
             <Select value={entityScope} onValueChange={setEntityScope}>
-              <SelectTrigger className="w-[180px]" data-testid="select-entity-scope">
+              <SelectTrigger className="w-[220px]" data-testid="select-entity-scope">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="global">Global Default</SelectItem>
-                <SelectItem value="US01">US01 - USA</SelectItem>
-                <SelectItem value="UK01">UK01 - UK</SelectItem>
-                <SelectItem value="DE01">DE01 - Germany</SelectItem>
-                <SelectItem value="CA01">CA01 - Canada</SelectItem>
+                <SelectItem value="global">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-muted-foreground" />
+                    <span>Global (Default)</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="1000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>1000 - US Operations</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="2000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>2000 - Europe Operations</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="3000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>3000 - APAC Operations</span>
+                  </div>
+                </SelectItem>
+                <SelectItem value="4000">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>4000 - Latin America</span>
+                  </div>
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
