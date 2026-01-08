@@ -35,7 +35,17 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
-import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List } from "lucide-react";
+import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List, HelpCircle } from "lucide-react";
+
+const toSnakeCase = (str: string): string => {
+  return str
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s_]/g, "")
+    .replace(/\s+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "");
+};
 
 interface Field {
   id: string;
@@ -104,10 +114,10 @@ export default function FieldSettings() {
   };
 
   const handleAddField = () => {
-    if (!newField.label) return;
+    if (!newField.label || !newField.name) return;
     const field: Field = {
       id: `c${Date.now()}`,
-      name: newField.label.toLowerCase().replace(/\s+/g, "_"),
+      name: newField.name,
       label: newField.label,
       type: newField.type,
       required: newField.required,
@@ -163,7 +173,7 @@ export default function FieldSettings() {
         </TableCell>
         <TableCell>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-sm">{field.name}</span>
+            <span>{field.label}</span>
             {field.isSystem && (
               <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
                 System
@@ -171,7 +181,9 @@ export default function FieldSettings() {
             )}
           </div>
         </TableCell>
-        <TableCell>{field.label}</TableCell>
+        <TableCell>
+          <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{field.name}</code>
+        </TableCell>
         <TableCell>
           <Badge variant="outline" className="capitalize text-xs">{field.type}</Badge>
         </TableCell>
@@ -263,8 +275,20 @@ export default function FieldSettings() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-10"></TableHead>
-              <TableHead>Field Name</TableHead>
-              <TableHead>Label</TableHead>
+              <TableHead>Display Name</TableHead>
+              <TableHead>
+                <div className="flex items-center gap-1.5">
+                  <span>Field Name</span>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[240px]">
+                      <p className="text-xs">Unique system ID used for API and Rules. Map this to your ERP in the 'Integrations' page.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+              </TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Required</TableHead>
               <TableHead>AI Extractable</TableHead>
@@ -346,14 +370,52 @@ export default function FieldSettings() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="field-label">Field Label</Label>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="field-label">Display Name</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-[200px]">
+                    <p className="text-xs">The name visible to users on the Invoice Detail screen.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Input
                 id="field-label"
                 value={newField.label}
-                onChange={(e) => setNewField({ ...newField, label: e.target.value })}
+                onChange={(e) => setNewField({ 
+                  ...newField, 
+                  label: e.target.value,
+                  name: toSnakeCase(e.target.value)
+                })}
                 placeholder={dialogContext === "header" ? "e.g., Project Code" : "e.g., WBS Element"}
                 data-testid="input-field-label"
               />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Label htmlFor="field-name">Field Name</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-[220px]">
+                    <p className="text-xs">Unique system ID (snake_case). Used for API and Rules. Auto-generated from Display Name.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Input
+                id="field-name"
+                value={newField.name}
+                onChange={(e) => setNewField({ ...newField, name: toSnakeCase(e.target.value) })}
+                placeholder="e.g., project_code"
+                className="font-mono"
+                data-testid="input-field-name"
+              />
+              <p className="text-xs text-muted-foreground">
+                Lowercase letters, numbers, and underscores only.
+              </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="field-type">Field Type</Label>
@@ -414,7 +476,7 @@ export default function FieldSettings() {
             <Button variant="outline" onClick={() => setIsDialogOpen(false)} data-testid="button-cancel-add-field">
               Cancel
             </Button>
-            <Button onClick={handleAddField} disabled={!newField.label} data-testid="button-submit-add-field">
+            <Button onClick={handleAddField} disabled={!newField.label || !newField.name} data-testid="button-submit-add-field">
               Add {dialogContext === "header" ? "Field" : "Column"}
             </Button>
           </DialogFooter>
