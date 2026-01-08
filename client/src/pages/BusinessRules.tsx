@@ -3418,6 +3418,8 @@ export default function BusinessRules() {
     allocations: [{ id: "1", gl: "", costCenter: "", project: "", value: 0 }]
   });
   const [codingStopProcessing, setCodingStopProcessing] = useState(false);
+  const [codingInvoiceType, setCodingInvoiceType] = useState<"non_po" | "po_only" | "all">("non_po");
+  const [codingOverwriteValues, setCodingOverwriteValues] = useState(false);
   
   // Drag and drop reordering state
   const [pendingReorder, setPendingReorder] = useState<{ rules: BusinessRule[]; oldIndex: number; newIndex: number } | null>(null);
@@ -4787,8 +4789,51 @@ export default function BusinessRules() {
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800" data-testid="banner-coding-info">
                     <Info className="h-4 w-4 text-purple-600 dark:text-purple-400 mt-0.5 shrink-0" />
                     <p className="text-sm text-purple-700 dark:text-purple-300">
-                      <strong>Protected PO Data:</strong> Coding rules only apply if the target field is currently empty OR if the invoice is Non-PO. This prevents overwriting valid data inherited from Purchase Orders during the Matching phase.
+                      <strong>Protected PO Data:</strong> By default, coding rules only apply if the target field is empty. Enable <strong>"Overwrite existing values"</strong> in the Action block to force update fields with existing data (e.g., correct wrong PO coding).
                     </p>
+                  </div>
+                )}
+                
+                {/* Coding & Allocation: Apply Rule To Dropdown */}
+                {selectedType === "coding_allocation" && (
+                  <div className="space-y-2 p-3 rounded-lg bg-muted/30 border border-dashed border-muted-foreground/30">
+                    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Apply Rule To</Label>
+                    <Select
+                      value={codingInvoiceType}
+                      onValueChange={(v) => setCodingInvoiceType(v as "non_po" | "po_only" | "all")}
+                    >
+                      <SelectTrigger className="w-full" data-testid="select-coding-invoice-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="non_po">
+                          <div className="flex flex-col items-start">
+                            <span className="font-medium">Non-PO Invoices Only</span>
+                            <span className="text-xs text-muted-foreground">Default. Runs only if no PO is matched.</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="po_only">
+                          <div className="flex flex-col items-start">
+                            <span className="font-medium">PO Invoices Only (Post-Match Split)</span>
+                            <span className="text-xs text-muted-foreground">Runs only if a PO is matched. Splits postings without breaking PO link.</span>
+                          </div>
+                        </SelectItem>
+                        <SelectItem value="all">
+                          <div className="flex flex-col items-start">
+                            <span className="font-medium">All Invoices</span>
+                            <span className="text-xs text-muted-foreground">Runs on everything regardless of PO match status.</span>
+                          </div>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {codingInvoiceType === "po_only" && (
+                      <div className="flex items-center gap-2 mt-2 p-2 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                        <Info className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                        <p className="text-xs text-blue-700 dark:text-blue-300">
+                          <strong>Post-Match Split:</strong> This rule will take matched PO line items and divide the financial posting into the defined allocation buckets without breaking the link to the original PO line.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
                 
@@ -7769,6 +7814,32 @@ export default function BusinessRules() {
                             </Select>
                           )}
                         </div>
+                        
+                        {/* Overwrite Existing Values Toggle */}
+                        {actions[0]?.type && (
+                          <div className="flex items-center gap-2 p-2 rounded-md bg-muted/30 border border-dashed border-muted-foreground/20">
+                            <Checkbox
+                              id="overwrite-values"
+                              checked={codingOverwriteValues}
+                              onCheckedChange={(v) => setCodingOverwriteValues(!!v)}
+                              data-testid="checkbox-overwrite-values"
+                            />
+                            <Label htmlFor="overwrite-values" className="text-sm cursor-pointer flex-1" data-testid="label-overwrite-values">
+                              Overwrite existing values (Force update)
+                            </Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-xs">
+                                <p className="text-xs">
+                                  <strong>Unchecked (Default):</strong> Only fills empty fields. Protects valid PO data.<br/><br/>
+                                  <strong>Checked:</strong> Applies the rule even if the field already has data (e.g., correct wrong GL from PO).
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                        )}
                         
                         {/* Split Allocation Table */}
                         {actions[0]?.type === "split_allocation" && (() => {
