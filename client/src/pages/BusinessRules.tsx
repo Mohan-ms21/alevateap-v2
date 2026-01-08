@@ -262,15 +262,15 @@ const defaultEntityScope: EntityScope = {
 
 // Available Company Entities for multi-select
 const companyEntityOptions = [
-  { value: "US-100", label: "US-100", region: "North America", erpSystem: "SAP" },
-  { value: "US-200", label: "US-200", region: "North America", erpSystem: "SAP" },
-  { value: "CA-100", label: "CA-100", region: "North America", erpSystem: "SAP" },
-  { value: "DE-100", label: "DE-100", region: "Europe", erpSystem: "SAP" },
-  { value: "DE-200", label: "DE-200", region: "Europe", erpSystem: "SAP" },
-  { value: "UK-100", label: "UK-100", region: "Europe", erpSystem: "Oracle" },
-  { value: "FR-100", label: "FR-100", region: "Europe", erpSystem: "Oracle" },
-  { value: "JP-100", label: "JP-100", region: "Asia Pacific", erpSystem: "NetSuite" },
-  { value: "AU-100", label: "AU-100", region: "Asia Pacific", erpSystem: "NetSuite" }
+  { value: "US-100", label: "US-100 - US Operations", region: "North America", erpSystem: "SAP" },
+  { value: "US-200", label: "US-200 - US West Coast", region: "North America", erpSystem: "SAP" },
+  { value: "CA-100", label: "CA-100 - Canada Operations", region: "North America", erpSystem: "SAP" },
+  { value: "DE-100", label: "DE-100 - Germany HQ", region: "Europe", erpSystem: "SAP" },
+  { value: "DE-200", label: "DE-200 - Germany South", region: "Europe", erpSystem: "SAP" },
+  { value: "UK-100", label: "UK-100 - United Kingdom", region: "Europe", erpSystem: "Oracle" },
+  { value: "FR-100", label: "FR-100 - France Operations", region: "Europe", erpSystem: "Oracle" },
+  { value: "JP-100", label: "JP-100 - Japan Operations", region: "Asia Pacific", erpSystem: "NetSuite" },
+  { value: "AU-100", label: "AU-100 - Australia", region: "Asia Pacific", erpSystem: "NetSuite" }
 ];
 
 // Context filter options for dashboard
@@ -3975,7 +3975,7 @@ export default function BusinessRules() {
             </Button>
             
             {scopeFilterOpen && (
-              <Card className="absolute z-50 mt-1 w-[200px] max-h-80 overflow-y-auto right-0" data-scope-filter-dropdown>
+              <Card className="absolute z-50 mt-1 w-[260px] max-h-80 overflow-y-auto right-0" data-scope-filter-dropdown>
                 <CardContent className="p-2 space-y-1">
                   <p className="text-xs font-medium text-muted-foreground px-2 py-1">Scope Filter</p>
                   <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
@@ -4035,7 +4035,7 @@ export default function BusinessRules() {
                         data-testid={`checkbox-scope-${entity.value}`}
                       />
                       <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-sm">{entity.value}</span>
+                      <span className="text-sm">{entity.label}</span>
                     </label>
                   ))}
                 </CardContent>
