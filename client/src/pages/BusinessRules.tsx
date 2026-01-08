@@ -2189,11 +2189,9 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
   ],
   validation: [
-    { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "text" },
-    { value: "escalate_compliance", label: "Auto-Escalate to Compliance Team", category: "critical" },
-    { value: "hold_payment", label: "Hold Payment (Allow Processing)", category: "hold" },
-    { value: "route_internal_review", label: "Route to Internal Data Review", category: "internal" },
-    { value: "flag_warning", label: "Flag with Warning", category: "soft" }
+    { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Auto-email vendor with rejection reason" },
+    { value: "flag_compliance", label: "Flag for Compliance", category: "compliance", description: "Route to Compliance Queue (does not reject, just holds)" },
+    { value: "auto_escalate_cfo", label: "Auto-Escalate to CFO", category: "escalation", description: "Skip normal approval and send straight to CFO" }
   ],
   matching: [
     { value: "match_po", label: "Match with Purchase Order" },
@@ -2374,17 +2372,17 @@ const initialRules: BusinessRule[] = [
       id: "root",
       combinator: "AND",
       conditions: [
-        { id: "c1", field: "line_total_header_mismatch", operator: "not_equals", value: "" }
+        { id: "c1", field: "total_amount", operator: "not_equals_sum_of_lines", value: "" }
       ],
       groups: []
     },
-    actions: [{ id: "a1", type: "escalate_compliance", value: "" }],
+    actions: [{ id: "a1", type: "flag_compliance", value: "" }],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-01-12",
     priority: 3,
-    conditionSummary: "Line Total does not equal Header Total",
-    stopProcessing: true,
+    conditionSummary: "Total Amount ≠ Sum of Line Items",
+    stopProcessing: false,
     metricsCount: 89
   },
   {
@@ -2486,10 +2484,10 @@ const initialRules: BusinessRule[] = [
     conditionGroups: {
       id: "root",
       combinator: "AND",
-      conditions: [{ id: "c1", field: "invoice_date_age", operator: "is_older_than_days", value: "90" }],
+      conditions: [{ id: "c1", field: "invoice_date", operator: "is_older_than_days", value: "90" }],
       groups: []
     },
-    actions: [{ id: "a1", type: "hold_payment", value: "" }],
+    actions: [{ id: "a1", type: "flag_compliance", value: "" }],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-01-28",
@@ -2550,15 +2548,15 @@ const initialRules: BusinessRule[] = [
     conditionGroups: {
       id: "root",
       combinator: "AND",
-      conditions: [{ id: "c1", field: "tax_id_format", operator: "format_mismatch", value: "" }],
+      conditions: [{ id: "c1", field: "supplier_tax_id", operator: "not_matches_regex", value: "^GB\\d{9}$" }],
       groups: []
     },
-    actions: [{ id: "a1", type: "reject_return_vendor", value: "Invalid VAT registration number format" }],
+    actions: [{ id: "a1", type: "reject_return_vendor", value: "Invalid UK VAT registration number format. Expected format: GB followed by 9 digits." }],
     isActive: true,
     aiGenerated: false,
     createdAt: "2024-02-05",
     priority: 18,
-    conditionSummary: "Tax ID Format Mismatch",
+    conditionSummary: "Supplier Tax ID does not match UK VAT regex",
     stopProcessing: false,
     metricsCount: 89,
     lastTriggeredAt: new Date(Date.now() - 5 * 60000).toISOString(),
@@ -4583,12 +4581,12 @@ export default function BusinessRules() {
 
                 <Separator />
                 
-                {/* Validation Rule Info Banner */}
+                {/* Data Quality Rule Info Banner */}
                 {selectedType === "validation" && (
-                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800" data-testid="banner-validation-info">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800" data-testid="banner-data-quality-info">
                     <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
                     <p className="text-sm text-blue-700 dark:text-blue-300">
-                      Use validation rules for advanced logic checks (date validation, format matching, arithmetic errors). For simple mandatory field requirements, configure them in <span className="font-medium">Settings &gt; Field Settings</span> instead.
+                      Data Quality rules validate date logic, format/regex patterns, and financial calculations. For simple mandatory field requirements, configure them in <span className="font-medium">Settings &gt; Field Settings</span> instead.
                     </p>
                   </div>
                 )}
@@ -5114,18 +5112,23 @@ export default function BusinessRules() {
                                 );
                               }
 
-                              // Validation conditions - show operator, optional value for "Is Older Than (Days)" or numeric operators
+                              // Validation conditions - show operator and context-appropriate value inputs
                               if (condDef.inputType === "validation" && condDef.operators) {
-                                const needsValueInput = condition.operator === "is_older_than_days" || 
-                                                        condition.operator === "gt" || 
-                                                        condition.operator === "lt";
+                                const validationCondDef = condDef as ValidationConditionDef;
+                                const isRegexOperator = condition.operator === "matches_regex" || condition.operator === "not_matches_regex";
+                                const isContainsOperator = condition.operator === "contains" || condition.operator === "not_contains";
+                                const needsDaysInput = condition.operator === "is_older_than_days";
+                                const needsFieldSelect = condition.operator === "is_before_field" || condition.operator === "is_after_field";
+                                const needsPercentInput = condition.operator === "exceeds_percent_of_net";
+                                const isCrossField = validationCondDef.crossFieldLogic;
+                                
                                 return (
                                   <>
                                     <Select 
                                       value={condition.operator || condDef.defaultOperator} 
                                       onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
                                     >
-                                      <SelectTrigger className="w-[160px]" data-testid={`select-operator-${condition.id}`}>
+                                      <SelectTrigger className="w-[200px]" data-testid={`select-operator-${condition.id}`}>
                                         <SelectValue placeholder="Select check..." />
                                       </SelectTrigger>
                                       <SelectContent>
@@ -5134,15 +5137,135 @@ export default function BusinessRules() {
                                         ))}
                                       </SelectContent>
                                     </Select>
-                                    {needsValueInput && (
+                                    
+                                    {/* Regex pattern input with help tooltip */}
+                                    {isRegexOperator && (
+                                      <div className="flex items-center gap-1.5">
+                                        <Input
+                                          placeholder="^PO-\d{5}$"
+                                          value={condition.value}
+                                          onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                          className="w-40 font-mono text-sm"
+                                          data-testid={`input-regex-${condition.id}`}
+                                        />
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" data-testid={`button-regex-help-${condition.id}`}>
+                                              <HelpCircle className="h-4 w-4 text-muted-foreground" />
+                                            </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent side="right" className="max-w-xs">
+                                            <div className="space-y-2 text-xs">
+                                              <p className="font-semibold">Common Regex Patterns:</p>
+                                              <div className="space-y-1.5">
+                                                <div><code className="bg-muted px-1 py-0.5 rounded">^\d{'{3}'}-\d{'{3}'}-\d{'{4}'}$</code><br /><span className="text-muted-foreground">US Phone</span></div>
+                                                <div><code className="bg-muted px-1 py-0.5 rounded">^[\w-\.]+@([\w-]+\.)+[\w-]{'{2,4}'}$</code><br /><span className="text-muted-foreground">Email</span></div>
+                                                <div><code className="bg-muted px-1 py-0.5 rounded">^PO-\d{'{5}'}$</code><br /><span className="text-muted-foreground">PO Number (PO-12345)</span></div>
+                                                <div><code className="bg-muted px-1 py-0.5 rounded">^GB\d{'{9}'}$</code><br /><span className="text-muted-foreground">UK VAT Number</span></div>
+                                              </div>
+                                            </div>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      </div>
+                                    )}
+                                    
+                                    {/* Contains/Does Not Contain text input */}
+                                    {isContainsOperator && (
                                       <Input
-                                        type="number"
-                                        placeholder={condition.operator === "is_older_than_days" ? "Days" : "Value"}
+                                        placeholder="Text to match..."
                                         value={condition.value}
                                         onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                                        className="w-20"
-                                        data-testid={`input-value-${condition.id}`}
+                                        className="w-36"
+                                        data-testid={`input-contains-${condition.id}`}
                                       />
+                                    )}
+                                    
+                                    {/* Days input for date age checks */}
+                                    {needsDaysInput && (
+                                      <div className="flex items-center gap-1">
+                                        <Input
+                                          type="number"
+                                          placeholder="90"
+                                          value={condition.value}
+                                          onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                          className="w-20"
+                                          data-testid={`input-days-${condition.id}`}
+                                        />
+                                        <span className="text-sm text-muted-foreground">days</span>
+                                      </div>
+                                    )}
+                                    
+                                    {/* Field selector for cross-date comparisons */}
+                                    {needsFieldSelect && (
+                                      <Select 
+                                        value={condition.value} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                      >
+                                        <SelectTrigger className="w-[140px]" data-testid={`select-compare-field-${condition.id}`}>
+                                          <SelectValue placeholder="Select field..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="invoice_date">Invoice Date</SelectItem>
+                                          <SelectItem value="due_date">Due Date</SelectItem>
+                                          <SelectItem value="received_date">Received Date</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    )}
+                                    
+                                    {/* Percent input for financial math */}
+                                    {needsPercentInput && (
+                                      <div className="flex items-center border rounded-md">
+                                        <Input
+                                          type="number"
+                                          placeholder="25"
+                                          value={condition.value}
+                                          onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                          className="w-16 border-0 focus-visible:ring-0"
+                                          data-testid={`input-percent-${condition.id}`}
+                                        />
+                                        <span className="px-2 py-1.5 text-sm text-muted-foreground bg-muted border-l">%</span>
+                                      </div>
+                                    )}
+                                    
+                                    {/* Cross-field logic UI */}
+                                    {isCrossField && (
+                                      <div className="flex items-center gap-2">
+                                        <Select 
+                                          value={condition.value?.split(":")[0] || ""} 
+                                          onValueChange={(v) => {
+                                            const currentSecondValue = condition.value?.split(":")[1] || "";
+                                            updateConditionInGroup(group.id, condition.id, "value", `${v}:${currentSecondValue}`);
+                                          }}
+                                        >
+                                          <SelectTrigger className="w-[140px]" data-testid={`select-field-a-${condition.id}`}>
+                                            <SelectValue placeholder="Field A..." />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="po_number">PO Number</SelectItem>
+                                            <SelectItem value="cost_center">Cost Center</SelectItem>
+                                            <SelectItem value="supplier_tax_id">Supplier Tax ID</SelectItem>
+                                            <SelectItem value="delivery_note">Delivery Note</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                        <span className="text-sm text-muted-foreground">when</span>
+                                        <Select 
+                                          value={condition.value?.split(":")[1] || ""} 
+                                          onValueChange={(v) => {
+                                            const currentFirstValue = condition.value?.split(":")[0] || "";
+                                            updateConditionInGroup(group.id, condition.id, "value", `${currentFirstValue}:${v}`);
+                                          }}
+                                        >
+                                          <SelectTrigger className="w-[140px]" data-testid={`select-field-b-${condition.id}`}>
+                                            <SelectValue placeholder="Field B..." />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="invoice_type_goods">Invoice Type = Goods</SelectItem>
+                                            <SelectItem value="invoice_type_services">Invoice Type = Services</SelectItem>
+                                            <SelectItem value="amount_over_1000">Amount &gt; $1,000</SelectItem>
+                                            <SelectItem value="amount_over_10000">Amount &gt; $10,000</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
                                     )}
                                   </>
                                 );
