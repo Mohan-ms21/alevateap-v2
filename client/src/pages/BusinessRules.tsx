@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { 
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, ChevronDown,
+  ChevronsDown, ChevronsUp,
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search, BarChart3,
@@ -4546,6 +4547,31 @@ export default function BusinessRules() {
           )}
         </div>
         
+        {/* Expand/Collapse All buttons - only visible in Card View with "All Rules" category */}
+        {viewMode === "card" && activeCategory === "all" && (
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setCollapsedPhases(new Set())}
+              className="flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-blue-600 transition-colors"
+              data-testid="button-expand-all"
+            >
+              <ChevronsDown className="h-4 w-4" />
+              Expand All
+            </button>
+            <button
+              onClick={() => {
+                const allPhases = new Set<number | "system">([...phaseDefinitions.map(p => p.phase), "system"]);
+                setCollapsedPhases(allPhases);
+              }}
+              className="flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-blue-600 transition-colors"
+              data-testid="button-collapse-all"
+            >
+              <ChevronsUp className="h-4 w-4" />
+              Collapse All
+            </button>
+          </div>
+        )}
+        
         {selectedRules.size > 0 && (
           <div className="flex items-center gap-3 bg-slate-900 dark:bg-slate-800 text-white rounded-md px-4 py-2 shadow-lg" data-testid="bulk-action-bar">
             <span className="text-sm font-medium">{selectedRules.size} rule{selectedRules.size > 1 ? 's' : ''} selected</span>
@@ -8764,9 +8790,9 @@ export default function BusinessRules() {
                     
                     {/* Phase Content - Collapsible */}
                     {!isCollapsed && (
-                      <div className="p-4">
+                      <div className="p-6">
                         {phaseRules.length > 0 ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                             {phaseRules.map(rule => (
                               <BusinessRuleCard 
                                 key={rule.id}
@@ -8792,15 +8818,16 @@ export default function BusinessRules() {
                           </div>
                         ) : (
                           <div className="border-2 border-dashed border-muted-foreground/30 rounded-md p-8 text-center">
-                            <p className="text-muted-foreground text-sm">No rules in this phase.</p>
+                            <p className="text-muted-foreground text-sm italic">No rules configured for this phase.</p>
                             <Button 
-                              variant="link" 
-                              className="mt-2 text-sm" 
+                              variant="outline" 
+                              size="sm"
+                              className="mt-3" 
                               onClick={openDialog}
                               data-testid={`button-create-rule-phase-${phaseDef.phase}`}
                             >
                               <Plus className="h-4 w-4 mr-1" />
-                              Create Rule
+                              Add Rule
                             </Button>
                           </div>
                         )}
@@ -8831,8 +8858,8 @@ export default function BusinessRules() {
                   
                   {/* System Rules Content */}
                   {!collapsedPhases.has("system") && (
-                    <div className="p-4 bg-gray-50 dark:bg-gray-900/30">
-                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <div className="p-6 bg-gray-50 dark:bg-gray-900/30">
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                         {filteredRules.filter(r => r.isSystemRule).map(rule => (
                           <BusinessRuleCard 
                             key={rule.id}
@@ -8851,8 +8878,7 @@ export default function BusinessRules() {
                               timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                             }}
                             onToggle={(active) => toggleRule(rule.id, active)}
-                            onEdit={() => console.log('Edit rule:', rule.id)}
-                            onDelete={() => deleteRule(rule.id)}
+                            onView={() => console.log('View system rule:', rule.id)}
                           />
                         ))}
                       </div>
@@ -8865,7 +8891,7 @@ export default function BusinessRules() {
             // Specific category selected - Show only that phase's cards without accordion headers
             <div className="space-y-4">
               {visibleCustomRules.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {visibleCustomRules.map(rule => (
                     <BusinessRuleCard 
                       key={rule.id}

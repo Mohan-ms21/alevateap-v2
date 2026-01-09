@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2 } from "lucide-react";
+import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2, Eye } from "lucide-react";
 
 interface EntityScope {
   type: "global" | "specific";
@@ -26,7 +26,7 @@ const ruleTypeConfig: Record<string, { label: string; color: string; phase: numb
   "routing": { 
     label: "Routing Rule", 
     color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-    phase: 5
+    phase: 6
   },
   "gl_coding": { 
     label: "GL Coding", 
@@ -68,6 +68,7 @@ interface BusinessRuleCardProps {
   onToggle?: (active: boolean) => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onView?: () => void;
   showDragHandle?: boolean;
 }
 
@@ -87,6 +88,7 @@ export default function BusinessRuleCard({
   onToggle,
   onEdit,
   onDelete,
+  onView,
   showDragHandle = false
 }: BusinessRuleCardProps) {
   const typeConfig = ruleTypeConfig[ruleType.toLowerCase()] || ruleTypeConfig[ruleType];
@@ -140,7 +142,7 @@ export default function BusinessRuleCard({
   
   return (
     <Card 
-      className={isSystemRule ? "bg-[#F9FAFB] dark:bg-slate-900/50 border-dashed" : ""}
+      className={isSystemRule ? "bg-gray-50 dark:bg-slate-900/50 border-gray-200 dark:border-gray-700" : ""}
       data-testid={`card-rule-${name.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <CardHeader className="pb-3">
@@ -232,25 +234,38 @@ export default function BusinessRuleCard({
         )}
       </CardContent>
       <CardFooter className="flex items-center gap-2 border-t pt-3">
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={onEdit}
-          data-testid="button-edit-rule"
-        >
-          <Edit className="h-4 w-4 mr-1" />
-          Edit
-        </Button>
-        {!isSystemRule && (
+        {isSystemRule ? (
           <Button 
             variant="outline" 
             size="sm" 
-            onClick={onDelete}
-            data-testid="button-delete-rule"
+            onClick={onView}
+            className="text-slate-600 dark:text-slate-400"
+            data-testid="button-view-rule"
           >
-            <Trash2 className="h-4 w-4 mr-1" />
-            Delete
+            <Lock className="h-4 w-4 mr-1" />
+            View
           </Button>
+        ) : (
+          <>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={onEdit}
+              data-testid="button-edit-rule"
+            >
+              <Edit className="h-4 w-4 mr-1" />
+              Edit
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={onDelete}
+              data-testid="button-delete-rule"
+            >
+              <Trash2 className="h-4 w-4 mr-1" />
+              Delete
+            </Button>
+          </>
         )}
         {stopProcessing && (
           <>
