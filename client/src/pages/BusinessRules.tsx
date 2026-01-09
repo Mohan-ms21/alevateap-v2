@@ -3368,6 +3368,7 @@ export default function BusinessRules() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
   const [activeCategory, setActiveCategory] = useState<RuleCategory>("all");
+  const [collapsedPhases, setCollapsedPhases] = useState<Set<number | "system">>(new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -3888,6 +3889,18 @@ export default function BusinessRules() {
     setRules(rules.map(r => r.id === id ? { ...r, isActive: active } : r));
   };
 
+  const togglePhaseCollapse = (phase: number | "system") => {
+    setCollapsedPhases(prev => {
+      const next = new Set(prev);
+      if (next.has(phase)) {
+        next.delete(phase);
+      } else {
+        next.add(phase);
+      }
+      return next;
+    });
+  };
+
   const deleteRule = (id: string) => {
     setRules(rules.filter(r => r.id !== id));
   };
@@ -4186,7 +4199,8 @@ export default function BusinessRules() {
     { phase: 2, label: "Phase 2: Matching", category: "matching" as RuleCategory },
     { phase: 3, label: "Phase 3: Coding & Allocation", category: "coding" as RuleCategory },
     { phase: 4, label: "Phase 4: Exception", category: "exception" as RuleCategory },
-    { phase: 5, label: "Phase 5: Routing & Approval", category: "routing" as RuleCategory },
+    { phase: 5, label: "Phase 5: Auto-Approval", category: "approval" as RuleCategory },
+    { phase: 6, label: "Phase 6: Approval Routing", category: "routing" as RuleCategory },
   ];
 
   // Group custom rules by phase for "All Rules" view
@@ -4212,6 +4226,25 @@ export default function BusinessRules() {
   const visibleCustomRules = useMemo(() => {
     return filteredRules.filter(r => !r.isSystemRule);
   }, [filteredRules]);
+
+  // Group filtered custom rules by phase for Card View "All Rules" accordion
+  const filteredRulesByPhase = useMemo(() => {
+    const grouped: Record<number, BusinessRule[]> = {};
+    phaseDefinitions.forEach(p => { grouped[p.phase] = []; });
+    
+    visibleCustomRules.forEach(rule => {
+      const phase = ruleTypeConfig[rule.ruleType]?.phase || 5;
+      if (!grouped[phase]) grouped[phase] = [];
+      grouped[phase].push(rule);
+    });
+    
+    // Sort within each phase by priority
+    Object.keys(grouped).forEach(phase => {
+      grouped[Number(phase)].sort((a, b) => a.priority - b.priority);
+    });
+    
+    return grouped;
+  }, [visibleCustomRules]);
 
   // Check if drag-and-drop should be disabled (when search or scope filters are active)
   // Category tabs don't disable DnD - they just filter which rules to show
@@ -8701,96 +8734,174 @@ export default function BusinessRules() {
       </Dialog>
 
       {viewMode === "card" ? (
-        <div className="space-y-6">
-          {/* Custom Rules Section */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-purple-600" />
-              <h2 className="font-semibold">Custom Rules</h2>
-              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                {filteredRules.filter(r => !r.isSystemRule).length}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground -mt-1">
-              Rules configured for your specific business logic and automation requirements.
-            </p>
-            {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filteredRules.filter(r => !r.isSystemRule).map(rule => (
-                  <BusinessRuleCard 
-                    key={rule.id}
-                    name={rule.name}
-                    description={rule.description}
-                    ruleType={rule.ruleType}
-                    isActive={rule.isActive}
-                    aiGenerated={rule.aiGenerated}
-                    priority={rule.priority}
-                    isSystemRule={rule.isSystemRule}
-                    stopProcessing={rule.stopProcessing}
-                    scope={rule.scope}
-                    isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
-                    performance={{
-                      invoicesProcessed: rule.metricsCount || 0,
-                      timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
-                    }}
-                    onToggle={(active) => toggleRule(rule.id, active)}
-                    onEdit={() => console.log('Edit rule:', rule.id)}
-                    onDelete={() => deleteRule(rule.id)}
-                  />
-                ))}
-              </div>
-            ) : (
-              <Card className="border-dashed">
-                <CardContent className="p-8 text-center">
-                  <GitBranch className="h-12 w-12 mx-auto mb-3 text-muted-foreground/50" />
-                  <p className="text-muted-foreground">No custom rules yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Create rules to automate your specific business workflows</p>
-                  <Button className="mt-4" onClick={openDialog} data-testid="button-create-first-rule">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create your first Custom Rule
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-
-          {/* System Safety Nets Section - Grid View */}
-          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
-            <div className="space-y-3 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-              <div className="flex items-center gap-2">
-                <Lock className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-                <h2 className="font-semibold">System Safety Nets</h2>
-                <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                  {filteredRules.filter(r => r.isSystemRule).length}
-                </Badge>
-              </div>
-              <p className="text-sm text-muted-foreground -mt-1">
-                Protected system rules that ensure compliance and data integrity. These run last and cannot be modified.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {filteredRules.filter(r => r.isSystemRule).map(rule => (
-                  <BusinessRuleCard 
-                    key={rule.id}
-                    name={rule.name}
-                    description={rule.description}
-                    ruleType={rule.ruleType}
-                    isActive={rule.isActive}
-                    aiGenerated={rule.aiGenerated}
-                    priority={rule.priority}
-                    isSystemRule={rule.isSystemRule}
-                    stopProcessing={rule.stopProcessing}
-                    scope={rule.scope}
-                    isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
-                    performance={{
-                      invoicesProcessed: rule.metricsCount || 0,
-                      timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
-                    }}
-                    onToggle={(active) => toggleRule(rule.id, active)}
-                    onEdit={() => console.log('Edit rule:', rule.id)}
-                    onDelete={() => deleteRule(rule.id)}
-                  />
-                ))}
-              </div>
+        <div className="space-y-4">
+          {activeCategory === "all" ? (
+            // "All Rules" view - Stacked Phase Sections with collapsible headers
+            <>
+              {phaseDefinitions.map(phaseDef => {
+                const phaseRules = filteredRulesByPhase[phaseDef.phase] || [];
+                const isCollapsed = collapsedPhases.has(phaseDef.phase);
+                
+                return (
+                  <div key={phaseDef.phase} className="border rounded-md overflow-hidden bg-background">
+                    {/* Phase Header - Clickable Accordion */}
+                    <button
+                      onClick={() => togglePhaseCollapse(phaseDef.phase)}
+                      className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-muted/50 hover:bg-muted/70 transition-colors text-left"
+                      data-testid={`button-toggle-phase-${phaseDef.phase}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs font-semibold">
+                          {phaseDef.phase}
+                        </Badge>
+                        <span className="font-medium text-sm">{phaseDef.label}</span>
+                        <Badge variant="secondary" className="text-xs">
+                          {phaseRules.length} {phaseRules.length === 1 ? 'rule' : 'rules'}
+                        </Badge>
+                      </div>
+                      <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isCollapsed ? '-rotate-90' : ''}`} />
+                    </button>
+                    
+                    {/* Phase Content - Collapsible */}
+                    {!isCollapsed && (
+                      <div className="p-4">
+                        {phaseRules.length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            {phaseRules.map(rule => (
+                              <BusinessRuleCard 
+                                key={rule.id}
+                                name={rule.name}
+                                description={rule.description}
+                                ruleType={rule.ruleType}
+                                isActive={rule.isActive}
+                                aiGenerated={rule.aiGenerated}
+                                priority={rule.priority}
+                                isSystemRule={rule.isSystemRule}
+                                stopProcessing={rule.stopProcessing}
+                                scope={rule.scope}
+                                isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
+                                performance={{
+                                  invoicesProcessed: rule.metricsCount || 0,
+                                  timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                                }}
+                                onToggle={(active) => toggleRule(rule.id, active)}
+                                onEdit={() => console.log('Edit rule:', rule.id)}
+                                onDelete={() => deleteRule(rule.id)}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="border-2 border-dashed border-muted-foreground/30 rounded-md p-8 text-center">
+                            <p className="text-muted-foreground text-sm">No rules in this phase.</p>
+                            <Button 
+                              variant="link" 
+                              className="mt-2 text-sm" 
+                              onClick={openDialog}
+                              data-testid={`button-create-rule-phase-${phaseDef.phase}`}
+                            >
+                              <Plus className="h-4 w-4 mr-1" />
+                              Create Rule
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              
+              {/* System Safety Nets Section */}
+              {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+                <div className="border rounded-md overflow-hidden">
+                  {/* System Section Header */}
+                  <button
+                    onClick={() => togglePhaseCollapse("system")}
+                    className="w-full flex items-center justify-between gap-2 px-4 py-3 bg-slate-100 dark:bg-slate-900/50 hover:bg-slate-200 dark:hover:bg-slate-800/50 transition-colors text-left"
+                    data-testid="button-toggle-system-safety-nets"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Lock className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+                      <span className="font-medium text-sm">System Safety Nets</span>
+                      <Badge variant="secondary" className="text-xs bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                        {filteredRules.filter(r => r.isSystemRule).length} {filteredRules.filter(r => r.isSystemRule).length === 1 ? 'rule' : 'rules'}
+                      </Badge>
+                    </div>
+                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${collapsedPhases.has("system") ? '-rotate-90' : ''}`} />
+                  </button>
+                  
+                  {/* System Rules Content */}
+                  {!collapsedPhases.has("system") && (
+                    <div className="p-4 bg-gray-50 dark:bg-gray-900/30">
+                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        {filteredRules.filter(r => r.isSystemRule).map(rule => (
+                          <BusinessRuleCard 
+                            key={rule.id}
+                            name={rule.name}
+                            description={rule.description}
+                            ruleType={rule.ruleType}
+                            isActive={rule.isActive}
+                            aiGenerated={rule.aiGenerated}
+                            priority={rule.priority}
+                            isSystemRule={rule.isSystemRule}
+                            stopProcessing={rule.stopProcessing}
+                            scope={rule.scope}
+                            isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
+                            performance={{
+                              invoicesProcessed: rule.metricsCount || 0,
+                              timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                            }}
+                            onToggle={(active) => toggleRule(rule.id, active)}
+                            onEdit={() => console.log('Edit rule:', rule.id)}
+                            onDelete={() => deleteRule(rule.id)}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            // Specific category selected - Show only that phase's cards without accordion headers
+            <div className="space-y-4">
+              {visibleCustomRules.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {visibleCustomRules.map(rule => (
+                    <BusinessRuleCard 
+                      key={rule.id}
+                      name={rule.name}
+                      description={rule.description}
+                      ruleType={rule.ruleType}
+                      isActive={rule.isActive}
+                      aiGenerated={rule.aiGenerated}
+                      priority={rule.priority}
+                      isSystemRule={rule.isSystemRule}
+                      stopProcessing={rule.stopProcessing}
+                      scope={rule.scope}
+                      isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
+                      performance={{
+                        invoicesProcessed: rule.metricsCount || 0,
+                        timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                      }}
+                      onToggle={(active) => toggleRule(rule.id, active)}
+                      onEdit={() => console.log('Edit rule:', rule.id)}
+                      onDelete={() => deleteRule(rule.id)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <Card className="border-dashed">
+                  <CardContent className="p-8 text-center">
+                    <GitBranch className="h-12 w-12 mx-auto mb-3 text-muted-foreground/50" />
+                    <p className="text-muted-foreground">No rules in this category</p>
+                    <p className="text-xs text-muted-foreground mt-1">Create rules to automate your specific business workflows</p>
+                    <Button className="mt-4" onClick={openDialog} data-testid="button-create-first-rule">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Rule
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           )}
         </div>
