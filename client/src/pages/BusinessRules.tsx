@@ -23,7 +23,7 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight, User, Users, Building2
+  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
