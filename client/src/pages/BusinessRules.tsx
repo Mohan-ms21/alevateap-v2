@@ -4545,7 +4545,7 @@ export default function BusinessRules() {
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
                                   <p className="font-medium text-sm">{config.label}</p>
-                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 bg-muted/50 text-muted-foreground border-muted-foreground/20">
+                                  <Badge variant="outline" className={`text-[10px] px-1.5 py-0 h-4 ${config.color}`}>
                                     Phase {config.phase}
                                   </Badge>
                                 </div>
