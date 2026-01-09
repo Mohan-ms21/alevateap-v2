@@ -4,12 +4,16 @@
 
 Alevate AP is an AI-powered accounts payable automation platform by Serrala, built for enterprise invoice processing. It provides intelligent invoice processing, validation, matching, routing, approval workflows, exception handling, ERP posting, and payment synchronization. The application follows a Carbon Design System aesthetic with Linear-inspired modern enterprise styling.
 
-**Important**: OCR and data extraction is OUT OF SCOPE for Alevate AP. Invoice capture, OCR, and field extraction is handled by a separate product called "Serrala Capture". Alevate AP receives pre-extracted invoice data from Capture.
+**Important**: OCR and data extraction is OUT OF SCOPE for Alevate AP. Invoice capture, OCR, and field extraction is handled by a separate product called "Alevate Capture". Alevate AP receives invoices through two distinct paths:
+1. **Via Alevate Capture**: Email PDFs, scanned documents, EDI, e-invoicing (PEPPOL, Sovos, Digiteal, SAP DRC) → processed by Capture → sent to Alevate AP
+2. **Direct Integration**: Supplier Portal → connects directly to Alevate AP (bypasses Capture entirely)
 
 ## Product Context
 
 Alevate AP is part of the Serrala product suite. The primary goal is to:
-1. **Receive invoices** from Serrala Capture (already extracted via OCR/IDP)
+1. **Receive invoices** via two paths:
+   - From Alevate Capture (already extracted via OCR/IDP)
+   - From Supplier Portal (direct integration, bypasses Capture)
 2. **Process invoices** through validation, matching, and coding
 3. **Route invoices** to appropriate users for processing
 4. **Handle exceptions** and route to exception handlers
@@ -47,11 +51,28 @@ Configuration is organized under Settings:
 ### High-Level Integration Architecture
 
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Suppliers     │────▶│ Alevate Capture │────▶│   Alevate AP    │
-└─────────────────┘     └─────────────────┘     └────────┬────────┘
-                                                         │
-                        ┌────────────────────────────────┴────────────────────────────────┐
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                           DOCUMENT INGESTION (Two Distinct Paths)                       │
+├─────────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                         │
+│  PATH 1: Via Alevate Capture                                                            │
+│  ┌────────────────────────────┐     ┌─────────────────┐                                 │
+│  │ • Email PDFs               │     │                 │                                 │
+│  │ • Scanned Documents        │────▶│ Alevate Capture │──────┐                          │
+│  │ • EDI Feeds                │     │  (OCR/Extract)  │      │                          │
+│  │ • E-Invoicing (PEPPOL,     │     │                 │      │                          │
+│  │   Sovos, Digiteal, SAP DRC)│     └─────────────────┘      │                          │
+│  └────────────────────────────┘                              │     ┌─────────────────┐  │
+│                                                              ├────▶│   Alevate AP    │  │
+│  PATH 2: Direct Integration                                  │     └────────┬────────┘  │
+│  ┌────────────────────────────┐                              │              │           │
+│  │ Supplier Portal            │──────────────────────────────┘              │           │
+│  │ (Direct - No Capture)      │                                             │           │
+│  └────────────────────────────┘                                             │           │
+│                                                                             │           │
+└─────────────────────────────────────────────────────────────────────────────┴───────────┘
+                                                                              │
+                        ┌─────────────────────────────────────────────────────┴───────────┐
                         │                     ERP Connectors (Microservices)              │
                         ├─────────────┬─────────────┬──────────────┬─────────────────────┤
                         │  OpenAPI    │    S4C      │  SAP On-Prem │  MS Dynamics 365 BC │
@@ -65,7 +86,11 @@ Configuration is organized under Settings:
 
 ### Bounded Contexts
 
-1. **Intake Gateway**: Receives payloads from Alevate Capture via REST webhook, persists raw payload, stores attachments, and enqueues `invoice.received` event.
+1. **Intake Gateway**: Receives invoice payloads from two sources:
+   - **Alevate Capture**: REST webhook for pre-processed invoices (email PDFs, scans, EDI, e-invoicing)
+   - **Supplier Portal**: Direct API submission (bypasses Capture)
+   
+   Persists raw payload, stores attachments, and enqueues `invoice.received` event.
 
 2. **Core AP Processing**: Owns validation, matching, rules execution, workflow state machine. Emits events:
    - `invoice.received` - Invoice created from Capture
@@ -86,6 +111,13 @@ Configuration is organized under Settings:
 - **Security**: Signed JWT authentication
 - **Payload**: Invoice header data, line item data, original document attachment (PDF)
 - **Storage**: Attachments stored in object storage (Azure Blob), metadata in database
+- **Sources**: Email PDFs, scanned documents, EDI, e-invoicing (PEPPOL, Sovos, Digiteal, SAP DRC)
+
+#### Inbound: Supplier Portal → Alevate AP (Direct)
+- **Endpoint**: `/api/supplier-portal/invoices`
+- **Security**: Supplier authentication via portal credentials
+- **Payload**: Supplier-entered invoice data, attached documents
+- **Note**: Bypasses Capture entirely - no OCR required as data is entered directly
 
 #### Outbound: Alevate AP → ERP Connectors
 - **Protocol**: Event-driven via message bus (Azure Service Bus)

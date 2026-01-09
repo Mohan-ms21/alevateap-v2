@@ -27,16 +27,53 @@
 
 The Business Rules Engine in Alevate AP provides a comprehensive framework for automating invoice processing workflows. It enables organizations to define rules that govern how invoices are validated, matched, coded, routed for approval, and posted to ERP systems.
 
-### 1.2 Document Ingestion
+### 1.2 Document Ingestion Architecture
 
-Alevate AP receives invoices from **Alevate Capture**, a separate product that handles document ingestion and OCR extraction. Capture integrates with Alevate AP to deliver pre-processed invoice data ready for business rule processing.
+Alevate AP receives invoices through **two distinct ingestion paths**:
 
-**Integration Sources via Capture:**
-- Email attachments (invoices sent to dedicated mailbox)
-- Supplier portal uploads
+#### Path 1: Via Alevate Capture (Separate Product)
+Alevate Capture handles document ingestion, OCR extraction, and field identification. After processing, Capture sends digital invoice records to Alevate AP.
+
+**Sources processed by Capture:**
+- Email attachments (PDFs sent to dedicated mailbox)
+- Scanned documents (scan-to-folder workflows)
 - EDI (Electronic Data Interchange) feeds
-- Scan-to-folder workflows
-- API submissions from external systems
+- E-invoicing documents from providers:
+  - PEPPOL (Pan-European Public Procurement Online)
+  - Sovos (global tax compliance)
+  - Digiteal (European e-invoicing)
+  - SAP DRC (Document and Reporting Compliance)
+  - Other regional e-invoicing networks
+
+#### Path 2: Direct Integration (Supplier Portal)
+The **Supplier Portal** connects directly to Alevate AP, bypassing Capture entirely. Suppliers submit invoices through the portal interface, and the data flows directly into Alevate AP for processing.
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                    DOCUMENT INGESTION PATHS                         │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  PATH 1: Via Alevate Capture                                        │
+│  ┌──────────────┐                                                   │
+│  │ Email PDFs   │──┐                                                │
+│  ├──────────────┤  │     ┌─────────────────┐     ┌──────────────┐  │
+│  │ Scanned Docs │──┼────▶│ Alevate Capture │────▶│  Alevate AP  │  │
+│  ├──────────────┤  │     │  (OCR/Extract)  │     │              │  │
+│  │ EDI Feeds    │──┤     └─────────────────┘     │              │  │
+│  ├──────────────┤  │                             │              │  │
+│  │ E-Invoicing  │──┘                             │              │  │
+│  │ (PEPPOL,     │                                │              │  │
+│  │  Sovos, etc) │                                │              │  │
+│  └──────────────┘                                │              │  │
+│                                                  │              │  │
+│  PATH 2: Direct Integration                      │              │  │
+│  ┌──────────────┐                                │              │  │
+│  │  Supplier    │────────────────────────────────┤              │  │
+│  │   Portal     │  (Direct - No Capture)         └──────────────┘  │
+│  └──────────────┘                                                   │
+│                                                                     │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 ### 1.3 Key Capabilities
 
@@ -1259,7 +1296,7 @@ System Safety Nets are pre-configured rules that always execute last within thei
 
 | Term | Definition |
 |------|------------|
-| Alevate Capture | Separate product for document ingestion and OCR extraction; integrates with Alevate AP |
+| Alevate Capture | Separate product for document ingestion and OCR extraction. Processes email PDFs, scanned documents, EDI, and e-invoicing (PEPPOL, Sovos, Digiteal, SAP DRC), then sends digital invoice records to Alevate AP. Note: Supplier Portal bypasses Capture and connects directly to Alevate AP. |
 | Phase | Processing stage in the invoice workflow |
 | Flow Control | Setting that determines if processing continues or stops after rule match |
 | Scope | Organizational level at which a rule applies |
