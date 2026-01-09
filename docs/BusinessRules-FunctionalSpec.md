@@ -1,6 +1,6 @@
 # Alevate AP - Business Rules Functional Specification
 
-**Version:** 2.1  
+**Version:** 3.0  
 **Last Updated:** January 9, 2026  
 **Module:** Business Rules Engine
 
@@ -27,7 +27,18 @@
 
 The Business Rules Engine in Alevate AP provides a comprehensive framework for automating invoice processing workflows. It enables organizations to define rules that govern how invoices are validated, matched, coded, routed for approval, and posted to ERP systems.
 
-### 1.2 Key Capabilities
+### 1.2 Document Ingestion
+
+Alevate AP receives invoices from **Alevate Capture**, a separate product that handles document ingestion and OCR extraction. Capture integrates with Alevate AP to deliver pre-processed invoice data ready for business rule processing.
+
+**Integration Sources via Capture:**
+- Email attachments (invoices sent to dedicated mailbox)
+- Supplier portal uploads
+- EDI (Electronic Data Interchange) feeds
+- Scan-to-folder workflows
+- API submissions from external systems
+
+### 1.3 Key Capabilities
 
 - **Rule-based automation**: Define conditions and actions that execute automatically during invoice processing
 - **AI-assisted processing**: Leverage machine learning to enhance rule accuracy and suggest optimizations
@@ -35,7 +46,7 @@ The Business Rules Engine in Alevate AP provides a comprehensive framework for a
 - **Multi-tenancy support**: Configure rules at global, company code, or multi-entity levels
 - **ERP-agnostic design**: Works with SAP, Oracle, NetSuite, Microsoft Dynamics, and custom integrations
 
-### 1.3 Target Users
+### 1.4 Target Users
 
 | Role | Capabilities |
 |------|-------------|
@@ -50,7 +61,7 @@ The Business Rules Engine in Alevate AP provides a comprehensive framework for a
 
 ### 2.1 Navigation
 
-Access: **Settings > Business Rules**
+Access: **Left Navigation Pane → Business Rules** (under Setup section, route: `/rules`)
 
 ### 2.2 View Modes
 
@@ -80,15 +91,21 @@ A dense tabular format with the following columns:
 | Column | Description |
 |--------|-------------|
 | Checkbox | Multi-select for bulk operations |
-| Flow | Execution logic indicator (Green Arrow → or Red Stop) |
-| # | Priority/sequence number with drag handle |
-| Rule Name | Name with AI badge and inherited status |
-| Scope | Global/Company Code indicator with icon |
-| Type | Rule type badge (clean label without phase number) |
-| Condition Summary | Truncated condition description |
-| Metrics | Processing count and success rate |
-| Status | Active/Inactive toggle |
-| Actions | Edit, Delete, More options menu |
+| Flow | Workflow icon with tooltip showing execution logic. Click to toggle stop_processing state. Green arrow (→) = Continue, Red stop icon = Stop processing |
+| # | Priority/sequence number with drag handle. System rules display em-dash (—) as placeholder |
+| Rule Name | Name with AI badge (Sparkles icon) if AI-generated, Lock icon if system rule |
+| Scope | Globe icon for Global rules, Building icon for specific company codes. Tooltip shows entity details |
+| Type | Rule type badge with clean label (e.g., "Matching", "Data Quality") without phase number |
+| Condition Summary | Truncated human-readable condition description |
+| Metrics | Processing count with "Last triggered" relative time (e.g., "340 processed • 2 mins ago") |
+| Status | Active/Inactive toggle switch |
+| Actions | Edit (pencil), Delete (trash), More options (three dots) menu |
+
+**List View Interactions:**
+- Click column headers to sort (Priority, Name, Type, Status)
+- Drag rows by grip handle to reorder priority
+- Multi-select with checkboxes for bulk operations (delete, activate/deactivate)
+- Click Flow icon to toggle stop_processing behavior
 
 ### 2.3 Filtering & Search
 
@@ -121,9 +138,10 @@ A dense tabular format with the following columns:
 ### 2.4 Metrics Timeframe
 
 Toggle buttons to view rule performance over different periods:
-- **24h**: Last 24 hours
 - **7d**: Last 7 days
 - **30d**: Last 30 days (default)
+- **90d**: Last 90 days
+- **All**: All time
 
 ---
 
@@ -169,10 +187,10 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 **Purpose**: Match invoices to purchase orders and receipts, inherit PO data, and calculate variance.
 
 **Matching Models**:
-- **2-Way Match**: Invoice ↔ Purchase Order
-- **3-Way Match**: Invoice ↔ Purchase Order ↔ Goods Receipt
-- **Contract Match**: Invoice ↔ Contract terms
-- **Non-PO**: No matching required (direct coding)
+- **2-Way Match**: Invoice ↔ Purchase Order (for services, no receipt required)
+- **3-Way Match**: Invoice ↔ Purchase Order ↔ Goods Receipt (for materials)
+- **4-Way Match**: Invoice ↔ Purchase Order ↔ Goods Receipt ↔ Inspection (for quality-controlled items)
+- **Contract Compliance**: Invoice ↔ Contract terms and pricing (for ongoing service agreements)
 
 **Default Flow**: Stop (First Match) - Processing stops on first successful match
 
@@ -264,8 +282,8 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 **Invoice Flow**:
 
 ```
-1. INVOICE ARRIVES
-   └── Source: Email capture via Alevate AP Capture
+1. INVOICE ARRIVES (via Alevate Capture)
+   └── Source: Email capture (processed by Capture)
    └── Document Type: Credit Note
    └── Invoice #: CN-2024-0892
    └── Supplier: Acme Corp
@@ -305,27 +323,35 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 | Field | Description | Options |
 |-------|-------------|---------|
-| Matching Model | Type of match | 2-Way Match, 3-Way Match, Contract Match, Non-PO |
-| Contract Source | Source for contract matching | Contract lookup field |
-| AI Features | ML enhancements | UoM Conversion, Fuzzy Matching with confidence threshold |
+| Matching Model | Type of match | 2-Way Match, 3-Way Match, 4-Way Match, Contract Compliance |
+| Contract Source | Source for contract matching (when Contract Compliance selected) | Contract lookup field |
+| AI Features | ML enhancements | UoM Conversion (toggle), Fuzzy Matching (toggle with confidence threshold slider 0-100%) |
+
+#### Condition Categories (Smart Condition Library)
+
+| Category | Description | Fields |
+|----------|-------------|--------|
+| Key Categories | Primary segmentation factors | Item Category, Supplier Category, Total Amount, GL Account |
+| Operational Scope | Entity and department scoping | Company Code (Entity), Cost Center, Currency |
+| Specific Targets | Named vendor or contract rules | Supplier Name, Contract Exists |
 
 #### Tolerance Settings
 
 | Tolerance Type | Description | Configuration |
 |----------------|-------------|---------------|
-| Price Tolerance | Allowed unit price variance | Amount ($) and/or Percentage (%) |
-| Quantity Tolerance | Allowed quantity variance | Percentage (%) |
-| Tax Tolerance | Allowed tax amount variance | Amount ($) |
-| Freight Logic | How to handle freight charges | Strict Match, Cap Amount, Ignore |
-| Exclude Freight & Tax | Exclude from tolerance calculation | Toggle |
+| Price Tolerance | Allowed unit price variance | Amount ($) field + Percentage (%) field (both optional) |
+| Quantity Tolerance | Allowed quantity variance | Percentage (%) field |
+| Tax Tolerance | Allowed tax amount variance | Amount ($) field |
+| Exclude Freight & Tax | Exclude from tolerance calculation | Toggle switch |
+| Freight Logic | How to handle freight charges | Strict Match, Fixed Cap (with $ amount), PO Header Buffer |
 
 #### Smart Wait Feature
 
 | Field | Description |
 |-------|-------------|
 | Enable Smart Wait | Toggle to enable waiting for GRN when not yet received |
-| Polling Days | Days to wait before timeout (1-30) |
-| Timeout Action | Action when wait expires: Raise Exception, Auto-Reject, Route to AP |
+| Polling Days | Days to wait before timeout (1-30, default: 5) |
+| Timeout Action | Action when wait expires: Raise Exception, Email Warehouse Manager |
 
 **Actions Available**:
 - Mark as matched
@@ -349,8 +375,8 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 **Invoice Flow**:
 
 ```
-1. INVOICE ARRIVES
-   └── Source: Supplier Portal upload
+1. INVOICE ARRIVES (via Alevate Capture)
+   └── Source: Supplier Portal upload (processed by Capture)
    └── Invoice #: INV-78234
    └── Supplier: Global Parts Inc.
    └── PO Number: PO-2024-1547
@@ -608,8 +634,8 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 **Invoice Flow**:
 
 ```
-1. INVOICE ARRIVES
-   └── Source: EDI integration from Preferred Vendor
+1. INVOICE ARRIVES (via Alevate Capture)
+   └── Source: EDI integration (processed by Capture)
    └── Invoice #: INV-2024-44521
    └── Supplier: Office Depot (Preferred Vendor: YES)
    └── Amount: $347.82
@@ -702,11 +728,21 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 #### Line-Item Split Configuration
 
+When Line-Item Split routing is selected, the following configuration panel appears:
+
 | Field | Description |
 |-------|-------------|
-| Split Criteria | How to split (Cost Center, Project, GL Account) |
-| Default Approver | Fallback if no match found |
-| Mapping | Criteria value → Approver mappings |
+| Split By | Dropdown: Cost Center, Project, GL Account |
+| Approver Mappings | Table with columns: Dimension Value, Approver (user lookup) |
+| Default Approver | Fallback approver if no mapping matches (required) |
+| Add Mapping | Button to add new dimension → approver row |
+
+**How It Works:**
+1. Invoice lines are grouped by the selected dimension (e.g., Cost Center)
+2. Each group is routed to its mapped approver in parallel
+3. Lines without a mapping go to the Default Approver
+4. All approvals must complete before invoice proceeds
+5. System merges approved lines into final approved invoice
 
 #### Real-Time Use Case Example
 
@@ -728,7 +764,7 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 ```
 1. INVOICE ARRIVES
-   └── Source: Manually created in Alevate AP by AP Clerk
+   └── Source: Manually keyed by AP Clerk (Non-PO invoice)
    └── Invoice #: INV-2024-5567
    └── Supplier: Corporate Events Inc.
    └── Amount: $45,000.00
@@ -741,7 +777,7 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 2. PHASES 1-5 COMPLETE
    └── Phase 1: Data Quality - PASSED ✓
-   └── Phase 2: Matching - Non-PO (direct coded) ✓
+   └── Phase 2: Matching - No PO match required (direct coded) ✓
    └── Phase 3: Coding - All lines coded ✓
    └── Phase 4: Exception - No exceptions ✓
    └── Phase 5: Auto-Approval - Amount exceeds threshold, SKIPPED
@@ -888,50 +924,63 @@ THEN [Actions]
 
 ### 6.3 Smart Condition Library
 
-The condition builder provides pre-built condition types organized by category:
+The condition builder provides pre-built condition types organized by category. Condition categories are context-sensitive and vary by rule type.
 
-#### Category: Matching Events (Pre-calculated by system)
+#### Universal Categories (Available for All Rule Types)
 
-| Condition | Description | Input Type |
-|-----------|-------------|------------|
-| Price Variance | Difference between invoice and PO unit price | Threshold ($ or %) |
-| Quantity Variance | Difference between invoice and received quantity | Threshold ($ or %) |
-| Amount Variance | Difference between invoice total and PO/GRN total | Threshold ($ or %) |
-| Tax Variance | Difference between invoice tax and calculated tax | Threshold ($ or %) |
+| Category | Fields |
+|----------|--------|
+| Key Categories | Item Category, Supplier Category, Total Amount, GL Account |
+| Operational Scope | Company Code (Entity), Cost Center, Currency |
+| Specific Targets | Supplier Name, Contract Exists |
 
-#### Category: Process Flags
+#### Data Quality (Phase 1) - Additional Categories
 
-| Condition | Description | Input Type |
-|-----------|-------------|------------|
-| Match Status | Current matching status | Dropdown |
-| Exception Status | Whether invoice has exceptions | Boolean |
-| Document Type | Invoice, Credit Note, Debit Note | Dropdown |
+| Category | Fields |
+|----------|--------|
+| Validation Checks | Invoice Type, Credit Reason, Tax ID Format |
+| Date Logic | Invoice Date vs. Current Date, Due Date Range |
+| Document Requirements | Conditional Field Presence |
 
-#### Category: Vendor Logic
+#### Matching (Phase 2) - Additional Categories
 
-| Condition | Description | Input Type |
-|-----------|-------------|------------|
-| Preferred Vendor | Is on preferred vendor list | Boolean |
-| Vendor Category | Vendor classification | Dropdown |
-| Payment Terms | Vendor payment terms | Dropdown |
+| Category | Fields |
+|----------|--------|
+| PO Reference | PO Number Exists, PO Status |
+| Receipt Status | GRN Exists, GRN Date |
+| Contract Reference | Contract ID, Contract Type |
 
-#### Category: Invoice Header
+#### Coding & Allocation (Phase 3) - Additional Categories
 
-| Condition | Description | Input Type |
-|-----------|-------------|------------|
-| Invoice Amount | Total invoice amount | Currency |
-| Invoice Date | Date of invoice | Date |
-| Due Date | Payment due date | Date |
-| Currency | Invoice currency code | Dropdown |
+| Category | Fields |
+|----------|--------|
+| Expense Classification | Expense Category, Line Description Contains |
+| Supplier Type | Supplier Category, Supplier Type |
+| PO Data | PO Cost Center, PO GL Account (for inheritance) |
 
-#### Category: Line Item
+#### Exception (Phase 4) - Additional Categories
 
-| Condition | Description | Input Type |
-|-----------|-------------|------------|
-| Line Amount | Individual line total | Currency |
-| Quantity | Line item quantity | Number |
-| Unit Price | Price per unit | Currency |
-| GL Account | Assigned GL account | Dropdown |
+| Category | Fields |
+|----------|--------|
+| Variance Metrics | Price Variance %, Quantity Variance %, Amount Variance $ |
+| Compliance Flags | Duplicate Flag, Tax Compliance Status |
+| Threshold Triggers | Amount Exceeds, Days Past Due |
+
+#### Auto-Approval (Phase 5) - Additional Categories
+
+| Category | Fields |
+|----------|--------|
+| Match Results | Match Status (Full Match, Within Tolerance, No Match) |
+| Amount Thresholds | Invoice Amount ≤ Threshold |
+| Supplier Trust | Preferred Vendor, Approved Supplier List |
+
+#### Approval Routing (Phase 6) - Additional Categories
+
+| Category | Fields |
+|----------|--------|
+| Financial Thresholds | Total Amount, Line Amount |
+| Routing Context | Company Code, Region, Department |
+| Special Handling | Rush Payment, International, Tax Sensitive |
 
 ### 6.4 Available Operators
 
@@ -1030,11 +1079,19 @@ Phase 1 Rules → Phase 2 Rules → Phase 3 Rules → Phase 4 Rules → Phase 5 
 | Company Code | Select single company code |
 | ERP System | Associated ERP system (if applicable) |
 
-#### Multi-Entity Scope
+#### Multi-Entity Scope (Specific Scope)
 | Field | Description |
 |-------|-------------|
-| Company Codes | Multi-select of company codes |
-| Apply Uniformly | Same rule logic for all selected |
+| Scope Type | Toggle: Global or Specific |
+| Company Codes | Multi-select checkboxes (when Specific is selected) |
+| ERP Systems | Multi-select checkboxes for filtering (SAP, Oracle, NetSuite, Dynamics) |
+| Apply Uniformly | Same rule logic for all selected entities |
+
+**UI Implementation:**
+- Radio buttons: "Global" (globe icon) or "Specific" (building icon)
+- When "Specific" selected, shows company code grid with checkboxes
+- Each company code shows its associated ERP system badge
+- Select All / Deselect All convenience buttons
 
 ### 8.3 Inheritance Model
 
@@ -1202,6 +1259,7 @@ System Safety Nets are pre-configured rules that always execute last within thei
 
 | Term | Definition |
 |------|------------|
+| Alevate Capture | Separate product for document ingestion and OCR extraction; integrates with Alevate AP |
 | Phase | Processing stage in the invoice workflow |
 | Flow Control | Setting that determines if processing continues or stops after rule match |
 | Scope | Organizational level at which a rule applies |
@@ -1212,6 +1270,7 @@ System Safety Nets are pre-configured rules that always execute last within thei
 | DoA | Delegation of Authority (Financial Policy) |
 | Smart Wait | Feature to delay processing while awaiting GRN |
 | UoM | Unit of Measure |
+| Contract Compliance | Matching model for validating invoices against contract terms and rates |
 
 ---
 
