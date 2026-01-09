@@ -3131,12 +3131,12 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
           </TooltipContent>
         </Tooltip>
       </TableCell>
-      <TableCell className="hidden lg:table-cell">
-        <span className="text-sm text-muted-foreground">
-          {rule.conditionSummary || "—"}
+      <TableCell className="hidden lg:table-cell align-middle">
+        <span className="text-sm text-muted-foreground line-clamp-2">
+          {rule.conditionSummary || <em className="text-gray-400 dark:text-gray-500">No specific conditions set</em>}
         </span>
       </TableCell>
-      <TableCell className="hidden md:table-cell">
+      <TableCell className="hidden md:table-cell align-middle">
         <div className="text-sm space-y-0.5">
           <div>
             <span className="font-medium">{rule.metricsCount || 0}</span>
@@ -3147,14 +3147,14 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
           </div>
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className="align-middle">
         <Switch 
           checked={rule.isActive} 
           onCheckedChange={onToggleRule}
           data-testid={`switch-rule-${rule.id}`}
         />
       </TableCell>
-      <TableCell>
+      <TableCell className="align-middle">
         <div className="flex items-center gap-1">
           <Button 
             variant="ghost" 
@@ -3313,12 +3313,12 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
           </TooltipContent>
         </Tooltip>
       </TableCell>
-      <TableCell className="hidden lg:table-cell">
-        <span className="text-sm text-muted-foreground">
-          {rule.conditionSummary || "—"}
+      <TableCell className="hidden lg:table-cell align-middle">
+        <span className="text-sm text-muted-foreground line-clamp-2">
+          {rule.conditionSummary || <em className="text-gray-400 dark:text-gray-500">No specific conditions set</em>}
         </span>
       </TableCell>
-      <TableCell className="hidden md:table-cell">
+      <TableCell className="hidden md:table-cell align-middle">
         <div className="text-sm space-y-0.5">
           <div>
             <span className="font-medium">{rule.metricsCount || 0}</span>
@@ -3329,14 +3329,14 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
           </div>
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className="align-middle">
         <Switch 
           checked={rule.isActive} 
           onCheckedChange={onToggleRule}
           data-testid={`switch-rule-${rule.id}`}
         />
       </TableCell>
-      <TableCell>
+      <TableCell className="align-middle">
         <div className="flex items-center gap-1">
           <Button 
             variant="ghost" 
@@ -8856,102 +8856,215 @@ export default function BusinessRules() {
                   </Table>
                 </div>
               ) : activeCategory === "all" ? (
-                // "All Rules" view with phase-based section headers and constrained drag
+                // "All Rules" view - Single Master Table with phase dividers
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleDragEnd}
                 >
-                  <div className="space-y-4">
-                    {phaseDefinitions.map(phaseDef => {
-                      const phaseRules = rulesByPhase[phaseDef.phase] || [];
-                      if (phaseRules.length === 0) return null;
-                      
-                      return (
-                        <div key={phaseDef.phase} className="border rounded-md bg-background overflow-hidden">
-                          {/* Phase Section Header */}
-                          <div className="px-4 py-2 bg-muted/50 border-b flex items-center gap-2">
-                            <Badge variant="outline" className="text-xs font-semibold">
-                              {phaseDef.phase}
-                            </Badge>
-                            <span className="font-medium text-sm">{phaseDef.label}</span>
-                            <Badge variant="secondary" className="ml-auto text-xs">
-                              {phaseRules.length} {phaseRules.length === 1 ? 'rule' : 'rules'}
-                            </Badge>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="text-xs text-muted-foreground cursor-help flex items-center gap-1">
-                                  <GripVertical className="h-3 w-3" />
-                                  Reorder within phase
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p className="text-xs">Drag rules to reorder within this phase only. Cross-phase reordering is not allowed.</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </div>
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead className="w-10">
-                                  <Checkbox
-                                    checked={phaseRules.every(r => selectedRules.has(r.id)) && phaseRules.length > 0}
-                                    onCheckedChange={() => {
-                                      const allSelected = phaseRules.every(r => selectedRules.has(r.id));
-                                      if (allSelected) {
-                                        setSelectedRules(prev => {
-                                          const newSet = new Set(prev);
-                                          phaseRules.forEach(r => newSet.delete(r.id));
-                                          return newSet;
-                                        });
-                                      } else {
-                                        setSelectedRules(prev => {
-                                          const newSet = new Set(prev);
-                                          phaseRules.forEach(r => newSet.add(r.id));
-                                          return newSet;
-                                        });
-                                      }
-                                    }}
-                                    data-testid={`checkbox-select-all-phase-${phaseDef.phase}`}
-                                  />
-                                </TableHead>
-                                <TableHead className="w-12">#</TableHead>
-                                <TableHead>Rule Name</TableHead>
-                                <TableHead className="w-28">Scope</TableHead>
-                                <TableHead>Type</TableHead>
-                                <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
-                                <TableHead className="hidden md:table-cell">Metrics</TableHead>
-                                <TableHead className="w-24">Status</TableHead>
-                                <TableHead className="w-24">Actions</TableHead>
-                              </TableRow>
-                            </TableHeader>
+                  <div className="border rounded-md bg-background overflow-hidden">
+                    <Table className="table-fixed w-full">
+                      <colgroup>
+                        <col className="w-10" />
+                        <col className="w-16" />
+                        <col style={{ width: '20%' }} />
+                        <col className="w-24" />
+                        <col className="w-28" />
+                        <col style={{ width: '30%' }} />
+                        <col style={{ width: '12%' }} />
+                        <col className="w-20" />
+                        <col className="w-20" />
+                      </colgroup>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          <TableHead className="align-middle">
+                            <Checkbox
+                              checked={(() => {
+                                const allPhaseRules = phaseDefinitions.flatMap(pd => rulesByPhase[pd.phase] || []);
+                                return selectedRules.size > 0 && allPhaseRules.every(r => selectedRules.has(r.id));
+                              })()}
+                              onCheckedChange={(checked) => {
+                                const allPhaseRules = phaseDefinitions.flatMap(pd => rulesByPhase[pd.phase] || []);
+                                if (checked) {
+                                  setSelectedRules(new Set(allPhaseRules.map(r => r.id)));
+                                } else {
+                                  setSelectedRules(new Set());
+                                }
+                              }}
+                              data-testid="checkbox-select-all-master"
+                            />
+                          </TableHead>
+                          <TableHead className="align-middle text-xs">Flow</TableHead>
+                          <TableHead className="align-middle">Rule Name</TableHead>
+                          <TableHead className="align-middle">Scope</TableHead>
+                          <TableHead className="align-middle">Type</TableHead>
+                          <TableHead className="align-middle hidden lg:table-cell">Condition Summary</TableHead>
+                          <TableHead className="align-middle hidden md:table-cell">Metrics</TableHead>
+                          <TableHead className="align-middle">Status</TableHead>
+                          <TableHead className="align-middle">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {phaseDefinitions.map(phaseDef => {
+                          const phaseRules = rulesByPhase[phaseDef.phase] || [];
+                          if (phaseRules.length === 0) return null;
+                          
+                          return (
                             <SortableContext
+                              key={phaseDef.phase}
                               items={phaseRules.map(r => r.id)}
                               strategy={verticalListSortingStrategy}
                             >
-                              <TableBody>
-                                {phaseRules.map((rule, index) => (
-                                  <SortableRow
-                                    key={rule.id}
-                                    rowIndex={index + 1}
-                                    rule={rule}
-                                    isSelected={selectedRules.has(rule.id)}
-                                    onToggleSelection={() => toggleRuleSelection(rule.id)}
-                                    onToggleRule={(active) => toggleRule(rule.id, active)}
-                                    onEdit={() => console.log('Edit rule:', rule.id)}
-                                    onDelete={() => deleteRule(rule.id)}
-                                    ruleTypeConfig={ruleTypeConfig}
-                                    dragDisabled={false}
-                                    scopeFilter={scopeFilter}
-                                    isLast={index === phaseRules.length - 1}
-                                  />
-                                ))}
-                              </TableBody>
+                              {/* Phase Divider Row */}
+                              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                <TableCell colSpan={9} className="py-2 px-4">
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-xs font-semibold">
+                                      {phaseDef.phase}
+                                    </Badge>
+                                    <span className="font-medium text-sm">{phaseDef.label}</span>
+                                    <Badge variant="secondary" className="ml-auto text-xs">
+                                      {phaseRules.length} {phaseRules.length === 1 ? 'rule' : 'rules'}
+                                    </Badge>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <span className="text-xs text-muted-foreground cursor-help flex items-center gap-1">
+                                          <GripVertical className="h-3 w-3" />
+                                          Reorder within phase
+                                        </span>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p className="text-xs">Drag rules to reorder within this phase only.</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </div>
+                                </TableCell>
+                              </TableRow>
+                              {/* Phase Rules */}
+                              {phaseRules.map((rule, index) => (
+                                <SortableRow
+                                  key={rule.id}
+                                  rowIndex={index + 1}
+                                  rule={rule}
+                                  isSelected={selectedRules.has(rule.id)}
+                                  onToggleSelection={() => toggleRuleSelection(rule.id)}
+                                  onToggleRule={(active) => toggleRule(rule.id, active)}
+                                  onEdit={() => console.log('Edit rule:', rule.id)}
+                                  onDelete={() => deleteRule(rule.id)}
+                                  ruleTypeConfig={ruleTypeConfig}
+                                  dragDisabled={false}
+                                  scopeFilter={scopeFilter}
+                                  isLast={index === phaseRules.length - 1}
+                                />
+                              ))}
                             </SortableContext>
-                          </Table>
-                        </div>
-                      );
-                    })}
+                          );
+                        })}
+                        
+                        {/* System Safety Nets Section */}
+                        {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+                          <>
+                            <TableRow className="bg-slate-100 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800/50">
+                              <TableCell colSpan={9} className="py-2 px-4">
+                                <div className="flex items-center gap-2">
+                                  <Lock className="h-4 w-4 text-slate-600 dark:text-slate-400" />
+                                  <span className="font-medium text-sm text-slate-700 dark:text-slate-300">System Safety Nets</span>
+                                  <span className="text-xs text-slate-500 dark:text-slate-400">(Always enforced last)</span>
+                                  <Badge variant="secondary" className="ml-auto text-xs bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400">
+                                    {filteredRules.filter(r => r.isSystemRule).length} {filteredRules.filter(r => r.isSystemRule).length === 1 ? 'rule' : 'rules'}
+                                  </Badge>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                            {filteredRules.filter(r => r.isSystemRule).map((rule) => {
+                              const typeConfig = ruleTypeConfig[rule.ruleType];
+                              const isInherited = !scopeFilter.includes("all") && 
+                                !scopeFilter.includes("global") && 
+                                (rule.scope?.type === "global" || !rule.scope);
+                              
+                              return (
+                                <TableRow 
+                                  key={rule.id} 
+                                  className="bg-gray-50 dark:bg-gray-900/50 align-middle"
+                                  data-testid={`row-system-rule-${rule.id}`}
+                                >
+                                  <TableCell className="align-middle">
+                                    <div className="w-4" />
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    <div className="flex items-center justify-center">
+                                      <Lock className="h-4 w-4 text-slate-400" />
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium truncate">{rule.name}</span>
+                                      {rule.aiGenerated && (
+                                        <Badge variant="outline" className="gap-1 text-xs shrink-0">
+                                          <Sparkles className="h-3 w-3" />
+                                          AI
+                                        </Badge>
+                                      )}
+                                      {isInherited && (
+                                        <Badge variant="outline" className="gap-1 text-xs bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800 shrink-0">
+                                          <Lock className="h-3 w-3" />
+                                          Inherited
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    {rule.scope?.type === "global" || !rule.scope ? (
+                                      <div className="flex items-center gap-1.5 text-muted-foreground">
+                                        <Globe className="h-3.5 w-3.5" />
+                                        <span className="text-sm">Global</span>
+                                      </div>
+                                    ) : (
+                                      <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+                                    )}
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700'}`}>
+                                      {typeConfig?.label || rule.ruleType}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="hidden lg:table-cell align-middle">
+                                    <span className="text-sm text-muted-foreground line-clamp-2">
+                                      {rule.conditionSummary || <em className="text-gray-400 dark:text-gray-500">No specific conditions set</em>}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="hidden md:table-cell align-middle">
+                                    <div className="flex flex-col gap-0.5">
+                                      <span className="text-xs text-muted-foreground">
+                                        {rule.metricsCount || 0} processed
+                                      </span>
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    <Badge variant="secondary" className="gap-1 text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                                      <Lock className="h-3 w-3" />
+                                      System
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground cursor-not-allowed opacity-50">
+                                          <MoreHorizontal className="h-4 w-4" />
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p className="text-xs">System rules cannot be modified</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
+                          </>
+                        )}
+                      </TableBody>
+                    </Table>
                   </div>
                 </DndContext>
               ) : (
@@ -9023,191 +9136,6 @@ export default function BusinessRules() {
               </Card>
             )}
           </div>
-
-          {/* System Safety Nets Section - List View */}
-          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
-            <div className="space-y-3 pt-4 border-t-2 border-dashed border-slate-300 dark:border-slate-700">
-              <div className="flex items-center gap-2">
-                <Lock className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-                <h2 className="font-semibold">System Safety Nets</h2>
-                <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
-                  {filteredRules.filter(r => r.isSystemRule).length}
-                </Badge>
-              </div>
-              <p className="text-sm text-muted-foreground -mt-1">
-                Protected system rules that ensure compliance and data integrity. These run last and cannot be modified.
-              </p>
-              <div className="border rounded-md bg-background">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10" />
-                      <TableHead className="w-24">
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("priority")}
-                          data-testid="sort-priority-system"
-                        >
-                          Priority
-                          {getSortIcon("priority")}
-                        </button>
-                      </TableHead>
-                      <TableHead>
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("name")}
-                          data-testid="sort-name-system"
-                        >
-                          Rule Name
-                          {getSortIcon("name")}
-                        </button>
-                      </TableHead>
-                      <TableHead className="w-28">Scope</TableHead>
-                      <TableHead>
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("type")}
-                          data-testid="sort-type-system"
-                        >
-                          Type
-                          {getSortIcon("type")}
-                        </button>
-                      </TableHead>
-                      <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
-                      <TableHead className="hidden md:table-cell">Metrics</TableHead>
-                      <TableHead className="w-24">
-                        <button 
-                          className="flex items-center hover:text-foreground transition-colors"
-                          onClick={() => handleSort("status")}
-                          data-testid="sort-status-system"
-                        >
-                          Status
-                          {getSortIcon("status")}
-                        </button>
-                      </TableHead>
-                      <TableHead className="w-24">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredRules.filter(r => r.isSystemRule).map(rule => {
-                      // Priority colors: Orange for High, Amber for Medium, Teal for Low (matching BusinessRuleCard)
-                      const priorityColor = rule.priority <= 20 
-                        ? "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
-                        : rule.priority <= 50
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                          : "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400";
-                      const typeConfig = ruleTypeConfig[rule.ruleType];
-                      
-                      return (
-                        <TableRow 
-                          key={rule.id} 
-                          className="bg-muted/30"
-                          data-testid={`row-rule-${rule.id}`}
-                        >
-                          <TableCell>
-                            <div className="w-4" />
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline" className={`text-xs ${priorityColor}`}>
-                                {rule.priority}
-                              </Badge>
-                              {rule.stopProcessing && (
-                                <span title="Stop Processing">
-                                  <Octagon className="h-3.5 w-3.5 text-red-500" />
-                                </span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium">{rule.name}</span>
-                              <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                              {rule.aiGenerated && (
-                                <Badge variant="outline" className="gap-1 text-xs">
-                                  <Sparkles className="h-3 w-3" />
-                                  AI
-                                </Badge>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {rule.scope?.type === "global" || !rule.scope ? (
-                              <div className="flex items-center gap-1.5 text-muted-foreground">
-                                <Globe className="h-3.5 w-3.5" />
-                                <span className="text-sm">Global</span>
-                              </div>
-                            ) : rule.scope.companyCodes.length === 1 ? (
-                              <span className="text-sm">{rule.scope.companyCodes[0]}</span>
-                            ) : (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Badge variant="secondary" className="text-xs cursor-help">
-                                    {rule.scope.companyCodes.length} Entities
-                                  </Badge>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p className="text-xs">{rule.scope.companyCodes.join(", ")}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                                  {typeConfig?.phase}. {typeConfig?.label || rule.ruleType}
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p className="text-xs">{ruleTypeConfig[rule.ruleType]?.phaseLabel || 'Execution phase'}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TableCell>
-                          <TableCell className="hidden lg:table-cell">
-                            <span className="text-sm text-muted-foreground">
-                              {rule.conditionSummary || "—"}
-                            </span>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            <div className="text-sm space-y-0.5">
-                              <div>
-                                <span className="font-medium">{rule.metricsCount || 0}</span>
-                                <span className="text-muted-foreground ml-1">invoices</span>
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                Last run: {getRelativeTime(rule.lastTriggeredAt)}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Switch 
-                              checked={rule.isActive} 
-                              onCheckedChange={(active) => toggleRule(rule.id, active)}
-                              data-testid={`switch-rule-${rule.id}`}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-8 w-8"
-                                onClick={() => console.log('Edit rule:', rule.id)}
-                                data-testid={`button-edit-${rule.id}`}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
