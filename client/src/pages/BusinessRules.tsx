@@ -38,7 +38,7 @@ type SortColumn = "priority" | "name" | "type" | "status";
 type SortDirection = "asc" | "desc";
 
 type ViewMode = "card" | "list";
-type RuleCategory = "all" | "validation" | "matching" | "coding" | "exception" | "routing";
+type RuleCategory = "all" | "validation" | "matching" | "coding" | "exception" | "approval" | "routing";
 
 type RuleType = "auto_approval" | "routing" | "coding_allocation" | "exception" | "validation" | "matching";
 
@@ -2955,8 +2955,9 @@ const getCategoryForRule = (rule: BusinessRule): RuleCategory[] => {
       return ["coding"];
     case "exception":
       return ["exception"];
-    case "routing":
     case "auto_approval":
+      return ["approval"];
+    case "routing":
       return ["routing"];
     default:
       return [];
@@ -4261,26 +4262,122 @@ export default function BusinessRules() {
       </div>
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <Tabs value={activeCategory} onValueChange={(v) => setActiveCategory(v as RuleCategory)} className="w-full sm:w-auto">
-          <TabsList className="flex-wrap h-auto gap-1 p-1">
-            <TabsTrigger value="all" data-testid="tab-all-rules" className="text-xs">All</TabsTrigger>
-            <TabsTrigger value="validation" data-testid="tab-validation" className="text-xs">
-              <span className="hidden sm:inline">1.</span> Data Quality
-            </TabsTrigger>
-            <TabsTrigger value="matching" data-testid="tab-matching" className="text-xs">
-              <span className="hidden sm:inline">2.</span> Matching
-            </TabsTrigger>
-            <TabsTrigger value="coding" data-testid="tab-coding" className="text-xs">
-              <span className="hidden sm:inline">3.</span> Coding
-            </TabsTrigger>
-            <TabsTrigger value="exception" data-testid="tab-exception" className="text-xs">
-              <span className="hidden sm:inline">4.</span> Exception
-            </TabsTrigger>
-            <TabsTrigger value="routing" data-testid="tab-routing" className="text-xs">
-              <span className="hidden sm:inline">5.</span> Routing
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="w-full sm:w-auto overflow-x-auto">
+          <div className="flex gap-2 min-w-max">
+            <button
+              onClick={() => setActiveCategory("all")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "all"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-all-rules"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "all" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>All Rules</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "all" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>VIEW MASTER LIST</span>
+            </button>
+            <button
+              onClick={() => setActiveCategory("validation")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "validation"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-validation"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "validation" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>Data Quality</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "validation" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 1</span>
+            </button>
+            <button
+              onClick={() => setActiveCategory("matching")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "matching"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-matching"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "matching" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>Matching</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "matching" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 2</span>
+            </button>
+            <button
+              onClick={() => setActiveCategory("coding")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "coding"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-coding"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "coding" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>Coding & Allocation</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "coding" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 3</span>
+            </button>
+            <button
+              onClick={() => setActiveCategory("exception")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "exception"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-exception"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "exception" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>Exception</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "exception" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 4</span>
+            </button>
+            <button
+              onClick={() => setActiveCategory("approval")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "approval"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-approval"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "approval" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>Auto-Approval</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "approval" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 5</span>
+            </button>
+            <button
+              onClick={() => setActiveCategory("routing")}
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors rounded-t-md ${
+                activeCategory === "routing"
+                  ? "border-blue-600 bg-blue-50/50 dark:bg-blue-950/30"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
+              }`}
+              data-testid="tab-routing"
+            >
+              <span className={`text-sm font-semibold ${
+                activeCategory === "routing" ? "text-blue-600 dark:text-blue-400" : "text-gray-900 dark:text-gray-100"
+              }`}>Routing</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "routing" ? "text-blue-400 dark:text-blue-500" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 6</span>
+            </button>
+          </div>
+        </div>
         
         <div className="flex items-center gap-3">
           <div className="relative">
