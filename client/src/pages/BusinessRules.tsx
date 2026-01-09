@@ -4262,84 +4262,119 @@ export default function BusinessRules() {
       </div>
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="w-full sm:w-auto overflow-x-auto border-b">
-          <div className="flex gap-6 min-w-max">
+        <div className="w-full sm:w-auto overflow-x-auto">
+          <div className="flex gap-4 min-w-max">
             <button
               onClick={() => setActiveCategory("all")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "all"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-all-rules"
             >
-              <span className="text-sm font-medium">All Rules</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "all" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>All Rules</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "all" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>VIEW MASTER LIST</span>
             </button>
             <button
               onClick={() => setActiveCategory("validation")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "validation"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-validation"
             >
-              <span className="text-sm font-medium">Data Quality</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "validation" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>Data Quality</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "validation" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 1</span>
             </button>
             <button
               onClick={() => setActiveCategory("matching")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "matching"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-matching"
             >
-              <span className="text-sm font-medium">Matching</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "matching" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>Matching</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "matching" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 2</span>
             </button>
             <button
               onClick={() => setActiveCategory("coding")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "coding"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-coding"
             >
-              <span className="text-sm font-medium">Coding & Allocation</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "coding" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>Coding & Allocation</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "coding" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 3</span>
             </button>
             <button
               onClick={() => setActiveCategory("exception")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "exception"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-exception"
             >
-              <span className="text-sm font-medium">Exception</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "exception" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>Exception</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "exception" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 4</span>
             </button>
             <button
               onClick={() => setActiveCategory("approval")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "approval"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-approval"
             >
-              <span className="text-sm font-medium">Auto-Approval</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "approval" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>Auto-Approval</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "approval" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 5</span>
             </button>
             <button
               onClick={() => setActiveCategory("routing")}
-              className={`pb-2 px-1 border-b-2 -mb-px transition-colors ${
+              className={`flex flex-col items-start py-2 px-4 border-b-2 transition-colors ${
                 activeCategory === "routing"
-                  ? "border-[#ff0d5e] text-[#ff0d5e]"
-                  : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "border-[#ff0d5e]"
+                  : "border-transparent hover:bg-gray-50 dark:hover:bg-gray-800/50"
               }`}
               data-testid="tab-routing"
             >
-              <span className="text-sm font-medium">Routing</span>
+              <span className={`text-sm font-semibold ${
+                activeCategory === "routing" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
+              }`}>Routing</span>
+              <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
+                activeCategory === "routing" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
+              }`}>PHASE 6</span>
             </button>
           </div>
         </div>
