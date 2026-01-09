@@ -251,13 +251,21 @@ The React prototype in Replit serves as UI/UX validation. The component structur
 - **AI-assisted**: AI suggestions with human confirmation
 - **Agentic AI**: Fully autonomous processing with explainability
 
-## User Personas
+## Standard Roles
 
-1. **AP Specialist**: Day-to-day invoice processing, exception handling
-2. **AP Manager**: Team oversight, escalation handling, reporting
-3. **Finance Controller**: Approval authority, compliance oversight
-4. **IT Administrator**: System configuration, integration management
-5. **Supplier**: Portal access for invoice submission and status tracking
+Alevate AP supports 7 standard roles:
+
+| Role | Description |
+|------|-------------|
+| AP Specialist | Day-to-day invoice processing, exception handling, resolve discrepancies |
+| AP Manager | Team oversight, AP configuration, escalation handling, reporting |
+| Admin | System configuration, integration management, user administration |
+| Approver | Approve invoices within delegation limits, review exceptions |
+| Buyer | Create and manage purchase orders, vendor relationships |
+| Requisitioner | Create purchase requisitions, track order status |
+| MDM Specialist | Manage master data (vendors, GL accounts, cost centers, tax codes) |
+
+**Note**: Suppliers access the system via the Supplier Portal (direct integration path, bypasses Capture).
 
 ## Design System
 

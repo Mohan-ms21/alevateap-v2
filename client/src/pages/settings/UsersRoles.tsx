@@ -56,15 +56,20 @@ const usersData: User[] = [
   { id: "2", name: "Sarah Johnson", email: "sarah.johnson@serrala.com", role: "AP Specialist", department: "Finance", status: "active", lastLogin: "1 day ago" },
   { id: "3", name: "Mike Chen", email: "mike.chen@serrala.com", role: "Approver", department: "Operations", status: "active", lastLogin: "3 hours ago" },
   { id: "4", name: "Emma Wilson", email: "emma.wilson@serrala.com", role: "AP Specialist", department: "Finance", status: "inactive", lastLogin: "1 week ago" },
-  { id: "5", name: "David Lee", email: "david.lee@serrala.com", role: "Buyer", department: "Procurement", status: "pending", lastLogin: "Never" },
+  { id: "5", name: "David Lee", email: "david.lee@serrala.com", role: "Buyer", department: "Procurement", status: "active", lastLogin: "5 hours ago" },
+  { id: "6", name: "Lisa Wang", email: "lisa.wang@serrala.com", role: "Requisitioner", department: "Operations", status: "active", lastLogin: "1 hour ago" },
+  { id: "7", name: "James Thompson", email: "james.thompson@serrala.com", role: "Admin", department: "IT", status: "active", lastLogin: "30 mins ago" },
+  { id: "8", name: "Rachel Green", email: "rachel.green@serrala.com", role: "MDM Specialist", department: "Finance", status: "active", lastLogin: "4 hours ago" },
 ];
 
 const rolesData: Role[] = [
-  { id: "1", name: "AP Manager", description: "Full access to AP functions and configuration", usersCount: 2, permissions: ["view_invoices", "approve_invoices", "manage_rules", "manage_users"] },
-  { id: "2", name: "AP Specialist", description: "Process and manage invoices", usersCount: 5, permissions: ["view_invoices", "edit_invoices", "resolve_exceptions"] },
-  { id: "3", name: "Approver", description: "Approve invoices within delegation limits", usersCount: 12, permissions: ["view_invoices", "approve_invoices"] },
-  { id: "4", name: "Buyer", description: "Create and manage purchase orders", usersCount: 8, permissions: ["view_invoices", "view_pos", "create_pos"] },
-  { id: "5", name: "Viewer", description: "Read-only access to invoice data", usersCount: 20, permissions: ["view_invoices"] },
+  { id: "1", name: "AP Specialist", description: "Day-to-day invoice processing, exception handling, resolve discrepancies", usersCount: 8, permissions: ["view_invoices", "edit_invoices", "resolve_exceptions"] },
+  { id: "2", name: "AP Manager", description: "Team oversight, AP configuration, escalation handling, reporting", usersCount: 2, permissions: ["view_invoices", "approve_invoices", "manage_rules", "manage_users", "view_reports"] },
+  { id: "3", name: "Admin", description: "System configuration, integration management, user administration", usersCount: 1, permissions: ["manage_system", "manage_integrations", "manage_users", "view_audit_logs"] },
+  { id: "4", name: "Approver", description: "Approve invoices within delegation limits, review exceptions", usersCount: 15, permissions: ["view_invoices", "approve_invoices", "view_exceptions"] },
+  { id: "5", name: "Buyer", description: "Create and manage purchase orders, vendor relationships", usersCount: 6, permissions: ["view_invoices", "view_pos", "create_pos", "manage_vendors"] },
+  { id: "6", name: "Requisitioner", description: "Create purchase requisitions, track order status", usersCount: 12, permissions: ["view_invoices", "create_requisitions", "view_pos"] },
+  { id: "7", name: "MDM Specialist", description: "Manage master data (vendors, GL accounts, cost centers, tax codes)", usersCount: 3, permissions: ["manage_master_data", "view_invoices", "manage_vendors"] },
 ];
 
 export default function UsersRoles() {

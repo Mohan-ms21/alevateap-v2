@@ -83,14 +83,19 @@ The **Supplier Portal** connects directly to Alevate AP, bypassing Capture entir
 - **Multi-tenancy support**: Configure rules at global, company code, or multi-entity levels
 - **ERP-agnostic design**: Works with SAP, Oracle, NetSuite, Microsoft Dynamics, and custom integrations
 
-### 1.4 Target Users
+### 1.4 Standard Roles
 
-| Role | Capabilities |
-|------|-------------|
-| AP Manager | Full access to create, edit, delete, and configure all rule types |
-| AP Supervisor | View and edit rules within assigned company codes |
-| AP Clerk | View-only access to understand processing logic |
-| System Admin | Configure system-level rules and integration mappings |
+Alevate AP supports 7 standard roles:
+
+| Role | Description | Business Rules Access |
+|------|-------------|----------------------|
+| AP Specialist | Day-to-day invoice processing, exception handling | View rules, understand processing logic |
+| AP Manager | Team oversight, AP configuration, escalation handling | Full access - create, edit, delete, configure all rule types |
+| Admin | System configuration, integration management, user administration | Configure system-level rules and integration mappings |
+| Approver | Approve invoices within delegation limits | View rules that affect approval routing |
+| Buyer | Create and manage purchase orders, vendor relationships | View matching and coding rules |
+| Requisitioner | Create purchase requisitions, track order status | View-only access to relevant rules |
+| MDM Specialist | Manage master data (vendors, GL accounts, cost centers) | View and configure data quality rules |
 
 ---
 

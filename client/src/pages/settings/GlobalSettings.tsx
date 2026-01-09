@@ -161,7 +161,7 @@ const dateFormats = [
   { value: "YYYY-MM-DD", label: "YYYY-MM-DD" },
 ];
 
-const availableRoles = ["AP Clerk", "AP Manager", "Controller", "CFO", "Buyer", "VP Finance"];
+const availableRoles = ["AP Specialist", "AP Manager", "Admin", "Approver", "Buyer", "Requisitioner", "MDM Specialist"];
 const availableUserGroups = [
   "AP Team",
   "Finance Leadership", 
@@ -175,11 +175,13 @@ const availableUserGroups = [
 
 const mockUsers = [
   { id: "1", name: "Sarah Johnson", email: "sarah.johnson@company.com", role: "AP Manager" },
-  { id: "2", name: "Michael Chen", email: "michael.chen@company.com", role: "Controller" },
-  { id: "3", name: "Emily Rodriguez", email: "emily.rodriguez@company.com", role: "CFO" },
+  { id: "2", name: "Michael Chen", email: "michael.chen@company.com", role: "Approver" },
+  { id: "3", name: "Emily Rodriguez", email: "emily.rodriguez@company.com", role: "AP Specialist" },
   { id: "4", name: "David Kim", email: "david.kim@company.com", role: "AP Specialist" },
-  { id: "5", name: "Lisa Wang", email: "lisa.wang@company.com", role: "Finance Director" },
+  { id: "5", name: "Lisa Wang", email: "lisa.wang@company.com", role: "Buyer" },
   { id: "6", name: "James Thompson", email: "james.thompson@company.com", role: "Admin" },
+  { id: "7", name: "Rachel Green", email: "rachel.green@company.com", role: "MDM Specialist" },
+  { id: "8", name: "Tom Wilson", email: "tom.wilson@company.com", role: "Requisitioner" },
 ];
 
 const exceptionTypes = [
