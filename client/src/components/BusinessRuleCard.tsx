@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2, Eye } from "lucide-react";
+import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2 } from "lucide-react";
 
 interface EntityScope {
   type: "global" | "specific";
@@ -70,6 +70,7 @@ interface BusinessRuleCardProps {
   onDelete?: () => void;
   onView?: () => void;
   showDragHandle?: boolean;
+  hidePhase?: boolean;
 }
 
 
@@ -89,7 +90,8 @@ export default function BusinessRuleCard({
   onEdit,
   onDelete,
   onView,
-  showDragHandle = false
+  showDragHandle = false,
+  hidePhase = false
 }: BusinessRuleCardProps) {
   const typeConfig = ruleTypeConfig[ruleType.toLowerCase()] || ruleTypeConfig[ruleType];
   
@@ -165,19 +167,21 @@ export default function BusinessRuleCard({
                 </Badge>
               )}
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="outline" className="text-xs">
-                Phase {typeConfig?.phase || 5}
-              </Badge>
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                {typeConfig?.label || ruleType}
-              </span>
-              {isSystemRule && (
-                <Badge variant="outline" className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                  System
+            {!hidePhase && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="outline" className="text-xs">
+                  Phase {typeConfig?.phase || 5}
                 </Badge>
-              )}
-            </div>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                  {typeConfig?.label || ruleType}
+                </span>
+                {isSystemRule && (
+                  <Badge variant="outline" className="text-xs bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    System
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex flex-col items-end gap-2">
             {renderScopeBadge()}

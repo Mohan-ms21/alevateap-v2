@@ -3106,13 +3106,17 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
             <span className="text-sm">Global</span>
           </div>
         ) : rule.scope.companyCodes.length === 1 ? (
-          <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Building2 className="h-3.5 w-3.5" />
+            <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+          </div>
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant="secondary" className="text-xs cursor-help">
-                {rule.scope.companyCodes.length} Entities
-              </Badge>
+              <div className="flex items-center gap-1.5 text-muted-foreground cursor-help">
+                <Layers className="h-3.5 w-3.5" />
+                <span className="text-sm">{rule.scope.companyCodes.length} Entities</span>
+              </div>
             </TooltipTrigger>
             <TooltipContent>
               <p className="text-xs">{rule.scope.companyCodes.join(", ")}</p>
@@ -3124,7 +3128,7 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
         <Tooltip>
           <TooltipTrigger asChild>
             <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-              {typeConfig?.phase}. {typeConfig?.label || rule.ruleType}
+              {typeConfig?.label || rule.ruleType}
             </span>
           </TooltipTrigger>
           <TooltipContent>
@@ -3288,13 +3292,17 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
             <span className="text-sm">Global</span>
           </div>
         ) : rule.scope.companyCodes.length === 1 ? (
-          <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+          <div className="flex items-center gap-1.5 text-muted-foreground">
+            <Building2 className="h-3.5 w-3.5" />
+            <span className="text-sm">{rule.scope.companyCodes[0]}</span>
+          </div>
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Badge variant="secondary" className="text-xs cursor-help">
-                {rule.scope.companyCodes.length} Entities
-              </Badge>
+              <div className="flex items-center gap-1.5 text-muted-foreground cursor-help">
+                <Layers className="h-3.5 w-3.5" />
+                <span className="text-sm">{rule.scope.companyCodes.length} Entities</span>
+              </div>
             </TooltipTrigger>
             <TooltipContent>
               <p className="text-xs">{rule.scope.companyCodes.join(", ")}</p>
@@ -3306,7 +3314,7 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
         <Tooltip>
           <TooltipTrigger asChild>
             <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium cursor-help ${typeConfig?.color || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-              {typeConfig?.phase}. {typeConfig?.label || rule.ruleType}
+              {typeConfig?.label || rule.ruleType}
             </span>
           </TooltipTrigger>
           <TooltipContent>
@@ -8813,6 +8821,7 @@ export default function BusinessRules() {
                                 onToggle={(active) => toggleRule(rule.id, active)}
                                 onEdit={() => console.log('Edit rule:', rule.id)}
                                 onDelete={() => deleteRule(rule.id)}
+                                hidePhase={true}
                               />
                             ))}
                           </div>
@@ -8879,6 +8888,7 @@ export default function BusinessRules() {
                             }}
                             onToggle={(active) => toggleRule(rule.id, active)}
                             onView={() => console.log('View system rule:', rule.id)}
+                            hidePhase={true}
                           />
                         ))}
                       </div>
