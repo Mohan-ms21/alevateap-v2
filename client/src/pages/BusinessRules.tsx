@@ -4262,90 +4262,84 @@ export default function BusinessRules() {
       </div>
 
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="w-full sm:w-auto overflow-x-auto scrollbar-hide py-3">
-          <div className="flex items-center whitespace-nowrap">
+        <div className="w-full sm:w-auto overflow-x-auto scrollbar-hide border-b">
+          <div className="flex items-center gap-6 whitespace-nowrap">
             <button
               onClick={() => setActiveCategory("all")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "all"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-all-rules"
             >
               All Rules
             </button>
-            <ChevronRight className="h-4 w-4 mx-2 text-gray-400 flex-shrink-0" />
             <button
               onClick={() => setActiveCategory("validation")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "validation"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-validation"
             >
-              Phase 1: Data Quality
+              Data Quality
             </button>
-            <ChevronRight className="h-4 w-4 mx-2 text-gray-400 flex-shrink-0" />
             <button
               onClick={() => setActiveCategory("matching")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "matching"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-matching"
             >
-              Phase 2: Matching
+              Matching
             </button>
-            <ChevronRight className="h-4 w-4 mx-2 text-gray-400 flex-shrink-0" />
             <button
               onClick={() => setActiveCategory("coding")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "coding"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-coding"
             >
-              Phase 3: Coding & Allocation
+              Coding & Allocation
             </button>
-            <ChevronRight className="h-4 w-4 mx-2 text-gray-400 flex-shrink-0" />
             <button
               onClick={() => setActiveCategory("exception")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "exception"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-exception"
             >
-              Phase 4: Exception
+              Exception
             </button>
-            <ChevronRight className="h-4 w-4 mx-2 text-gray-400 flex-shrink-0" />
             <button
               onClick={() => setActiveCategory("approval")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "approval"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-approval"
             >
-              Phase 5: Auto-Approval
+              Auto-Approval
             </button>
-            <ChevronRight className="h-4 w-4 mx-2 text-gray-400 flex-shrink-0" />
             <button
               onClick={() => setActiveCategory("routing")}
-              className={`text-sm transition-colors ${
+              className={`text-sm pb-2 border-b-2 -mb-px transition-colors ${
                 activeCategory === "routing"
-                  ? "font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-md dark:text-blue-400 dark:bg-blue-950/50"
-                  : "font-medium text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
+                  ? "font-semibold text-[#ff0d5e] border-[#ff0d5e]"
+                  : "font-medium text-gray-500 border-transparent hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200"
               }`}
               data-testid="tab-routing"
             >
-              Phase 6: Routing
+              Routing
             </button>
           </div>
         </div>
