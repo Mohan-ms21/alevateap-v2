@@ -1,7 +1,7 @@
 # Alevate AP - Business Rules Functional Specification
 
-**Version:** 2.0  
-**Last Updated:** January 2026  
+**Version:** 2.1  
+**Last Updated:** January 9, 2026  
 **Module:** Business Rules Engine
 
 ---
@@ -251,6 +251,50 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 - Trigger notification
 - Auto-correct value
 
+#### Real-Time Use Case Example
+
+**Scenario**: Credit Note Validation Rule
+
+**Rule Configuration**:
+- **Name**: "Credit Note Requires Credit Reason"
+- **Condition**: Invoice Type = "Credit Note" AND Credit Reason is empty
+- **Action**: Block processing with error message
+- **Severity**: Error
+
+**Invoice Flow**:
+
+```
+1. INVOICE ARRIVES
+   └── Source: Email capture via Alevate AP Capture
+   └── Document Type: Credit Note
+   └── Invoice #: CN-2024-0892
+   └── Supplier: Acme Corp
+   └── Amount: -$2,500.00
+   └── Credit Reason: [empty]
+
+2. PHASE 1: DATA QUALITY RULES EXECUTE
+   └── Rule #1: "Credit Note Requires Credit Reason" evaluates
+       └── Condition Check: Invoice Type = "Credit Note"? ✓ YES
+       └── Condition Check: Credit Reason is empty? ✓ YES
+       └── Result: CONDITION MATCHED
+
+3. ACTION TRIGGERED
+   └── Status: BLOCKED
+   └── Error Message: "Credit Note requires a Credit Reason. Please select a reason before processing."
+   └── Invoice placed in Exception Queue
+
+4. AP CLERK INTERVENTION
+   └── Opens invoice from Exception Queue
+   └── Selects Credit Reason: "Pricing Error"
+   └── Resubmits invoice
+
+5. RE-PROCESSING
+   └── Rule re-evaluates: Credit Reason is empty? ✗ NO
+   └── Condition NOT matched
+   └── Flow: Continue to next rule
+   └── All Phase 1 rules pass → Proceeds to Phase 2
+```
+
 ---
 
 ### 4.2 Matching Rules (Phase 2)
@@ -290,6 +334,67 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 - Reject with reason
 - Request clarification
 
+#### Real-Time Use Case Example
+
+**Scenario**: 3-Way Match with Smart Wait for GRN
+
+**Rule Configuration**:
+- **Name**: "Standard PO Invoice - 3-Way Match"
+- **Matching Model**: 3-Way Match
+- **Condition**: PO Number is not empty
+- **Tolerances**: Price 2%, Quantity 0%, Tax $1.00
+- **Smart Wait**: Enabled, 5 days, Timeout Action: Raise Exception
+- **Flow Control**: Stop Processing (first successful match wins)
+
+**Invoice Flow**:
+
+```
+1. INVOICE ARRIVES
+   └── Source: Supplier Portal upload
+   └── Invoice #: INV-78234
+   └── Supplier: Global Parts Inc.
+   └── PO Number: PO-2024-1547
+   └── Amount: $15,750.00
+   └── Line Items:
+       ├── Widget A: 100 units @ $85.00 = $8,500.00
+       └── Widget B: 50 units @ $145.00 = $7,250.00
+
+2. PHASE 1: DATA QUALITY - All rules pass ✓
+
+3. PHASE 2: MATCHING RULES EXECUTE
+   └── Rule #1: "Standard PO Invoice - 3-Way Match" evaluates
+       └── Condition Check: PO Number not empty? ✓ YES (PO-2024-1547)
+       └── Lookup PO: Found in ERP
+       └── PO Details:
+           ├── Widget A: 100 units @ $85.00
+           └── Widget B: 50 units @ $145.00
+       └── GRN Lookup: NOT YET RECEIVED
+
+4. SMART WAIT ACTIVATED
+   └── Status: "Awaiting Goods Receipt"
+   └── Polling Start Date: Jan 9, 2026
+   └── Expected GRN By: Jan 14, 2026
+   └── Invoice placed in "Pending GRN" queue
+
+5. DAY 3: GRN RECEIVED IN ERP
+   └── GRN #: GR-2024-8821
+   └── Received: 100 units Widget A, 50 units Widget B
+   └── System detects GRN and resumes matching
+
+6. 3-WAY MATCH CALCULATION
+   └── Invoice vs PO:
+       ├── Widget A: Price matches ✓, Qty matches ✓
+       └── Widget B: Price matches ✓, Qty matches ✓
+   └── Invoice vs GRN:
+       ├── Widget A: Qty received = 100 ✓
+       └── Widget B: Qty received = 50 ✓
+   └── Result: FULL MATCH
+
+7. FLOW CONTROL: STOP
+   └── Match successful - no further matching rules evaluated
+   └── Invoice proceeds to Phase 3: Coding & Allocation
+```
+
 ---
 
 ### 4.3 Coding & Allocation Rules (Phase 3)
@@ -313,6 +418,62 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 | Amount Split | Split by fixed amounts |
 | Quantity-Based | Split based on line quantities |
 
+#### Real-Time Use Case Example
+
+**Scenario**: Auto-Code IT Expenses Based on Supplier Category
+
+**Rule Configuration**:
+- **Name**: "IT Hardware & Software Coding"
+- **Condition**: Supplier Category = "IT Vendor" AND Line Description contains "software" OR "license" OR "hardware"
+- **Action**: Set GL Account = "6500-IT-EXPENSE", Cost Center = from PO (inherit)
+- **Flow Control**: Continue Processing
+
+**Invoice Flow**:
+
+```
+1. INVOICE ARRIVES (continuing from Phase 2)
+   └── Invoice #: INV-78234 (matched in Phase 2)
+   └── Supplier: TechWorld Solutions
+   └── Supplier Category: "IT Vendor"
+   └── Line Items:
+       ├── Line 1: "Microsoft 365 Annual License" - $12,000.00
+       ├── Line 2: "Dell Laptop Model XPS 15" - $2,400.00
+       └── Line 3: "IT Consulting Services" - $5,000.00
+
+2. PHASE 3: CODING & ALLOCATION RULES EXECUTE
+   └── Rule #1: "IT Hardware & Software Coding" evaluates
+       
+   └── Line 1 Evaluation:
+       ├── Supplier Category = "IT Vendor"? ✓ YES
+       ├── Description contains "license"? ✓ YES
+       ├── Result: MATCH
+       └── Action: GL = 6500-IT-EXPENSE, Cost Center = CC-IT-OPS (from PO)
+       
+   └── Line 2 Evaluation:
+       ├── Supplier Category = "IT Vendor"? ✓ YES
+       ├── Description contains "hardware"? ✓ YES (implied by "Laptop")
+       ├── Result: MATCH
+       └── Action: GL = 6500-IT-EXPENSE, Cost Center = CC-IT-OPS (from PO)
+       
+   └── Line 3 Evaluation:
+       ├── Supplier Category = "IT Vendor"? ✓ YES
+       ├── Description contains "software/license/hardware"? ✗ NO
+       ├── Result: NO MATCH
+       └── Action: None (will be handled by subsequent rules)
+
+3. FLOW CONTROL: CONTINUE
+   └── Proceed to next coding rule
+   
+4. Rule #2: "Professional Services Coding" evaluates
+   └── Line 3 Evaluation:
+       ├── Description contains "consulting" OR "services"? ✓ YES
+       ├── Result: MATCH
+       └── Action: GL = 6200-PROF-SVCS, Cost Center = CC-IT-OPS (from PO)
+
+5. ALL LINES CODED
+   └── Invoice proceeds to Phase 4: Exception
+```
+
 ---
 
 ### 4.4 Exception Rules (Phase 4)
@@ -335,6 +496,73 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 | Hold for Review | Place in exception queue |
 | Reject | Return to supplier with reason |
 | Request Credit | Initiate credit memo request |
+
+#### Real-Time Use Case Example
+
+**Scenario**: Price Variance Exception Handling
+
+**Rule Configuration**:
+- **Name**: "Price Variance Over 5% - Route for Approval"
+- **Condition**: Price Variance > 5% AND Invoice Amount > $1,000
+- **Action**: Create exception, Route to Cost Center Owner for approval
+- **Flow Control**: Continue Processing
+
+**Invoice Flow**:
+
+```
+1. INVOICE ARRIVES (continuing from Phase 3)
+   └── Invoice #: INV-92847
+   └── Supplier: Industrial Supplies Co.
+   └── PO Number: PO-2024-2891
+   └── Line Items:
+       ├── Line 1: "Steel Brackets" 
+       │   ├── PO Price: $45.00/unit
+       │   ├── Invoice Price: $52.00/unit
+       │   ├── Quantity: 200 units
+       │   └── Price Variance: +15.6%
+       └── Line 2: "Mounting Hardware"
+           ├── PO Price: $12.00/unit
+           ├── Invoice Price: $12.50/unit
+           ├── Quantity: 500 units
+           └── Price Variance: +4.2%
+
+2. PHASE 4: EXCEPTION RULES EXECUTE
+   └── Rule #1: "Price Variance Over 5%" evaluates
+       
+   └── Line 1 Evaluation:
+       ├── Price Variance > 5%? ✓ YES (15.6%)
+       ├── Invoice Amount > $1,000? ✓ YES ($10,400)
+       ├── Result: EXCEPTION TRIGGERED
+       └── Action: Create exception "Price variance 15.6% exceeds 5% threshold"
+       
+   └── Line 2 Evaluation:
+       ├── Price Variance > 5%? ✗ NO (4.2%)
+       ├── Result: NO EXCEPTION
+       └── Line 2 passes
+
+3. EXCEPTION CREATED
+   └── Exception Type: Price Variance
+   └── Exception Details:
+       ├── Line: Steel Brackets
+       ├── Variance: +$7.00/unit (+15.6%)
+       ├── Impact: $1,400.00 overage
+       └── Routed To: John Smith (Cost Center Owner - CC-MAINT)
+
+4. APPROVER NOTIFICATION
+   └── Email sent to John Smith
+   └── Mobile push notification sent
+   └── Exception appears in Approver's Queue
+
+5. APPROVER ACTION
+   └── John Smith reviews exception
+   └── Decision: APPROVE with note "Market price increase accepted"
+   └── Exception resolved
+
+6. INVOICE CONTINUES
+   └── Flow Control: Continue
+   └── All exception rules complete
+   └── Invoice proceeds to Phase 5: Auto-Approval
+```
 
 ---
 
@@ -365,6 +593,72 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 - Approve and schedule payment
 - Approve with note
 - Apply to payment batch
+
+#### Real-Time Use Case Example
+
+**Scenario**: Auto-Approve Low-Value Matched Invoices from Preferred Vendors
+
+**Rule Configuration**:
+- **Name**: "Auto-Approve Low-Value Preferred Vendor Invoices"
+- **Condition**: Invoice Amount <= $500 AND Match Status = "Full Match" AND Preferred Vendor = Yes
+- **Action**: Auto-approve and schedule for next payment run
+- **Guardrails**: Daily limit $25,000, Max 100 invoices/day
+- **Flow Control**: Stop Processing (first auto-approval wins)
+
+**Invoice Flow**:
+
+```
+1. INVOICE ARRIVES
+   └── Source: EDI integration from Preferred Vendor
+   └── Invoice #: INV-2024-44521
+   └── Supplier: Office Depot (Preferred Vendor: YES)
+   └── Amount: $347.82
+   └── Items: Office supplies (pens, paper, toner)
+   └── PO Number: PO-2024-7823
+
+2. PHASES 1-4 COMPLETE
+   └── Phase 1: Data Quality - PASSED ✓
+   └── Phase 2: Matching - FULL MATCH to PO ✓
+   └── Phase 3: Coding - Auto-coded to GL 6100-OFFICE ✓
+   └── Phase 4: Exception - No exceptions ✓
+
+3. PHASE 5: AUTO-APPROVAL RULES EXECUTE
+   └── Rule #1: "Auto-Approve Low-Value Preferred Vendor" evaluates
+       
+   └── Condition Checks:
+       ├── Invoice Amount <= $500? ✓ YES ($347.82)
+       ├── Match Status = "Full Match"? ✓ YES
+       ├── Preferred Vendor? ✓ YES (Office Depot)
+       └── Result: ALL CONDITIONS MET
+
+4. GUARDRAIL VERIFICATION
+   └── Daily Amount Check:
+       ├── Today's auto-approved total: $12,450.00
+       ├── This invoice: $347.82
+       ├── New total: $12,797.82
+       └── Under $25,000 limit? ✓ YES
+   └── Daily Count Check:
+       ├── Today's auto-approved count: 47
+       ├── Under 100 limit? ✓ YES
+       └── Guardrails: PASSED
+
+5. AUTO-APPROVAL EXECUTED
+   └── Status: APPROVED
+   └── Approved By: "System - Auto-Approval Rule"
+   └── Approval Timestamp: 2026-01-09 14:32:15 UTC
+   └── Action: Scheduled for next payment run (Friday)
+
+6. FLOW CONTROL: STOP
+   └── Auto-approval successful
+   └── No further rules evaluated
+   └── Invoice BYPASSES Phase 6 (no manual routing needed)
+   └── Invoice status: "Approved - Awaiting Payment"
+
+7. AUDIT TRAIL RECORDED
+   └── Rule Applied: "Auto-Approve Low-Value Preferred Vendor"
+   └── Decision: Automatic approval
+   └── Audit Log Entry: Complete transaction history preserved
+```
 
 ---
 
@@ -413,6 +707,102 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 | Split Criteria | How to split (Cost Center, Project, GL Account) |
 | Default Approver | Fallback if no match found |
 | Mapping | Criteria value → Approver mappings |
+
+#### Real-Time Use Case Example
+
+**Scenario**: Multi-Department Invoice with Line-Item Split Routing
+
+**Rule Configuration**:
+- **Name**: "Route by Cost Center - Line Split"
+- **Approval Strategy**: Custom Workflow
+- **Routing Type**: Line-Item Split
+- **Split Criteria**: Cost Center
+- **Mappings**:
+  - CC-SALES → Sales Director
+  - CC-MARKETING → Marketing VP
+  - CC-IT → IT Director
+  - Default → AP Manager
+- **Flow Control**: Continue Processing
+
+**Invoice Flow**:
+
+```
+1. INVOICE ARRIVES
+   └── Source: Manually created in Alevate AP by AP Clerk
+   └── Invoice #: INV-2024-5567
+   └── Supplier: Corporate Events Inc.
+   └── Amount: $45,000.00
+   └── Description: Annual Company Conference Expenses
+   └── Line Items (coded in Phase 3):
+       ├── Line 1: "Sales Team Dinner" - $12,000 → CC-SALES
+       ├── Line 2: "Marketing Materials & Booth" - $18,000 → CC-MARKETING
+       ├── Line 3: "AV Equipment Rental" - $8,000 → CC-IT
+       └── Line 4: "General Venue Costs" - $7,000 → CC-ADMIN
+
+2. PHASES 1-5 COMPLETE
+   └── Phase 1: Data Quality - PASSED ✓
+   └── Phase 2: Matching - Non-PO (direct coded) ✓
+   └── Phase 3: Coding - All lines coded ✓
+   └── Phase 4: Exception - No exceptions ✓
+   └── Phase 5: Auto-Approval - Amount exceeds threshold, SKIPPED
+
+3. PHASE 6: APPROVAL ROUTING RULES EXECUTE
+   └── Rule #1: "Route by Cost Center - Line Split" evaluates
+       └── Routing Type: Line-Item Split
+       └── Split Criteria: Cost Center
+
+4. LINE-ITEM SPLIT PROCESSING
+   └── Line 1 (CC-SALES, $12,000):
+       ├── Lookup: CC-SALES → Sales Director
+       └── Routed To: Sarah Johnson (Sales Director)
+       
+   └── Line 2 (CC-MARKETING, $18,000):
+       ├── Lookup: CC-MARKETING → Marketing VP
+       └── Routed To: Michael Chen (Marketing VP)
+       
+   └── Line 3 (CC-IT, $8,000):
+       ├── Lookup: CC-IT → IT Director
+       └── Routed To: Emily Davis (IT Director)
+       
+   └── Line 4 (CC-ADMIN, $7,000):
+       ├── Lookup: CC-ADMIN → No mapping found
+       └── Routed To: Robert Wilson (AP Manager - Default)
+
+5. PARALLEL APPROVAL REQUESTS CREATED
+   └── Approval Request #1: Sarah Johnson - $12,000 (Line 1)
+   └── Approval Request #2: Michael Chen - $18,000 (Line 2)
+   └── Approval Request #3: Emily Davis - $8,000 (Line 3)
+   └── Approval Request #4: Robert Wilson - $7,000 (Line 4)
+   └── All approvers notified simultaneously
+
+6. APPROVALS IN PROGRESS
+   └── Day 1:
+       ├── Sarah Johnson: APPROVED ✓
+       └── Emily Davis: APPROVED ✓
+   └── Day 2:
+       └── Michael Chen: APPROVED ✓
+   └── Day 3:
+       └── Robert Wilson: APPROVED ✓
+
+7. LINE MERGE & FINAL STATUS
+   └── All line approvals received
+   └── System merges approved lines
+   └── Invoice Status: FULLY APPROVED
+   └── Ready for payment processing
+```
+
+**Alternative Scenario: Sequential Approval**
+
+For high-value invoices requiring hierarchical approval:
+
+```
+Rule: "Sequential Approval for High-Value"
+├── Step 1: Cost Center Owner → Approves their portion
+├── Step 2: Finance Controller → Reviews total amount
+└── Step 3: CFO → Final sign-off (if > $50,000)
+
+Flow: Step 1 must complete before Step 2 begins, etc.
+```
 
 ---
 
