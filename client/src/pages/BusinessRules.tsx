@@ -347,7 +347,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   coding_allocation: {
     label: "Coding & Allocation",
-    description: "Automatically assign GL accounts, Cost Centers, and Project codes. Only applies if target field is empty or invoice is Non-PO.",
+    description: "Automatically assign GL accounts, Cost Centers, and Project codes, or apply account splits",
     icon: DollarSign,
     color: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400",
     phase: 3,
@@ -355,7 +355,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   exception: {
     label: "Exception",
-    description: "Create exceptions for review based on matching results and coding outcomes",
+    description: "Create exceptions for review based on conditions",
     icon: AlertTriangle,
     color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
     phase: 4,
@@ -371,7 +371,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   routing: {
     label: "Routing",
-    description: "Route invoices to specific approvers or workflows based on final data",
+    description: "Route invoices to specific approvers or workflows",
     icon: GitBranch,
     color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
     phase: 6,
@@ -4517,8 +4517,7 @@ export default function BusinessRules() {
 
                 <div>
                   <Label className="text-sm font-medium mb-3 block">Select Rule Type</Label>
-                  <p className="text-xs text-muted-foreground mb-3">Rules are processed in sequential Phases (1→6). Within each phase, rules execute from top to bottom.</p>
-                  <div className="grid grid-cols-1 gap-2">
+                                    <div className="grid grid-cols-1 gap-2">
                     {(Object.keys(ruleTypeConfig) as RuleType[])
                       .sort((a, b) => ruleTypeConfig[a].phase - ruleTypeConfig[b].phase)
                       .map((type) => {
