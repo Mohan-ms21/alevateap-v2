@@ -21,7 +21,7 @@ import {
   Sparkles, MessageSquare, Send, Trash2, GitBranch, Shield, 
   DollarSign, FileCheck, AlertTriangle, Zap, Bot, Loader2, Link2,
   Layers, FlaskConical, History, Clock, LayoutGrid, List, Search, BarChart3,
-  GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon,
+  GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon, Workflow,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
   XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal
@@ -2979,9 +2979,10 @@ interface SortableRowProps {
   dragDisabled?: boolean;
   scopeFilter: string[];
   isLast?: boolean;
+  onToggleStopProcessing?: (ruleId: string, newValue: boolean) => void;
 }
 
-function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter, isLast = false }: SortableRowProps) {
+function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter, isLast = false, onToggleStopProcessing }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -3019,45 +3020,57 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
           data-testid={`checkbox-rule-${rule.id}`}
         />
       </TableCell>
+      <TableCell className="align-middle">
+        {/* Visual Flow Indicator - Clickable */}
+        <div className="relative flex flex-col items-center">
+          {/* Top connector line */}
+          {rowIndex > 1 && (
+            <div className="absolute -top-4 w-0.5 h-4 bg-border" />
+          )}
+          {/* Flow indicator icon - Clickable */}
+          {rule.stopProcessing ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => onToggleStopProcessing?.(rule.id, false)}
+                  className="w-6 h-6 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                  data-testid={`button-flow-${rule.id}`}
+                >
+                  <Octagon className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs font-medium">Stop Execution</p>
+                <p className="text-xs text-muted-foreground">If matched, execute actions and exit this Phase immediately.</p>
+                <p className="text-xs text-blue-500 mt-1">Click to toggle to Continue</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => onToggleStopProcessing?.(rule.id, true)}
+                  className="w-6 h-6 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors cursor-pointer"
+                  data-testid={`button-flow-${rule.id}`}
+                >
+                  <ArrowDown className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs font-medium">Continue</p>
+                <p className="text-xs text-muted-foreground">If matched, execute actions and check the next rule.</p>
+                <p className="text-xs text-blue-500 mt-1">Click to toggle to Stop</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {/* Bottom connector line */}
+          {!isLast && !rule.stopProcessing && (
+            <div className="absolute -bottom-4 w-0.5 h-4 bg-border" />
+          )}
+        </div>
+      </TableCell>
       <TableCell>
         <div className="flex items-center gap-1">
-          {/* Visual Flow Connector */}
-          <div className="relative flex flex-col items-center mr-1">
-            {/* Top connector line */}
-            {rowIndex > 1 && (
-              <div className="absolute -top-4 w-0.5 h-4 bg-border" />
-            )}
-            {/* Flow indicator icon */}
-            {rule.stopProcessing ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="w-5 h-5 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                    <Octagon className="h-3 w-3 text-red-600 dark:text-red-400" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="text-xs font-medium">Stop Processing</p>
-                  <p className="text-xs text-muted-foreground">No further rules execute after this</p>
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <ArrowDown className="h-3 w-3 text-green-600 dark:text-green-400" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="text-xs font-medium">Continue</p>
-                  <p className="text-xs text-muted-foreground">Proceeds to next rule</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
-            {/* Bottom connector line */}
-            {!isLast && !rule.stopProcessing && (
-              <div className="absolute -bottom-4 w-0.5 h-4 bg-border" />
-            )}
-          </div>
           {!dragDisabled ? (
             <button
               {...attributes}
@@ -3197,9 +3210,10 @@ interface StaticRowProps {
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
   scopeFilter: string[];
   isLast?: boolean;
+  onToggleStopProcessing?: (ruleId: string, newValue: boolean) => void;
 }
 
-function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter, isLast = false }: StaticRowProps) {
+function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter, isLast = false, onToggleStopProcessing }: StaticRowProps) {
   const typeConfig = ruleTypeConfig[rule.ruleType];
   
   // Check if this is an inherited global rule (shown because of entity filter)
@@ -3216,45 +3230,57 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
           data-testid={`checkbox-rule-${rule.id}`}
         />
       </TableCell>
+      <TableCell className="align-middle">
+        {/* Visual Flow Indicator - Clickable */}
+        <div className="relative flex flex-col items-center">
+          {/* Top connector line */}
+          {rowIndex > 1 && (
+            <div className="absolute -top-4 w-0.5 h-4 bg-border" />
+          )}
+          {/* Flow indicator icon - Clickable */}
+          {rule.stopProcessing ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => onToggleStopProcessing?.(rule.id, false)}
+                  className="w-6 h-6 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                  data-testid={`button-flow-${rule.id}`}
+                >
+                  <Octagon className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs font-medium">Stop Execution</p>
+                <p className="text-xs text-muted-foreground">If matched, execute actions and exit this Phase immediately.</p>
+                <p className="text-xs text-blue-500 mt-1">Click to toggle to Continue</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => onToggleStopProcessing?.(rule.id, true)}
+                  className="w-6 h-6 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors cursor-pointer"
+                  data-testid={`button-flow-${rule.id}`}
+                >
+                  <ArrowDown className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs font-medium">Continue</p>
+                <p className="text-xs text-muted-foreground">If matched, execute actions and check the next rule.</p>
+                <p className="text-xs text-blue-500 mt-1">Click to toggle to Stop</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {/* Bottom connector line */}
+          {!isLast && !rule.stopProcessing && (
+            <div className="absolute -bottom-4 w-0.5 h-4 bg-border" />
+          )}
+        </div>
+      </TableCell>
       <TableCell>
         <div className="flex items-center gap-1">
-          {/* Visual Flow Connector */}
-          <div className="relative flex flex-col items-center mr-1">
-            {/* Top connector line */}
-            {rowIndex > 1 && (
-              <div className="absolute -top-4 w-0.5 h-4 bg-border" />
-            )}
-            {/* Flow indicator icon */}
-            {rule.stopProcessing ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="w-5 h-5 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-                    <Octagon className="h-3 w-3 text-red-600 dark:text-red-400" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="text-xs font-medium">Stop Processing</p>
-                  <p className="text-xs text-muted-foreground">No further rules execute after this</p>
-                </TooltipContent>
-              </Tooltip>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="w-5 h-5 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                    <ArrowDown className="h-3 w-3 text-green-600 dark:text-green-400" />
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p className="text-xs font-medium">Continue</p>
-                  <p className="text-xs text-muted-foreground">Proceeds to next rule</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
-            {/* Bottom connector line */}
-            {!isLast && !rule.stopProcessing && (
-              <div className="absolute -bottom-4 w-0.5 h-4 bg-border" />
-            )}
-          </div>
           <span title="Clear search/filters to reorder">
             <GripVertical className="h-4 w-4 text-muted-foreground/30" />
           </span>
@@ -3873,6 +3899,11 @@ export default function BusinessRules() {
       : 0;
     const newPriority = maxPriorityInPhase + 10;
     
+    // Intelligent defaults for stop_processing based on phase
+    // Phase 2 (Matching) and Phase 5 (Auto-Approval): stop on first match
+    // Other phases: continue processing all rules
+    const defaultStopProcessing = rulePhase === 2 || rulePhase === 5;
+    
     const newRule: BusinessRule = {
       id: Date.now().toString(),
       name: ruleName || "New Rule",
@@ -3884,6 +3915,7 @@ export default function BusinessRules() {
       aiGenerated: useAI,
       createdAt: new Date().toISOString().split('T')[0],
       priority: newPriority,
+      stopProcessing: defaultStopProcessing,
       routingType: selectedType === "routing" && approvalStrategy === "custom" ? routingType : undefined,
       approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined,
       matchingConfig: selectedType === "matching" ? matchingConfig : undefined,
@@ -3896,6 +3928,10 @@ export default function BusinessRules() {
 
   const toggleRule = (id: string, active: boolean) => {
     setRules(rules.map(r => r.id === id ? { ...r, isActive: active } : r));
+  };
+
+  const toggleStopProcessing = (id: string, newValue: boolean) => {
+    setRules(rules.map(r => r.id === id ? { ...r, stopProcessing: newValue } : r));
   };
 
   const togglePhaseCollapse = (phase: number | "system") => {
@@ -8962,14 +8998,27 @@ export default function BusinessRules() {
                             data-testid="checkbox-select-all"
                           />
                         </TableHead>
-                        <TableHead className="w-12">#</TableHead>
-                        <TableHead>Rule Name</TableHead>
-                        <TableHead className="w-28">Scope</TableHead>
-                        <TableHead>Type</TableHead>
-                        <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
-                        <TableHead className="hidden md:table-cell">Metrics</TableHead>
-                        <TableHead className="w-24">Status</TableHead>
-                        <TableHead className="w-24">Actions</TableHead>
+                        <TableHead className="w-10 text-[14px]">
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="flex items-center justify-center cursor-help">
+                                <Workflow className="h-4 w-4" />
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-xs font-medium">Execution Logic</p>
+                              <p className="text-xs text-muted-foreground">Indicates if the system continues to the next rule or stops after a match.</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TableHead>
+                        <TableHead className="w-12 text-[14px]">#</TableHead>
+                        <TableHead className="text-[14px]">Rule Name</TableHead>
+                        <TableHead className="w-28 text-[14px]">Scope</TableHead>
+                        <TableHead className="text-[14px]">Type</TableHead>
+                        <TableHead className="hidden lg:table-cell text-[14px]">Condition Summary</TableHead>
+                        <TableHead className="hidden md:table-cell text-[14px]">Metrics</TableHead>
+                        <TableHead className="w-24 text-[14px]">Status</TableHead>
+                        <TableHead className="w-24 text-[14px]">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -8986,6 +9035,7 @@ export default function BusinessRules() {
                           ruleTypeConfig={ruleTypeConfig}
                           scopeFilter={scopeFilter}
                           isLast={index === visibleCustomRules.length - 1}
+                          onToggleStopProcessing={toggleStopProcessing}
                         />
                       ))}
                     </TableBody>
@@ -9002,11 +9052,12 @@ export default function BusinessRules() {
                     <Table className="table-fixed w-full">
                       <colgroup>
                         <col className="w-10" />
+                        <col className="w-12" />
                         <col className="w-16" />
-                        <col style={{ width: '20%' }} />
+                        <col style={{ width: '18%' }} />
                         <col className="w-24" />
                         <col className="w-28" />
-                        <col style={{ width: '30%' }} />
+                        <col style={{ width: '28%' }} />
                         <col style={{ width: '12%' }} />
                         <col className="w-20" />
                         <col className="w-20" />
@@ -9030,14 +9081,27 @@ export default function BusinessRules() {
                               data-testid="checkbox-select-all-master"
                             />
                           </TableHead>
-                          <TableHead className="align-middle text-xs">Flow</TableHead>
-                          <TableHead className="align-middle">Rule Name</TableHead>
-                          <TableHead className="align-middle">Entity</TableHead>
-                          <TableHead className="align-middle">Type</TableHead>
-                          <TableHead className="align-middle hidden lg:table-cell">Condition Summary</TableHead>
-                          <TableHead className="align-middle hidden md:table-cell">Metrics</TableHead>
-                          <TableHead className="align-middle">Status</TableHead>
-                          <TableHead className="align-middle">Actions</TableHead>
+                          <TableHead className="align-middle text-[14px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="flex items-center gap-1 cursor-help">
+                                  <Workflow className="h-4 w-4" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs font-medium">Execution Logic</p>
+                                <p className="text-xs text-muted-foreground">Indicates if the system continues to the next rule or stops after a match.</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TableHead>
+                          <TableHead className="align-middle text-[14px]">#</TableHead>
+                          <TableHead className="align-middle text-[14px]">Rule Name</TableHead>
+                          <TableHead className="align-middle text-[14px]">Entity</TableHead>
+                          <TableHead className="align-middle text-[14px]">Type</TableHead>
+                          <TableHead className="align-middle text-[14px] hidden lg:table-cell">Condition Summary</TableHead>
+                          <TableHead className="align-middle text-[14px] hidden md:table-cell">Metrics</TableHead>
+                          <TableHead className="align-middle text-[14px]">Status</TableHead>
+                          <TableHead className="align-middle text-[14px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -9053,7 +9117,7 @@ export default function BusinessRules() {
                             >
                               {/* Phase Divider Row */}
                               <TableRow className="bg-muted/50 hover:bg-muted/50">
-                                <TableCell colSpan={9} className="py-2 px-4">
+                                <TableCell colSpan={10} className="py-2 px-4">
                                   <div className="flex items-center gap-2">
                                     <Badge variant="outline" className="text-xs font-semibold">
                                       {phaseDef.phase}
@@ -9091,6 +9155,7 @@ export default function BusinessRules() {
                                   dragDisabled={false}
                                   scopeFilter={scopeFilter}
                                   isLast={index === phaseRules.length - 1}
+                                  onToggleStopProcessing={toggleStopProcessing}
                                 />
                               ))}
                             </SortableContext>
@@ -9101,7 +9166,7 @@ export default function BusinessRules() {
                         {filteredRules.filter(r => r.isSystemRule).length > 0 && (
                           <>
                             <TableRow className="bg-slate-100 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800/50">
-                              <TableCell colSpan={9} className="py-2 px-4">
+                              <TableCell colSpan={10} className="py-2 px-4">
                                 <div className="flex items-center gap-2">
                                   <Lock className="h-4 w-4 text-slate-600 dark:text-slate-400" />
                                   <span className="font-medium text-sm text-slate-700 dark:text-slate-300">System Safety Nets</span>
@@ -9130,6 +9195,11 @@ export default function BusinessRules() {
                                   <TableCell className="align-middle">
                                     <div className="flex items-center justify-center">
                                       <Lock className="h-4 w-4 text-slate-400" />
+                                    </div>
+                                  </TableCell>
+                                  <TableCell className="align-middle">
+                                    <div className="flex items-center justify-center">
+                                      <span className="text-sm text-muted-foreground/50">—</span>
                                     </div>
                                   </TableCell>
                                   <TableCell className="align-middle">
@@ -9221,14 +9291,27 @@ export default function BusinessRules() {
                               data-testid="checkbox-select-all"
                             />
                           </TableHead>
-                          <TableHead className="w-12">#</TableHead>
-                          <TableHead>Rule Name</TableHead>
-                          <TableHead className="w-28">Scope</TableHead>
-                          <TableHead>Type</TableHead>
-                          <TableHead className="hidden lg:table-cell">Condition Summary</TableHead>
-                          <TableHead className="hidden md:table-cell">Metrics</TableHead>
-                          <TableHead className="w-24">Status</TableHead>
-                          <TableHead className="w-24">Actions</TableHead>
+                          <TableHead className="w-10 text-[14px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="flex items-center justify-center cursor-help">
+                                  <Workflow className="h-4 w-4" />
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs font-medium">Execution Logic</p>
+                                <p className="text-xs text-muted-foreground">Indicates if the system continues to the next rule or stops after a match.</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TableHead>
+                          <TableHead className="w-12 text-[14px]">#</TableHead>
+                          <TableHead className="text-[14px]">Rule Name</TableHead>
+                          <TableHead className="w-28 text-[14px]">Scope</TableHead>
+                          <TableHead className="text-[14px]">Type</TableHead>
+                          <TableHead className="hidden lg:table-cell text-[14px]">Condition Summary</TableHead>
+                          <TableHead className="hidden md:table-cell text-[14px]">Metrics</TableHead>
+                          <TableHead className="w-24 text-[14px]">Status</TableHead>
+                          <TableHead className="w-24 text-[14px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <SortableContext
@@ -9250,6 +9333,7 @@ export default function BusinessRules() {
                               dragDisabled={false}
                               scopeFilter={scopeFilter}
                               isLast={index === visibleCustomRules.length - 1}
+                              onToggleStopProcessing={toggleStopProcessing}
                             />
                           ))}
                         </TableBody>
