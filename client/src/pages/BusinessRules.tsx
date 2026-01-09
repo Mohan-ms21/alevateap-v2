@@ -4296,7 +4296,6 @@ export default function BusinessRules() {
           </Button>
         </div>
       </div>
-
       <div className="overflow-x-auto border-b">
         <div className="flex gap-1 min-w-max">
           <button
@@ -4413,7 +4412,6 @@ export default function BusinessRules() {
           </button>
         </div>
       </div>
-
       <div className="flex justify-between items-center w-full bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 py-4 px-6 -mx-6 rounded-md">
         <div className="flex items-center gap-3">
           <div className="relative">
@@ -4544,7 +4542,6 @@ export default function BusinessRules() {
           </Button>
         </div>
       </div>
-
       <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
           Showing {filteredRules.length} of {rules.length} rules
@@ -4625,7 +4622,6 @@ export default function BusinessRules() {
           </div>
         )}
       </div>
-
       <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
           {dialogStep === "type" && (
@@ -5133,7 +5129,7 @@ export default function BusinessRules() {
                         <div className="flex items-center gap-2 mb-2">
                           {depth === 0 ? (
                             /* Root Group: Full descriptive header */
-                            <>
+                            (<>
                               <Select
                                 value={group.combinator}
                                 onValueChange={(v: LogicOperator) => updateGroupCombinator(group.id, v)}
@@ -5147,10 +5143,10 @@ export default function BusinessRules() {
                                 </SelectContent>
                               </Select>
                               <span className="text-xs text-muted-foreground">of the following conditions</span>
-                            </>
+                            </>)
                           ) : (
                             /* Nested Group: Compact header with delete */
-                            <>
+                            (<>
                               <span className="text-xs text-muted-foreground">Match</span>
                               <Select
                                 value={group.combinator}
@@ -5174,7 +5170,7 @@ export default function BusinessRules() {
                               >
                                 <Trash2 className="h-3 w-3" />
                               </Button>
-                            </>
+                            </>)
                           )}
                         </div>
                         
@@ -5735,7 +5731,6 @@ export default function BusinessRules() {
                                         )}
                                       </div>
                                     </div>
-                                    
                                     {/* Row 2: THEN - Validation Configuration */}
                                     <div className="space-y-2">
                                       <div className="flex items-center gap-2">
@@ -5778,7 +5773,6 @@ export default function BusinessRules() {
                                         )}
                                       </div>
                                     </div>
-                                    
                                     {/* Summary text */}
                                     {crossFieldData.triggerField && crossFieldData.triggerOperator && crossFieldData.targetField && crossFieldData.requirement && (
                                       <div className="text-xs text-muted-foreground pt-2 border-t">
@@ -7300,7 +7294,6 @@ export default function BusinessRules() {
                                   </Button>
                                 )}
                               </div>
-                              
                               {/* Dynamic Rejection Message for "Reject & Return to Vendor" */}
                               {selectedAction?.value === "reject_return_vendor" && (
                                 <div className="space-y-2 pl-2 border-l-2 border-red-300 dark:border-red-700">
@@ -7335,7 +7328,6 @@ export default function BusinessRules() {
                                   </div>
                                 </div>
                               )}
-                              
                               {/* Warning color indicator for Flag with Warning */}
                               {selectedAction?.category === "soft" && (
                                 <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
@@ -7345,7 +7337,6 @@ export default function BusinessRules() {
                                   </p>
                                 </div>
                               )}
-                              
                               {/* Internal Routing Target for "Route to Internal Data Review" */}
                               {selectedAction?.value === "route_internal_review" && (
                                 <div className="space-y-3 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
@@ -8766,12 +8757,11 @@ export default function BusinessRules() {
           )}
         </DialogContent>
       </Dialog>
-
       {viewMode === "card" ? (
         <div className="space-y-4">
           {activeCategory === "all" ? (
             // "All Rules" view - Stacked Phase Sections with collapsible headers
-            <>
+            (<>
               {phaseDefinitions.map(phaseDef => {
                 const phaseRules = filteredRulesByPhase[phaseDef.phase] || [];
                 const isCollapsed = collapsedPhases.has(phaseDef.phase);
@@ -8845,7 +8835,6 @@ export default function BusinessRules() {
                   </div>
                 );
               })}
-              
               {/* System Safety Nets Section */}
               {filteredRules.filter(r => r.isSystemRule).length > 0 && (
                 <div className="border rounded-md overflow-hidden">
@@ -8896,10 +8885,10 @@ export default function BusinessRules() {
                   )}
                 </div>
               )}
-            </>
+            </>)
           ) : (
             // Specific category selected - Show only that phase's cards without accordion headers
-            <div className="space-y-4">
+            (<div className="space-y-4">
               {visibleCustomRules.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {visibleCustomRules.map(rule => (
@@ -8938,7 +8927,7 @@ export default function BusinessRules() {
                   </CardContent>
                 </Card>
               )}
-            </div>
+            </div>)
           )}
         </div>
       ) : (
@@ -8958,7 +8947,7 @@ export default function BusinessRules() {
             {visibleCustomRules.length > 0 ? (
               isDragDisabled ? (
                 // When filters are active, render a simple table without DnD
-                <div className="border rounded-md bg-background">
+                (<div className="border rounded-md bg-background">
                   <div className="px-4 py-2 bg-muted/50 border-b text-xs text-muted-foreground flex items-center gap-2">
                     <GripVertical className="h-3 w-3" />
                     Clear search and filters to enable drag-and-drop reordering
@@ -9001,10 +8990,10 @@ export default function BusinessRules() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </div>)
               ) : activeCategory === "all" ? (
                 // "All Rules" view - Single Master Table with phase dividers
-                <DndContext
+                (<DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleDragEnd}
@@ -9043,7 +9032,7 @@ export default function BusinessRules() {
                           </TableHead>
                           <TableHead className="align-middle text-xs">Flow</TableHead>
                           <TableHead className="align-middle">Rule Name</TableHead>
-                          <TableHead className="align-middle">Scope</TableHead>
+                          <TableHead className="align-middle">Entity</TableHead>
                           <TableHead className="align-middle">Type</TableHead>
                           <TableHead className="align-middle hidden lg:table-cell">Condition Summary</TableHead>
                           <TableHead className="align-middle hidden md:table-cell">Metrics</TableHead>
@@ -9213,10 +9202,10 @@ export default function BusinessRules() {
                       </TableBody>
                     </Table>
                   </div>
-                </DndContext>
+                </DndContext>)
               ) : (
                 // Filtered view (specific category) - flat list with full drag-and-drop
-                <DndContext
+                (<DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
                   onDragEnd={handleDragEnd}
@@ -9267,7 +9256,7 @@ export default function BusinessRules() {
                       </SortableContext>
                     </Table>
                   </div>
-                </DndContext>
+                </DndContext>)
               )
             ) : (
               <Card className="border-dashed">
@@ -9285,7 +9274,6 @@ export default function BusinessRules() {
           </div>
         </div>
       )}
-
       {/* Bulk Delete Confirmation Dialog */}
       <AlertDialog open={showBulkDeleteConfirm} onOpenChange={setShowBulkDeleteConfirm}>
         <AlertDialogContent>
@@ -9312,7 +9300,6 @@ export default function BusinessRules() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
       {/* Reorder Confirmation Dialog */}
       <AlertDialog open={showReorderConfirm} onOpenChange={handleReorderDialogChange}>
         <AlertDialogContent>
