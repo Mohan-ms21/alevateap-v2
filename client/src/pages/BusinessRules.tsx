@@ -4233,30 +4233,24 @@ export default function BusinessRules() {
           <h1 className="text-2xl font-semibold">Business Rules</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage automation rules and workflows</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center border rounded-md">
-            <Button 
-              variant={viewMode === "card" ? "secondary" : "ghost"} 
-              size="icon"
-              className="h-8 w-8 rounded-r-none"
-              onClick={() => setViewMode("card")}
-              data-testid="button-view-card"
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </Button>
-            <Button 
-              variant={viewMode === "list" ? "secondary" : "ghost"} 
-              size="icon"
-              className="h-8 w-8 rounded-l-none"
-              onClick={() => setViewMode("list")}
-              data-testid="button-view-list"
-            >
-              <List className="h-4 w-4" />
-            </Button>
-          </div>
-          <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
-            <Plus className="h-4 w-4 mr-2" />
-            Create Rule
+        <div className="flex items-center border rounded-md">
+          <Button 
+            variant={viewMode === "card" ? "secondary" : "ghost"} 
+            size="icon"
+            className="h-8 w-8 rounded-r-none"
+            onClick={() => setViewMode("card")}
+            data-testid="button-view-card"
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </Button>
+          <Button 
+            variant={viewMode === "list" ? "secondary" : "ghost"} 
+            size="icon"
+            className="h-8 w-8 rounded-l-none"
+            onClick={() => setViewMode("list")}
+            data-testid="button-view-list"
+          >
+            <List className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -4378,7 +4372,8 @@ export default function BusinessRules() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex justify-between items-center w-full bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 py-4 px-6 -mx-6 rounded-md">
+        <div className="flex items-center gap-3">
           <div className="relative">
             <Button
               variant="outline"
@@ -4400,7 +4395,7 @@ export default function BusinessRules() {
             </Button>
             
             {scopeFilterOpen && (
-              <Card className="absolute z-50 mt-1 w-[260px] max-h-80 overflow-y-auto right-0" data-scope-filter-dropdown>
+              <Card className="absolute z-50 mt-1 w-[260px] max-h-80 overflow-y-auto left-0" data-scope-filter-dropdown>
                 <CardContent className="p-2 space-y-1">
                   <p className="text-xs font-medium text-muted-foreground px-2 py-1">Scope Filter</p>
                   <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
@@ -4488,7 +4483,10 @@ export default function BusinessRules() {
               <p className="text-xs">Adjusts the performance metrics displayed on each rule (e.g., Invoices Processed). This does not hide rules from the list.</p>
             </TooltipContent>
           </Tooltip>
-          <div className="relative w-full sm:w-64">
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="relative w-80">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search rules..."
@@ -4498,7 +4496,12 @@ export default function BusinessRules() {
               data-testid="input-search-rules"
             />
           </div>
+          <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Rule
+          </Button>
         </div>
+      </div>
 
       <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
