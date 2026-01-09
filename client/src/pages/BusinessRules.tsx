@@ -8991,11 +8991,11 @@ export default function BusinessRules() {
                           <TableHead className="align-middle">
                             <Checkbox
                               checked={(() => {
-                                const allPhaseRules = phaseDefinitions.flatMap(pd => rulesByPhase[pd.phase] || []);
+                                const allPhaseRules = phaseDefinitions.flatMap(pd => filteredRulesByPhase[pd.phase] || []);
                                 return selectedRules.size > 0 && allPhaseRules.every(r => selectedRules.has(r.id));
                               })()}
                               onCheckedChange={(checked) => {
-                                const allPhaseRules = phaseDefinitions.flatMap(pd => rulesByPhase[pd.phase] || []);
+                                const allPhaseRules = phaseDefinitions.flatMap(pd => filteredRulesByPhase[pd.phase] || []);
                                 if (checked) {
                                   setSelectedRules(new Set(allPhaseRules.map(r => r.id)));
                                 } else {
@@ -9017,7 +9017,7 @@ export default function BusinessRules() {
                       </TableHeader>
                       <TableBody>
                         {phaseDefinitions.map(phaseDef => {
-                          const phaseRules = rulesByPhase[phaseDef.phase] || [];
+                          const phaseRules = filteredRulesByPhase[phaseDef.phase] || [];
                           if (phaseRules.length === 0) return null;
                           
                           return (
