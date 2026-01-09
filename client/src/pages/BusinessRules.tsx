@@ -327,10 +327,10 @@ function getRelativeTime(dateStr: string | null | undefined): string {
   return date.toLocaleDateString();
 }
 
-// Phase execution order: 1-Data Quality, 2-Matching, 3-Coding, 4-Exception, 5-Routing
+// Phase execution order: 1-Data Quality, 2-Matching, 3-Coding, 4-Exception, 5-Auto-Approval, 6-Routing
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string; phase: number; phaseLabel: string }> = {
   validation: {
-    label: "Data Quality Rule",
+    label: "Data Quality",
     description: "Validate logic, formats, and conditional requirements. (Use Field Settings for simple mandatory fields)",
     icon: Shield,
     color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
@@ -338,7 +338,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     phaseLabel: "Phase 1: Validate Input"
   },
   matching: {
-    label: "Matching Rule",
+    label: "Matching",
     description: "Match invoices with purchase orders and receipts, inherit PO data, and calculate variance",
     icon: Link2,
     color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
@@ -354,20 +354,12 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     phaseLabel: "Phase 3: Enrich Data"
   },
   exception: {
-    label: "Exception Rule",
+    label: "Exception",
     description: "Create exceptions for review based on matching results and coding outcomes",
     icon: AlertTriangle,
     color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
     phase: 4,
     phaseLabel: "Phase 4: Validate Output"
-  },
-  routing: {
-    label: "Routing Rule",
-    description: "Route invoices to specific approvers or workflows based on final data",
-    icon: GitBranch,
-    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
-    phase: 5,
-    phaseLabel: "Phase 5: Route & Approve"
   },
   auto_approval: {
     label: "Auto-Approval",
@@ -375,7 +367,15 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     icon: CheckCircle,
     color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
     phase: 5,
-    phaseLabel: "Phase 5: Route & Approve"
+    phaseLabel: "Phase 5: Approve"
+  },
+  routing: {
+    label: "Routing",
+    description: "Route invoices to specific approvers or workflows based on final data",
+    icon: GitBranch,
+    color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+    phase: 6,
+    phaseLabel: "Phase 6: Route"
   }
 };
 
@@ -4517,7 +4517,7 @@ export default function BusinessRules() {
 
                 <div>
                   <Label className="text-sm font-medium mb-3 block">Select Rule Type</Label>
-                  <p className="text-xs text-muted-foreground mb-3">Rules execute in phase order (1→5). Within each phase, priority determines order.</p>
+                  <p className="text-xs text-muted-foreground mb-3">Rules are processed in sequential Phases (1→6). Within each phase, rules execute from top to bottom.</p>
                   <div className="grid grid-cols-1 gap-2">
                     {(Object.keys(ruleTypeConfig) as RuleType[])
                       .sort((a, b) => ruleTypeConfig[a].phase - ruleTypeConfig[b].phase)
@@ -4677,56 +4677,14 @@ export default function BusinessRules() {
           {dialogStep === "build" && selectedType && (
             <>
               <DialogHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <DialogTitle className="flex items-center gap-2">
-                      <FileCheck className="h-5 w-5 text-primary" />
-                      Build Rule
-                      <Badge variant="outline" className="ml-2">{ruleTypeConfig[selectedType].label}</Badge>
-                    </DialogTitle>
-                    <DialogDescription>
-                      Define conditions and actions for your rule
-                    </DialogDescription>
-                  </div>
-                  {/* Prominent Stop Processing Toggle - Top Right */}
-                  <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 transition-colors ${
-                    codingStopProcessing 
-                      ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800' 
-                      : 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800'
-                  }`}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <div className="flex items-center gap-2 cursor-help">
-                          {codingStopProcessing ? (
-                            <Octagon className="h-4 w-4 text-red-600 dark:text-red-400" />
-                          ) : (
-                            <ArrowDown className="h-4 w-4 text-green-600 dark:text-green-400" />
-                          )}
-                          <span className={`text-sm font-medium ${
-                            codingStopProcessing 
-                              ? 'text-red-700 dark:text-red-300' 
-                              : 'text-green-700 dark:text-green-300'
-                          }`}>
-                            {codingStopProcessing ? 'Stop After' : 'Continue'}
-                          </span>
-                        </div>
-                      </TooltipTrigger>
-                      <TooltipContent side="left" className="max-w-xs">
-                        <p className="text-xs font-medium mb-1">Execution Behavior</p>
-                        <p className="text-xs text-muted-foreground">
-                          {codingStopProcessing 
-                            ? 'When this rule triggers, no further rules in any phase will execute for this invoice.' 
-                            : 'After this rule triggers, processing continues to the next rule in sequence.'}
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                    <Switch
-                      checked={codingStopProcessing}
-                      onCheckedChange={setCodingStopProcessing}
-                      data-testid="switch-stop-processing"
-                    />
-                  </div>
-                </div>
+                <DialogTitle className="flex items-center gap-2">
+                  <FileCheck className="h-5 w-5 text-primary" />
+                  Build Rule
+                  <Badge variant="outline" className="ml-2">{ruleTypeConfig[selectedType].label}</Badge>
+                </DialogTitle>
+                <DialogDescription>
+                  Define conditions and actions for your rule
+                </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-5 py-4">
