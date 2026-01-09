@@ -4406,138 +4406,134 @@ export default function BusinessRules() {
         </div>
       </div>
 
-      <div className="w-full bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 py-4 rounded-md">
-        <div className="flex items-center justify-between w-full">
-          {/* Left Group - Scope and Metrics filters */}
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <Button
-                variant="outline"
-                className="w-[170px] h-9 justify-between"
-                onClick={() => setScopeFilterOpen(prev => !prev)}
-                data-testid="button-scope-filter"
-              >
-                <div className="flex items-center gap-1.5">
-                  <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-sm truncate">
-                    {scopeFilter.includes("all") 
-                      ? "All Scopes" 
-                      : scopeFilter.length === 1 
-                        ? (scopeFilter[0] === "global" ? "Global Only" : scopeFilter[0])
-                        : `${scopeFilter.length} selected`}
-                  </span>
-                </div>
-                <ChevronDown className={`h-4 w-4 transition-transform ${scopeFilterOpen ? 'rotate-180' : ''}`} />
-              </Button>
-              
-              {scopeFilterOpen && (
-                <Card className="absolute z-50 mt-1 w-[260px] max-h-80 overflow-y-auto left-0" data-scope-filter-dropdown>
-                  <CardContent className="p-2 space-y-1">
-                    <p className="text-xs font-medium text-muted-foreground px-2 py-1">Scope Filter</p>
-                    <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
-                      <Checkbox
-                        checked={scopeFilter.includes("all")}
-                        onCheckedChange={(checked) => {
+      <div className="flex justify-between items-center w-full bg-gray-50 dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 py-4 px-6 -mx-6 rounded-md">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Button
+              variant="outline"
+              className="w-[170px] h-9 justify-between"
+              onClick={() => setScopeFilterOpen(prev => !prev)}
+              data-testid="button-scope-filter"
+            >
+              <div className="flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-sm truncate">
+                  {scopeFilter.includes("all") 
+                    ? "All Scopes" 
+                    : scopeFilter.length === 1 
+                      ? (scopeFilter[0] === "global" ? "Global Only" : scopeFilter[0])
+                      : `${scopeFilter.length} selected`}
+                </span>
+              </div>
+              <ChevronDown className={`h-4 w-4 transition-transform ${scopeFilterOpen ? 'rotate-180' : ''}`} />
+            </Button>
+            
+            {scopeFilterOpen && (
+              <Card className="absolute z-50 mt-1 w-[260px] max-h-80 overflow-y-auto left-0" data-scope-filter-dropdown>
+                <CardContent className="p-2 space-y-1">
+                  <p className="text-xs font-medium text-muted-foreground px-2 py-1">Scope Filter</p>
+                  <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
+                    <Checkbox
+                      checked={scopeFilter.includes("all")}
+                      onCheckedChange={(checked) => {
+                        if (checked) {
+                          setScopeFilter(["all"]);
+                        }
+                      }}
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      data-testid="checkbox-scope-all"
+                    />
+                    <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-sm">Show All Scopes</span>
+                  </label>
+                  <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
+                    <Checkbox
+                      checked={scopeFilter.includes("global")}
+                      onCheckedChange={(checked) => {
+                        setScopeFilter(prev => {
+                          const newVal = prev.filter(f => f !== "all");
                           if (checked) {
-                            setScopeFilter(["all"]);
+                            return [...newVal.filter(f => f !== "global"), "global"];
+                          } else {
+                            const result = newVal.filter(f => f !== "global");
+                            return result.length === 0 ? ["all"] : result;
                           }
-                        }}
-                        className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                        data-testid="checkbox-scope-all"
-                      />
-                      <Layers className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-sm">Show All Scopes</span>
-                    </label>
-                    <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer">
+                        });
+                      }}
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      data-testid="checkbox-scope-global"
+                    />
+                    <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="text-sm">Global</span>
+                  </label>
+                  <Separator className="my-1" />
+                  {companyEntityOptions.map(entity => (
+                    <label 
+                      key={entity.value}
+                      className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
+                    >
                       <Checkbox
-                        checked={scopeFilter.includes("global")}
+                        checked={scopeFilter.includes(entity.value)}
                         onCheckedChange={(checked) => {
                           setScopeFilter(prev => {
                             const newVal = prev.filter(f => f !== "all");
                             if (checked) {
-                              return [...newVal.filter(f => f !== "global"), "global"];
+                              return [...newVal.filter(f => f !== entity.value), entity.value];
                             } else {
-                              const result = newVal.filter(f => f !== "global");
+                              const result = newVal.filter(f => f !== entity.value);
                               return result.length === 0 ? ["all"] : result;
                             }
                           });
                         }}
                         className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                        data-testid="checkbox-scope-global"
+                        data-testid={`checkbox-scope-${entity.value}`}
                       />
-                      <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="text-sm">Global</span>
+                      <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-sm">{entity.label}</span>
                     </label>
-                    <Separator className="my-1" />
-                    {companyEntityOptions.map(entity => (
-                      <label 
-                        key={entity.value}
-                        className="flex items-center gap-2 px-2 py-1.5 rounded-md hover-elevate cursor-pointer"
-                      >
-                        <Checkbox
-                          checked={scopeFilter.includes(entity.value)}
-                          onCheckedChange={(checked) => {
-                            setScopeFilter(prev => {
-                              const newVal = prev.filter(f => f !== "all");
-                              if (checked) {
-                                return [...newVal.filter(f => f !== entity.value), entity.value];
-                              } else {
-                                const result = newVal.filter(f => f !== entity.value);
-                                return result.length === 0 ? ["all"] : result;
-                              }
-                            });
-                          }}
-                          className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                          data-testid={`checkbox-scope-${entity.value}`}
-                        />
-                        <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-                        <span className="text-sm">{entity.label}</span>
-                      </label>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div>
-                  <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
-                    <SelectTrigger className="w-[200px] h-9" data-testid="select-timeframe">
-                      <BarChart3 className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                      <span className="text-sm">Metrics: {getTimeframeLabel(metricsTimeframe)}</span>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="7d">Last 7 Days</SelectItem>
-                      <SelectItem value="30d">Last 30 Days</SelectItem>
-                      <SelectItem value="90d">Last 90 Days</SelectItem>
-                      <SelectItem value="all">All Time</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" className="max-w-xs">
-                <p className="text-xs">Adjusts the performance metrics displayed on each rule (e.g., Invoices Processed). This does not hide rules from the list.</p>
-              </TooltipContent>
-            </Tooltip>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
           </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Select value={metricsTimeframe} onValueChange={(v) => setMetricsTimeframe(v as MetricsTimeframe)}>
+                  <SelectTrigger className="w-[200px] h-9" data-testid="select-timeframe">
+                    <BarChart3 className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+                    <span className="text-sm">Metrics: {getTimeframeLabel(metricsTimeframe)}</span>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7d">Last 7 Days</SelectItem>
+                    <SelectItem value="30d">Last 30 Days</SelectItem>
+                    <SelectItem value="90d">Last 90 Days</SelectItem>
+                    <SelectItem value="all">All Time</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-xs">
+              <p className="text-xs">Adjusts the performance metrics displayed on each rule (e.g., Invoices Processed). This does not hide rules from the list.</p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
 
-          {/* Right Group - Search and Create button */}
-          <div className="flex items-center gap-3">
-            <div className="relative w-80">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search rules..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8"
-                data-testid="input-search-rules"
-              />
-            </div>
-            <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Rule
-            </Button>
+        <div className="flex items-center gap-3 ml-auto">
+          <div className="relative w-80">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search rules..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-8"
+              data-testid="input-search-rules"
+            />
           </div>
+          <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
+            <Plus className="h-4 w-4 mr-2" />
+            Create Rule
+          </Button>
         </div>
       </div>
 
