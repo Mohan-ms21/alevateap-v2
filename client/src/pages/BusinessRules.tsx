@@ -4378,8 +4378,26 @@ export default function BusinessRules() {
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-purple-600" />
+          <h2 className="font-semibold">Custom Rules</h2>
+          <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
+            {filteredRules.filter(r => !r.isSystemRule).length}
+          </Badge>
+          <span className="text-sm text-muted-foreground ml-2">
+            Showing {filteredRules.length} of {rules.length} rules
+            {filteredRules.filter(r => r.isSystemRule).length > 0 && (
+              <span className="ml-1">
+                ({filteredRules.filter(r => r.isSystemRule).length} system)
+              </span>
+            )}
+          </span>
+        </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <div className="relative">
             <Button
               variant="outline"
@@ -4503,14 +4521,7 @@ export default function BusinessRules() {
       </div>
 
       <div className="flex items-center justify-between">
-        <div className="text-sm text-muted-foreground">
-          Showing {filteredRules.length} of {rules.length} rules
-          {filteredRules.filter(r => r.isSystemRule).length > 0 && (
-            <span className="ml-2">
-              ({filteredRules.filter(r => r.isSystemRule).length} system rules)
-            </span>
-          )}
-        </div>
+        <div></div>
         
         {selectedRules.size > 0 && (
           <div className="flex items-center gap-3 bg-slate-900 dark:bg-slate-800 text-white rounded-md px-4 py-2 shadow-lg" data-testid="bulk-action-bar">
@@ -8703,14 +8714,7 @@ export default function BusinessRules() {
         <div className="space-y-6">
           {/* Custom Rules Section */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-purple-600" />
-              <h2 className="font-semibold">Custom Rules</h2>
-              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                {filteredRules.filter(r => !r.isSystemRule).length}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground -mt-1">
+            <p className="text-sm text-muted-foreground">
               Rules configured for your specific business logic and automation requirements.
             </p>
             {filteredRules.filter(r => !r.isSystemRule).length > 0 ? (
@@ -8797,14 +8801,7 @@ export default function BusinessRules() {
         <div className="space-y-6">
           {/* Custom Rules Section */}
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-purple-600" />
-              <h2 className="font-semibold">Custom Rules</h2>
-              <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
-                {filteredRules.filter(r => !r.isSystemRule).length}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground -mt-1">
+            <p className="text-sm text-muted-foreground">
               Rules configured for your specific business logic and automation requirements.
             </p>
             {visibleCustomRules.length > 0 ? (
