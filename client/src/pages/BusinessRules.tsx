@@ -4539,14 +4539,16 @@ export default function BusinessRules() {
                         >
                           <CardContent className="p-3">
                             <div className="flex items-center gap-3">
-                              <div className="flex items-center justify-center w-6 h-6 rounded-full bg-muted text-muted-foreground text-xs font-semibold">
-                                {config.phase}
-                              </div>
                               <div className={`p-2 rounded-lg ${config.color}`}>
                                 <config.icon className="h-4 w-4" />
                               </div>
                               <div className="flex-1">
-                                <p className="font-medium text-sm">{config.label}</p>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-medium text-sm">{config.label}</p>
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 bg-muted/50 text-muted-foreground border-muted-foreground/20">
+                                    Phase {config.phase}
+                                  </Badge>
+                                </div>
                                 <p className="text-xs text-muted-foreground">{config.description}</p>
                               </div>
                               {selectedType === type && (
