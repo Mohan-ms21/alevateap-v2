@@ -345,26 +345,6 @@ export default function FieldSettings() {
             data-testid={`switch-hidden-${field.id}`}
           />
         </TableCell>
-        <TableCell>
-          <div className="flex items-center gap-1.5">
-            <Switch 
-              checked={field.aiExtractable} 
-              disabled={field.isSystem}
-              onCheckedChange={(checked) => handleToggleAiExtractable(field.id, context, checked)}
-              data-testid={`switch-ai-${field.id}`}
-            />
-            {!field.isSystem && field.aiExtractable && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-amber-500 cursor-help" />
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[200px]">
-                  <p className="text-xs">Requires update to Extraction Rules</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </div>
-        </TableCell>
         <TableCell className="max-w-[200px]">
           {field.helpText ? (
             <span className="text-xs text-muted-foreground truncate block" title={field.helpText}>
@@ -442,7 +422,6 @@ export default function FieldSettings() {
               <TableHead>Type</TableHead>
               <TableHead>Required</TableHead>
               <TableHead>Hide</TableHead>
-              <TableHead>AI Extractable</TableHead>
               <TableHead>Help Text</TableHead>
               <TableHead className="text-right w-24">Actions</TableHead>
             </TableRow>
@@ -451,7 +430,7 @@ export default function FieldSettings() {
             {systemFields.map((field) => renderFieldRow(field, context))}
             {customFields.length > 0 && (
               <TableRow>
-                <TableCell colSpan={9} className="bg-muted/30 py-2">
+                <TableCell colSpan={8} className="bg-muted/30 py-2">
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
                     Custom Fields
                   </span>
@@ -746,25 +725,6 @@ export default function FieldSettings() {
                 checked={newField.required}
                 onCheckedChange={(checked) => setNewField({ ...newField, required: checked })}
                 data-testid="switch-new-required"
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="field-ai">AI Extractable</Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-[220px]">
-                    <p className="text-xs">Enable AI to extract this field from invoice documents. Requires Extraction Rules configuration.</p>
-                  </TooltipContent>
-                </Tooltip>
-              </div>
-              <Switch
-                id="field-ai"
-                checked={newField.aiExtractable}
-                onCheckedChange={(checked) => setNewField({ ...newField, aiExtractable: checked })}
-                data-testid="switch-new-ai"
               />
             </div>
 
