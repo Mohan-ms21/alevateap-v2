@@ -370,7 +370,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     phaseLabel: "Phase 5: Approve"
   },
   routing: {
-    label: "Routing",
+    label: "Approval Routing",
     description: "Route invoices to specific approvers or workflows",
     icon: GitBranch,
     color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
@@ -4370,7 +4370,7 @@ export default function BusinessRules() {
           >
             <span className={`text-sm font-semibold ${
               activeCategory === "routing" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
-            }`}>Routing</span>
+            }`}>Approval Routing</span>
             <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
               activeCategory === "routing" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
             }`}>PHASE 6</span>
