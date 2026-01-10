@@ -24,7 +24,7 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon, Workflow,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal
+  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -1180,7 +1180,7 @@ const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefi
   exceptionConditionLibrary.find(c => c.value === value);
 
 // Data Quality Rule-specific conditions - Advanced logic checks (NOT simple mandatory fields - those go in Field Settings)
-type ValidationConditionCategory = "date_fields" | "format_id_fields" | "financial_fields" | "context_fields" | "cross_field";
+type ValidationConditionCategory = "date_fields" | "format_id_fields" | "financial_fields" | "context_fields" | "cross_field" | "po_reference_checks" | "vendor_compliance" | "data_integrity";
 
 interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ValidationConditionCategory;
@@ -1193,7 +1193,10 @@ const validationConditionCategories = [
   { key: "format_id_fields" as ValidationConditionCategory, label: "Format & ID Fields", icon: "regex" },
   { key: "financial_fields" as ValidationConditionCategory, label: "Financial Fields", icon: "calculator" },
   { key: "context_fields" as ValidationConditionCategory, label: "Context Fields", icon: "globe" },
-  { key: "cross_field" as ValidationConditionCategory, label: "Cross-Field Logic", icon: "git-branch" }
+  { key: "cross_field" as ValidationConditionCategory, label: "Cross-Field Logic", icon: "git-branch" },
+  { key: "po_reference_checks" as ValidationConditionCategory, label: "PO & Reference Checks", icon: "file-text" },
+  { key: "vendor_compliance" as ValidationConditionCategory, label: "Vendor & Compliance", icon: "shield" },
+  { key: "data_integrity" as ValidationConditionCategory, label: "Data Integrity", icon: "alert-triangle" }
 ];
 
 const validationConditionLibrary: ValidationConditionDef[] = [
@@ -1428,6 +1431,92 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "conditional_require", label: "Conditional Requirement" }
     ],
     defaultOperator: "conditional_require"
+  },
+
+  // --- PO & Reference Checks (Migrated from Exception Rules) ---
+  { 
+    value: "missing_po_validation", 
+    label: "Missing PO Number", 
+    description: "Invoice arrived without a PO reference",
+    category: "po_reference_checks",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "po_invalid_closed_validation", 
+    label: "PO Invalid / Closed", 
+    description: "Referenced PO is closed, cancelled, or invalid",
+    category: "po_reference_checks",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // --- Vendor & Compliance (Migrated from Exception Rules) ---
+  { 
+    value: "vendor_not_found_validation", 
+    label: "Supplier Not Found", 
+    description: "Invoice supplier doesn't match any master data record",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "vendor_blocked_validation", 
+    label: "Supplier Blocked", 
+    description: "Supplier is blocked for payment or purchasing",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "bank_details_changed_validation", 
+    label: "Bank Details Changed", 
+    description: "Invoice bank details differ from master data",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "contract_expired_validation", 
+    label: "Contract Expired", 
+    description: "Referenced contract has expired",
+    category: "vendor_compliance",
+    inputType: "boolean",
+    preCalculated: true
+  },
+
+  // --- Data Integrity (Migrated from Exception Rules) ---
+  { 
+    value: "duplicate_invoice_validation", 
+    label: "Suspected Duplicate", 
+    description: "Invoice flagged as potential duplicate",
+    category: "data_integrity",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "uom_mismatch_validation", 
+    label: "UOM Mismatch", 
+    description: "Unit of measure differs between invoice and PO",
+    category: "data_integrity",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "currency_mismatch_validation", 
+    label: "Currency Mismatch", 
+    description: "Invoice currency does not match PO or expected currency",
+    category: "data_integrity",
+    inputType: "boolean",
+    preCalculated: true
+  },
+  { 
+    value: "zero_value_invoice_validation", 
+    label: "Zero Value Invoice", 
+    description: "Invoice total amount is zero",
+    category: "data_integrity",
+    inputType: "boolean",
+    preCalculated: true
   }
 ];
 
@@ -2320,9 +2409,12 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
   ],
   validation: [
-    { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Auto-email vendor with rejection reason" },
-    { value: "flag_compliance", label: "Flag for Compliance", category: "compliance", description: "Route to Compliance Queue (does not reject, just holds)" },
-    { value: "auto_escalate_cfo", label: "Auto-Escalate to CFO", category: "escalation", description: "Skip normal approval and send straight to CFO" }
+    { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Triggers email to vendor with rejection reason" },
+    { value: "block_processing", label: "Block Invoice Processing", category: "critical", description: "Internal block - stops invoice from progressing" },
+    { value: "flag_for_review", label: "Flag for Review", category: "soft", requiresInput: "role", description: "Soft block - routes to reviewer queue" },
+    { value: "add_warning_note", label: "Add Warning Note", category: "notification", requiresInput: "text", description: "Does not stop flow - adds header note visible to processors" },
+    { value: "trigger_notification", label: "Trigger Notification", category: "notification", requiresInput: "role", description: "Alerts specific user, user group, or role" },
+    { value: "auto_correct_value", label: "Auto-Correct Value", category: "automation", requiresInput: "dynamic", description: "Modifies data automatically based on rule logic" }
   ],
   matching: [
     { value: "match_po", label: "Match with Purchase Order" },
@@ -7328,12 +7420,18 @@ export default function BusinessRules() {
                                       <SelectItem 
                                         key={opt.value} 
                                         value={opt.value}
-                                        className={opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : ""}
+                                        className={
+                                          opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : 
+                                          opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : 
+                                          opt.category === "notification" ? "text-blue-600 dark:text-blue-400" :
+                                          opt.category === "automation" ? "text-green-600 dark:text-green-400" : ""
+                                        }
                                       >
                                         <span className="flex items-center gap-2">
                                           {opt.category === "critical" && <XCircle className="h-3.5 w-3.5" />}
-                                          {opt.category === "internal" && <CornerDownRight className="h-3.5 w-3.5" />}
                                           {opt.category === "soft" && <AlertTriangle className="h-3.5 w-3.5" />}
+                                          {opt.category === "notification" && <Bell className="h-3.5 w-3.5" />}
+                                          {opt.category === "automation" && <Wand2 className="h-3.5 w-3.5" />}
                                           {opt.label}
                                         </span>
                                       </SelectItem>
@@ -7386,12 +7484,289 @@ export default function BusinessRules() {
                                   </div>
                                 </div>
                               )}
-                              {/* Warning color indicator for Flag with Warning */}
-                              {selectedAction?.category === "soft" && (
-                                <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-                                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                                  <p className="text-xs text-amber-700 dark:text-amber-300">
-                                    Invoice will continue processing with a warning flag visible to approvers.
+                              {/* Add Warning Note - text input */}
+                              {selectedAction?.value === "add_warning_note" && (
+                                <div className="space-y-2 pl-2 border-l-2 border-amber-300 dark:border-amber-700">
+                                  <Label className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                                    Warning Note Message <span className="text-red-500">*</span>
+                                  </Label>
+                                  <textarea
+                                    placeholder="Enter the warning note that will be visible to processors..."
+                                    value={action.value || ""}
+                                    onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                                    className="w-full min-h-[60px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                    data-testid={`textarea-warning-note-${action.id}`}
+                                  />
+                                  <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                    <Info className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                                      This note will be added to the invoice header and visible to all processors.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                              {/* Flag for Review - role selector with user search */}
+                              {selectedAction?.value === "flag_for_review" && (
+                                <div className="space-y-3 pl-2 border-l-2 border-amber-300 dark:border-amber-700">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium">
+                                      Route for Review To <span className="text-red-500">*</span>
+                                    </Label>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <Select 
+                                        value={action.roleType || "ap_specialist"} 
+                                        onValueChange={(v) => {
+                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                          setActions(prev => prev.map(a => 
+                                            a.id === action.id 
+                                              ? { ...a, roleType: v as RoleType, roleValue: v !== "specific_user" ? "" : a.roleValue }
+                                              : a
+                                          ));
+                                        }}
+                                      >
+                                        <SelectTrigger className="w-[180px]" data-testid={`select-flag-reviewer-${action.id}`}>
+                                          <SelectValue placeholder="Select reviewer" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="ap_specialist">
+                                            <span className="flex items-center gap-2">
+                                              <Users className="h-3.5 w-3.5" />
+                                              AP Specialist
+                                            </span>
+                                          </SelectItem>
+                                          <SelectItem value="ap_manager">
+                                            <span className="flex items-center gap-2">
+                                              <Users className="h-3.5 w-3.5" />
+                                              AP Manager
+                                            </span>
+                                          </SelectItem>
+                                          <SelectItem value="specific_user">
+                                            <span className="flex items-center gap-2">
+                                              <User className="h-3.5 w-3.5" />
+                                              Specific User
+                                            </span>
+                                          </SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      {action.roleType === "specific_user" && (
+                                        <div className="relative flex-1 min-w-[200px]">
+                                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                          <Input
+                                            placeholder="Search user..."
+                                            value={action.roleValue || roleValueFilter[action.id] || ""}
+                                            onChange={(e) => {
+                                              const val = e.target.value;
+                                              setRoleValueFilter(prev => ({ ...prev, [action.id]: val }));
+                                              if (action.roleValue) {
+                                                updateAction(action.id, "roleValue", "");
+                                              }
+                                            }}
+                                            className="pl-8 h-9"
+                                            data-testid={`input-flag-user-search-${action.id}`}
+                                          />
+                                          {(() => {
+                                            const filter = roleValueFilter[action.id] || "";
+                                            if (filter.length < 2 || action.roleValue) return null;
+                                            const suggestions = specificUserSuggestions.filter(s => 
+                                              s.toLowerCase().includes(filter.toLowerCase())
+                                            );
+                                            if (suggestions.length === 0) return (
+                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
+                                                <p className="text-xs text-muted-foreground">No users found</p>
+                                              </div>
+                                            );
+                                            return (
+                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
+                                                {suggestions.map((suggestion, i) => (
+                                                  <button
+                                                    key={i}
+                                                    type="button"
+                                                    className="w-full px-3 py-1.5 text-left text-sm hover-elevate cursor-pointer flex items-center gap-2"
+                                                    onClick={() => {
+                                                      updateAction(action.id, "roleValue", suggestion);
+                                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                                    }}
+                                                    data-testid={`option-flag-user-${i}`}
+                                                  >
+                                                    <User className="h-3.5 w-3.5 text-muted-foreground" />
+                                                    {suggestion}
+                                                  </button>
+                                                ))}
+                                              </div>
+                                            );
+                                          })()}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                                      Invoice will be routed to the reviewer queue (soft block).
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                              {/* Trigger Notification - role selector with user search */}
+                              {selectedAction?.value === "trigger_notification" && (
+                                <div className="space-y-3 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium">
+                                      Notify <span className="text-red-500">*</span>
+                                    </Label>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <Select 
+                                        value={action.roleType || "ap_manager"} 
+                                        onValueChange={(v) => {
+                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                          setActions(prev => prev.map(a => 
+                                            a.id === action.id 
+                                              ? { ...a, roleType: v as RoleType, roleValue: v !== "specific_user" ? "" : a.roleValue }
+                                              : a
+                                          ));
+                                        }}
+                                      >
+                                        <SelectTrigger className="w-[180px]" data-testid={`select-notification-target-${action.id}`}>
+                                          <SelectValue placeholder="Select recipient" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="ap_specialist">
+                                            <span className="flex items-center gap-2">
+                                              <Users className="h-3.5 w-3.5" />
+                                              AP Specialist
+                                            </span>
+                                          </SelectItem>
+                                          <SelectItem value="ap_manager">
+                                            <span className="flex items-center gap-2">
+                                              <Users className="h-3.5 w-3.5" />
+                                              AP Manager
+                                            </span>
+                                          </SelectItem>
+                                          <SelectItem value="specific_user">
+                                            <span className="flex items-center gap-2">
+                                              <User className="h-3.5 w-3.5" />
+                                              Specific User
+                                            </span>
+                                          </SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      {action.roleType === "specific_user" && (
+                                        <div className="relative flex-1 min-w-[200px]">
+                                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                          <Input
+                                            placeholder="Search user..."
+                                            value={action.roleValue || roleValueFilter[action.id] || ""}
+                                            onChange={(e) => {
+                                              const val = e.target.value;
+                                              setRoleValueFilter(prev => ({ ...prev, [action.id]: val }));
+                                              if (action.roleValue) {
+                                                updateAction(action.id, "roleValue", "");
+                                              }
+                                            }}
+                                            className="pl-8 h-9"
+                                            data-testid={`input-notify-user-search-${action.id}`}
+                                          />
+                                          {(() => {
+                                            const filter = roleValueFilter[action.id] || "";
+                                            if (filter.length < 2 || action.roleValue) return null;
+                                            const suggestions = specificUserSuggestions.filter(s => 
+                                              s.toLowerCase().includes(filter.toLowerCase())
+                                            );
+                                            if (suggestions.length === 0) return (
+                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
+                                                <p className="text-xs text-muted-foreground">No users found</p>
+                                              </div>
+                                            );
+                                            return (
+                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
+                                                {suggestions.map((suggestion, i) => (
+                                                  <button
+                                                    key={i}
+                                                    type="button"
+                                                    className="w-full px-3 py-1.5 text-left text-sm hover-elevate cursor-pointer flex items-center gap-2"
+                                                    onClick={() => {
+                                                      updateAction(action.id, "roleValue", suggestion);
+                                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                                                    }}
+                                                    data-testid={`option-notify-user-${i}`}
+                                                  >
+                                                    <User className="h-3.5 w-3.5 text-muted-foreground" />
+                                                    {suggestion}
+                                                  </button>
+                                                ))}
+                                              </div>
+                                            );
+                                          })()}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                                    <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                                      Notification will be sent without stopping invoice processing.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                              {/* Auto-Correct Value - dynamic field selector */}
+                              {selectedAction?.value === "auto_correct_value" && (
+                                <div className="space-y-3 pl-2 border-l-2 border-green-300 dark:border-green-700">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-green-700 dark:text-green-400">
+                                      Auto-Correction Configuration
+                                    </Label>
+                                    <div className="grid grid-cols-2 gap-3">
+                                      <div className="space-y-1.5">
+                                        <Label className="text-xs text-muted-foreground">Field to Correct</Label>
+                                        <Select 
+                                          value={action.value?.split(":")[0] || ""} 
+                                          onValueChange={(v) => {
+                                            const currentValue = action.value?.split(":")[1] || "";
+                                            updateAction(action.id, "value", `${v}:${currentValue}`);
+                                          }}
+                                        >
+                                          <SelectTrigger className="h-9" data-testid={`select-autocorrect-field-${action.id}`}>
+                                            <SelectValue placeholder="Select field" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            <SelectItem value="supplier_name">Supplier Name</SelectItem>
+                                            <SelectItem value="po_number">PO Number</SelectItem>
+                                            <SelectItem value="currency">Currency</SelectItem>
+                                            <SelectItem value="tax_code">Tax Code</SelectItem>
+                                            <SelectItem value="payment_terms">Payment Terms</SelectItem>
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                      <div className="space-y-1.5">
+                                        <Label className="text-xs text-muted-foreground">Correction Value</Label>
+                                        <Input
+                                          placeholder="New value or lookup"
+                                          value={action.value?.split(":")[1] || ""}
+                                          onChange={(e) => {
+                                            const field = action.value?.split(":")[0] || "";
+                                            updateAction(action.id, "value", `${field}:${e.target.value}`);
+                                          }}
+                                          className="h-9"
+                                          data-testid={`input-autocorrect-value-${action.id}`}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 p-2 rounded bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+                                    <Wand2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                    <p className="text-xs text-green-700 dark:text-green-300">
+                                      The selected field will be automatically corrected when the rule conditions match.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                              {/* Block Processing indicator */}
+                              {selectedAction?.value === "block_processing" && (
+                                <div className="flex items-center gap-2 p-2 rounded bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
+                                  <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                  <p className="text-xs text-red-700 dark:text-red-300">
+                                    Invoice will be blocked from progressing. Requires manual intervention to continue.
                                   </p>
                                 </div>
                               )}

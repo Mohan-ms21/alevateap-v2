@@ -303,9 +303,9 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 ## 4. Rule Types Reference
 
-### 4.1 Data Quality Rules (Phase 1)
+### 4.1 Data Quality Rules (Phase 1) - Gatekeeper
 
-**Purpose**: Validate logic, formats, and conditional requirements
+**Purpose**: Act as the "Gatekeeper" for invoice processing - validate logic, formats, conditional requirements, and enforce data integrity before invoices proceed through the workflow.
 
 | Field | Description | Options |
 |-------|-------------|---------|
@@ -314,12 +314,16 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 | Target Fields | Fields to validate | Any invoice header or line field |
 | Custom Message | Error/warning text | Free text with field placeholders |
 
-**Actions Available**:
-- Block invoice processing
-- Flag for review
-- Add warning note
-- Trigger notification
-- Auto-correct value
+**Actions Available** (6 Enforcement Options):
+
+| Action | Category | Description |
+|--------|----------|-------------|
+| Reject & Return to Vendor | Critical | Triggers email to vendor with rejection reason |
+| Block Invoice Processing | Critical | Internal block - stops invoice from progressing |
+| Flag for Review | Soft Block | Routes to reviewer queue without hard rejection |
+| Add Warning Note | Notification | Does not stop flow - adds header note visible to processors |
+| Trigger Notification | Notification | Alerts specific user, user group, or role |
+| Auto-Correct Value | Automation | Modifies data automatically based on rule logic |
 
 #### Real-Time Use Case Example
 
@@ -986,13 +990,22 @@ The condition builder provides pre-built condition types organized by category. 
 | Operational Scope | Company Code (Entity), Cost Center, Currency |
 | Specific Targets | Supplier Name, Contract Exists |
 
-#### Data Quality (Phase 1) - Additional Categories
+#### Data Quality (Phase 1) - Gatekeeper Condition Categories
 
-| Category | Fields |
-|----------|--------|
-| Validation Checks | Invoice Type, Credit Reason, Tax ID Format |
-| Date Logic | Invoice Date vs. Current Date, Due Date Range |
-| Document Requirements | Conditional Field Presence |
+Data Quality rules support comprehensive condition checking to catch issues before invoices proceed through the workflow:
+
+| Category | Fields | Description |
+|----------|--------|-------------|
+| Date Fields | Invoice Date, Due Date, Received Date | Date-based validation (older than, in future, before/after field) |
+| Format & ID Fields | PO Number, Tax ID, Invoice Number, Contract ID, IBAN | Regex pattern matching, format validation |
+| Financial Fields | Total Amount, Tax Amount (OCR), Line Item Count | Amount calculations, integrity checks |
+| Context Fields | Supplier Country, Ship-To Country, ERP System, Source | Entity-specific and origin validation |
+| Cross-Field Logic | Conditional Requirements | Require field based on another field's value |
+| **PO & Reference Checks** | Missing PO Number, PO Invalid/Closed | Validate PO references (Note: Missing GRN stays in Exception rules) |
+| **Vendor & Compliance** | Supplier Not Found, Supplier Blocked, Bank Details Changed, Contract Expired | Vendor validation and compliance checks |
+| **Data Integrity** | Suspected Duplicate, UOM Mismatch, Currency Mismatch, Zero Value Invoice | Data quality and integrity validation |
+
+**Note**: The PO & Reference Checks, Vendor & Compliance, and Data Integrity categories were migrated from Exception Rules to Phase 1 to provide stronger "gatekeeper" functionality. Missing Goods Receipt remains in Exception Rules (Phase 4) as it relates to matching workflows.
 
 #### Matching (Phase 2) - Additional Categories
 
