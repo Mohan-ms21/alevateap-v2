@@ -9540,7 +9540,7 @@ export default function BusinessRules() {
                               Rule Name {getSortIcon("name")}
                             </button>
                           </TableHead>
-                          <TableHead className="align-middle text-[14px]">Entity</TableHead>
+                          <TableHead className="align-middle text-[14px]">Scope</TableHead>
                           <TableHead className="align-middle text-[14px]">Type</TableHead>
                           <TableHead className="align-middle text-[14px] hidden lg:table-cell">Condition Summary</TableHead>
                           <TableHead className="align-middle text-[14px] hidden md:table-cell">Metrics</TableHead>
