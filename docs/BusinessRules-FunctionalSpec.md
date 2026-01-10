@@ -316,14 +316,16 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 **Actions Available** (6 Enforcement Options):
 
-| Action | Category | Description |
-|--------|----------|-------------|
-| Reject & Return to Vendor | Critical | Triggers email to vendor with rejection reason |
-| Block Invoice Processing | Critical | Internal block - stops invoice from progressing |
-| Flag for Review | Soft Block | Routes to reviewer queue without hard rejection |
-| Add Warning Note | Notification | Does not stop flow - adds header note visible to processors |
-| Trigger Notification | Notification | Alerts specific user, user group, or role |
-| Auto-Correct Value | Automation | Modifies data automatically based on rule logic |
+| Action | Category | Description | Configuration |
+|--------|----------|-------------|---------------|
+| Reject & Return to Vendor | Critical | Triggers email to vendor with rejection reason | Message field with variable insertion tags |
+| Block Invoice Processing | Critical | Internal block - stops invoice from progressing | Message field for block reason (visible to AP team) |
+| Flag for Review | Soft Block | Routes to reviewer queue without hard rejection | Role selector (AP Specialist, AP Manager, Specific User with search) |
+| Add Warning Note | Notification | Does not stop flow - adds header note visible to processors | Text input for warning message |
+| Trigger Notification | Notification | Alerts specific user, user group, or role | Role selector (AP Specialist, AP Manager, Specific User with search) |
+| Auto-Correct Value | Automation | Modifies data automatically based on rule logic | Field selector + correction value input |
+
+**Multiple Actions**: When adding multiple actions to a single rule, users can toggle between **AND** (all actions execute) and **OR** (any matching action executes) logic by clicking the logic badge between actions.
 
 #### Real-Time Use Case Example
 
