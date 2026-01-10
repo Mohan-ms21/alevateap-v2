@@ -3407,6 +3407,7 @@ export default function BusinessRules() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
   const [metricsTimeframe, setMetricsTimeframe] = useState<MetricsTimeframe>("30d");
   const [dialogStep, setDialogStep] = useState<"type" | "build" | "ai" | "preview">("type");
@@ -4171,6 +4172,15 @@ export default function BusinessRules() {
       });
     }
     
+    // Apply status filter
+    if (statusFilter !== "all") {
+      result = result.filter(rule => {
+        if (statusFilter === "active") return rule.isActive;
+        if (statusFilter === "inactive") return !rule.isActive;
+        return true;
+      });
+    }
+    
     const sortFn = (a: BusinessRule, b: BusinessRule): number => {
       let comparison = 0;
       // Get phase numbers for execution order
@@ -4206,7 +4216,7 @@ export default function BusinessRules() {
     const systemRules = result.filter(r => r.isSystemRule).sort(sortFn);
     
     return [...customRules, ...systemRules];
-  }, [rules, activeCategory, searchQuery, sortColumn, sortDirection, scopeFilter]);
+  }, [rules, activeCategory, searchQuery, sortColumn, sortDirection, scopeFilter, statusFilter]);
 
   // Get all custom rules sorted by priority (canonical order for drag-and-drop)
   const allCustomRulesSorted = useMemo(() => {
@@ -4538,6 +4548,18 @@ export default function BusinessRules() {
               </Card>
             )}
           </div>
+          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as "all" | "active" | "inactive")}>
+            <SelectTrigger className="w-[140px] h-9" data-testid="select-status-filter">
+              <span className="text-sm">
+                {statusFilter === "all" ? "All Status" : statusFilter === "active" ? "Active Only" : "Inactive Only"}
+              </span>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="active">Active Only</SelectItem>
+              <SelectItem value="inactive">Inactive Only</SelectItem>
+            </SelectContent>
+          </Select>
           <Tooltip>
             <TooltipTrigger asChild>
               <div>
@@ -7292,7 +7314,7 @@ export default function BusinessRules() {
                                       if (a.id !== action.id) return a;
                                       const updated: Action = { ...a, type: v };
                                       if (v === "route_internal_review" && !a.roleType) {
-                                        updated.roleType = "ap_clerk";
+                                        updated.roleType = "ap_specialist";
                                       }
                                       return updated;
                                     }));
@@ -8735,7 +8757,7 @@ export default function BusinessRules() {
                             {actions.filter(a => a.type).map((a, i) => {
                               const getRoleLabel = (roleType?: RoleType, roleValue?: string) => {
                                 if (roleType === "specific_user" && roleValue) return roleValue;
-                                if (roleType === "ap_clerk") return "AP Clerk Role";
+                                if (roleType === "ap_specialist") return "AP Specialist Role";
                                 if (roleType === "ap_manager") return "AP Manager Role";
                                 return null;
                               };
@@ -9011,13 +9033,25 @@ export default function BusinessRules() {
                             </TooltipContent>
                           </Tooltip>
                         </TableHead>
-                        <TableHead className="w-12 text-[14px]">#</TableHead>
-                        <TableHead className="text-[14px]">Rule Name</TableHead>
+                        <TableHead className="w-12 text-[14px]">
+                          <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("priority")} data-testid="button-sort-priority">
+                            # {getSortIcon("priority")}
+                          </button>
+                        </TableHead>
+                        <TableHead className="text-[14px]">
+                          <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("name")} data-testid="button-sort-name">
+                            Rule Name {getSortIcon("name")}
+                          </button>
+                        </TableHead>
                         <TableHead className="w-28 text-[14px]">Scope</TableHead>
                         <TableHead className="text-[14px]">Type</TableHead>
                         <TableHead className="hidden lg:table-cell text-[14px]">Condition Summary</TableHead>
                         <TableHead className="hidden md:table-cell text-[14px]">Metrics</TableHead>
-                        <TableHead className="w-24 text-[14px]">Status</TableHead>
+                        <TableHead className="w-24 text-[14px]">
+                          <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("status")} data-testid="button-sort-status">
+                            Status {getSortIcon("status")}
+                          </button>
+                        </TableHead>
                         <TableHead className="w-24 text-[14px]">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -9094,13 +9128,25 @@ export default function BusinessRules() {
                               </TooltipContent>
                             </Tooltip>
                           </TableHead>
-                          <TableHead className="align-middle text-[14px]">#</TableHead>
-                          <TableHead className="align-middle text-[14px]">Rule Name</TableHead>
+                          <TableHead className="align-middle text-[14px]">
+                            <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("priority")} data-testid="button-sort-priority-master">
+                              # {getSortIcon("priority")}
+                            </button>
+                          </TableHead>
+                          <TableHead className="align-middle text-[14px]">
+                            <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("name")} data-testid="button-sort-name-master">
+                              Rule Name {getSortIcon("name")}
+                            </button>
+                          </TableHead>
                           <TableHead className="align-middle text-[14px]">Entity</TableHead>
                           <TableHead className="align-middle text-[14px]">Type</TableHead>
                           <TableHead className="align-middle text-[14px] hidden lg:table-cell">Condition Summary</TableHead>
                           <TableHead className="align-middle text-[14px] hidden md:table-cell">Metrics</TableHead>
-                          <TableHead className="align-middle text-[14px]">Status</TableHead>
+                          <TableHead className="align-middle text-[14px]">
+                            <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("status")} data-testid="button-sort-status-master">
+                              Status {getSortIcon("status")}
+                            </button>
+                          </TableHead>
                           <TableHead className="align-middle text-[14px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -9304,13 +9350,25 @@ export default function BusinessRules() {
                               </TooltipContent>
                             </Tooltip>
                           </TableHead>
-                          <TableHead className="w-12 text-[14px]">#</TableHead>
-                          <TableHead className="text-[14px]">Rule Name</TableHead>
+                          <TableHead className="w-12 text-[14px]">
+                            <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("priority")} data-testid="button-sort-priority-filtered">
+                              # {getSortIcon("priority")}
+                            </button>
+                          </TableHead>
+                          <TableHead className="text-[14px]">
+                            <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("name")} data-testid="button-sort-name-filtered">
+                              Rule Name {getSortIcon("name")}
+                            </button>
+                          </TableHead>
                           <TableHead className="w-28 text-[14px]">Scope</TableHead>
                           <TableHead className="text-[14px]">Type</TableHead>
                           <TableHead className="hidden lg:table-cell text-[14px]">Condition Summary</TableHead>
                           <TableHead className="hidden md:table-cell text-[14px]">Metrics</TableHead>
-                          <TableHead className="w-24 text-[14px]">Status</TableHead>
+                          <TableHead className="w-24 text-[14px]">
+                            <button type="button" className="flex items-center hover:bg-muted/50 rounded px-1 -mx-1" onClick={() => handleSort("status")} data-testid="button-sort-status-filtered">
+                              Status {getSortIcon("status")}
+                            </button>
+                          </TableHead>
                           <TableHead className="w-24 text-[14px]">Actions</TableHead>
                         </TableRow>
                       </TableHeader>

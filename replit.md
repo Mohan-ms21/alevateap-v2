@@ -255,15 +255,15 @@ The React prototype in Replit serves as UI/UX validation. The component structur
 
 Alevate AP supports 7 standard roles:
 
-| Role | Description |
-|------|-------------|
-| AP Specialist | Day-to-day invoice processing, exception handling, resolve discrepancies |
-| AP Manager | Team oversight, AP configuration, escalation handling, reporting |
-| Admin | System configuration, integration management, user administration |
-| Approver | Approve invoices within delegation limits, review exceptions |
-| Buyer | Create and manage purchase orders, vendor relationships |
-| Requisitioner | Create purchase requisitions, track order status |
-| MDM Specialist | Manage master data (vendors, GL accounts, cost centers, tax codes) |
+| Role | Description | Business Rules Access |
+|------|-------------|----------------------|
+| AP Specialist | Day-to-day invoice processing, exception handling, resolve discrepancies | View only |
+| AP Manager | Team oversight, AP configuration, escalation handling, reporting | Full access (create, edit, delete) |
+| Admin | System configuration, integration management, user administration | Full access (create, edit, delete) |
+| Approver | Approve invoices within delegation limits, review exceptions | No access (menu hidden) |
+| Buyer | Create and manage purchase orders, vendor relationships | No access (menu hidden) |
+| Requisitioner | Create purchase requisitions, track order status | No access (menu hidden) |
+| MDM Specialist | Manage master data (vendors, GL accounts, cost centers, tax codes) | No access (menu hidden) |
 
 **Note**: Suppliers access the system via the Supplier Portal (direct integration path, bypasses Capture).
 

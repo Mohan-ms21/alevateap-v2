@@ -85,17 +85,19 @@ The **Supplier Portal** connects directly to Alevate AP, bypassing Capture entir
 
 ### 1.4 Standard Roles
 
-Alevate AP supports 7 standard roles:
+Alevate AP supports 7 standard roles with the following Business Rules access:
 
 | Role | Description | Business Rules Access |
 |------|-------------|----------------------|
-| AP Specialist | Day-to-day invoice processing, exception handling | View rules, understand processing logic |
-| AP Manager | Team oversight, AP configuration, escalation handling | Full access - create, edit, delete, configure all rule types |
-| Admin | System configuration, integration management, user administration | Configure system-level rules and integration mappings |
-| Approver | Approve invoices within delegation limits | View rules that affect approval routing |
-| Buyer | Create and manage purchase orders, vendor relationships | View matching and coding rules |
-| Requisitioner | Create purchase requisitions, track order status | View-only access to relevant rules |
-| MDM Specialist | Manage master data (vendors, GL accounts, cost centers) | View and configure data quality rules |
+| AP Specialist | Day-to-day invoice processing, exception handling | **View only** - can view rules to understand processing logic |
+| AP Manager | Team oversight, AP configuration, escalation handling | **Full access** - create, edit, delete, configure all rule types |
+| Admin | System configuration, integration management, user administration | **Full access** - create, edit, delete, configure all rule types |
+| Approver | Approve invoices within delegation limits | **No access** - Business Rules menu hidden from navigation |
+| Buyer | Create and manage purchase orders, vendor relationships | **No access** - Business Rules menu hidden from navigation |
+| Requisitioner | Create purchase requisitions, track order status | **No access** - Business Rules menu hidden from navigation |
+| MDM Specialist | Manage master data (vendors, GL accounts, cost centers) | **No access** - Business Rules menu hidden from navigation |
+
+**Note**: For roles without Business Rules access (Approver, Buyer, Requisitioner, MDM Specialist), the Business Rules menu option is completely hidden from the left navigation pane.
 
 ---
 
@@ -117,14 +119,14 @@ The default view presents rules as visual cards organized by processing phase. E
 | Rule Type | Visual badge with phase indicator (e.g., "1. Data Quality") |
 | Scope | Global, specific company code, or multi-entity indicator |
 | Status Toggle | Active/Inactive switch for quick enable/disable |
-| Priority | Numeric indicator showing execution order within phase |
 | Condition Summary | Human-readable summary of rule conditions |
 | Metrics | Processing statistics (e.g., "1,247 processed, 98.2% success") |
 
 **Card Interactions:**
 - Click card to expand/view details
-- Drag cards to reorder priority within phase
 - Right-click for context menu (Edit, Duplicate, Delete)
+
+**Note**: Priority ordering and drag-to-reorder functionality is only available in List View.
 
 #### List View (Table Layout)
 
@@ -144,8 +146,8 @@ A dense tabular format with the following columns:
 | Actions | Edit (pencil), Delete (trash), More options (three dots) menu |
 
 **List View Interactions:**
-- Click column headers to sort (Priority, Name, Type, Status)
-- Drag rows by grip handle to reorder priority
+- Click column headers to sort (Priority, Rule Name, Status) - toggles ascending/descending order
+- Drag rows by grip handle to reorder priority within phase
 - Multi-select with checkboxes for bulk operations (delete, activate/deactivate)
 - Click Flow icon to toggle stop_processing behavior
 
@@ -245,6 +247,14 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 - Assign cost centers based on department/project
 - Split line items across multiple cost objects
 - Apply tax codes based on jurisdiction
+- **Apply Rule To**: Configure which invoice types the coding rule applies to:
+  - **Non-PO Invoices**: Rule applies only to invoices without a Purchase Order
+  - **PO Invoices**: Rule applies only to invoices with a linked Purchase Order
+  - **All Invoices**: Rule applies to both PO and Non-PO invoices
+- **Split Allocation**: Divide line amounts across multiple cost objects:
+  - Configure allocation percentages across multiple GL accounts, cost centers, or projects
+  - Percentages must total exactly 100%
+  - Each allocation target can have different coding assignments
 
 **Default Flow**: Continue (Run All) - Multiple coding rules can apply
 
