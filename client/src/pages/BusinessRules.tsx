@@ -3518,6 +3518,7 @@ export default function BusinessRules() {
   const [slaDays, setSlaDays] = useState("3");
   const [slaAction, setSlaAction] = useState<"escalate" | "reassign">("reassign");
   const [slaEscalationRole, setSlaEscalationRole] = useState("ap_manager");
+  const [actionLogic, setActionLogic] = useState<"and" | "or">("or");
   const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
   const [roleValueFilter, setRoleValueFilter] = useState<Record<string, string>>({});
   
@@ -7397,7 +7398,19 @@ export default function BusinessRules() {
                             <div key={action.id} className="space-y-3 p-3 border rounded-lg bg-muted/30">
                               <div className="flex items-center gap-2 flex-wrap">
                                 {index > 0 && (
-                                  <Badge variant="secondary" className="shrink-0">OR</Badge>
+                                  <button
+                                    type="button"
+                                    onClick={() => setActionLogic(prev => prev === "or" ? "and" : "or")}
+                                    className="shrink-0"
+                                    data-testid={`toggle-action-logic-${action.id}`}
+                                  >
+                                    <Badge 
+                                      variant="secondary" 
+                                      className="cursor-pointer hover:bg-primary/20 transition-colors"
+                                    >
+                                      {actionLogic.toUpperCase()}
+                                    </Badge>
+                                  </button>
                                 )}
                                 <Select 
                                   value={action.type} 
@@ -7761,13 +7774,27 @@ export default function BusinessRules() {
                                   </div>
                                 </div>
                               )}
-                              {/* Block Processing indicator */}
+                              {/* Block Processing - message field */}
                               {selectedAction?.value === "block_processing" && (
-                                <div className="flex items-center gap-2 p-2 rounded bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
-                                  <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                                  <p className="text-xs text-red-700 dark:text-red-300">
-                                    Invoice will be blocked from progressing. Requires manual intervention to continue.
-                                  </p>
+                                <div className="space-y-3 pl-2 border-l-2 border-red-300 dark:border-red-700">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-red-700 dark:text-red-400">
+                                      Block Reason Message <span className="text-red-500">*</span>
+                                    </Label>
+                                    <textarea
+                                      placeholder="Enter the reason for blocking this invoice (visible to AP team)..."
+                                      value={action.value || ""}
+                                      onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                                      className="w-full min-h-[80px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                      data-testid={`textarea-block-reason-${action.id}`}
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-2 p-2 rounded bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
+                                    <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                    <p className="text-xs text-red-700 dark:text-red-300">
+                                      Invoice will be blocked from progressing. Requires manual intervention to continue.
+                                    </p>
+                                  </div>
                                 </div>
                               )}
                               {/* Internal Routing Target for "Route to Internal Data Review" */}
