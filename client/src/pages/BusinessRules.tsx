@@ -8436,6 +8436,26 @@ export default function BusinessRules() {
                             )}
                           </div>
                           
+                          {/* Approval Note field - shown when action is "approve" */}
+                          {action.type === "approve" && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2">
+                                <FileText className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm font-medium">Approval Note / Audit Comment</span>
+                                <Badge variant="outline" className="text-xs">Optional</Badge>
+                              </div>
+                              <Input
+                                placeholder="e.g., Auto-approved based on contract terms."
+                                value={action.approvalNote || ""}
+                                onChange={(e) => updateAction(action.id, "approvalNote", e.target.value)}
+                                data-testid={`input-approval-note-${action.id}`}
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                This note will be written to the Invoice History for audit purposes.
+                              </p>
+                            </div>
+                          )}
+                          
                           {/* TouchlessConfig Component - shown when action is "approve" */}
                           {action.type === "approve" && (
                             <Card className="border-green-200 dark:border-green-800 bg-green-50/50 dark:bg-green-950/20">
