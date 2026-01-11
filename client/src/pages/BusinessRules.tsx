@@ -2323,7 +2323,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "assign_to_document_owner", label: "Assign to Document Owner", category: "assignment", requiresInput: "document_owner" },
     // Automated Resolution group
     { value: "auto_accept_force", label: "Auto-Accept (Force Match)", category: "resolution", requiresInput: "audit_comment", warning: true },
-    { value: "auto_reject", label: "Auto-Reject Invoice", category: "resolution", requiresInput: "text" },
+    { value: "auto_reject", label: "Auto-Reject", category: "resolution", requiresInput: "rejection_reason" },
     // Status Flags group
     { value: "place_on_hold", label: "Place on Hold", category: "status", requiresInput: "hold" },
     { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
