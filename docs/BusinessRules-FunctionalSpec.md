@@ -580,8 +580,6 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 | Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code | Post-coding validation |
 | Process & Workflow | Approval Limit Exceeded | Workflow exception triggers |
 
-**Note**: Static validation conditions (Missing PO, PO Invalid, Supplier Not Found, Supplier Blocked, Bank Details Changed, Contract Expired, Suspected Duplicate, UOM Mismatch, Currency Mismatch, Zero Value Invoice) have been migrated to Data Quality (Phase 1) for earlier "gatekeeper" detection.
-
 #### Exception Actions
 
 | Action | Description |
