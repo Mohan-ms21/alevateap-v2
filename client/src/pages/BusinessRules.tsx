@@ -128,6 +128,11 @@ interface Action {
   roleType?: RoleType;
   roleValue?: string;
   auditComment?: string;
+  creditReason?: string;
+  creditAmountType?: string;
+  creditSpecificAmount?: string;
+  creditDeadline?: string;
+  creditMessage?: string;
 }
 
 // Matching Rule Configuration Types
@@ -2257,6 +2262,31 @@ const holdTypeOptions = [
   { value: "compliance_hold", label: "Compliance Hold" }
 ];
 
+const creditReasonOptions = [
+  { value: "price_variance", label: "Price Variance" },
+  { value: "quantity_variance", label: "Quantity Discrepancy" },
+  { value: "damaged_goods", label: "Damaged Goods" },
+  { value: "wrong_item", label: "Wrong Item Received" },
+  { value: "duplicate_invoice", label: "Duplicate Invoice" },
+  { value: "service_not_rendered", label: "Service Not Rendered" },
+  { value: "billing_error", label: "Billing Error" },
+  { value: "other", label: "Other (Specify in Message)" }
+];
+
+const creditAmountTypeOptions = [
+  { value: "full_invoice", label: "Full Invoice Amount" },
+  { value: "variance_amount", label: "Variance Amount Only" },
+  { value: "specific_amount", label: "Specific Amount" }
+];
+
+const responseDeadlineOptions = [
+  { value: "3", label: "3 Business Days" },
+  { value: "5", label: "5 Business Days" },
+  { value: "7", label: "7 Business Days" },
+  { value: "10", label: "10 Business Days" },
+  { value: "14", label: "14 Business Days" }
+];
+
 const operatorOptions = [
   { value: "equals", label: "equals" },
   { value: "not_equals", label: "does not equal" },
@@ -2294,7 +2324,7 @@ type ActionOption = {
   value: string; 
   label: string; 
   category?: string; 
-  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment" | "rejection_reason"; 
+  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment" | "rejection_reason" | "credit_request"; 
   description?: string;
   warning?: boolean;
 };
@@ -2324,6 +2354,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     // Automated Resolution group
     { value: "auto_accept_force", label: "Auto-Accept (Force Match)", category: "resolution", requiresInput: "audit_comment", warning: true },
     { value: "auto_reject", label: "Auto-Reject", category: "resolution", requiresInput: "rejection_reason" },
+    { value: "request_credit", label: "Request Credit", category: "resolution", requiresInput: "credit_request" },
     // Status Flags group
     { value: "place_on_hold", label: "Place on Hold", category: "status", requiresInput: "hold" },
     { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
@@ -7257,6 +7288,101 @@ export default function BusinessRules() {
                                   <p className="text-xs text-muted-foreground">
                                     This comment will be logged in the audit trail explaining why the variance was accepted.
                                   </p>
+                                </div>
+                              )}
+                              
+                              {selectedAction?.requiresInput === "credit_request" && (
+                                <div className="space-y-4 mt-3 p-4 bg-muted/30 rounded-lg border">
+                                  <div className="flex items-center gap-2">
+                                    <Mail className="h-4 w-4 text-primary" />
+                                    <span className="text-sm font-medium">Credit Note Request Details</span>
+                                  </div>
+                                  
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-1.5">
+                                      <Label className="text-xs text-muted-foreground">Credit Reason</Label>
+                                      <Select 
+                                        value={action.creditReason || ""} 
+                                        onValueChange={(v) => updateAction(action.id, "creditReason", v)}
+                                      >
+                                        <SelectTrigger data-testid={`select-credit-reason-${action.id}`}>
+                                          <SelectValue placeholder="Select reason..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {creditReasonOptions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                    
+                                    <div className="space-y-1.5">
+                                      <Label className="text-xs text-muted-foreground">Amount Type</Label>
+                                      <Select 
+                                        value={action.creditAmountType || "variance_amount"} 
+                                        onValueChange={(v) => updateAction(action.id, "creditAmountType", v)}
+                                      >
+                                        <SelectTrigger data-testid={`select-credit-amount-type-${action.id}`}>
+                                          <SelectValue placeholder="Select amount type..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {creditAmountTypeOptions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </div>
+                                  
+                                  {action.creditAmountType === "specific_amount" && (
+                                    <div className="space-y-1.5">
+                                      <Label className="text-xs text-muted-foreground">Specific Amount</Label>
+                                      <div className="flex items-center gap-2">
+                                        <span className="text-sm text-muted-foreground">$</span>
+                                        <Input
+                                          type="number"
+                                          placeholder="0.00"
+                                          value={action.creditSpecificAmount || ""}
+                                          onChange={(e) => updateAction(action.id, "creditSpecificAmount", e.target.value)}
+                                          className="w-32"
+                                          data-testid={`input-credit-amount-${action.id}`}
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+                                  
+                                  <div className="space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground">Response Deadline</Label>
+                                    <Select 
+                                      value={action.creditDeadline || "5"} 
+                                      onValueChange={(v) => updateAction(action.id, "creditDeadline", v)}
+                                    >
+                                      <SelectTrigger className="w-[200px]" data-testid={`select-credit-deadline-${action.id}`}>
+                                        <SelectValue placeholder="Select deadline..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {responseDeadlineOptions.map(opt => (
+                                          <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  
+                                  <div className="space-y-1.5">
+                                    <Label className="text-xs text-muted-foreground">Message to Supplier (Optional)</Label>
+                                    <Textarea
+                                      placeholder="Enter additional details for the credit request email..."
+                                      value={action.creditMessage || ""}
+                                      onChange={(e) => updateAction(action.id, "creditMessage", e.target.value)}
+                                      className="min-h-[80px] resize-none"
+                                      data-testid={`textarea-credit-message-${action.id}`}
+                                    />
+                                  </div>
+                                  
+                                  <div className="flex items-start gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded text-xs text-blue-700 dark:text-blue-300">
+                                    <Mail className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+                                    <span>An automated email will be sent to the supplier requesting a credit note. The supplier's response will be tracked in the invoice timeline.</span>
+                                  </div>
                                 </div>
                               )}
                             </div>
