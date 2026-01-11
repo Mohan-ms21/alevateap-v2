@@ -128,6 +128,7 @@ interface Action {
   roleType?: RoleType;
   roleValue?: string;
   auditComment?: string;
+  approvalNote?: string;
   creditReason?: string;
   creditAmountType?: string;
   creditSpecificAmount?: string;
@@ -2324,14 +2325,14 @@ type ActionOption = {
   value: string; 
   label: string; 
   category?: string; 
-  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment" | "rejection_reason" | "credit_request"; 
+  requiresInput?: "role" | "user" | "dynamic" | "text" | "hold" | "document_owner" | "audit_comment" | "rejection_reason" | "credit_request" | "approval_note"; 
   description?: string;
   warning?: boolean;
 };
 
 const actionOptions: Record<RuleType, ActionOption[]> = {
   auto_approval: [
-    { value: "approve", label: "Auto-Approve & Post" }
+    { value: "approve", label: "Auto-Approve & Post", requiresInput: "approval_note" }
   ],
   routing: [
     { value: "route_to_approver", label: "Route to approver" },
@@ -3531,7 +3532,7 @@ export default function BusinessRules() {
   // Touchless/Auto-Approval configuration state
   const [touchlessConfig, setTouchlessConfig] = useState({
     maxAutoApprovalAmount: "",
-    auditSamplingRate: 0,
+    auditSamplingRate: 5,
     postingStrategy: "post_immediately" as "post_immediately" | "wait_for_due_date",
     holdDaysBuffer: 3,
     sendDigestEmail: false,
@@ -7391,6 +7392,25 @@ export default function BusinessRules() {
                                     <Mail className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                                     <span>An automated email will be sent to the supplier requesting a credit note. The supplier's response will be tracked in the invoice timeline.</span>
                                   </div>
+                                </div>
+                              )}
+                              
+                              {selectedAction?.requiresInput === "approval_note" && (
+                                <div className="space-y-2 mt-2">
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Approval Note / Audit Comment</span>
+                                    <Badge variant="outline" className="text-xs">Optional</Badge>
+                                  </div>
+                                  <Input
+                                    placeholder="e.g., Auto-approved based on contract terms."
+                                    value={action.approvalNote || ""}
+                                    onChange={(e) => updateAction(action.id, "approvalNote", e.target.value)}
+                                    data-testid={`input-approval-note-${action.id}`}
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    This note will be written to the Invoice History for audit purposes.
+                                  </p>
                                 </div>
                               )}
                             </div>
