@@ -16,8 +16,9 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload, Shield
 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -679,6 +680,12 @@ export default function GlobalSettings() {
   const [showUserSearch, setShowUserSearch] = useState(false);
   const [showRoleSearch, setShowRoleSearch] = useState(false);
   const [approvalReminder, setApprovalReminder] = useState("2");
+  
+  // Auto-Approval Safety Nets (System-Wide Guardrails)
+  const [maxDailyApprovalValue, setMaxDailyApprovalValue] = useState("25000");
+  const [maxDailyTransactionCount, setMaxDailyTransactionCount] = useState("50");
+  const todayUsedValue = 12450; // Mock data for prototype
+  const todayUsedCount = 18; // Mock data for prototype
   
   // Edit & Re-Approval Policy (Workflow Restart Logic)
   const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
@@ -1883,6 +1890,91 @@ export default function GlobalSettings() {
                       ))}
                     </TableBody>
                   </Table>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-5 w-5 text-primary" />
+                    <div>
+                      <CardTitle className="text-base">Auto-Approval Safety Nets</CardTitle>
+                      <CardDescription className="text-xs mt-0.5">Define system-wide limits for autonomous AI approvals. These limits override all individual business rules.</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Label className="flex items-center">
+                          Max Daily Auto-Approval Value
+                          <InfoTooltip content="The system will stop auto-approving invoices once this cumulative daily total is reached." />
+                        </Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm text-muted-foreground">$</span>
+                        <Input
+                          type="text"
+                          value={maxDailyApprovalValue}
+                          onChange={(e) => setMaxDailyApprovalValue(e.target.value.replace(/[^0-9]/g, ''))}
+                          className="w-32 h-8"
+                          placeholder="25,000"
+                          data-testid="input-max-daily-value"
+                        />
+                        <span className="text-sm text-muted-foreground">{doaCurrency}</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Today's Usage</span>
+                          <span className="font-medium">${todayUsedValue.toLocaleString()} / ${parseInt(maxDailyApprovalValue || "0").toLocaleString()}</span>
+                        </div>
+                        <Progress value={(todayUsedValue / parseInt(maxDailyApprovalValue || "1")) * 100} className="h-2" />
+                        <div className="text-xs text-muted-foreground text-right">
+                          {Math.round((todayUsedValue / parseInt(maxDailyApprovalValue || "1")) * 100)}% used
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Label className="flex items-center">
+                          Max Daily Transaction Count
+                          <InfoTooltip content="Maximum number of invoices the system can auto-approve in 24 hours." />
+                        </Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          min="1"
+                          max="1000"
+                          value={maxDailyTransactionCount}
+                          onChange={(e) => setMaxDailyTransactionCount(e.target.value)}
+                          className="w-24 h-8"
+                          placeholder="50"
+                          data-testid="input-max-daily-count"
+                        />
+                        <span className="text-sm text-muted-foreground">invoices / day</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted-foreground">Today's Usage</span>
+                          <span className="font-medium">{todayUsedCount} / {maxDailyTransactionCount}</span>
+                        </div>
+                        <Progress value={(todayUsedCount / parseInt(maxDailyTransactionCount || "1")) * 100} className="h-2" />
+                        <div className="text-xs text-muted-foreground text-right">
+                          {Math.round((todayUsedCount / parseInt(maxDailyTransactionCount || "1")) * 100)}% used
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-md border border-amber-200 dark:border-amber-800">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                    <div className="text-xs text-amber-700 dark:text-amber-300">
+                      <span className="font-medium">Safety Override:</span> When either limit is reached, all subsequent invoices will be routed for manual approval until the next business day.
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
