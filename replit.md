@@ -301,6 +301,7 @@ npm run db:studio    # Open Drizzle Studio
 ## Recent Changes
 
 - **Data Quality (Phase 1) Gatekeeper Upgrade**: Expanded to 6 enforcement actions (Reject & Return, Block Processing, Flag for Review, Add Warning Note, Trigger Notification, Auto-Correct) and migrated PO & Reference Checks, Vendor & Compliance, and Data Integrity conditions from Exception Rules. Block Processing now includes message field. Multiple actions support AND/OR logic toggle.
+- **Exception Rules (Phase 4) Refactored**: Removed migrated conditions (Total Amount Mismatch, UOM Mismatch, Currency Mismatch, Missing PO, PO Invalid, all Vendor & Compliance, Integrity & Fraud). Renamed "PO & Receiving Issues" to "Receiving Issues". Renamed "Integrity & Fraud Flags" to "Cost Objects" with new conditions: Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code.
 - Added Business Rules access permissions (AP Specialist view-only, AP Manager & Admin full access, others hidden)
 - Added column sorting (Priority, Rule Name, Status) and Status filter to Business Rules list view
 - Added pagination to invoice tables with configurable page sizes

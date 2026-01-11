@@ -962,7 +962,7 @@ const conditionCategories = [
 ];
 
 // Exception Rule-specific conditions - organized by exception type categories
-type ExceptionConditionCategory = "matching_discrepancies" | "po_receiving_issues" | "vendor_compliance" | "integrity_fraud_flags" | "process_workflow";
+type ExceptionConditionCategory = "matching_discrepancies" | "receiving_issues" | "cost_objects" | "process_workflow";
 
 interface ExceptionConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ExceptionConditionCategory;
@@ -970,14 +970,13 @@ interface ExceptionConditionDef extends Omit<SmartConditionDef, 'category'> {
 
 const exceptionConditionCategories = [
   { key: "matching_discrepancies" as ExceptionConditionCategory, label: "Matching Discrepancies" },
-  { key: "po_receiving_issues" as ExceptionConditionCategory, label: "PO & Receiving Issues" },
-  { key: "vendor_compliance" as ExceptionConditionCategory, label: "Vendor & Compliance" },
-  { key: "integrity_fraud_flags" as ExceptionConditionCategory, label: "Integrity & Fraud Flags" },
+  { key: "receiving_issues" as ExceptionConditionCategory, label: "Receiving Issues" },
+  { key: "cost_objects" as ExceptionConditionCategory, label: "Cost Objects" },
   { key: "process_workflow" as ExceptionConditionCategory, label: "Process & Workflow" }
 ];
 
 const exceptionConditionLibrary: ExceptionConditionDef[] = [
-  // Group 1: Matching Discrepancies
+  // Group 1: Matching Discrepancies (Price/Qty/Tax variances, Unplanned Freight)
   { 
     value: "price_variance", 
     label: "Price Variance", 
@@ -1018,35 +1017,6 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     preCalculated: true
   },
   { 
-    value: "total_amount_mismatch", 
-    label: "Total Amount Mismatch", 
-    description: "Difference between invoice total and PO total",
-    category: "matching_discrepancies",
-    inputType: "threshold",
-    operators: [
-      { value: "gt_amount", label: "> Amount ($)" },
-      { value: "gt_percent", label: "> Percentage (%)" }
-    ],
-    defaultOperator: "gt_amount",
-    preCalculated: true
-  },
-  { 
-    value: "uom_mismatch", 
-    label: "UOM Mismatch", 
-    description: "Unit of measure differs between invoice and PO",
-    category: "matching_discrepancies",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
-    value: "currency_mismatch_exception", 
-    label: "Currency Mismatch", 
-    description: "Invoice currency does not match PO or expected currency",
-    category: "matching_discrepancies",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
     value: "unplanned_freight", 
     label: "Unplanned Freight", 
     description: "Freight charges on invoice not anticipated in PO",
@@ -1055,28 +1025,12 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     preCalculated: true
   },
 
-  // Group 2: PO & Receiving Issues
+  // Group 2: Receiving Issues (GRN and unexpected lines)
   { 
     value: "missing_grn", 
     label: "Missing Goods Receipt", 
-    description: "Invoice received but goods receipt not yet posted",
-    category: "po_receiving_issues",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
-    value: "missing_po", 
-    label: "Missing PO Number", 
-    description: "Invoice arrived without a PO reference",
-    category: "po_receiving_issues",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
-    value: "po_invalid_closed", 
-    label: "PO Invalid / Closed", 
-    description: "Referenced PO is closed, cancelled, or invalid",
-    category: "po_receiving_issues",
+    description: "Invoice received but goods receipt not yet posted - enables Smart Wait timing logic",
+    category: "receiving_issues",
     inputType: "boolean",
     preCalculated: true
   },
@@ -1084,88 +1038,54 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     value: "unexpected_line", 
     label: "Unexpected Line", 
     description: "Invoice contains line item not on the PO",
-    category: "po_receiving_issues",
+    category: "receiving_issues",
     inputType: "boolean",
     preCalculated: true
   },
 
-  // Group 3: Vendor & Compliance
+  // Group 3: Cost Objects (GL, Cost Center, Profit Center, Project, Tax Code)
   { 
-    value: "vendor_not_found", 
-    label: "Supplier Not Found", 
-    description: "Invoice supplier doesn't match any master data record",
-    category: "vendor_compliance",
+    value: "missing_gl_account", 
+    label: "Missing GL Account", 
+    description: "Required GL account is missing from line item",
+    category: "cost_objects",
     inputType: "boolean",
     preCalculated: true
   },
   { 
-    value: "vendor_blocked", 
-    label: "Supplier Blocked", 
-    description: "Supplier is blocked for payment or purchasing",
-    category: "vendor_compliance",
+    value: "missing_cost_center", 
+    label: "Missing Cost Center", 
+    description: "Required cost center is missing from line item",
+    category: "cost_objects",
     inputType: "boolean",
     preCalculated: true
   },
   { 
-    value: "bank_details_changed", 
-    label: "Bank Details Changed", 
-    description: "Invoice bank details differ from master data",
-    category: "vendor_compliance",
+    value: "missing_profit_center", 
+    label: "Missing Profit Center", 
+    description: "Required profit center is missing from line item",
+    category: "cost_objects",
     inputType: "boolean",
     preCalculated: true
   },
   { 
-    value: "currency_mismatch", 
-    label: "Currency Mismatch", 
-    description: "Invoice currency differs from PO or supplier default",
-    category: "vendor_compliance",
+    value: "missing_project_wbs", 
+    label: "Missing Project/WBS", 
+    description: "Required project or WBS element is missing from line item",
+    category: "cost_objects",
     inputType: "boolean",
     preCalculated: true
   },
   { 
-    value: "contract_expired", 
-    label: "Contract Expired", 
-    description: "Referenced contract has expired",
-    category: "vendor_compliance",
-    inputType: "boolean",
-    preCalculated: true
-  },
-
-  // Group 4: Integrity & Fraud Flags
-  { 
-    value: "duplicate_invoice", 
-    label: "Suspected Duplicate", 
-    description: "Invoice flagged as potential duplicate",
-    category: "integrity_fraud_flags",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
-    value: "future_dated_invoice", 
-    label: "Future Dated Invoice", 
-    description: "Invoice date is later than today",
-    category: "integrity_fraud_flags",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
-    value: "zero_value_invoice", 
-    label: "Zero Value Invoice", 
-    description: "Invoice total amount is zero",
-    category: "integrity_fraud_flags",
-    inputType: "boolean",
-    preCalculated: true
-  },
-  { 
-    value: "missing_cost_object", 
-    label: "Missing Cost Object", 
-    description: "Required cost center or project code is missing",
-    category: "integrity_fraud_flags",
+    value: "missing_tax_code", 
+    label: "Missing Tax Code", 
+    description: "Required tax code is missing from line item",
+    category: "cost_objects",
     inputType: "boolean",
     preCalculated: true
   },
 
-  // Group 5: Process & Workflow
+  // Group 4: Process & Workflow
   { 
     value: "approval_limit_exceeded", 
     label: "Approval Limit Exceeded", 

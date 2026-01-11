@@ -1009,6 +1009,19 @@ Data Quality rules support comprehensive condition checking to catch issues befo
 
 **Note**: The PO & Reference Checks, Vendor & Compliance, and Data Integrity categories were migrated from Exception Rules to Phase 1 to provide stronger "gatekeeper" functionality. Missing Goods Receipt remains in Exception Rules (Phase 4) as it relates to matching workflows.
 
+#### Exception (Phase 4) Condition Categories
+
+Exception rules handle runtime discrepancies discovered during matching and coding phases:
+
+| Category | Fields | Description |
+|----------|--------|-------------|
+| Matching Discrepancies | Price Variance, Quantity Variance, Tax Variance, Unplanned Freight | Threshold-based variance detection with % or $ operators |
+| Receiving Issues | Missing Goods Receipt, Unexpected Line | GRN timing (enables Smart Wait) and unexpected line items |
+| Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code | Post-coding validation for required cost object fields |
+| Process & Workflow | Approval Limit Exceeded | Workflow-related exception triggers |
+
+**Note**: Static validation conditions (Missing PO, PO Invalid, Supplier Not Found, etc.) have been migrated to Data Quality (Phase 1) for earlier detection. Exception rules now focus on runtime discrepancies that can only be detected after matching/coding phases complete.
+
 #### Matching (Phase 2) - Additional Categories
 
 | Category | Fields |
