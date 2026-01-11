@@ -1,7 +1,7 @@
 # Alevate AP - Business Rules Functional Specification
 
-**Version:** 3.0  
-**Last Updated:** January 9, 2026  
+**Version:** 3.1  
+**Last Updated:** January 11, 2026  
 **Module:** Business Rules Engine
 
 ---
@@ -562,14 +562,25 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 ### 4.4 Exception Rules (Phase 4)
 
-**Purpose**: Create exceptions for review based on conditions
+**Purpose**: Create exceptions for runtime discrepancies discovered during matching and coding phases. Exception rules run AFTER Matching and Coding phases, allowing detection of issues that only emerge post-processing (e.g., "Missing Cost Center" after coding rules failed to find a match).
 
 | Field | Description | Options |
 |-------|-------------|---------|
-| Exception Type | Type of exception | Price Variance, Quantity Variance, Missing Field, Duplicate, Custom |
-| Threshold | Trigger threshold | Percentage or amount |
-| Handler | How to handle | Auto-Resolve, Route for Approval, Reject, Hold |
+| Exception Type | Type of exception | Matching Discrepancy, Receiving Issue, Cost Object, Workflow |
+| Threshold | Trigger threshold | Percentage (%) or amount ($) for variance conditions |
+| Handler | How to handle | Auto-Resolve, Route for Approval, Hold for Review |
 | Escalation | Escalation path | Manager, AP Supervisor, Custom |
+
+**Condition Categories** (4 categories after Phase 1 migration):
+
+| Category | Conditions | Description |
+|----------|------------|-------------|
+| Matching Discrepancies | Price Variance, Quantity Variance, Tax Variance, Unplanned Freight | Threshold-based variance detection |
+| Receiving Issues | Missing Goods Receipt, Unexpected Line | GRN timing (Smart Wait) and unexpected items |
+| Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code | Post-coding validation |
+| Process & Workflow | Approval Limit Exceeded | Workflow exception triggers |
+
+**Note**: Static validation conditions (Missing PO, PO Invalid, Supplier Not Found, Supplier Blocked, Bank Details Changed, Contract Expired, Suspected Duplicate, UOM Mismatch, Currency Mismatch, Zero Value Invoice) have been migrated to Data Quality (Phase 1) for earlier "gatekeeper" detection.
 
 #### Exception Actions
 
@@ -1038,13 +1049,16 @@ Exception rules handle runtime discrepancies discovered during matching and codi
 | Supplier Type | Supplier Category, Supplier Type |
 | PO Data | PO Cost Center, PO GL Account (for inheritance) |
 
-#### Exception (Phase 4) - Additional Categories
+#### Exception (Phase 4) - Refactored Categories
 
 | Category | Fields |
 |----------|--------|
-| Variance Metrics | Price Variance %, Quantity Variance %, Amount Variance $ |
-| Compliance Flags | Duplicate Flag, Tax Compliance Status |
-| Threshold Triggers | Amount Exceeds, Days Past Due |
+| Matching Discrepancies | Price Variance (%, $), Quantity Variance (%, $), Tax Variance (%, $), Unplanned Freight |
+| Receiving Issues | Missing Goods Receipt (Smart Wait enabled), Unexpected Line |
+| Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code |
+| Process & Workflow | Approval Limit Exceeded |
+
+**Note**: Previous categories (Vendor & Compliance, Integrity & Fraud Flags, full PO & Receiving Issues) have been migrated to Data Quality (Phase 1).
 
 #### Auto-Approval (Phase 5) - Additional Categories
 
