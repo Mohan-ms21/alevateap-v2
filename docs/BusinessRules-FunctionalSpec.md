@@ -582,13 +582,29 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 #### Exception Actions
 
-| Action | Description |
-|--------|-------------|
-| Auto-Accept | Accept variance within tolerance |
-| Route for Approval | Send to approver for decision |
-| Hold for Review | Place in exception queue |
-| Reject | Return to supplier with reason |
-| Request Credit | Initiate credit memo request |
+Exception rules support three action categories in the Actions dropdown:
+
+**Resolution Assignment**
+| Action | Description | Configuration |
+|--------|-------------|---------------|
+| Assign to User | Route to specific user | User selector |
+| Assign to Role | Route to role-based queue | Role selector (AP Manager, AP Supervisor, etc.) |
+| Assign to Document Owner | Route to dynamic owner | Target role (PO Requester, Cost Center Owner, etc.) |
+
+**Automated Resolution**
+| Action | Description | Configuration |
+|--------|-------------|---------------|
+| Auto-Accept (Force Match) | Accept variance and force match | Reason Code / Audit Comment (Required) - logged in audit trail |
+| Auto-Reject | Reject invoice and notify vendor | Vendor Rejection Reason (Required) - multiline textarea, auto-emailed to vendor |
+| Request Credit | Request credit note from supplier | Credit Reason dropdown, Amount Type (Full/Variance/Specific), Response Deadline (3-14 days), optional Message to Supplier |
+
+**Status Flags**
+| Action | Description | Configuration |
+|--------|-------------|---------------|
+| Place on Hold | Place invoice in hold queue | Hold Type (Legal, Quality, Variance, Compliance) |
+| Flag for Fraud Review | Flag for fraud investigation | No additional config |
+
+**UI Standardization**: Auto-Accept and Auto-Reject use identical layouts with labeled form groups, Required badges, and consistent spacing for seamless toggling between actions.
 
 #### Real-Time Use Case Example
 
