@@ -7220,19 +7220,7 @@ export default function BusinessRules() {
                                   />
                                 )}
                                 
-                                {selectedAction?.requiresInput === "rejection_reason" && (
-                                  <div className="flex-1 space-y-1">
-                                    <Input
-                                      placeholder="Enter rejection reason to send to vendor..."
-                                      value={action.value}
-                                      onChange={(e) => updateAction(action.id, "value", e.target.value)}
-                                      data-testid={`input-rejection-reason-${action.id}`}
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                      This message will be auto-emailed to the vendor.
-                                    </p>
-                                  </div>
-                                )}
+                                {/* rejection_reason UI moved to below the action row for consistency with audit_comment */}
                                 
                                 {selectedAction?.requiresInput === "document_owner" && (
                                   <Select value={action.value || "po_requester"} onValueChange={(v) => updateAction(action.id, "value", v)}>
@@ -7287,6 +7275,26 @@ export default function BusinessRules() {
                                   />
                                   <p className="text-xs text-muted-foreground">
                                     This comment will be logged in the audit trail explaining why the variance was accepted.
+                                  </p>
+                                </div>
+                              )}
+                              
+                              {selectedAction?.requiresInput === "rejection_reason" && (
+                                <div className="space-y-2 mt-2">
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="h-4 w-4 text-muted-foreground" />
+                                    <span className="text-sm font-medium">Vendor Rejection Reason</span>
+                                    <Badge variant="outline" className="text-xs text-destructive border-destructive">Required</Badge>
+                                  </div>
+                                  <Textarea
+                                    placeholder="e.g., Invoice rejected due to price variance > 10% vs PO."
+                                    value={action.value || ""}
+                                    onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                                    className={`min-h-[80px] resize-none ${!action.value ? 'border-destructive' : ''}`}
+                                    data-testid={`textarea-rejection-reason-${action.id}`}
+                                  />
+                                  <p className="text-xs text-muted-foreground">
+                                    This message will be auto-emailed to the vendor explaining why the invoice was rejected.
                                   </p>
                                 </div>
                               )}
