@@ -300,6 +300,14 @@ npm run db:studio    # Open Drizzle Studio
 
 ## Recent Changes
 
+- **Auto-Approval (Phase 5) Refinements (January 2026)**:
+  - Removed payment-related actions (system does NOT support payments) - only "Auto-Approve & Post" action available
+  - Added optional "Approval Note / Audit Comment" field that writes to Invoice History for audit purposes
+  - Default Audit Sampling Rate set to 5% (best practice) instead of 0%
+  - Added "Auto-Approval Safety Nets" section to Global Settings > Approval Governance with:
+    - Max Daily Auto-Approval Value ($) with progress visualization
+    - Max Daily Transaction Count (#) with progress visualization
+    - Safety override warning when limits are reached
 - **Exception Rule Actions Enhanced (January 2026)**:
   - Renamed "Auto-Reject Invoice" to "Auto-Reject" with standardized UI matching Auto-Accept layout
   - Auto-Reject now uses multiline Textarea with "Vendor Rejection Reason" label and Required badge

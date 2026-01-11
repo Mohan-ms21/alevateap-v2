@@ -690,18 +690,29 @@ Exception rules support three action categories in the Actions dropdown:
 
 #### Guardrails
 
-| Guardrail | Description |
-|-----------|-------------|
-| Daily Limit | Maximum auto-approved amount per day |
-| Count Limit | Maximum number of auto-approvals per day |
-| Supplier Limit | Maximum per supplier per period |
-| Audit Sampling | Percentage randomly routed for review |
+| Guardrail | Description | Default |
+|-----------|-------------|---------|
+| Safety Cap | Maximum invoice amount for auto-approval | Configurable per rule |
+| Random Audit Rate | Percentage randomly routed for manual review | 5% (recommended) |
+
+**System-Wide Safety Nets** (configured in Global Settings > Approval Governance):
+
+| Limit | Description |
+|-------|-------------|
+| Max Daily Auto-Approval Value | Cumulative daily $ limit - system stops auto-approving when reached |
+| Max Daily Transaction Count | Maximum invoices auto-approved in 24 hours |
+
+When either system-wide limit is reached, all subsequent invoices are routed for manual approval until the next business day.
 
 **Actions Available**:
-- Approve and post
-- Approve and schedule payment
-- Approve with note
-- Apply to payment batch
+| Action | Description | Configuration |
+|--------|-------------|---------------|
+| Auto-Approve & Post | Approve invoice and post to ERP | Approval Note / Audit Comment (Optional) - written to Invoice History |
+
+**Note**: Payment scheduling is handled separately by the ERP system. Alevate AP does not process payments directly.
+
+**Default Settings**:
+- Audit Sampling Rate: 5% (best practice default - percentage randomly routed for manual review)
 
 #### Real-Time Use Case Example
 
