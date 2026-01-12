@@ -60,6 +60,8 @@ import {
   MinusCircle,
   Building2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   X,
   Settings,
   Loader2,
@@ -68,6 +70,10 @@ import {
   Star,
   Eye,
   Save,
+  Calendar,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -76,6 +82,32 @@ type RiskLevel = "low" | "medium" | "high" | "critical";
 type BankStatus = "verified" | "changed" | "unverified";
 type VendorStatus = "active" | "blocked" | "inactive";
 type ERPSystem = "SAP" | "NetSuite" | "Oracle" | "Dynamics";
+type Timeframe = "30d" | "90d" | "ytd" | "1y" | "all";
+type SortField = "name" | "spend" | "risk" | "lastActivity" | null;
+type SortDirection = "asc" | "desc";
+
+const timeframeOptions = [
+  { value: "30d", label: "Last 30 Days" },
+  { value: "90d", label: "Last 90 Days" },
+  { value: "ytd", label: "YTD" },
+  { value: "1y", label: "Last Year" },
+  { value: "all", label: "All Time" },
+];
+
+const getTimeframeLabel = (tf: Timeframe) => {
+  return timeframeOptions.find(o => o.value === tf)?.label || "YTD";
+};
+
+const getSpendColumnHeader = (tf: Timeframe) => {
+  switch (tf) {
+    case "30d": return "Spend (30d)";
+    case "90d": return "Spend (90d)";
+    case "ytd": return "Spend (YTD)";
+    case "1y": return "Spend (1Y)";
+    case "all": return "Spend (All)";
+    default: return "Spend";
+  }
+};
 
 interface EntityScope {
   type: "global" | "specific";

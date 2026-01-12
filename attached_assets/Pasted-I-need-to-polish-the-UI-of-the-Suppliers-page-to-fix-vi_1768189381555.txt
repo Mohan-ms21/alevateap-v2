@@ -1,0 +1,34 @@
+I need to polish the UI of the "Suppliers" page to fix visual hierarchy issues and add table interactions.
+
+**1. Refine Top KPI Cards (Visuals):**
+   - **Font Sizing:** Reduce the main metric value from `text-4xl` to `text-2xl` (font-semibold). Make the label text smaller (`text-sm text-gray-500`).
+   - **Portal Adoption Card:**
+     - **Layout:** Change to a "Mini Donut Ring" chart (or a very thin 4px progress bar).
+     - **Text:** Display the percentage "45%" inside the ring or next to it. Move "Target: 80%" to a subtle footer text.
+   - **General:** Ensure all cards have equal height and padding.
+
+**2. Add "Timeframe" Context Control:**
+   - **Location:** In the Toolbar, add a Dropdown next to the "Saved Views" or "Filters" button.
+   - **Label:** "Timeframe: YTD" (Default).
+   - **Options:** [Last 30 Days, Last 90 Days, YTD, Last Year, All Time].
+   - **Interaction:**
+     - When changed, update the Top KPI numbers.
+     - **Update Grid Column:** Change the "Financials" column header to match (e.g., "Spend (Last 30d)").
+
+**3. Polish "Payment Terms" Column:**
+   - **Current:** Plain text.
+   - **Update:** Render these values as **Badges/Chips** (`bg-gray-100 text-gray-700 text-xs font-mono`).
+   - **Border:** Add a subtle border (`border-gray-200`) to make them look like system codes.
+
+**4. Table Hygiene (Sorting & Pagination):**
+   - **Headers:** Add sort indicators (`↕` or Arrow icons) to: "Vendor Identity", "Financials", "Risk", and "Last Activity".
+     - *Behavior:* Clicking toggles Ascending/Descending.
+   - **Footer:** Add a sticky Pagination Bar at the bottom of the table container.
+     - **Left:** "Showing 1-20 of 2,405".
+     - **Right:** "Rows per page: [20]" dropdown and `< Previous | Next >` buttons.
+
+**5. "Financials" Column Formatting:**
+   - Stack the values cleanly:
+     - **Top Line:** Spend Amount (Black, Bold).
+     - **Bottom Line:** Credit Amount (Green, Smaller).
+   - Remove the literal text label "YTD:" to save space (since the header now declares the timeframe).
