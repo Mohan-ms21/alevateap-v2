@@ -729,7 +729,7 @@ export default function Suppliers() {
         {/* Portal Adoption - with Circular Progress Ring */}
         <Card className="hover-elevate min-h-[140px] relative overflow-hidden" data-testid="kpi-portal-adoption">
           <CardContent className="p-5 h-full flex flex-col relative z-10">
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Portal Adoption</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Supplier Portal Adoption</p>
             <div className="flex-1 flex items-center gap-4 mt-2">
               {/* Circular Progress Ring */}
               <div className="relative h-16 w-16">
