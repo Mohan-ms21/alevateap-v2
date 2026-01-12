@@ -2749,7 +2749,8 @@ const initialRules: BusinessRule[] = [
     priority: 15,
     conditionSummary: "Price Variance > 10%",
     stopProcessing: true,
-    metricsCount: 72
+    metricsCount: 72,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "5",
@@ -2832,7 +2833,17 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Category = Utilities AND Supplier = Pre-Approved",
     stopProcessing: true,
     metricsCount: 423,
-    scope: { type: "specific", companyCodes: ["DE-200", "DE-201"], erpSystems: ["SAP"] }
+    scope: { type: "specific", companyCodes: ["DE-200", "DE-201"], erpSystems: ["SAP"] },
+    specializedSettings: {
+      autoApproval: {
+        maxAutoApprovalAmount: 2000,
+        auditSamplingRate: 10,
+        postingStrategy: "wait_for_due_date",
+        holdDaysBuffer: 5,
+        sendDigestEmail: true,
+        digestEmailRecipient: "utilities-team@company.com"
+      }
+    }
   },
   {
     id: "8",
@@ -2853,7 +2864,14 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Supplier Country != USA",
     stopProcessing: false,
     metricsCount: 187,
-    scope: { type: "specific", companyCodes: ["US-100", "US-101", "CA-300"], erpSystems: ["SAP", "Oracle"] }
+    scope: { type: "specific", companyCodes: ["US-100", "US-101", "CA-300"], erpSystems: ["SAP", "Oracle"] },
+    specializedSettings: {
+      routing: {
+        approvalStrategy: "direct",
+        routingMode: "sequential",
+        skipIfAutoApproved: false
+      }
+    }
   },
   {
     id: "9",
@@ -2876,7 +2894,16 @@ const initialRules: BusinessRule[] = [
     priority: 22,
     conditionSummary: "Category = Marketing OR Advertising",
     stopProcessing: false,
-    metricsCount: 298
+    metricsCount: 298,
+    scope: { type: "global", companyCodes: [], erpSystems: [] },
+    specializedSettings: {
+      coding: {
+        invoiceType: "all",
+        overwriteExistingValues: true,
+        splitAllocations: false,
+        defaultCostCenter: "CC-MARKETING"
+      }
+    }
   },
   {
     id: "10",
@@ -2896,7 +2923,14 @@ const initialRules: BusinessRule[] = [
     priority: 35,
     conditionSummary: "Invoice Date > 90 days old",
     stopProcessing: false,
-    metricsCount: 45
+    metricsCount: 45,
+    scope: { type: "global", companyCodes: [], erpSystems: [] },
+    specializedSettings: {
+      dataQuality: {
+        validationStrictness: "warn",
+        createException: true
+      }
+    }
   },
   {
     id: "11",
@@ -2919,7 +2953,16 @@ const initialRules: BusinessRule[] = [
     priority: 28,
     conditionSummary: "Category = Services AND Contract exists",
     stopProcessing: false,
-    metricsCount: 201
+    metricsCount: 201,
+    scope: { type: "global", companyCodes: [], erpSystems: [] },
+    specializedSettings: {
+      matching: {
+        toleranceType: "amount",
+        toleranceValue: 100,
+        allowPartialMatch: true,
+        requireReceiptMatch: false
+      }
+    }
   },
   {
     id: "12",
@@ -2940,7 +2983,14 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Due Date < 3 Days",
     stopProcessing: true,
     metricsCount: 34,
-    scope: { type: "global", companyCodes: [], erpSystems: [] }
+    scope: { type: "global", companyCodes: [], erpSystems: [] },
+    specializedSettings: {
+      routing: {
+        approvalStrategy: "direct",
+        routingMode: "parallel",
+        skipIfAutoApproved: true
+      }
+    }
   },
   {
     id: "13",
@@ -2962,7 +3012,13 @@ const initialRules: BusinessRule[] = [
     stopProcessing: false,
     metricsCount: 89,
     lastTriggeredAt: new Date(Date.now() - 5 * 60000).toISOString(),
-    scope: { type: "specific", companyCodes: ["UK-400"], erpSystems: ["Oracle"] }
+    scope: { type: "specific", companyCodes: ["UK-400"], erpSystems: ["Oracle"] },
+    specializedSettings: {
+      dataQuality: {
+        validationStrictness: "block",
+        createException: false
+      }
+    }
   },
   {
     id: "14",
@@ -2988,7 +3044,14 @@ const initialRules: BusinessRule[] = [
     stopProcessing: false,
     metricsCount: 156,
     lastTriggeredAt: new Date(Date.now() - 30 * 60000).toISOString(),
-    scope: { type: "specific", companyCodes: ["JP-500", "SG-501", "AU-502"], erpSystems: ["NetSuite"] }
+    scope: { type: "specific", companyCodes: ["JP-500", "SG-501", "AU-502"], erpSystems: ["NetSuite"] },
+    specializedSettings: {
+      routing: {
+        approvalStrategy: "chain_of_command",
+        routingMode: "sequential",
+        skipIfAutoApproved: false
+      }
+    }
   },
   {
     id: "15",
@@ -3010,7 +3073,15 @@ const initialRules: BusinessRule[] = [
     stopProcessing: false,
     metricsCount: 445,
     lastTriggeredAt: new Date(Date.now() - 10 * 60000).toISOString(),
-    scope: { type: "specific", companyCodes: ["US-101", "UK-400"], erpSystems: ["Oracle"] }
+    scope: { type: "specific", companyCodes: ["US-101", "UK-400"], erpSystems: ["Oracle"] },
+    specializedSettings: {
+      coding: {
+        invoiceType: "all",
+        overwriteExistingValues: true,
+        splitAllocations: true,
+        defaultCostCenter: ""
+      }
+    }
   },
   {
     id: "16",
@@ -3034,7 +3105,17 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Status = Approved AND PO Matched",
     stopProcessing: true,
     metricsCount: 278,
-    scope: { type: "specific", companyCodes: ["JP-500", "SG-501"], erpSystems: ["NetSuite"] }
+    scope: { type: "specific", companyCodes: ["JP-500", "SG-501"], erpSystems: ["NetSuite"] },
+    specializedSettings: {
+      autoApproval: {
+        maxAutoApprovalAmount: 10000,
+        auditSamplingRate: 15,
+        postingStrategy: "post_immediately",
+        holdDaysBuffer: 0,
+        sendDigestEmail: false,
+        digestEmailRecipient: ""
+      }
+    }
   },
   {
     id: "sys-1",
@@ -3055,7 +3136,8 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Price Variance exists",
     stopProcessing: false,
-    metricsCount: 344
+    metricsCount: 344,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "sys-2",
@@ -3076,7 +3158,8 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Quantity Variance exists",
     stopProcessing: false,
-    metricsCount: 317
+    metricsCount: 317,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "sys-3",
@@ -3097,7 +3180,8 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "PO Number is missing",
     stopProcessing: false,
-    metricsCount: 134
+    metricsCount: 134,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "sys-4",
@@ -3118,7 +3202,8 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Tax Variance > Tolerance",
     stopProcessing: false,
-    metricsCount: 198
+    metricsCount: 198,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "sys-5",
@@ -3139,7 +3224,8 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Duplicate Flag is True",
     stopProcessing: true,
-    metricsCount: 347
+    metricsCount: 347,
+    scope: { type: "global", companyCodes: [], erpSystems: [] }
   },
   {
     id: "sys-tax-1",
@@ -3164,7 +3250,16 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Supplier Country = CA AND Ship-to = CA AND Province = Ontario",
     stopProcessing: false,
-    metricsCount: 0
+    metricsCount: 0,
+    scope: { type: "specific", companyCodes: ["CA001"], erpSystems: [] },
+    specializedSettings: {
+      coding: {
+        invoiceType: "all",
+        overwriteExistingValues: false,
+        splitAllocations: false,
+        defaultCostCenter: ""
+      }
+    }
   },
   {
     id: "sys-tax-2",
@@ -3189,7 +3284,16 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Supplier Country = CA AND Ship-to = CA AND Province = BC",
     stopProcessing: false,
-    metricsCount: 0
+    metricsCount: 0,
+    scope: { type: "specific", companyCodes: ["CA001"], erpSystems: [] },
+    specializedSettings: {
+      coding: {
+        invoiceType: "all",
+        overwriteExistingValues: false,
+        splitAllocations: false,
+        defaultCostCenter: ""
+      }
+    }
   },
   {
     id: "sys-tax-3",
@@ -3213,7 +3317,16 @@ const initialRules: BusinessRule[] = [
     isSystemRule: true,
     conditionSummary: "Supplier Country = DE AND Ship-to = DE",
     stopProcessing: false,
-    metricsCount: 0
+    metricsCount: 0,
+    scope: { type: "specific", companyCodes: ["DE001"], erpSystems: ["SAP"] },
+    specializedSettings: {
+      coding: {
+        invoiceType: "all",
+        overwriteExistingValues: false,
+        splitAllocations: false,
+        defaultCostCenter: ""
+      }
+    }
   }
 ];
 
@@ -9861,6 +9974,7 @@ export default function BusinessRules() {
                                 isSystemRule={rule.isSystemRule}
                                 stopProcessing={rule.stopProcessing}
                                 scope={rule.scope}
+                                specializedSettings={rule.specializedSettings}
                                 isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
                                 performance={{
                                   invoicesProcessed: rule.metricsCount || 0,
@@ -9929,6 +10043,7 @@ export default function BusinessRules() {
                             isSystemRule={rule.isSystemRule}
                             stopProcessing={rule.stopProcessing}
                             scope={rule.scope}
+                            specializedSettings={rule.specializedSettings}
                             isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
                             performance={{
                               invoicesProcessed: rule.metricsCount || 0,
@@ -9962,6 +10077,7 @@ export default function BusinessRules() {
                       isSystemRule={rule.isSystemRule}
                       stopProcessing={rule.stopProcessing}
                       scope={rule.scope}
+                      specializedSettings={rule.specializedSettings}
                       isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
                       performance={{
                         invoicesProcessed: rule.metricsCount || 0,

@@ -3,12 +3,54 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2 } from "lucide-react";
+import { Sparkles, Edit, Trash2, TrendingUp, Lock, GripVertical, Octagon, Globe, Building2, DollarSign, Percent, Shield, GitBranch, Link2, CheckCircle } from "lucide-react";
 
 interface EntityScope {
   type: "global" | "specific";
   companyCodes: string[];
   erpSystems?: string[];
+}
+
+interface MatchingSettings {
+  toleranceType: "amount" | "percentage";
+  toleranceValue: number;
+  allowPartialMatch: boolean;
+  requireReceiptMatch: boolean;
+}
+
+interface AutoApprovalSettings {
+  maxAutoApprovalAmount: number;
+  auditSamplingRate: number;
+  postingStrategy: "post_immediately" | "wait_for_due_date";
+  holdDaysBuffer: number;
+  sendDigestEmail: boolean;
+  digestEmailRecipient: string;
+}
+
+interface CodingSettings {
+  invoiceType: "non_po" | "po_only" | "all";
+  overwriteExistingValues: boolean;
+  splitAllocations: boolean;
+  defaultCostCenter: string;
+}
+
+interface RoutingSettings {
+  approvalStrategy: "direct" | "chain_of_command";
+  routingMode: "sequential" | "parallel";
+  skipIfAutoApproved: boolean;
+}
+
+interface DataQualitySettings {
+  validationStrictness: "block" | "warn";
+  createException: boolean;
+}
+
+interface RuleSpecializedSettings {
+  matching?: MatchingSettings;
+  autoApproval?: AutoApprovalSettings;
+  coding?: CodingSettings;
+  routing?: RoutingSettings;
+  dataQuality?: DataQualitySettings;
 }
 
 // Rule type color configuration matching List View
@@ -61,6 +103,7 @@ interface BusinessRuleCardProps {
   stopProcessing?: boolean;
   scope?: EntityScope;
   isInherited?: boolean;
+  specializedSettings?: RuleSpecializedSettings;
   performance?: {
     invoicesProcessed: number;
     timesSaved: string;
@@ -85,6 +128,7 @@ export default function BusinessRuleCard({
   stopProcessing = false,
   scope,
   isInherited = false,
+  specializedSettings,
   performance,
   onToggle,
   onEdit,
@@ -152,6 +196,114 @@ export default function BusinessRuleCard({
     e.stopPropagation();
   };
   
+  const renderSpecializedSettingsSummary = () => {
+    if (!specializedSettings) return null;
+    
+    const ruleTypeLower = ruleType.toLowerCase();
+    
+    if (ruleTypeLower === "matching" && specializedSettings.matching) {
+      const s = specializedSettings.matching;
+      return (
+        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300">
+            <Link2 className="h-3 w-3" />
+            {s.toleranceValue}{s.toleranceType === "percentage" ? "%" : "$"} tolerance
+          </span>
+          {s.requireReceiptMatch && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300">
+              Receipt Required
+            </span>
+          )}
+          {s.allowPartialMatch && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-cyan-50 dark:bg-cyan-950/40 text-cyan-700 dark:text-cyan-300">
+              Partial OK
+            </span>
+          )}
+        </div>
+      );
+    }
+    
+    if (ruleTypeLower === "auto_approval" && specializedSettings.autoApproval) {
+      const s = specializedSettings.autoApproval;
+      return (
+        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300">
+            <CheckCircle className="h-3 w-3" />
+            Cap: ${s.maxAutoApprovalAmount.toLocaleString()}
+          </span>
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300">
+            {s.auditSamplingRate}% audit
+          </span>
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300">
+            {s.postingStrategy === "wait_for_due_date" ? "Post on Due Date" : "Post Immediately"}
+          </span>
+        </div>
+      );
+    }
+    
+    if (ruleTypeLower === "coding_allocation" && specializedSettings.coding) {
+      const s = specializedSettings.coding;
+      const invoiceLabel = s.invoiceType === "non_po" ? "Non-PO" : s.invoiceType === "po_only" ? "PO Only" : "All";
+      return (
+        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">
+            <DollarSign className="h-3 w-3" />
+            {invoiceLabel} Invoices
+          </span>
+          {s.overwriteExistingValues && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">
+              Overwrite
+            </span>
+          )}
+          {s.defaultCostCenter && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300">
+              CC: {s.defaultCostCenter}
+            </span>
+          )}
+        </div>
+      );
+    }
+    
+    if (ruleTypeLower === "routing" && specializedSettings.routing) {
+      const s = specializedSettings.routing;
+      return (
+        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
+            <GitBranch className="h-3 w-3" />
+            {s.approvalStrategy === "chain_of_command" ? "Chain of Command" : "Direct"}
+          </span>
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
+            {s.routingMode === "parallel" ? "Parallel" : "Sequential"}
+          </span>
+          {s.skipIfAutoApproved && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300">
+              Skip if Auto-Approved
+            </span>
+          )}
+        </div>
+      );
+    }
+    
+    if (ruleTypeLower === "validation" && specializedSettings.dataQuality) {
+      const s = specializedSettings.dataQuality;
+      return (
+        <div className="flex flex-wrap items-center gap-1.5 mt-2">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300">
+            <Shield className="h-3 w-3" />
+            {s.validationStrictness === "block" ? "Block Processing" : "Warn Only"}
+          </span>
+          {s.createException && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300">
+              Create Exception
+            </span>
+          )}
+        </div>
+      );
+    }
+    
+    return null;
+  };
+  
   return (
     <Card 
       className={`cursor-pointer transition-colors hover:bg-muted/50 ${isSystemRule ? "bg-gray-50 dark:bg-slate-900/50 border-gray-200 dark:border-gray-700" : ""}`}
@@ -208,6 +360,8 @@ export default function BusinessRuleCard({
       </CardHeader>
       <CardContent className="space-y-3 pt-0">
         <p className="text-sm text-muted-foreground">{description}</p>
+        
+        {renderSpecializedSettingsSummary()}
         
         {performance && (
           <div className="bg-accent/50 rounded-lg p-3 space-y-2">
