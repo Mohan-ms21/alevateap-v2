@@ -1165,7 +1165,7 @@ export default function Suppliers() {
               </TableHead>
               <TableHead className="w-[60px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">Country</TableHead>
               <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
-              <TableHead className="w-[14%] min-w-[140px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Scope / Entities</TableHead>
+              <TableHead className="w-[14%] min-w-[140px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Entity</TableHead>
               <TableHead className="w-[16%] min-w-[160px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Primary Contact</TableHead>
               <TableHead className="w-[11%] min-w-[110px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Tax / VAT ID</TableHead>
               <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Portal Status</TableHead>
