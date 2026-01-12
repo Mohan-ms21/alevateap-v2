@@ -1124,18 +1124,30 @@ export default function Suppliers() {
       </div>
 
       {/* Block B: Data table */}
-      <div className="border rounded-md mt-6">
-        <Table>
+      <div className="border rounded-md mt-6 overflow-hidden">
+        <Table className="w-full table-fixed">
+          <colgroup>
+            <col className="w-[40px]" />
+            <col className="w-[220px]" />
+            <col className="w-[70px]" />
+            <col />
+            <col className="w-[100px]" />
+            <col className="w-[130px]" />
+            <col className="w-[100px]" />
+            <col className="w-[100px]" />
+            <col className="w-[70px]" />
+            <col className="w-[50px]" />
+          </colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[40px]">
+              <TableHead>
                 <Checkbox
                   checked={selectedRows.size === paginatedVendors.length && paginatedVendors.length > 0}
                   onCheckedChange={toggleAllRows}
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="font-medium w-[280px] pl-4 pr-2">
+              <TableHead className="font-medium pl-2">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("name")}
@@ -1145,10 +1157,10 @@ export default function Suppliers() {
                   <SortIcon field="name" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium w-[90px] text-center">ERP</TableHead>
-              <TableHead className="font-medium w-[200px]">Entity</TableHead>
-              <TableHead className="font-medium w-[120px]">Portal Status</TableHead>
-              <TableHead className="font-medium w-[160px]">
+              <TableHead className="font-medium text-center">ERP</TableHead>
+              <TableHead className="font-medium">Entity</TableHead>
+              <TableHead className="font-medium">Portal Status</TableHead>
+              <TableHead className="font-medium">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("spend")}
@@ -1158,8 +1170,8 @@ export default function Suppliers() {
                   <SortIcon field="spend" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium w-[110px]">Payment Terms</TableHead>
-              <TableHead className="font-medium w-[120px]">
+              <TableHead className="font-medium">Payment Terms</TableHead>
+              <TableHead className="font-medium">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("lastActivity")}
@@ -1169,7 +1181,7 @@ export default function Suppliers() {
                   <SortIcon field="lastActivity" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium w-[80px]">
+              <TableHead className="font-medium">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("risk")}
@@ -1179,7 +1191,7 @@ export default function Suppliers() {
                   <SortIcon field="risk" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium w-[60px]">Actions</TableHead>
+              <TableHead className="font-medium">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1197,14 +1209,14 @@ export default function Suppliers() {
                   />
                 </TableCell>
                 
-                <TableCell className="w-[280px] pl-4 pr-2 align-middle">
-                  <div className="flex items-center gap-2 max-w-[260px]">
+                <TableCell className="pl-2 align-middle">
+                  <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8 flex-shrink-0">
                       <AvatarFallback className="text-xs bg-slate-100 dark:bg-slate-800">
                         {vendor.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 overflow-hidden">
                       <div className="flex items-center gap-1.5">
                         {vendor.isBlocked ? (
                           <span className="font-medium text-sm text-muted-foreground line-through flex items-center gap-1 truncate">
@@ -1212,7 +1224,7 @@ export default function Suppliers() {
                             <span className="truncate">{vendor.name}</span>
                           </span>
                         ) : (
-                          <span className="font-medium text-sm truncate max-w-[180px]">{vendor.name}</span>
+                          <span className="font-medium text-sm truncate">{vendor.name}</span>
                         )}
                         {vendor.isOneTimeSupplier && (
                           <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 flex-shrink-0">1x</Badge>
@@ -1223,11 +1235,11 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[90px] text-center align-middle">
+                <TableCell className="text-center align-middle">
                   {getSourceBadge(vendor.sourceSystem)}
                 </TableCell>
                 
-                <TableCell className="w-[200px] align-middle">
+                <TableCell className="align-middle overflow-hidden">
                   <div className="space-y-0.5">
                     {vendor.companyCodes.slice(0, 2).map((code) => {
                       const info = getEntityInfo(code);
@@ -1276,11 +1288,11 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[120px] align-middle">
+                <TableCell className="align-middle">
                   {getPortalStatusBadge(vendor.portalStatus)}
                 </TableCell>
                 
-                <TableCell className="w-[160px] align-middle">
+                <TableCell className="align-middle">
                   <div className="space-y-0.5">
                     <div className="text-sm font-semibold">{formatCurrency(vendor.spendYTD)}</div>
                     {vendor.availableCredit > 0 && (
@@ -1291,25 +1303,25 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[110px] align-middle">
-                  <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md whitespace-nowrap">
+                <TableCell className="align-middle">
+                  <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md whitespace-nowrap">
                     {vendor.paymentTerms}
                   </span>
                 </TableCell>
                 
-                <TableCell className="w-[120px] align-middle">
+                <TableCell className="align-middle">
                   <span className="text-xs text-muted-foreground">{vendor.lastActivity}</span>
                 </TableCell>
                 
-                <TableCell className="w-[80px] align-middle">
-                  <div className="flex items-center gap-1.5">
+                <TableCell className="align-middle">
+                  <div className="flex items-center gap-1">
                     {getRiskDot(vendor.riskLevel)}
                     <span className="text-xs text-muted-foreground">{vendor.riskScore}</span>
                     {getBankIcon(vendor.bankStatus)}
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[60px] align-middle">
+                <TableCell className="align-middle">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-actions-${vendor.id}`}>
