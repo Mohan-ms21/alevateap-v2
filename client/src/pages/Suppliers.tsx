@@ -1146,7 +1146,7 @@ export default function Suppliers() {
                 </button>
               </TableHead>
               <TableHead className="font-medium w-[90px] text-center">ERP</TableHead>
-              <TableHead className="font-medium min-w-[200px]">Scope</TableHead>
+              <TableHead className="font-medium w-[200px]">Entity</TableHead>
               <TableHead className="font-medium w-[120px]">Portal Status</TableHead>
               <TableHead className="font-medium w-[160px]">
                 <button 
@@ -1227,7 +1227,7 @@ export default function Suppliers() {
                   {getSourceBadge(vendor.sourceSystem)}
                 </TableCell>
                 
-                <TableCell className="min-w-[200px] align-middle">
+                <TableCell className="w-[200px] align-middle">
                   <div className="space-y-0.5">
                     {vendor.companyCodes.slice(0, 2).map((code) => {
                       const info = getEntityInfo(code);
