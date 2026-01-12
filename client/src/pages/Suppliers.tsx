@@ -714,20 +714,20 @@ export default function Suppliers() {
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-portal-adoption">
           <CardContent className="p-4 h-full flex flex-col justify-between">
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Supplier Portal Adoption</p>
-            <div className="flex items-baseline gap-3">
-              <p className={`text-3xl font-semibold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
-                {metrics.portalAdoption}%
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                <span className="font-semibold text-gray-700 dark:text-gray-300">{metrics.registeredCount}</span> registered
-              </p>
-            </div>
+            <p className={`text-3xl font-semibold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
+              {metrics.portalAdoption}%
+            </p>
             <div>
               <Progress 
                 value={metrics.portalAdoption} 
                 className={`h-1 ${getProgressColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`} 
               />
-              <p className="text-xs text-muted-foreground mt-1">Target: {PORTAL_ADOPTION_TARGET}%</p>
+              <div className="flex items-center justify-between mt-1">
+                <p className="text-xs text-muted-foreground">Target: {PORTAL_ADOPTION_TARGET}%</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  <span className="font-semibold text-gray-700 dark:text-gray-300">{metrics.registeredCount}</span> registered
+                </p>
+              </div>
             </div>
             <Globe className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
