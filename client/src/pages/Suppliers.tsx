@@ -707,7 +707,7 @@ export default function Suppliers() {
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Suppliers</p>
             <p className="text-3xl font-semibold text-gray-900 dark:text-gray-100">{metrics.totalVendors.toLocaleString()}</p>
             <p className="text-xs text-green-600 dark:text-green-400">+2 new this week</p>
-            <Users className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
+            <Users className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-300 dark:text-gray-600" />
           </CardContent>
         </Card>
 
@@ -729,7 +729,7 @@ export default function Suppliers() {
                 </p>
               </div>
             </div>
-            <Globe className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
+            <Globe className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-300 dark:text-gray-600" />
           </CardContent>
         </Card>
 
@@ -742,7 +742,7 @@ export default function Suppliers() {
                   {formatCurrency(metrics.unusedCredits)}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Across 3 vendors</p>
-                <Wallet className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
+                <Wallet className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-300 dark:text-gray-600" />
               </CardContent>
             </Card>
           </TooltipTrigger>
@@ -754,7 +754,7 @@ export default function Suppliers() {
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical Risk</p>
             <p className="text-3xl font-semibold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
             <p className="text-xs text-red-600 dark:text-red-400">Action required</p>
-            <AlertTriangle className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
+            <AlertTriangle className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-300 dark:text-gray-600" />
           </CardContent>
         </Card>
 
@@ -767,7 +767,7 @@ export default function Suppliers() {
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Onboarding</p>
             <p className="text-3xl font-semibold text-gray-900 dark:text-gray-100">{metrics.pendingOnboarding}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400">Avg time: 4 days</p>
-            <Clock className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
+            <Clock className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-300 dark:text-gray-600" />
           </CardContent>
         </Card>
       </div>
