@@ -593,8 +593,10 @@ export default function Suppliers() {
   };
 
   return (
-    <div className="space-y-6" data-testid="page-suppliers">
-      <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-col h-full" data-testid="page-suppliers">
+      {/* Block A: Fixed header, KPIs, and toolbar */}
+      <div className="space-y-6 flex-shrink-0">
+        <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold">Suppliers</h1>
           <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
@@ -677,7 +679,7 @@ export default function Suppliers() {
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-5 gap-4 mt-6">
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-total-vendors">
           <CardContent className="p-4 h-full flex flex-col justify-between">
             <p className="text-sm text-gray-500 dark:text-gray-400">Total Suppliers</p>
@@ -743,8 +745,7 @@ export default function Suppliers() {
         </Card>
       </div>
 
-      <div className="border rounded-lg relative pb-16">
-        <div className="sticky top-0 z-20 bg-background border-b px-4 py-3">
+      <div className="bg-background px-4 py-3 mt-6">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 flex-1">
               <Popover>
@@ -1120,8 +1121,12 @@ export default function Suppliers() {
             </div>
           )}
         </div>
+      </div>
 
-        <Table>
+      {/* Block B: Scrollable table area */}
+      <div className="flex flex-col flex-1 min-h-0 mt-6 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[40px]">
@@ -1372,9 +1377,10 @@ export default function Suppliers() {
             <p className="text-sm">Try adjusting your search or filter criteria</p>
           </div>
         )}
+        </div>
 
         {sortedVendors.length > 0 && (
-          <div className="sticky bottom-0 z-20 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-4 py-3 flex items-center justify-between shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+          <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-4 py-3 flex items-center justify-between flex-shrink-0">
             <div className="text-sm text-muted-foreground">
               Showing {startRow}-{endRow} of {sortedVendors.length.toLocaleString()}
             </div>
