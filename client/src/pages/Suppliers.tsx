@@ -1131,7 +1131,7 @@ export default function Suppliers() {
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="w-[280px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-2">
+              <TableHead className="w-[25%] min-w-[240px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider pl-2">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("name")}
@@ -1141,33 +1141,33 @@ export default function Suppliers() {
                   <SortIcon field="name" />
                 </button>
               </TableHead>
-              <TableHead className="w-[90px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">ERP</TableHead>
-              <TableHead className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Entity</TableHead>
-              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</TableHead>
-              <TableHead className="w-[120px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
+              <TableHead className="w-[20%] min-w-[200px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Entity Scope</TableHead>
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Portal Status</TableHead>
+              <TableHead className="w-[110px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">
                 <button 
-                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  className="flex items-center gap-1.5 hover:text-foreground justify-end" 
                   onClick={() => handleSort("spend")}
                   data-testid="sort-spend"
                 >
-                  {getSpendColumnHeader(timeframe)}
+                  Spend (YTD)
                   <SortIcon field="spend" />
                 </button>
               </TableHead>
-              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Terms</TableHead>
-              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">Payment Terms</TableHead>
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">
                 <button 
-                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  className="flex items-center gap-1.5 hover:text-foreground justify-end" 
                   onClick={() => handleSort("lastActivity")}
                   data-testid="sort-activity"
                 >
-                  Activity
+                  Last Activity
                   <SortIcon field="lastActivity" />
                 </button>
               </TableHead>
-              <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+              <TableHead className="w-[60px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">
                 <button 
-                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  className="flex items-center gap-1.5 hover:text-foreground justify-end" 
                   onClick={() => handleSort("risk")}
                   data-testid="sort-risk"
                 >
@@ -1175,7 +1175,7 @@ export default function Suppliers() {
                   <SortIcon field="risk" />
                 </button>
               </TableHead>
-              <TableHead className="w-[50px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right pr-4"></TableHead>
+              <TableHead className="w-[50px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right pr-4">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1193,7 +1193,7 @@ export default function Suppliers() {
                   />
                 </TableCell>
                 
-                <TableCell className="w-[280px] pl-2 align-middle">
+                <TableCell className="w-[25%] min-w-[240px] pl-2 align-middle">
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8 flex-shrink-0">
                       <AvatarFallback className="text-xs bg-slate-100 dark:bg-slate-800">
@@ -1219,11 +1219,11 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[90px] text-center align-middle">
+                <TableCell className="w-[70px] text-center align-middle">
                   {getSourceBadge(vendor.sourceSystem)}
                 </TableCell>
                 
-                <TableCell className="align-middle">
+                <TableCell className="w-[20%] min-w-[200px] align-middle">
                   <div className="space-y-0.5">
                     {vendor.companyCodes.slice(0, 2).map((code) => {
                       const info = getEntityInfo(code);
@@ -1276,7 +1276,7 @@ export default function Suppliers() {
                   {getPortalStatusBadge(vendor.portalStatus)}
                 </TableCell>
                 
-                <TableCell className="w-[120px] align-middle">
+                <TableCell className="w-[110px] align-middle text-right">
                   <div className="space-y-0.5">
                     <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{formatCurrency(vendor.spendYTD)}</div>
                     {vendor.availableCredit > 0 && (
@@ -1287,18 +1287,18 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[100px] align-middle">
+                <TableCell className="w-[100px] align-middle text-right">
                   <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md whitespace-nowrap">
                     {vendor.paymentTerms}
                   </span>
                 </TableCell>
                 
-                <TableCell className="w-[100px] align-middle">
+                <TableCell className="w-[100px] align-middle text-right">
                   <span className="text-xs text-gray-500 dark:text-gray-400">{vendor.lastActivity}</span>
                 </TableCell>
                 
-                <TableCell className="w-[70px] align-middle">
-                  <div className="flex items-center gap-1">
+                <TableCell className="w-[60px] align-middle text-right">
+                  <div className="flex items-center gap-1 justify-end">
                     {getRiskDot(vendor.riskLevel)}
                     <span className="text-xs text-gray-500 dark:text-gray-400">{vendor.riskScore}</span>
                     {getBankIcon(vendor.bankStatus)}

@@ -1,0 +1,35 @@
+I need to fix the Typography consistency and Layout stability of the Suppliers Data Grid.
+**Reference:** The "Invoices" page uses Title Case headers (e.g., "Invoice #") and consistent font sizes. The current Suppliers page has mixed uppercase headers and jarring layout shifts.
+
+Please apply these 3 specific fixes:
+
+### **1. Standardize Header Typography (Match Invoices Page)**
+* **Current State:** Mixed casing ("ENTITY" vs "Spend (YTD)").
+* **Fix:** Force ALL headers to use **Title Case** and a standard font class.
+    * **Class:** `text-xs font-semibold text-gray-500 tracking-wider` (Remove `uppercase` if it makes them look aggressive).
+    * **Labels:**
+        * "Supplier Identity" (not SUPPLIER IDENTITY)
+        * "ERP"
+        * "Entity Scope"
+        * "Portal Status"
+        * "Spend (YTD)"
+        * "Payment Terms"
+        * "Last Activity"
+        * "Risk"
+        * "Actions"
+
+### **2. Stabilize Layout (Prevent "Wild" Stretching)**
+* **Issue:** When the sidebar collapses, the "Entity" column stretches too aggressively because it's the only `flex-1` element.
+* **Fix:** Distribute the "Grow" factor between the two main text columns so they expand together proportionally.
+    * **Col 1 (Supplier Identity):** Change from Fixed width to **`w-[25%] min-w-[240px]`**.
+    * **Col 3 (Entity Scope):** Change from `flex-1` to **`w-[20%] min-w-[200px]`**.
+    * **Spacer Column (Invisible):** *Optional Technique:* If the table still feels empty on huge screens, add a generic `flex-1` spacer before the "Actions" column, but standard practice is to let the Identity and Scope columns absorb the space.
+    * **Right Alignment:** Ensure "Spend", "Terms", "Activity", "Risk" columns are **Right-Aligned** or **End-Aligned** if they look better that way (Numerical data usually is), otherwise keep Left but ensure headers align with data.
+
+### **3. Body Font Consistency**
+* **Primary Text (Name, Entity Code):** Ensure it uses `text-sm font-medium text-gray-900`.
+* **Secondary Text (ID, Entity Name):** Ensure it uses `text-xs text-gray-500`.
+* **Payment Terms:** Ensure the "Pill" badge text is `text-xs font-medium`.
+
+**Outcome:**
+Headers should look professional and identical to the Invoices page. Resizing the window (or toggling the sidebar) should smoothly widen the Name and Entity columns without creating awkward empty patches.
