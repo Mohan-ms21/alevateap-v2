@@ -701,34 +701,33 @@ export default function Suppliers() {
         </div>
       </div>
 
-      {/* Enhanced KPI Metrics Grid */}
+      {/* KPI Metrics Grid */}
       <div className="grid grid-cols-5 gap-4 mt-6">
-        {/* Total Suppliers - Gradient Blue Card */}
-        <Card className="hover-elevate min-h-[140px] relative overflow-hidden border-0 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-blue-600 dark:to-blue-700" data-testid="kpi-total-vendors">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMzAiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
-          <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
+        {/* Total Suppliers */}
+        <Card className="hover-elevate min-h-[140px] relative overflow-hidden" data-testid="kpi-total-vendors">
+          <CardContent className="p-5 h-full flex flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm font-medium text-blue-100">Total Suppliers</p>
-                <p className="text-4xl font-bold text-white mt-2">{metrics.totalVendors.toLocaleString()}</p>
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Suppliers</p>
+                <p className="text-4xl font-bold text-gray-900 dark:text-gray-100 mt-2">{metrics.totalVendors.toLocaleString()}</p>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                <Users className="h-6 w-6 text-white" />
+              <div className="h-12 w-12 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                <Users className="h-6 w-6 text-gray-500 dark:text-gray-400" />
               </div>
             </div>
             <div className="flex items-center gap-1.5 mt-3">
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-xs font-medium text-white">
+              <div className="flex items-center gap-1 text-xs font-medium text-gray-600 dark:text-gray-300">
                 <ArrowUp className="h-3 w-3" />
                 <span>+2</span>
               </div>
-              <span className="text-xs text-blue-100">new this week</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">new this week</span>
             </div>
           </CardContent>
         </Card>
 
-        {/* Portal Adoption - with Circular Progress Ring */}
+        {/* Supplier Portal Adoption - with Circular Progress Ring */}
         <Card className="hover-elevate min-h-[140px] relative overflow-hidden" data-testid="kpi-portal-adoption">
-          <CardContent className="p-5 h-full flex flex-col relative z-10">
+          <CardContent className="p-5 h-full flex flex-col">
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Supplier Portal Adoption</p>
             <div className="flex-1 flex items-center gap-4 mt-2">
               {/* Circular Progress Ring */}
@@ -752,7 +751,7 @@ export default function Suppliers() {
                     strokeWidth="6"
                     strokeLinecap="round"
                     strokeDasharray={`${(metrics.portalAdoption / 100) * 175.93} 175.93`}
-                    className={metrics.portalAdoption >= PORTAL_ADOPTION_TARGET ? "text-emerald-500" : metrics.portalAdoption >= PORTAL_ADOPTION_TARGET - 20 ? "text-amber-500" : "text-red-500"}
+                    className="text-gray-900 dark:text-gray-100"
                   />
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
@@ -760,44 +759,36 @@ export default function Suppliers() {
                 </div>
               </div>
               <div>
-                <p className={`text-3xl font-bold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
+                <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">
                   {metrics.portalAdoption}%
                 </p>
-                <p className="text-xs text-muted-foreground">Target: {PORTAL_ADOPTION_TARGET}%</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Target: {PORTAL_ADOPTION_TARGET}%</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 mt-auto">
-              <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               <span className="text-xs text-gray-500 dark:text-gray-400">{Math.round(metrics.totalVendors * metrics.portalAdoption / 100)} registered</span>
             </div>
           </CardContent>
         </Card>
 
-        {/* Unused Credits - Green Gradient */}
+        {/* Unused Credits */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <Card className="hover-elevate cursor-help min-h-[140px] relative overflow-hidden border-0 bg-gradient-to-br from-emerald-500 to-teal-600 dark:from-emerald-600 dark:to-teal-700" data-testid="kpi-unused-credits">
-              <div className="absolute -right-6 -bottom-6 h-32 w-32 rounded-full bg-white/10" />
-              <div className="absolute right-8 bottom-8 h-16 w-16 rounded-full bg-white/10" />
-              <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
+            <Card className="hover-elevate cursor-help min-h-[140px] relative overflow-hidden" data-testid="kpi-unused-credits">
+              <CardContent className="p-5 h-full flex flex-col justify-between">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium text-emerald-100">Unused Credits</p>
-                    <p className="text-3xl font-bold text-white mt-2">
+                    <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Unused Credits</p>
+                    <p className="text-3xl font-bold text-gray-900 dark:text-gray-100 mt-2">
                       {formatCurrency(metrics.unusedCredits)}
                     </p>
                   </div>
-                  <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                    <Wallet className="h-6 w-6 text-white" />
+                  <div className="h-12 w-12 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                    <Wallet className="h-6 w-6 text-gray-500 dark:text-gray-400" />
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-3">
-                  <div className="flex -space-x-1.5">
-                    <div className="h-5 w-5 rounded-full bg-white/30 border-2 border-emerald-500 flex items-center justify-center text-[8px] font-bold text-white">A</div>
-                    <div className="h-5 w-5 rounded-full bg-white/30 border-2 border-emerald-500 flex items-center justify-center text-[8px] font-bold text-white">T</div>
-                    <div className="h-5 w-5 rounded-full bg-white/30 border-2 border-emerald-500 flex items-center justify-center text-[8px] font-bold text-white">G</div>
-                  </div>
-                  <span className="text-xs text-emerald-100">from 3 vendors</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">Across 3 vendors</span>
                 </div>
               </CardContent>
             </Card>
@@ -805,62 +796,51 @@ export default function Suppliers() {
           <TooltipContent>Free cash available to offset payments</TooltipContent>
         </Tooltip>
 
-        {/* Critical Risk - Red Alert Card */}
-        <Card className={`hover-elevate min-h-[140px] relative overflow-hidden ${metrics.criticalRisk > 0 ? 'border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20' : ''}`} data-testid="kpi-critical-risk">
-          <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
+        {/* Critical Risk */}
+        <Card className="hover-elevate min-h-[140px] relative overflow-hidden" data-testid="kpi-critical-risk">
+          <CardContent className="p-5 h-full flex flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical Risk</p>
-                <p className="text-4xl font-bold text-red-600 dark:text-red-400 mt-2">{metrics.criticalRisk}</p>
+                <p className="text-4xl font-bold text-gray-900 dark:text-gray-100 mt-2">{metrics.criticalRisk}</p>
               </div>
-              <div className={`h-12 w-12 rounded-xl flex items-center justify-center ${metrics.criticalRisk > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-gray-100 dark:bg-gray-800'}`}>
-                <AlertTriangle className={`h-6 w-6 ${metrics.criticalRisk > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}`} />
+              <div className="h-12 w-12 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
+                <AlertTriangle className="h-6 w-6 text-gray-500 dark:text-gray-400" />
               </div>
             </div>
             {metrics.criticalRisk > 0 && (
               <div className="flex items-center gap-2 mt-3">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
-                </span>
-                <span className="text-xs font-medium text-red-600 dark:text-red-400">Action required</span>
+                <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Action required</span>
               </div>
             )}
             {metrics.criticalRisk === 0 && (
               <div className="flex items-center gap-1.5 mt-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                <span className="text-xs text-emerald-600 dark:text-emerald-400">All clear</span>
+                <CheckCircle2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                <span className="text-xs text-gray-500 dark:text-gray-400">All clear</span>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Pending Onboarding - Interactive Card */}
+        {/* Pending Onboarding */}
         <Card 
-          className="hover-elevate cursor-pointer min-h-[140px] relative overflow-hidden group border-amber-200/50 dark:border-amber-800/30 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20" 
+          className="hover-elevate cursor-pointer min-h-[140px] relative overflow-hidden group" 
           onClick={filterByPendingOnboarding}
           data-testid="kpi-pending-onboarding"
         >
-          <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
+          <CardContent className="p-5 h-full flex flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Onboarding</p>
-                <p className="text-4xl font-bold text-amber-600 dark:text-amber-400 mt-2">{metrics.pendingOnboarding}</p>
+                <p className="text-4xl font-bold text-gray-900 dark:text-gray-100 mt-2">{metrics.pendingOnboarding}</p>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Clock className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+              <div className="h-12 w-12 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <Clock className="h-6 w-6 text-gray-500 dark:text-gray-400" />
               </div>
             </div>
             <div className="flex items-center justify-between mt-3">
-              <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-0.5">
-                  <div className="h-1 w-3 rounded-full bg-amber-400" />
-                  <div className="h-1 w-3 rounded-full bg-amber-300" />
-                  <div className="h-1 w-3 rounded-full bg-amber-200" />
-                </div>
-                <span className="text-xs text-gray-500 dark:text-gray-400">Avg: 4 days</span>
-              </div>
-              <span className="text-xs text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View all →</span>
+              <span className="text-xs text-gray-500 dark:text-gray-400">Avg: 4 days</span>
+              <span className="text-xs text-gray-600 dark:text-gray-300 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View all →</span>
             </div>
           </CardContent>
         </Card>
