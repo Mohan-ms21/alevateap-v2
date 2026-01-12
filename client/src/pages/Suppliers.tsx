@@ -593,9 +593,9 @@ export default function Suppliers() {
   };
 
   return (
-    <div className="flex flex-col h-full" data-testid="page-suppliers">
+    <div className="flex flex-col min-h-0" data-testid="page-suppliers">
       {/* Block A: Fixed header, KPIs, and toolbar */}
-      <div className="space-y-6 flex-shrink-0">
+      <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold">Suppliers</h1>
@@ -1070,10 +1070,6 @@ export default function Suppliers() {
                   Clear filters
                 </Button>
               )}
-            </div>
-
-            <div className="text-sm text-muted-foreground">
-              {filteredVendors.length} of {mockVendors.length} vendors
             </div>
           </div>
 
