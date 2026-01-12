@@ -15,6 +15,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   Plus, CheckCircle, ArrowRight, ChevronLeft, ChevronRight, ChevronDown,
   ChevronsDown, ChevronsUp,
@@ -293,6 +295,19 @@ const idBasedConditionFields = [
   "po_number", "contract_id", "material_number", "asset_number"
 ];
 
+interface AuditLogEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  action: "created" | "updated" | "activated" | "deactivated" | "deleted";
+  timestamp: string;
+  field?: string;
+  oldValue?: string;
+  newValue?: string;
+  description: string;
+}
+
 interface BusinessRule {
   id: string;
   name: string;
@@ -314,6 +329,7 @@ interface BusinessRule {
   metricsCount?: number;
   lastTriggeredAt?: string | null;
   scope?: EntityScope;
+  auditHistory?: AuditLogEntry[];
 }
 
 // Helper function for relative time display
@@ -2445,6 +2461,51 @@ const createDefaultConditionGroup = (): ConditionGroup => ({
   groups: []
 });
 
+const mockAuditHistory: AuditLogEntry[] = [
+  {
+    id: "ah-1",
+    userId: "u1",
+    userName: "Mike S.",
+    userAvatar: "",
+    action: "updated",
+    timestamp: new Date(Date.now() - 2 * 60 * 60000).toISOString(),
+    field: "Condition",
+    oldValue: "Amount > $500",
+    newValue: "Amount > $1,000",
+    description: "Changed Condition: Amount > $500 → $1,000"
+  },
+  {
+    id: "ah-2",
+    userId: "u2",
+    userName: "Sarah J.",
+    userAvatar: "",
+    action: "activated",
+    timestamp: new Date(Date.now() - 24 * 60 * 60000).toISOString(),
+    description: "Activated Rule"
+  },
+  {
+    id: "ah-3",
+    userId: "u1",
+    userName: "Mike S.",
+    userAvatar: "",
+    action: "updated",
+    timestamp: new Date(Date.now() - 3 * 24 * 60 * 60000).toISOString(),
+    field: "Description",
+    oldValue: "Auto approve small invoices",
+    newValue: "Automatically approve invoices under $500 from verified vendors with matching PO numbers.",
+    description: "Updated Description"
+  },
+  {
+    id: "ah-4",
+    userId: "u3",
+    userName: "Emily D.",
+    userAvatar: "",
+    action: "created",
+    timestamp: new Date(Date.now() - 7 * 24 * 60 * 60000).toISOString(),
+    description: "Created Rule"
+  }
+];
+
 const initialRules: BusinessRule[] = [
   {
     id: "1",
@@ -2469,7 +2530,8 @@ const initialRules: BusinessRule[] = [
     stopProcessing: true,
     metricsCount: 340,
     lastTriggeredAt: new Date(Date.now() - 2 * 60000).toISOString(),
-    scope: { type: "global", companyCodes: [], erpSystems: [] }
+    scope: { type: "global", companyCodes: [], erpSystems: [] },
+    auditHistory: mockAuditHistory
   },
   {
     id: "2",
@@ -3553,6 +3615,21 @@ export default function BusinessRules() {
   const [showReorderConfirm, setShowReorderConfirm] = useState(false);
   const [showBulkDeleteConfirm, setShowBulkDeleteConfirm] = useState(false);
   
+  // Rule Details Drawer state
+  const [selectedRule, setSelectedRule] = useState<BusinessRule | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<"config" | "audit">("config");
+  const [editedRuleName, setEditedRuleName] = useState("");
+  const [editedRuleDescription, setEditedRuleDescription] = useState("");
+  const [editedRuleActive, setEditedRuleActive] = useState(true);
+  const [editedConditionGroups, setEditedConditionGroups] = useState<ConditionGroup>(createDefaultConditionGroup());
+  const [editedActions, setEditedActions] = useState<Action[]>([]);
+  const [editedScope, setEditedScope] = useState<EntityScope>(defaultEntityScope);
+  
+  // Single Rule Delete Confirmation state
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [ruleToDelete, setRuleToDelete] = useState<BusinessRule | null>(null);
+  
   // Multi-Entity Scope state
   const [ruleScope, setRuleScope] = useState<EntityScope>(defaultEntityScope);
   const [scopeFilter, setScopeFilter] = useState<string[]>(["all"]);
@@ -3677,6 +3754,88 @@ export default function BusinessRules() {
   const closeDialog = () => {
     setIsDialogOpen(false);
     resetDialog();
+  };
+
+  // Rule Details Drawer handlers
+  const openRuleDrawer = (rule: BusinessRule) => {
+    setSelectedRule(rule);
+    setEditedRuleName(rule.name);
+    setEditedRuleDescription(rule.description);
+    setEditedRuleActive(rule.isActive);
+    setEditedConditionGroups(JSON.parse(JSON.stringify(rule.conditionGroups)));
+    setEditedActions(JSON.parse(JSON.stringify(rule.actions)));
+    setEditedScope(rule.scope || defaultEntityScope);
+    setDrawerTab("config");
+    setIsDrawerOpen(true);
+  };
+
+  const closeRuleDrawer = () => {
+    setIsDrawerOpen(false);
+    setSelectedRule(null);
+    setDrawerTab("config");
+  };
+
+  const saveRuleChanges = () => {
+    if (!selectedRule) return;
+    
+    setRules(rules.map(r => {
+      if (r.id !== selectedRule.id) return r;
+      
+      const newAuditEntry: AuditLogEntry = {
+        id: `ah-${Date.now()}`,
+        userId: "current-user",
+        userName: "You",
+        action: "updated",
+        timestamp: new Date().toISOString(),
+        description: "Updated rule configuration"
+      };
+      
+      return {
+        ...r,
+        name: editedRuleName,
+        description: editedRuleDescription,
+        isActive: editedRuleActive,
+        conditionGroups: editedConditionGroups,
+        actions: editedActions,
+        scope: editedScope,
+        auditHistory: [newAuditEntry, ...(r.auditHistory || [])]
+      };
+    }));
+    
+    toast({
+      title: "Rule Updated",
+      description: `"${editedRuleName}" has been saved successfully.`,
+    });
+    
+    closeRuleDrawer();
+  };
+
+  // Delete rule handlers
+  const handleDeleteClick = (rule: BusinessRule) => {
+    if (rule.isSystemRule) {
+      toast({
+        title: "Cannot Delete System Rule",
+        description: "System rules cannot be deleted. You can only deactivate them.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setRuleToDelete(rule);
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDeleteRule = () => {
+    if (!ruleToDelete) return;
+    setRules(rules.filter(r => r.id !== ruleToDelete.id));
+    toast({
+      title: "Rule Deleted",
+      description: `"${ruleToDelete.name}" has been permanently deleted.`,
+    });
+    setShowDeleteConfirm(false);
+    setRuleToDelete(null);
+    if (selectedRule?.id === ruleToDelete.id) {
+      closeRuleDrawer();
+    }
   };
 
   const addConditionToGroup = (groupId: string) => {
