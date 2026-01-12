@@ -138,6 +138,7 @@ interface Vendor {
   id: string;
   erpId: string;
   name: string;
+  country: string;
   sourceSystem: ERPSystem;
   companyCodes: string[];
   isOneTimeSupplier: boolean;
@@ -198,29 +199,30 @@ const savedViews: SavedView[] = [
   { id: "high-risk", name: "High Risk Vendors", icon: "alert", filters: { riskLevel: ["high", "critical"] } },
   { id: "pending", name: "Pending Onboarding", icon: "clock", filters: { portalStatus: ["invited"] } },
   { id: "blocked", name: "Blocked Vendors", icon: "ban", filters: { vendorStatus: ["blocked"] } },
+  { id: "missing-email", name: "Missing Email", icon: "mail", filters: { hasMissingEmail: true } },
 ];
 
 const mockVendors: Vendor[] = [
-  { id: "1", erpId: "V-1001", name: "Acme Corporation", sourceSystem: "SAP", companyCodes: ["US-100", "US-101"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 85, riskLevel: "low", bankStatus: "verified", spendYTD: 245000, availableCredit: 1200, paymentTerms: "Net 30", lastActivity: "2 hours ago", lastActivityType: "login", contactName: "Martha Smith", contactEmail: "martha@acme.com", taxId: "US-12-3456789", taxType: "TIN" },
-  { id: "2", erpId: "V-1002", name: "TechSupply Inc.", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 72, riskLevel: "low", bankStatus: "verified", spendYTD: 189500, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "invoice", contactName: "John Davis", contactEmail: "john.davis@techsupply.com", taxId: "US-98-7654321", taxType: "TIN" },
-  { id: "3", erpId: "V-1003", name: "Global Logistics Ltd.", sourceSystem: "NetSuite", companyCodes: ["JP-500", "SG-501"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 45, riskLevel: "medium", bankStatus: "changed", spendYTD: 567800, availableCredit: 3500, paymentTerms: "Net 45", lastActivity: "3 days ago", lastActivityType: "invoice", contactName: "Yuki Tanaka", contactEmail: "y.tanaka@globallogistics.com", taxId: "JP-456789012", taxType: "VAT" },
-  { id: "4", erpId: "V-1004", name: "Premium Office Supplies", sourceSystem: "SAP", companyCodes: ["US-100", "CA-300"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 92, riskLevel: "low", bankStatus: "verified", spendYTD: 78400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Today", lastActivityType: "portal_update", contactName: "Sarah Johnson", contactEmail: "sarah.j@premiumoffice.com", taxId: "US-33-4455667", taxType: "TIN" },
-  { id: "5", erpId: "V-1005", name: "Industrial Equipment Co.", sourceSystem: "Oracle", companyCodes: ["UK-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 28, riskLevel: "high", bankStatus: "unverified", spendYTD: 892300, availableCredit: 12500, paymentTerms: "Net 60", lastActivity: "1 week ago", lastActivityType: "invoice", contactName: "James Wilson", contactEmail: "j.wilson@industrialequip.com", taxId: null, taxType: null },
-  { id: "6", erpId: "V-1006", name: "Quick Print Services", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: true, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 65, riskLevel: "medium", bankStatus: "verified", spendYTD: 12500, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactName: "Mike Brown", contactEmail: "mike@quickprint.com", taxId: "US-77-8899001", taxType: "TIN" },
-  { id: "7", erpId: "V-1007", name: "SecureTech Solutions", sourceSystem: "Dynamics", companyCodes: ["DE-200", "DE-201"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "declined", riskScore: 15, riskLevel: "critical", bankStatus: "changed", spendYTD: 456000, availableCredit: 8900, paymentTerms: "Net 30", lastActivity: "5 days ago", lastActivityType: "invoice", contactName: "Hans Mueller", contactEmail: "h.mueller@securetech.de", taxId: "DE-223344556", taxType: "VAT" },
-  { id: "8", erpId: "V-1008", name: "Metro Cleaning Services", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: true, status: "blocked", portalStatus: "registered", riskScore: 8, riskLevel: "critical", bankStatus: "unverified", spendYTD: 34500, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 month ago", lastActivityType: "invoice", contactName: "Linda Garcia", contactEmail: "linda@metrocleaning.com", taxId: "US-55-6677889", taxType: "TIN" },
-  { id: "9", erpId: "V-1009", name: "CloudHost Pro", sourceSystem: "NetSuite", companyCodes: ["SG-501", "AU-502"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 88, riskLevel: "low", bankStatus: "verified", spendYTD: 156700, availableCredit: 2300, paymentTerms: "Net 30", lastActivity: "3 hours ago", lastActivityType: "login", contactName: "Wei Chen", contactEmail: "wei.chen@cloudhost.io", taxId: "SG-112233445", taxType: "GST" },
-  { id: "10", erpId: "V-1010", name: "Express Couriers Inc.", sourceSystem: "SAP", companyCodes: ["US-101", "CA-300"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 52, riskLevel: "medium", bankStatus: "verified", spendYTD: 89200, availableCredit: 0, paymentTerms: "Net 15", lastActivity: "4 days ago", lastActivityType: "invoice", contactName: "Robert Lee", contactEmail: "r.lee@expresscouriers.com", taxId: "US-66-7788990", taxType: "TIN" },
-  { id: "11", erpId: "V-1011", name: "Offshore Consulting LLC", sourceSystem: "Oracle", companyCodes: ["UK-400", "FR-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 22, riskLevel: "high", bankStatus: "changed", spendYTD: 234500, availableCredit: 5600, paymentTerms: "Net 45", lastActivity: "6 days ago", lastActivityType: "invoice", contactName: "Emma Thompson", contactEmail: "e.thompson@offshoreconsulting.com", taxId: null, taxType: null },
-  { id: "12", erpId: "V-1012", name: "GreenEnergy Systems", sourceSystem: "SAP", companyCodes: ["DE-200"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 78, riskLevel: "low", bankStatus: "verified", spendYTD: 445600, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "portal_update", contactName: "Klaus Weber", contactEmail: "k.weber@greenenergy.de", taxId: "DE-445566778", taxType: "VAT" },
-  { id: "13", erpId: "V-1013", name: "DataSync Technologies", sourceSystem: "Dynamics", companyCodes: ["US-100", "UK-400", "JP-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 35, riskLevel: "high", bankStatus: "unverified", spendYTD: 678900, availableCredit: 4200, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactName: "Alex Turner", contactEmail: "a.turner@datasync.tech", taxId: "US-99-0011223", taxType: "TIN" },
-  { id: "14", erpId: "V-1014", name: "Temp Staff Agency", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: true, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 58, riskLevel: "medium", bankStatus: "verified", spendYTD: 23400, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "3 weeks ago", lastActivityType: "invoice", contactName: "Nancy White", contactEmail: "nancy@tempstaff.com", taxId: "US-88-9900112", taxType: "TIN" },
-  { id: "15", erpId: "V-1015", name: "Alpha Manufacturing", sourceSystem: "SAP", companyCodes: ["MX-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 62, riskLevel: "medium", bankStatus: "verified", spendYTD: 567000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 week ago", lastActivityType: "invoice", contactName: "Carlos Rodriguez", contactEmail: "c.rodriguez@alphamfg.mx", taxId: "MX-334455668", taxType: "VAT" },
-  { id: "16", erpId: "V-1016", name: "Beta Distribution", sourceSystem: "NetSuite", companyCodes: ["AU-502"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 81, riskLevel: "low", bankStatus: "verified", spendYTD: 234000, availableCredit: 1800, paymentTerms: "Net 45", lastActivity: "Today", lastActivityType: "login", contactName: "Oliver Scott", contactEmail: "o.scott@betadist.com.au", taxId: "AU-223344557", taxType: "GST" },
-  { id: "17", erpId: "V-1017", name: "Gamma Services Ltd.", sourceSystem: "Oracle", companyCodes: ["FR-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 75, riskLevel: "low", bankStatus: "verified", spendYTD: 189000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Yesterday", lastActivityType: "invoice", contactName: "Pierre Dubois", contactEmail: "p.dubois@gammaservices.fr", taxId: "FR-112233446", taxType: "VAT" },
-  { id: "18", erpId: "V-1018", name: "Delta Contractors", sourceSystem: "SAP", companyCodes: ["CA-300", "MX-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 48, riskLevel: "medium", bankStatus: "changed", spendYTD: 456000, availableCredit: 2500, paymentTerms: "Net 60", lastActivity: "5 days ago", lastActivityType: "invoice", contactName: "Sophie Martin", contactEmail: "s.martin@deltacontractors.ca", taxId: "CA-778899002", taxType: "GST" },
-  { id: "19", erpId: "V-1019", name: "Legacy Imports Co.", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "inactive", portalStatus: "not_invited", riskScore: 42, riskLevel: "medium", bankStatus: "verified", spendYTD: 123400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactName: null, contactEmail: null, taxId: "US-44-5566779", taxType: "TIN" },
-  { id: "20", erpId: "V-1020", name: "Unknown Vendor LLC", sourceSystem: "Oracle", companyCodes: ["UK-400"], isOneTimeSupplier: false, isBlocked: false, status: "inactive", portalStatus: "not_invited", riskScore: 38, riskLevel: "high", bankStatus: "unverified", spendYTD: 67800, availableCredit: 0, paymentTerms: "Net 45", lastActivity: "1 month ago", lastActivityType: "invoice", contactName: null, contactEmail: null, taxId: null, taxType: null },
+  { id: "1", erpId: "V-1001", name: "Acme Corporation", country: "US", sourceSystem: "SAP", companyCodes: ["US-100", "US-101"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 85, riskLevel: "low", bankStatus: "verified", spendYTD: 245000, availableCredit: 1200, paymentTerms: "Net 30", lastActivity: "2 hours ago", lastActivityType: "login", contactName: "Martha Smith", contactEmail: "martha@acme.com", taxId: "US-12-3456789", taxType: "TIN" },
+  { id: "2", erpId: "V-1002", name: "TechSupply Inc.", country: "US", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 72, riskLevel: "low", bankStatus: "verified", spendYTD: 189500, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "invoice", contactName: "John Davis", contactEmail: "john.davis@techsupply.com", taxId: "US-98-7654321", taxType: "TIN" },
+  { id: "3", erpId: "V-1003", name: "Global Logistics Ltd.", country: "JP", sourceSystem: "NetSuite", companyCodes: ["JP-500", "SG-501"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 45, riskLevel: "medium", bankStatus: "changed", spendYTD: 567800, availableCredit: 3500, paymentTerms: "Net 45", lastActivity: "3 days ago", lastActivityType: "invoice", contactName: "Yuki Tanaka", contactEmail: "y.tanaka@globallogistics.com", taxId: "JP-456789012", taxType: "VAT" },
+  { id: "4", erpId: "V-1004", name: "Premium Office Supplies", country: "US", sourceSystem: "SAP", companyCodes: ["US-100", "CA-300"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 92, riskLevel: "low", bankStatus: "verified", spendYTD: 78400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Today", lastActivityType: "portal_update", contactName: "Sarah Johnson", contactEmail: "sarah.j@premiumoffice.com", taxId: "US-33-4455667", taxType: "TIN" },
+  { id: "5", erpId: "V-1005", name: "Industrial Equipment Co.", country: "GB", sourceSystem: "Oracle", companyCodes: ["UK-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 28, riskLevel: "high", bankStatus: "unverified", spendYTD: 892300, availableCredit: 12500, paymentTerms: "Net 60", lastActivity: "1 week ago", lastActivityType: "invoice", contactName: "James Wilson", contactEmail: "j.wilson@industrialequip.com", taxId: null, taxType: null },
+  { id: "6", erpId: "V-1006", name: "Quick Print Services", country: "US", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: true, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 65, riskLevel: "medium", bankStatus: "verified", spendYTD: 12500, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactName: "Mike Brown", contactEmail: "mike@quickprint.com", taxId: "US-77-8899001", taxType: "TIN" },
+  { id: "7", erpId: "V-1007", name: "SecureTech Solutions", country: "DE", sourceSystem: "Dynamics", companyCodes: ["DE-200", "DE-201"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "declined", riskScore: 15, riskLevel: "critical", bankStatus: "changed", spendYTD: 456000, availableCredit: 8900, paymentTerms: "Net 30", lastActivity: "5 days ago", lastActivityType: "invoice", contactName: "Hans Mueller", contactEmail: "h.mueller@securetech.de", taxId: "DE-223344556", taxType: "VAT" },
+  { id: "8", erpId: "V-1008", name: "Metro Cleaning Services", country: "US", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: true, status: "blocked", portalStatus: "registered", riskScore: 8, riskLevel: "critical", bankStatus: "unverified", spendYTD: 34500, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 month ago", lastActivityType: "invoice", contactName: "Linda Garcia", contactEmail: "linda@metrocleaning.com", taxId: "US-55-6677889", taxType: "TIN" },
+  { id: "9", erpId: "V-1009", name: "CloudHost Pro", country: "SG", sourceSystem: "NetSuite", companyCodes: ["SG-501", "AU-502"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 88, riskLevel: "low", bankStatus: "verified", spendYTD: 156700, availableCredit: 2300, paymentTerms: "Net 30", lastActivity: "3 hours ago", lastActivityType: "login", contactName: "Wei Chen", contactEmail: "wei.chen@cloudhost.io", taxId: "SG-112233445", taxType: "GST" },
+  { id: "10", erpId: "V-1010", name: "Express Couriers Inc.", country: "US", sourceSystem: "SAP", companyCodes: ["US-101", "CA-300"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 52, riskLevel: "medium", bankStatus: "verified", spendYTD: 89200, availableCredit: 0, paymentTerms: "Net 15", lastActivity: "4 days ago", lastActivityType: "invoice", contactName: "Robert Lee", contactEmail: "r.lee@expresscouriers.com", taxId: "US-66-7788990", taxType: "TIN" },
+  { id: "11", erpId: "V-1011", name: "Offshore Consulting LLC", country: "GB", sourceSystem: "Oracle", companyCodes: ["UK-400", "FR-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 22, riskLevel: "high", bankStatus: "changed", spendYTD: 234500, availableCredit: 5600, paymentTerms: "Net 45", lastActivity: "6 days ago", lastActivityType: "invoice", contactName: "Emma Thompson", contactEmail: "e.thompson@offshoreconsulting.com", taxId: null, taxType: null },
+  { id: "12", erpId: "V-1012", name: "GreenEnergy Systems", country: "DE", sourceSystem: "SAP", companyCodes: ["DE-200"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 78, riskLevel: "low", bankStatus: "verified", spendYTD: 445600, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "portal_update", contactName: "Klaus Weber", contactEmail: "k.weber@greenenergy.de", taxId: "DE-445566778", taxType: "VAT" },
+  { id: "13", erpId: "V-1013", name: "DataSync Technologies", country: "US", sourceSystem: "Dynamics", companyCodes: ["US-100", "UK-400", "JP-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 35, riskLevel: "high", bankStatus: "unverified", spendYTD: 678900, availableCredit: 4200, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactName: "Alex Turner", contactEmail: "a.turner@datasync.tech", taxId: "US-99-0011223", taxType: "TIN" },
+  { id: "14", erpId: "V-1014", name: "Temp Staff Agency", country: "US", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: true, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 58, riskLevel: "medium", bankStatus: "verified", spendYTD: 23400, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "3 weeks ago", lastActivityType: "invoice", contactName: "Nancy White", contactEmail: "nancy@tempstaff.com", taxId: "US-88-9900112", taxType: "TIN" },
+  { id: "15", erpId: "V-1015", name: "Alpha Manufacturing", country: "MX", sourceSystem: "SAP", companyCodes: ["MX-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 62, riskLevel: "medium", bankStatus: "verified", spendYTD: 567000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 week ago", lastActivityType: "invoice", contactName: "Carlos Rodriguez", contactEmail: "c.rodriguez@alphamfg.mx", taxId: "MX-334455668", taxType: "VAT" },
+  { id: "16", erpId: "V-1016", name: "Beta Distribution", country: "AU", sourceSystem: "NetSuite", companyCodes: ["AU-502"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 81, riskLevel: "low", bankStatus: "verified", spendYTD: 234000, availableCredit: 1800, paymentTerms: "Net 45", lastActivity: "Today", lastActivityType: "login", contactName: "Oliver Scott", contactEmail: "o.scott@betadist.com.au", taxId: "AU-223344557", taxType: "GST" },
+  { id: "17", erpId: "V-1017", name: "Gamma Services Ltd.", country: "FR", sourceSystem: "Oracle", companyCodes: ["FR-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 75, riskLevel: "low", bankStatus: "verified", spendYTD: 189000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Yesterday", lastActivityType: "invoice", contactName: "Pierre Dubois", contactEmail: "p.dubois@gammaservices.fr", taxId: "FR-112233446", taxType: "VAT" },
+  { id: "18", erpId: "V-1018", name: "Delta Contractors", country: "CA", sourceSystem: "SAP", companyCodes: ["CA-300", "MX-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 48, riskLevel: "medium", bankStatus: "changed", spendYTD: 456000, availableCredit: 2500, paymentTerms: "Net 60", lastActivity: "5 days ago", lastActivityType: "invoice", contactName: "Sophie Martin", contactEmail: "s.martin@deltacontractors.ca", taxId: "CA-778899002", taxType: "GST" },
+  { id: "19", erpId: "V-1019", name: "Legacy Imports Co.", country: "US", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "inactive", portalStatus: "not_invited", riskScore: 42, riskLevel: "medium", bankStatus: "verified", spendYTD: 123400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactName: null, contactEmail: null, taxId: "US-44-5566779", taxType: "TIN" },
+  { id: "20", erpId: "V-1020", name: "Unknown Vendor LLC", country: "GB", sourceSystem: "Oracle", companyCodes: ["UK-400"], isOneTimeSupplier: false, isBlocked: false, status: "inactive", portalStatus: "not_invited", riskScore: 38, riskLevel: "high", bankStatus: "unverified", spendYTD: 67800, availableCredit: 0, paymentTerms: "Net 45", lastActivity: "1 month ago", lastActivityType: "invoice", contactName: null, contactEmail: null, taxId: null, taxType: null },
 ];
 
 const formatCurrency = (value: number) => {
@@ -536,6 +538,7 @@ export default function Suppliers() {
       case "alert": return <AlertTriangle className="h-4 w-4" />;
       case "clock": return <Clock className="h-4 w-4" />;
       case "ban": return <Ban className="h-4 w-4" />;
+      case "mail": return <Mail className="h-4 w-4" />;
       default: return <Eye className="h-4 w-4" />;
     }
   };
@@ -1133,7 +1136,7 @@ export default function Suppliers() {
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="w-[22%] min-w-[220px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider pl-2">
+              <TableHead className="w-[20%] min-w-[200px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider pl-2">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("name")}
@@ -1143,10 +1146,11 @@ export default function Suppliers() {
                   <SortIcon field="name" />
                 </button>
               </TableHead>
-              <TableHead className="w-[80px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
-              <TableHead className="w-[18%] min-w-[180px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Primary Contact</TableHead>
-              <TableHead className="w-[15%] min-w-[160px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Scope / Entities</TableHead>
-              <TableHead className="w-[12%] min-w-[120px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Tax / VAT ID</TableHead>
+              <TableHead className="w-[60px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">Country</TableHead>
+              <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
+              <TableHead className="w-[14%] min-w-[140px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Scope / Entities</TableHead>
+              <TableHead className="w-[16%] min-w-[160px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Primary Contact</TableHead>
+              <TableHead className="w-[11%] min-w-[110px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Tax / VAT ID</TableHead>
               <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Portal Status</TableHead>
               <TableHead className="w-[120px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">
                 <button 
@@ -1186,7 +1190,7 @@ export default function Suppliers() {
                   />
                 </TableCell>
                 
-                <TableCell className="w-[22%] min-w-[220px] pl-2 align-middle">
+                <TableCell className="w-[20%] min-w-[200px] pl-2 align-middle">
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8 flex-shrink-0">
                       <AvatarFallback className="text-xs bg-slate-100 dark:bg-slate-800">
@@ -1212,33 +1216,31 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[80px] text-center align-middle">
+                <TableCell className="w-[60px] text-center align-middle">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="text-xs font-medium text-gray-700 dark:text-gray-300 cursor-help">{vendor.country}</span>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {vendor.country === "US" && "United States"}
+                      {vendor.country === "CA" && "Canada"}
+                      {vendor.country === "GB" && "United Kingdom"}
+                      {vendor.country === "DE" && "Germany"}
+                      {vendor.country === "FR" && "France"}
+                      {vendor.country === "JP" && "Japan"}
+                      {vendor.country === "SG" && "Singapore"}
+                      {vendor.country === "AU" && "Australia"}
+                      {vendor.country === "MX" && "Mexico"}
+                      {vendor.country === "IN" && "India"}
+                    </TooltipContent>
+                  </Tooltip>
+                </TableCell>
+                
+                <TableCell className="w-[70px] text-center align-middle">
                   {getSourceBadge(vendor.sourceSystem)}
                 </TableCell>
                 
-                <TableCell className="w-[18%] min-w-[180px] align-middle">
-                  <div className="space-y-0.5">
-                    {vendor.contactName ? (
-                      <>
-                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{vendor.contactName}</div>
-                        {vendor.contactEmail && (
-                          <a 
-                            href={`mailto:${vendor.contactEmail}`}
-                            className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate"
-                            data-testid={`link-email-${vendor.id}`}
-                          >
-                            <Mail className="h-3 w-3 flex-shrink-0" />
-                            <span className="truncate">{vendor.contactEmail}</span>
-                          </a>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-xs text-gray-400 dark:text-gray-500 italic">No contact</span>
-                    )}
-                  </div>
-                </TableCell>
-                
-                <TableCell className="w-[15%] min-w-[160px] align-middle">
+                <TableCell className="w-[14%] min-w-[140px] align-middle">
                   <div className="space-y-0.5">
                     {vendor.companyCodes.slice(0, 2).map((code) => {
                       const info = getEntityInfo(code);
@@ -1287,7 +1289,29 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[12%] min-w-[120px] align-middle">
+                <TableCell className="w-[16%] min-w-[160px] align-middle">
+                  <div className="space-y-0.5">
+                    {vendor.contactName ? (
+                      <>
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{vendor.contactName}</div>
+                        {vendor.contactEmail && (
+                          <a 
+                            href={`mailto:${vendor.contactEmail}`}
+                            className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors truncate"
+                            data-testid={`link-email-${vendor.id}`}
+                          >
+                            <Mail className="h-3 w-3 flex-shrink-0" />
+                            <span className="truncate">{vendor.contactEmail}</span>
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      <span className="text-xs text-gray-400 dark:text-gray-500 italic">No contact</span>
+                    )}
+                  </div>
+                </TableCell>
+                
+                <TableCell className="w-[11%] min-w-[110px] align-middle">
                   {vendor.taxId ? (
                     <div className="space-y-0.5">
                       <span className="text-[10px] text-gray-500 dark:text-gray-400 uppercase">{vendor.taxType || "ID"}</span>
