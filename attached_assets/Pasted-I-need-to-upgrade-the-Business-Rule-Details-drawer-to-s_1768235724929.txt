@@ -1,0 +1,37 @@
+I need to upgrade the "Business Rule Details" drawer to support full Editing and Viewing capabilities.
+**Current Issue:** The Edit Drawer only shows a static summary. It does not allow modifying the specific "IF/THEN" conditions.
+**Goal:** Reuse the dynamic "Create Rule" builder logic inside the Edit Drawer.
+
+Please implement the following 3 major upgrades:
+
+### **1. Refactor: Create a Shared `RuleLogicBuilder` Component**
+* Extract the form logic from the "Create Rule Wizard" into a reusable component.
+* **Props:** `initialData` (Rule Object), `mode` ('create' | 'edit' | 'view').
+* **Functionality:**
+    * **Condition Builder:** Render the dynamic list of rows (`Field` -> `Operator` -> `Value`).
+        * *Edit Mode:* Allow users to add/remove rows and change values (e.g., change "Amount > 500" to "Amount > 1000").
+        * *View Mode:* Render the inputs as `disabled` (grayed out) but visible.
+    * **Action Builder:** Render the dynamic actions list.
+    * **Scope Selector:** Ensure the Entity/Global scope selector is editable.
+
+### **2. Upgrade the Side Drawer (`RuleDetailDrawer`)**
+* **Content:** Replace the current static text fields with the new `RuleLogicBuilder`.
+* **Mode Handling:**
+    * **View Mode:** Display the rule data in read-only format.
+        * *Header:* Show an "Edit" button (Pencil icon) that switches the state to Edit Mode.
+    * **Edit Mode:** Enable all inputs.
+        * *Footer:* Show "Cancel" and "Save Changes" (Primary Pink button).
+
+### **3. Fix Grid/List Click Interactions**
+* **Grid View:** Make the entire **Rule Card** clickable (add `cursor-pointer`).
+    * *Action:* Clicking the card opens the Drawer in `mode='view'`.
+    * *Exception:* Clicking the specific "Edit" icon or "Toggle" switch should NOT open the view drawer (stop propagation).
+* **List View:** Make the **Rule Name** clickable (blue hover effect).
+    * *Action:* Opens the Drawer in `mode='view'`.
+
+### **4. Handling Specific Rule Types**
+* **Auto-Approval Rules:** When editing this type, inject the **"Guardrails" section** (Audit Slider, Posting Logic) into the form.
+* **Routing Rules:** Ensure the "Assign To" fields (User vs Role) are properly pre-filled from the mock data.
+
+**Technical Note:**
+Ensure the `mockRules` data structure supports this by having a `conditions` array (e.g., `[{ field: 'amount', operator: 'gt', value: 500 }]`) rather than just a summary string.

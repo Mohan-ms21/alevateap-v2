@@ -142,9 +142,20 @@ export default function BusinessRuleCard({
     }
   };
   
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (onView) {
+      onView();
+    }
+  };
+  
+  const stopProp = (e: React.MouseEvent) => {
+    e.stopPropagation();
+  };
+  
   return (
     <Card 
-      className={isSystemRule ? "bg-gray-50 dark:bg-slate-900/50 border-gray-200 dark:border-gray-700" : ""}
+      className={`cursor-pointer transition-colors hover:bg-muted/50 ${isSystemRule ? "bg-gray-50 dark:bg-slate-900/50 border-gray-200 dark:border-gray-700" : ""}`}
+      onClick={handleCardClick}
       data-testid={`card-rule-${name.toLowerCase().replace(/\s+/g, '-')}`}
     >
       <CardHeader className="pb-3">
@@ -185,11 +196,13 @@ export default function BusinessRuleCard({
           </div>
           <div className="flex flex-col items-end gap-2">
             {renderScopeBadge()}
-            <Switch 
-              checked={isActive} 
-              onCheckedChange={onToggle}
-              data-testid="switch-rule-active"
-            />
+            <div onClick={stopProp}>
+              <Switch 
+                checked={isActive} 
+                onCheckedChange={onToggle}
+                data-testid="switch-rule-active"
+              />
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -242,7 +255,7 @@ export default function BusinessRuleCard({
           <Button 
             variant="outline" 
             size="sm" 
-            onClick={onView}
+            onClick={(e) => { stopProp(e); onView?.(); }}
             className="text-slate-600 dark:text-slate-400"
             data-testid="button-view-rule"
           >
@@ -254,7 +267,7 @@ export default function BusinessRuleCard({
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={onEdit}
+              onClick={(e) => { stopProp(e); onEdit?.(); }}
               data-testid="button-edit-rule"
             >
               <Edit className="h-4 w-4 mr-1" />
@@ -263,7 +276,7 @@ export default function BusinessRuleCard({
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={onDelete}
+              onClick={(e) => { stopProp(e); onDelete?.(); }}
               data-testid="button-delete-rule"
             >
               <Trash2 className="h-4 w-4 mr-1" />

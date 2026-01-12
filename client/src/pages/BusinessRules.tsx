@@ -3158,6 +3158,7 @@ interface SortableRowProps {
   isSelected: boolean;
   onToggleSelection: () => void;
   onToggleRule: (active: boolean) => void;
+  onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
@@ -3167,7 +3168,7 @@ interface SortableRowProps {
   onToggleStopProcessing?: (ruleId: string, newValue: boolean) => void;
 }
 
-function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter, isLast = false, onToggleStopProcessing }: SortableRowProps) {
+function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onView, onEdit, onDelete, ruleTypeConfig, dragDisabled = false, scopeFilter, isLast = false, onToggleStopProcessing }: SortableRowProps) {
   const {
     attributes,
     listeners,
@@ -3275,7 +3276,13 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
-          <span className="font-medium">{rule.name}</span>
+          <button
+            onClick={onView}
+            className="font-medium text-left hover:text-primary hover:underline transition-colors"
+            data-testid={`button-view-rule-name-${rule.id}`}
+          >
+            {rule.name}
+          </button>
           {rule.aiGenerated && (
             <Badge variant="outline" className="gap-1 text-xs">
               <Sparkles className="h-3 w-3" />
@@ -3474,7 +3481,13 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-2">
-          <span className="font-medium">{rule.name}</span>
+          <button
+            onClick={onView}
+            className="font-medium text-left hover:text-primary hover:underline transition-colors"
+            data-testid={`button-view-rule-name-${rule.id}`}
+          >
+            {rule.name}
+          </button>
           {rule.aiGenerated && (
             <Badge variant="outline" className="gap-1 text-xs">
               <Sparkles className="h-3 w-3" />
@@ -3698,12 +3711,21 @@ export default function BusinessRules() {
   const [selectedRule, setSelectedRule] = useState<BusinessRule | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"config" | "audit">("config");
+  const [drawerMode, setDrawerMode] = useState<"view" | "edit">("view");
   const [editedRuleName, setEditedRuleName] = useState("");
   const [editedRuleDescription, setEditedRuleDescription] = useState("");
   const [editedRuleActive, setEditedRuleActive] = useState(true);
   const [editedConditionGroups, setEditedConditionGroups] = useState<ConditionGroup>(createDefaultConditionGroup());
   const [editedActions, setEditedActions] = useState<Action[]>([]);
   const [editedScope, setEditedScope] = useState<EntityScope>(defaultEntityScope);
+  const [editedTouchlessConfig, setEditedTouchlessConfig] = useState({
+    maxAutoApprovalAmount: "",
+    auditSamplingRate: 5,
+    postingStrategy: "post_immediately" as "post_immediately" | "wait_for_due_date",
+    holdDaysBuffer: 3,
+    sendDigestEmail: false,
+    digestEmailRecipient: ""
+  });
   
   // Single Rule Delete Confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -3840,7 +3862,7 @@ export default function BusinessRules() {
   };
 
   // Rule Details Drawer handlers
-  const openRuleDrawer = (rule: BusinessRule) => {
+  const openRuleDrawer = (rule: BusinessRule, mode: "view" | "edit" = "view") => {
     setSelectedRule(rule);
     setEditedRuleName(rule.name);
     setEditedRuleDescription(rule.description);
@@ -3849,6 +3871,7 @@ export default function BusinessRules() {
     setEditedActions(JSON.parse(JSON.stringify(rule.actions)));
     setEditedScope(rule.scope || defaultEntityScope);
     setDrawerTab("config");
+    setDrawerMode(mode);
     setIsDrawerOpen(true);
   };
 
@@ -3856,6 +3879,85 @@ export default function BusinessRules() {
     setIsDrawerOpen(false);
     setSelectedRule(null);
     setDrawerTab("config");
+    setDrawerMode("view");
+  };
+  
+  const cancelDrawerEdit = () => {
+    if (!selectedRule) return;
+    setEditedRuleName(selectedRule.name);
+    setEditedRuleDescription(selectedRule.description);
+    setEditedRuleActive(selectedRule.isActive);
+    setEditedConditionGroups(JSON.parse(JSON.stringify(selectedRule.conditionGroups)));
+    setEditedActions(JSON.parse(JSON.stringify(selectedRule.actions)));
+    setEditedScope(selectedRule.scope || defaultEntityScope);
+    setDrawerMode("view");
+  };
+  
+  // Drawer condition/action update helpers
+  const updateDrawerConditionField = (groupId: string, conditionId: string, field: "field" | "operator" | "value", value: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => ({
+      ...group,
+      conditions: group.conditions.map(c => 
+        c.id === conditionId ? { ...c, [field]: value } : c
+      ),
+      groups: group.groups.map(updateGroup)
+    });
+    setEditedConditionGroups(updateGroup(editedConditionGroups));
+  };
+  
+  const addDrawerCondition = (groupId: string) => {
+    const newCondition: Condition = {
+      id: `dc-${Date.now()}`,
+      field: "",
+      operator: "",
+      value: ""
+    };
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        return { ...group, conditions: [...group.conditions, newCondition] };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setEditedConditionGroups(updateGroup(editedConditionGroups));
+  };
+  
+  const removeDrawerCondition = (groupId: string, conditionId: string) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        return { ...group, conditions: group.conditions.filter(c => c.id !== conditionId) };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setEditedConditionGroups(updateGroup(editedConditionGroups));
+  };
+  
+  const updateDrawerGroupCombinator = (groupId: string, combinator: LogicOperator) => {
+    const updateGroup = (group: ConditionGroup): ConditionGroup => {
+      if (group.id === groupId) {
+        return { ...group, combinator };
+      }
+      return { ...group, groups: group.groups.map(updateGroup) };
+    };
+    setEditedConditionGroups(updateGroup(editedConditionGroups));
+  };
+  
+  const updateDrawerAction = (actionId: string, field: keyof Action, value: string) => {
+    setEditedActions(editedActions.map(a => 
+      a.id === actionId ? { ...a, [field]: value } : a
+    ));
+  };
+  
+  const addDrawerAction = () => {
+    const newAction: Action = {
+      id: `da-${Date.now()}`,
+      type: "",
+      value: ""
+    };
+    setEditedActions([...editedActions, newAction]);
+  };
+  
+  const removeDrawerAction = (actionId: string) => {
+    setEditedActions(editedActions.filter(a => a.id !== actionId));
   };
 
   const saveRuleChanges = () => {
@@ -3864,17 +3966,33 @@ export default function BusinessRules() {
     const hasNameChange = editedRuleName !== selectedRule.name;
     const hasDescChange = editedRuleDescription !== selectedRule.description;
     const hasActiveChange = editedRuleActive !== selectedRule.isActive;
+    const hasConditionChange = JSON.stringify(editedConditionGroups) !== JSON.stringify(selectedRule.conditionGroups);
+    const hasActionChange = JSON.stringify(editedActions) !== JSON.stringify(selectedRule.actions);
+    const hasScopeChange = JSON.stringify(editedScope) !== JSON.stringify(selectedRule.scope || defaultEntityScope);
     
-    const hasChanges = hasNameChange || hasDescChange || hasActiveChange;
+    const hasChanges = hasNameChange || hasDescChange || hasActiveChange || hasConditionChange || hasActionChange || hasScopeChange;
     
     if (!hasChanges) {
       toast({
         title: "No Changes",
         description: "No changes were made to the rule.",
       });
-      closeRuleDrawer();
+      setDrawerMode("view");
       return;
     }
+    
+    // Generate condition summary from edited conditions
+    const generateConditionSummary = (group: ConditionGroup): string => {
+      const parts: string[] = [];
+      for (const cond of group.conditions) {
+        if (cond.field && cond.operator) {
+          const fieldLabel = cond.field.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+          const opLabel = cond.operator.replace(/_/g, " ");
+          parts.push(`${fieldLabel} ${opLabel}${cond.value ? ` ${cond.value}` : ""}`);
+        }
+      }
+      return parts.join(` ${group.combinator} `);
+    };
     
     setRules(rules.map(r => {
       if (r.id !== selectedRule.id) return r;
@@ -3883,12 +4001,15 @@ export default function BusinessRules() {
       if (hasNameChange) changes.push("name");
       if (hasDescChange) changes.push("description");
       if (hasActiveChange) changes.push(editedRuleActive ? "activated" : "deactivated");
+      if (hasConditionChange) changes.push("conditions");
+      if (hasActionChange) changes.push("actions");
+      if (hasScopeChange) changes.push("scope");
       
       const newAuditEntry: AuditLogEntry = {
         id: `ah-${Date.now()}`,
         userId: "current-user",
         userName: "You",
-        action: hasActiveChange && !hasNameChange && !hasDescChange 
+        action: hasActiveChange && !hasNameChange && !hasDescChange && !hasConditionChange && !hasActionChange
           ? (editedRuleActive ? "activated" : "deactivated") 
           : "updated",
         timestamp: new Date().toISOString(),
@@ -3901,16 +4022,32 @@ export default function BusinessRules() {
         name: editedRuleName,
         description: editedRuleDescription,
         isActive: editedRuleActive,
+        conditionGroups: editedConditionGroups,
+        actions: editedActions,
+        scope: editedScope,
+        conditionSummary: generateConditionSummary(editedConditionGroups),
         auditHistory: [newAuditEntry, ...(r.auditHistory || [])]
       };
     }));
+    
+    // Update selectedRule to reflect changes in drawer view
+    setSelectedRule({
+      ...selectedRule,
+      name: editedRuleName,
+      description: editedRuleDescription,
+      isActive: editedRuleActive,
+      conditionGroups: editedConditionGroups,
+      actions: editedActions,
+      scope: editedScope,
+      conditionSummary: generateConditionSummary(editedConditionGroups),
+    });
     
     toast({
       title: "Rule Updated",
       description: `"${editedRuleName}" has been saved successfully.`,
     });
     
-    closeRuleDrawer();
+    setDrawerMode("view");
   };
 
   // Delete rule handlers
@@ -9634,7 +9771,8 @@ export default function BusinessRules() {
                                   timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                                 }}
                                 onToggle={(active) => toggleRule(rule.id, active)}
-                                onEdit={() => openRuleDrawer(rule)}
+                                onView={() => openRuleDrawer(rule, "view")}
+                                onEdit={() => openRuleDrawer(rule, "edit")}
                                 onDelete={() => handleDeleteClick(rule)}
                                 hidePhase={true}
                               />
@@ -9701,7 +9839,7 @@ export default function BusinessRules() {
                               timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                             }}
                             onToggle={(active) => toggleRule(rule.id, active)}
-                            onView={() => console.log('View system rule:', rule.id)}
+                            onView={() => openRuleDrawer(rule, "view")}
                             hidePhase={true}
                           />
                         ))}
@@ -9734,7 +9872,8 @@ export default function BusinessRules() {
                         timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                       }}
                       onToggle={(active) => toggleRule(rule.id, active)}
-                      onEdit={() => openRuleDrawer(rule)}
+                      onView={() => openRuleDrawer(rule, "view")}
+                      onEdit={() => openRuleDrawer(rule, "edit")}
                       onDelete={() => handleDeleteClick(rule)}
                     />
                   ))}
@@ -9962,7 +10101,8 @@ export default function BusinessRules() {
                                   isSelected={selectedRules.has(rule.id)}
                                   onToggleSelection={() => toggleRuleSelection(rule.id)}
                                   onToggleRule={(active) => toggleRule(rule.id, active)}
-                                  onEdit={() => openRuleDrawer(rule)}
+                                  onView={() => openRuleDrawer(rule, "view")}
+                                  onEdit={() => openRuleDrawer(rule, "edit")}
                                   onDelete={() => handleDeleteClick(rule)}
                                   ruleTypeConfig={ruleTypeConfig}
                                   dragDisabled={false}
@@ -10017,7 +10157,13 @@ export default function BusinessRules() {
                                   </TableCell>
                                   <TableCell className="align-middle">
                                     <div className="flex items-center gap-2">
-                                      <span className="font-medium truncate">{rule.name}</span>
+                                      <button
+                                        onClick={() => openRuleDrawer(rule, "view")}
+                                        className="font-medium text-left hover:text-primary hover:underline transition-colors truncate"
+                                        data-testid={`button-view-system-rule-name-${rule.id}`}
+                                      >
+                                        {rule.name}
+                                      </button>
                                       {rule.aiGenerated && (
                                         <Badge variant="outline" className="gap-1 text-xs shrink-0">
                                           <Sparkles className="h-3 w-3" />
@@ -10152,7 +10298,8 @@ export default function BusinessRules() {
                               isSelected={selectedRules.has(rule.id)}
                               onToggleSelection={() => toggleRuleSelection(rule.id)}
                               onToggleRule={(active) => toggleRule(rule.id, active)}
-                              onEdit={() => openRuleDrawer(rule)}
+                              onView={() => openRuleDrawer(rule, "view")}
+                              onEdit={() => openRuleDrawer(rule, "edit")}
                               onDelete={() => handleDeleteClick(rule)}
                               ruleTypeConfig={ruleTypeConfig}
                               dragDisabled={false}
@@ -10256,27 +10403,43 @@ export default function BusinessRules() {
       </AlertDialog>
       
       {/* Rule Details Slide-Over Drawer */}
-      <Sheet open={isDrawerOpen} onOpenChange={(open) => { setIsDrawerOpen(open); if (!open) setSelectedRule(null); }}>
-        <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+      <Sheet open={isDrawerOpen} onOpenChange={(open) => { setIsDrawerOpen(open); if (!open) { setSelectedRule(null); setDrawerMode("view"); } }}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
           {selectedRule && (
             <>
               <SheetHeader className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge className={ruleTypeConfig[selectedRule.ruleType]?.color || "bg-muted"}>
-                    {ruleTypeConfig[selectedRule.ruleType]?.label || selectedRule.ruleType}
-                  </Badge>
-                  {selectedRule.isSystemRule && (
-                    <Badge variant="outline" className="text-xs">System Rule</Badge>
-                  )}
-                  {selectedRule.aiGenerated && (
-                    <Badge variant="outline" className="text-xs gap-1">
-                      <Sparkles className="h-3 w-3" />
-                      AI Generated
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Badge className={ruleTypeConfig[selectedRule.ruleType]?.color || "bg-muted"}>
+                      {ruleTypeConfig[selectedRule.ruleType]?.label || selectedRule.ruleType}
                     </Badge>
+                    {selectedRule.isSystemRule && (
+                      <Badge variant="outline" className="text-xs">System Rule</Badge>
+                    )}
+                    {selectedRule.aiGenerated && (
+                      <Badge variant="outline" className="text-xs gap-1">
+                        <Sparkles className="h-3 w-3" />
+                        AI
+                      </Badge>
+                    )}
+                  </div>
+                  {drawerMode === "view" && !selectedRule.isSystemRule && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      onClick={() => setDrawerMode("edit")}
+                      data-testid="button-drawer-edit-mode"
+                    >
+                      <Edit className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                  )}
+                  {drawerMode === "edit" && (
+                    <Badge variant="secondary" className="text-xs">Editing</Badge>
                   )}
                 </div>
-                <SheetTitle className="text-xl">{selectedRule.name}</SheetTitle>
-                <SheetDescription>{selectedRule.description}</SheetDescription>
+                <SheetTitle className="text-xl">{drawerMode === "view" ? selectedRule.name : editedRuleName}</SheetTitle>
+                <SheetDescription>{drawerMode === "view" ? selectedRule.description : editedRuleDescription}</SheetDescription>
               </SheetHeader>
               
               {/* Drawer Tabs */}
@@ -10289,28 +10452,35 @@ export default function BusinessRules() {
                 {/* Configuration Tab */}
                 {drawerTab === "config" && (
                   <div className="space-y-6">
+                    {/* Basic Info Section */}
                     <div className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="edit-rule-name">Rule Name</Label>
-                        <Input
-                          id="edit-rule-name"
-                          value={editedRuleName}
-                          onChange={(e) => setEditedRuleName(e.target.value)}
-                          disabled={selectedRule.isSystemRule}
-                          data-testid="input-edit-rule-name"
-                        />
+                        {drawerMode === "view" ? (
+                          <p className="text-sm p-2 bg-muted/50 rounded-md">{selectedRule.name}</p>
+                        ) : (
+                          <Input
+                            id="edit-rule-name"
+                            value={editedRuleName}
+                            onChange={(e) => setEditedRuleName(e.target.value)}
+                            data-testid="input-edit-rule-name"
+                          />
+                        )}
                       </div>
                       
                       <div className="space-y-2">
                         <Label htmlFor="edit-rule-description">Description</Label>
-                        <Textarea
-                          id="edit-rule-description"
-                          value={editedRuleDescription}
-                          onChange={(e) => setEditedRuleDescription(e.target.value)}
-                          disabled={selectedRule.isSystemRule}
-                          rows={3}
-                          data-testid="input-edit-rule-description"
-                        />
+                        {drawerMode === "view" ? (
+                          <p className="text-sm p-2 bg-muted/50 rounded-md">{selectedRule.description}</p>
+                        ) : (
+                          <Textarea
+                            id="edit-rule-description"
+                            value={editedRuleDescription}
+                            onChange={(e) => setEditedRuleDescription(e.target.value)}
+                            rows={3}
+                            data-testid="input-edit-rule-description"
+                          />
+                        )}
                       </div>
                       
                       <div className="flex items-center justify-between">
@@ -10320,8 +10490,9 @@ export default function BusinessRules() {
                         </div>
                         <Switch
                           id="edit-rule-active"
-                          checked={editedRuleActive}
+                          checked={drawerMode === "view" ? selectedRule.isActive : editedRuleActive}
                           onCheckedChange={setEditedRuleActive}
+                          disabled={drawerMode === "view"}
                           data-testid="switch-edit-rule-active"
                         />
                       </div>
@@ -10329,71 +10500,301 @@ export default function BusinessRules() {
                     
                     <Separator />
                     
-                    {/* Conditions Summary (Read-only view) */}
-                    <div className="space-y-2">
-                      <Label>Conditions</Label>
-                      <div className="p-3 bg-muted/50 rounded-md">
-                        <p className="text-sm text-muted-foreground">
-                          {selectedRule.conditionSummary || "No conditions configured"}
-                        </p>
+                    {/* Conditions Section */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label>IF (Conditions)</Label>
+                        {drawerMode === "edit" && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => addDrawerCondition("root")}
+                            data-testid="button-drawer-add-condition"
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            Add Condition
+                          </Button>
+                        )}
                       </div>
+                      
+                      {drawerMode === "view" ? (
+                        <div className="p-3 bg-muted/50 rounded-md">
+                          <p className="text-sm text-muted-foreground">
+                            {selectedRule.conditionSummary || "No conditions configured"}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
+                          {/* Group Combinator */}
+                          <div className="flex items-center gap-2 mb-2">
+                            <Select
+                              value={editedConditionGroups.combinator}
+                              onValueChange={(v: LogicOperator) => updateDrawerGroupCombinator("root", v)}
+                            >
+                              <SelectTrigger className="w-[140px] h-8 text-sm" data-testid="select-drawer-combinator">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="AND">Match ALL (AND)</SelectItem>
+                                <SelectItem value="OR">Match ANY (OR)</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <span className="text-xs text-muted-foreground">of the following</span>
+                          </div>
+                          
+                          {/* Condition Rows */}
+                          {editedConditionGroups.conditions.map((condition, index) => (
+                            <div key={condition.id} className="flex items-center gap-2 flex-wrap">
+                              {index > 0 && (
+                                <Badge variant="outline" className="text-xs shrink-0">
+                                  {editedConditionGroups.combinator}
+                                </Badge>
+                              )}
+                              <Select
+                                value={condition.field}
+                                onValueChange={(v) => updateDrawerConditionField("root", condition.id, "field", v)}
+                              >
+                                <SelectTrigger className="w-[160px] h-8 text-sm" data-testid={`select-drawer-field-${index}`}>
+                                  <SelectValue placeholder="Select field..." />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-[300px]">
+                                  {smartConditionLibrary.slice(0, 20).map(opt => (
+                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <Select
+                                value={condition.operator}
+                                onValueChange={(v) => updateDrawerConditionField("root", condition.id, "operator", v)}
+                              >
+                                <SelectTrigger className="w-[120px] h-8 text-sm" data-testid={`select-drawer-operator-${index}`}>
+                                  <SelectValue placeholder="Operator" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="equals">equals</SelectItem>
+                                  <SelectItem value="not_equals">not equals</SelectItem>
+                                  <SelectItem value="greater_than">greater than</SelectItem>
+                                  <SelectItem value="less_than">less than</SelectItem>
+                                  <SelectItem value="contains">contains</SelectItem>
+                                  <SelectItem value="gt_percent">&gt; %</SelectItem>
+                                  <SelectItem value="gt_amount">&gt; $</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <Input
+                                value={condition.value}
+                                onChange={(e) => updateDrawerConditionField("root", condition.id, "value", e.target.value)}
+                                placeholder="Value"
+                                className="w-[100px] h-8 text-sm"
+                                data-testid={`input-drawer-value-${index}`}
+                              />
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
+                                onClick={() => removeDrawerCondition("root", condition.id)}
+                                data-testid={`button-drawer-remove-condition-${index}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                          
+                          {editedConditionGroups.conditions.length === 0 && (
+                            <p className="text-sm text-muted-foreground text-center py-2">No conditions added yet</p>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
-                    {/* Actions Summary (Read-only view) */}
-                    <div className="space-y-2">
-                      <Label>Actions</Label>
-                      <div className="space-y-2">
-                        {selectedRule.actions.map((action, idx) => (
-                          <div key={action.id || idx} className="p-2 bg-muted/50 rounded-md text-sm">
-                            <span className="font-medium capitalize">{action.type.replace(/_/g, " ")}</span>
-                            {action.value && <span className="text-muted-foreground">: {action.value}</span>}
-                          </div>
-                        ))}
+                    {/* Actions Section */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label>THEN (Actions)</Label>
+                        {drawerMode === "edit" && (
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={addDrawerAction}
+                            data-testid="button-drawer-add-action"
+                          >
+                            <Plus className="h-4 w-4 mr-1" />
+                            Add Action
+                          </Button>
+                        )}
                       </div>
+                      
+                      {drawerMode === "view" ? (
+                        <div className="space-y-2">
+                          {selectedRule.actions.map((action, idx) => (
+                            <div key={action.id || idx} className="p-2 bg-muted/50 rounded-md text-sm flex items-center gap-2">
+                              <span className="font-medium capitalize">{action.type.replace(/_/g, " ")}</span>
+                              {action.roleType && (
+                                <Badge variant="outline" className="text-xs">{action.roleType.replace(/_/g, " ")}</Badge>
+                              )}
+                              {action.roleValue && <span className="text-muted-foreground">→ {action.roleValue}</span>}
+                              {action.value && !action.roleValue && <span className="text-muted-foreground">: {action.value}</span>}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
+                          {editedActions.map((action, index) => (
+                            <div key={action.id} className="flex items-center gap-2 flex-wrap">
+                              <Select
+                                value={action.type}
+                                onValueChange={(v) => updateDrawerAction(action.id, "type", v)}
+                              >
+                                <SelectTrigger className="w-[160px] h-8 text-sm" data-testid={`select-drawer-action-type-${index}`}>
+                                  <SelectValue placeholder="Action type..." />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="approve">Approve</SelectItem>
+                                  <SelectItem value="route">Route to Approver</SelectItem>
+                                  <SelectItem value="assign_gl">Assign GL Code</SelectItem>
+                                  <SelectItem value="create_exception">Create Exception</SelectItem>
+                                  <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
+                                  <SelectItem value="reject">Reject</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              
+                              {action.type === "route" && (
+                                <>
+                                  <Select
+                                    value={action.roleType || ""}
+                                    onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
+                                  >
+                                    <SelectTrigger className="w-[140px] h-8 text-sm" data-testid={`select-drawer-role-type-${index}`}>
+                                      <SelectValue placeholder="Role type..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="user_role">User Role</SelectItem>
+                                      <SelectItem value="hierarchy_relative">Hierarchy</SelectItem>
+                                      <SelectItem value="specific_user">Specific User</SelectItem>
+                                      <SelectItem value="user_group">User Group</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <Input
+                                    value={action.roleValue || ""}
+                                    onChange={(e) => updateDrawerAction(action.id, "roleValue", e.target.value)}
+                                    placeholder="Approver name..."
+                                    className="w-[140px] h-8 text-sm"
+                                    data-testid={`input-drawer-role-value-${index}`}
+                                  />
+                                </>
+                              )}
+                              
+                              {(action.type === "assign_gl" || action.type === "create_exception") && (
+                                <Input
+                                  value={action.value}
+                                  onChange={(e) => updateDrawerAction(action.id, "value", e.target.value)}
+                                  placeholder={action.type === "assign_gl" ? "GL Code..." : "Exception message..."}
+                                  className="w-[160px] h-8 text-sm"
+                                  data-testid={`input-drawer-action-value-${index}`}
+                                />
+                              )}
+                              
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
+                                onClick={() => removeDrawerAction(action.id)}
+                                data-testid={`button-drawer-remove-action-${index}`}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                          
+                          {editedActions.length === 0 && (
+                            <p className="text-sm text-muted-foreground text-center py-2">No actions added yet</p>
+                          )}
+                        </div>
+                      )}
                     </div>
                     
                     <Separator />
                     
-                    {/* Scope Display */}
+                    {/* Scope Section */}
                     <div className="space-y-2">
                       <Label>Scope</Label>
-                      <Badge variant="outline">
-                        {selectedRule.scope?.type === "global" ? "Global" : 
-                          `${selectedRule.scope?.companyCodes?.length || 0} entities`}
-                      </Badge>
+                      {drawerMode === "view" ? (
+                        <Badge variant="outline">
+                          {selectedRule.scope?.type === "global" ? "Global" : 
+                            `${selectedRule.scope?.companyCodes?.length || 0} entities`}
+                        </Badge>
+                      ) : (
+                        <Select
+                          value={editedScope.type}
+                          onValueChange={(v: EntityScopeType) => setEditedScope({ ...editedScope, type: v })}
+                        >
+                          <SelectTrigger className="w-full" data-testid="select-drawer-scope">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="global">Global (All Entities)</SelectItem>
+                            <SelectItem value="specific">Specific Entities</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
                     </div>
                     
-                    {/* Metrics */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="p-3 bg-muted/50 rounded-md">
-                        <p className="text-xs text-muted-foreground">Invoices Processed</p>
-                        <p className="text-lg font-semibold">{selectedRule.metricsCount || 0}</p>
+                    {/* Metrics - View mode only */}
+                    {drawerMode === "view" && (
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-3 bg-muted/50 rounded-md">
+                          <p className="text-xs text-muted-foreground">Invoices Processed</p>
+                          <p className="text-lg font-semibold">{selectedRule.metricsCount || 0}</p>
+                        </div>
+                        <div className="p-3 bg-muted/50 rounded-md">
+                          <p className="text-xs text-muted-foreground">Last Triggered</p>
+                          <p className="text-lg font-semibold">{getRelativeTime(selectedRule.lastTriggeredAt)}</p>
+                        </div>
                       </div>
-                      <div className="p-3 bg-muted/50 rounded-md">
-                        <p className="text-xs text-muted-foreground">Last Triggered</p>
-                        <p className="text-lg font-semibold">{getRelativeTime(selectedRule.lastTriggeredAt)}</p>
-                      </div>
-                    </div>
+                    )}
                     
                     {/* Action Buttons */}
                     <div className="flex gap-2 pt-4">
-                      <Button 
-                        onClick={saveRuleChanges} 
-                        disabled={selectedRule.isSystemRule}
-                        className="flex-1"
-                        data-testid="button-save-rule-changes"
-                      >
-                        Save Changes
-                      </Button>
-                      <Button 
-                        variant="destructive" 
-                        size="icon"
-                        onClick={() => handleDeleteClick(selectedRule)}
-                        disabled={selectedRule.isSystemRule}
-                        data-testid="button-delete-rule-drawer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      {drawerMode === "view" ? (
+                        <>
+                          <Button 
+                            variant="outline"
+                            onClick={() => setDrawerMode("edit")} 
+                            disabled={selectedRule.isSystemRule}
+                            className="flex-1"
+                            data-testid="button-drawer-start-edit"
+                          >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit Rule
+                          </Button>
+                          <Button 
+                            variant="destructive" 
+                            size="icon"
+                            onClick={() => handleDeleteClick(selectedRule)}
+                            disabled={selectedRule.isSystemRule}
+                            data-testid="button-delete-rule-drawer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          <Button 
+                            variant="outline"
+                            onClick={cancelDrawerEdit}
+                            className="flex-1"
+                            data-testid="button-drawer-cancel-edit"
+                          >
+                            Cancel
+                          </Button>
+                          <Button 
+                            onClick={saveRuleChanges}
+                            className="flex-1"
+                            data-testid="button-save-rule-changes"
+                          >
+                            Save Changes
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
