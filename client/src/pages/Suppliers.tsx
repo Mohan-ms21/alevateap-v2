@@ -1135,7 +1135,7 @@ export default function Suppliers() {
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="font-medium pl-4 pr-2">
+              <TableHead className="font-medium w-[280px] pl-4 pr-2">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("name")}
@@ -1146,7 +1146,7 @@ export default function Suppliers() {
                 </button>
               </TableHead>
               <TableHead className="font-medium w-[90px] text-center">ERP</TableHead>
-              <TableHead className="font-medium w-[200px]">Scope</TableHead>
+              <TableHead className="font-medium min-w-[200px]">Scope</TableHead>
               <TableHead className="font-medium w-[120px]">Portal Status</TableHead>
               <TableHead className="font-medium w-[160px]">
                 <button 
@@ -1197,28 +1197,28 @@ export default function Suppliers() {
                   />
                 </TableCell>
                 
-                <TableCell className="pl-4 pr-2 align-middle">
-                  <div className="flex items-center gap-2">
+                <TableCell className="w-[280px] pl-4 pr-2 align-middle">
+                  <div className="flex items-center gap-2 max-w-[260px]">
                     <Avatar className="h-8 w-8 flex-shrink-0">
                       <AvatarFallback className="text-xs bg-slate-100 dark:bg-slate-800">
                         {vendor.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         {vendor.isBlocked ? (
-                          <span className="font-medium text-sm text-muted-foreground line-through flex items-center gap-1">
-                            <Lock className="h-3 w-3" />
-                            {vendor.name}
+                          <span className="font-medium text-sm text-muted-foreground line-through flex items-center gap-1 truncate">
+                            <Lock className="h-3 w-3 flex-shrink-0" />
+                            <span className="truncate">{vendor.name}</span>
                           </span>
                         ) : (
-                          <span className="font-medium text-sm truncate">{vendor.name}</span>
+                          <span className="font-medium text-sm truncate max-w-[180px]">{vendor.name}</span>
                         )}
                         {vendor.isOneTimeSupplier && (
-                          <Badge variant="outline" className="text-[10px] px-1 py-0 h-4">1x</Badge>
+                          <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 flex-shrink-0">1x</Badge>
                         )}
                       </div>
-                      <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">{vendor.erpId}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 font-mono truncate block">{vendor.erpId}</span>
                     </div>
                   </div>
                 </TableCell>
@@ -1227,7 +1227,7 @@ export default function Suppliers() {
                   {getSourceBadge(vendor.sourceSystem)}
                 </TableCell>
                 
-                <TableCell className="w-[200px] align-middle">
+                <TableCell className="min-w-[200px] align-middle">
                   <div className="space-y-0.5">
                     {vendor.companyCodes.slice(0, 2).map((code) => {
                       const info = getEntityInfo(code);
@@ -1292,9 +1292,9 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell className="w-[110px] align-middle">
-                  <Badge variant="outline" className="font-mono text-[10px] px-1.5 py-0 bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
+                  <span className="inline-flex items-center px-2 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md whitespace-nowrap">
                     {vendor.paymentTerms}
-                  </Badge>
+                  </span>
                 </TableCell>
                 
                 <TableCell className="w-[120px] align-middle">
