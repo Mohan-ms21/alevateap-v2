@@ -30,6 +30,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
   Search,
   Download,
   Filter,
@@ -56,20 +64,53 @@ import {
   Settings,
   Loader2,
   Plus,
+  Bookmark,
+  Star,
+  Eye,
+  Save,
 } from "lucide-react";
 import { Link } from "wouter";
 
 type PortalStatus = "not_invited" | "invited" | "registered" | "declined";
 type RiskLevel = "low" | "medium" | "high" | "critical";
 type BankStatus = "verified" | "changed" | "unverified";
+type VendorStatus = "active" | "blocked" | "inactive";
+type ERPSystem = "SAP" | "NetSuite" | "Oracle" | "Dynamics";
+
+interface EntityScope {
+  type: "global" | "specific";
+  companyCodes: string[];
+}
+
+interface SavedView {
+  id: string;
+  name: string;
+  icon?: string;
+  isDefault?: boolean;
+  filters?: Partial<FilterState>;
+}
+
+interface FilterState {
+  portalStatus: PortalStatus[];
+  riskLevel: RiskLevel[];
+  vendorStatus: VendorStatus[];
+  hasCredits: boolean;
+  paymentTerms: string[];
+  erpSystems: ERPSystem[];
+  companyCodes: string[];
+  hasMissingTaxId: boolean;
+  hasMissingEmail: boolean;
+}
 
 interface Vendor {
   id: string;
   erpId: string;
   name: string;
-  sourceSystem: "SAP" | "NetSuite" | "Oracle" | "Dynamics";
+  sourceSystem: ERPSystem;
+  companyCodes: string[];
   isOneTimeSupplier: boolean;
   isBlocked: boolean;
+  status: VendorStatus;
   portalStatus: PortalStatus;
   riskScore: number;
   riskLevel: RiskLevel;
@@ -83,27 +124,55 @@ interface Vendor {
   taxId: string | null;
 }
 
+const availableEntities = [
+  { region: "Americas", entities: [
+    { value: "US-100", label: "US-100 (North America HQ)" },
+    { value: "US-101", label: "US-101 (US West)" },
+    { value: "CA-300", label: "CA-300 (Canada)" },
+    { value: "MX-400", label: "MX-400 (Mexico)" },
+  ]},
+  { region: "EMEA", entities: [
+    { value: "DE-200", label: "DE-200 (Germany HQ)" },
+    { value: "DE-201", label: "DE-201 (Germany South)" },
+    { value: "UK-400", label: "UK-400 (United Kingdom)" },
+    { value: "FR-500", label: "FR-500 (France)" },
+  ]},
+  { region: "APAC", entities: [
+    { value: "JP-500", label: "JP-500 (Japan)" },
+    { value: "SG-501", label: "SG-501 (Singapore)" },
+    { value: "AU-502", label: "AU-502 (Australia)" },
+  ]},
+];
+
+const savedViews: SavedView[] = [
+  { id: "all", name: "All Suppliers", isDefault: true },
+  { id: "watchlist", name: "My Watchlist", icon: "star" },
+  { id: "high-risk", name: "High Risk Vendors", icon: "alert", filters: { riskLevel: ["high", "critical"] } },
+  { id: "pending", name: "Pending Onboarding", icon: "clock", filters: { portalStatus: ["invited"] } },
+  { id: "blocked", name: "Blocked Vendors", icon: "ban", filters: { vendorStatus: ["blocked"] } },
+];
+
 const mockVendors: Vendor[] = [
-  { id: "1", erpId: "V-1001", name: "Acme Corporation", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 85, riskLevel: "low", bankStatus: "verified", spendYTD: 245000, availableCredit: 1200, paymentTerms: "Net 30", lastActivity: "2 hours ago", lastActivityType: "login", contactEmail: "ap@acme.com", taxId: "12-3456789" },
-  { id: "2", erpId: "V-1002", name: "TechSupply Inc.", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 72, riskLevel: "low", bankStatus: "verified", spendYTD: 189500, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "invoice", contactEmail: "billing@techsupply.com", taxId: "98-7654321" },
-  { id: "3", erpId: "V-1003", name: "Global Logistics Ltd.", sourceSystem: "NetSuite", isOneTimeSupplier: false, isBlocked: false, portalStatus: "invited", riskScore: 45, riskLevel: "medium", bankStatus: "changed", spendYTD: 567800, availableCredit: 3500, paymentTerms: "Net 45", lastActivity: "3 days ago", lastActivityType: "invoice", contactEmail: "finance@globallogistics.com", taxId: "45-6789012" },
-  { id: "4", erpId: "V-1004", name: "Premium Office Supplies", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 92, riskLevel: "low", bankStatus: "verified", spendYTD: 78400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Today", lastActivityType: "portal_update", contactEmail: "orders@premiumoffice.com", taxId: "33-4455667" },
-  { id: "5", erpId: "V-1005", name: "Industrial Equipment Co.", sourceSystem: "Oracle", isOneTimeSupplier: false, isBlocked: false, portalStatus: "not_invited", riskScore: 28, riskLevel: "high", bankStatus: "unverified", spendYTD: 892300, availableCredit: 12500, paymentTerms: "Net 60", lastActivity: "1 week ago", lastActivityType: "invoice", contactEmail: "accounts@industrialequip.com", taxId: null },
-  { id: "6", erpId: "V-1006", name: "Quick Print Services", sourceSystem: "SAP", isOneTimeSupplier: true, isBlocked: false, portalStatus: "not_invited", riskScore: 65, riskLevel: "medium", bankStatus: "verified", spendYTD: 12500, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactEmail: "billing@quickprint.com", taxId: "77-8899001" },
-  { id: "7", erpId: "V-1007", name: "SecureTech Solutions", sourceSystem: "Dynamics", isOneTimeSupplier: false, isBlocked: false, portalStatus: "declined", riskScore: 15, riskLevel: "critical", bankStatus: "changed", spendYTD: 456000, availableCredit: 8900, paymentTerms: "Net 30", lastActivity: "5 days ago", lastActivityType: "invoice", contactEmail: "finance@securetech.com", taxId: "22-3344556" },
-  { id: "8", erpId: "V-1008", name: "Metro Cleaning Services", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: true, portalStatus: "registered", riskScore: 8, riskLevel: "critical", bankStatus: "unverified", spendYTD: 34500, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 month ago", lastActivityType: "invoice", contactEmail: "ap@metrocleaning.com", taxId: "55-6677889" },
-  { id: "9", erpId: "V-1009", name: "CloudHost Pro", sourceSystem: "NetSuite", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 88, riskLevel: "low", bankStatus: "verified", spendYTD: 156700, availableCredit: 2300, paymentTerms: "Net 30", lastActivity: "3 hours ago", lastActivityType: "login", contactEmail: "billing@cloudhost.io", taxId: "11-2233445" },
-  { id: "10", erpId: "V-1010", name: "Express Couriers Inc.", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "invited", riskScore: 52, riskLevel: "medium", bankStatus: "verified", spendYTD: 89200, availableCredit: 0, paymentTerms: "Net 15", lastActivity: "4 days ago", lastActivityType: "invoice", contactEmail: "accounts@expresscouriers.com", taxId: "66-7788990" },
-  { id: "11", erpId: "V-1011", name: "Offshore Consulting LLC", sourceSystem: "Oracle", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 22, riskLevel: "high", bankStatus: "changed", spendYTD: 234500, availableCredit: 5600, paymentTerms: "Net 45", lastActivity: "6 days ago", lastActivityType: "invoice", contactEmail: "ap@offshoreconsulting.com", taxId: null },
-  { id: "12", erpId: "V-1012", name: "GreenEnergy Systems", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 78, riskLevel: "low", bankStatus: "verified", spendYTD: 445600, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "portal_update", contactEmail: "finance@greenenergy.com", taxId: "44-5566778" },
-  { id: "13", erpId: "V-1013", name: "DataSync Technologies", sourceSystem: "Dynamics", isOneTimeSupplier: false, isBlocked: false, portalStatus: "not_invited", riskScore: 35, riskLevel: "high", bankStatus: "unverified", spendYTD: 678900, availableCredit: 4200, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactEmail: "billing@datasync.tech", taxId: "99-0011223" },
-  { id: "14", erpId: "V-1014", name: "Temp Staff Agency", sourceSystem: "SAP", isOneTimeSupplier: true, isBlocked: false, portalStatus: "not_invited", riskScore: 58, riskLevel: "medium", bankStatus: "verified", spendYTD: 23400, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "3 weeks ago", lastActivityType: "invoice", contactEmail: "payables@tempstaff.com", taxId: "88-9900112" },
-  { id: "15", erpId: "V-1015", name: "Alpha Manufacturing", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "invited", riskScore: 62, riskLevel: "medium", bankStatus: "verified", spendYTD: 567000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 week ago", lastActivityType: "invoice", contactEmail: "ap@alphamfg.com", taxId: "33-4455668" },
-  { id: "16", erpId: "V-1016", name: "Beta Distribution", sourceSystem: "NetSuite", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 81, riskLevel: "low", bankStatus: "verified", spendYTD: 234000, availableCredit: 1800, paymentTerms: "Net 45", lastActivity: "Today", lastActivityType: "login", contactEmail: "finance@betadist.com", taxId: "22-3344557" },
-  { id: "17", erpId: "V-1017", name: "Gamma Services Ltd.", sourceSystem: "Oracle", isOneTimeSupplier: false, isBlocked: false, portalStatus: "registered", riskScore: 75, riskLevel: "low", bankStatus: "verified", spendYTD: 189000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Yesterday", lastActivityType: "invoice", contactEmail: "billing@gammaservices.com", taxId: "11-2233446" },
-  { id: "18", erpId: "V-1018", name: "Delta Contractors", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "invited", riskScore: 48, riskLevel: "medium", bankStatus: "changed", spendYTD: 456000, availableCredit: 2500, paymentTerms: "Net 60", lastActivity: "5 days ago", lastActivityType: "invoice", contactEmail: "ap@deltacontractors.com", taxId: "77-8899002" },
-  { id: "19", erpId: "V-1019", name: "Legacy Imports Co.", sourceSystem: "SAP", isOneTimeSupplier: false, isBlocked: false, portalStatus: "not_invited", riskScore: 42, riskLevel: "medium", bankStatus: "verified", spendYTD: 123400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactEmail: "", taxId: "44-5566779" },
-  { id: "20", erpId: "V-1020", name: "Unknown Vendor LLC", sourceSystem: "Oracle", isOneTimeSupplier: false, isBlocked: false, portalStatus: "not_invited", riskScore: 38, riskLevel: "high", bankStatus: "unverified", spendYTD: 67800, availableCredit: 0, paymentTerms: "Net 45", lastActivity: "1 month ago", lastActivityType: "invoice", contactEmail: null, taxId: null },
+  { id: "1", erpId: "V-1001", name: "Acme Corporation", sourceSystem: "SAP", companyCodes: ["US-100", "US-101"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 85, riskLevel: "low", bankStatus: "verified", spendYTD: 245000, availableCredit: 1200, paymentTerms: "Net 30", lastActivity: "2 hours ago", lastActivityType: "login", contactEmail: "ap@acme.com", taxId: "12-3456789" },
+  { id: "2", erpId: "V-1002", name: "TechSupply Inc.", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 72, riskLevel: "low", bankStatus: "verified", spendYTD: 189500, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "invoice", contactEmail: "billing@techsupply.com", taxId: "98-7654321" },
+  { id: "3", erpId: "V-1003", name: "Global Logistics Ltd.", sourceSystem: "NetSuite", companyCodes: ["JP-500", "SG-501"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 45, riskLevel: "medium", bankStatus: "changed", spendYTD: 567800, availableCredit: 3500, paymentTerms: "Net 45", lastActivity: "3 days ago", lastActivityType: "invoice", contactEmail: "finance@globallogistics.com", taxId: "45-6789012" },
+  { id: "4", erpId: "V-1004", name: "Premium Office Supplies", sourceSystem: "SAP", companyCodes: ["US-100", "CA-300"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 92, riskLevel: "low", bankStatus: "verified", spendYTD: 78400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Today", lastActivityType: "portal_update", contactEmail: "orders@premiumoffice.com", taxId: "33-4455667" },
+  { id: "5", erpId: "V-1005", name: "Industrial Equipment Co.", sourceSystem: "Oracle", companyCodes: ["UK-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 28, riskLevel: "high", bankStatus: "unverified", spendYTD: 892300, availableCredit: 12500, paymentTerms: "Net 60", lastActivity: "1 week ago", lastActivityType: "invoice", contactEmail: "accounts@industrialequip.com", taxId: null },
+  { id: "6", erpId: "V-1006", name: "Quick Print Services", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: true, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 65, riskLevel: "medium", bankStatus: "verified", spendYTD: 12500, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactEmail: "billing@quickprint.com", taxId: "77-8899001" },
+  { id: "7", erpId: "V-1007", name: "SecureTech Solutions", sourceSystem: "Dynamics", companyCodes: ["DE-200", "DE-201"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "declined", riskScore: 15, riskLevel: "critical", bankStatus: "changed", spendYTD: 456000, availableCredit: 8900, paymentTerms: "Net 30", lastActivity: "5 days ago", lastActivityType: "invoice", contactEmail: "finance@securetech.com", taxId: "22-3344556" },
+  { id: "8", erpId: "V-1008", name: "Metro Cleaning Services", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: true, status: "blocked", portalStatus: "registered", riskScore: 8, riskLevel: "critical", bankStatus: "unverified", spendYTD: 34500, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 month ago", lastActivityType: "invoice", contactEmail: "ap@metrocleaning.com", taxId: "55-6677889" },
+  { id: "9", erpId: "V-1009", name: "CloudHost Pro", sourceSystem: "NetSuite", companyCodes: ["SG-501", "AU-502"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 88, riskLevel: "low", bankStatus: "verified", spendYTD: 156700, availableCredit: 2300, paymentTerms: "Net 30", lastActivity: "3 hours ago", lastActivityType: "login", contactEmail: "billing@cloudhost.io", taxId: "11-2233445" },
+  { id: "10", erpId: "V-1010", name: "Express Couriers Inc.", sourceSystem: "SAP", companyCodes: ["US-101", "CA-300"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 52, riskLevel: "medium", bankStatus: "verified", spendYTD: 89200, availableCredit: 0, paymentTerms: "Net 15", lastActivity: "4 days ago", lastActivityType: "invoice", contactEmail: "accounts@expresscouriers.com", taxId: "66-7788990" },
+  { id: "11", erpId: "V-1011", name: "Offshore Consulting LLC", sourceSystem: "Oracle", companyCodes: ["UK-400", "FR-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 22, riskLevel: "high", bankStatus: "changed", spendYTD: 234500, availableCredit: 5600, paymentTerms: "Net 45", lastActivity: "6 days ago", lastActivityType: "invoice", contactEmail: "ap@offshoreconsulting.com", taxId: null },
+  { id: "12", erpId: "V-1012", name: "GreenEnergy Systems", sourceSystem: "SAP", companyCodes: ["DE-200"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 78, riskLevel: "low", bankStatus: "verified", spendYTD: 445600, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "portal_update", contactEmail: "finance@greenenergy.com", taxId: "44-5566778" },
+  { id: "13", erpId: "V-1013", name: "DataSync Technologies", sourceSystem: "Dynamics", companyCodes: ["US-100", "UK-400", "JP-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 35, riskLevel: "high", bankStatus: "unverified", spendYTD: 678900, availableCredit: 4200, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactEmail: "billing@datasync.tech", taxId: "99-0011223" },
+  { id: "14", erpId: "V-1014", name: "Temp Staff Agency", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: true, isBlocked: false, status: "active", portalStatus: "not_invited", riskScore: 58, riskLevel: "medium", bankStatus: "verified", spendYTD: 23400, availableCredit: 0, paymentTerms: "Immediate", lastActivity: "3 weeks ago", lastActivityType: "invoice", contactEmail: "payables@tempstaff.com", taxId: "88-9900112" },
+  { id: "15", erpId: "V-1015", name: "Alpha Manufacturing", sourceSystem: "SAP", companyCodes: ["MX-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 62, riskLevel: "medium", bankStatus: "verified", spendYTD: 567000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "1 week ago", lastActivityType: "invoice", contactEmail: "ap@alphamfg.com", taxId: "33-4455668" },
+  { id: "16", erpId: "V-1016", name: "Beta Distribution", sourceSystem: "NetSuite", companyCodes: ["AU-502"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 81, riskLevel: "low", bankStatus: "verified", spendYTD: 234000, availableCredit: 1800, paymentTerms: "Net 45", lastActivity: "Today", lastActivityType: "login", contactEmail: "finance@betadist.com", taxId: "22-3344557" },
+  { id: "17", erpId: "V-1017", name: "Gamma Services Ltd.", sourceSystem: "Oracle", companyCodes: ["FR-500"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 75, riskLevel: "low", bankStatus: "verified", spendYTD: 189000, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "Yesterday", lastActivityType: "invoice", contactEmail: "billing@gammaservices.com", taxId: "11-2233446" },
+  { id: "18", erpId: "V-1018", name: "Delta Contractors", sourceSystem: "SAP", companyCodes: ["CA-300", "MX-400"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 48, riskLevel: "medium", bankStatus: "changed", spendYTD: 456000, availableCredit: 2500, paymentTerms: "Net 60", lastActivity: "5 days ago", lastActivityType: "invoice", contactEmail: "ap@deltacontractors.com", taxId: "77-8899002" },
+  { id: "19", erpId: "V-1019", name: "Legacy Imports Co.", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "inactive", portalStatus: "not_invited", riskScore: 42, riskLevel: "medium", bankStatus: "verified", spendYTD: 123400, availableCredit: 0, paymentTerms: "Net 30", lastActivity: "2 weeks ago", lastActivityType: "invoice", contactEmail: "", taxId: "44-5566779" },
+  { id: "20", erpId: "V-1020", name: "Unknown Vendor LLC", sourceSystem: "Oracle", companyCodes: ["UK-400"], isOneTimeSupplier: false, isBlocked: false, status: "inactive", portalStatus: "not_invited", riskScore: 38, riskLevel: "high", bankStatus: "unverified", spendYTD: 67800, availableCredit: 0, paymentTerms: "Net 45", lastActivity: "1 month ago", lastActivityType: "invoice", contactEmail: null, taxId: null },
 ];
 
 const formatCurrency = (value: number) => {
@@ -206,6 +275,18 @@ const mockSyncLogs: SyncLogEntry[] = [
   { id: "5", timestamp: "Jan 10, 06:00 AM", status: "error", message: "Connection timeout - retried successfully", recordsAffected: 0 },
 ];
 
+const defaultFilters: FilterState = {
+  portalStatus: [],
+  riskLevel: [],
+  vendorStatus: [],
+  hasCredits: false,
+  paymentTerms: [],
+  erpSystems: [],
+  companyCodes: [],
+  hasMissingTaxId: false,
+  hasMissingEmail: false,
+};
+
 export default function Suppliers() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -214,34 +295,37 @@ export default function Suppliers() {
   const [lastSyncTime] = useState("Today, 09:41 AM");
   const [syncStatus] = useState<"ok" | "error">("ok");
   
-  const [filters, setFilters] = useState({
-    portalStatus: [] as PortalStatus[],
-    riskLevel: [] as RiskLevel[],
-    hasCredits: false,
-    paymentTerms: [] as string[],
-    hasMissingTaxId: false,
-    hasMissingEmail: false,
-  });
+  const [entityScope, setEntityScope] = useState<EntityScope>({ type: "global", companyCodes: [] });
+  const [selectedView, setSelectedView] = useState<string>("all");
+  const [filters, setFilters] = useState<FilterState>(defaultFilters);
+
+  const scopedVendors = useMemo(() => {
+    if (entityScope.type === "global") return mockVendors;
+    return mockVendors.filter(v => 
+      v.companyCodes.some(code => entityScope.companyCodes.includes(code))
+    );
+  }, [entityScope]);
 
   const metrics = useMemo(() => {
-    const totalVendors = mockVendors.length;
-    const registeredCount = mockVendors.filter(v => v.portalStatus === "registered").length;
-    const portalAdoption = Math.round((registeredCount / totalVendors) * 100);
-    const unusedCredits = mockVendors.reduce((sum, v) => sum + v.availableCredit, 0);
-    const criticalRisk = mockVendors.filter(v => v.riskLevel === "critical" || v.riskLevel === "high").length;
-    const pendingOnboarding = mockVendors.filter(v => v.portalStatus === "invited").length;
+    const totalVendors = scopedVendors.length;
+    const registeredCount = scopedVendors.filter(v => v.portalStatus === "registered").length;
+    const portalAdoption = totalVendors > 0 ? Math.round((registeredCount / totalVendors) * 100) : 0;
+    const unusedCredits = scopedVendors.reduce((sum, v) => sum + v.availableCredit, 0);
+    const criticalRisk = scopedVendors.filter(v => v.riskLevel === "critical" || v.riskLevel === "high").length;
+    const pendingOnboarding = scopedVendors.filter(v => v.portalStatus === "invited").length;
     
     return { totalVendors, portalAdoption, unusedCredits, criticalRisk, pendingOnboarding };
-  }, []);
+  }, [scopedVendors]);
 
   const filteredVendors = useMemo(() => {
-    return mockVendors.filter(vendor => {
+    return scopedVendors.filter(vendor => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
         if (
           !vendor.name.toLowerCase().includes(query) &&
           !vendor.erpId.toLowerCase().includes(query) &&
-          !(vendor.contactEmail?.toLowerCase().includes(query) ?? false)
+          !(vendor.contactEmail?.toLowerCase().includes(query) ?? false) &&
+          !(vendor.taxId?.toLowerCase().includes(query) ?? false)
         ) {
           return false;
         }
@@ -252,6 +336,18 @@ export default function Suppliers() {
       }
       
       if (filters.riskLevel.length > 0 && !filters.riskLevel.includes(vendor.riskLevel)) {
+        return false;
+      }
+      
+      if (filters.vendorStatus.length > 0 && !filters.vendorStatus.includes(vendor.status)) {
+        return false;
+      }
+      
+      if (filters.erpSystems.length > 0 && !filters.erpSystems.includes(vendor.sourceSystem)) {
+        return false;
+      }
+      
+      if (filters.companyCodes.length > 0 && !vendor.companyCodes.some(c => filters.companyCodes.includes(c))) {
         return false;
       }
       
@@ -273,7 +369,7 @@ export default function Suppliers() {
       
       return true;
     });
-  }, [searchQuery, filters]);
+  }, [searchQuery, filters, scopedVendors]);
 
   const toggleRowSelection = (id: string) => {
     const newSelected = new Set(selectedRows);
@@ -301,18 +397,50 @@ export default function Suppliers() {
   }, [selectedRows]);
 
   const clearFilters = () => {
-    setFilters({
-      portalStatus: [],
-      riskLevel: [],
-      hasCredits: false,
-      paymentTerms: [],
-      hasMissingTaxId: false,
-      hasMissingEmail: false,
+    setFilters(defaultFilters);
+    setSelectedView("all");
+  };
+
+  const applyView = (viewId: string) => {
+    setSelectedView(viewId);
+    const view = savedViews.find(v => v.id === viewId);
+    if (view?.filters) {
+      setFilters({ ...defaultFilters, ...view.filters });
+    } else {
+      setFilters(defaultFilters);
+    }
+  };
+
+  const getViewIcon = (icon?: string) => {
+    switch (icon) {
+      case "star": return <Star className="h-4 w-4" />;
+      case "alert": return <AlertTriangle className="h-4 w-4" />;
+      case "clock": return <Clock className="h-4 w-4" />;
+      case "ban": return <Ban className="h-4 w-4" />;
+      default: return <Eye className="h-4 w-4" />;
+    }
+  };
+
+  const toggleEntityCode = (code: string) => {
+    setEntityScope(prev => {
+      const newCodes = prev.companyCodes.includes(code)
+        ? prev.companyCodes.filter(c => c !== code)
+        : [...prev.companyCodes, code];
+      return {
+        type: newCodes.length === 0 ? "global" : "specific",
+        companyCodes: newCodes
+      };
     });
+  };
+
+  const clearEntityScope = () => {
+    setEntityScope({ type: "global", companyCodes: [] });
   };
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
+    if (filters.erpSystems.length > 0) count++;
+    if (filters.vendorStatus.length > 0) count++;
     if (filters.portalStatus.length > 0) count++;
     if (filters.riskLevel.length > 0) count++;
     if (filters.hasCredits) count++;
@@ -349,11 +477,62 @@ export default function Suppliers() {
 
   return (
     <div className="space-y-6" data-testid="page-suppliers">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-semibold">Suppliers</h1>
-          <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-6">
+          <div>
+            <h1 className="text-3xl font-semibold">Suppliers</h1>
+            <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
+          </div>
+          
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2" data-testid="button-scope-selector">
+                <Globe className="h-4 w-4" />
+                {entityScope.type === "global" ? (
+                  "Global (All Scopes)"
+                ) : entityScope.companyCodes.length === 1 ? (
+                  entityScope.companyCodes[0]
+                ) : (
+                  `${entityScope.companyCodes.length} Entities`
+                )}
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-72 p-0" align="start">
+              <div className="p-3 border-b flex items-center justify-between">
+                <h4 className="font-medium text-sm">Filter by Entity</h4>
+                {entityScope.companyCodes.length > 0 && (
+                  <Button variant="ghost" size="sm" onClick={clearEntityScope} className="h-7 text-xs">
+                    Clear
+                  </Button>
+                )}
+              </div>
+              <ScrollArea className="h-64">
+                <div className="p-2">
+                  {availableEntities.map((region) => (
+                    <div key={region.region} className="mb-3">
+                      <p className="text-xs font-medium text-muted-foreground px-2 mb-1">{region.region}</p>
+                      {region.entities.map((entity) => (
+                        <label 
+                          key={entity.value} 
+                          className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted cursor-pointer"
+                        >
+                          <Checkbox
+                            checked={entityScope.companyCodes.includes(entity.value)}
+                            onCheckedChange={() => toggleEntityCode(entity.value)}
+                            data-testid={`scope-entity-${entity.value}`}
+                          />
+                          <span className="text-sm">{entity.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </ScrollArea>
+            </PopoverContent>
+          </Popover>
         </div>
+        
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <Popover>
@@ -522,16 +701,44 @@ export default function Suppliers() {
         <div className="sticky top-0 z-10 bg-background border-b px-4 py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 flex-1">
-              <div className="relative flex-1 max-w-md">
+              <div className="relative flex-1 max-w-sm">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search vendors by name, ID, or email..."
+                  placeholder="Search name, ID, tax number..."
                   className="pl-9 h-9"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   data-testid="input-search-suppliers"
                 />
               </div>
+              
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2" data-testid="button-saved-views">
+                    <Bookmark className="h-4 w-4" />
+                    {savedViews.find(v => v.id === selectedView)?.name || "All Suppliers"}
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-48">
+                  {savedViews.map((view) => (
+                    <DropdownMenuItem 
+                      key={view.id} 
+                      onClick={() => applyView(view.id)}
+                      className={selectedView === view.id ? "bg-muted" : ""}
+                      data-testid={`view-${view.id}`}
+                    >
+                      {getViewIcon(view.icon)}
+                      <span className="ml-2">{view.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem data-testid="button-save-view">
+                    <Save className="h-4 w-4" />
+                    <span className="ml-2">Save Current View</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               
               <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
                 <SheetTrigger asChild>
@@ -557,103 +764,163 @@ export default function Suppliers() {
                     </div>
                   </SheetHeader>
                   
-                  <div className="mt-6 space-y-6">
+                  <ScrollArea className="h-[calc(100vh-120px)]">
+                  <div className="mt-6 space-y-6 pr-4">
                     <div>
-                      <h4 className="text-sm font-medium mb-3">Portal Status</h4>
-                      <div className="space-y-2">
-                        {(["registered", "invited", "not_invited", "declined"] as PortalStatus[]).map((status) => (
-                          <label key={status} className="flex items-center gap-2 cursor-pointer">
-                            <Checkbox
-                              checked={filters.portalStatus.includes(status)}
-                              onCheckedChange={(checked) => {
-                                setFilters(prev => ({
-                                  ...prev,
-                                  portalStatus: checked
-                                    ? [...prev.portalStatus, status]
-                                    : prev.portalStatus.filter(s => s !== status),
-                                }));
-                              }}
-                              data-testid={`filter-portal-${status}`}
-                            />
-                            <span className="text-sm capitalize">{status.replace("_", " ")}</span>
-                          </label>
-                        ))}
+                      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Scope</h4>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm font-medium mb-2">ERP System</p>
+                          <div className="space-y-2">
+                            {(["SAP", "Oracle", "NetSuite", "Dynamics"] as ERPSystem[]).map((erp) => (
+                              <label key={erp} className="flex items-center gap-2 cursor-pointer">
+                                <Checkbox
+                                  checked={filters.erpSystems.includes(erp)}
+                                  onCheckedChange={(checked) => {
+                                    setFilters(prev => ({
+                                      ...prev,
+                                      erpSystems: checked
+                                        ? [...prev.erpSystems, erp]
+                                        : prev.erpSystems.filter(e => e !== erp),
+                                    }));
+                                  }}
+                                  data-testid={`filter-erp-${erp}`}
+                                />
+                                {getSourceBadge(erp)}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
                     <Separator />
 
                     <div>
-                      <h4 className="text-sm font-medium mb-3">Risk Level</h4>
-                      <div className="space-y-2">
-                        {(["critical", "high", "medium", "low"] as RiskLevel[]).map((level) => (
-                          <label key={level} className="flex items-center gap-2 cursor-pointer">
-                            <Checkbox
-                              checked={filters.riskLevel.includes(level)}
-                              onCheckedChange={(checked) => {
-                                setFilters(prev => ({
-                                  ...prev,
-                                  riskLevel: checked
-                                    ? [...prev.riskLevel, level]
-                                    : prev.riskLevel.filter(l => l !== level),
-                                }));
-                              }}
-                              data-testid={`filter-risk-${level}`}
-                            />
-                            <span className="flex items-center gap-2 text-sm capitalize">
-                              {getRiskDot(level)}
-                              {level}
-                            </span>
-                          </label>
-                        ))}
+                      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Operational</h4>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm font-medium mb-2">Status</p>
+                          <div className="space-y-2">
+                            {(["active", "blocked", "inactive"] as VendorStatus[]).map((status) => (
+                              <label key={status} className="flex items-center gap-2 cursor-pointer">
+                                <Checkbox
+                                  checked={filters.vendorStatus.includes(status)}
+                                  onCheckedChange={(checked) => {
+                                    setFilters(prev => ({
+                                      ...prev,
+                                      vendorStatus: checked
+                                        ? [...prev.vendorStatus, status]
+                                        : prev.vendorStatus.filter(s => s !== status),
+                                    }));
+                                  }}
+                                  data-testid={`filter-status-${status}`}
+                                />
+                                <span className="text-sm capitalize">{status}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-medium mb-2">Portal Status</p>
+                          <div className="space-y-2">
+                            {(["registered", "invited", "not_invited", "declined"] as PortalStatus[]).map((status) => (
+                              <label key={status} className="flex items-center gap-2 cursor-pointer">
+                                <Checkbox
+                                  checked={filters.portalStatus.includes(status)}
+                                  onCheckedChange={(checked) => {
+                                    setFilters(prev => ({
+                                      ...prev,
+                                      portalStatus: checked
+                                        ? [...prev.portalStatus, status]
+                                        : prev.portalStatus.filter(s => s !== status),
+                                    }));
+                                  }}
+                                  data-testid={`filter-portal-${status}`}
+                                />
+                                <span className="text-sm capitalize">{status.replace("_", " ")}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-medium mb-2">Risk Level</p>
+                          <div className="space-y-2">
+                            {(["critical", "high", "medium", "low"] as RiskLevel[]).map((level) => (
+                              <label key={level} className="flex items-center gap-2 cursor-pointer">
+                                <Checkbox
+                                  checked={filters.riskLevel.includes(level)}
+                                  onCheckedChange={(checked) => {
+                                    setFilters(prev => ({
+                                      ...prev,
+                                      riskLevel: checked
+                                        ? [...prev.riskLevel, level]
+                                        : prev.riskLevel.filter(l => l !== level),
+                                    }));
+                                  }}
+                                  data-testid={`filter-risk-${level}`}
+                                />
+                                <span className="flex items-center gap-2 text-sm capitalize">
+                                  {getRiskDot(level)}
+                                  {level}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
                     <Separator />
 
                     <div>
-                      <h4 className="text-sm font-medium mb-3">Cash Flow</h4>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <Checkbox
-                          checked={filters.hasCredits}
-                          onCheckedChange={(checked) => {
-                            setFilters(prev => ({ ...prev, hasCredits: !!checked }));
-                          }}
-                          data-testid="filter-has-credits"
-                        />
-                        <span className="text-sm">Has Available Credits</span>
-                      </label>
-                    </div>
-
-                    <Separator />
-
-                    <div>
-                      <h4 className="text-sm font-medium mb-3">Payment Terms</h4>
-                      <div className="space-y-2">
-                        {["Net 30", "Net 45", "Net 60", "Immediate", "2/10 Net 60"].map((term) => (
-                          <label key={term} className="flex items-center gap-2 cursor-pointer">
+                      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Financial</h4>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm font-medium mb-2">Cash Flow</p>
+                          <label className="flex items-center gap-2 cursor-pointer">
                             <Checkbox
-                              checked={filters.paymentTerms.includes(term)}
+                              checked={filters.hasCredits}
                               onCheckedChange={(checked) => {
-                                setFilters(prev => ({
-                                  ...prev,
-                                  paymentTerms: checked
-                                    ? [...prev.paymentTerms, term]
-                                    : prev.paymentTerms.filter(t => t !== term),
-                                }));
+                                setFilters(prev => ({ ...prev, hasCredits: !!checked }));
                               }}
-                              data-testid={`filter-terms-${term.replace(/\s/g, "-")}`}
+                              data-testid="filter-has-credits"
                             />
-                            <span className="text-sm">{term}</span>
+                            <span className="text-sm">Has Available Credits</span>
                           </label>
-                        ))}
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-medium mb-2">Payment Terms</p>
+                          <div className="space-y-2">
+                            {["Net 30", "Net 45", "Net 60", "Immediate", "2/10 Net 60"].map((term) => (
+                              <label key={term} className="flex items-center gap-2 cursor-pointer">
+                                <Checkbox
+                                  checked={filters.paymentTerms.includes(term)}
+                                  onCheckedChange={(checked) => {
+                                    setFilters(prev => ({
+                                      ...prev,
+                                      paymentTerms: checked
+                                        ? [...prev.paymentTerms, term]
+                                        : prev.paymentTerms.filter(t => t !== term),
+                                    }));
+                                  }}
+                                  data-testid={`filter-terms-${term.replace(/\s/g, "-")}`}
+                                />
+                                <span className="text-sm">{term}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     </div>
 
                     <Separator />
 
                     <div>
-                      <h4 className="text-sm font-medium mb-3">Data Issues</h4>
+                      <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Data Issues</h4>
                       <div className="space-y-2">
                         <label className="flex items-center gap-2 cursor-pointer">
                           <Checkbox
@@ -678,6 +945,7 @@ export default function Suppliers() {
                       </div>
                     </div>
                   </div>
+                  </ScrollArea>
                 </SheetContent>
               </Sheet>
 
@@ -750,6 +1018,7 @@ export default function Suppliers() {
                 />
               </TableHead>
               <TableHead className="font-medium min-w-[220px]">Vendor Identity</TableHead>
+              <TableHead className="font-medium">Scope/ERP</TableHead>
               <TableHead className="font-medium">Portal Status</TableHead>
               <TableHead className="font-medium min-w-[160px]">Financials</TableHead>
               <TableHead className="font-medium">Payment Terms</TableHead>
@@ -796,8 +1065,34 @@ export default function Suppliers() {
                       </div>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                         <span className="font-mono">{vendor.erpId}</span>
-                        {getSourceBadge(vendor.sourceSystem)}
                       </div>
+                    </div>
+                  </div>
+                </TableCell>
+                
+                <TableCell>
+                  <div className="space-y-1">
+                    {getSourceBadge(vendor.sourceSystem)}
+                    <div className="flex items-center gap-1 flex-wrap">
+                      {vendor.companyCodes.slice(0, 2).map((code) => (
+                        <Badge key={code} variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-mono">
+                          {code}
+                        </Badge>
+                      ))}
+                      {vendor.companyCodes.length > 2 && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span>
+                              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 cursor-help">
+                                +{vendor.companyCodes.length - 2} more
+                              </Badge>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {vendor.companyCodes.slice(2).join(", ")}
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
                     </div>
                   </div>
                 </TableCell>
