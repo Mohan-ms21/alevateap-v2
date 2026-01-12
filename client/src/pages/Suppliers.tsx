@@ -568,7 +568,7 @@ export default function Suppliers() {
                 <Users className="h-5 w-5 text-slate-600 dark:text-slate-400" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Vendors</p>
+                <p className="text-sm text-muted-foreground">Total Suppliers</p>
                 <p className="text-2xl font-bold">{metrics.totalVendors.toLocaleString()}</p>
               </div>
             </div>
@@ -1017,7 +1017,7 @@ export default function Suppliers() {
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="font-medium min-w-[220px]">Vendor Identity</TableHead>
+              <TableHead className="font-medium min-w-[220px]">Supplier Identity</TableHead>
               <TableHead className="font-medium">Scope/ERP</TableHead>
               <TableHead className="font-medium">Portal Status</TableHead>
               <TableHead className="font-medium min-w-[160px]">Financials</TableHead>
