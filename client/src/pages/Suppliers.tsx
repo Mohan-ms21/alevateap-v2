@@ -598,7 +598,7 @@ export default function Suppliers() {
       <div className="space-y-6">
         <div className="flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">Suppliers</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Suppliers</h1>
           <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
         </div>
         
@@ -682,8 +682,8 @@ export default function Suppliers() {
       <div className="grid grid-cols-5 gap-4 mt-6">
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-total-vendors">
           <CardContent className="p-4 h-full flex flex-col justify-between">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Total Suppliers</p>
-            <p className="text-3xl font-bold">{metrics.totalVendors.toLocaleString()}</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Total Suppliers</p>
+            <p className="text-3xl font-semibold text-gray-900 dark:text-gray-100">{metrics.totalVendors.toLocaleString()}</p>
             <p className="text-xs text-green-600 dark:text-green-400">+2 new this week</p>
             <Users className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
@@ -691,8 +691,8 @@ export default function Suppliers() {
 
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-portal-adoption">
           <CardContent className="p-4 h-full flex flex-col justify-between">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Portal Adoption</p>
-            <p className={`text-3xl font-bold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Portal Adoption</p>
+            <p className={`text-3xl font-semibold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
               {metrics.portalAdoption}%
             </p>
             <div>
@@ -710,8 +710,8 @@ export default function Suppliers() {
           <TooltipTrigger asChild>
             <Card className="hover-elevate cursor-help min-h-[120px] relative overflow-hidden" data-testid="kpi-unused-credits">
               <CardContent className="p-4 h-full flex flex-col justify-between">
-                <p className="text-sm text-gray-500 dark:text-gray-400">Unused Credits</p>
-                <p className="text-3xl font-bold text-green-600 dark:text-green-400">
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Unused Credits</p>
+                <p className="text-3xl font-semibold text-green-600 dark:text-green-400">
                   {formatCurrency(metrics.unusedCredits)}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">Across 3 vendors</p>
@@ -724,8 +724,8 @@ export default function Suppliers() {
 
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-critical-risk">
           <CardContent className="p-4 h-full flex flex-col justify-between">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Critical Risk</p>
-            <p className="text-3xl font-bold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical Risk</p>
+            <p className="text-3xl font-semibold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
             <p className="text-xs text-red-600 dark:text-red-400">Action required</p>
             <AlertTriangle className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
@@ -737,8 +737,8 @@ export default function Suppliers() {
           data-testid="kpi-pending-onboarding"
         >
           <CardContent className="p-4 h-full flex flex-col justify-between">
-            <p className="text-sm text-gray-500 dark:text-gray-400">Pending Onboarding</p>
-            <p className="text-3xl font-bold">{metrics.pendingOnboarding}</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Onboarding</p>
+            <p className="text-3xl font-semibold text-gray-900 dark:text-gray-100">{metrics.pendingOnboarding}</p>
             <p className="text-xs text-gray-500 dark:text-gray-400">Avg time: 4 days</p>
             <Clock className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
@@ -1121,29 +1121,17 @@ export default function Suppliers() {
 
       {/* Block B: Data table */}
       <div className="border rounded-md mt-6 overflow-hidden">
-        <Table className="w-full table-fixed">
-          <colgroup>
-            <col className="w-[40px]" />
-            <col className="w-[220px]" />
-            <col className="w-[70px]" />
-            <col />
-            <col className="w-[100px]" />
-            <col className="w-[130px]" />
-            <col className="w-[100px]" />
-            <col className="w-[100px]" />
-            <col className="w-[70px]" />
-            <col className="w-[50px]" />
-          </colgroup>
+        <Table className="w-full min-w-full">
           <TableHeader>
-            <TableRow>
-              <TableHead>
+            <TableRow className="bg-gray-50/50 dark:bg-gray-900/50">
+              <TableHead className="w-[40px]">
                 <Checkbox
                   checked={selectedRows.size === paginatedVendors.length && paginatedVendors.length > 0}
                   onCheckedChange={toggleAllRows}
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="font-medium pl-2">
+              <TableHead className="w-[280px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider pl-2">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("name")}
@@ -1153,10 +1141,10 @@ export default function Suppliers() {
                   <SortIcon field="name" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium text-center">ERP</TableHead>
-              <TableHead className="font-medium">Entity</TableHead>
-              <TableHead className="font-medium">Portal Status</TableHead>
-              <TableHead className="font-medium">
+              <TableHead className="w-[90px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">ERP</TableHead>
+              <TableHead className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Entity</TableHead>
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</TableHead>
+              <TableHead className="w-[120px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("spend")}
@@ -1166,18 +1154,18 @@ export default function Suppliers() {
                   <SortIcon field="spend" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium">Payment Terms</TableHead>
-              <TableHead className="font-medium">
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Terms</TableHead>
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("lastActivity")}
                   data-testid="sort-activity"
                 >
-                  Last Activity
+                  Activity
                   <SortIcon field="lastActivity" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium">
+              <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("risk")}
@@ -1187,7 +1175,7 @@ export default function Suppliers() {
                   <SortIcon field="risk" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium">Actions</TableHead>
+              <TableHead className="w-[50px] text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-right pr-4"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -1205,7 +1193,7 @@ export default function Suppliers() {
                   />
                 </TableCell>
                 
-                <TableCell className="pl-2 align-middle">
+                <TableCell className="w-[280px] pl-2 align-middle">
                   <div className="flex items-center gap-2">
                     <Avatar className="h-8 w-8 flex-shrink-0">
                       <AvatarFallback className="text-xs bg-slate-100 dark:bg-slate-800">
@@ -1215,12 +1203,12 @@ export default function Suppliers() {
                     <div className="min-w-0 flex-1 overflow-hidden">
                       <div className="flex items-center gap-1.5">
                         {vendor.isBlocked ? (
-                          <span className="font-medium text-sm text-muted-foreground line-through flex items-center gap-1 truncate">
+                          <span className="text-sm font-medium text-muted-foreground line-through flex items-center gap-1 truncate">
                             <Lock className="h-3 w-3 flex-shrink-0" />
                             <span className="truncate">{vendor.name}</span>
                           </span>
                         ) : (
-                          <span className="font-medium text-sm truncate">{vendor.name}</span>
+                          <span className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{vendor.name}</span>
                         )}
                         {vendor.isOneTimeSupplier && (
                           <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 flex-shrink-0">1x</Badge>
@@ -1231,11 +1219,11 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="text-center align-middle">
+                <TableCell className="w-[90px] text-center align-middle">
                   {getSourceBadge(vendor.sourceSystem)}
                 </TableCell>
                 
-                <TableCell className="align-middle overflow-hidden">
+                <TableCell className="align-middle">
                   <div className="space-y-0.5">
                     {vendor.companyCodes.slice(0, 2).map((code) => {
                       const info = getEntityInfo(code);
@@ -1284,13 +1272,13 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="align-middle">
+                <TableCell className="w-[100px] align-middle">
                   {getPortalStatusBadge(vendor.portalStatus)}
                 </TableCell>
                 
-                <TableCell className="align-middle">
+                <TableCell className="w-[120px] align-middle">
                   <div className="space-y-0.5">
-                    <div className="text-sm font-semibold">{formatCurrency(vendor.spendYTD)}</div>
+                    <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{formatCurrency(vendor.spendYTD)}</div>
                     {vendor.availableCredit > 0 && (
                       <div className="text-xs text-green-600 dark:text-green-400">
                         +{formatCurrency(vendor.availableCredit)} credit
@@ -1299,25 +1287,25 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="align-middle">
+                <TableCell className="w-[100px] align-middle">
                   <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md whitespace-nowrap">
                     {vendor.paymentTerms}
                   </span>
                 </TableCell>
                 
-                <TableCell className="align-middle">
-                  <span className="text-xs text-muted-foreground">{vendor.lastActivity}</span>
+                <TableCell className="w-[100px] align-middle">
+                  <span className="text-xs text-gray-500 dark:text-gray-400">{vendor.lastActivity}</span>
                 </TableCell>
                 
-                <TableCell className="align-middle">
+                <TableCell className="w-[70px] align-middle">
                   <div className="flex items-center gap-1">
                     {getRiskDot(vendor.riskLevel)}
-                    <span className="text-xs text-muted-foreground">{vendor.riskScore}</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{vendor.riskScore}</span>
                     {getBankIcon(vendor.bankStatus)}
                   </div>
                 </TableCell>
                 
-                <TableCell className="align-middle">
+                <TableCell className="w-[50px] align-middle text-right pr-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-actions-${vendor.id}`}>
