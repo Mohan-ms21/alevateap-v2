@@ -1,0 +1,40 @@
+I need to upgrade the "Suppliers" page to become a full "Vendor Management Hub" with risk intelligence and portal automation features.
+
+**1. Layout Upgrade (Top Stats Bar):**
+   - Insert a new metrics row *above* the search bar/table.
+   - **4 KPI Cards:**
+     1. **Total Suppliers:** Count (e.g., 2,405).
+     2. **Portal Adoption:** % (e.g., "65% Active" with a small progress bar).
+     3. **Pending Onboarding:** Count (e.g., "45 Invited").
+     4. **Critical Risk:** Count (e.g., "12 Flagged" - use Red text/icon).
+
+**2. Data Grid Refactor (New Columns):**
+   - Update the table columns to support the new data model:
+   - **Vendor Info:** Combine Avatar + Name + ID + Source System Badge (e.g., "SAP") into the first column.
+   - **Portal Status:** New Badge Column.
+     - Values: `Not Invited` (Gray), `Invited` (Blue), `Registered` (Green), `Declined` (Red).
+   - **Risk Score:** New Column.
+     - Visual: A colored dot + Score (0-100).
+     - Logic: Green (<30), Yellow (30-70), Red (>70).
+   - **Finance Data:** Group `Total Spend` (Currency) and `Invoice Count` (Number) columns.
+   - **Last Activity:** Date (Last login or invoice received).
+   - **Actions:** Update the row action menu (...) to include: "View Risk Report", "Resend Invite", "Edit Master Data".
+
+**3. Bulk Action Toolbar:**
+   - **Trigger:** When one or more rows are selected via checkbox.
+   - **Actions to Show:**
+     - `✉️ Send Portal Invitation` (Primary Action).
+     - `⛔ Deactivate Portal Access`.
+     - `⬇️ Export Selected`.
+
+**4. Advanced Filtering (Slide-out or Popover):**
+   - Add a "Filter" button next to the Search bar.
+   - **Filter Fields:**
+     - **By Portal Status:** [Registered, Pending, Not Invited]
+     - **By Risk Level:** [Critical, High, Medium, Low]
+     - **By Source System:** [SAP, Oracle, NetSuite]
+     - **By Data Quality:** [Missing Tax ID, Missing Email]
+
+**5. Visual Logic for "One-Time Vendors":**
+   - If `supplierCategory` == "One-Time", display a distinct "1x" badge next to the name.
+   - Disable the "Send Portal Invitation" button for these rows by default.

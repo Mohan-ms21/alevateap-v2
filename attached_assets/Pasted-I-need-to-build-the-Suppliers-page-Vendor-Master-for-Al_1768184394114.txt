@@ -1,0 +1,63 @@
+I need to build the "Suppliers" page (Vendor Master) for Alevate AP v2.0. This page must evolve from a simple list into a "Vendor Relationship Command Center" that aggregates Risk, Cash Flow, and Automation data.
+
+**1. Layout Architecture:**
+   - **Header:** Title "Suppliers" with a subtitle "Vendor Master & Portal Management".
+   - **Top Metrics Row:** A horizontal container with 5 KPI Cards (details below).
+   - **Main Content:** A full-width Data Grid with a "Sticky" Toolbar for Search/Filters/Bulk Actions.
+
+**2. The Intelligence Dashboard (Top Metrics Bar):**
+   Render 5 distinct KPI cards above the grid to give a 360° view:
+   1.  **Total Vendors:** Count (e.g., `2,405`).
+   2.  **Portal Adoption:** Percentage (e.g., `65%` with a progress bar).
+       - *Subtitle:* "Target: 80%".
+   3.  **Unused Credits:** Sum of open Credit Memos (e.g., `$42,500`).
+       - *Style:* **Green Text** + Wallet Icon. Use a tooltip: "Free cash available to offset payments."
+   4.  **Critical Risk:** Count of vendors with high-risk flags (e.g., `12` in Red).
+       - *Context:* Bank account mismatches or Sanctions List hits.
+   5.  **Pending Onboarding:** Count of vendors invited but not yet registered (e.g., `45`).
+       - *Action:* Clicking this filters the grid to "Invited" status.
+
+**3. The Data Grid (Advanced Columns):**
+   - **Selection:** Checkbox column (triggers Bulk Actions).
+   - **Col 1: Vendor Identity:**
+     - **Primary:** Avatar + Vendor Name + "1x" Badge (if `isOneTimeSupplier`).
+     - **Secondary:** ERP ID (e.g., `V-1023`) + Source System Badge (e.g., `SAP`, `NetSuite`).
+     - **Logic:** If `isBlocked`, show the name in strikethrough or with a Lock icon.
+   - **Col 2: Portal & Health:**
+     - **Portal Badge:** [Gray="Not Invited"], [Blue="Invited"], [Green="Registered"], [Red="Declined"].
+     - **Risk Score:** A colored dot (Red/Yellow/Green) + Score (0-100).
+     - **Bank Status:** A small icon indicating bank verification status (Shield=Verified, Warning=Changed Recently).
+   - **Col 3: Financials & Cash Flow:**
+     - **Spend YTD:** Format as Currency.
+     - **Available Credit:**
+       - If `Credit > 0`: Display value in **Bold Green** (e.g., `-$1,200 CR`).
+       - If `Credit == 0`: Show gray dash.
+   - **Col 4: Payment Terms:**
+     - Display the ERP Payment Term code (e.g., `Net 30`, `2/10 Net 60`).
+     - *Value:* Helps AP managers quickly identify cash flow impact.
+   - **Col 5: Last Activity:**
+     - Text: "2 days ago" (Last Invoice) or "Today" (Last Login).
+   - **Col 6: Actions:**
+     - Icon Button (`...`) with menu: "View 360 Profile", "Send Portal Invite", "Risk Report", "Edit Master Data".
+
+**4. Bulk Action Toolbar (Conditional Rendering):**
+   - **Trigger:** Appears only when 1+ rows are selected.
+   - **Primary Action:** `✉️ Batch Invite to Portal`.
+   - **Secondary Actions:**
+     - `🛡️ Run Risk Scan` (On-demand fraud check).
+     - `📝 Request Compliance Certs` (Ask for updated W-9/Tax docs).
+     - `⬇️ Export List`.
+   - **Logic:** Disable "Batch Invite" if any selected row is a "One-Time Vendor".
+
+**5. Advanced Filter Panel:**
+   - Add a "Filters" toggle button that reveals a sidebar:
+     - **Portal Status:** [Registered, Pending, Not Invited].
+     - **Risk Level:** [Critical, High, Medium, Low].
+     - **Cash Flow:** [Has Available Credits].
+     - **Payment Terms:** [Net 30, Net 60, Immediate].
+     - **Data Issues:** [Missing Tax ID, Missing Email].
+
+**6. Visual Polish:**
+   - Use the Alevate Design System colors: Primary Pink (`#ff0d5e`) for "Invite" buttons.
+   - Use subtle backgrounds for Badges (e.g., `bg-green-100 text-green-800`).
+   - Ensure the "Available Credit" value pops visually as it represents "Free Money."
