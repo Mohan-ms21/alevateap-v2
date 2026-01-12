@@ -3,6 +3,7 @@ import BusinessRuleCard from "@/components/BusinessRuleCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -307,6 +308,84 @@ interface AuditLogEntry {
   newValue?: string;
   description: string;
 }
+
+type GlobalAuditAction = "reorder" | "create" | "delete" | "flow_control";
+
+interface GlobalAuditEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  action: GlobalAuditAction;
+  timestamp: string;
+  title: string;
+  detail: string;
+  phase?: string;
+  ruleName?: string;
+}
+
+const mockGlobalAuditHistory: GlobalAuditEntry[] = [
+  {
+    id: "ga-1",
+    userId: "u1",
+    userName: "Mike S.",
+    action: "reorder",
+    timestamp: new Date(Date.now() - 10 * 60000).toISOString(),
+    title: "Reordered rules in Phase 1: Data Quality",
+    detail: "Moved 'Line Total Mismatch' from Position #3 to #1.",
+    phase: "Phase 1: Data Quality"
+  },
+  {
+    id: "ga-2",
+    userId: "u2",
+    userName: "Sarah J.",
+    action: "flow_control",
+    timestamp: new Date(Date.now() - 2 * 60 * 60000).toISOString(),
+    title: "Updated Flow Control for 'Rush Payment Routing'",
+    detail: "Enabled Stop Execution (Phase exit).",
+    ruleName: "Rush Payment Routing"
+  },
+  {
+    id: "ga-3",
+    userId: "u3",
+    userName: "Emily D.",
+    action: "delete",
+    timestamp: new Date(Date.now() - 5 * 60 * 60000).toISOString(),
+    title: "Deleted Rule 'Old VAT Check'",
+    detail: "Rule was permanently removed from Phase 2.",
+    phase: "Phase 2: Matching"
+  },
+  {
+    id: "ga-4",
+    userId: "u1",
+    userName: "Mike S.",
+    action: "create",
+    timestamp: new Date(Date.now() - 24 * 60 * 60000).toISOString(),
+    title: "Created new rule 'Auto-Approve Low Value'",
+    detail: "Added to Phase 5: Auto-Approval.",
+    phase: "Phase 5: Auto-Approval"
+  },
+  {
+    id: "ga-5",
+    userId: "u2",
+    userName: "Sarah J.",
+    action: "reorder",
+    timestamp: new Date(Date.now() - 2 * 24 * 60 * 60000).toISOString(),
+    title: "Reordered rules in Phase 6: Routing",
+    detail: "Moved 'CFO Approval Required' from Position #2 to #1.",
+    phase: "Phase 6: Routing"
+  },
+  {
+    id: "ga-6",
+    userId: "u3",
+    userName: "Emily D.",
+    action: "flow_control",
+    timestamp: new Date(Date.now() - 3 * 24 * 60 * 60000).toISOString(),
+    title: "Updated Flow Control for 'Large Invoice Review'",
+    detail: "Disabled Stop Execution (Continue processing).",
+    ruleName: "Large Invoice Review"
+  }
+];
 
 interface BusinessRule {
   id: string;
@@ -3630,6 +3709,10 @@ export default function BusinessRules() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [ruleToDelete, setRuleToDelete] = useState<BusinessRule | null>(null);
   
+  // Global Audit Trail state
+  const [isGlobalAuditOpen, setIsGlobalAuditOpen] = useState(false);
+  const [globalAuditFilter, setGlobalAuditFilter] = useState<"all" | GlobalAuditAction>("all");
+  
   // Multi-Entity Scope state
   const [ruleScope, setRuleScope] = useState<EntityScope>(defaultEntityScope);
   const [scopeFilter, setScopeFilter] = useState<string[]>(["all"]);
@@ -4808,6 +4891,15 @@ export default function BusinessRules() {
         </div>
 
         <div className="flex items-center gap-3 ml-auto">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setIsGlobalAuditOpen(true)}
+            data-testid="button-change-history"
+          >
+            <Clock className="h-4 w-4 mr-2" />
+            Change History
+          </Button>
           <div className="relative w-80">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -10374,6 +10466,101 @@ export default function BusinessRules() {
               </Tabs>
             </>
           )}
+        </SheetContent>
+      </Sheet>
+      
+      {/* Global Audit Trail Drawer */}
+      <Sheet open={isGlobalAuditOpen} onOpenChange={setIsGlobalAuditOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+          <SheetHeader className="mb-6">
+            <SheetTitle className="text-xl flex items-center gap-2">
+              <History className="h-5 w-5" />
+              Rule Engine Change History
+            </SheetTitle>
+            <SheetDescription>
+              Track structural changes to the rule engine including reordering, creating, deleting, and flow control updates.
+            </SheetDescription>
+          </SheetHeader>
+          
+          {/* Filter */}
+          <div className="mb-6">
+            <Label className="text-xs text-muted-foreground mb-2 block">Filter by Action Type</Label>
+            <Select 
+              value={globalAuditFilter} 
+              onValueChange={(v) => setGlobalAuditFilter(v as "all" | GlobalAuditAction)}
+            >
+              <SelectTrigger className="w-full" data-testid="select-global-audit-filter">
+                <SelectValue placeholder="All Actions" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Actions</SelectItem>
+                <SelectItem value="reorder">Reorder</SelectItem>
+                <SelectItem value="create">Create</SelectItem>
+                <SelectItem value="delete">Delete</SelectItem>
+                <SelectItem value="flow_control">Flow Control</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {/* Timeline */}
+          <div className="relative">
+            {/* Timeline line */}
+            <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-border" />
+            
+            <div className="space-y-4">
+              {mockGlobalAuditHistory
+                .filter(entry => globalAuditFilter === "all" || entry.action === globalAuditFilter)
+                .map((entry, idx) => (
+                  <div key={entry.id} className="relative flex gap-4 pl-12" data-testid={`global-audit-entry-${idx}`}>
+                    {/* Icon */}
+                    <div className={cn(
+                      "absolute left-2 w-7 h-7 rounded-full flex items-center justify-center",
+                      entry.action === "reorder" ? "bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400" :
+                      entry.action === "create" ? "bg-green-100 text-green-600 dark:bg-green-900/50 dark:text-green-400" :
+                      entry.action === "delete" ? "bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-400" :
+                      "bg-red-100 text-red-600 dark:bg-red-900/50 dark:text-red-400"
+                    )}>
+                      {entry.action === "reorder" && <ArrowUpDown className="h-3.5 w-3.5" />}
+                      {entry.action === "create" && <Plus className="h-3.5 w-3.5" />}
+                      {entry.action === "delete" && <Trash2 className="h-3.5 w-3.5" />}
+                      {entry.action === "flow_control" && <Octagon className="h-3.5 w-3.5" />}
+                    </div>
+                    
+                    <div className="flex-1 pb-4">
+                      <div className="flex items-start gap-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage src={entry.userAvatar || ""} />
+                          <AvatarFallback className="text-xs">
+                            {(entry.userName || "User").split(" ").map(n => n?.[0] || "").join("").toUpperCase() || "U"}
+                          </AvatarFallback>
+                        </Avatar>
+                        
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium text-sm">{entry.userName || "Unknown User"}</span>
+                            <span className="text-xs text-muted-foreground">{getRelativeTime(entry.timestamp)}</span>
+                          </div>
+                          
+                          <p className="text-sm font-medium mt-1">{entry.title}</p>
+                          <p className="text-sm text-muted-foreground mt-0.5">{entry.detail}</p>
+                          
+                          {entry.phase && (
+                            <Badge variant="outline" className="mt-2 text-xs">{entry.phase}</Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              
+              {mockGlobalAuditHistory.filter(entry => globalAuditFilter === "all" || entry.action === globalAuditFilter).length === 0 && (
+                <div className="text-center py-8 text-muted-foreground">
+                  <History className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p>No changes found for this filter</p>
+                </div>
+              )}
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
     </div>

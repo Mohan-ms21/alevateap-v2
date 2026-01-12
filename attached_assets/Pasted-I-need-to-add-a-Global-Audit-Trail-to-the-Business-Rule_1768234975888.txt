@@ -1,0 +1,44 @@
+I need to add a "Global Audit Trail" to the Business Rules page. This will track structural changes to the rule engine (reordering, creating, deleting, and flow control changes).
+
+**1. Add Trigger Button:**
+   - **Location:** In the Business Rules top toolbar, to the left of the Search Bar.
+   - **Component:** A secondary button with a `History` (Clock) icon.
+   - **Label:** "Change History" or icon only.
+   - **Action:** Clicking it opens the "Rules Audit Log" Slide-Over (Drawer).
+
+**2. Build the "Rules Audit Log" Drawer:**
+   - **Title:** "Rule Engine Change History".
+   - **Content:** A vertical timeline list of events.
+   - **Filter:** Add a dropdown to filter by Action Type: [All, Reorder, Create, Delete, Flow Control].
+
+**3. Implement Specific Audit Events (Mock Data):**
+   Please populate the list with these specific scenarios to demonstrate the functionality:
+
+   * **Scenario A: Reordering (Critical)**
+       * **Icon:** `ArrowUpDown` (or similar move icon).
+       * **Text:** "Reordered rules in **Phase 1: Data Quality**."
+       * **Detail:** "Moved 'Line Total Mismatch' from Position #3 to #1."
+       * **User:** "Mike S. - 10 mins ago".
+
+   * **Scenario B: Stop Execution Flag**
+       * **Icon:** `Hand` or `Octagon` (Stop sign).
+       * **Text:** "Updated Flow Control for 'Rush Payment Routing'."
+       * **Detail:** "Enabled **Stop Execution** (Phase exit)."
+       * **Context:** This matches the red 'Stop' indicator in the grid.
+
+   * **Scenario C: Deletion**
+       * **Icon:** `Trash2`.
+       * **Text:** "Deleted Rule 'Old VAT Check'."
+       * **Detail:** "Rule was permanently removed from Phase 2."
+
+   * **Scenario D: Creation**
+       * **Icon:** `PlusCircle`.
+       * **Text:** "Created new rule 'Auto-Approve Low Value'."
+       * **Detail:** "Added to Phase 5: Auto-Approval."
+
+**4. Visual Polish:**
+   - Use color coding for the icons:
+     - **Blue** for Reordering.
+     - **Red** for Deletion or Stop Execution.
+     - **Green** for Creation.
+   - Ensure the Drawer overlays the content with a backdrop blur.
