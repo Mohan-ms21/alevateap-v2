@@ -4165,6 +4165,109 @@ export default function BusinessRules() {
     setEditedActions(editedActions.filter(a => a.id !== actionId));
   };
 
+  const handleDrawerFormSave = (formValues: RuleFormValues) => {
+    if (!selectedRule) return;
+    
+    const mappedActions: Action[] = formValues.actions.map(a => ({
+      ...a,
+      roleType: (a.roleType as RoleType) || undefined
+    }));
+    
+    const mappedScope: EntityScope = {
+      ...formValues.scope,
+      erpSystems: formValues.scope.erpSystems || []
+    };
+    
+    const mappedSpecializedSettings: FormSpecializedSettings = formValues.specializedSettings as FormSpecializedSettings;
+    
+    const hasNameChange = formValues.name !== selectedRule.name;
+    const hasDescChange = formValues.description !== selectedRule.description;
+    const hasActiveChange = formValues.isActive !== selectedRule.isActive;
+    const hasConditionChange = JSON.stringify(formValues.conditionGroups) !== JSON.stringify(selectedRule.conditionGroups);
+    const hasActionChange = JSON.stringify(mappedActions) !== JSON.stringify(selectedRule.actions);
+    const hasScopeChange = JSON.stringify(mappedScope) !== JSON.stringify(selectedRule.scope || defaultEntityScope);
+    const hasSpecializedSettingsChange = JSON.stringify(mappedSpecializedSettings) !== JSON.stringify(selectedRule.specializedSettings || {});
+    
+    const hasChanges = hasNameChange || hasDescChange || hasActiveChange || hasConditionChange || hasActionChange || hasScopeChange || hasSpecializedSettingsChange;
+    
+    if (!hasChanges) {
+      toast({
+        title: "No Changes",
+        description: "No changes were made to the rule.",
+      });
+      setDrawerMode("view");
+      return;
+    }
+    
+    const generateConditionSummary = (group: ConditionGroup): string => {
+      const parts: string[] = [];
+      for (const cond of group.conditions) {
+        if (cond.field && cond.operator) {
+          const fieldLabel = cond.field.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+          const opLabel = cond.operator.replace(/_/g, " ");
+          parts.push(`${fieldLabel} ${opLabel}${cond.value ? ` ${cond.value}` : ""}`);
+        }
+      }
+      return parts.join(` ${group.combinator} `);
+    };
+    
+    const changes: string[] = [];
+    if (hasNameChange) changes.push("name");
+    if (hasDescChange) changes.push("description");
+    if (hasActiveChange) changes.push(formValues.isActive ? "activated" : "deactivated");
+    if (hasConditionChange) changes.push("conditions");
+    if (hasActionChange) changes.push("actions");
+    if (hasScopeChange) changes.push("scope");
+    if (hasSpecializedSettingsChange) changes.push("specialized settings");
+    
+    const newAuditEntry: AuditLogEntry = {
+      id: `ah-${Date.now()}`,
+      userId: "current-user",
+      userName: "You",
+      action: hasActiveChange && !hasNameChange && !hasDescChange && !hasConditionChange && !hasActionChange
+        ? (formValues.isActive ? "activated" : "deactivated") 
+        : "updated",
+      timestamp: new Date().toISOString(),
+      description: `Updated ${changes.join(", ")}`,
+      ...(hasNameChange && { field: "Name", oldValue: selectedRule.name, newValue: formValues.name }),
+    };
+    
+    setRules(rules.map(r => {
+      if (r.id !== selectedRule.id) return r;
+      return {
+        ...r,
+        name: formValues.name,
+        description: formValues.description,
+        isActive: formValues.isActive,
+        conditionGroups: formValues.conditionGroups,
+        actions: mappedActions,
+        scope: mappedScope,
+        specializedSettings: mappedSpecializedSettings,
+        conditionSummary: generateConditionSummary(formValues.conditionGroups),
+        auditHistory: [newAuditEntry, ...(r.auditHistory || [])]
+      };
+    }));
+    
+    setSelectedRule({
+      ...selectedRule,
+      name: formValues.name,
+      description: formValues.description,
+      isActive: formValues.isActive,
+      conditionGroups: formValues.conditionGroups,
+      actions: mappedActions,
+      scope: mappedScope,
+      specializedSettings: mappedSpecializedSettings,
+      conditionSummary: generateConditionSummary(formValues.conditionGroups),
+    });
+    
+    toast({
+      title: "Rule Updated",
+      description: `"${formValues.name}" has been saved successfully.`,
+    });
+    
+    setDrawerMode("view");
+  };
+  
   const saveRuleChanges = () => {
     if (!selectedRule) return;
     
@@ -10662,423 +10765,75 @@ export default function BusinessRules() {
                   <TabsTrigger value="audit" data-testid="tab-rule-audit">Audit History</TabsTrigger>
                 </TabsList>
                 
-                {/* Configuration Tab */}
+                {/* Configuration Tab - Uses unified RuleConfigurationForm */}
                 {drawerTab === "config" && (
                   <div className="space-y-6">
-                    {/* Basic Info Section */}
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="edit-rule-name">Rule Name</Label>
-                        {drawerMode === "view" ? (
-                          <p className="text-sm p-2 bg-muted/50 rounded-md">{selectedRule.name}</p>
-                        ) : (
-                          <Input
-                            id="edit-rule-name"
-                            value={editedRuleName}
-                            onChange={(e) => setEditedRuleName(e.target.value)}
-                            data-testid="input-edit-rule-name"
-                          />
-                        )}
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="edit-rule-description">Description</Label>
-                        {drawerMode === "view" ? (
-                          <p className="text-sm p-2 bg-muted/50 rounded-md">{selectedRule.description}</p>
-                        ) : (
-                          <Textarea
-                            id="edit-rule-description"
-                            value={editedRuleDescription}
-                            onChange={(e) => setEditedRuleDescription(e.target.value)}
-                            rows={3}
-                            data-testid="input-edit-rule-description"
-                          />
-                        )}
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-0.5">
-                          <Label htmlFor="edit-rule-active">Active Status</Label>
-                          <p className="text-xs text-muted-foreground">Enable or disable this rule</p>
-                        </div>
-                        <Switch
-                          id="edit-rule-active"
-                          checked={drawerMode === "view" ? selectedRule.isActive : editedRuleActive}
-                          onCheckedChange={setEditedRuleActive}
-                          disabled={drawerMode === "view"}
-                          data-testid="switch-edit-rule-active"
-                        />
-                      </div>
-                    </div>
+                    <RuleConfigurationForm
+                      mode={drawerMode}
+                      ruleType={selectedRule.ruleType as RuleType}
+                      initialValues={{
+                        id: selectedRule.id,
+                        name: selectedRule.name,
+                        description: selectedRule.description,
+                        ruleType: selectedRule.ruleType as RuleType,
+                        scope: selectedRule.scope || defaultEntityScope,
+                        isActive: selectedRule.isActive,
+                        stopProcessing: selectedRule.stopProcessing,
+                        conditionGroups: selectedRule.conditionGroups,
+                        actions: selectedRule.actions.map(a => ({
+                          id: a.id,
+                          type: a.type,
+                          value: a.value,
+                          roleType: a.roleType,
+                          roleValue: a.roleValue
+                        })),
+                        specializedSettings: selectedRule.specializedSettings || {}
+                      }}
+                      onSave={handleDrawerFormSave}
+                      onCancel={cancelDrawerEdit}
+                      isSystemRule={selectedRule.isSystemRule}
+                    />
                     
-                    <Separator />
-                    
-                    {/* Conditions Section */}
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <Label>IF (Conditions)</Label>
-                        {drawerMode === "edit" && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={() => addDrawerCondition("root")}
-                            data-testid="button-drawer-add-condition"
-                          >
-                            <Plus className="h-4 w-4 mr-1" />
-                            Add Condition
-                          </Button>
-                        )}
-                      </div>
-                      
-                      {drawerMode === "view" ? (
+                    {/* Metrics - View mode only */}
+                    {drawerMode === "view" && (
+                      <div className="grid grid-cols-2 gap-4">
                         <div className="p-3 bg-muted/50 rounded-md">
-                          <p className="text-sm text-muted-foreground">
-                            {selectedRule.conditionSummary || "No conditions configured"}
-                          </p>
+                          <p className="text-xs text-muted-foreground">Invoices Processed</p>
+                          <p className="text-lg font-semibold">{selectedRule.metricsCount || 0}</p>
                         </div>
-                      ) : (
-                        <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
-                          {/* Group Combinator */}
-                          <div className="flex items-center gap-2 mb-2">
-                            <Select
-                              value={editedConditionGroups.combinator}
-                              onValueChange={(v: LogicOperator) => updateDrawerGroupCombinator("root", v)}
-                            >
-                              <SelectTrigger className="w-[140px] h-8 text-sm" data-testid="select-drawer-combinator">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="AND">Match ALL (AND)</SelectItem>
-                                <SelectItem value="OR">Match ANY (OR)</SelectItem>
-                              </SelectContent>
-                            </Select>
-                            <span className="text-xs text-muted-foreground">of the following</span>
-                          </div>
-                          
-                          {/* Condition Rows */}
-                          {editedConditionGroups.conditions.map((condition, index) => (
-                            <div key={condition.id} className="flex items-center gap-2 flex-wrap">
-                              {index > 0 && (
-                                <Badge variant="outline" className="text-xs shrink-0">
-                                  {editedConditionGroups.combinator}
-                                </Badge>
-                              )}
-                              <Select
-                                value={condition.field}
-                                onValueChange={(v) => updateDrawerConditionField("root", condition.id, "field", v)}
-                              >
-                                <SelectTrigger className="w-[160px] h-8 text-sm" data-testid={`select-drawer-field-${index}`}>
-                                  <SelectValue placeholder="Select field..." />
-                                </SelectTrigger>
-                                <SelectContent className="max-h-[300px]">
-                                  {smartConditionLibrary.slice(0, 20).map(opt => (
-                                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              <Select
-                                value={condition.operator}
-                                onValueChange={(v) => updateDrawerConditionField("root", condition.id, "operator", v)}
-                              >
-                                <SelectTrigger className="w-[120px] h-8 text-sm" data-testid={`select-drawer-operator-${index}`}>
-                                  <SelectValue placeholder="Operator" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="equals">equals</SelectItem>
-                                  <SelectItem value="not_equals">not equals</SelectItem>
-                                  <SelectItem value="greater_than">greater than</SelectItem>
-                                  <SelectItem value="less_than">less than</SelectItem>
-                                  <SelectItem value="contains">contains</SelectItem>
-                                  <SelectItem value="gt_percent">&gt; %</SelectItem>
-                                  <SelectItem value="gt_amount">&gt; $</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              <Input
-                                value={condition.value}
-                                onChange={(e) => updateDrawerConditionField("root", condition.id, "value", e.target.value)}
-                                placeholder="Value"
-                                className="w-[100px] h-8 text-sm"
-                                data-testid={`input-drawer-value-${index}`}
-                              />
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
-                                onClick={() => removeDrawerCondition("root", condition.id)}
-                                data-testid={`button-drawer-remove-condition-${index}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          ))}
-                          
-                          {editedConditionGroups.conditions.length === 0 && (
-                            <p className="text-sm text-muted-foreground text-center py-2">No conditions added yet</p>
-                          )}
+                        <div className="p-3 bg-muted/50 rounded-md">
+                          <p className="text-xs text-muted-foreground">Last Triggered</p>
+                          <p className="text-lg font-semibold">{getRelativeTime(selectedRule.lastTriggeredAt)}</p>
                         </div>
-                      )}
-                    </div>
-                    
-                    {/* Actions Section */}
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <Label>THEN (Actions)</Label>
-                        {drawerMode === "edit" && (
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={addDrawerAction}
-                            data-testid="button-drawer-add-action"
-                          >
-                            <Plus className="h-4 w-4 mr-1" />
-                            Add Action
-                          </Button>
-                        )}
-                      </div>
-                      
-                      {drawerMode === "view" ? (
-                        <div className="space-y-2">
-                          {selectedRule.actions.map((action, idx) => (
-                            <div key={action.id || idx} className="p-2 bg-muted/50 rounded-md text-sm flex items-center gap-2">
-                              <span className="font-medium capitalize">{action.type.replace(/_/g, " ")}</span>
-                              {action.roleType && (
-                                <Badge variant="outline" className="text-xs">{action.roleType.replace(/_/g, " ")}</Badge>
-                              )}
-                              {action.roleValue && <span className="text-muted-foreground">→ {action.roleValue}</span>}
-                              {action.value && !action.roleValue && <span className="text-muted-foreground">: {action.value}</span>}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
-                          {editedActions.map((action, index) => (
-                            <div key={action.id} className="flex items-center gap-2 flex-wrap">
-                              <Select
-                                value={action.type}
-                                onValueChange={(v) => updateDrawerAction(action.id, "type", v)}
-                              >
-                                <SelectTrigger className="w-[160px] h-8 text-sm" data-testid={`select-drawer-action-type-${index}`}>
-                                  <SelectValue placeholder="Action type..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="approve">Approve</SelectItem>
-                                  <SelectItem value="route">Route to Approver</SelectItem>
-                                  <SelectItem value="assign_gl">Assign GL Code</SelectItem>
-                                  <SelectItem value="create_exception">Create Exception</SelectItem>
-                                  <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
-                                  <SelectItem value="reject">Reject</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              
-                              {action.type === "route" && (
-                                <>
-                                  <Select
-                                    value={action.roleType || ""}
-                                    onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
-                                  >
-                                    <SelectTrigger className="w-[140px] h-8 text-sm" data-testid={`select-drawer-role-type-${index}`}>
-                                      <SelectValue placeholder="Role type..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="user_role">User Role</SelectItem>
-                                      <SelectItem value="hierarchy_relative">Hierarchy</SelectItem>
-                                      <SelectItem value="specific_user">Specific User</SelectItem>
-                                      <SelectItem value="user_group">User Group</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                  <Input
-                                    value={action.roleValue || ""}
-                                    onChange={(e) => updateDrawerAction(action.id, "roleValue", e.target.value)}
-                                    placeholder="Approver name..."
-                                    className="w-[140px] h-8 text-sm"
-                                    data-testid={`input-drawer-role-value-${index}`}
-                                  />
-                                </>
-                              )}
-                              
-                              {(action.type === "assign_gl" || action.type === "create_exception") && (
-                                <Input
-                                  value={action.value}
-                                  onChange={(e) => updateDrawerAction(action.id, "value", e.target.value)}
-                                  placeholder={action.type === "assign_gl" ? "GL Code..." : "Exception message..."}
-                                  className="w-[160px] h-8 text-sm"
-                                  data-testid={`input-drawer-action-value-${index}`}
-                                />
-                              )}
-                              
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
-                                onClick={() => removeDrawerAction(action.id)}
-                                data-testid={`button-drawer-remove-action-${index}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          ))}
-                          
-                          {editedActions.length === 0 && (
-                            <p className="text-sm text-muted-foreground text-center py-2">No actions added yet</p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                    
-                    <Separator />
-                    
-                    {/* Specialized Settings Section */}
-                    {selectedRule.ruleType === "matching" && (
-                      <div className="space-y-4 p-4 rounded-lg bg-cyan-50/50 dark:bg-cyan-950/20 border border-cyan-200 dark:border-cyan-800">
-                        <div className="flex items-center gap-2">
-                          <Link2 className="h-4 w-4 text-cyan-600" />
-                          <Label className="font-medium text-cyan-700 dark:text-cyan-300">Tolerance Settings</Label>
-                        </div>
-                        
-                        {drawerMode === "view" ? (
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            <div>
-                              <span className="text-muted-foreground">Tolerance:</span>
-                              <span className="ml-2 font-medium">
-                                {selectedRule.specializedSettings?.matching?.toleranceValue || 5}
-                                {selectedRule.specializedSettings?.matching?.toleranceType === "amount" ? " $" : " %"}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Receipt Match:</span>
-                              <Badge variant="outline" className="ml-2">
-                                {selectedRule.specializedSettings?.matching?.requireReceiptMatch !== false ? "Required" : "Optional"}
-                              </Badge>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                              <Label className="text-sm">Tolerance Type</Label>
-                              <Select 
-                                value={editedSpecializedSettings.matching?.toleranceType || "percentage"}
-                                onValueChange={(v) => setEditedSpecializedSettings({
-                                  ...editedSpecializedSettings,
-                                  matching: { 
-                                    ...editedSpecializedSettings.matching,
-                                    toleranceType: v as "amount" | "percentage",
-                                    toleranceValue: editedSpecializedSettings.matching?.toleranceValue ?? 5,
-                                    allowPartialMatch: editedSpecializedSettings.matching?.allowPartialMatch ?? false,
-                                    requireReceiptMatch: editedSpecializedSettings.matching?.requireReceiptMatch ?? true
-                                  }
-                                })}
-                              >
-                                <SelectTrigger data-testid="select-drawer-tolerance-type">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="percentage">Percentage (%)</SelectItem>
-                                  <SelectItem value="amount">Fixed Amount ($)</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="space-y-2">
-                              <Label className="text-sm">Tolerance Value</Label>
-                              <Input 
-                                type="number" 
-                                value={editedSpecializedSettings.matching?.toleranceValue ?? 5}
-                                onChange={(e) => setEditedSpecializedSettings({
-                                  ...editedSpecializedSettings,
-                                  matching: {
-                                    ...editedSpecializedSettings.matching,
-                                    toleranceType: editedSpecializedSettings.matching?.toleranceType || "percentage",
-                                    toleranceValue: parseFloat(e.target.value) || 0,
-                                    allowPartialMatch: editedSpecializedSettings.matching?.allowPartialMatch ?? false,
-                                    requireReceiptMatch: editedSpecializedSettings.matching?.requireReceiptMatch ?? true
-                                  }
-                                })}
-                                data-testid="input-drawer-tolerance-value" 
-                              />
-                            </div>
-                          </div>
-                        )}
                       </div>
                     )}
                     
-                    {selectedRule.ruleType === "auto_approval" && (
-                      <div className="space-y-4 p-4 rounded-lg bg-green-50/50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4 text-green-600" />
-                          <Label className="font-medium text-green-700 dark:text-green-300">Governance Settings</Label>
-                        </div>
-                        
-                        {drawerMode === "view" ? (
-                          <div className="grid grid-cols-2 gap-3 text-sm">
-                            <div>
-                              <span className="text-muted-foreground">Safety Cap:</span>
-                              <span className="ml-2 font-medium">
-                                ${selectedRule.specializedSettings?.autoApproval?.maxAutoApprovalAmount?.toLocaleString() || "500"}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Audit Sampling:</span>
-                              <span className="ml-2 font-medium">
-                                {selectedRule.specializedSettings?.autoApproval?.auditSamplingRate || 5}%
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Posting:</span>
-                              <Badge variant="outline" className="ml-2">
-                                {selectedRule.specializedSettings?.autoApproval?.postingStrategy === "wait_for_due_date" 
-                                  ? "Wait for Due Date" : "Immediate"}
-                              </Badge>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            <div className="space-y-2">
-                              <Label className="text-sm">Safety Cap Amount ($)</Label>
-                              <Input 
-                                type="number" 
-                                value={editedSpecializedSettings.autoApproval?.maxAutoApprovalAmount ?? 500}
-                                onChange={(e) => setEditedSpecializedSettings({
-                                  ...editedSpecializedSettings,
-                                  autoApproval: {
-                                    maxAutoApprovalAmount: parseFloat(e.target.value) || 0,
-                                    auditSamplingRate: editedSpecializedSettings.autoApproval?.auditSamplingRate ?? 5,
-                                    postingStrategy: editedSpecializedSettings.autoApproval?.postingStrategy || "post_immediately",
-                                    holdDaysBuffer: editedSpecializedSettings.autoApproval?.holdDaysBuffer ?? 3,
-                                    sendDigestEmail: editedSpecializedSettings.autoApproval?.sendDigestEmail ?? false,
-                                    digestEmailRecipient: editedSpecializedSettings.autoApproval?.digestEmailRecipient || ""
-                                  }
-                                })}
-                                data-testid="input-drawer-safety-cap" 
-                              />
-                            </div>
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between">
-                                <Label className="text-sm">Audit Sampling Rate</Label>
-                                <Badge variant="outline">{editedSpecializedSettings.autoApproval?.auditSamplingRate ?? 5}%</Badge>
-                              </div>
-                              <Slider 
-                                value={[editedSpecializedSettings.autoApproval?.auditSamplingRate ?? 5]} 
-                                onValueChange={([v]) => setEditedSpecializedSettings({
-                                  ...editedSpecializedSettings,
-                                  autoApproval: {
-                                    maxAutoApprovalAmount: editedSpecializedSettings.autoApproval?.maxAutoApprovalAmount ?? 500,
-                                    auditSamplingRate: v,
-                                    postingStrategy: editedSpecializedSettings.autoApproval?.postingStrategy || "post_immediately",
-                                    holdDaysBuffer: editedSpecializedSettings.autoApproval?.holdDaysBuffer ?? 3,
-                                    sendDigestEmail: editedSpecializedSettings.autoApproval?.sendDigestEmail ?? false,
-                                    digestEmailRecipient: editedSpecializedSettings.autoApproval?.digestEmailRecipient || ""
-                                  }
-                                })}
-                                max={100} 
-                                step={1} 
-                                data-testid="slider-drawer-audit-rate" 
-                              />
-                            </div>
-                          </div>
-                        )}
+                    {/* View Mode Action Buttons */}
+                    {drawerMode === "view" && (
+                      <div className="flex gap-2 pt-4">
+                        <Button 
+                          variant="outline"
+                          onClick={() => setDrawerMode("edit")} 
+                          disabled={selectedRule.isSystemRule}
+                          className="flex-1"
+                          data-testid="button-drawer-start-edit"
+                        >
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit Rule
+                        </Button>
+                        <Button 
+                          variant="destructive" 
+                          size="icon"
+                          onClick={() => handleDeleteClick(selectedRule)}
+                          disabled={selectedRule.isSystemRule}
+                          data-testid="button-delete-rule-drawer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     )}
-                    
-                    {selectedRule.ruleType === "coding_allocation" && (
+                  </div>
+                )}
                       <div className="space-y-4 p-4 rounded-lg bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800">
                         <div className="flex items-center gap-2">
                           <DollarSign className="h-4 w-4 text-purple-600" />
@@ -11396,13 +11151,6 @@ export default function BusinessRules() {
                             data-testid="button-save-rule-changes"
                           >
                             Save Changes
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-                
                 {/* Audit History Tab */}
                 {drawerTab === "audit" && (
                   <div className="space-y-4">
