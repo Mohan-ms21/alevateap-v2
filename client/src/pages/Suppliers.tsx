@@ -803,10 +803,7 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell>
-                  <div className="flex items-center gap-2">
-                    {getPortalStatusBadge(vendor.portalStatus)}
-                    {getBankIcon(vendor.bankStatus)}
-                  </div>
+                  {getPortalStatusBadge(vendor.portalStatus)}
                 </TableCell>
                 
                 <TableCell>
@@ -836,9 +833,12 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell>
-                  <div className="flex items-center gap-1.5">
-                    {getRiskDot(vendor.riskLevel)}
-                    <span className="text-sm text-muted-foreground">{vendor.riskScore}</span>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {getRiskDot(vendor.riskLevel)}
+                      <span className="text-sm text-muted-foreground">{vendor.riskScore}</span>
+                    </div>
+                    {getBankIcon(vendor.bankStatus)}
                   </div>
                 </TableCell>
                 
@@ -855,12 +855,13 @@ export default function Suppliers() {
                         View 360 Profile
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
-                      {vendor.portalStatus === "not_invited" && !vendor.isOneTimeSupplier && (
-                        <DropdownMenuItem data-testid={`action-invite-${vendor.id}`}>
-                          <Mail className="h-4 w-4 mr-2" />
-                          Send Portal Invite
-                        </DropdownMenuItem>
-                      )}
+                      <DropdownMenuItem 
+                        disabled={vendor.isOneTimeSupplier || vendor.portalStatus === "registered"}
+                        data-testid={`action-invite-${vendor.id}`}
+                      >
+                        <Mail className="h-4 w-4 mr-2" />
+                        Send Portal Invitation
+                      </DropdownMenuItem>
                       {vendor.portalStatus === "invited" && (
                         <DropdownMenuItem data-testid={`action-resend-${vendor.id}`}>
                           <RefreshCw className="h-4 w-4 mr-2" />
