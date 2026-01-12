@@ -1,0 +1,31 @@
+I need to fix the excessive whitespace in the "Supplier Identity" and "Scope/ERP" columns on the Suppliers Data Grid. The table looks too sparse.
+
+**1. Refine Column Sizing Strategy:**
+   * **Supplier Identity Column:**
+     * **Current:** Likely a large fixed width or wide percentage.
+     * **Fix:** Set this to `w-auto` or `flex-grow` (flex: 1) so it takes up the remaining space *after* the other columns are sized. It should be the "primary" column that breathes.
+     * **Padding:** Ensure `pl-4` but keep `pr-2`.
+
+   * **Scope/ERP Column (The Main Fix):**
+     * **Current:** It is too wide for the small badges it contains.
+     * **Fix:** Change to a **Narrow Fixed Width** (e.g., `w-[140px]` or `w-[12%]`).
+     * **Layout:** Ensure the ERP Badge (e.g., SAP) and Entity Chips (e.g., US-100) wrap or stack cleanly if they overflow, but don't give them 20% of the screen.
+
+   * **Other Columns (Tighten Them):**
+     * **Portal Status:** Fixed `w-[120px]`.
+     * **Financials:** Fixed `w-[160px]` (needs width for currency).
+     * **Payment Terms:** Fixed `w-[110px]` (just small chips).
+     * **Last Activity:** Fixed `w-[120px]`.
+     * **Risk:** Fixed `w-[80px]`.
+     * **Actions:** Fixed `w-[60px]`.
+
+**2. Content Density Updates:**
+   * **Supplier Identity Cell:**
+     * Ensure the **Vendor ID** (e.g., V-1001) is displayed directly *underneath* the Company Name in smaller text (`text-xs text-gray-500`). This removes the need for a separate ID column or wide horizontal space.
+   * **Scope/ERP Cell:**
+     * Display the **ERP Badge** (SAP) and **Entity Codes** (US-100) tightly. Use a `flex flex-col gap-1` layout to stack them vertically if needed to fit the new narrower column.
+
+**3. Outcome:**
+   * The "Scope/ERP" column should look dense and compact, not empty.
+   * The "Supplier Identity" column should feel anchored but flexible.
+   * The table should feel "Enterprise Dense" (like an Excel sheet with breathing room), not "Marketing Sparse".

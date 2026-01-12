@@ -1136,7 +1136,7 @@ export default function Suppliers() {
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="font-medium min-w-[220px]">
+              <TableHead className="font-medium pl-4 pr-2">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("name")}
@@ -1146,9 +1146,9 @@ export default function Suppliers() {
                   <SortIcon field="name" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium">Scope/ERP</TableHead>
-              <TableHead className="font-medium">Portal Status</TableHead>
-              <TableHead className="font-medium min-w-[140px]">
+              <TableHead className="font-medium w-[140px]">Scope/ERP</TableHead>
+              <TableHead className="font-medium w-[120px]">Portal Status</TableHead>
+              <TableHead className="font-medium w-[160px]">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("spend")}
@@ -1158,8 +1158,8 @@ export default function Suppliers() {
                   <SortIcon field="spend" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium">Payment Terms</TableHead>
-              <TableHead className="font-medium">
+              <TableHead className="font-medium w-[110px]">Payment Terms</TableHead>
+              <TableHead className="font-medium w-[120px]">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("lastActivity")}
@@ -1169,7 +1169,7 @@ export default function Suppliers() {
                   <SortIcon field="lastActivity" />
                 </button>
               </TableHead>
-              <TableHead className="font-medium">
+              <TableHead className="font-medium w-[80px]">
                 <button 
                   className="flex items-center gap-1.5 hover:text-foreground" 
                   onClick={() => handleSort("risk")}
@@ -1197,104 +1197,75 @@ export default function Suppliers() {
                   />
                 </TableCell>
                 
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-9 w-9">
+                <TableCell className="pl-4 pr-2">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-8 w-8 flex-shrink-0">
                       <AvatarFallback className="text-xs bg-slate-100 dark:bg-slate-800">
                         {vendor.name.split(" ").map(n => n[0]).join("").slice(0, 2)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {vendor.isBlocked ? (
-                          <span className="font-medium text-muted-foreground line-through flex items-center gap-1">
+                          <span className="font-medium text-sm text-muted-foreground line-through flex items-center gap-1">
                             <Lock className="h-3 w-3" />
                             {vendor.name}
                           </span>
                         ) : (
-                          <span className="font-medium truncate">{vendor.name}</span>
+                          <span className="font-medium text-sm truncate">{vendor.name}</span>
                         )}
                         {vendor.isOneTimeSupplier && (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">1x</Badge>
+                          <Badge variant="outline" className="text-[10px] px-1 py-0 h-4">1x</Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                        <span className="font-mono">{vendor.erpId}</span>
-                      </div>
+                      <span className="text-xs text-gray-500 dark:text-gray-400 font-mono">{vendor.erpId}</span>
                     </div>
                   </div>
                 </TableCell>
                 
-                <TableCell>
-                  <div className="space-y-1.5">
+                <TableCell className="w-[140px]">
+                  <div className="flex flex-col gap-1">
                     {getSourceBadge(vendor.sourceSystem)}
-                    <div className="space-y-0.5">
-                      {vendor.companyCodes.length === 1 ? (
-                        (() => {
-                          const info = getEntityInfo(vendor.companyCodes[0]);
-                          const displayName = info?.name && info.name.length > 25 
-                            ? info.name.slice(0, 25) + "..." 
-                            : info?.name;
-                          return (
-                            <div className="flex items-center gap-1.5">
-                              <Building2 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                              <span className="font-semibold text-xs">{vendor.companyCodes[0]}</span>
-                              {info?.name && (
-                                <>
-                                  <span className="text-xs text-muted-foreground">-</span>
-                                  <span className="text-xs text-muted-foreground truncate">{displayName}</span>
-                                </>
-                              )}
+                    <div className="flex flex-wrap gap-1">
+                      {vendor.companyCodes.slice(0, 2).map((code) => (
+                        <span key={code} className="text-[10px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                          {code}
+                        </span>
+                      ))}
+                      {vendor.companyCodes.length > 2 && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="text-[10px] text-muted-foreground cursor-help hover:text-foreground">
+                              +{vendor.companyCodes.length - 2}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <div className="space-y-1">
+                              {vendor.companyCodes.slice(2).map((code) => {
+                                const info = getEntityInfo(code);
+                                return (
+                                  <div key={code} className="flex items-center gap-1.5">
+                                    <Building2 className="h-3 w-3 text-muted-foreground" />
+                                    <span className="font-semibold">{code}</span>
+                                    {info?.name && (
+                                      <span className="text-muted-foreground">- {info.name}</span>
+                                    )}
+                                  </div>
+                                );
+                              })}
                             </div>
-                          );
-                        })()
-                      ) : (
-                        <>
-                          {vendor.companyCodes.slice(0, 2).map((code) => (
-                            <div key={code} className="flex items-center gap-1.5">
-                              <Building2 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                              <span className="font-semibold text-xs">{code}</span>
-                            </div>
-                          ))}
-                          {vendor.companyCodes.length > 2 && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="text-xs text-muted-foreground cursor-help hover:text-foreground">
-                                  +{vendor.companyCodes.length - 2} more
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <div className="space-y-1">
-                                  {vendor.companyCodes.slice(2).map((code) => {
-                                    const info = getEntityInfo(code);
-                                    return (
-                                      <div key={code} className="flex items-center gap-1.5">
-                                        <Building2 className="h-3 w-3 text-muted-foreground" />
-                                        <span className="font-semibold">{code}</span>
-                                        {info?.name && (
-                                          <>
-                                            <span className="text-muted-foreground">-</span>
-                                            <span className="text-muted-foreground">{info.name}</span>
-                                          </>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
-                        </>
+                          </TooltipContent>
+                        </Tooltip>
                       )}
                     </div>
                   </div>
                 </TableCell>
                 
-                <TableCell>
+                <TableCell className="w-[120px]">
                   {getPortalStatusBadge(vendor.portalStatus)}
                 </TableCell>
                 
-                <TableCell>
+                <TableCell className="w-[160px]">
                   <div className="space-y-0.5">
                     <div className="text-sm font-semibold">{formatCurrency(vendor.spendYTD)}</div>
                     {vendor.availableCredit > 0 && (
@@ -1305,27 +1276,25 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell>
-                  <Badge variant="outline" className="font-mono text-xs bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
+                <TableCell className="w-[110px]">
+                  <Badge variant="outline" className="font-mono text-[10px] px-1.5 py-0 bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
                     {vendor.paymentTerms}
                   </Badge>
                 </TableCell>
                 
-                <TableCell>
-                  <span className="text-sm text-muted-foreground">{vendor.lastActivity}</span>
+                <TableCell className="w-[120px]">
+                  <span className="text-xs text-muted-foreground">{vendor.lastActivity}</span>
                 </TableCell>
                 
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5">
-                      {getRiskDot(vendor.riskLevel)}
-                      <span className="text-sm text-muted-foreground">{vendor.riskScore}</span>
-                    </div>
+                <TableCell className="w-[80px]">
+                  <div className="flex items-center gap-1.5">
+                    {getRiskDot(vendor.riskLevel)}
+                    <span className="text-xs text-muted-foreground">{vendor.riskScore}</span>
                     {getBankIcon(vendor.bankStatus)}
                   </div>
                 </TableCell>
                 
-                <TableCell>
+                <TableCell className="w-[60px]">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-actions-${vendor.id}`}>
