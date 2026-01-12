@@ -1123,10 +1123,9 @@ export default function Suppliers() {
         </div>
       </div>
 
-      {/* Block B: Scrollable table area */}
-      <div className="flex flex-col flex-1 min-h-0 mt-6 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-        <div className="flex-1 overflow-y-auto min-h-0">
-          <Table>
+      {/* Block B: Data table */}
+      <div className="border rounded-md mt-6">
+        <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[40px]">
@@ -1354,65 +1353,78 @@ export default function Suppliers() {
             ))}
           </TableBody>
         </Table>
-        
-        {sortedVendors.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-            <Building2 className="h-12 w-12 mb-4 opacity-50" />
-            <p className="text-lg font-medium">No vendors found</p>
-            <p className="text-sm">Try adjusting your search or filter criteria</p>
-          </div>
-        )}
-        </div>
-
-        {sortedVendors.length > 0 && (
-          <div className="border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-4 py-3 flex items-center justify-between flex-shrink-0">
-            <div className="text-sm text-muted-foreground">
-              Showing {startRow}-{endRow} of {sortedVendors.length.toLocaleString()}
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Rows per page:</span>
-                <Select value={rowsPerPage.toString()} onValueChange={(v) => { setRowsPerPage(Number(v)); setCurrentPage(1); }}>
-                  <SelectTrigger className="w-[70px] h-8" data-testid="select-rows-per-page">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="10">10</SelectItem>
-                    <SelectItem value="20">20</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  data-testid="button-prev-page"
-                >
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  Previous
-                </Button>
-                <span className="text-sm text-muted-foreground px-3">
-                  Page {currentPage} of {totalPages}
-                </span>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  data-testid="button-next-page"
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
+        
+      {sortedVendors.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+          <Building2 className="h-12 w-12 mb-4 opacity-50" />
+          <p className="text-lg font-medium">No vendors found</p>
+          <p className="text-sm">Try adjusting your search or filter criteria</p>
+        </div>
+      )}
+
+      {sortedVendors.length > 0 && (
+        <div className="flex items-center justify-between text-sm text-muted-foreground mt-4">
+          <div className="flex items-center gap-4">
+            <span>
+              Showing {paginatedVendors.length} of {sortedVendors.length} suppliers
+            </span>
+            <div className="flex items-center gap-2">
+              <span>Rows per page:</span>
+              <Select value={rowsPerPage.toString()} onValueChange={(v) => { setRowsPerPage(Number(v)); setCurrentPage(1); }}>
+                <SelectTrigger className="h-8 w-[70px]" data-testid="select-rows-per-page">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10</SelectItem>
+                  <SelectItem value="20">20</SelectItem>
+                  <SelectItem value="50">50</SelectItem>
+                  <SelectItem value="100">100</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <span>
+              Page {currentPage} of {totalPages}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Jump to:</span>
+              <Input
+                type="number"
+                min={1}
+                max={totalPages}
+                className="h-8 w-16 text-center"
+                placeholder={String(currentPage)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    const page = parseInt((e.target as HTMLInputElement).value);
+                    if (page >= 1 && page <= totalPages) {
+                      setCurrentPage(page);
+                      (e.target as HTMLInputElement).value = "";
+                    }
+                  }
+                }}
+                data-testid="input-suppliers-jump-to-page"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <Button variant="outline" size="sm" onClick={() => setCurrentPage(1)} disabled={currentPage === 1} data-testid="button-first-page">
+                First
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1} data-testid="button-prev-page">
+                Previous
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} data-testid="button-next-page">
+                Next
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setCurrentPage(totalPages)} disabled={currentPage === totalPages} data-testid="button-last-page">
+                Last
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
