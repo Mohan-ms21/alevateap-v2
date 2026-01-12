@@ -25,6 +25,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Search,
   Download,
   Filter,
@@ -48,7 +53,11 @@ import {
   Building2,
   ChevronDown,
   X,
+  Settings,
+  Loader2,
+  Plus,
 } from "lucide-react";
+import { Link } from "wouter";
 
 type PortalStatus = "not_invited" | "invited" | "registered" | "declined";
 type RiskLevel = "low" | "medium" | "high" | "critical";
@@ -181,10 +190,29 @@ const getSourceBadge = (source: string) => {
   );
 };
 
+interface SyncLogEntry {
+  id: string;
+  timestamp: string;
+  status: "success" | "error" | "warning";
+  message: string;
+  recordsAffected?: number;
+}
+
+const mockSyncLogs: SyncLogEntry[] = [
+  { id: "1", timestamp: "Today, 09:41 AM", status: "success", message: "Delta sync completed", recordsAffected: 12 },
+  { id: "2", timestamp: "Today, 06:00 AM", status: "success", message: "Scheduled sync completed", recordsAffected: 3 },
+  { id: "3", timestamp: "Yesterday, 06:00 PM", status: "warning", message: "Sync completed with warnings", recordsAffected: 8 },
+  { id: "4", timestamp: "Yesterday, 06:00 AM", status: "success", message: "Scheduled sync completed", recordsAffected: 15 },
+  { id: "5", timestamp: "Jan 10, 06:00 AM", status: "error", message: "Connection timeout - retried successfully", recordsAffected: 0 },
+];
+
 export default function Suppliers() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncTime] = useState("Today, 09:41 AM");
+  const [syncStatus] = useState<"ok" | "error">("ok");
   
   const [filters, setFilters] = useState({
     portalStatus: [] as PortalStatus[],
@@ -301,22 +329,105 @@ export default function Suppliers() {
     }));
   };
 
+  const handleSync = () => {
+    setIsSyncing(true);
+    setTimeout(() => {
+      setIsSyncing(false);
+    }, 2000);
+  };
+
+  const getSyncStatusIcon = (status: SyncLogEntry["status"]) => {
+    switch (status) {
+      case "success":
+        return <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />;
+      case "warning":
+        return <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />;
+      case "error":
+        return <XCircle className="h-3.5 w-3.5 text-red-500" />;
+    }
+  };
+
   return (
     <div className="space-y-6" data-testid="page-suppliers">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-semibold">Suppliers</h1>
-          <p className="text-muted-foreground mt-1">Vendor Master & Portal Management</p>
+          <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" data-testid="button-sync">
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Sync from ERP
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild>
+                <button 
+                  className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer"
+                  data-testid="button-sync-status"
+                >
+                  <span className={`w-2 h-2 rounded-full ${syncStatus === "ok" ? "bg-green-500" : "bg-red-500"}`} />
+                  <span>Last synced: {lastSyncTime}</span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80 p-0" align="end">
+                <div className="p-3 border-b">
+                  <h4 className="font-medium text-sm">Sync History</h4>
+                </div>
+                <div className="max-h-64 overflow-y-auto">
+                  {mockSyncLogs.map((log) => (
+                    <div key={log.id} className="flex items-start gap-2 p-3 border-b last:border-b-0 hover:bg-muted/50">
+                      {getSyncStatusIcon(log.status)}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium">{log.message}</p>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                          <span>{log.timestamp}</span>
+                          {log.recordsAffected !== undefined && log.recordsAffected > 0 && (
+                            <span>• {log.recordsAffected} records</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Link href="/settings/erp-integration">
+                  <Button variant="ghost" size="icon" className="h-7 w-7" data-testid="link-erp-settings">
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent>Configure Sync Schedule</TooltipContent>
+            </Tooltip>
+          </div>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={handleSync}
+            disabled={isSyncing}
+            data-testid="button-sync"
+          >
+            {isSyncing ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
+            {isSyncing ? "Syncing..." : "Sync Now"}
           </Button>
           <Button variant="outline" size="sm" data-testid="button-export">
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="sm" className="bg-[#ff0d5e] hover:bg-[#e00b54] text-white" data-testid="button-request-supplier">
+                <Plus className="h-4 w-4 mr-2" />
+                Request New Supplier
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">
+              Master data is managed in ERP. Use this to initiate a new Supplier request workflow.
+            </TooltipContent>
+          </Tooltip>
         </div>
       </div>
 
@@ -639,10 +750,11 @@ export default function Suppliers() {
                 />
               </TableHead>
               <TableHead className="font-medium min-w-[220px]">Vendor Identity</TableHead>
-              <TableHead className="font-medium min-w-[180px]">Portal & Health</TableHead>
+              <TableHead className="font-medium">Portal Status</TableHead>
               <TableHead className="font-medium min-w-[160px]">Financials</TableHead>
               <TableHead className="font-medium">Payment Terms</TableHead>
               <TableHead className="font-medium">Last Activity</TableHead>
+              <TableHead className="font-medium">Risk</TableHead>
               <TableHead className="font-medium w-[60px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -691,15 +803,9 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell>
-                  <div className="space-y-1.5">
-                    <div>{getPortalStatusBadge(vendor.portalStatus)}</div>
-                    <div className="flex items-center gap-3 text-sm">
-                      <span className="flex items-center gap-1.5">
-                        {getRiskDot(vendor.riskLevel)}
-                        <span className="text-muted-foreground">{vendor.riskScore}</span>
-                      </span>
-                      {getBankIcon(vendor.bankStatus)}
-                    </div>
+                  <div className="flex items-center gap-2">
+                    {getPortalStatusBadge(vendor.portalStatus)}
+                    {getBankIcon(vendor.bankStatus)}
                   </div>
                 </TableCell>
                 
@@ -711,7 +817,7 @@ export default function Suppliers() {
                     </div>
                     {vendor.availableCredit > 0 ? (
                       <div className="text-sm font-bold text-green-600 dark:text-green-400">
-                        -{formatCurrency(vendor.availableCredit)} CR
+                        {formatCurrency(vendor.availableCredit)} Credit
                       </div>
                     ) : (
                       <div className="text-sm text-muted-foreground">—</div>
@@ -727,6 +833,13 @@ export default function Suppliers() {
                 
                 <TableCell>
                   <span className="text-sm text-muted-foreground">{vendor.lastActivity}</span>
+                </TableCell>
+                
+                <TableCell>
+                  <div className="flex items-center gap-1.5">
+                    {getRiskDot(vendor.riskLevel)}
+                    <span className="text-sm text-muted-foreground">{vendor.riskScore}</span>
+                  </div>
                 </TableCell>
                 
                 <TableCell>

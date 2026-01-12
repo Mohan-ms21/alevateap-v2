@@ -1,0 +1,41 @@
+I need to finalize the "Suppliers" page (Vendor Master) for Alevate AP v2.0.
+**Constraint:** The ERP is the "Sole Source of Truth". Master data edits must be restricted, and Sync controls must be prominent.
+
+**1. Layout Architecture:**
+   - **Header:** Title "Suppliers" with subtitle "Master Data & Portal Management".
+   - **Top Metrics Row:** 5 KPI Cards (Total Vendors, Portal Adoption, Unused Credits, Critical Risk, Pending Onboarding).
+   - **Main Content:** Data Grid with "Sticky" Toolbar.
+
+**2. The "ERP Master" Action Bar (Top Right):**
+   - **Status Text:** Display `Last synced: Today, 09:41 AM` (with a status dot: Green=OK, Red=Error).
+     - *Action:* Clicking the status text opens a small popover showing the last 5 sync log entries.
+   - **Sync Button:** `🔄 Sync Now` (Secondary Outline).
+     - *Behavior:* Triggers immediate delta sync. Changes label to "Syncing..." with spinner.
+   - **Export Button:** `⬇️ Export` (Secondary Outline).
+   - **"Add" Button (Restricted):**
+     - Rename `+ Add Supplier` to `+ Request New Vendor`.
+     - *Tooltip:* "Master data is managed in ERP. Use this to initiate a new vendor request workflow."
+
+**3. The Data Grid (Columns):**
+   - **Selection:** Checkbox (for Portal Invites).
+   - **Col 1: Identity:** Avatar + Name + "1x" Badge.
+     - *Visual:* If `Status == Blocked` (from ERP), show name in gray with a "Blocked" icon.
+   - **Col 2: Portal Status:** Badge [Invited, Registered, Pending].
+   - **Col 3: Financials:** Total Spend + **Available Credit** (Green text if > 0).
+   - **Col 4: ERP Data:** Payment Terms Code (e.g., `NT30`) + Source System Badge (`SAP`).
+   - **Col 5: Risk:** Risk Score (Color Dot).
+   - **Col 6: Actions:**
+     - **"View Details"** (Primary).
+     - **"Edit"** (Disabled/Hidden or labelled "View Master Data").
+     - **"Send Portal Invite"**.
+
+**4. Bulk Actions (Only for Portal/Risk):**
+   - Since users cannot "Mass Edit" ERP data here, restrict bulk actions to:
+     - `✉️ Batch Invite to Portal`
+     - `🛡️ Run Risk Scan`
+     - `⬇️ Export Selected`
+
+**5. Navigation to Settings:**
+   - Add a small "Gear" icon link next to the "Last Synced" text in the header.
+   - *Link Destination:* `/settings/erp-integration` (Deep link to the Sync Configuration tab).
+   - *Tooltip:* "Configure Sync Schedule".
