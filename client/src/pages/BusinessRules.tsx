@@ -1,5 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
+import RuleConfigurationForm, { 
+  type RuleFormValues, 
+  type RuleSpecializedSettings as FormSpecializedSettings 
+} from "@/components/RuleConfigurationForm";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
@@ -387,6 +391,48 @@ const mockGlobalAuditHistory: GlobalAuditEntry[] = [
   }
 ];
 
+interface MatchingSettings {
+  toleranceType: "amount" | "percentage";
+  toleranceValue: number;
+  allowPartialMatch: boolean;
+  requireReceiptMatch: boolean;
+}
+
+interface AutoApprovalSettings {
+  maxAutoApprovalAmount: number;
+  auditSamplingRate: number;
+  postingStrategy: "post_immediately" | "wait_for_due_date";
+  holdDaysBuffer: number;
+  sendDigestEmail: boolean;
+  digestEmailRecipient: string;
+}
+
+interface CodingSettings {
+  invoiceType: "non_po" | "po_only" | "all";
+  overwriteExistingValues: boolean;
+  splitAllocations: boolean;
+  defaultCostCenter: string;
+}
+
+interface RoutingSettings {
+  approvalStrategy: "direct" | "chain_of_command";
+  routingMode: "sequential" | "parallel";
+  skipIfAutoApproved: boolean;
+}
+
+interface DataQualitySettings {
+  validationStrictness: "block" | "warn";
+  createException: boolean;
+}
+
+interface RuleSpecializedSettings {
+  matching?: MatchingSettings;
+  autoApproval?: AutoApprovalSettings;
+  coding?: CodingSettings;
+  routing?: RoutingSettings;
+  dataQuality?: DataQualitySettings;
+}
+
 interface BusinessRule {
   id: string;
   name: string;
@@ -409,6 +455,7 @@ interface BusinessRule {
   lastTriggeredAt?: string | null;
   scope?: EntityScope;
   auditHistory?: AuditLogEntry[];
+  specializedSettings?: RuleSpecializedSettings;
 }
 
 // Helper function for relative time display
@@ -2610,7 +2657,17 @@ const initialRules: BusinessRule[] = [
     metricsCount: 340,
     lastTriggeredAt: new Date(Date.now() - 2 * 60000).toISOString(),
     scope: { type: "global", companyCodes: [], erpSystems: [] },
-    auditHistory: mockAuditHistory
+    auditHistory: mockAuditHistory,
+    specializedSettings: {
+      autoApproval: {
+        maxAutoApprovalAmount: 500,
+        auditSamplingRate: 5,
+        postingStrategy: "post_immediately",
+        holdDaysBuffer: 0,
+        sendDigestEmail: true,
+        digestEmailRecipient: "ap-team@company.com"
+      }
+    }
   },
   {
     id: "2",
@@ -2636,7 +2693,14 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Invoice Amount > $10,000",
     stopProcessing: true,
     metricsCount: 273,
-    lastTriggeredAt: new Date(Date.now() - 45 * 60000).toISOString()
+    lastTriggeredAt: new Date(Date.now() - 45 * 60000).toISOString(),
+    specializedSettings: {
+      routing: {
+        approvalStrategy: "chain_of_command",
+        routingMode: "sequential",
+        skipIfAutoApproved: true
+      }
+    }
   },
   {
     id: "3",
@@ -2657,7 +2721,15 @@ const initialRules: BusinessRule[] = [
     conditionSummary: "Supplier Category = IT Services",
     stopProcessing: false,
     metricsCount: 232,
-    scope: { type: "specific", companyCodes: ["US-100"], erpSystems: ["SAP"] }
+    scope: { type: "specific", companyCodes: ["US-100"], erpSystems: ["SAP"] },
+    specializedSettings: {
+      coding: {
+        invoiceType: "non_po",
+        overwriteExistingValues: false,
+        splitAllocations: false,
+        defaultCostCenter: "CC-IT-OVERHEAD"
+      }
+    }
   },
   {
     id: "4",
@@ -2699,7 +2771,13 @@ const initialRules: BusinessRule[] = [
     priority: 3,
     conditionSummary: "Total Amount ≠ Sum of Line Items",
     stopProcessing: false,
-    metricsCount: 89
+    metricsCount: 89,
+    specializedSettings: {
+      dataQuality: {
+        validationStrictness: "block",
+        createException: true
+      }
+    }
   },
   {
     id: "6",
@@ -2722,7 +2800,15 @@ const initialRules: BusinessRule[] = [
     priority: 25,
     conditionSummary: "Category = Materials AND Amount > $1,000",
     stopProcessing: false,
-    metricsCount: 156
+    metricsCount: 156,
+    specializedSettings: {
+      matching: {
+        toleranceType: "percentage",
+        toleranceValue: 5,
+        allowPartialMatch: false,
+        requireReceiptMatch: true
+      }
+    }
   },
   {
     id: "7",
@@ -3397,6 +3483,7 @@ interface StaticRowProps {
   isSelected: boolean;
   onToggleSelection: () => void;
   onToggleRule: (active: boolean) => void;
+  onView: () => void;
   onEdit: () => void;
   onDelete: () => void;
   ruleTypeConfig: Record<string, { label: string; color: string; icon: any; phase?: number; phaseLabel?: string }>;
@@ -3405,7 +3492,7 @@ interface StaticRowProps {
   onToggleStopProcessing?: (ruleId: string, newValue: boolean) => void;
 }
 
-function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onEdit, onDelete, ruleTypeConfig, scopeFilter, isLast = false, onToggleStopProcessing }: StaticRowProps) {
+function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule, onView, onEdit, onDelete, ruleTypeConfig, scopeFilter, isLast = false, onToggleStopProcessing }: StaticRowProps) {
   const typeConfig = ruleTypeConfig[rule.ruleType];
   
   // Check if this is an inherited global rule (shown because of entity filter)
@@ -3727,6 +3814,8 @@ export default function BusinessRules() {
     digestEmailRecipient: ""
   });
   
+  const [editedSpecializedSettings, setEditedSpecializedSettings] = useState<RuleSpecializedSettings>({});
+  
   // Single Rule Delete Confirmation state
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [ruleToDelete, setRuleToDelete] = useState<BusinessRule | null>(null);
@@ -3870,6 +3959,7 @@ export default function BusinessRules() {
     setEditedConditionGroups(JSON.parse(JSON.stringify(rule.conditionGroups)));
     setEditedActions(JSON.parse(JSON.stringify(rule.actions)));
     setEditedScope(rule.scope || defaultEntityScope);
+    setEditedSpecializedSettings(rule.specializedSettings ? JSON.parse(JSON.stringify(rule.specializedSettings)) : {});
     setDrawerTab("config");
     setDrawerMode(mode);
     setIsDrawerOpen(true);
@@ -3880,6 +3970,7 @@ export default function BusinessRules() {
     setSelectedRule(null);
     setDrawerTab("config");
     setDrawerMode("view");
+    setEditedSpecializedSettings({});
   };
   
   const cancelDrawerEdit = () => {
@@ -3890,6 +3981,7 @@ export default function BusinessRules() {
     setEditedConditionGroups(JSON.parse(JSON.stringify(selectedRule.conditionGroups)));
     setEditedActions(JSON.parse(JSON.stringify(selectedRule.actions)));
     setEditedScope(selectedRule.scope || defaultEntityScope);
+    setEditedSpecializedSettings(selectedRule.specializedSettings ? JSON.parse(JSON.stringify(selectedRule.specializedSettings)) : {});
     setDrawerMode("view");
   };
   
@@ -3969,8 +4061,9 @@ export default function BusinessRules() {
     const hasConditionChange = JSON.stringify(editedConditionGroups) !== JSON.stringify(selectedRule.conditionGroups);
     const hasActionChange = JSON.stringify(editedActions) !== JSON.stringify(selectedRule.actions);
     const hasScopeChange = JSON.stringify(editedScope) !== JSON.stringify(selectedRule.scope || defaultEntityScope);
+    const hasSpecializedSettingsChange = JSON.stringify(editedSpecializedSettings) !== JSON.stringify(selectedRule.specializedSettings || {});
     
-    const hasChanges = hasNameChange || hasDescChange || hasActiveChange || hasConditionChange || hasActionChange || hasScopeChange;
+    const hasChanges = hasNameChange || hasDescChange || hasActiveChange || hasConditionChange || hasActionChange || hasScopeChange || hasSpecializedSettingsChange;
     
     if (!hasChanges) {
       toast({
@@ -4004,6 +4097,7 @@ export default function BusinessRules() {
       if (hasConditionChange) changes.push("conditions");
       if (hasActionChange) changes.push("actions");
       if (hasScopeChange) changes.push("scope");
+      if (hasSpecializedSettingsChange) changes.push("specialized settings");
       
       const newAuditEntry: AuditLogEntry = {
         id: `ah-${Date.now()}`,
@@ -4025,6 +4119,7 @@ export default function BusinessRules() {
         conditionGroups: editedConditionGroups,
         actions: editedActions,
         scope: editedScope,
+        specializedSettings: editedSpecializedSettings,
         conditionSummary: generateConditionSummary(editedConditionGroups),
         auditHistory: [newAuditEntry, ...(r.auditHistory || [])]
       };
@@ -4039,6 +4134,7 @@ export default function BusinessRules() {
       conditionGroups: editedConditionGroups,
       actions: editedActions,
       scope: editedScope,
+      specializedSettings: editedSpecializedSettings,
       conditionSummary: generateConditionSummary(editedConditionGroups),
     });
     
@@ -9970,7 +10066,8 @@ export default function BusinessRules() {
                           isSelected={selectedRules.has(rule.id)}
                           onToggleSelection={() => toggleRuleSelection(rule.id)}
                           onToggleRule={(active) => toggleRule(rule.id, active)}
-                          onEdit={() => openRuleDrawer(rule)}
+                          onView={() => openRuleDrawer(rule, "view")}
+                          onEdit={() => openRuleDrawer(rule, "edit")}
                           onDelete={() => handleDeleteClick(rule)}
                           ruleTypeConfig={ruleTypeConfig}
                           scopeFilter={scopeFilter}
@@ -10403,8 +10500,8 @@ export default function BusinessRules() {
       </AlertDialog>
       
       {/* Rule Details Slide-Over Drawer */}
-      <Sheet open={isDrawerOpen} onOpenChange={(open) => { setIsDrawerOpen(open); if (!open) { setSelectedRule(null); setDrawerMode("view"); } }}>
-        <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto">
+      <Sheet open={isDrawerOpen} onOpenChange={(open) => { if (!open) { closeRuleDrawer(); } else { setIsDrawerOpen(open); } }}>
+        <SheetContent side="right" className="w-full sm:max-w-4xl overflow-y-auto">
           {selectedRule && (
             <>
               <SheetHeader className="mb-6">
@@ -10711,6 +10808,397 @@ export default function BusinessRules() {
                         </div>
                       )}
                     </div>
+                    
+                    <Separator />
+                    
+                    {/* Specialized Settings Section */}
+                    {selectedRule.ruleType === "matching" && (
+                      <div className="space-y-4 p-4 rounded-lg bg-cyan-50/50 dark:bg-cyan-950/20 border border-cyan-200 dark:border-cyan-800">
+                        <div className="flex items-center gap-2">
+                          <Link2 className="h-4 w-4 text-cyan-600" />
+                          <Label className="font-medium text-cyan-700 dark:text-cyan-300">Tolerance Settings</Label>
+                        </div>
+                        
+                        {drawerMode === "view" ? (
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Tolerance:</span>
+                              <span className="ml-2 font-medium">
+                                {selectedRule.specializedSettings?.matching?.toleranceValue || 5}
+                                {selectedRule.specializedSettings?.matching?.toleranceType === "amount" ? " $" : " %"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Receipt Match:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.matching?.requireReceiptMatch !== false ? "Required" : "Optional"}
+                              </Badge>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm">Tolerance Type</Label>
+                              <Select 
+                                value={editedSpecializedSettings.matching?.toleranceType || "percentage"}
+                                onValueChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  matching: { 
+                                    ...editedSpecializedSettings.matching,
+                                    toleranceType: v as "amount" | "percentage",
+                                    toleranceValue: editedSpecializedSettings.matching?.toleranceValue ?? 5,
+                                    allowPartialMatch: editedSpecializedSettings.matching?.allowPartialMatch ?? false,
+                                    requireReceiptMatch: editedSpecializedSettings.matching?.requireReceiptMatch ?? true
+                                  }
+                                })}
+                              >
+                                <SelectTrigger data-testid="select-drawer-tolerance-type">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="percentage">Percentage (%)</SelectItem>
+                                  <SelectItem value="amount">Fixed Amount ($)</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm">Tolerance Value</Label>
+                              <Input 
+                                type="number" 
+                                value={editedSpecializedSettings.matching?.toleranceValue ?? 5}
+                                onChange={(e) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  matching: {
+                                    ...editedSpecializedSettings.matching,
+                                    toleranceType: editedSpecializedSettings.matching?.toleranceType || "percentage",
+                                    toleranceValue: parseFloat(e.target.value) || 0,
+                                    allowPartialMatch: editedSpecializedSettings.matching?.allowPartialMatch ?? false,
+                                    requireReceiptMatch: editedSpecializedSettings.matching?.requireReceiptMatch ?? true
+                                  }
+                                })}
+                                data-testid="input-drawer-tolerance-value" 
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {selectedRule.ruleType === "auto_approval" && (
+                      <div className="space-y-4 p-4 rounded-lg bg-green-50/50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                        <div className="flex items-center gap-2">
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                          <Label className="font-medium text-green-700 dark:text-green-300">Governance Settings</Label>
+                        </div>
+                        
+                        {drawerMode === "view" ? (
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Safety Cap:</span>
+                              <span className="ml-2 font-medium">
+                                ${selectedRule.specializedSettings?.autoApproval?.maxAutoApprovalAmount?.toLocaleString() || "500"}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Audit Sampling:</span>
+                              <span className="ml-2 font-medium">
+                                {selectedRule.specializedSettings?.autoApproval?.auditSamplingRate || 5}%
+                              </span>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Posting:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.autoApproval?.postingStrategy === "wait_for_due_date" 
+                                  ? "Wait for Due Date" : "Immediate"}
+                              </Badge>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm">Safety Cap Amount ($)</Label>
+                              <Input 
+                                type="number" 
+                                value={editedSpecializedSettings.autoApproval?.maxAutoApprovalAmount ?? 500}
+                                onChange={(e) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  autoApproval: {
+                                    maxAutoApprovalAmount: parseFloat(e.target.value) || 0,
+                                    auditSamplingRate: editedSpecializedSettings.autoApproval?.auditSamplingRate ?? 5,
+                                    postingStrategy: editedSpecializedSettings.autoApproval?.postingStrategy || "post_immediately",
+                                    holdDaysBuffer: editedSpecializedSettings.autoApproval?.holdDaysBuffer ?? 3,
+                                    sendDigestEmail: editedSpecializedSettings.autoApproval?.sendDigestEmail ?? false,
+                                    digestEmailRecipient: editedSpecializedSettings.autoApproval?.digestEmailRecipient || ""
+                                  }
+                                })}
+                                data-testid="input-drawer-safety-cap" 
+                              />
+                            </div>
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between">
+                                <Label className="text-sm">Audit Sampling Rate</Label>
+                                <Badge variant="outline">{editedSpecializedSettings.autoApproval?.auditSamplingRate ?? 5}%</Badge>
+                              </div>
+                              <Slider 
+                                value={[editedSpecializedSettings.autoApproval?.auditSamplingRate ?? 5]} 
+                                onValueChange={([v]) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  autoApproval: {
+                                    maxAutoApprovalAmount: editedSpecializedSettings.autoApproval?.maxAutoApprovalAmount ?? 500,
+                                    auditSamplingRate: v,
+                                    postingStrategy: editedSpecializedSettings.autoApproval?.postingStrategy || "post_immediately",
+                                    holdDaysBuffer: editedSpecializedSettings.autoApproval?.holdDaysBuffer ?? 3,
+                                    sendDigestEmail: editedSpecializedSettings.autoApproval?.sendDigestEmail ?? false,
+                                    digestEmailRecipient: editedSpecializedSettings.autoApproval?.digestEmailRecipient || ""
+                                  }
+                                })}
+                                max={100} 
+                                step={1} 
+                                data-testid="slider-drawer-audit-rate" 
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {selectedRule.ruleType === "coding_allocation" && (
+                      <div className="space-y-4 p-4 rounded-lg bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800">
+                        <div className="flex items-center gap-2">
+                          <DollarSign className="h-4 w-4 text-purple-600" />
+                          <Label className="font-medium text-purple-700 dark:text-purple-300">Allocation Settings</Label>
+                        </div>
+                        
+                        {drawerMode === "view" ? (
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Invoice Type:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.coding?.invoiceType === "po_only" 
+                                  ? "PO Only" 
+                                  : selectedRule.specializedSettings?.coding?.invoiceType === "all"
+                                    ? "All" : "Non-PO"}
+                              </Badge>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Overwrite:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.coding?.overwriteExistingValues ? "Yes" : "No"}
+                              </Badge>
+                            </div>
+                            {selectedRule.specializedSettings?.coding?.defaultCostCenter && (
+                              <div className="col-span-2">
+                                <span className="text-muted-foreground">Default CC:</span>
+                                <span className="ml-2 font-medium">
+                                  {selectedRule.specializedSettings.coding.defaultCostCenter}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm">Apply To Invoice Type</Label>
+                              <Select 
+                                value={editedSpecializedSettings.coding?.invoiceType || "non_po"}
+                                onValueChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  coding: {
+                                    invoiceType: v as "non_po" | "po_only" | "all",
+                                    overwriteExistingValues: editedSpecializedSettings.coding?.overwriteExistingValues ?? false,
+                                    splitAllocations: editedSpecializedSettings.coding?.splitAllocations ?? false,
+                                    defaultCostCenter: editedSpecializedSettings.coding?.defaultCostCenter || ""
+                                  }
+                                })}
+                              >
+                                <SelectTrigger data-testid="select-drawer-invoice-type">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="non_po">Non-PO Invoices Only</SelectItem>
+                                  <SelectItem value="po_only">PO Invoices Only</SelectItem>
+                                  <SelectItem value="all">All Invoices</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-sm">Overwrite Existing Values</Label>
+                                <p className="text-xs text-muted-foreground">Replace existing GL/Cost Center</p>
+                              </div>
+                              <Switch 
+                                checked={editedSpecializedSettings.coding?.overwriteExistingValues ?? false}
+                                onCheckedChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  coding: {
+                                    invoiceType: editedSpecializedSettings.coding?.invoiceType || "non_po",
+                                    overwriteExistingValues: v,
+                                    splitAllocations: editedSpecializedSettings.coding?.splitAllocations ?? false,
+                                    defaultCostCenter: editedSpecializedSettings.coding?.defaultCostCenter || ""
+                                  }
+                                })}
+                                data-testid="switch-drawer-overwrite" 
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {selectedRule.ruleType === "routing" && (
+                      <div className="space-y-4 p-4 rounded-lg bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                        <div className="flex items-center gap-2">
+                          <GitBranch className="h-4 w-4 text-blue-600" />
+                          <Label className="font-medium text-blue-700 dark:text-blue-300">Routing Strategy</Label>
+                        </div>
+                        
+                        {drawerMode === "view" ? (
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Strategy:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.routing?.approvalStrategy === "direct" 
+                                  ? "Direct" : "Chain of Command"}
+                              </Badge>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Mode:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.routing?.routingMode === "parallel" 
+                                  ? "Parallel" : "Sequential"}
+                              </Badge>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm">Approval Strategy</Label>
+                              <Select 
+                                value={editedSpecializedSettings.routing?.approvalStrategy || "chain_of_command"}
+                                onValueChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  routing: {
+                                    approvalStrategy: v as "direct" | "chain_of_command",
+                                    routingMode: editedSpecializedSettings.routing?.routingMode || "sequential",
+                                    skipIfAutoApproved: editedSpecializedSettings.routing?.skipIfAutoApproved ?? true
+                                  }
+                                })}
+                              >
+                                <SelectTrigger data-testid="select-drawer-approval-strategy">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="chain_of_command">Chain of Command (DoA)</SelectItem>
+                                  <SelectItem value="direct">Direct Assignment</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-sm">Routing Mode</Label>
+                              <Select 
+                                value={editedSpecializedSettings.routing?.routingMode || "sequential"}
+                                onValueChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  routing: {
+                                    approvalStrategy: editedSpecializedSettings.routing?.approvalStrategy || "chain_of_command",
+                                    routingMode: v as "sequential" | "parallel",
+                                    skipIfAutoApproved: editedSpecializedSettings.routing?.skipIfAutoApproved ?? true
+                                  }
+                                })}
+                              >
+                                <SelectTrigger data-testid="select-drawer-routing-mode">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="sequential">Sequential</SelectItem>
+                                  <SelectItem value="parallel">Parallel</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {selectedRule.ruleType === "validation" && (
+                      <div className="space-y-4 p-4 rounded-lg bg-red-50/50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
+                        <div className="flex items-center gap-2">
+                          <Shield className="h-4 w-4 text-red-600" />
+                          <Label className="font-medium text-red-700 dark:text-red-300">Validation Settings</Label>
+                        </div>
+                        
+                        {drawerMode === "view" ? (
+                          <div className="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Strictness:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.dataQuality?.validationStrictness === "warn" 
+                                  ? "Warn Only" : "Block"}
+                              </Badge>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Create Exception:</span>
+                              <Badge variant="outline" className="ml-2">
+                                {selectedRule.specializedSettings?.dataQuality?.createException !== false ? "Yes" : "No"}
+                              </Badge>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <div className="space-y-2">
+                              <Label className="text-sm">Validation Strictness</Label>
+                              <Select 
+                                value={editedSpecializedSettings.dataQuality?.validationStrictness || "block"}
+                                onValueChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  dataQuality: {
+                                    validationStrictness: v as "block" | "warn",
+                                    createException: editedSpecializedSettings.dataQuality?.createException ?? true
+                                  }
+                                })}
+                              >
+                                <SelectTrigger data-testid="select-drawer-strictness">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="block">Block Processing</SelectItem>
+                                  <SelectItem value="warn">Warn Only</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div className="space-y-0.5">
+                                <Label className="text-sm">Create Exception</Label>
+                                <p className="text-xs text-muted-foreground">Create exception for review</p>
+                              </div>
+                              <Switch 
+                                checked={editedSpecializedSettings.dataQuality?.createException ?? true}
+                                onCheckedChange={(v) => setEditedSpecializedSettings({
+                                  ...editedSpecializedSettings,
+                                  dataQuality: {
+                                    validationStrictness: editedSpecializedSettings.dataQuality?.validationStrictness || "block",
+                                    createException: v
+                                  }
+                                })}
+                                data-testid="switch-drawer-create-exception" 
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    {selectedRule.ruleType === "exception" && (
+                      <div className="space-y-4 p-4 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="h-4 w-4 text-amber-600" />
+                          <Label className="font-medium text-amber-700 dark:text-amber-300">Exception Settings</Label>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Exception rules automatically create review items when conditions are met.
+                        </p>
+                      </div>
+                    )}
                     
                     <Separator />
                     

@@ -1,0 +1,55 @@
+I need to completely unify the "Create" and "Edit" interfaces for Business Rules. Currently, the "Edit" drawer is missing critical sections (like Scope at top, Tolerance settings, Posting Logic) that exist in the "Create" wizard.
+
+**Core Requirement:** The "Edit Rule" screen must be a **pixel-perfect mirror** of the "Create Rule (Step 2)" screen for ALL rule types.
+
+Please perform the following architectural refactor:
+
+### **1. Create the Shared `RuleConfigurationForm`**
+Extract the entire "Step 2" form logic from the Create Wizard into a standalone component `RuleConfigurationForm.tsx`.
+* **Props:**
+    * `mode`: `'create' | 'edit'`
+    * `ruleType`: `'DataQuality' | 'Matching' | 'Coding' | 'Exception' | 'AutoApproval' | 'Routing'`
+    * `initialValues`: The rule object (for Edit mode).
+    * `onSave`: Callback for form submission.
+
+### **2. Implement the "Universal Layout" (Top-to-Bottom)**
+This layout must be used in **BOTH** the Create Wizard and the Edit Drawer:
+
+* **Section A: Scope (Always Top)**
+    * **UI:** Radio Group [`Global` | `Specific Entities`].
+    * **Logic:** If `Specific` is selected, render the **Entity Multi-Select Dropdown** immediately below.
+    * *Fix:* Remove the "Scope" dropdown from the bottom of the current Edit form.
+
+* **Section B: General Info**
+    * **UI:** Rule Name & Description (Editable in both modes).
+
+* **Section C: Conditions ("IF")**
+    * **UI:** Dynamic row builder (`Field` -> `Operator` -> `Value`).
+    * *Requirement:* Ensure all specialized operators (e.g., "Matches Regex" for Data Quality) are available.
+
+* **Section D: Specialized Settings (The "Missing" Piece)**
+    * Render a specific configuration block based on `ruleType`:
+    * **IF Matching:** Render **"Tolerance Settings"** (Input: Variance Amount/%, Toggle: Allow Partial Match).
+    * **IF Auto-Approval:** Render **"Governance"** (Slider: Audit Probability, Input: Safety Cap Amount, Toggle: Post Immediately).
+    * **IF Coding:** Render **"Allocation Logic"** (Toggle: Split Lines, Dropdown: Default Cost Center).
+    * **IF Routing:** Render **"Approval Strategy"** (Toggle: Chain of Command vs. Direct).
+    * **IF Data Quality:** Render **"Validation Strictness"** (Toggle: Block vs. Warn).
+
+* **Section E: Actions ("THEN")**
+    * **UI:** Dynamic Action builder.
+    * *Requirement:* Pre-fill with the correct dropdowns for the rule type (e.g., "Assign to Role" for Routing).
+
+### **3. Update the `RuleDetailDrawer` (Edit Screen)**
+* **Container:** Increase Drawer width to `w-2/3` or `max-w-4xl` to fit the advanced settings.
+* **Implementation:** Remove ALL existing manual inputs. Replace with:
+    ```jsx
+    <RuleConfigurationForm
+       mode="edit"
+       ruleType={selectedRule.type}
+       initialValues={selectedRule}
+       onSave={handleUpdate}
+    />
+    ```
+
+### **4. Data Hygiene**
+* Ensure the `mockRules` data structure actually contains these extra fields (e.g., `tolerance`, `auditRate`, `safetyCap`) so the Edit form has data to display.
