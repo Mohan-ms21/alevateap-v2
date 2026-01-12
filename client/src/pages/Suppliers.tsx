@@ -333,6 +333,9 @@ const defaultFilters: FilterState = {
   hasMissingEmail: false,
 };
 
+const PORTAL_ADOPTION_TARGET = 50;
+const ONBOARDING_CRITICAL_THRESHOLD = 14;
+
 export default function Suppliers() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
@@ -344,6 +347,40 @@ export default function Suppliers() {
   const [entityScope, setEntityScope] = useState<EntityScope>({ type: "global", companyCodes: [] });
   const [selectedView, setSelectedView] = useState<string>("all");
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
+  const [timeframe, setTimeframe] = useState<Timeframe>("ytd");
+  const [sortField, setSortField] = useState<SortField>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(20);
+
+  const getAdoptionColor = (adoption: number, target: number) => {
+    if (adoption >= target) return "text-green-600 dark:text-green-400";
+    if (adoption >= target - 20) return "text-amber-600 dark:text-amber-400";
+    return "text-red-600 dark:text-red-400";
+  };
+
+  const getProgressColor = (adoption: number, target: number) => {
+    if (adoption >= target) return "[&>div]:bg-green-500";
+    if (adoption >= target - 20) return "[&>div]:bg-amber-500";
+    return "[&>div]:bg-red-500";
+  };
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(prev => prev === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+    setCurrentPage(1);
+  };
+
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) return <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground/50" />;
+    return sortDirection === "asc" 
+      ? <ArrowUp className="h-3.5 w-3.5 text-foreground" />
+      : <ArrowDown className="h-3.5 w-3.5 text-foreground" />;
+  };
 
   const scopedVendors = useMemo(() => {
     if (entityScope.type === "global") return mockVendors;
@@ -416,6 +453,40 @@ export default function Suppliers() {
       return true;
     });
   }, [searchQuery, filters, scopedVendors]);
+
+  const sortedVendors = useMemo(() => {
+    if (!sortField) return filteredVendors;
+    
+    const riskOrder: Record<RiskLevel, number> = { critical: 0, high: 1, medium: 2, low: 3 };
+    
+    return [...filteredVendors].sort((a, b) => {
+      let comparison = 0;
+      switch (sortField) {
+        case "name":
+          comparison = a.name.localeCompare(b.name);
+          break;
+        case "spend":
+          comparison = a.spendYTD - b.spendYTD;
+          break;
+        case "risk":
+          comparison = riskOrder[a.riskLevel] - riskOrder[b.riskLevel];
+          break;
+        case "lastActivity":
+          comparison = a.lastActivity.localeCompare(b.lastActivity);
+          break;
+      }
+      return sortDirection === "asc" ? comparison : -comparison;
+    });
+  }, [filteredVendors, sortField, sortDirection]);
+
+  const paginatedVendors = useMemo(() => {
+    const start = (currentPage - 1) * rowsPerPage;
+    return sortedVendors.slice(start, start + rowsPerPage);
+  }, [sortedVendors, currentPage, rowsPerPage]);
+
+  const totalPages = Math.ceil(sortedVendors.length / rowsPerPage);
+  const startRow = (currentPage - 1) * rowsPerPage + 1;
+  const endRow = Math.min(currentPage * rowsPerPage, sortedVendors.length);
 
   const toggleRowSelection = (id: string) => {
     const newSelected = new Set(selectedRows);
@@ -608,32 +679,37 @@ export default function Suppliers() {
 
       <div className="grid grid-cols-5 gap-4">
         <Card className="hover-elevate" data-testid="kpi-total-vendors">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
-                <Users className="h-5 w-5 text-slate-600 dark:text-slate-400" />
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                <Users className="h-4 w-4 text-slate-600 dark:text-slate-400" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Suppliers</p>
-                <p className="text-2xl font-bold">{metrics.totalVendors.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">Total Suppliers</p>
+                <p className="text-xl font-semibold">{metrics.totalVendors.toLocaleString()}</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         <Card className="hover-elevate" data-testid="kpi-portal-adoption">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/30">
-                <Globe className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-md bg-blue-100 dark:bg-blue-900/30">
+                <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              <div className="flex-1">
-                <p className="text-sm text-muted-foreground">Portal Adoption</p>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground">Portal Adoption</p>
                 <div className="flex items-center gap-2">
-                  <p className="text-2xl font-bold">{metrics.portalAdoption}%</p>
-                  <span className="text-xs text-muted-foreground">Target: 80%</span>
+                  <p className={`text-xl font-semibold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
+                    {metrics.portalAdoption}%
+                  </p>
                 </div>
-                <Progress value={metrics.portalAdoption} className="h-1.5 mt-1" />
+                <Progress 
+                  value={metrics.portalAdoption} 
+                  className={`h-1 mt-1.5 ${getProgressColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`} 
+                />
+                <p className="text-[10px] text-muted-foreground mt-1">Target: {PORTAL_ADOPTION_TARGET}%</p>
               </div>
             </div>
           </CardContent>
@@ -642,14 +718,14 @@ export default function Suppliers() {
         <Tooltip>
           <TooltipTrigger asChild>
             <Card className="hover-elevate cursor-help" data-testid="kpi-unused-credits">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900/30">
-                    <Wallet className="h-5 w-5 text-green-600 dark:text-green-400" />
+              <CardContent className="p-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-1.5 rounded-md bg-green-100 dark:bg-green-900/30">
+                    <Wallet className="h-4 w-4 text-green-600 dark:text-green-400" />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Unused Credits</p>
-                    <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                    <p className="text-xs text-muted-foreground">Unused Credits</p>
+                    <p className="text-xl font-semibold text-green-600 dark:text-green-400">
                       {formatCurrency(metrics.unusedCredits)}
                     </p>
                   </div>
@@ -661,14 +737,14 @@ export default function Suppliers() {
         </Tooltip>
 
         <Card className="hover-elevate" data-testid="kpi-critical-risk">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-red-100 dark:bg-red-900/30">
-                <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-md bg-red-100 dark:bg-red-900/30">
+                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Critical Risk</p>
-                <p className="text-2xl font-bold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
+                <p className="text-xs text-muted-foreground">Critical Risk</p>
+                <p className="text-xl font-semibold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
               </div>
             </div>
           </CardContent>
@@ -679,14 +755,14 @@ export default function Suppliers() {
           onClick={filterByPendingOnboarding}
           data-testid="kpi-pending-onboarding"
         >
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/30">
-                <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-md bg-amber-100 dark:bg-amber-900/30">
+                <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Pending Onboarding</p>
-                <p className="text-2xl font-bold">{metrics.pendingOnboarding}</p>
+                <p className="text-xs text-muted-foreground">Pending Onboarding</p>
+                <p className="text-xl font-semibold">{metrics.pendingOnboarding}</p>
               </div>
             </div>
           </CardContent>
@@ -792,6 +868,18 @@ export default function Suppliers() {
                 </DropdownMenuContent>
               </DropdownMenu>
               
+              <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
+                <SelectTrigger className="w-[140px] h-9" data-testid="select-timeframe">
+                  <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeframeOptions.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
               <Sheet open={isFilterOpen} onOpenChange={setIsFilterOpen}>
                 <SheetTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-2" data-testid="button-filters">
@@ -1064,23 +1152,59 @@ export default function Suppliers() {
             <TableRow>
               <TableHead className="w-[40px]">
                 <Checkbox
-                  checked={selectedRows.size === filteredVendors.length && filteredVendors.length > 0}
+                  checked={selectedRows.size === paginatedVendors.length && paginatedVendors.length > 0}
                   onCheckedChange={toggleAllRows}
                   data-testid="checkbox-select-all"
                 />
               </TableHead>
-              <TableHead className="font-medium min-w-[220px]">Supplier Identity</TableHead>
+              <TableHead className="font-medium min-w-[220px]">
+                <button 
+                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  onClick={() => handleSort("name")}
+                  data-testid="sort-name"
+                >
+                  Supplier Identity
+                  <SortIcon field="name" />
+                </button>
+              </TableHead>
               <TableHead className="font-medium">Scope/ERP</TableHead>
               <TableHead className="font-medium">Portal Status</TableHead>
-              <TableHead className="font-medium min-w-[160px]">Financials</TableHead>
+              <TableHead className="font-medium min-w-[140px]">
+                <button 
+                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  onClick={() => handleSort("spend")}
+                  data-testid="sort-spend"
+                >
+                  {getSpendColumnHeader(timeframe)}
+                  <SortIcon field="spend" />
+                </button>
+              </TableHead>
               <TableHead className="font-medium">Payment Terms</TableHead>
-              <TableHead className="font-medium">Last Activity</TableHead>
-              <TableHead className="font-medium">Risk</TableHead>
+              <TableHead className="font-medium">
+                <button 
+                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  onClick={() => handleSort("lastActivity")}
+                  data-testid="sort-activity"
+                >
+                  Last Activity
+                  <SortIcon field="lastActivity" />
+                </button>
+              </TableHead>
+              <TableHead className="font-medium">
+                <button 
+                  className="flex items-center gap-1.5 hover:text-foreground" 
+                  onClick={() => handleSort("risk")}
+                  data-testid="sort-risk"
+                >
+                  Risk
+                  <SortIcon field="risk" />
+                </button>
+              </TableHead>
               <TableHead className="font-medium w-[60px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredVendors.map((vendor) => (
+            {paginatedVendors.map((vendor) => (
               <TableRow
                 key={vendor.id}
                 className="hover-elevate"
@@ -1192,23 +1316,18 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell>
-                  <div className="space-y-1">
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">YTD:</span>{" "}
-                      <span className="font-medium">{formatCurrency(vendor.spendYTD)}</span>
-                    </div>
-                    {vendor.availableCredit > 0 ? (
-                      <div className="text-sm font-bold text-green-600 dark:text-green-400">
-                        {formatCurrency(vendor.availableCredit)} Credit
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-semibold">{formatCurrency(vendor.spendYTD)}</div>
+                    {vendor.availableCredit > 0 && (
+                      <div className="text-xs text-green-600 dark:text-green-400">
+                        +{formatCurrency(vendor.availableCredit)} credit
                       </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground">—</div>
                     )}
                   </div>
                 </TableCell>
                 
                 <TableCell>
-                  <Badge variant="outline" className="font-mono text-xs">
+                  <Badge variant="outline" className="font-mono text-xs bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700">
                     {vendor.paymentTerms}
                   </Badge>
                 </TableCell>
@@ -1272,11 +1391,60 @@ export default function Suppliers() {
           </TableBody>
         </Table>
         
-        {filteredVendors.length === 0 && (
+        {sortedVendors.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Building2 className="h-12 w-12 mb-4 opacity-50" />
             <p className="text-lg font-medium">No vendors found</p>
             <p className="text-sm">Try adjusting your search or filter criteria</p>
+          </div>
+        )}
+
+        {sortedVendors.length > 0 && (
+          <div className="sticky bottom-0 border-t bg-background px-4 py-3 flex items-center justify-between">
+            <div className="text-sm text-muted-foreground">
+              Showing {startRow}-{endRow} of {sortedVendors.length.toLocaleString()}
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Rows per page:</span>
+                <Select value={rowsPerPage.toString()} onValueChange={(v) => { setRowsPerPage(Number(v)); setCurrentPage(1); }}>
+                  <SelectTrigger className="w-[70px] h-8" data-testid="select-rows-per-page">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-1">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  data-testid="button-prev-page"
+                >
+                  <ChevronLeft className="h-4 w-4 mr-1" />
+                  Previous
+                </Button>
+                <span className="text-sm text-muted-foreground px-3">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  data-testid="button-next-page"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4 ml-1" />
+                </Button>
+              </div>
+            </div>
           </div>
         )}
       </div>

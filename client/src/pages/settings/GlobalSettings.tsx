@@ -16,13 +16,13 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload, Shield
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload, Shield, Target
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-type SettingsSection = "general" | "financial" | "governance" | "audit";
+type SettingsSection = "general" | "financial" | "governance" | "kpis" | "audit";
 
 const entityCurrencies: Record<string, string> = {
   global: "USD",
@@ -121,6 +121,7 @@ const menuItems = [
   { id: "general" as const, label: "General & AI", icon: Settings },
   { id: "financial" as const, label: "Posting & Tax Controls", icon: DollarSign },
   { id: "governance" as const, label: "Approval Governance", icon: ShieldCheck },
+  { id: "kpis" as const, label: "Operational KPIs & Targets", icon: Target },
   { id: "audit" as const, label: "Audit Trail", icon: History },
 ];
 
@@ -692,6 +693,10 @@ export default function GlobalSettings() {
   const [restartAmountThreshold, setRestartAmountThreshold] = useState("10");
   const [restartOnCodingChange, setRestartOnCodingChange] = useState(true);
   const [restartOnSupplierChange, setRestartOnSupplierChange] = useState(true);
+  
+  // Operational KPIs & Targets
+  const [portalAdoptionTarget, setPortalAdoptionTarget] = useState([50]);
+  const [onboardingCriticalThreshold, setOnboardingCriticalThreshold] = useState("14");
   
   const [exceptionRoutes, setExceptionRoutes] = useState<ExceptionRoute[]>([
     { id: "1", exceptionType: "price_variance", owner: "buyer" },
@@ -2212,6 +2217,145 @@ export default function GlobalSettings() {
                 </CardContent>
               </Card>
 
+            </div>
+          )}
+
+          {activeSection === "kpis" && (
+            <div className="space-y-4">
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Supplier Portal Goals</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">Configure targets for supplier portal adoption and onboarding performance</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex-1">
+                        <Label className="flex items-center mb-2">
+                          Portal Adoption Target
+                          <InfoTooltip content="The target percentage of active suppliers registered on the portal. Used for dashboard KPI benchmarking and color-coded progress indicators." />
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                          Current setting: {portalAdoptionTarget[0]}% of suppliers should be registered on portal
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <Slider
+                          value={portalAdoptionTarget}
+                          onValueChange={setPortalAdoptionTarget}
+                          max={100}
+                          min={0}
+                          step={5}
+                          className="w-[200px]"
+                          data-testid="slider-portal-adoption-target"
+                        />
+                        <div className="w-16 text-right font-semibold text-lg">
+                          {portalAdoptionTarget[0]}%
+                        </div>
+                      </div>
+                    </div>
+                    <div className="bg-muted/50 rounded-md p-3 text-xs text-muted-foreground">
+                      <p className="font-medium text-foreground mb-1">KPI Color Thresholds</p>
+                      <ul className="space-y-1">
+                        <li className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-green-500" />
+                          <span>Green (On Target): Adoption &ge; {portalAdoptionTarget[0]}%</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-amber-500" />
+                          <span>Yellow (Warning): Adoption {Math.max(0, portalAdoptionTarget[0] - 20)}% - {portalAdoptionTarget[0] - 1}%</span>
+                        </li>
+                        <li className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-red-500" />
+                          <span>Red (Critical): Adoption &lt; {Math.max(0, portalAdoptionTarget[0] - 20)}%</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <Label className="flex items-center mb-2">
+                        Onboarding Critical Threshold
+                        <InfoTooltip content="Suppliers pending portal registration for more than this number of days will be flagged as 'At Risk' or 'Stalled' in the Suppliers dashboard." />
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Flag suppliers as stalled after {onboardingCriticalThreshold} days of pending onboarding
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="1"
+                        max="90"
+                        value={onboardingCriticalThreshold}
+                        onChange={(e) => setOnboardingCriticalThreshold(e.target.value)}
+                        className="w-20 h-8"
+                        data-testid="input-onboarding-threshold"
+                      />
+                      <span className="text-sm text-muted-foreground">days</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Invoice Processing Targets</CardTitle>
+                  <CardDescription className="text-xs mt-0.5">Set benchmarks for invoice processing efficiency</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <Label className="flex items-center mb-2">
+                        Touchless Processing Rate
+                        <InfoTooltip content="Target percentage of invoices processed without manual intervention (straight-through processing)." />
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Target: 75% of invoices processed without manual touch
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <Slider
+                        defaultValue={[75]}
+                        max={100}
+                        min={0}
+                        step={5}
+                        className="w-[200px]"
+                        data-testid="slider-touchless-target"
+                      />
+                      <div className="w-16 text-right font-semibold text-lg">75%</div>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <Label className="flex items-center mb-2">
+                        Average Processing Time
+                        <InfoTooltip content="Target average time from invoice receipt to posting (in hours)." />
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Target: Process invoices within 24 hours
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="1"
+                        max="168"
+                        defaultValue="24"
+                        className="w-20 h-8"
+                        data-testid="input-processing-time-target"
+                      />
+                      <span className="text-sm text-muted-foreground">hours</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
