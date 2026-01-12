@@ -1217,23 +1217,19 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell className="w-[60px] text-center align-middle">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="text-xs font-medium text-gray-700 dark:text-gray-300 cursor-help">{vendor.country}</span>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {vendor.country === "US" && "United States"}
-                      {vendor.country === "CA" && "Canada"}
-                      {vendor.country === "GB" && "United Kingdom"}
-                      {vendor.country === "DE" && "Germany"}
-                      {vendor.country === "FR" && "France"}
-                      {vendor.country === "JP" && "Japan"}
-                      {vendor.country === "SG" && "Singapore"}
-                      {vendor.country === "AU" && "Australia"}
-                      {vendor.country === "MX" && "Mexico"}
-                      {vendor.country === "IN" && "India"}
-                    </TooltipContent>
-                  </Tooltip>
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {vendor.country === "US" && "🇺🇸"} 
+                    {vendor.country === "CA" && "🇨🇦"} 
+                    {vendor.country === "GB" && "🇬🇧"} 
+                    {vendor.country === "DE" && "🇩🇪"} 
+                    {vendor.country === "FR" && "🇫🇷"} 
+                    {vendor.country === "JP" && "🇯🇵"} 
+                    {vendor.country === "SG" && "🇸🇬"} 
+                    {vendor.country === "AU" && "🇦🇺"} 
+                    {vendor.country === "MX" && "🇲🇽"} 
+                    {vendor.country === "IN" && "🇮🇳"} 
+                    {" "}{vendor.country}
+                  </span>
                 </TableCell>
                 
                 <TableCell className="w-[70px] text-center align-middle">
