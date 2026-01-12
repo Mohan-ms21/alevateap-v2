@@ -1163,7 +1163,7 @@ export default function Suppliers() {
                   <SortIcon field="name" />
                 </button>
               </TableHead>
-              <TableHead className="w-[60px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">Country</TableHead>
+              <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Country</TableHead>
               <TableHead className="w-[70px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
               <TableHead className="w-[14%] min-w-[140px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Entity</TableHead>
               <TableHead className="w-[16%] min-w-[160px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Primary Contact</TableHead>
@@ -1233,10 +1233,17 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[60px] text-center align-middle">
-                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {getCountryFlag(vendor.country)} {vendor.country}
-                  </span>
+                <TableCell className="w-[70px] align-middle">
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={`https://flagcdn.com/w40/${vendor.country.toLowerCase()}.png`}
+                      srcSet={`https://flagcdn.com/w80/${vendor.country.toLowerCase()}.png 2x`}
+                      width="20"
+                      alt={vendor.country}
+                      className="h-auto w-5 rounded-sm object-cover shadow-sm"
+                    />
+                    <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{vendor.country}</span>
+                  </div>
                 </TableCell>
                 
                 <TableCell className="w-[70px] text-center align-middle">
