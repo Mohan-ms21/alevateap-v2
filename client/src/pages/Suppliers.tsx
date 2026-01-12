@@ -701,103 +701,107 @@ export default function Suppliers() {
         </div>
       </div>
 
-      {/* Enhanced KPI Metrics Grid */}
+      {/* Enhanced KPI Metrics Grid - Alevate Brand Colors */}
       <div className="grid grid-cols-5 gap-4 mt-6">
-        {/* Total Suppliers - Gradient Blue Card */}
-        <Card className="hover-elevate min-h-[140px] relative overflow-hidden border-0 bg-gradient-to-br from-blue-500 to-blue-600 dark:from-blue-600 dark:to-blue-700" data-testid="kpi-total-vendors">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNSI+PGNpcmNsZSBjeD0iMzAiIGN5PSIzMCIgcj0iMzAiLz48L2c+PC9nPjwvc3ZnPg==')] opacity-30" />
+        {/* Total Suppliers - Primary Magenta Gradient */}
+        <Card className="hover-elevate min-h-[140px] relative overflow-hidden border-0 bg-gradient-to-br from-[#ff0d5e] to-[#c9177e] shadow-lg shadow-pink-500/20" data-testid="kpi-total-vendors">
+          <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10" />
+          <div className="absolute right-12 top-12 h-16 w-16 rounded-full bg-white/5" />
           <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm font-medium text-blue-100">Total Suppliers</p>
-                <p className="text-4xl font-bold text-white mt-2">{metrics.totalVendors.toLocaleString()}</p>
+                <p className="text-sm font-medium text-pink-100/90">Total Suppliers</p>
+                <p className="text-4xl font-bold text-white mt-1 tracking-tight">{metrics.totalVendors.toLocaleString()}</p>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                <Users className="h-6 w-6 text-white" />
+              <div className="h-11 w-11 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm ring-1 ring-white/20">
+                <Users className="h-5 w-5 text-white" />
               </div>
             </div>
-            <div className="flex items-center gap-1.5 mt-3">
-              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-xs font-medium text-white">
+            <div className="flex items-center gap-2 mt-3">
+              <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-white/20 text-xs font-semibold text-white backdrop-blur-sm">
                 <ArrowUp className="h-3 w-3" />
                 <span>+2</span>
               </div>
-              <span className="text-xs text-blue-100">new this week</span>
+              <span className="text-xs text-pink-100/80">new this week</span>
             </div>
           </CardContent>
         </Card>
 
-        {/* Portal Adoption - with Circular Progress Ring */}
-        <Card className="hover-elevate min-h-[140px] relative overflow-hidden" data-testid="kpi-portal-adoption">
+        {/* Portal Adoption - with Circular Progress Ring (Purple accent) */}
+        <Card className="hover-elevate min-h-[140px] relative overflow-hidden border border-gray-200/60 dark:border-gray-700/60" data-testid="kpi-portal-adoption">
           <CardContent className="p-5 h-full flex flex-col relative z-10">
             <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Portal Adoption</p>
             <div className="flex-1 flex items-center gap-4 mt-2">
-              {/* Circular Progress Ring */}
-              <div className="relative h-16 w-16">
-                <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+              {/* Circular Progress Ring - Purple theme */}
+              <div className="relative h-[72px] w-[72px]">
+                <svg className="h-[72px] w-[72px] -rotate-90" viewBox="0 0 72 72">
                   <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
+                    cx="36"
+                    cy="36"
+                    r="30"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="6"
-                    className="text-gray-200 dark:text-gray-700"
+                    strokeWidth="7"
+                    className="text-gray-100 dark:text-gray-800"
                   />
                   <circle
-                    cx="32"
-                    cy="32"
-                    r="28"
+                    cx="36"
+                    cy="36"
+                    r="30"
                     fill="none"
-                    stroke="currentColor"
-                    strokeWidth="6"
+                    stroke="url(#portalGradient)"
+                    strokeWidth="7"
                     strokeLinecap="round"
-                    strokeDasharray={`${(metrics.portalAdoption / 100) * 175.93} 175.93`}
-                    className={metrics.portalAdoption >= PORTAL_ADOPTION_TARGET ? "text-emerald-500" : metrics.portalAdoption >= PORTAL_ADOPTION_TARGET - 20 ? "text-amber-500" : "text-red-500"}
+                    strokeDasharray={`${(metrics.portalAdoption / 100) * 188.5} 188.5`}
                   />
+                  <defs>
+                    <linearGradient id="portalGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#7B1FA2" />
+                      <stop offset="100%" stopColor="#ff0d5e" />
+                    </linearGradient>
+                  </defs>
                 </svg>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Globe className="h-5 w-5 text-gray-400 dark:text-gray-500" />
+                  <span className="text-lg font-bold text-gray-900 dark:text-white">{metrics.portalAdoption}%</span>
                 </div>
               </div>
-              <div>
-                <p className={`text-3xl font-bold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
-                  {metrics.portalAdoption}%
-                </p>
-                <p className="text-xs text-muted-foreground">Target: {PORTAL_ADOPTION_TARGET}%</p>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-1.5">
+                  <div className="h-2.5 w-2.5 rounded-full bg-gradient-to-r from-[#7B1FA2] to-[#ff0d5e]" />
+                  <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Registered</span>
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Target: {PORTAL_ADOPTION_TARGET}%</p>
+                <p className="text-xs text-[#7B1FA2] dark:text-purple-400 font-medium">{Math.round(metrics.totalVendors * metrics.portalAdoption / 100)} active</p>
               </div>
-            </div>
-            <div className="flex items-center gap-1.5 mt-auto">
-              <div className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="text-xs text-gray-500 dark:text-gray-400">{Math.round(metrics.totalVendors * metrics.portalAdoption / 100)} registered</span>
             </div>
           </CardContent>
         </Card>
 
-        {/* Unused Credits - Green Gradient */}
+        {/* Unused Credits - Gold/Yellow Gradient */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <Card className="hover-elevate cursor-help min-h-[140px] relative overflow-hidden border-0 bg-gradient-to-br from-emerald-500 to-teal-600 dark:from-emerald-600 dark:to-teal-700" data-testid="kpi-unused-credits">
-              <div className="absolute -right-6 -bottom-6 h-32 w-32 rounded-full bg-white/10" />
-              <div className="absolute right-8 bottom-8 h-16 w-16 rounded-full bg-white/10" />
+            <Card className="hover-elevate cursor-help min-h-[140px] relative overflow-hidden border-0 bg-gradient-to-br from-[#C9A227] to-[#8B7355] shadow-lg shadow-yellow-600/20" data-testid="kpi-unused-credits">
+              <div className="absolute -right-6 -bottom-6 h-28 w-28 rounded-full bg-white/10" />
+              <div className="absolute right-10 bottom-10 h-12 w-12 rounded-full bg-white/5" />
               <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-sm font-medium text-emerald-100">Unused Credits</p>
-                    <p className="text-3xl font-bold text-white mt-2">
+                    <p className="text-sm font-medium text-yellow-100/90">Unused Credits</p>
+                    <p className="text-3xl font-bold text-white mt-1 tracking-tight">
                       {formatCurrency(metrics.unusedCredits)}
                     </p>
                   </div>
-                  <div className="h-12 w-12 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm">
-                    <Wallet className="h-6 w-6 text-white" />
+                  <div className="h-11 w-11 rounded-xl bg-white/20 flex items-center justify-center backdrop-blur-sm ring-1 ring-white/20">
+                    <Wallet className="h-5 w-5 text-white" />
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-3">
-                  <div className="flex -space-x-1.5">
-                    <div className="h-5 w-5 rounded-full bg-white/30 border-2 border-emerald-500 flex items-center justify-center text-[8px] font-bold text-white">A</div>
-                    <div className="h-5 w-5 rounded-full bg-white/30 border-2 border-emerald-500 flex items-center justify-center text-[8px] font-bold text-white">T</div>
-                    <div className="h-5 w-5 rounded-full bg-white/30 border-2 border-emerald-500 flex items-center justify-center text-[8px] font-bold text-white">G</div>
+                  <div className="flex -space-x-1">
+                    <div className="h-5 w-5 rounded-full bg-white/30 ring-2 ring-[#C9A227] flex items-center justify-center text-[9px] font-bold text-white">A</div>
+                    <div className="h-5 w-5 rounded-full bg-white/30 ring-2 ring-[#C9A227] flex items-center justify-center text-[9px] font-bold text-white">T</div>
+                    <div className="h-5 w-5 rounded-full bg-white/30 ring-2 ring-[#C9A227] flex items-center justify-center text-[9px] font-bold text-white">G</div>
                   </div>
-                  <span className="text-xs text-emerald-100">from 3 vendors</span>
+                  <span className="text-xs text-yellow-100/80">from 3 vendors</span>
                 </div>
               </CardContent>
             </Card>
@@ -805,62 +809,63 @@ export default function Suppliers() {
           <TooltipContent>Free cash available to offset payments</TooltipContent>
         </Tooltip>
 
-        {/* Critical Risk - Red Alert Card */}
-        <Card className={`hover-elevate min-h-[140px] relative overflow-hidden ${metrics.criticalRisk > 0 ? 'border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20' : ''}`} data-testid="kpi-critical-risk">
+        {/* Critical Risk - Red Alert with pulse */}
+        <Card className={`hover-elevate min-h-[140px] relative overflow-hidden ${metrics.criticalRisk > 0 ? 'border-[#E53935]/30 dark:border-red-800/40 bg-gradient-to-br from-red-50 to-pink-50 dark:from-red-950/30 dark:to-pink-950/20' : 'border border-gray-200/60 dark:border-gray-700/60'}`} data-testid="kpi-critical-risk">
           <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Critical Risk</p>
-                <p className="text-4xl font-bold text-red-600 dark:text-red-400 mt-2">{metrics.criticalRisk}</p>
+                <p className={`text-4xl font-bold mt-1 tracking-tight ${metrics.criticalRisk > 0 ? 'text-[#E53935]' : 'text-gray-400 dark:text-gray-500'}`}>{metrics.criticalRisk}</p>
               </div>
-              <div className={`h-12 w-12 rounded-xl flex items-center justify-center ${metrics.criticalRisk > 0 ? 'bg-red-100 dark:bg-red-900/40' : 'bg-gray-100 dark:bg-gray-800'}`}>
-                <AlertTriangle className={`h-6 w-6 ${metrics.criticalRisk > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}`} />
+              <div className={`h-11 w-11 rounded-xl flex items-center justify-center ${metrics.criticalRisk > 0 ? 'bg-[#E53935]/10 ring-1 ring-[#E53935]/20' : 'bg-gray-100 dark:bg-gray-800'}`}>
+                <AlertTriangle className={`h-5 w-5 ${metrics.criticalRisk > 0 ? 'text-[#E53935]' : 'text-gray-400'}`} />
               </div>
             </div>
             {metrics.criticalRisk > 0 && (
               <div className="flex items-center gap-2 mt-3">
                 <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#E53935] opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E53935]"></span>
                 </span>
-                <span className="text-xs font-medium text-red-600 dark:text-red-400">Action required</span>
+                <span className="text-xs font-semibold text-[#E53935]">Action required</span>
               </div>
             )}
             {metrics.criticalRisk === 0 && (
               <div className="flex items-center gap-1.5 mt-3">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                <span className="text-xs text-emerald-600 dark:text-emerald-400">All clear</span>
+                <CheckCircle2 className="h-4 w-4 text-[#4CAF50]" />
+                <span className="text-xs font-medium text-[#4CAF50]">All clear</span>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Pending Onboarding - Interactive Card */}
+        {/* Pending Onboarding - Purple Interactive Card */}
         <Card 
-          className="hover-elevate cursor-pointer min-h-[140px] relative overflow-hidden group border-amber-200/50 dark:border-amber-800/30 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/20" 
+          className="hover-elevate cursor-pointer min-h-[140px] relative overflow-hidden group border border-[#7B1FA2]/20 dark:border-purple-800/30 bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/30 dark:to-pink-950/20" 
           onClick={filterByPendingOnboarding}
           data-testid="kpi-pending-onboarding"
         >
+          <div className="absolute -right-4 -bottom-4 h-24 w-24 rounded-full bg-[#7B1FA2]/5" />
           <CardContent className="p-5 h-full flex flex-col justify-between relative z-10">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pending Onboarding</p>
-                <p className="text-4xl font-bold text-amber-600 dark:text-amber-400 mt-2">{metrics.pendingOnboarding}</p>
+                <p className="text-4xl font-bold text-[#7B1FA2] dark:text-purple-400 mt-1 tracking-tight">{metrics.pendingOnboarding}</p>
               </div>
-              <div className="h-12 w-12 rounded-xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <Clock className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+              <div className="h-11 w-11 rounded-xl bg-[#7B1FA2]/10 flex items-center justify-center group-hover:scale-110 transition-transform ring-1 ring-[#7B1FA2]/20">
+                <Clock className="h-5 w-5 text-[#7B1FA2] dark:text-purple-400" />
               </div>
             </div>
             <div className="flex items-center justify-between mt-3">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <div className="flex items-center gap-0.5">
-                  <div className="h-1 w-3 rounded-full bg-amber-400" />
-                  <div className="h-1 w-3 rounded-full bg-amber-300" />
-                  <div className="h-1 w-3 rounded-full bg-amber-200" />
+                  <div className="h-1.5 w-4 rounded-full bg-[#7B1FA2]" />
+                  <div className="h-1.5 w-4 rounded-full bg-[#7B1FA2]/60" />
+                  <div className="h-1.5 w-4 rounded-full bg-[#7B1FA2]/30" />
                 </div>
                 <span className="text-xs text-gray-500 dark:text-gray-400">Avg: 4 days</span>
               </div>
-              <span className="text-xs text-amber-600 dark:text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity font-medium">View all →</span>
+              <span className="text-xs text-[#7B1FA2] dark:text-purple-400 opacity-0 group-hover:opacity-100 transition-opacity font-semibold">View all →</span>
             </div>
           </CardContent>
         </Card>
