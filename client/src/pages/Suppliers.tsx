@@ -713,7 +713,7 @@ export default function Suppliers() {
 
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-portal-adoption">
           <CardContent className="p-4 h-full flex flex-col justify-between">
-            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Portal Adoption</p>
+            <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Supplier Portal Adoption</p>
             <p className={`text-3xl font-semibold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
               {metrics.portalAdoption}%
             </p>
