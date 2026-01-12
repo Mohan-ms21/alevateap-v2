@@ -124,25 +124,39 @@ interface Vendor {
   taxId: string | null;
 }
 
+interface EntityInfo {
+  code: string;
+  name: string;
+  erp: ERPSystem;
+}
+
 const availableEntities = [
   { region: "Americas", entities: [
-    { value: "US-100", label: "US-100 (North America HQ)" },
-    { value: "US-101", label: "US-101 (US West)" },
-    { value: "CA-300", label: "CA-300 (Canada)" },
-    { value: "MX-400", label: "MX-400 (Mexico)" },
+    { code: "US-100", name: "North America HQ", erp: "SAP" as ERPSystem },
+    { code: "US-101", name: "US West", erp: "SAP" as ERPSystem },
+    { code: "CA-300", name: "Canada", erp: "SAP" as ERPSystem },
+    { code: "MX-400", name: "Mexico", erp: "SAP" as ERPSystem },
   ]},
   { region: "EMEA", entities: [
-    { value: "DE-200", label: "DE-200 (Germany HQ)" },
-    { value: "DE-201", label: "DE-201 (Germany South)" },
-    { value: "UK-400", label: "UK-400 (United Kingdom)" },
-    { value: "FR-500", label: "FR-500 (France)" },
+    { code: "DE-200", name: "Germany HQ", erp: "SAP" as ERPSystem },
+    { code: "DE-201", name: "Germany South", erp: "SAP" as ERPSystem },
+    { code: "UK-400", name: "United Kingdom", erp: "Oracle" as ERPSystem },
+    { code: "FR-500", name: "France", erp: "Oracle" as ERPSystem },
   ]},
   { region: "APAC", entities: [
-    { value: "JP-500", label: "JP-500 (Japan)" },
-    { value: "SG-501", label: "SG-501 (Singapore)" },
-    { value: "AU-502", label: "AU-502 (Australia)" },
+    { code: "JP-500", name: "Japan", erp: "NetSuite" as ERPSystem },
+    { code: "SG-501", name: "Singapore", erp: "NetSuite" as ERPSystem },
+    { code: "AU-502", name: "Australia", erp: "NetSuite" as ERPSystem },
   ]},
 ];
+
+const getEntityInfo = (code: string): EntityInfo | null => {
+  for (const region of availableEntities) {
+    const entity = region.entities.find(e => e.code === code);
+    if (entity) return entity;
+  }
+  return null;
+};
 
 const savedViews: SavedView[] = [
   { id: "all", name: "All Suppliers", isDefault: true },
@@ -665,7 +679,7 @@ export default function Suppliers() {
                     <ChevronDown className="h-3 w-3" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-72 p-0 z-50" align="start">
+                <PopoverContent className="w-80 p-0 z-50" align="start">
                   <div className="p-3 border-b flex items-center justify-between">
                     <h4 className="font-medium text-sm">Filter by Entity</h4>
                     {entityScope.companyCodes.length > 0 && (
@@ -674,22 +688,28 @@ export default function Suppliers() {
                       </Button>
                     )}
                   </div>
-                  <ScrollArea className="h-64">
+                  <ScrollArea className="h-72">
                     <div className="p-2">
                       {availableEntities.map((region) => (
                         <div key={region.region} className="mb-3">
-                          <p className="text-xs font-medium text-muted-foreground px-2 mb-1">{region.region}</p>
+                          <p className="text-xs font-medium text-muted-foreground px-2 mb-1.5 uppercase tracking-wide">{region.region}</p>
                           {region.entities.map((entity) => (
                             <label 
-                              key={entity.value} 
-                              className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted cursor-pointer"
+                              key={entity.code} 
+                              className="flex items-center gap-2.5 px-2 py-2 rounded hover:bg-muted cursor-pointer"
                             >
                               <Checkbox
-                                checked={entityScope.companyCodes.includes(entity.value)}
-                                onCheckedChange={() => toggleEntityCode(entity.value)}
-                                data-testid={`scope-entity-${entity.value}`}
+                                checked={entityScope.companyCodes.includes(entity.code)}
+                                onCheckedChange={() => toggleEntityCode(entity.code)}
+                                data-testid={`scope-entity-${entity.code}`}
                               />
-                              <span className="text-sm">{entity.label}</span>
+                              <Building2 className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                              <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                                <span className="font-semibold text-sm">{entity.code}</span>
+                                <span className="text-sm text-muted-foreground">-</span>
+                                <span className="text-sm text-muted-foreground truncate">{entity.name}</span>
+                              </div>
+                              {getSourceBadge(entity.erp)}
                             </label>
                           ))}
                         </div>
@@ -1071,27 +1091,65 @@ export default function Suppliers() {
                 </TableCell>
                 
                 <TableCell>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     {getSourceBadge(vendor.sourceSystem)}
-                    <div className="flex items-center gap-1 flex-wrap">
-                      {vendor.companyCodes.slice(0, 2).map((code) => (
-                        <Badge key={code} variant="outline" className="text-[10px] px-1.5 py-0 h-4 font-mono">
-                          {code}
-                        </Badge>
-                      ))}
-                      {vendor.companyCodes.length > 2 && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span>
-                              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 cursor-help">
-                                +{vendor.companyCodes.length - 2} more
-                              </Badge>
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {vendor.companyCodes.slice(2).join(", ")}
-                          </TooltipContent>
-                        </Tooltip>
+                    <div className="space-y-0.5">
+                      {vendor.companyCodes.length === 1 ? (
+                        (() => {
+                          const info = getEntityInfo(vendor.companyCodes[0]);
+                          const displayName = info?.name && info.name.length > 25 
+                            ? info.name.slice(0, 25) + "..." 
+                            : info?.name;
+                          return (
+                            <div className="flex items-center gap-1.5">
+                              <Building2 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                              <span className="font-semibold text-xs">{vendor.companyCodes[0]}</span>
+                              {info?.name && (
+                                <>
+                                  <span className="text-xs text-muted-foreground">-</span>
+                                  <span className="text-xs text-muted-foreground truncate">{displayName}</span>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <>
+                          {vendor.companyCodes.slice(0, 2).map((code) => (
+                            <div key={code} className="flex items-center gap-1.5">
+                              <Building2 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                              <span className="font-semibold text-xs">{code}</span>
+                            </div>
+                          ))}
+                          {vendor.companyCodes.length > 2 && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="text-xs text-muted-foreground cursor-help hover:text-foreground">
+                                  +{vendor.companyCodes.length - 2} more
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <div className="space-y-1">
+                                  {vendor.companyCodes.slice(2).map((code) => {
+                                    const info = getEntityInfo(code);
+                                    return (
+                                      <div key={code} className="flex items-center gap-1.5">
+                                        <Building2 className="h-3 w-3 text-muted-foreground" />
+                                        <span className="font-semibold">{code}</span>
+                                        {info?.name && (
+                                          <>
+                                            <span className="text-muted-foreground">-</span>
+                                            <span className="text-muted-foreground">{info.name}</span>
+                                          </>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
