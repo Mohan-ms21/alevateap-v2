@@ -309,6 +309,23 @@ const getSourceBadge = (source: string) => {
   );
 };
 
+const countryFlags: Record<string, string> = {
+  US: "\u{1F1FA}\u{1F1F8}",
+  CA: "\u{1F1E8}\u{1F1E6}",
+  GB: "\u{1F1EC}\u{1F1E7}",
+  DE: "\u{1F1E9}\u{1F1EA}",
+  FR: "\u{1F1EB}\u{1F1F7}",
+  JP: "\u{1F1EF}\u{1F1F5}",
+  SG: "\u{1F1F8}\u{1F1EC}",
+  AU: "\u{1F1E6}\u{1F1FA}",
+  MX: "\u{1F1F2}\u{1F1FD}",
+  IN: "\u{1F1EE}\u{1F1F3}",
+};
+
+const getCountryFlag = (country: string): string => {
+  return countryFlags[country] || "";
+};
+
 interface SyncLogEntry {
   id: string;
   timestamp: string;
@@ -1218,17 +1235,7 @@ export default function Suppliers() {
                 
                 <TableCell className="w-[60px] text-center align-middle">
                   <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    {vendor.country === "US" && "🇺🇸"} 
-                    {vendor.country === "CA" && "🇨🇦"} 
-                    {vendor.country === "GB" && "🇬🇧"} 
-                    {vendor.country === "DE" && "🇩🇪"} 
-                    {vendor.country === "FR" && "🇫🇷"} 
-                    {vendor.country === "JP" && "🇯🇵"} 
-                    {vendor.country === "SG" && "🇸🇬"} 
-                    {vendor.country === "AU" && "🇦🇺"} 
-                    {vendor.country === "MX" && "🇲🇽"} 
-                    {vendor.country === "IN" && "🇮🇳"} 
-                    {" "}{vendor.country}
+                    {getCountryFlag(vendor.country)} {vendor.country}
                   </span>
                 </TableCell>
                 
