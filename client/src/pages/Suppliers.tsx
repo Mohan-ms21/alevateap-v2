@@ -478,59 +478,9 @@ export default function Suppliers() {
   return (
     <div className="space-y-6" data-testid="page-suppliers">
       <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-6">
-          <div>
-            <h1 className="text-3xl font-semibold">Suppliers</h1>
-            <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
-          </div>
-          
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2" data-testid="button-scope-selector">
-                <Globe className="h-4 w-4" />
-                {entityScope.type === "global" ? (
-                  "Global (All Scopes)"
-                ) : entityScope.companyCodes.length === 1 ? (
-                  entityScope.companyCodes[0]
-                ) : (
-                  `${entityScope.companyCodes.length} Entities`
-                )}
-                <ChevronDown className="h-3 w-3" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-72 p-0" align="start">
-              <div className="p-3 border-b flex items-center justify-between">
-                <h4 className="font-medium text-sm">Filter by Entity</h4>
-                {entityScope.companyCodes.length > 0 && (
-                  <Button variant="ghost" size="sm" onClick={clearEntityScope} className="h-7 text-xs">
-                    Clear
-                  </Button>
-                )}
-              </div>
-              <ScrollArea className="h-64">
-                <div className="p-2">
-                  {availableEntities.map((region) => (
-                    <div key={region.region} className="mb-3">
-                      <p className="text-xs font-medium text-muted-foreground px-2 mb-1">{region.region}</p>
-                      {region.entities.map((entity) => (
-                        <label 
-                          key={entity.value} 
-                          className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted cursor-pointer"
-                        >
-                          <Checkbox
-                            checked={entityScope.companyCodes.includes(entity.value)}
-                            onCheckedChange={() => toggleEntityCode(entity.value)}
-                            data-testid={`scope-entity-${entity.value}`}
-                          />
-                          <span className="text-sm">{entity.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
-            </PopoverContent>
-          </Popover>
+        <div>
+          <h1 className="text-3xl font-semibold">Suppliers</h1>
+          <p className="text-muted-foreground mt-1">Master Data & Portal Management</p>
         </div>
         
         <div className="flex items-center gap-3">
@@ -698,10 +648,60 @@ export default function Suppliers() {
       </div>
 
       <div className="border rounded-lg">
-        <div className="sticky top-0 z-10 bg-background border-b px-4 py-3">
+        <div className="sticky top-0 z-20 bg-background border-b px-4 py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 flex-1">
-              <div className="relative flex-1 max-w-sm">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="gap-2 h-9" data-testid="button-scope-selector">
+                    <Globe className="h-4 w-4" />
+                    {entityScope.type === "global" ? (
+                      "Global (All Scopes)"
+                    ) : entityScope.companyCodes.length === 1 ? (
+                      entityScope.companyCodes[0]
+                    ) : (
+                      `${entityScope.companyCodes.length} Entities`
+                    )}
+                    <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-72 p-0 z-50" align="start">
+                  <div className="p-3 border-b flex items-center justify-between">
+                    <h4 className="font-medium text-sm">Filter by Entity</h4>
+                    {entityScope.companyCodes.length > 0 && (
+                      <Button variant="ghost" size="sm" onClick={clearEntityScope} className="h-7 text-xs">
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                  <ScrollArea className="h-64">
+                    <div className="p-2">
+                      {availableEntities.map((region) => (
+                        <div key={region.region} className="mb-3">
+                          <p className="text-xs font-medium text-muted-foreground px-2 mb-1">{region.region}</p>
+                          {region.entities.map((entity) => (
+                            <label 
+                              key={entity.value} 
+                              className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted cursor-pointer"
+                            >
+                              <Checkbox
+                                checked={entityScope.companyCodes.includes(entity.value)}
+                                onCheckedChange={() => toggleEntityCode(entity.value)}
+                                data-testid={`scope-entity-${entity.value}`}
+                              />
+                              <span className="text-sm">{entity.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                </PopoverContent>
+              </Popover>
+              
+              <Separator orientation="vertical" className="h-6 bg-border" />
+              
+              <div className="relative flex-1">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search name, ID, tax number..."
