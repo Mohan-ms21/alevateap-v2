@@ -3778,16 +3778,39 @@ export default function BusinessRules() {
   const saveRuleChanges = () => {
     if (!selectedRule) return;
     
+    const hasNameChange = editedRuleName !== selectedRule.name;
+    const hasDescChange = editedRuleDescription !== selectedRule.description;
+    const hasActiveChange = editedRuleActive !== selectedRule.isActive;
+    
+    const hasChanges = hasNameChange || hasDescChange || hasActiveChange;
+    
+    if (!hasChanges) {
+      toast({
+        title: "No Changes",
+        description: "No changes were made to the rule.",
+      });
+      closeRuleDrawer();
+      return;
+    }
+    
     setRules(rules.map(r => {
       if (r.id !== selectedRule.id) return r;
+      
+      const changes: string[] = [];
+      if (hasNameChange) changes.push("name");
+      if (hasDescChange) changes.push("description");
+      if (hasActiveChange) changes.push(editedRuleActive ? "activated" : "deactivated");
       
       const newAuditEntry: AuditLogEntry = {
         id: `ah-${Date.now()}`,
         userId: "current-user",
         userName: "You",
-        action: "updated",
+        action: hasActiveChange && !hasNameChange && !hasDescChange 
+          ? (editedRuleActive ? "activated" : "deactivated") 
+          : "updated",
         timestamp: new Date().toISOString(),
-        description: "Updated rule configuration"
+        description: `Updated ${changes.join(", ")}`,
+        ...(hasNameChange && { field: "Name", oldValue: selectedRule.name, newValue: editedRuleName }),
       };
       
       return {
@@ -3795,9 +3818,6 @@ export default function BusinessRules() {
         name: editedRuleName,
         description: editedRuleDescription,
         isActive: editedRuleActive,
-        conditionGroups: editedConditionGroups,
-        actions: editedActions,
-        scope: editedScope,
         auditHistory: [newAuditEntry, ...(r.auditHistory || [])]
       };
     }));
@@ -9522,8 +9542,8 @@ export default function BusinessRules() {
                                   timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                                 }}
                                 onToggle={(active) => toggleRule(rule.id, active)}
-                                onEdit={() => console.log('Edit rule:', rule.id)}
-                                onDelete={() => deleteRule(rule.id)}
+                                onEdit={() => openRuleDrawer(rule)}
+                                onDelete={() => handleDeleteClick(rule)}
                                 hidePhase={true}
                               />
                             ))}
@@ -9622,8 +9642,8 @@ export default function BusinessRules() {
                         timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                       }}
                       onToggle={(active) => toggleRule(rule.id, active)}
-                      onEdit={() => console.log('Edit rule:', rule.id)}
-                      onDelete={() => deleteRule(rule.id)}
+                      onEdit={() => openRuleDrawer(rule)}
+                      onDelete={() => handleDeleteClick(rule)}
                     />
                   ))}
                 </div>
@@ -9719,8 +9739,8 @@ export default function BusinessRules() {
                           isSelected={selectedRules.has(rule.id)}
                           onToggleSelection={() => toggleRuleSelection(rule.id)}
                           onToggleRule={(active) => toggleRule(rule.id, active)}
-                          onEdit={() => console.log('Edit rule:', rule.id)}
-                          onDelete={() => deleteRule(rule.id)}
+                          onEdit={() => openRuleDrawer(rule)}
+                          onDelete={() => handleDeleteClick(rule)}
                           ruleTypeConfig={ruleTypeConfig}
                           scopeFilter={scopeFilter}
                           isLast={index === visibleCustomRules.length - 1}
@@ -9850,8 +9870,8 @@ export default function BusinessRules() {
                                   isSelected={selectedRules.has(rule.id)}
                                   onToggleSelection={() => toggleRuleSelection(rule.id)}
                                   onToggleRule={(active) => toggleRule(rule.id, active)}
-                                  onEdit={() => console.log('Edit rule:', rule.id)}
-                                  onDelete={() => deleteRule(rule.id)}
+                                  onEdit={() => openRuleDrawer(rule)}
+                                  onDelete={() => handleDeleteClick(rule)}
                                   ruleTypeConfig={ruleTypeConfig}
                                   dragDisabled={false}
                                   scopeFilter={scopeFilter}
@@ -10040,8 +10060,8 @@ export default function BusinessRules() {
                               isSelected={selectedRules.has(rule.id)}
                               onToggleSelection={() => toggleRuleSelection(rule.id)}
                               onToggleRule={(active) => toggleRule(rule.id, active)}
-                              onEdit={() => console.log('Edit rule:', rule.id)}
-                              onDelete={() => deleteRule(rule.id)}
+                              onEdit={() => openRuleDrawer(rule)}
+                              onDelete={() => handleDeleteClick(rule)}
                               ruleTypeConfig={ruleTypeConfig}
                               dragDisabled={false}
                               scopeFilter={scopeFilter}
@@ -10117,6 +10137,245 @@ export default function BusinessRules() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      
+      {/* Single Rule Delete Confirmation Dialog */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Rule?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete "{ruleToDelete?.name}"? This action cannot be undone. 
+              The rule will be permanently removed and will no longer process invoices.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete-rule">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDeleteRule}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-confirm-delete-rule"
+            >
+              Delete Rule
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      {/* Rule Details Slide-Over Drawer */}
+      <Sheet open={isDrawerOpen} onOpenChange={(open) => { setIsDrawerOpen(open); if (!open) setSelectedRule(null); }}>
+        <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+          {selectedRule && (
+            <>
+              <SheetHeader className="mb-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge className={ruleTypeConfig[selectedRule.ruleType]?.color || "bg-muted"}>
+                    {ruleTypeConfig[selectedRule.ruleType]?.label || selectedRule.ruleType}
+                  </Badge>
+                  {selectedRule.isSystemRule && (
+                    <Badge variant="outline" className="text-xs">System Rule</Badge>
+                  )}
+                  {selectedRule.aiGenerated && (
+                    <Badge variant="outline" className="text-xs gap-1">
+                      <Sparkles className="h-3 w-3" />
+                      AI Generated
+                    </Badge>
+                  )}
+                </div>
+                <SheetTitle className="text-xl">{selectedRule.name}</SheetTitle>
+                <SheetDescription>{selectedRule.description}</SheetDescription>
+              </SheetHeader>
+              
+              {/* Drawer Tabs */}
+              <Tabs value={drawerTab} onValueChange={(v) => setDrawerTab(v as "config" | "audit")} className="w-full">
+                <TabsList className="grid w-full grid-cols-2 mb-4">
+                  <TabsTrigger value="config" data-testid="tab-rule-config">Configuration</TabsTrigger>
+                  <TabsTrigger value="audit" data-testid="tab-rule-audit">Audit History</TabsTrigger>
+                </TabsList>
+                
+                {/* Configuration Tab */}
+                {drawerTab === "config" && (
+                  <div className="space-y-6">
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-rule-name">Rule Name</Label>
+                        <Input
+                          id="edit-rule-name"
+                          value={editedRuleName}
+                          onChange={(e) => setEditedRuleName(e.target.value)}
+                          disabled={selectedRule.isSystemRule}
+                          data-testid="input-edit-rule-name"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-rule-description">Description</Label>
+                        <Textarea
+                          id="edit-rule-description"
+                          value={editedRuleDescription}
+                          onChange={(e) => setEditedRuleDescription(e.target.value)}
+                          disabled={selectedRule.isSystemRule}
+                          rows={3}
+                          data-testid="input-edit-rule-description"
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label htmlFor="edit-rule-active">Active Status</Label>
+                          <p className="text-xs text-muted-foreground">Enable or disable this rule</p>
+                        </div>
+                        <Switch
+                          id="edit-rule-active"
+                          checked={editedRuleActive}
+                          onCheckedChange={setEditedRuleActive}
+                          data-testid="switch-edit-rule-active"
+                        />
+                      </div>
+                    </div>
+                    
+                    <Separator />
+                    
+                    {/* Conditions Summary (Read-only view) */}
+                    <div className="space-y-2">
+                      <Label>Conditions</Label>
+                      <div className="p-3 bg-muted/50 rounded-md">
+                        <p className="text-sm text-muted-foreground">
+                          {selectedRule.conditionSummary || "No conditions configured"}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    {/* Actions Summary (Read-only view) */}
+                    <div className="space-y-2">
+                      <Label>Actions</Label>
+                      <div className="space-y-2">
+                        {selectedRule.actions.map((action, idx) => (
+                          <div key={action.id || idx} className="p-2 bg-muted/50 rounded-md text-sm">
+                            <span className="font-medium capitalize">{action.type.replace(/_/g, " ")}</span>
+                            {action.value && <span className="text-muted-foreground">: {action.value}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    <Separator />
+                    
+                    {/* Scope Display */}
+                    <div className="space-y-2">
+                      <Label>Scope</Label>
+                      <Badge variant="outline">
+                        {selectedRule.scope?.type === "global" ? "Global" : 
+                          `${selectedRule.scope?.companyCodes?.length || 0} entities`}
+                      </Badge>
+                    </div>
+                    
+                    {/* Metrics */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="p-3 bg-muted/50 rounded-md">
+                        <p className="text-xs text-muted-foreground">Invoices Processed</p>
+                        <p className="text-lg font-semibold">{selectedRule.metricsCount || 0}</p>
+                      </div>
+                      <div className="p-3 bg-muted/50 rounded-md">
+                        <p className="text-xs text-muted-foreground">Last Triggered</p>
+                        <p className="text-lg font-semibold">{getRelativeTime(selectedRule.lastTriggeredAt)}</p>
+                      </div>
+                    </div>
+                    
+                    {/* Action Buttons */}
+                    <div className="flex gap-2 pt-4">
+                      <Button 
+                        onClick={saveRuleChanges} 
+                        disabled={selectedRule.isSystemRule}
+                        className="flex-1"
+                        data-testid="button-save-rule-changes"
+                      >
+                        Save Changes
+                      </Button>
+                      <Button 
+                        variant="destructive" 
+                        size="icon"
+                        onClick={() => handleDeleteClick(selectedRule)}
+                        disabled={selectedRule.isSystemRule}
+                        data-testid="button-delete-rule-drawer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                
+                {/* Audit History Tab */}
+                {drawerTab === "audit" && (
+                  <div className="space-y-4">
+                    {(selectedRule.auditHistory || []).length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <Clock className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                        <p>No audit history available</p>
+                      </div>
+                    ) : (
+                      <div className="relative">
+                        {/* Timeline line */}
+                        <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
+                        
+                        <div className="space-y-4">
+                          {(selectedRule.auditHistory || []).map((entry, idx) => (
+                            <div key={entry.id} className="relative flex gap-4 pl-10" data-testid={`audit-entry-${idx}`}>
+                              {/* Timeline dot */}
+                              <div className={cn(
+                                "absolute left-2.5 w-3 h-3 rounded-full border-2 border-background",
+                                entry.action === "created" ? "bg-green-500" :
+                                entry.action === "activated" ? "bg-blue-500" :
+                                entry.action === "deactivated" ? "bg-yellow-500" :
+                                entry.action === "deleted" ? "bg-red-500" :
+                                "bg-muted-foreground"
+                              )} />
+                              
+                              <div className="flex-1 pb-4">
+                                <div className="flex items-start gap-3">
+                                  <Avatar className="h-8 w-8">
+                                    <AvatarImage src={entry.userAvatar || ""} />
+                                    <AvatarFallback className="text-xs">
+                                      {(entry.userName || "User").split(" ").map(n => n?.[0] || "").join("").toUpperCase() || "U"}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-medium text-sm">{entry.userName || "Unknown User"}</span>
+                                      <span className="text-xs text-muted-foreground">{getRelativeTime(entry.timestamp)}</span>
+                                    </div>
+                                    
+                                    <p className="text-sm mt-0.5">{entry.description}</p>
+                                    
+                                    {entry.oldValue && entry.newValue && (
+                                      <div className="mt-2 text-xs p-2 bg-muted/50 rounded-md space-y-1">
+                                        <div className="flex gap-2">
+                                          <span className="text-muted-foreground">From:</span>
+                                          <span className="line-through text-muted-foreground">{entry.oldValue}</span>
+                                        </div>
+                                        <div className="flex gap-2">
+                                          <span className="text-muted-foreground">To:</span>
+                                          <span>{entry.newValue}</span>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Tabs>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
