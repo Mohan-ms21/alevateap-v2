@@ -678,98 +678,72 @@ export default function Suppliers() {
       </div>
 
       <div className="grid grid-cols-5 gap-4">
-        <Card className="hover-elevate" data-testid="kpi-total-vendors">
-          <CardContent className="p-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-md bg-slate-100 dark:bg-slate-800">
-                <Users className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Total Suppliers</p>
-                <p className="text-xl font-semibold">{metrics.totalVendors.toLocaleString()}</p>
-              </div>
-            </div>
+        <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-total-vendors">
+          <CardContent className="p-4 h-full flex flex-col justify-between">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Total Suppliers</p>
+            <p className="text-3xl font-bold">{metrics.totalVendors.toLocaleString()}</p>
+            <p className="text-xs text-green-600 dark:text-green-400">+2 new this week</p>
+            <Users className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
         </Card>
 
-        <Card className="hover-elevate" data-testid="kpi-portal-adoption">
-          <CardContent className="p-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-md bg-blue-100 dark:bg-blue-900/30">
-                <Globe className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-muted-foreground">Portal Adoption</p>
-                <div className="flex items-center gap-2">
-                  <p className={`text-xl font-semibold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
-                    {metrics.portalAdoption}%
-                  </p>
-                </div>
-                <Progress 
-                  value={metrics.portalAdoption} 
-                  className={`h-1 mt-1.5 ${getProgressColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`} 
-                />
-                <p className="text-[10px] text-muted-foreground mt-1">Target: {PORTAL_ADOPTION_TARGET}%</p>
-              </div>
+        <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-portal-adoption">
+          <CardContent className="p-4 h-full flex flex-col justify-between">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Portal Adoption</p>
+            <p className={`text-3xl font-bold ${getAdoptionColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`}>
+              {metrics.portalAdoption}%
+            </p>
+            <div>
+              <Progress 
+                value={metrics.portalAdoption} 
+                className={`h-1 ${getProgressColor(metrics.portalAdoption, PORTAL_ADOPTION_TARGET)}`} 
+              />
+              <p className="text-xs text-muted-foreground mt-1">Target: {PORTAL_ADOPTION_TARGET}%</p>
             </div>
+            <Globe className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
         </Card>
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Card className="hover-elevate cursor-help" data-testid="kpi-unused-credits">
-              <CardContent className="p-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-md bg-green-100 dark:bg-green-900/30">
-                    <Wallet className="h-4 w-4 text-green-600 dark:text-green-400" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">Unused Credits</p>
-                    <p className="text-xl font-semibold text-green-600 dark:text-green-400">
-                      {formatCurrency(metrics.unusedCredits)}
-                    </p>
-                  </div>
-                </div>
+            <Card className="hover-elevate cursor-help min-h-[120px] relative overflow-hidden" data-testid="kpi-unused-credits">
+              <CardContent className="p-4 h-full flex flex-col justify-between">
+                <p className="text-sm text-gray-500 dark:text-gray-400">Unused Credits</p>
+                <p className="text-3xl font-bold text-green-600 dark:text-green-400">
+                  {formatCurrency(metrics.unusedCredits)}
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Across 3 vendors</p>
+                <Wallet className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
               </CardContent>
             </Card>
           </TooltipTrigger>
           <TooltipContent>Free cash available to offset payments</TooltipContent>
         </Tooltip>
 
-        <Card className="hover-elevate" data-testid="kpi-critical-risk">
-          <CardContent className="p-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-md bg-red-100 dark:bg-red-900/30">
-                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Critical Risk</p>
-                <p className="text-xl font-semibold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
-              </div>
-            </div>
+        <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-critical-risk">
+          <CardContent className="p-4 h-full flex flex-col justify-between">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Critical Risk</p>
+            <p className="text-3xl font-bold text-red-600 dark:text-red-400">{metrics.criticalRisk}</p>
+            <p className="text-xs text-red-600 dark:text-red-400">Action required</p>
+            <AlertTriangle className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
         </Card>
 
         <Card 
-          className="hover-elevate cursor-pointer" 
+          className="hover-elevate cursor-pointer min-h-[120px] relative overflow-hidden" 
           onClick={filterByPendingOnboarding}
           data-testid="kpi-pending-onboarding"
         >
-          <CardContent className="p-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-1.5 rounded-md bg-amber-100 dark:bg-amber-900/30">
-                <Clock className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Pending Onboarding</p>
-                <p className="text-xl font-semibold">{metrics.pendingOnboarding}</p>
-              </div>
-            </div>
+          <CardContent className="p-4 h-full flex flex-col justify-between">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Pending Onboarding</p>
+            <p className="text-3xl font-bold">{metrics.pendingOnboarding}</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Avg time: 4 days</p>
+            <Clock className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-100 dark:text-gray-800" />
           </CardContent>
         </Card>
       </div>
 
-      <div className="border rounded-lg">
+      <div className="border rounded-lg relative pb-16">
         <div className="sticky top-0 z-20 bg-background border-b px-4 py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 flex-1">
@@ -1400,7 +1374,7 @@ export default function Suppliers() {
         )}
 
         {sortedVendors.length > 0 && (
-          <div className="sticky bottom-0 border-t bg-background px-4 py-3 flex items-center justify-between">
+          <div className="sticky bottom-0 z-20 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 px-4 py-3 flex items-center justify-between shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
             <div className="text-sm text-muted-foreground">
               Showing {startRow}-{endRow} of {sortedVendors.length.toLocaleString()}
             </div>
