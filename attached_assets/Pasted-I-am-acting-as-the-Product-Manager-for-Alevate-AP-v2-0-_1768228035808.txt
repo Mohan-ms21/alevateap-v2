@@ -1,0 +1,36 @@
+I am acting as the Product Manager for "Alevate AP v2.0". We are moving from this Replit prototype to a production-grade **MEAN Stack (MongoDB, Express, Angular, Node.js)** application hosted on Azure.
+
+I need you to analyze my current project files (UI code, mock data, and flow) and generate a **"Developer Handover Package"** that I can feed into an AI Agent (Devin) to build the actual app.
+
+Please create a new folder named `devin_handover` and generate the following 5 files inside it. Be extremely detailed and technical.
+
+**File 1: `00_PRD_AND_TECH_SPEC.md`**
+* **Executive Summary:** Summarize the product goal (AP Automation, Vendor Management).
+* **Tech Stack Strictness:** Specify usage of Angular 17+ (Standalone Components), Node.js/Express, MongoDB (Mongoose), and Azure App Service.
+* **Key Features:** List the core modules visible in the prototype (Suppliers, Global Settings, Auto-Approval Rules).
+
+**File 2: `01_DATA_MODELS.ts`**
+* Analyze the mock data and grid columns in the prototype.
+* Write formal **Mongoose Schema definitions** (using TypeScript interfaces) for every entity found (e.g., `Supplier`, `Invoice`, `AuditLog`, `Rule`, `User`).
+* Include strict typing for fields (e.g., `paymentTerms: string`, `riskScore: number`, `isActive: boolean`).
+
+**File 3: `02_API_ENDPOINTS.md`**
+* Based on the user actions (Buttons like "Save", "Sync", "Export"), define the RESTful API endpoints required.
+* Format:
+    * `GET /api/v1/suppliers` (Params: page, limit, sort, filter)
+    * `POST /api/v1/suppliers/invite`
+    * `PUT /api/v1/config/global-settings`
+* Include required payload JSON examples for the POST/PUT requests.
+
+**File 4: `03_ANGULAR_COMPONENT_MAP.md`**
+* Analyze the current UI layout (Sidebar, Header, Dashboard, Grids).
+* Propose a strict **Angular Project Structure**.
+* Map every "Page" in this prototype to an Angular `Route`.
+* Map every "Widget" (KPI Cards, Scope Selector) to a Reusable Angular Component.
+* Specify which components should be "Smart" (handle logic) vs. "Dumb" (presentation only).
+
+**File 5: `04_SYSTEM_PROMPTS.md`**
+* Write a specific "System Prompt" I should paste into Devin to start the build.
+* It should say: "You are a Senior Full Stack Engineer. Build Alevate AP v2.0 using the attached specs. Start by setting up the Nx Monorepo..."
+
+**Action:** Generate these files now and save them to the `devin_handover` directory.
