@@ -455,8 +455,8 @@ export default function InvoiceDetail() {
         duration: "1.8s",
         status: "completed",
         thoughtProcess: [
-          { phase: "perceive", thought: "Retrieved Purchase Order PO-2024-1523 from ERP", details: "PO Status: Open, 3 line items, Total: $1,950.00" },
-          { phase: "perceive", thought: "Retrieved Goods Receipt GRN-2024-0832", details: "GRN Status: Complete, All items received" },
+          { phase: "perceive", thought: "Retrieved Purchase Order PO-2024-1523 from synced master data", details: "PO Status: Open, 3 line items, Total: $1,950.00 (Last sync: 2 hours ago)" },
+          { phase: "perceive", thought: "Retrieved Goods Receipt GRN-2024-0832 from synced master data", details: "GRN Status: Complete, All items received (Synced via SAP ERP Connector)" },
           { phase: "analyze", thought: "Comparing invoice quantities against PO and GRN", details: "Line 10: 2 EA (Match), Line 20: 4 EA (Match), Line 30: 10 EA (Match)" },
           { phase: "analyze", thought: "Comparing invoice unit prices against PO", details: "Line 10: $400 vs $400 (Match), Line 20: $150 vs $150 (Match), Line 30: $80 vs $55 (VARIANCE)" },
           { phase: "reason", thought: "Detected price variance on Line 30: Invoice $80/EA vs PO $55/EA", details: "Variance: +$25/EA (+45.45%), Total impact: +$250.00" },
@@ -468,8 +468,8 @@ export default function InvoiceDetail() {
         confidence: 94,
         confidenceThreshold: 90,
         dataPointsExamined: [
-          { label: "PO Number", value: "PO-2024-1523", source: "SAP ERP" },
-          { label: "GRN Reference", value: "GRN-2024-0832", source: "SAP ERP" },
+          { label: "PO Number", value: "PO-2024-1523", source: "Alevate AP (Synced)" },
+          { label: "GRN Reference", value: "GRN-2024-0832", source: "Alevate AP (Synced)" },
           { label: "Quantity Match", value: "100% (16/16 units)", source: "Calculated" },
           { label: "Price Match", value: "66.7% (2/3 lines)", source: "Calculated" },
           { label: "Variance Amount", value: "+$250.00", source: "Calculated" }
@@ -497,20 +497,23 @@ export default function InvoiceDetail() {
         duration: "1.2s",
         status: "completed",
         thoughtProcess: [
-          { phase: "perceive", thought: "Retrieved default coding from PO lines", details: "3 PO lines with pre-defined GL/CC assignments" },
+          { phase: "perceive", thought: "Retrieved default coding from synced PO master data", details: "3 PO lines with pre-defined GL/CC assignments (Synced via SAP Connector)" },
+          { phase: "perceive", thought: "Loaded GL Chart of Accounts and Cost Center hierarchy from Alevate AP", details: "1,247 GL Accounts, 856 Cost Centers synced (Last sync: 4 hours ago)" },
           { phase: "analyze", thought: "Analyzing line item descriptions for category classification", details: "IT Equipment (Lines 10, 20, 30), Service (Line 40)" },
-          { phase: "reason", thought: "Line 40 (Shipping) is non-PO - applying learned allocation pattern", details: "Historical pattern: Freight charges allocated to receiving cost center" },
-          { phase: "decide", thought: "Applying split allocation to Line 10 based on department usage", details: "50% IT Dept, 50% Finance (based on laptop recipients)" },
-          { phase: "act", thought: "All 4 lines coded successfully with GL and Cost Center assignments" }
+          { phase: "reason", thought: "Line 40 (Shipping) is non-PO - applying learned allocation pattern from agent training", details: "Agent Config: Auto-allocate freight to receiving cost center based on 94% historical accuracy" },
+          { phase: "decide", thought: "Applying split allocation to Line 10 based on department usage pattern", details: "50% IT Dept (CC-4100), 50% Finance (CC-5200) - based on laptop recipients from historical data" },
+          { phase: "act", thought: "All 4 lines coded successfully with GL and Cost Center assignments" },
+          { phase: "learn", thought: "Recorded successful coding pattern for future reference", details: "Pattern ID: COD-PAT-0892 added to agent training set" }
         ],
-        decision: "Coding completed - 1 unallocated charge flagged",
-        decisionReasoning: "3 PO lines inherited coding from purchase order. Line 40 (Miscellaneous) requires manual cost center assignment.",
+        decision: "Coding completed - All lines allocated using learned patterns",
+        decisionReasoning: "3 PO lines inherited coding from synced purchase order data. Line 40 (Miscellaneous) auto-allocated using historical pattern with 94% confidence from agent configuration.",
         confidence: 88,
         confidenceThreshold: 85,
         dataPointsExamined: [
           { label: "PO-Linked Lines", value: "3 of 4", source: "Invoice" },
-          { label: "GL Accounts", value: "3 unique", source: "Chart of Accounts" },
-          { label: "Cost Centers", value: "3 allocated", source: "Cost Center Master" }
+          { label: "GL Accounts", value: "3 unique", source: "Alevate AP (Synced CoA)" },
+          { label: "Cost Centers", value: "4 allocated", source: "Alevate AP (Synced CC Master)" },
+          { label: "Historical Patterns", value: "23 similar invoices", source: "Agent Learning DB" }
         ],
         rulesApplied: [
           { ruleId: "COD-001", ruleName: "PO Line Inheritance", result: "pass" },
@@ -522,37 +525,43 @@ export default function InvoiceDetail() {
     },
     { 
       timestamp: "2024-01-15 14:36:00", 
-      event: "Exception Classification", 
+      event: "Exception Auto-Resolution Attempted", 
       user: "Exception Agent", 
       icon: AlertTriangle, 
       color: "text-amber-600", 
       agentActions: [{
-        agentName: "Exception Handler Agent",
+        agentName: "Exception Resolution Agent",
         agentType: "validation",
-        action: "Classify and prioritize exception",
+        action: "Analyze, classify, and attempt auto-fix of exception",
         timestamp: "2024-01-15 14:36:00",
-        duration: "0.8s",
+        duration: "1.4s",
         status: "completed",
         thoughtProcess: [
-          { phase: "perceive", thought: "Received exception flag from Matching Agent", details: "Exception Type: Price Variance, Severity: Medium" },
-          { phase: "analyze", thought: "Evaluating exception against historical patterns", details: "Supplier Acme Corp: 3 similar variances in past 90 days" },
-          { phase: "analyze", thought: "Checking for existing price agreements or contracts", details: "No active price agreement found for item category" },
-          { phase: "reason", thought: "Variance pattern suggests systematic price increase", details: "Recommendation: Review supplier pricing terms" },
-          { phase: "decide", thought: "Classification: Price Variance - Requires Approval", details: "Priority: High (Express invoice flag detected)" }
+          { phase: "perceive", thought: "Received exception flag from Matching Agent", details: "Exception Type: Price Variance +45.45%, Severity: Medium" },
+          { phase: "perceive", thought: "Loaded supplier pricing history from Alevate AP", details: "Acme Corp: 847 invoices processed, 12 price variances in past 12 months" },
+          { phase: "analyze", thought: "Searching for price justification patterns in historical data", details: "Found 3 similar variances in past 90 days - all approved with 'Market Price Adjustment' reason" },
+          { phase: "analyze", thought: "Checking synced contract and pricing agreement master data", details: "No active price agreement found in Alevate AP (Last sync: 6 hours ago)" },
+          { phase: "reason", thought: "Agent prompt config: 'Auto-approve price variances ≤10% for trusted suppliers with consistent approval history'", details: "Current variance (45.45%) exceeds auto-fix threshold (10%)" },
+          { phase: "reason", thought: "Historical pattern analysis: Similar variances consistently approved - suggests systematic price increase", details: "Approval rate for similar exceptions: 100% (3/3)" },
+          { phase: "decide", thought: "Cannot auto-fix: Variance exceeds agent's autonomous resolution limit", details: "Agent behavior config restricts auto-approval to ≤10% variance. Escalating with recommendation." },
+          { phase: "act", thought: "Created exception with AI recommendation for human approver", details: "Recommendation: Approve based on historical pattern + request supplier price agreement update" }
         ],
-        decision: "Exception classified as Price Variance - High Priority",
-        decisionReasoning: "Invoice marked as Express with material price variance. Escalating to AP Manager queue with 24-hour SLA.",
+        decision: "Exception requires human approval - AI recommendation attached",
+        decisionReasoning: "Variance (45.45%) exceeds agent's autonomous resolution threshold (10%) per agent configuration. However, historical pattern shows 100% approval rate for similar exceptions from this supplier. Recommendation: Approve and request updated price agreement.",
         confidence: 92,
-        confidenceThreshold: 80,
+        confidenceThreshold: 95,
         dataPointsExamined: [
-          { label: "Exception Type", value: "Price Variance", source: "Matching Agent" },
-          { label: "Historical Pattern", value: "3 similar in 90 days", source: "Analytics" },
-          { label: "Express Flag", value: "Yes", source: "Invoice Header" }
+          { label: "Exception Type", value: "Price Variance +45.45%", source: "Matching Agent" },
+          { label: "Historical Approvals", value: "3/3 (100%)", source: "Alevate AP Analytics" },
+          { label: "Supplier Trust Score", value: "94/100", source: "Alevate AP Supplier Master" },
+          { label: "Contract Status", value: "No active agreement", source: "Alevate AP (Synced)" },
+          { label: "Agent Auto-Fix Limit", value: "≤10% variance", source: "Agent Configuration" }
         ],
         rulesApplied: [
           { ruleId: "EXC-001", ruleName: "Exception Classification", result: "pass" },
-          { ruleId: "EXC-002", ruleName: "Priority Assignment", result: "pass" },
-          { ruleId: "EXC-003", ruleName: "SLA Calculation", result: "pass" }
+          { ruleId: "EXC-002", ruleName: "Auto-Resolution Eligibility", result: "fail" },
+          { ruleId: "EXC-003", ruleName: "Historical Pattern Match", result: "pass" },
+          { ruleId: "EXC-004", ruleName: "AI Recommendation Generation", result: "pass" }
         ],
         humanInterventionRequired: false
       }]
@@ -566,34 +575,38 @@ export default function InvoiceDetail() {
       agentActions: [{
         agentName: "Auto-Approval Agent",
         agentType: "approval",
-        action: "Evaluate eligibility for auto-approval",
+        action: "Evaluate eligibility for autonomous approval",
         timestamp: "2024-01-15 14:38:00",
-        duration: "0.5s",
+        duration: "0.6s",
         status: "human_required",
         thoughtProcess: [
-          { phase: "perceive", thought: "Evaluating invoice against auto-approval criteria", details: "Invoice Amount: $2,450.00, Supplier: Acme Corp (Tier 2)" },
-          { phase: "analyze", thought: "Checking auto-approval thresholds", details: "Tier 2 suppliers: Auto-approve up to $1,000 with no exceptions" },
-          { phase: "analyze", thought: "Checking exception status", details: "Active exception: Price Variance (+45.45%)" },
-          { phase: "reason", thought: "Auto-approval blocked due to: 1) Amount exceeds threshold, 2) Active exception present", details: "Both conditions must be clear for auto-approval" },
-          { phase: "decide", thought: "Invoice requires manual approval workflow", details: "Routing to standard approval chain" }
+          { phase: "perceive", thought: "Loaded approval policies and thresholds from Alevate AP", details: "Policy: AP-AUTO-001, Last updated: 2024-01-10" },
+          { phase: "perceive", thought: "Retrieved supplier tier from synced Supplier Master", details: "Acme Corp: Tier 2 Supplier, Trust Score: 94/100" },
+          { phase: "analyze", thought: "Evaluating invoice against auto-approval criteria", details: "Invoice Amount: $2,450.00 vs Tier 2 Auto-Approve Limit: $1,000" },
+          { phase: "analyze", thought: "Checking exception resolution status", details: "Active exception: Price Variance (+45.45%) - pending human decision" },
+          { phase: "reason", thought: "Agent behavior config: 'Require human approval for invoices with unresolved exceptions'", details: "Exception not auto-resolved by Exception Agent - human decision required" },
+          { phase: "reason", thought: "Checking if agent can auto-approve post-exception-resolution", details: "If exception approved by human, invoice still exceeds Tier 2 auto-approval limit" },
+          { phase: "decide", thought: "Invoice requires human approval workflow", details: "Confidence below autonomous action threshold due to exception + amount" }
         ],
-        decision: "Auto-approval NOT eligible - Manual approval required",
-        decisionReasoning: "Invoice exceeds $1,000 auto-approval limit and has active Price Variance exception. Confidence below threshold for autonomous decision.",
+        decision: "Auto-approval NOT eligible - Human approval required",
+        decisionReasoning: "Two blocking conditions: (1) Invoice amount $2,450 exceeds Tier 2 auto-approval limit of $1,000, (2) Unresolved price variance exception requires human judgment. Agent confidence (72%) below autonomous approval threshold (95%).",
         confidence: 72,
         confidenceThreshold: 95,
         dataPointsExamined: [
           { label: "Invoice Amount", value: "$2,450.00", source: "Invoice" },
-          { label: "Auto-Approve Limit", value: "$1,000.00", source: "Policy" },
-          { label: "Exception Status", value: "Active", source: "Exception Handler" },
-          { label: "Supplier Tier", value: "Tier 2", source: "Supplier Master" }
+          { label: "Auto-Approve Limit", value: "$1,000.00", source: "Alevate AP Policy" },
+          { label: "Exception Status", value: "Unresolved", source: "Exception Agent" },
+          { label: "Supplier Tier", value: "Tier 2", source: "Alevate AP Supplier Master" },
+          { label: "Supplier Trust Score", value: "94/100", source: "Alevate AP Supplier Master" }
         ],
         rulesApplied: [
           { ruleId: "AUT-001", ruleName: "Amount Threshold Check", result: "fail" },
           { ruleId: "AUT-002", ruleName: "Exception-Free Check", result: "fail" },
-          { ruleId: "AUT-003", ruleName: "Supplier Trust Score", result: "pass" }
+          { ruleId: "AUT-003", ruleName: "Supplier Trust Score", result: "pass" },
+          { ruleId: "AUT-004", ruleName: "Agent Confidence Threshold", result: "fail" }
         ],
         humanInterventionRequired: true,
-        humanInterventionReason: "Confidence level (72%) below auto-approval threshold (95%). Human review required for variance approval."
+        humanInterventionReason: "Agent confidence (72%) below autonomous approval threshold (95%). Human review required to: (1) Approve/reject price variance exception, (2) Authorize payment above auto-approval limit."
       }]
     },
     { 
@@ -610,28 +623,34 @@ export default function InvoiceDetail() {
         duration: "1.1s",
         status: "completed",
         thoughtProcess: [
-          { phase: "perceive", thought: "Retrieved Delegation of Authority matrix", details: "Invoice amount $2,450 requires AP Manager + Budget Owner" },
-          { phase: "analyze", thought: "Determining approval sequence based on exception type", details: "Price Variance requires: AP Manager → Budget Owner → Finance Director (if > $2,000)" },
-          { phase: "analyze", thought: "Checking for split approval requirements", details: "Multi-cost-center allocation detected - split approval may apply" },
+          { phase: "perceive", thought: "Loaded Delegation of Authority matrix from Alevate AP", details: "DoA Matrix v3.2, Last sync: 1 day ago, 47 approval tiers configured" },
+          { phase: "perceive", thought: "Retrieved organizational hierarchy from synced HR master data", details: "Company: ACME Holdings, Entity: US Operations, 12 cost center owners mapped" },
+          { phase: "analyze", thought: "Determining approval level based on invoice amount", details: "Invoice $2,450 → DoA Level 2 ($1,000-$5,000) requires AP Manager + Budget Owner" },
+          { phase: "analyze", thought: "Applying exception-based routing rules from agent configuration", details: "Agent Config: Price Variance exceptions require Finance Director sign-off when > $2,000" },
+          { phase: "analyze", thought: "Checking for split approval requirements based on cost allocation", details: "Multi-cost-center allocation detected (3 CCs) - parallel approval may apply per agent behavior settings" },
           { phase: "reason", thought: "Building 4-step approval chain with parallel split at step 3", details: "Step 1: AP Clerk (verified), Step 2: AP Manager, Step 3: Budget Owners (parallel), Step 4: Finance Director" },
-          { phase: "decide", thought: "Approval chain configured and first approver notified", details: "SLA: 24 hours per step, Escalation: Auto-remind at 80% SLA" },
-          { phase: "act", thought: "Invoice routed to approval queue and notifications sent" }
+          { phase: "reason", thought: "Checking approver availability from synced calendar/OOO data", details: "Sarah Johnson (AP Manager) available, John Chen (Budget Owner CC-4100) OOO - fallback to Lisa Park" },
+          { phase: "decide", thought: "Approval chain configured with fallback substitutions applied", details: "SLA: 24 hours per step, Escalation: Auto-remind at 80% SLA" },
+          { phase: "act", thought: "Invoice routed to approval queue and notifications sent via email + mobile push" }
         ],
-        decision: "4-step approval chain initiated",
-        decisionReasoning: "Based on invoice amount ($2,450), exception type (Price Variance), and multi-department allocation, a 4-step sequential/parallel approval chain was determined per DoA policy FIN-001.",
+        decision: "4-step approval chain initiated with fallback approvers",
+        decisionReasoning: "Based on invoice amount ($2,450), exception type (Price Variance), and multi-department allocation from synced master data. DoA Level 2 with Finance Director escalation per agent routing configuration. Fallback approver substituted for OOO budget owner.",
         confidence: 98,
         confidenceThreshold: 90,
         dataPointsExamined: [
           { label: "Invoice Amount", value: "$2,450.00", source: "Invoice" },
-          { label: "DoA Threshold", value: "L2: $1,000-$5,000", source: "Policy Matrix" },
-          { label: "Exception Type", value: "Price Variance", source: "Exception Handler" },
-          { label: "Cost Centers", value: "3 departments", source: "Line Allocations" }
+          { label: "DoA Threshold", value: "L2: $1,000-$5,000", source: "Alevate AP Policy Matrix" },
+          { label: "Exception Type", value: "Price Variance", source: "Exception Agent" },
+          { label: "Cost Centers", value: "3 departments", source: "Invoice Line Allocations" },
+          { label: "Approver Availability", value: "1 substitution", source: "Alevate AP (Synced Calendar)" },
+          { label: "Org Hierarchy", value: "US Operations", source: "Alevate AP (Synced HR)" }
         ],
         rulesApplied: [
           { ruleId: "RTE-001", ruleName: "DoA Level Determination", result: "pass" },
           { ruleId: "RTE-002", ruleName: "Exception-Based Routing", result: "pass" },
           { ruleId: "RTE-003", ruleName: "Split Approval Logic", result: "pass" },
-          { ruleId: "RTE-004", ruleName: "Fallback Approver Check", result: "pass" }
+          { ruleId: "RTE-004", ruleName: "Fallback Approver Check", result: "pass" },
+          { ruleId: "RTE-005", ruleName: "Notification Delivery", result: "pass" }
         ],
         humanInterventionRequired: false
       }]
