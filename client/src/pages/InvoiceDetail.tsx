@@ -186,17 +186,32 @@ interface Comment {
   mentions: string[];
 }
 
+interface AgentThoughtStep {
+  phase: "perceive" | "analyze" | "reason" | "decide" | "act" | "learn";
+  thought: string;
+  details?: string;
+  timestamp?: string;
+}
+
 interface AgentAction {
   agentName: string;
-  agentType: string;
+  agentType: "extraction" | "matching" | "coding" | "validation" | "routing" | "approval";
+  agentIcon?: string;
   action: string;
   timestamp: string;
   duration: string;
-  status: "completed" | "in_progress" | "failed";
-  chainOfThought: string[];
+  status: "completed" | "in_progress" | "failed" | "human_required";
+  thoughtProcess: AgentThoughtStep[];
   decision: string;
+  decisionReasoning: string;
   confidence: number;
-  dataPoints: { label: string; value: string }[];
+  confidenceThreshold: number;
+  dataPointsExamined: { label: string; value: string; source?: string }[];
+  rulesApplied: { ruleId: string; ruleName: string; result: "pass" | "fail" | "warning" }[];
+  humanInterventionRequired: boolean;
+  humanInterventionReason?: string;
+  humanAction?: { actionTaken: string; actionBy: string; actionAt: string; feedback?: string };
+  learningFeedback?: { wasCorrect: boolean; correction?: string; learnedAt?: string };
 }
 
 interface AuditEvent {
@@ -386,9 +401,243 @@ export default function InvoiceDetail() {
 
   const auditTrail: AuditEvent[] = [
     { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
-    { timestamp: "2024-01-15 14:35:24", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600", agentActions: [{ agentName: "Document Intelligence Agent", agentType: "Core Agent", action: "Extract invoice data", timestamp: "2024-01-15 14:35:24", duration: "2.3s", status: "completed", chainOfThought: ["Received PDF", "Applied OCR 99.2%", "Extracted 47 fields"], decision: "Successfully extracted", confidence: 97, dataPoints: [{ label: "Fields", value: "47" }] }] },
-    { timestamp: "2024-01-15 14:35:27", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-green-600", agentActions: [{ agentName: "Matching Specialist", agentType: "Core Agent", action: "3-way match", timestamp: "2024-01-15 14:35:27", duration: "1.8s", status: "completed", chainOfThought: ["Retrieved PO", "Qty match 100%", "Price variance +45.45%"], decision: "Variance detected", confidence: 94, dataPoints: [{ label: "Match", value: "100%" }] }] },
-    { timestamp: "2024-01-15 14:40:12", event: "Routed for Approval", user: "System", icon: Users, color: "text-amber-600" },
+    { 
+      timestamp: "2024-01-15 14:35:24", 
+      event: "Document Intelligence - OCR", 
+      user: "AI Agent", 
+      icon: Bot, 
+      color: "text-purple-600", 
+      agentActions: [{
+        agentName: "Document Intelligence Agent",
+        agentType: "extraction",
+        action: "Extract invoice data from PDF",
+        timestamp: "2024-01-15 14:35:24",
+        duration: "2.3s",
+        status: "completed",
+        thoughtProcess: [
+          { phase: "perceive", thought: "Received PDF document via email ingestion pipeline", details: "File: invoice_acme_jan2024.pdf (1.2MB)" },
+          { phase: "analyze", thought: "Detected document type: Commercial Invoice", details: "Template match confidence: 94% (Acme Corp standard template)" },
+          { phase: "analyze", thought: "Applied OCR engine with multi-language support", details: "OCR confidence: 99.2%, Language: English" },
+          { phase: "reason", thought: "Identified 47 extractable fields across header, line items, and tax sections", details: "Header: 12 fields, Lines: 28 fields, Tax: 7 fields" },
+          { phase: "decide", thought: "All critical fields extracted with high confidence - proceeding to validation", details: "Invoice #, Amount, Supplier ID, PO Reference all validated" },
+          { phase: "act", thought: "Created structured invoice record and triggered next pipeline stage" }
+        ],
+        decision: "Successfully extracted with high confidence",
+        decisionReasoning: "All mandatory fields extracted above 95% confidence threshold. No manual review required.",
+        confidence: 97,
+        confidenceThreshold: 85,
+        dataPointsExamined: [
+          { label: "Invoice Number", value: "INV-2024-0042", source: "Header Region" },
+          { label: "Supplier", value: "Acme Corporation", source: "Header Region" },
+          { label: "Total Amount", value: "$2,450.00", source: "Footer Region" },
+          { label: "Line Items", value: "4 items detected", source: "Table Region" },
+          { label: "Tax Summary", value: "2 tax lines", source: "Tax Region" }
+        ],
+        rulesApplied: [
+          { ruleId: "EXT-001", ruleName: "Mandatory Field Validation", result: "pass" },
+          { ruleId: "EXT-002", ruleName: "Amount Consistency Check", result: "pass" },
+          { ruleId: "EXT-003", ruleName: "Supplier ID Lookup", result: "pass" }
+        ],
+        humanInterventionRequired: false
+      }]
+    },
+    { 
+      timestamp: "2024-01-15 14:35:27", 
+      event: "3-Way Match Validation", 
+      user: "Matching Agent", 
+      icon: Target, 
+      color: "text-cyan-600", 
+      agentActions: [{
+        agentName: "Matching Specialist Agent",
+        agentType: "matching",
+        action: "Perform 3-way match against PO and GRN",
+        timestamp: "2024-01-15 14:35:27",
+        duration: "1.8s",
+        status: "completed",
+        thoughtProcess: [
+          { phase: "perceive", thought: "Retrieved Purchase Order PO-2024-1523 from ERP", details: "PO Status: Open, 3 line items, Total: $1,950.00" },
+          { phase: "perceive", thought: "Retrieved Goods Receipt GRN-2024-0832", details: "GRN Status: Complete, All items received" },
+          { phase: "analyze", thought: "Comparing invoice quantities against PO and GRN", details: "Line 10: 2 EA (Match), Line 20: 4 EA (Match), Line 30: 10 EA (Match)" },
+          { phase: "analyze", thought: "Comparing invoice unit prices against PO", details: "Line 10: $400 vs $400 (Match), Line 20: $150 vs $150 (Match), Line 30: $80 vs $55 (VARIANCE)" },
+          { phase: "reason", thought: "Detected price variance on Line 30: Invoice $80/EA vs PO $55/EA", details: "Variance: +$25/EA (+45.45%), Total impact: +$250.00" },
+          { phase: "decide", thought: "Flagging invoice for Price Variance exception", details: "Variance exceeds tolerance threshold of 5%" },
+          { phase: "act", thought: "Created exception record and routing to exception workflow" }
+        ],
+        decision: "Price Variance Exception Detected",
+        decisionReasoning: "Line 30 unit price ($80.00) exceeds PO price ($55.00) by 45.45%, which is above the configured 5% tolerance. Requires manager approval per policy AP-VAR-001.",
+        confidence: 94,
+        confidenceThreshold: 90,
+        dataPointsExamined: [
+          { label: "PO Number", value: "PO-2024-1523", source: "SAP ERP" },
+          { label: "GRN Reference", value: "GRN-2024-0832", source: "SAP ERP" },
+          { label: "Quantity Match", value: "100% (16/16 units)", source: "Calculated" },
+          { label: "Price Match", value: "66.7% (2/3 lines)", source: "Calculated" },
+          { label: "Variance Amount", value: "+$250.00", source: "Calculated" }
+        ],
+        rulesApplied: [
+          { ruleId: "MAT-001", ruleName: "Quantity Tolerance Check (±2%)", result: "pass" },
+          { ruleId: "MAT-002", ruleName: "Price Tolerance Check (±5%)", result: "fail" },
+          { ruleId: "MAT-003", ruleName: "GRN Existence Validation", result: "pass" },
+          { ruleId: "MAT-004", ruleName: "PO Line Coverage Check", result: "pass" }
+        ],
+        humanInterventionRequired: false
+      }]
+    },
+    { 
+      timestamp: "2024-01-15 14:35:30", 
+      event: "GL Coding & Allocation", 
+      user: "Coding Agent", 
+      icon: Calculator, 
+      color: "text-purple-600", 
+      agentActions: [{
+        agentName: "Coding Allocation Agent",
+        agentType: "coding",
+        action: "Assign GL accounts and cost allocations",
+        timestamp: "2024-01-15 14:35:30",
+        duration: "1.2s",
+        status: "completed",
+        thoughtProcess: [
+          { phase: "perceive", thought: "Retrieved default coding from PO lines", details: "3 PO lines with pre-defined GL/CC assignments" },
+          { phase: "analyze", thought: "Analyzing line item descriptions for category classification", details: "IT Equipment (Lines 10, 20, 30), Service (Line 40)" },
+          { phase: "reason", thought: "Line 40 (Shipping) is non-PO - applying learned allocation pattern", details: "Historical pattern: Freight charges allocated to receiving cost center" },
+          { phase: "decide", thought: "Applying split allocation to Line 10 based on department usage", details: "50% IT Dept, 50% Finance (based on laptop recipients)" },
+          { phase: "act", thought: "All 4 lines coded successfully with GL and Cost Center assignments" }
+        ],
+        decision: "Coding completed - 1 unallocated charge flagged",
+        decisionReasoning: "3 PO lines inherited coding from purchase order. Line 40 (Miscellaneous) requires manual cost center assignment.",
+        confidence: 88,
+        confidenceThreshold: 85,
+        dataPointsExamined: [
+          { label: "PO-Linked Lines", value: "3 of 4", source: "Invoice" },
+          { label: "GL Accounts", value: "3 unique", source: "Chart of Accounts" },
+          { label: "Cost Centers", value: "3 allocated", source: "Cost Center Master" }
+        ],
+        rulesApplied: [
+          { ruleId: "COD-001", ruleName: "PO Line Inheritance", result: "pass" },
+          { ruleId: "COD-002", ruleName: "Non-PO Auto-Coding", result: "warning" },
+          { ruleId: "COD-003", ruleName: "Project WBS Validation", result: "pass" }
+        ],
+        humanInterventionRequired: false
+      }]
+    },
+    { 
+      timestamp: "2024-01-15 14:36:00", 
+      event: "Exception Classification", 
+      user: "Exception Agent", 
+      icon: AlertTriangle, 
+      color: "text-amber-600", 
+      agentActions: [{
+        agentName: "Exception Handler Agent",
+        agentType: "validation",
+        action: "Classify and prioritize exception",
+        timestamp: "2024-01-15 14:36:00",
+        duration: "0.8s",
+        status: "completed",
+        thoughtProcess: [
+          { phase: "perceive", thought: "Received exception flag from Matching Agent", details: "Exception Type: Price Variance, Severity: Medium" },
+          { phase: "analyze", thought: "Evaluating exception against historical patterns", details: "Supplier Acme Corp: 3 similar variances in past 90 days" },
+          { phase: "analyze", thought: "Checking for existing price agreements or contracts", details: "No active price agreement found for item category" },
+          { phase: "reason", thought: "Variance pattern suggests systematic price increase", details: "Recommendation: Review supplier pricing terms" },
+          { phase: "decide", thought: "Classification: Price Variance - Requires Approval", details: "Priority: High (Express invoice flag detected)" }
+        ],
+        decision: "Exception classified as Price Variance - High Priority",
+        decisionReasoning: "Invoice marked as Express with material price variance. Escalating to AP Manager queue with 24-hour SLA.",
+        confidence: 92,
+        confidenceThreshold: 80,
+        dataPointsExamined: [
+          { label: "Exception Type", value: "Price Variance", source: "Matching Agent" },
+          { label: "Historical Pattern", value: "3 similar in 90 days", source: "Analytics" },
+          { label: "Express Flag", value: "Yes", source: "Invoice Header" }
+        ],
+        rulesApplied: [
+          { ruleId: "EXC-001", ruleName: "Exception Classification", result: "pass" },
+          { ruleId: "EXC-002", ruleName: "Priority Assignment", result: "pass" },
+          { ruleId: "EXC-003", ruleName: "SLA Calculation", result: "pass" }
+        ],
+        humanInterventionRequired: false
+      }]
+    },
+    { 
+      timestamp: "2024-01-15 14:38:00", 
+      event: "Auto-Approval Evaluation", 
+      user: "Approval Agent", 
+      icon: Shield, 
+      color: "text-green-600", 
+      agentActions: [{
+        agentName: "Auto-Approval Agent",
+        agentType: "approval",
+        action: "Evaluate eligibility for auto-approval",
+        timestamp: "2024-01-15 14:38:00",
+        duration: "0.5s",
+        status: "human_required",
+        thoughtProcess: [
+          { phase: "perceive", thought: "Evaluating invoice against auto-approval criteria", details: "Invoice Amount: $2,450.00, Supplier: Acme Corp (Tier 2)" },
+          { phase: "analyze", thought: "Checking auto-approval thresholds", details: "Tier 2 suppliers: Auto-approve up to $1,000 with no exceptions" },
+          { phase: "analyze", thought: "Checking exception status", details: "Active exception: Price Variance (+45.45%)" },
+          { phase: "reason", thought: "Auto-approval blocked due to: 1) Amount exceeds threshold, 2) Active exception present", details: "Both conditions must be clear for auto-approval" },
+          { phase: "decide", thought: "Invoice requires manual approval workflow", details: "Routing to standard approval chain" }
+        ],
+        decision: "Auto-approval NOT eligible - Manual approval required",
+        decisionReasoning: "Invoice exceeds $1,000 auto-approval limit and has active Price Variance exception. Confidence below threshold for autonomous decision.",
+        confidence: 72,
+        confidenceThreshold: 95,
+        dataPointsExamined: [
+          { label: "Invoice Amount", value: "$2,450.00", source: "Invoice" },
+          { label: "Auto-Approve Limit", value: "$1,000.00", source: "Policy" },
+          { label: "Exception Status", value: "Active", source: "Exception Handler" },
+          { label: "Supplier Tier", value: "Tier 2", source: "Supplier Master" }
+        ],
+        rulesApplied: [
+          { ruleId: "AUT-001", ruleName: "Amount Threshold Check", result: "fail" },
+          { ruleId: "AUT-002", ruleName: "Exception-Free Check", result: "fail" },
+          { ruleId: "AUT-003", ruleName: "Supplier Trust Score", result: "pass" }
+        ],
+        humanInterventionRequired: true,
+        humanInterventionReason: "Confidence level (72%) below auto-approval threshold (95%). Human review required for variance approval."
+      }]
+    },
+    { 
+      timestamp: "2024-01-15 14:40:12", 
+      event: "Approval Workflow Initiated", 
+      user: "Routing Agent", 
+      icon: Users, 
+      color: "text-blue-600", 
+      agentActions: [{
+        agentName: "Workflow Routing Agent",
+        agentType: "routing",
+        action: "Determine approval chain and route invoice",
+        timestamp: "2024-01-15 14:40:12",
+        duration: "1.1s",
+        status: "completed",
+        thoughtProcess: [
+          { phase: "perceive", thought: "Retrieved Delegation of Authority matrix", details: "Invoice amount $2,450 requires AP Manager + Budget Owner" },
+          { phase: "analyze", thought: "Determining approval sequence based on exception type", details: "Price Variance requires: AP Manager → Budget Owner → Finance Director (if > $2,000)" },
+          { phase: "analyze", thought: "Checking for split approval requirements", details: "Multi-cost-center allocation detected - split approval may apply" },
+          { phase: "reason", thought: "Building 4-step approval chain with parallel split at step 3", details: "Step 1: AP Clerk (verified), Step 2: AP Manager, Step 3: Budget Owners (parallel), Step 4: Finance Director" },
+          { phase: "decide", thought: "Approval chain configured and first approver notified", details: "SLA: 24 hours per step, Escalation: Auto-remind at 80% SLA" },
+          { phase: "act", thought: "Invoice routed to approval queue and notifications sent" }
+        ],
+        decision: "4-step approval chain initiated",
+        decisionReasoning: "Based on invoice amount ($2,450), exception type (Price Variance), and multi-department allocation, a 4-step sequential/parallel approval chain was determined per DoA policy FIN-001.",
+        confidence: 98,
+        confidenceThreshold: 90,
+        dataPointsExamined: [
+          { label: "Invoice Amount", value: "$2,450.00", source: "Invoice" },
+          { label: "DoA Threshold", value: "L2: $1,000-$5,000", source: "Policy Matrix" },
+          { label: "Exception Type", value: "Price Variance", source: "Exception Handler" },
+          { label: "Cost Centers", value: "3 departments", source: "Line Allocations" }
+        ],
+        rulesApplied: [
+          { ruleId: "RTE-001", ruleName: "DoA Level Determination", result: "pass" },
+          { ruleId: "RTE-002", ruleName: "Exception-Based Routing", result: "pass" },
+          { ruleId: "RTE-003", ruleName: "Split Approval Logic", result: "pass" },
+          { ruleId: "RTE-004", ruleName: "Fallback Approver Check", result: "pass" }
+        ],
+        humanInterventionRequired: false
+      }]
+    },
+    { timestamp: "2024-01-15 15:00:00", event: "Approved by John Smith (AP Clerk)", user: "John Smith", icon: CheckCircle, color: "text-green-600" },
+    { timestamp: "2024-01-16 09:15:00", event: "Price Justification Attached", user: "Sarah Johnson", icon: Paperclip, color: "text-gray-600" },
   ];
 
   const invoiceJourney: JourneyStep[] = [
@@ -1119,15 +1368,264 @@ function InvoiceContent({
                   })}
                 </div>
               ) : (
-                <div className="space-y-1">
+                <div className="space-y-1" data-testid="full-audit-view">
                   {auditTrail.map((event, idx) => (
                     <div key={idx} data-testid={`audit-event-${idx}`}>
                       <div className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}>
-                        <div className="flex flex-col items-center"><div className={`rounded-full p-1.5 bg-muted ${event.color}`}><event.icon className="h-3 w-3" /></div>{idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}</div>
-                        <div className="flex-1 min-w-0"><div className="flex items-center justify-between gap-2"><p className="text-sm font-medium truncate">{event.event}</p>{event.agentActions && (expandedAgentActions.includes(event.timestamp) ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />)}</div><p className="text-xs text-muted-foreground">{event.timestamp}</p></div>
+                        <div className="flex flex-col items-center">
+                          <div className={`rounded-full p-1.5 bg-muted ${event.color}`}>
+                            <event.icon className="h-3 w-3" />
+                          </div>
+                          {idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-sm font-medium truncate">{event.event}</p>
+                            {event.agentActions && (
+                              <div className="flex items-center gap-2">
+                                <Badge variant="secondary" className="text-xs">{event.agentActions[0].duration}</Badge>
+                                {expandedAgentActions.includes(event.timestamp) ? 
+                                  <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : 
+                                  <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                                }
+                              </div>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground">{event.timestamp}</p>
+                        </div>
                       </div>
+                      
+                      {/* Explainable AI - Agent Actions Detail Panel */}
                       {event.agentActions && expandedAgentActions.includes(event.timestamp) && (
-                        <div className="ml-8 mt-2 mb-3">{event.agentActions.map((action, actionIdx) => (<div key={actionIdx} className="border rounded-md p-3 bg-muted/30 space-y-3"><div className="flex items-center justify-between"><div className="flex items-center gap-2"><Bot className="h-4 w-4 text-purple-600" /><span className="text-sm font-medium">{action.agentName}</span></div><Badge variant="secondary" className="text-xs">{action.duration}</Badge></div><div><p className="text-xs font-medium text-muted-foreground mb-1">Chain of Thought</p><ul className="space-y-1">{action.chainOfThought.map((step, stepIdx) => (<li key={stepIdx} className="text-xs text-muted-foreground flex gap-2"><span className="text-purple-600 shrink-0">{stepIdx + 1}.</span><span>{step}</span></li>))}</ul></div><div className="pt-2 border-t"><div className="flex items-center justify-between"><p className="text-xs font-medium">{action.decision}</p><Badge variant="outline" className="text-xs">{action.confidence}%</Badge></div></div></div>))}</div>
+                        <div className="ml-8 mt-2 mb-4 space-y-3">
+                          {event.agentActions.map((action, actionIdx) => {
+                            const getAgentTypeColor = () => {
+                              switch (action.agentType) {
+                                case "extraction": return "text-purple-600 bg-purple-50 dark:bg-purple-950/30";
+                                case "matching": return "text-cyan-600 bg-cyan-50 dark:bg-cyan-950/30";
+                                case "coding": return "text-violet-600 bg-violet-50 dark:bg-violet-950/30";
+                                case "validation": return "text-amber-600 bg-amber-50 dark:bg-amber-950/30";
+                                case "routing": return "text-blue-600 bg-blue-50 dark:bg-blue-950/30";
+                                case "approval": return "text-green-600 bg-green-50 dark:bg-green-950/30";
+                                default: return "text-gray-600 bg-gray-50 dark:bg-gray-950/30";
+                              }
+                            };
+                            const getPhaseIcon = (phase: string) => {
+                              switch (phase) {
+                                case "perceive": return <Eye className="h-3 w-3" />;
+                                case "analyze": return <Brain className="h-3 w-3" />;
+                                case "reason": return <Lightbulb className="h-3 w-3" />;
+                                case "decide": return <Target className="h-3 w-3" />;
+                                case "act": return <Zap className="h-3 w-3" />;
+                                case "learn": return <RefreshCw className="h-3 w-3" />;
+                                default: return <Bot className="h-3 w-3" />;
+                              }
+                            };
+                            const getPhaseLabel = (phase: string) => {
+                              switch (phase) {
+                                case "perceive": return "Perceiving";
+                                case "analyze": return "Analyzing";
+                                case "reason": return "Reasoning";
+                                case "decide": return "Deciding";
+                                case "act": return "Acting";
+                                case "learn": return "Learning";
+                                default: return phase;
+                              }
+                            };
+                            const confidenceColor = action.confidence >= action.confidenceThreshold 
+                              ? "text-green-600 bg-green-100 dark:bg-green-950/50" 
+                              : "text-amber-600 bg-amber-100 dark:bg-amber-950/50";
+                            
+                            return (
+                              <div key={actionIdx} className={`border rounded-lg overflow-hidden ${getAgentTypeColor()}`} data-testid={`agent-action-${actionIdx}`}>
+                                {/* Agent Header */}
+                                <div className="p-3 border-b bg-white/50 dark:bg-black/20">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <div className={`p-1.5 rounded-md ${getAgentTypeColor()}`}>
+                                        <Bot className="h-4 w-4" />
+                                      </div>
+                                      <div>
+                                        <span className="text-sm font-semibold">{action.agentName}</span>
+                                        <p className="text-xs text-muted-foreground">{action.action}</p>
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      {action.status === "human_required" && (
+                                        <Badge className="bg-amber-500 text-white text-xs gap-1">
+                                          <Users className="h-3 w-3" />
+                                          Human Review
+                                        </Badge>
+                                      )}
+                                      <Badge variant="outline" className="text-xs">{action.duration}</Badge>
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                {/* Confidence Meter */}
+                                <div className="px-3 py-2 border-b bg-white/30 dark:bg-black/10">
+                                  <div className="flex items-center justify-between mb-1">
+                                    <span className="text-xs font-medium text-muted-foreground">Agent Confidence</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${confidenceColor}`}>
+                                        {action.confidence}%
+                                      </span>
+                                      <span className="text-xs text-muted-foreground">
+                                        (threshold: {action.confidenceThreshold}%)
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                                    <div 
+                                      className={`h-full rounded-full transition-all ${action.confidence >= action.confidenceThreshold ? 'bg-green-500' : 'bg-amber-500'}`}
+                                      style={{ width: `${action.confidence}%` }}
+                                    />
+                                  </div>
+                                </div>
+                                
+                                {/* Chain of Thought */}
+                                <div className="p-3 bg-white/20 dark:bg-black/10">
+                                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
+                                    <Brain className="h-3 w-3" />
+                                    Chain of Thought
+                                  </p>
+                                  <div className="space-y-2">
+                                    {action.thoughtProcess.map((step, stepIdx) => (
+                                      <div key={stepIdx} className="flex gap-2 group">
+                                        <div className="flex flex-col items-center">
+                                          <div className={`rounded-full p-1 ${step.phase === "decide" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                                            {getPhaseIcon(step.phase)}
+                                          </div>
+                                          {stepIdx < action.thoughtProcess.length - 1 && (
+                                            <div className="w-0.5 flex-1 bg-border mt-1" />
+                                          )}
+                                        </div>
+                                        <div className="flex-1 pb-2">
+                                          <div className="flex items-center gap-2">
+                                            <Badge variant="outline" className="text-[10px] h-4 px-1.5 uppercase">
+                                              {getPhaseLabel(step.phase)}
+                                            </Badge>
+                                          </div>
+                                          <p className="text-sm mt-1">{step.thought}</p>
+                                          {step.details && (
+                                            <p className="text-xs text-muted-foreground mt-0.5 font-mono bg-muted/50 px-2 py-1 rounded">
+                                              {step.details}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                                
+                                {/* Decision & Reasoning */}
+                                <div className="p-3 border-t bg-white/30 dark:bg-black/10">
+                                  <div className="flex items-start gap-2">
+                                    <div className="p-1 rounded bg-primary/10">
+                                      <Target className="h-3 w-3 text-primary" />
+                                    </div>
+                                    <div className="flex-1">
+                                      <p className="text-sm font-semibold">{action.decision}</p>
+                                      <p className="text-xs text-muted-foreground mt-1">{action.decisionReasoning}</p>
+                                    </div>
+                                  </div>
+                                </div>
+                                
+                                {/* Data Points Examined */}
+                                {action.dataPointsExamined.length > 0 && (
+                                  <div className="p-3 border-t bg-white/20 dark:bg-black/10">
+                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
+                                      <FileText className="h-3 w-3" />
+                                      Data Points Examined
+                                    </p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                      {action.dataPointsExamined.map((dp, dpIdx) => (
+                                        <div key={dpIdx} className="flex items-center justify-between bg-muted/50 rounded px-2 py-1">
+                                          <span className="text-xs text-muted-foreground">{dp.label}</span>
+                                          <span className="text-xs font-mono font-medium">{dp.value}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                
+                                {/* Rules Applied */}
+                                {action.rulesApplied.length > 0 && (
+                                  <div className="p-3 border-t bg-white/20 dark:bg-black/10">
+                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
+                                      <Shield className="h-3 w-3" />
+                                      Business Rules Applied
+                                    </p>
+                                    <div className="space-y-1">
+                                      {action.rulesApplied.map((rule, ruleIdx) => (
+                                        <div key={ruleIdx} className="flex items-center justify-between bg-muted/50 rounded px-2 py-1">
+                                          <div className="flex items-center gap-2">
+                                            <span className="text-[10px] font-mono text-muted-foreground">{rule.ruleId}</span>
+                                            <span className="text-xs">{rule.ruleName}</span>
+                                          </div>
+                                          <Badge 
+                                            variant="outline" 
+                                            className={`text-[10px] ${
+                                              rule.result === "pass" ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30" :
+                                              rule.result === "fail" ? "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30" :
+                                              "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/30"
+                                            }`}
+                                          >
+                                            {rule.result === "pass" ? <CheckCircle className="h-2.5 w-2.5 mr-0.5" /> : 
+                                             rule.result === "fail" ? <AlertCircle className="h-2.5 w-2.5 mr-0.5" /> :
+                                             <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />}
+                                            {rule.result.toUpperCase()}
+                                          </Badge>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                
+                                {/* Human-in-the-Loop Section */}
+                                {action.humanInterventionRequired && (
+                                  <div className="p-3 border-t bg-amber-50 dark:bg-amber-950/30">
+                                    <div className="flex items-start gap-2">
+                                      <div className="p-1 rounded bg-amber-100 dark:bg-amber-900/50">
+                                        <Users className="h-3 w-3 text-amber-600" />
+                                      </div>
+                                      <div className="flex-1">
+                                        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">Human Review Required</p>
+                                        <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">{action.humanInterventionReason}</p>
+                                        {action.humanAction && (
+                                          <div className="mt-2 p-2 bg-white dark:bg-black/20 rounded border border-amber-200 dark:border-amber-800">
+                                            <div className="flex items-center gap-2 mb-1">
+                                              <CheckCircle className="h-3 w-3 text-green-600" />
+                                              <span className="text-xs font-medium text-green-700 dark:text-green-400">Human Action Taken</span>
+                                            </div>
+                                            <p className="text-xs">{action.humanAction.actionTaken}</p>
+                                            <p className="text-[10px] text-muted-foreground mt-1">
+                                              By {action.humanAction.actionBy} at {action.humanAction.actionAt}
+                                            </p>
+                                          </div>
+                                        )}
+                                        {action.learningFeedback && (
+                                          <div className="mt-2 p-2 bg-purple-50 dark:bg-purple-950/30 rounded border border-purple-200 dark:border-purple-800">
+                                            <div className="flex items-center gap-2 mb-1">
+                                              <RefreshCw className="h-3 w-3 text-purple-600" />
+                                              <span className="text-xs font-medium text-purple-700 dark:text-purple-400">Agent Learning</span>
+                                            </div>
+                                            <p className="text-xs">
+                                              {action.learningFeedback.wasCorrect 
+                                                ? "Decision validated - Agent confidence reinforced" 
+                                                : `Correction applied: ${action.learningFeedback.correction}`
+                                              }
+                                            </p>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
                   ))}
