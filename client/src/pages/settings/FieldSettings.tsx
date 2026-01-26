@@ -37,7 +37,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
-import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List, HelpCircle, Globe, Building2 } from "lucide-react";
+import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List, HelpCircle, Globe, Building2, CheckCircle2, Circle } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RuleCategory, RULE_CATEGORIES } from "@/types/settings";
 
 const toSnakeCase = (str: string): string => {
   return str
@@ -77,6 +79,7 @@ interface Field {
   maxLength?: number;
   dateConstraint?: "any" | "past" | "future";
   dateFormat?: string;
+  availableRuleTypes?: RuleCategory[];
 }
 
 const standardHeaderFields: Field[] = [
@@ -167,7 +170,8 @@ export default function FieldSettings() {
     textValidation: "none" as "none" | "numeric" | "alphanumeric",
     maxLength: 255,
     dateConstraint: "any" as "any" | "past" | "future",
-    dateFormat: "MM/DD/YYYY"
+    dateFormat: "MM/DD/YYYY",
+    availableRuleTypes: [] as RuleCategory[]
   });
 
   const handleOpenAddDialog = (context: "header" | "line") => {
@@ -183,7 +187,8 @@ export default function FieldSettings() {
       textValidation: "none",
       maxLength: 255,
       dateConstraint: "any",
-      dateFormat: "MM/DD/YYYY"
+      dateFormat: "MM/DD/YYYY",
+      availableRuleTypes: []
     });
     setIsDialogOpen(true);
   };
@@ -208,6 +213,7 @@ export default function FieldSettings() {
       aiExtractable: newField.aiExtractable,
       isSystem: false,
       helpText: newField.helpText || undefined,
+      availableRuleTypes: newField.availableRuleTypes.length > 0 ? newField.availableRuleTypes : undefined,
     };
 
     if (newField.type === "select" || newField.type === "multiselect") {
@@ -240,7 +246,8 @@ export default function FieldSettings() {
       textValidation: "none",
       maxLength: 255,
       dateConstraint: "any",
-      dateFormat: "MM/DD/YYYY"
+      dateFormat: "MM/DD/YYYY",
+      availableRuleTypes: []
     });
     setIsDialogOpen(false);
   };
@@ -718,6 +725,80 @@ export default function FieldSettings() {
                 data-testid="input-field-help"
               />
             </div>
+
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Label>Available in Rule Types</Label>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="max-w-[240px]">
+                    <p className="text-xs">Select which business rule categories can access this field for conditions and actions. If none selected, field is available everywhere.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <div className="rounded-md border p-3 space-y-2 bg-muted/20">
+                <div className="flex items-center justify-between pb-2 border-b">
+                  <span className="text-xs text-muted-foreground">
+                    {newField.availableRuleTypes.length === 0 
+                      ? "Available Everywhere" 
+                      : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs px-2"
+                    onClick={() => {
+                      if (newField.availableRuleTypes.length === RULE_CATEGORIES.length) {
+                        setNewField({ ...newField, availableRuleTypes: [] });
+                      } else {
+                        setNewField({ ...newField, availableRuleTypes: [...RULE_CATEGORIES] });
+                      }
+                    }}
+                    data-testid="button-toggle-all-rules"
+                  >
+                    {newField.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {RULE_CATEGORIES.map((category) => {
+                    const isSelected = newField.availableRuleTypes.includes(category);
+                    return (
+                      <label
+                        key={category}
+                        className={`flex items-center gap-2 p-2 rounded-md cursor-pointer transition-colors ${
+                          isSelected 
+                            ? "bg-primary/10 border border-primary/30" 
+                            : "hover-elevate border border-transparent"
+                        }`}
+                        data-testid={`checkbox-rule-${category.toLowerCase().replace(/[^a-z]/g, '-')}`}
+                      >
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              setNewField({ 
+                                ...newField, 
+                                availableRuleTypes: [...newField.availableRuleTypes, category] 
+                              });
+                            } else {
+                              setNewField({ 
+                                ...newField, 
+                                availableRuleTypes: newField.availableRuleTypes.filter(t => t !== category) 
+                              });
+                            }
+                          }}
+                        />
+                        <span className="text-sm">{category}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between">
               <Label htmlFor="field-required">Required Field</Label>
               <Switch
