@@ -5376,8 +5376,7 @@ export default function BusinessRules() {
                     </CardContent>
                   </Card>
                   <Card 
-                    className={`cursor-pointer hover-elevate transition-all ${useAI ? 'ring-2 ring-primary' : ''}`}
-                    onClick={() => setUseAI(true)}
+                    className="cursor-not-allowed opacity-60 relative"
                     data-testid="card-ai-assistant"
                   >
                     <CardContent className="p-4">
@@ -5385,8 +5384,13 @@ export default function BusinessRules() {
                         <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
                           <Bot className="h-5 w-5 text-purple-600" />
                         </div>
-                        <div>
-                          <p className="font-medium text-sm">AI Assistant</p>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-medium text-sm">AI Assistant</p>
+                            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                              Coming Soon
+                            </Badge>
+                          </div>
                           <p className="text-xs text-muted-foreground">Describe in natural language</p>
                         </div>
                       </div>
