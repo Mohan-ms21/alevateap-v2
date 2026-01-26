@@ -734,15 +734,15 @@ export default function FieldSettings() {
                     <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                   </TooltipTrigger>
                   <TooltipContent side="right" className="max-w-[240px]">
-                    <p className="text-xs">Select which business rule categories can access this field for conditions and actions. If none selected, field is available everywhere.</p>
+                    <p className="text-xs">Select which business rule categories can use this field for conditions and actions. If none selected, field will not be visible in any rules.</p>
                   </TooltipContent>
                 </Tooltip>
               </div>
               <div className="rounded-md border p-3 space-y-2 bg-muted/20">
                 <div className="flex items-center justify-between pb-2 border-b">
-                  <span className="text-xs text-muted-foreground">
+                  <span className={`text-xs ${newField.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
                     {newField.availableRuleTypes.length === 0 
-                      ? "Available Everywhere" 
+                      ? "Not visible in any rules" 
                       : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
                   </span>
                   <Button
