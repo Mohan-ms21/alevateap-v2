@@ -87,19 +87,21 @@ import {
 } from "lucide-react";
 import { useLocation } from "wouter";
 
+import type { InvoiceStatus, StatusContext } from "@/types/invoice";
+import StatusBadge from "@/components/StatusBadge";
+
 export interface Exception {
   id: string;
   invoice: string;
   vendor: string;
-  type: string;
-  severity: "High" | "Medium" | "Low";
+  type: StatusContext;
+  status: InvoiceStatus;
   assignedTo: string | null;
   daysOpen: number;
-  amount?: number;
-  amountFormatted?: string;
+  amount: number;
+  dueDate: string;
   description?: string;
   createdDate?: string;
-  category?: string;
   returnedToAP?: boolean;
   postingError?: boolean;
 }
@@ -194,33 +196,31 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 };
 
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
-  id: { label: "Exception ID", type: "text" },
   invoice: { label: "Invoice #", type: "text" },
   vendor: { label: "Supplier", type: "text" },
-  type: { label: "Exception Type", type: "select", options: ["Missing PO", "Price Mismatch", "Duplicate Invoice", "Missing Approval", "Quantity Mismatch", "Tax Discrepancy"] },
-  severity: { label: "Severity", type: "select", options: ["High", "Medium", "Low"] },
+  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Duplicate Detected", "Date Logic Error", "Period Closed", "Vendor Blocked", "Awaiting GR"] },
+  status: { label: "Status", type: "select", options: ["Needs Review", "Exception", "Posting Error"] },
   assignedTo: { label: "Assigned To", type: "text" },
-  daysOpen: { label: "Days Open", type: "number" },
   amount: { label: "Amount", type: "number" },
-  category: { label: "Category", type: "text" },
+  dueDate: { label: "Due Date", type: "text" },
 };
 
 const QUEUE_TABS = [
-  { id: "all", label: "All" },
-  { id: "my_queue", label: "My Queue" },
-  { id: "returned_to_ap", label: "Returned to AP" },
-  { id: "posting_errors", label: "Posting Errors" },
+  { id: "my_tasks", label: "My Tasks" },
+  { id: "returned_to_ap", label: "Returned to AP", roleRestricted: true },
   { id: "unassigned", label: "Unassigned" },
+  { id: "data_issues", label: "Data Issues" },
+  { id: "business_issues", label: "Business Issues" },
+  { id: "posting_errors", label: "Posting Errors" },
 ];
 
 const GROUP_BY_OPTIONS = [
   { id: "none", label: "No Grouping", field: null },
   { id: "invoice", label: "Invoice", field: "invoice" },
   { id: "vendor", label: "Supplier", field: "vendor" },
-  { id: "type", label: "Exception Type", field: "type" },
+  { id: "type", label: "Issue Type", field: "type" },
+  { id: "status", label: "Status", field: "status" },
   { id: "assignedTo", label: "Assignee", field: "assignedTo" },
-  { id: "severity", label: "Severity", field: "severity" },
-  { id: "category", label: "Category", field: "category" },
 ] as const;
 
 export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
@@ -230,7 +230,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [globalFilter, setGlobalFilter] = useState("");
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
-  const [activeQueueTab, setActiveQueueTab] = useState("all");
+  const [activeQueueTab, setActiveQueueTab] = useState("my_tasks");
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -264,7 +264,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [columnOrder, setColumnOrder] = useState<string[]>([]);
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
 
-  const DEFAULT_COLUMN_ORDER = ["select", "id", "invoice", "vendor", "type", "severity", "assignedTo", "daysOpen", "category", "actions"];
+  const DEFAULT_COLUMN_ORDER = ["select", "invoice", "vendor", "type", "amount", "dueDate", "assignedTo", "actions"];
 
   useEffect(() => {
     try {
@@ -442,11 +442,11 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       case "invoice": fieldValue = exception.invoice; break;
       case "vendor": fieldValue = exception.vendor; break;
       case "type": fieldValue = exception.type; break;
-      case "severity": fieldValue = exception.severity; break;
+      case "status": fieldValue = exception.status; break;
       case "assignedTo": fieldValue = exception.assignedTo ?? ""; break;
       case "daysOpen": fieldValue = exception.daysOpen; break;
-      case "amount": fieldValue = exception.amount ?? 0; break;
-      case "category": fieldValue = exception.category ?? ""; break;
+      case "amount": fieldValue = exception.amount; break;
+      case "dueDate": fieldValue = exception.dueDate; break;
       default: return true;
     }
 
@@ -471,26 +471,31 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
 
   const queueCounts = useMemo(() => {
     return {
-      all: exceptions.length,
-      my_queue: exceptions.filter(e => e.assignedTo === currentUser).length,
-      unassigned: exceptions.filter(e => !e.assignedTo).length,
+      my_tasks: exceptions.filter(e => e.assignedTo === currentUser).length,
       returned_to_ap: exceptions.filter(e => e.returnedToAP === true).length,
-      posting_errors: exceptions.filter(e => e.postingError === true).length,
+      unassigned: exceptions.filter(e => !e.assignedTo).length,
+      data_issues: exceptions.filter(e => e.status === 'Needs Review').length,
+      business_issues: exceptions.filter(e => e.status === 'Exception').length,
+      posting_errors: exceptions.filter(e => e.status === 'Posting Error').length,
     };
   }, [exceptions, currentUser]);
 
   const filteredExceptions = useMemo(() => {
     let result = exceptions;
     
-    // Apply queue tab filter
-    if (activeQueueTab === "my_queue") {
+    // Apply queue tab filter based on persona-based tabs
+    if (activeQueueTab === "my_tasks") {
       result = result.filter(e => e.assignedTo === currentUser);
-    } else if (activeQueueTab === "unassigned") {
-      result = result.filter(e => !e.assignedTo);
     } else if (activeQueueTab === "returned_to_ap") {
       result = result.filter(e => e.returnedToAP === true);
+    } else if (activeQueueTab === "unassigned") {
+      result = result.filter(e => !e.assignedTo);
+    } else if (activeQueueTab === "data_issues") {
+      result = result.filter(e => e.status === 'Needs Review');
+    } else if (activeQueueTab === "business_issues") {
+      result = result.filter(e => e.status === 'Exception');
     } else if (activeQueueTab === "posting_errors") {
-      result = result.filter(e => e.postingError === true);
+      result = result.filter(e => e.status === 'Posting Error');
     }
     
     // Apply custom filter rules
@@ -599,6 +604,22 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
     setReassignDialogOpen(false);
   };
 
+  const getDaysLeftBadge = (dueDate: string) => {
+    const today = new Date();
+    const due = new Date(dueDate);
+    const daysLeft = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (daysLeft < 0) {
+      return <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Overdue {Math.abs(daysLeft)}d</Badge>;
+    } else if (daysLeft <= 3) {
+      return <Badge variant="destructive" className="text-[10px] px-1.5 py-0">{daysLeft}d left</Badge>;
+    } else if (daysLeft <= 7) {
+      return <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-amber-500 text-amber-600">{daysLeft}d left</Badge>;
+    } else {
+      return <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{daysLeft}d left</Badge>;
+    }
+  };
+
   const columns: ColumnDef<Exception>[] = useMemo(
     () => [
       {
@@ -620,28 +641,6 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
         ),
         enableSorting: false,
         enableHiding: false,
-      },
-      {
-        accessorKey: "id",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 h-8"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-exception-id"
-          >
-            Exception ID
-            {column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-3.5 w-3.5" />
-            ) : column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-3.5 w-3.5" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-            )}
-          </Button>
-        ),
-        cell: ({ row }) => <span className="font-mono text-sm">{row.getValue("id")}</span>,
       },
       {
         accessorKey: "invoice",
@@ -694,30 +693,9 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             size="sm"
             className="-ml-3 h-8"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-type"
+            data-testid="header-issue"
           >
-            Exception Type
-            {column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-3.5 w-3.5" />
-            ) : column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-3.5 w-3.5" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-            )}
-          </Button>
-        ),
-      },
-      {
-        accessorKey: "severity",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 h-8"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-severity"
-          >
-            Severity
+            Issue
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -728,11 +706,70 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
           </Button>
         ),
         cell: ({ row }) => {
-          const severity = row.getValue("severity") as string;
+          const exception = row.original;
           return (
-            <Badge variant={severity === "High" ? "destructive" : severity === "Medium" ? "outline" : "secondary"}>
-              {severity}
-            </Badge>
+            <StatusBadge 
+              status={exception.status} 
+              context={exception.type}
+              showContext={true}
+              size="sm"
+            />
+          );
+        },
+      },
+      {
+        accessorKey: "amount",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-amount"
+          >
+            Amount
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const amount = row.getValue("amount") as number;
+          return <span className="font-medium text-sm">${amount.toLocaleString()}</span>;
+        },
+      },
+      {
+        accessorKey: "dueDate",
+        header: ({ column }) => (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-3 h-8"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+            data-testid="header-due-date"
+          >
+            Due Date
+            {column.getIsSorted() === "asc" ? (
+              <ArrowUp className="ml-2 h-3.5 w-3.5" />
+            ) : column.getIsSorted() === "desc" ? (
+              <ArrowDown className="ml-2 h-3.5 w-3.5" />
+            ) : (
+              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
+            )}
+          </Button>
+        ),
+        cell: ({ row }) => {
+          const dueDate = row.getValue("dueDate") as string;
+          const formattedDate = new Date(dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          return (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">{formattedDate}</span>
+              {getDaysLeftBadge(dueDate)}
+            </div>
           );
         },
       },
@@ -794,50 +831,6 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             </div>
           );
         },
-      },
-      {
-        accessorKey: "daysOpen",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 h-8"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-days-open"
-          >
-            Days Open
-            {column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-3.5 w-3.5" />
-            ) : column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-3.5 w-3.5" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-            )}
-          </Button>
-        ),
-        cell: ({ row }) => <span className="text-sm text-muted-foreground text-center block">{row.getValue("daysOpen")}</span>,
-      },
-      {
-        accessorKey: "category",
-        header: ({ column }) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-3 h-8"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-            data-testid="header-category"
-          >
-            Category
-            {column.getIsSorted() === "asc" ? (
-              <ArrowUp className="ml-2 h-3.5 w-3.5" />
-            ) : column.getIsSorted() === "desc" ? (
-              <ArrowDown className="ml-2 h-3.5 w-3.5" />
-            ) : (
-              <ArrowUpDown className="ml-2 h-3.5 w-3.5 opacity-50" />
-            )}
-          </Button>
-        ),
-        cell: ({ row }) => <span className="text-sm">{row.getValue("category") || "-"}</span>,
       },
       {
         id: "actions",
