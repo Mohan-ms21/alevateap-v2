@@ -111,7 +111,16 @@ export default function Exceptions() {
       amount: 8200,
       dueDate: "2026-02-05",
       entityId: "DE-100",
-      receivedDate: "2026-01-26" // 1 day ago - within SLA
+      receivedDate: "2026-01-26",
+      invoiceDate: "2026-01-20",
+      duplicateMatch: {
+        invoiceNumber: "INV-2024-1199",
+        vendor: "Cloud Services",
+        amount: 8200,
+        invoiceDate: "2026-01-20",
+        status: "Paid",
+        paidDate: "2026-01-23"
+      }
     },
     { 
       id: "EXC-243-001", 
@@ -220,7 +229,16 @@ export default function Exceptions() {
       dueDate: "2026-01-26",
       postingError: true,
       entityId: "US-100",
-      receivedDate: "2026-01-21" // 6 days ago - BREACH
+      receivedDate: "2026-01-21",
+      invoiceDate: "2026-01-18",
+      duplicateMatch: {
+        invoiceNumber: "INV-2024-1200",
+        vendor: "Software Vendors Inc.",
+        amount: 1299,
+        invoiceDate: "2026-01-18",
+        status: "Paid",
+        paidDate: "2026-01-20"
+      }
     },
     { 
       id: "EXC-248-001", 
