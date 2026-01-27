@@ -3,8 +3,8 @@
 ## Document Information
 | Attribute | Value |
 |-----------|-------|
-| Version | 2.0 |
-| Last Updated | January 2026 |
+| Version | 2.1 |
+| Last Updated | January 27, 2026 |
 | Status | Production |
 | Owner | AP Automation Product Team |
 
@@ -541,12 +541,94 @@ When workflow restarts:
 Percentage of invoices processed from receipt to posting without any manual intervention (straight-through processing).
 
 #### 7.2.2 Average Processing Time
-| Field | Type | Range | Default |
-|-------|------|-------|---------|
-| Average Processing Time | Number | 1-168 hours | 24 hours |
+| Field | Type | Range | Default | Unit Options |
+|-------|------|-------|---------|--------------|
+| Average Processing Time | Number + Unit Select | 1-168 (hours) / 1-30 (days) | 2 | Hours, Days |
 
 **Definition:**
 Target average time from invoice receipt to ERP posting.
+
+**Component Structure:**
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Average Processing Time ⓘ                                 │
+│  Target: Process invoices within 2 days                     │
+│                                          [ 2 ] [ Days ▼ ]   │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Unit Toggle Behavior:**
+- When switching from Days to Hours: Max value adjusts to 168
+- When switching from Hours to Days: Max value adjusts to 30
+- Description text updates dynamically: "Process invoices within X hours/days"
+
+#### 7.2.3 Target Resolution Time
+| Field | Type | Range | Default | Unit Options |
+|-------|------|-------|---------|--------------|
+| Target Resolution Time | Number + Unit Select | 1-168 (hours) / 1-30 (days) | 2 | Hours, Days |
+
+**Definition:**
+Maximum time allowed to resolve an exception before it is flagged as an Internal SLA breach. This setting directly controls the "Internal SLA Breaches" metric displayed in the Resolution Center.
+
+**Component Structure:**
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Target Resolution Time ⓘ                                   │
+│  Internal SLA: Resolve exceptions within 2 days              │
+│                                          [ 2 ] [ Days ▼ ]    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Tooltip Content:**
+> "Maximum time allowed to resolve an exception before it is flagged as an SLA breach."
+
+**Business Context:**
+This setting tracks **internal efficiency** ("How slow are we?") rather than vendor payment timelines ("When do we pay?"). It measures the team's responsiveness in addressing exceptions.
+
+### 7.3 Resolution Center Integration
+
+#### 7.3.1 Internal SLA Breaches Metric
+The Target Resolution Time setting directly feeds the "Internal SLA Breaches" KPI widget displayed in the Resolution Center dashboard.
+
+**Widget Display:**
+```
+┌─────────────────────────────────┐
+│  🕐 Internal SLA Breaches ⓘ    │
+│  11                             │
+│  Exceeded 2 day target          │
+└─────────────────────────────────┘
+```
+
+**Calculation Logic:**
+```typescript
+// Breach calculation based on receivedDate + targetResolutionTime
+const today = new Date();
+today.setHours(0, 0, 0, 0); // Normalize to start of day
+
+const slaBreachCount = exceptions.filter(e => {
+  if (!e.receivedDate) return false;
+  const receivedDate = new Date(e.receivedDate);
+  receivedDate.setHours(0, 0, 0, 0); // Normalize
+  const daysStuck = Math.floor((today.getTime() - receivedDate.getTime()) / (1000 * 60 * 60 * 24));
+  return daysStuck > TARGET_RESOLUTION_TIME_DAYS; // Strictly greater than
+}).length;
+```
+
+**Key Behaviors:**
+- Uses `receivedDate` (when exception entered queue) as the baseline
+- Comparison is **strictly greater than** (not ≥) - items exactly at threshold are NOT breaches
+- Date normalization prevents timezone boundary edge cases
+- Widget turns red with destructive border when breaches > 0
+
+**Tooltip Content:**
+> "Shows the number of exceptions that have been open longer than the Internal Target of X days defined in Global Settings."
+
+#### 7.3.2 Cross-Page Touchpoint
+| Page | Setting Used | Behavior |
+|------|--------------|----------|
+| Resolution Center | Target Resolution Time | KPI widget shows breach count |
+| Exception Detail | Target Resolution Time | "SLA Status" indicator on individual items |
+| Analytics | Target Resolution Time | Trend charts for SLA compliance |
 
 ---
 
