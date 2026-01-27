@@ -686,8 +686,16 @@ export default function GlobalSettings() {
   const [safetyNetsEnabled, setSafetyNetsEnabled] = useState(false);
   const [maxDailyApprovalValue, setMaxDailyApprovalValue] = useState("25000");
   const [maxDailyTransactionCount, setMaxDailyTransactionCount] = useState("50");
+  const [fallbackAssignee, setFallbackAssignee] = useState("ap_manager_group");
+  const [emailAlertOnLimit, setEmailAlertOnLimit] = useState(true);
   const todayUsedValue = 12450; // Mock data for prototype
   const todayUsedCount = 18; // Mock data for prototype
+  
+  const fallbackAssigneeLabel = {
+    ap_manager_group: "AP Manager Group",
+    cfo: "CFO",
+    controller: "Controller"
+  }[fallbackAssignee] || "AP Manager Group";
   
   // Edit & Re-Approval Policy (Workflow Restart Logic)
   const [restartOnAmountIncrease, setRestartOnAmountIncrease] = useState(true);
@@ -2000,11 +2008,58 @@ export default function GlobalSettings() {
                     </div>
                   </div>
                   
+                  <Separator />
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label className={`flex items-center ${!safetyNetsEnabled ? 'text-muted-foreground' : ''}`}>
+                        Fallback Assignee
+                        <InfoTooltip content="If daily limits are reached, invoices will be routed to this user/group instead of being auto-approved." />
+                      </Label>
+                      <Select 
+                        value={fallbackAssignee} 
+                        onValueChange={setFallbackAssignee}
+                        disabled={!safetyNetsEnabled}
+                      >
+                        <SelectTrigger className="w-48 h-8" data-testid="select-fallback-assignee">
+                          <SelectValue placeholder="Select assignee" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ap_manager_group">AP Manager Group</SelectItem>
+                          <SelectItem value="cfo">CFO</SelectItem>
+                          <SelectItem value="controller">Controller</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <Switch 
+                          id="email-alert-limit"
+                          checked={emailAlertOnLimit} 
+                          onCheckedChange={setEmailAlertOnLimit}
+                          disabled={!safetyNetsEnabled}
+                          data-testid="switch-email-alert-limit"
+                        />
+                        <Label 
+                          htmlFor="email-alert-limit" 
+                          className={`flex items-center cursor-pointer ${!safetyNetsEnabled ? 'text-muted-foreground' : ''}`}
+                        >
+                          Send Email Alert to Admins when limit is reached
+                          <InfoTooltip content="Immediately notify AP Manager when the circuit breaker trips, allowing investigation of whether it's a busy day or a potential fraud attack." />
+                        </Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground ml-10">
+                        Notify AP Managers immediately when limits are exceeded
+                      </p>
+                    </div>
+                  </div>
+                  
                   {safetyNetsEnabled ? (
                     <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-md border border-amber-200 dark:border-amber-800">
                       <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                       <div className="text-xs text-amber-700 dark:text-amber-300">
-                        <span className="font-medium">Safety Override:</span> When either limit is reached, all subsequent invoices will be routed for manual approval until the next business day.
+                        <span className="font-medium">Circuit Breaker Active:</span> If these limits are exceeded, Auto-Approval will be suspended until the next business day (00:00 server time). Excess invoices will be routed to <span className="font-semibold">{fallbackAssigneeLabel}</span>.
                       </div>
                     </div>
                   ) : (

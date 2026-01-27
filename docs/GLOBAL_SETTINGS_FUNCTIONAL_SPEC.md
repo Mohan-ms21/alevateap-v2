@@ -397,8 +397,15 @@ System-wide guardrails for autonomous AI approvals. These limits override all in
 |-------|------|---------|-------------|
 | Max Daily Value | Currency Input | $25,000 | Maximum cumulative value AI can auto-approve per day |
 | Max Daily Count | Number | 50 | Maximum number of invoices AI can auto-approve per day |
+| Fallback Assignee | Dropdown | AP Manager Group | User/group to route excess invoices when limits reached |
+| Send Email Alert | Toggle | Enabled | Notify AP Managers immediately when circuit breaker trips |
 
-*Note: These fields are only editable when Safety Nets is enabled.*
+**Fallback Assignee Options:**
+- **AP Manager Group** (Default) - Routes to the AP Manager team queue
+- **CFO** - Escalates directly to Chief Financial Officer
+- **Controller** - Routes to the Controller for review
+
+*Note: All fields are only editable when Safety Nets is enabled.*
 
 #### 6.2.4 Real-Time Progress Display
 *Only visible when Safety Nets is enabled*
@@ -413,12 +420,15 @@ Daily Value: —                 [                ] No limit
 Daily Count: —                 [                ] No limit
 ```
 
-#### 6.2.5 Behavior When Limits Reached
+#### 6.2.5 Behavior When Limits Reached (Circuit Breaker)
 When either limit is reached (and Safety Nets is enabled):
-1. AI stops auto-approving
-2. Remaining invoices queued for human approval
-3. Alert sent to AP Manager
-4. Counter resets at midnight (based on configured timezone)
+1. **Auto-Approval Suspended** - AI immediately stops auto-approving invoices
+2. **Fallback Routing** - Excess invoices routed to configured Fallback Assignee (AP Manager Group, CFO, or Controller)
+3. **Email Alert** - If enabled, AP Managers receive immediate notification to investigate (busy day vs. potential fraud)
+4. **Reset Timer** - Circuit breaker resets at 00:00 server time (next business day)
+
+**Warning Message Displayed:**
+> ⚠️ **Circuit Breaker Active:** If these limits are exceeded, Auto-Approval will be suspended until the next business day (00:00 server time). Excess invoices will be routed to **[Fallback Assignee]**.
 
 ### 6.3 Approval Workflow Settings
 
