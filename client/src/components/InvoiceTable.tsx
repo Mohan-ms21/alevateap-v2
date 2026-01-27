@@ -141,6 +141,7 @@ export interface Invoice {
   amount: string;
   amountRaw: number;
   status: string;
+  statusContext?: string;
   aiConfidence?: number;
   exceptionType?: string;
   docType: "Invoice" | "Credit Note" | "Debit Note" | "Self-Billing";
@@ -918,16 +919,13 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         ),
         cell: ({ row }) => {
           const invoice = row.original;
+          const context = invoice.statusContext || invoice.exceptionType;
           return (
-            <div className="flex flex-col gap-1">
-              <StatusBadge status={invoice.status} />
-              {invoice.exceptionType && (
-                <Badge variant="outline" className="text-xs gap-1 w-fit">
-                  <AlertTriangle className="h-3 w-3" />
-                  {invoice.exceptionType}
-                </Badge>
-              )}
-            </div>
+            <StatusBadge 
+              status={invoice.status} 
+              context={context}
+              showContext={!!context}
+            />
           );
         },
       },

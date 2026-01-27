@@ -38,121 +38,121 @@ const statusConfig: Record<string, StatusConfig> = {
   'received': { 
     label: 'Received', 
     icon: Inbox, 
-    bgClass: 'bg-slate-100 dark:bg-slate-800',
-    textClass: 'text-slate-700 dark:text-slate-300',
-    borderClass: 'border-slate-200 dark:border-slate-700'
+    bgClass: 'bg-slate-200 dark:bg-slate-700',
+    textClass: 'text-slate-800 dark:text-slate-200',
+    borderClass: 'border-slate-300 dark:border-slate-600'
   },
   'needs review': { 
     label: 'Needs Review', 
     icon: FileSearch, 
-    bgClass: 'bg-amber-50 dark:bg-amber-950/30',
-    textClass: 'text-amber-700 dark:text-amber-400',
-    borderClass: 'border-amber-200 dark:border-amber-800'
+    bgClass: 'bg-amber-100 dark:bg-amber-900/50',
+    textClass: 'text-amber-800 dark:text-amber-300',
+    borderClass: 'border-amber-300 dark:border-amber-700'
   },
   'processing': { 
     label: 'Processing', 
     icon: Cog, 
-    bgClass: 'bg-blue-50 dark:bg-blue-950/30',
-    textClass: 'text-blue-700 dark:text-blue-400',
-    borderClass: 'border-blue-200 dark:border-blue-800'
+    bgClass: 'bg-blue-100 dark:bg-blue-900/50',
+    textClass: 'text-blue-800 dark:text-blue-300',
+    borderClass: 'border-blue-300 dark:border-blue-700'
   },
   'exception': { 
     label: 'Exception', 
     icon: AlertTriangle, 
-    bgClass: 'bg-red-50 dark:bg-red-950/30',
-    textClass: 'text-red-700 dark:text-red-400',
-    borderClass: 'border-red-200 dark:border-red-800'
+    bgClass: 'bg-rose-500 dark:bg-rose-600',
+    textClass: 'text-white dark:text-white',
+    borderClass: 'border-rose-600 dark:border-rose-500'
   },
   'on hold': { 
     label: 'On Hold', 
     icon: PauseCircle, 
-    bgClass: 'bg-orange-50 dark:bg-orange-950/30',
-    textClass: 'text-orange-700 dark:text-orange-400',
-    borderClass: 'border-orange-200 dark:border-orange-800'
+    bgClass: 'bg-orange-100 dark:bg-orange-900/50',
+    textClass: 'text-orange-800 dark:text-orange-300',
+    borderClass: 'border-orange-300 dark:border-orange-700'
   },
   'pending approval': { 
     label: 'Pending Approval', 
     icon: Clock, 
-    bgClass: 'bg-violet-50 dark:bg-violet-950/30',
-    textClass: 'text-violet-700 dark:text-violet-400',
-    borderClass: 'border-violet-200 dark:border-violet-800'
+    bgClass: 'bg-violet-100 dark:bg-violet-900/50',
+    textClass: 'text-violet-800 dark:text-violet-300',
+    borderClass: 'border-violet-300 dark:border-violet-700'
   },
   'approved': { 
     label: 'Approved', 
     icon: CheckCircle2, 
-    bgClass: 'bg-emerald-50 dark:bg-emerald-950/30',
-    textClass: 'text-emerald-700 dark:text-emerald-400',
-    borderClass: 'border-emerald-200 dark:border-emerald-800'
+    bgClass: 'bg-emerald-500 dark:bg-emerald-600',
+    textClass: 'text-white dark:text-white',
+    borderClass: 'border-emerald-600 dark:border-emerald-500'
   },
   'posting': { 
     label: 'Posting', 
     icon: Send, 
-    bgClass: 'bg-cyan-50 dark:bg-cyan-950/30',
-    textClass: 'text-cyan-700 dark:text-cyan-400',
-    borderClass: 'border-cyan-200 dark:border-cyan-800'
+    bgClass: 'bg-cyan-100 dark:bg-cyan-900/50',
+    textClass: 'text-cyan-800 dark:text-cyan-300',
+    borderClass: 'border-cyan-300 dark:border-cyan-700'
   },
   'posted': { 
     label: 'Posted', 
     icon: TrendingUp, 
-    bgClass: 'bg-teal-50 dark:bg-teal-950/30',
-    textClass: 'text-teal-700 dark:text-teal-400',
-    borderClass: 'border-teal-200 dark:border-teal-800'
+    bgClass: 'bg-pink-500 dark:bg-pink-600',
+    textClass: 'text-white dark:text-white',
+    borderClass: 'border-pink-600 dark:border-pink-500'
   },
   'posting error': { 
     label: 'Posting Error', 
     icon: AlertCircle, 
-    bgClass: 'bg-rose-50 dark:bg-rose-950/30',
-    textClass: 'text-rose-700 dark:text-rose-400',
-    borderClass: 'border-rose-200 dark:border-rose-800'
+    bgClass: 'bg-rose-100 dark:bg-rose-900/50',
+    textClass: 'text-rose-800 dark:text-rose-300',
+    borderClass: 'border-rose-300 dark:border-rose-700'
   },
   'paid': { 
     label: 'Paid', 
     icon: Banknote, 
-    bgClass: 'bg-green-50 dark:bg-green-950/30',
-    textClass: 'text-green-700 dark:text-green-400',
-    borderClass: 'border-green-200 dark:border-green-800'
+    bgClass: 'bg-green-500 dark:bg-green-600',
+    textClass: 'text-white dark:text-white',
+    borderClass: 'border-green-600 dark:border-green-500'
   },
   'rejected': { 
     label: 'Rejected', 
     icon: XCircle, 
-    bgClass: 'bg-red-100 dark:bg-red-950/50',
-    textClass: 'text-red-800 dark:text-red-300',
-    borderClass: 'border-red-300 dark:border-red-700'
+    bgClass: 'bg-red-500 dark:bg-red-600',
+    textClass: 'text-white dark:text-white',
+    borderClass: 'border-red-600 dark:border-red-500'
   },
   'cancelled': { 
     label: 'Cancelled', 
     icon: Ban, 
-    bgClass: 'bg-gray-100 dark:bg-gray-800',
-    textClass: 'text-gray-600 dark:text-gray-400',
+    bgClass: 'bg-gray-200 dark:bg-gray-700',
+    textClass: 'text-gray-700 dark:text-gray-300',
     borderClass: 'border-gray-300 dark:border-gray-600'
   },
   'reversed': { 
     label: 'Reversed', 
     icon: RotateCcw, 
-    bgClass: 'bg-gray-100 dark:bg-gray-800',
-    textClass: 'text-gray-600 dark:text-gray-400',
+    bgClass: 'bg-gray-200 dark:bg-gray-700',
+    textClass: 'text-gray-700 dark:text-gray-300',
     borderClass: 'border-gray-300 dark:border-gray-600'
   },
   'pending': { 
     label: 'Pending', 
     icon: Clock, 
-    bgClass: 'bg-slate-100 dark:bg-slate-800',
-    textClass: 'text-slate-600 dark:text-slate-400',
-    borderClass: 'border-slate-200 dark:border-slate-700'
+    bgClass: 'bg-slate-200 dark:bg-slate-700',
+    textClass: 'text-slate-800 dark:text-slate-200',
+    borderClass: 'border-slate-300 dark:border-slate-600'
   },
   'awaiting_gr': { 
     label: 'Awaiting GR', 
     icon: Package, 
-    bgClass: 'bg-amber-50 dark:bg-amber-950/30',
-    textClass: 'text-amber-700 dark:text-amber-400',
-    borderClass: 'border-amber-200 dark:border-amber-800'
+    bgClass: 'bg-amber-100 dark:bg-amber-900/50',
+    textClass: 'text-amber-800 dark:text-amber-300',
+    borderClass: 'border-amber-300 dark:border-amber-700'
   },
   'matched': { 
     label: 'Matched', 
     icon: CheckCircle2, 
-    bgClass: 'bg-emerald-50 dark:bg-emerald-950/30',
-    textClass: 'text-emerald-700 dark:text-emerald-400',
-    borderClass: 'border-emerald-200 dark:border-emerald-800'
+    bgClass: 'bg-slate-200 dark:bg-slate-700',
+    textClass: 'text-slate-800 dark:text-slate-200',
+    borderClass: 'border-slate-300 dark:border-slate-600'
   },
 };
 
