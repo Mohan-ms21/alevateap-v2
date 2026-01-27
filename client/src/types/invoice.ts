@@ -38,6 +38,9 @@ export type StatusContext =
   | 'Missing Cost Center'
   | 'Missing PO'
   | 'Awaiting GR'
+  | 'Missing Goods Receipt'
+  | 'Missing Contract'
+  | 'Missing Tax Code'
   | 'Payment Block'
   | 'Vendor Investigation'
   | 'Internal Inquiry'
@@ -56,6 +59,7 @@ export type StatusContext =
   | 'Payment Blocked'
   | 'Period Closed'
   | 'Vendor Blocked'
+  | 'Account Locked'
   | 'Full Payment'
   | 'Partial Payment'
   | 'Returned to Vendor'
@@ -96,8 +100,11 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Unexpected Line',
     'Missing GL Account',
     'Missing Cost Center',
+    'Missing Tax Code',
     'Missing PO',
+    'Missing Contract',
     'Awaiting GR',
+    'Missing Goods Receipt',
   ],
   'On Hold': [
     'Payment Block',
@@ -117,7 +124,7 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
   'Approved': ['Auto-Approved', 'Manually Approved'],
   'Posting': ['Syncing...'],
   'Posted': ['Success', 'Payment Blocked'],
-  'Posting Error': ['Period Closed', 'Vendor Blocked'],
+  'Posting Error': ['Period Closed', 'Vendor Blocked', 'Account Locked'],
   'Paid': ['Full Payment', 'Partial Payment'],
   'Rejected': ['Returned to Vendor', 'Internal Reject'],
   'Cancelled': ['Duplicate', 'Entry Mistake'],

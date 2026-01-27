@@ -1,0 +1,41 @@
+I need to implement the "Quick Resolve Drawer" for the Resolution Center to enable high-velocity issue resolution without page navigation.
+
+**1. Create New Component (`components/resolution/ResolutionDrawer.tsx`):**
+* Use a standard "Slide-Over" or "Sheet" UI pattern (Right-aligned, fixed height, full vertical).
+* **Props:** `isOpen`, `onClose`, `invoice` (The selected row data), `issueType` (The context string).
+
+**2. Dynamic Content Logic (Context-Aware):**
+The drawer content must change based on the specific `issueType`:
+
+* **Scenario A: Coding Issues** (e.g., 'Missing GL Account', 'Missing Cost Center')
+    * Show a read-only summary of the Invoice Header (Vendor, Amount).
+    * Show an editable Input/Dropdown for the missing field (e.g., "Select GL Account").
+    * **Action:** "Update & Reprocess".
+
+* **Scenario B: Variance Issues** (e.g., 'Price Variance', 'Quantity Variance')
+    * Show a comparison: "Invoice Amount: $100" vs "PO Amount: $90" (Highlight difference).
+    * Show **3 Resolution Options** (Radio Buttons or Cards):
+        1.  **"Accept Variance"** (Pay the invoice amount).
+        2.  **"Short Pay"** (Pay only the PO amount).
+        3.  **"Request Credit"** (Email vendor for credit note).
+    * **Action:** "Submit Resolution".
+
+* **Scenario C: Missing Documents** (e.g., 'Missing PO', 'Missing Goods Receipt')
+    * **Action:** "Link PO" (Search input) or "Nudge Buyer" (Button to send Slack/Email reminder).
+
+**3. Integration (`ResolutionCenter.tsx` or `ExceptionList.tsx`):**
+* Add state: `const [selectedException, setSelectedException] = useState<Exception | null>(null);`
+* Update the "Resolve" button in the grid:
+    * `onClick={() => setSelectedException(row)}` (Opens the drawer).
+* **Mock Action:**
+    * When the user clicks "Submit/Update" in the drawer, show a Success Toast: *"Issue Resolved: [Type]"*.
+    * Close the drawer.
+    * (Optional) Remove the item from the local list to simulate completion.
+
+**4. Visual Specs:**
+* **Header:** Clean, bold title "Resolve: [Issue Type]".
+* **Body:** ample whitespace, clear labels.
+* **Footer:** "Cancel" (Ghost) and "Resolve" (Primary Brand Color).
+
+**Outcome:**
+Users can click "Resolve" on a "Missing GL" error, select the GL code in the side panel, and hit save—all within 5 seconds.

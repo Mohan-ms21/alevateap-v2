@@ -89,6 +89,7 @@ import { useLocation } from "wouter";
 
 import type { InvoiceStatus, StatusContext } from "@/types/invoice";
 import StatusBadge from "@/components/StatusBadge";
+import ResolutionDrawer from "@/components/resolution/ResolutionDrawer";
 
 export interface Exception {
   id: string;
@@ -198,7 +199,7 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
   invoice: { label: "Invoice #", type: "text" },
   vendor: { label: "Supplier", type: "text" },
-  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Duplicate Detected", "Date Logic Error", "Period Closed", "Vendor Blocked", "Awaiting GR"] },
+  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Logic Error", "Period Closed", "Vendor Blocked", "Account Locked", "Awaiting GR"] },
   status: { label: "Status", type: "select", options: ["Needs Review", "Exception", "Posting Error"] },
   assignedTo: { label: "Assigned To", type: "text" },
   amount: { label: "Amount", type: "number" },
@@ -255,6 +256,9 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [reassignExceptionId, setReassignExceptionId] = useState<string | null>(null);
   const [selectedNewAssignee, setSelectedNewAssignee] = useState("");
   const [assigneeSearchQuery, setAssigneeSearchQuery] = useState("");
+
+  const [quickResolveDrawerOpen, setQuickResolveDrawerOpen] = useState(false);
+  const [quickResolveException, setQuickResolveException] = useState<Exception | null>(null);
 
   const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
   const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
@@ -567,6 +571,22 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   };
 
   const handleResolveClick = (exceptionId: string) => {
+    const exception = exceptions.find(e => e.id === exceptionId);
+    if (exception) {
+      setQuickResolveException(exception);
+      setQuickResolveDrawerOpen(true);
+    }
+  };
+
+  const handleQuickResolve = (exceptionId: string, resolution: string) => {
+    if (onResolve) {
+      onResolve(exceptionId, resolution, "Quick resolved via drawer");
+    }
+    setQuickResolveDrawerOpen(false);
+    setQuickResolveException(null);
+  };
+
+  const handleLegacyResolveClick = (exceptionId: string) => {
     setSelectedException(exceptionId);
     setSelectedResolution("match_manually");
     setResolutionNotes("");
@@ -1522,6 +1542,16 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ResolutionDrawer
+        isOpen={quickResolveDrawerOpen}
+        onClose={() => {
+          setQuickResolveDrawerOpen(false);
+          setQuickResolveException(null);
+        }}
+        exception={quickResolveException}
+        onResolve={handleQuickResolve}
+      />
     </div>
   );
 }
