@@ -829,13 +829,12 @@ PUT /api/settings/global
 
 | Action | Admin | AP Manager | AP Specialist | Approver | Buyer | Requisitioner | MDM Specialist |
 |--------|-------|------------|---------------|----------|-------|---------------|----------------|
-| View Settings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| View Settings | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Modify AI Settings | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Modify Financial Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Modify Governance Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Modify KPI Targets | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Modify Master Data Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ |
-| View Audit Trail | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| View Audit Trail | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Export Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ### 13.2 SOX Compliance Features
