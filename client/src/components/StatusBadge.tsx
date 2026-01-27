@@ -177,9 +177,10 @@ export default function StatusBadge({ status, context, size = "default", showCon
   if (context && showContext) {
     const ContextIcon = getContextIcon();
     
+    // Stacked Badge: wider container for sub-status text, left-aligned
     return (
       <div 
-        className="flex flex-col items-start min-w-[150px]"
+        className="flex flex-col items-start min-w-[140px] max-w-[160px]"
         data-testid={`badge-status-${normalizedStatus}`}
       >
         <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide leading-none rounded-md whitespace-nowrap shadow-sm ${colors.chip}`}>
@@ -194,14 +195,18 @@ export default function StatusBadge({ status, context, size = "default", showCon
     );
   }
 
-  // Single pill styling - generous padding to match stacked badge visual weight
+  // Single Pill: compact width, centered text
   return (
     <div 
-      className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold uppercase tracking-wide leading-none rounded-md whitespace-nowrap shadow-sm min-w-[150px] ${colors.chip}`}
+      className="inline-flex min-w-[100px]"
       data-testid={`badge-status-${normalizedStatus}`}
     >
-      <Icon className="w-3.5 h-3.5" />
-      <span>{config.label}</span>
+      <div 
+        className={`inline-flex items-center justify-center gap-1.5 px-3 py-1 w-full text-[11px] font-bold uppercase tracking-wide leading-none rounded-md whitespace-nowrap shadow-sm ${colors.chip}`}
+      >
+        <Icon className="w-3.5 h-3.5" />
+        <span>{config.label}</span>
+      </div>
     </div>
   );
 }
