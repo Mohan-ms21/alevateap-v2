@@ -709,6 +709,7 @@ export default function GlobalSettings() {
   const [processingTimeValue, setProcessingTimeValue] = useState("2");
   const [processingTimeUnit, setProcessingTimeUnit] = useState<"hours" | "days">("days");
   const [targetResolutionTime, setTargetResolutionTime] = useState("2");
+  const [targetResolutionTimeUnit, setTargetResolutionTimeUnit] = useState<"hours" | "days">("days");
   
   const [exceptionRoutes, setExceptionRoutes] = useState<ExceptionRoute[]>([
     { id: "1", exceptionType: "price_variance", owner: "buyer" },
@@ -2466,20 +2467,28 @@ export default function GlobalSettings() {
                         <InfoTooltip content="Maximum time allowed to resolve an exception before it is flagged as an SLA breach." />
                       </Label>
                       <p className="text-xs text-muted-foreground">
-                        Internal SLA: Resolve exceptions within {targetResolutionTime} days
+                        Internal SLA: Resolve exceptions within {targetResolutionTime} {targetResolutionTimeUnit}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
                         type="number"
                         min="1"
-                        max="30"
+                        max={targetResolutionTimeUnit === "hours" ? "168" : "30"}
                         value={targetResolutionTime}
                         onChange={(e) => setTargetResolutionTime(e.target.value)}
                         className="w-20 h-8"
                         data-testid="input-target-resolution-time"
                       />
-                      <span className="text-sm text-muted-foreground">Days</span>
+                      <Select value={targetResolutionTimeUnit} onValueChange={(v: "hours" | "days") => setTargetResolutionTimeUnit(v)}>
+                        <SelectTrigger className="w-24 h-8" data-testid="select-target-resolution-time-unit">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hours">Hours</SelectItem>
+                          <SelectItem value="days">Days</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </CardContent>
