@@ -5072,7 +5072,7 @@ export default function BusinessRules() {
           >
             <span className={`text-sm font-semibold ${
               activeCategory === "exception" ? "text-[#ff0d5e]" : "text-gray-900 dark:text-gray-100"
-            }`}>Exception</span>
+            }`}>Variance & Controls</span>
             <span className={`text-[10px] uppercase tracking-wider mt-0.5 ${
               activeCategory === "exception" ? "text-[#ff0d5e]/70" : "text-gray-500 dark:text-gray-400"
             }`}>PHASE 4</span>
@@ -5818,12 +5818,12 @@ export default function BusinessRules() {
                   </div>
                 )}
                 
-                {/* Exception Rule Info Banner - Runs After Coding */}
+                {/* Variance & Controls Rule Info Banner - Runs After Coding */}
                 {selectedType === "exception" && (
                   <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" data-testid="banner-exception-info">
                     <Info className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                     <p className="text-sm text-amber-700 dark:text-amber-300">
-                      Exception rules run <strong>after</strong> Matching and Coding phases. This allows you to create exceptions like "Missing Cost Center" that only trigger if Coding Rules failed to find a match.
+                      Variance & Control rules run <strong>after</strong> Matching and Coding phases. This allows you to detect price/quantity mismatches and flag issues like "Missing Cost Center" that only trigger if Coding Rules failed to find a match.
                     </p>
                   </div>
                 )}
@@ -11312,10 +11312,10 @@ export default function BusinessRules() {
                       <div className="space-y-4 p-4 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
                         <div className="flex items-center gap-2">
                           <AlertTriangle className="h-4 w-4 text-amber-600" />
-                          <Label className="font-medium text-amber-700 dark:text-amber-300">Exception Settings</Label>
+                          <Label className="font-medium text-amber-700 dark:text-amber-300">Variance & Controls Settings</Label>
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          Exception rules automatically create review items when conditions are met.
+                          Variance & Control rules automatically create review items when conditions are met.
                         </p>
                       </div>
                     )}
