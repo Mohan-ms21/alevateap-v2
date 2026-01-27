@@ -683,6 +683,7 @@ export default function GlobalSettings() {
   const [approvalReminder, setApprovalReminder] = useState("2");
   
   // Auto-Approval Safety Nets (System-Wide Guardrails)
+  const [safetyNetsEnabled, setSafetyNetsEnabled] = useState(false);
   const [maxDailyApprovalValue, setMaxDailyApprovalValue] = useState("25000");
   const [maxDailyTransactionCount, setMaxDailyTransactionCount] = useState("50");
   const todayUsedValue = 12450; // Mock data for prototype
@@ -1900,19 +1901,32 @@ export default function GlobalSettings() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <Shield className="h-5 w-5 text-primary" />
-                    <div>
-                      <CardTitle className="text-base">Auto-Approval Safety Nets</CardTitle>
-                      <CardDescription className="text-xs mt-0.5">Define system-wide limits for autonomous AI approvals. These limits override all individual business rules.</CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Shield className={`h-5 w-5 ${safetyNetsEnabled ? 'text-primary' : 'text-muted-foreground'}`} />
+                      <div>
+                        <CardTitle className="text-base">Auto-Approval Safety Nets</CardTitle>
+                        <CardDescription className="text-xs mt-0.5">Define system-wide limits for autonomous AI approvals. These limits override all individual business rules.</CardDescription>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="safety-nets-toggle" className="text-xs text-muted-foreground">
+                        {safetyNetsEnabled ? 'Enabled' : 'Disabled'}
+                      </Label>
+                      <Switch 
+                        id="safety-nets-toggle"
+                        checked={safetyNetsEnabled} 
+                        onCheckedChange={setSafetyNetsEnabled}
+                        data-testid="switch-safety-nets-enabled"
+                      />
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent className={`space-y-6 ${!safetyNetsEnabled ? 'opacity-50' : ''}`}>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <Label className="flex items-center">
+                        <Label className={`flex items-center ${!safetyNetsEnabled ? 'text-muted-foreground' : ''}`}>
                           Max Daily Auto-Approval Value
                           <InfoTooltip content="The system will stop auto-approving invoices once this cumulative daily total is reached." />
                         </Label>
@@ -1925,6 +1939,7 @@ export default function GlobalSettings() {
                           onChange={(e) => setMaxDailyApprovalValue(e.target.value.replace(/[^0-9]/g, ''))}
                           className="w-32 h-8"
                           placeholder="25,000"
+                          disabled={!safetyNetsEnabled}
                           data-testid="input-max-daily-value"
                         />
                         <span className="text-sm text-muted-foreground">{doaCurrency}</span>
@@ -1932,18 +1947,23 @@ export default function GlobalSettings() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">Today's Usage</span>
-                          <span className="font-medium">${todayUsedValue.toLocaleString()} / ${parseInt(maxDailyApprovalValue || "0").toLocaleString()}</span>
+                          <span className={`font-medium ${!safetyNetsEnabled ? 'text-muted-foreground' : ''}`}>
+                            {safetyNetsEnabled ? `$${todayUsedValue.toLocaleString()} / $${parseInt(maxDailyApprovalValue || "0").toLocaleString()}` : '—'}
+                          </span>
                         </div>
-                        <Progress value={(todayUsedValue / parseInt(maxDailyApprovalValue || "1")) * 100} className="h-2" />
+                        <Progress 
+                          value={safetyNetsEnabled ? (todayUsedValue / parseInt(maxDailyApprovalValue || "1")) * 100 : 0} 
+                          className="h-2" 
+                        />
                         <div className="text-xs text-muted-foreground text-right">
-                          {Math.round((todayUsedValue / parseInt(maxDailyApprovalValue || "1")) * 100)}% used
+                          {safetyNetsEnabled ? `${Math.round((todayUsedValue / parseInt(maxDailyApprovalValue || "1")) * 100)}% used` : 'No limit'}
                         </div>
                       </div>
                     </div>
                     
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <Label className="flex items-center">
+                        <Label className={`flex items-center ${!safetyNetsEnabled ? 'text-muted-foreground' : ''}`}>
                           Max Daily Transaction Count
                           <InfoTooltip content="Maximum number of invoices the system can auto-approve in 24 hours." />
                         </Label>
@@ -1957,6 +1977,7 @@ export default function GlobalSettings() {
                           onChange={(e) => setMaxDailyTransactionCount(e.target.value)}
                           className="w-24 h-8"
                           placeholder="50"
+                          disabled={!safetyNetsEnabled}
                           data-testid="input-max-daily-count"
                         />
                         <span className="text-sm text-muted-foreground">invoices / day</span>
@@ -1964,22 +1985,36 @@ export default function GlobalSettings() {
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">Today's Usage</span>
-                          <span className="font-medium">{todayUsedCount} / {maxDailyTransactionCount}</span>
+                          <span className={`font-medium ${!safetyNetsEnabled ? 'text-muted-foreground' : ''}`}>
+                            {safetyNetsEnabled ? `${todayUsedCount} / ${maxDailyTransactionCount}` : '—'}
+                          </span>
                         </div>
-                        <Progress value={(todayUsedCount / parseInt(maxDailyTransactionCount || "1")) * 100} className="h-2" />
+                        <Progress 
+                          value={safetyNetsEnabled ? (todayUsedCount / parseInt(maxDailyTransactionCount || "1")) * 100 : 0} 
+                          className="h-2" 
+                        />
                         <div className="text-xs text-muted-foreground text-right">
-                          {Math.round((todayUsedCount / parseInt(maxDailyTransactionCount || "1")) * 100)}% used
+                          {safetyNetsEnabled ? `${Math.round((todayUsedCount / parseInt(maxDailyTransactionCount || "1")) * 100)}% used` : 'No limit'}
                         </div>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-md border border-amber-200 dark:border-amber-800">
-                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-                    <div className="text-xs text-amber-700 dark:text-amber-300">
-                      <span className="font-medium">Safety Override:</span> When either limit is reached, all subsequent invoices will be routed for manual approval until the next business day.
+                  {safetyNetsEnabled ? (
+                    <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-md border border-amber-200 dark:border-amber-800">
+                      <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                      <div className="text-xs text-amber-700 dark:text-amber-300">
+                        <span className="font-medium">Safety Override:</span> When either limit is reached, all subsequent invoices will be routed for manual approval until the next business day.
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-md border border-dashed">
+                      <Info className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                      <div className="text-xs text-muted-foreground">
+                        <span className="font-medium">Safety Nets Disabled:</span> AI can auto-approve unlimited invoices. Enable this feature to set daily limits on autonomous approvals.
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 

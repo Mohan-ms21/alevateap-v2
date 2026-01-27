@@ -376,20 +376,45 @@ DoA thresholds can be set in any supported currency (USD, EUR, GBP, etc.). The s
 #### 6.2.1 Purpose
 System-wide guardrails for autonomous AI approvals. These limits override all individual Business Rules to prevent runaway automation.
 
-#### 6.2.2 Configuration Fields
+#### 6.2.2 Enable/Disable Toggle
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| Safety Nets Enabled | Toggle Switch | **Disabled** | Master toggle to enable/disable auto-approval limits |
+
+**Behavior When Disabled:**
+- All configuration fields are greyed out and non-editable
+- Progress bars show "No limit" instead of usage metrics
+- AI can auto-approve unlimited invoices (no daily caps)
+- Info message displays: "Safety Nets Disabled: AI can auto-approve unlimited invoices. Enable this feature to set daily limits on autonomous approvals."
+
+**Behavior When Enabled:**
+- All configuration fields become active and editable
+- Progress bars show real-time daily usage
+- Warning message displays safety override behavior
+
+#### 6.2.3 Configuration Fields
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | Max Daily Value | Currency Input | $25,000 | Maximum cumulative value AI can auto-approve per day |
 | Max Daily Count | Number | 50 | Maximum number of invoices AI can auto-approve per day |
 
-#### 6.2.3 Real-Time Progress Display
+*Note: These fields are only editable when Safety Nets is enabled.*
+
+#### 6.2.4 Real-Time Progress Display
+*Only visible when Safety Nets is enabled*
 ```
 Daily Value: $12,450 / $25,000 [=======>        ] 49.8%
 Daily Count: 18 / 50           [=====>          ] 36%
 ```
 
-#### 6.2.4 Behavior When Limits Reached
-When either limit is reached:
+*When disabled, displays:*
+```
+Daily Value: —                 [                ] No limit
+Daily Count: —                 [                ] No limit
+```
+
+#### 6.2.5 Behavior When Limits Reached
+When either limit is reached (and Safety Nets is enabled):
 1. AI stops auto-approving
 2. Remaining invoices queued for human approval
 3. Alert sent to AP Manager
