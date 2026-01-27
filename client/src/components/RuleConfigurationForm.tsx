@@ -994,76 +994,196 @@ export default function RuleConfigurationForm({
         
         <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
           {actions.map((action, index) => (
-            <div key={action.id} className="flex items-center gap-2 flex-wrap">
-              <Select
-                value={action.type}
-                onValueChange={(v) => updateAction(action.id, "type", v)}
-                disabled={isDisabled}
-              >
-                <SelectTrigger className="w-[160px] h-8 text-sm" data-testid={`select-action-type-${index}`}>
-                  <SelectValue placeholder="Action type..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="approve">Approve</SelectItem>
-                  <SelectItem value="route">Route to Approver</SelectItem>
-                  <SelectItem value="assign_gl">Assign GL Code</SelectItem>
-                  <SelectItem value="assign_cost_center">Assign Cost Center</SelectItem>
-                  <SelectItem value="create_exception">Create Exception</SelectItem>
-                  <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
-                  <SelectItem value="reject">Reject</SelectItem>
-                  <SelectItem value="block">Block Processing</SelectItem>
-                </SelectContent>
-              </Select>
-              
-              {action.type === "route" && (
-                <>
-                  <Select
-                    value={action.roleType || ""}
-                    onValueChange={(v) => updateAction(action.id, "roleType", v)}
-                    disabled={isDisabled}
-                  >
-                    <SelectTrigger className="w-[140px] h-8 text-sm" data-testid={`select-role-type-${index}`}>
-                      <SelectValue placeholder="Role type..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="user_role">User Role</SelectItem>
-                      <SelectItem value="hierarchy_relative">Hierarchy</SelectItem>
-                      <SelectItem value="specific_user">Specific User</SelectItem>
-                      <SelectItem value="user_group">User Group</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    value={action.roleValue || ""}
-                    onChange={(e) => updateAction(action.id, "roleValue", e.target.value)}
-                    placeholder="Approver..."
-                    className="w-[140px] h-8 text-sm"
-                    disabled={isDisabled}
-                    data-testid={`input-role-value-${index}`}
-                  />
-                </>
-              )}
-              
-              {(action.type === "assign_gl" || action.type === "assign_cost_center" || action.type === "create_exception") && (
-                <Input
-                  value={action.value}
-                  onChange={(e) => updateAction(action.id, "value", e.target.value)}
-                  placeholder={action.type === "assign_gl" ? "GL Code..." : action.type === "assign_cost_center" ? "Cost Center..." : "Exception message..."}
-                  className="w-[160px] h-8 text-sm"
+            <div key={action.id} className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Select
+                  value={action.type}
+                  onValueChange={(v) => updateAction(action.id, "type", v)}
                   disabled={isDisabled}
-                  data-testid={`input-action-value-${index}`}
-                />
+                >
+                  <SelectTrigger className="w-[180px] h-8 text-sm" data-testid={`select-action-type-${index}`}>
+                    <SelectValue placeholder="Action type..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ruleType === "validation" && (
+                      <>
+                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                        <SelectItem value="block">Block Processing</SelectItem>
+                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                        <SelectItem value="reject">Reject</SelectItem>
+                      </>
+                    )}
+                    {ruleType === "exception" && (
+                      <>
+                        <SelectItem value="flag_fraud_review">Flag for Fraud Review</SelectItem>
+                        <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
+                        <SelectItem value="route">Route to Approver</SelectItem>
+                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                        <SelectItem value="block">Block Processing</SelectItem>
+                        <SelectItem value="reject">Reject</SelectItem>
+                      </>
+                    )}
+                    {ruleType === "matching" && (
+                      <>
+                        <SelectItem value="approve">Approve Match</SelectItem>
+                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                        <SelectItem value="block">Block Processing</SelectItem>
+                      </>
+                    )}
+                    {ruleType === "coding_allocation" && (
+                      <>
+                        <SelectItem value="assign_gl">Assign GL Code</SelectItem>
+                        <SelectItem value="assign_cost_center">Assign Cost Center</SelectItem>
+                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                      </>
+                    )}
+                    {ruleType === "auto_approval" && (
+                      <>
+                        <SelectItem value="approve">Auto-Approve</SelectItem>
+                        <SelectItem value="route">Route to Approver</SelectItem>
+                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                        <SelectItem value="block">Block Processing</SelectItem>
+                      </>
+                    )}
+                    {ruleType === "routing" && (
+                      <>
+                        <SelectItem value="route">Route to Approver</SelectItem>
+                        <SelectItem value="escalate">Escalate</SelectItem>
+                        <SelectItem value="notify">Send Notification</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+                
+                {action.type === "route" && (
+                  <>
+                    <Select
+                      value={action.roleType || ""}
+                      onValueChange={(v) => updateAction(action.id, "roleType", v)}
+                      disabled={isDisabled}
+                    >
+                      <SelectTrigger className="w-[140px] h-8 text-sm" data-testid={`select-role-type-${index}`}>
+                        <SelectValue placeholder="Role type..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="user_role">User Role</SelectItem>
+                        <SelectItem value="hierarchy_relative">Hierarchy</SelectItem>
+                        <SelectItem value="specific_user">Specific User</SelectItem>
+                        <SelectItem value="user_group">User Group</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      value={action.roleValue || ""}
+                      onChange={(e) => updateAction(action.id, "roleValue", e.target.value)}
+                      placeholder="Approver..."
+                      className="w-[140px] h-8 text-sm"
+                      disabled={isDisabled}
+                      data-testid={`input-role-value-${index}`}
+                    />
+                  </>
+                )}
+                
+                {(action.type === "assign_gl" || action.type === "assign_cost_center" || action.type === "create_exception") && (
+                  <Input
+                    value={action.value}
+                    onChange={(e) => updateAction(action.id, "value", e.target.value)}
+                    placeholder={action.type === "assign_gl" ? "GL Code..." : action.type === "assign_cost_center" ? "Cost Center..." : "Exception message..."}
+                    className="w-[160px] h-8 text-sm"
+                    disabled={isDisabled}
+                    data-testid={`input-action-value-${index}`}
+                  />
+                )}
+                
+                {!isDisabled && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
+                    onClick={() => removeAction(action.id)}
+                    data-testid={`button-remove-action-${index}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              
+              {/* Assign Review To - for Flag for Review (Data Quality) */}
+              {action.type === "flag_review" && (
+                <div className="ml-4 pl-4 border-l-2 border-muted-foreground/20 space-y-2">
+                  <Label className="text-xs text-muted-foreground">Assign Review To</Label>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={action.roleType || "user_role"}
+                      onValueChange={(v) => updateAction(action.id, "roleType", v)}
+                      disabled={isDisabled}
+                    >
+                      <SelectTrigger className="w-[130px] h-8 text-sm" data-testid={`select-review-role-type-${index}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="user_role">Role</SelectItem>
+                        <SelectItem value="specific_user">Specific User</SelectItem>
+                        <SelectItem value="user_group">User Group</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={action.roleValue || "ap_specialist"}
+                      onValueChange={(v) => updateAction(action.id, "roleValue", v)}
+                      disabled={isDisabled}
+                    >
+                      <SelectTrigger className="w-[150px] h-8 text-sm" data-testid={`select-review-role-value-${index}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ap_specialist">AP Specialist</SelectItem>
+                        <SelectItem value="ap_manager">AP Manager</SelectItem>
+                        <SelectItem value="approver">Approver</SelectItem>
+                        <SelectItem value="buyer">Buyer</SelectItem>
+                        <SelectItem value="mdm_specialist">MDM Specialist</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               )}
               
-              {!isDisabled && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
-                  onClick={() => removeAction(action.id)}
-                  data-testid={`button-remove-action-${index}`}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+              {/* Assign Review To - for Flag for Fraud Review (Variance & Controls) */}
+              {action.type === "flag_fraud_review" && (
+                <div className="ml-4 pl-4 border-l-2 border-red-300 dark:border-red-700 space-y-2">
+                  <Label className="text-xs text-muted-foreground">Assign Review To</Label>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={action.roleType || "user_role"}
+                      onValueChange={(v) => updateAction(action.id, "roleType", v)}
+                      disabled={isDisabled}
+                    >
+                      <SelectTrigger className="w-[130px] h-8 text-sm" data-testid={`select-fraud-role-type-${index}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="user_role">Role</SelectItem>
+                        <SelectItem value="specific_user">Specific User</SelectItem>
+                        <SelectItem value="user_group">User Group</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={action.roleValue || "ap_manager"}
+                      onValueChange={(v) => updateAction(action.id, "roleValue", v)}
+                      disabled={isDisabled}
+                    >
+                      <SelectTrigger className="w-[150px] h-8 text-sm" data-testid={`select-fraud-role-value-${index}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ap_manager">AP Manager</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="approver">Approver</SelectItem>
+                        <SelectItem value="ap_specialist">AP Specialist</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               )}
             </div>
           ))}
