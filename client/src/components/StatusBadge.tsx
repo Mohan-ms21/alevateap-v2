@@ -55,6 +55,49 @@ type StatusConfig = {
   colorScheme: ColorScheme;
 };
 
+type Severity = 'high' | 'medium' | 'low';
+
+const SEVERITY_COLORS = {
+  high: {
+    border: 'border-red-400 dark:border-red-500',
+    text: 'text-red-700 dark:text-red-400',
+    bg: 'bg-red-50 dark:bg-red-950/30',
+    iconColor: 'text-red-500',
+  },
+  medium: {
+    border: 'border-amber-400 dark:border-amber-500',
+    text: 'text-amber-700 dark:text-amber-400',
+    bg: 'bg-amber-50 dark:bg-amber-950/30',
+    iconColor: 'text-amber-500',
+  },
+  low: {
+    border: 'border-slate-300 dark:border-slate-500',
+    text: 'text-slate-700 dark:text-slate-300',
+    bg: 'bg-white dark:bg-slate-900',
+    iconColor: 'text-slate-500',
+  },
+};
+
+const ISSUE_SEVERITY: Record<string, Severity> = {
+  'Price Variance': 'high',
+  'Quantity Variance': 'high',
+  'Tax Variance': 'medium',
+  'Missing PO': 'high',
+  'Missing GL Account': 'medium',
+  'Missing Cost Center': 'medium',
+  'Missing Tax Code': 'low',
+  'Missing Contract': 'medium',
+  'Missing Goods Receipt': 'medium',
+  'Duplicate Detected': 'high',
+  'Date Logic Error': 'high',
+  'UOM Mismatch': 'medium',
+  'Zero Value': 'high',
+  'Period Closed': 'medium',
+  'Vendor Blocked': 'high',
+  'Account Locked': 'medium',
+  'Awaiting GR': 'low',
+};
+
 const statusConfig: Record<string, StatusConfig> = {
   'received': { 
     label: 'Received', 
@@ -178,15 +221,18 @@ export default function StatusBadge({ status, context, size = "default", showCon
 
   // Sub-Status Only Mode: Just show the issue pill without the main status chip
   if (showSubStatusOnly && context) {
-    const ContextIcon = getContextIcon();
+    const severity = ISSUE_SEVERITY[context] || 'low';
+    const severityColors = SEVERITY_COLORS[severity];
+    
     return (
       <div 
-        className="inline-flex items-center px-2.5 py-1 text-[11px] font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800 hover:border-gray-400 dark:hover:border-slate-500 transition-colors"
-        title={context}
+        className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold border rounded-md shadow-sm cursor-pointer transition-colors ${severityColors.bg} ${severityColors.border} ${severityColors.text}`}
+        title={`${context} (${severity} severity)`}
         onClick={onContextClick}
         data-testid={`badge-substatus-${normalizedStatus}`}
+        data-severity={severity}
       >
-        {ContextIcon}
+        <AlertTriangle className={`w-3.5 h-3.5 mr-1.5 flex-shrink-0 ${severityColors.iconColor}`} />
         <span className="truncate max-w-[120px]">{context}</span>
       </div>
     );
