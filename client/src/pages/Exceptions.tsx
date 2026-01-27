@@ -1,12 +1,31 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import ExceptionsTable, { Exception } from "@/components/ExceptionsTable";
 import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle, UserX, Clock, Timer, CheckCircle } from "lucide-react";
+import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+// Entity to currency mapping
+const entityCurrencies: Record<string, { code: string; symbol: string }> = {
+  global: { code: "USD", symbol: "$" },
+  "US-100": { code: "USD", symbol: "$" },
+  "CA-100": { code: "CAD", symbol: "C$" },
+  "DE-100": { code: "EUR", symbol: "€" },
+};
+
+// Entity display names
+const entityNames: Record<string, string> = {
+  global: "Global (All Entities)",
+  "US-100": "US-100 - US Operations",
+  "CA-100": "CA-100 - Canada Operations",
+  "DE-100": "DE-100 - Germany HQ",
+};
 
 export default function Exceptions() {
   const { toast } = useToast();
+  const [selectedScope, setSelectedScope] = useState("global");
+  
   const [exceptions, setExceptions] = useState<Exception[]>([
     { 
       id: "EXC-240-001", 
@@ -17,7 +36,8 @@ export default function Exceptions() {
       assignedTo: "Mohan", 
       daysOpen: 2,
       amount: 4850,
-      dueDate: "2026-01-29"
+      dueDate: "2026-01-29",
+      entityId: "US-100"
     },
     { 
       id: "EXC-240-002", 
@@ -28,7 +48,8 @@ export default function Exceptions() {
       assignedTo: "Sarah Johnson", 
       daysOpen: 2,
       amount: 4850,
-      dueDate: "2026-01-29"
+      dueDate: "2026-01-29",
+      entityId: "US-100"
     },
     { 
       id: "EXC-240-003", 
@@ -39,7 +60,8 @@ export default function Exceptions() {
       assignedTo: null,
       daysOpen: 2,
       amount: 4850,
-      dueDate: "2026-01-31"
+      dueDate: "2026-01-31",
+      entityId: "US-100"
     },
     { 
       id: "EXC-241-001", 
@@ -51,7 +73,8 @@ export default function Exceptions() {
       daysOpen: 5,
       amount: 12400,
       dueDate: "2026-01-28",
-      returnedToAP: true
+      returnedToAP: true,
+      entityId: "CA-100"
     },
     { 
       id: "EXC-241-002", 
@@ -63,7 +86,8 @@ export default function Exceptions() {
       daysOpen: 5,
       amount: 12400,
       dueDate: "2026-01-28",
-      returnedToAP: true
+      returnedToAP: true,
+      entityId: "CA-100"
     },
     { 
       id: "EXC-242-001", 
@@ -74,7 +98,8 @@ export default function Exceptions() {
       assignedTo: null,
       daysOpen: 1,
       amount: 8200,
-      dueDate: "2026-02-05"
+      dueDate: "2026-02-05",
+      entityId: "DE-100"
     },
     { 
       id: "EXC-243-001", 
@@ -86,7 +111,8 @@ export default function Exceptions() {
       daysOpen: 3,
       amount: 5200,
       dueDate: "2026-01-30",
-      returnedToAP: true
+      returnedToAP: true,
+      entityId: "DE-100"
     },
     { 
       id: "EXC-244-001", 
@@ -97,7 +123,8 @@ export default function Exceptions() {
       assignedTo: null,
       daysOpen: 7,
       amount: 15600,
-      dueDate: "2026-01-25"
+      dueDate: "2026-01-25",
+      entityId: "US-100"
     },
     { 
       id: "EXC-244-002", 
@@ -108,7 +135,8 @@ export default function Exceptions() {
       assignedTo: "Lisa Park", 
       daysOpen: 7,
       amount: 15600,
-      dueDate: "2026-01-25"
+      dueDate: "2026-01-25",
+      entityId: "US-100"
     },
     { 
       id: "EXC-245-001", 
@@ -120,7 +148,8 @@ export default function Exceptions() {
       daysOpen: 4,
       amount: 24500,
       dueDate: "2026-01-27",
-      postingError: true
+      postingError: true,
+      entityId: "CA-100"
     },
     { 
       id: "EXC-245-002", 
@@ -132,7 +161,8 @@ export default function Exceptions() {
       daysOpen: 4,
       amount: 24500,
       dueDate: "2026-01-27",
-      postingError: true
+      postingError: true,
+      entityId: "CA-100"
     },
     { 
       id: "EXC-246-001", 
@@ -143,7 +173,8 @@ export default function Exceptions() {
       assignedTo: null,
       daysOpen: 1,
       amount: 3750,
-      dueDate: "2026-02-10"
+      dueDate: "2026-02-10",
+      entityId: "DE-100"
     },
     { 
       id: "EXC-247-001", 
@@ -155,7 +186,8 @@ export default function Exceptions() {
       daysOpen: 6,
       amount: 1299,
       dueDate: "2026-01-26",
-      postingError: true
+      postingError: true,
+      entityId: "US-100"
     },
     { 
       id: "EXC-247-002", 
@@ -167,7 +199,8 @@ export default function Exceptions() {
       daysOpen: 6,
       amount: 1299,
       dueDate: "2026-01-26",
-      postingError: true
+      postingError: true,
+      entityId: "US-100"
     },
     { 
       id: "EXC-248-001", 
@@ -178,7 +211,8 @@ export default function Exceptions() {
       assignedTo: "Emma Wilson", 
       daysOpen: 3,
       amount: 8750,
-      dueDate: "2026-01-30"
+      dueDate: "2026-01-30",
+      entityId: "DE-100"
     },
     { 
       id: "EXC-248-002", 
@@ -189,18 +223,33 @@ export default function Exceptions() {
       assignedTo: null,
       daysOpen: 3,
       amount: 8750,
-      dueDate: "2026-01-30"
+      dueDate: "2026-01-30",
+      entityId: "DE-100"
     },
   ]);
 
-  const openExceptions = exceptions.length;
-  const totalValue = exceptions.reduce((sum, e) => sum + e.amount, 0);
-  const unassignedCount = exceptions.filter(e => !e.assignedTo).length;
-  const avgDaysOpen = (exceptions.reduce((sum, e) => sum + e.daysOpen, 0) / exceptions.length).toFixed(1);
+  // Filter exceptions based on selected scope
+  const filteredExceptions = useMemo(() => {
+    if (selectedScope === "global") {
+      return exceptions;
+    }
+    return exceptions.filter(e => e.entityId === selectedScope);
+  }, [exceptions, selectedScope]);
+
+  // Get currency for current scope
+  const currentCurrency = entityCurrencies[selectedScope] || entityCurrencies.global;
+
+  // Calculate KPIs based on filtered exceptions
+  const openExceptions = filteredExceptions.length;
+  const totalValue = filteredExceptions.reduce((sum, e) => sum + e.amount, 0);
+  const unassignedCount = filteredExceptions.filter(e => !e.assignedTo).length;
+  const avgDaysOpen = filteredExceptions.length > 0 
+    ? (filteredExceptions.reduce((sum, e) => sum + e.daysOpen, 0) / filteredExceptions.length).toFixed(1)
+    : "0";
   
   const today = new Date();
   const slaDaysThreshold = 3;
-  const slaBreachRisk = exceptions.filter(e => {
+  const slaBreachRisk = filteredExceptions.filter(e => {
     const dueDate = new Date(e.dueDate);
     const daysUntilDue = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     return daysUntilDue <= slaDaysThreshold;
@@ -233,6 +282,40 @@ export default function Exceptions() {
           <h1 className="text-2xl font-semibold">Resolution Center</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage and resolve all invoice blocks, data validation issues, and ERP posting errors.</p>
         </div>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Scope:</span>
+          <Select value={selectedScope} onValueChange={setSelectedScope}>
+            <SelectTrigger className="w-[220px]" data-testid="select-scope">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="global">
+                <div className="flex items-center gap-2">
+                  <Globe className="h-4 w-4 text-muted-foreground" />
+                  <span>Global (All Entities)</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="US-100">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-muted-foreground" />
+                  <span>US-100 - US Operations</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="CA-100">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-muted-foreground" />
+                  <span>CA-100 - Canada Operations</span>
+                </div>
+              </SelectItem>
+              <SelectItem value="DE-100">
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-muted-foreground" />
+                  <span>DE-100 - Germany HQ</span>
+                </div>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <DiscountCallout />
@@ -244,7 +327,7 @@ export default function Exceptions() {
             <p className="text-xs font-medium text-muted-foreground">Items Requiring Attention</p>
           </div>
           <p className="text-2xl font-bold mt-1" data-testid="metric-open-exceptions">{openExceptions}</p>
-          <p className="text-xs text-muted-foreground mt-1">Total Value: <span className="font-semibold text-foreground">USD {totalValue.toLocaleString()}</span></p>
+          <p className="text-xs text-muted-foreground mt-1">Total Value: <span className="font-semibold text-foreground">{currentCurrency.code} {totalValue.toLocaleString()}</span></p>
         </Card>
         <Card className={`p-4 ${slaBreachRisk > 0 ? "border-destructive bg-destructive/5" : ""}`}>
           <div className="flex items-center gap-2">
@@ -281,7 +364,7 @@ export default function Exceptions() {
       </div>
 
       <ExceptionsTable 
-        exceptions={exceptions}
+        exceptions={filteredExceptions}
         onResolve={handleResolve}
         onReassign={handleReassign}
       />

@@ -105,6 +105,7 @@ export interface Exception {
   createdDate?: string;
   returnedToAP?: boolean;
   postingError?: boolean;
+  entityId?: string;
 }
 
 const AVAILABLE_ASSIGNEES = [
