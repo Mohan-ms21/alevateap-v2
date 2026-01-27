@@ -2,7 +2,7 @@ import { useState } from "react";
 import ExceptionsTable, { Exception } from "@/components/ExceptionsTable";
 import { Card } from "@/components/ui/card";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle, UserX, Clock, DollarSign, Timer, CheckCircle } from "lucide-react";
+import { AlertTriangle, UserX, Clock, Timer, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Exceptions() {
@@ -244,10 +244,7 @@ export default function Exceptions() {
             <p className="text-xs font-medium text-muted-foreground">Items Requiring Attention</p>
           </div>
           <p className="text-2xl font-bold mt-1" data-testid="metric-open-exceptions">{openExceptions}</p>
-          <div className="flex items-center gap-1 mt-1">
-            <DollarSign className="h-3 w-3 text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">Total Value: <span className="font-semibold text-foreground">${totalValue.toLocaleString()}</span></p>
-          </div>
+          <p className="text-xs text-muted-foreground mt-1">Total Value: <span className="font-semibold text-foreground">USD {totalValue.toLocaleString()}</span></p>
         </Card>
         <Card className={`p-4 ${slaBreachRisk > 0 ? "border-destructive bg-destructive/5" : ""}`}>
           <div className="flex items-center gap-2">
@@ -264,7 +261,7 @@ export default function Exceptions() {
           </div>
           <p className={`text-2xl font-bold mt-1 ${unassignedCount > 0 ? "text-amber-600" : ""}`} data-testid="metric-unassigned">{unassignedCount}</p>
           {unassignedCount > 0 && (
-            <p className="text-xs text-amber-600 mt-1">Free grab queue</p>
+            <p className="text-xs text-amber-600 mt-1">Pending assignment</p>
           )}
         </Card>
         <Card className="p-4">
