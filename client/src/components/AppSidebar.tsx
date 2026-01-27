@@ -34,7 +34,7 @@ const mainMenuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Invoices", url: "/invoices", icon: FileText },
   { title: "Approvals", url: "/approvals", icon: CheckSquare },
-  { title: "Exceptions", url: "/exceptions", icon: AlertTriangle },
+  { title: "Resolution Center", url: "/exceptions", icon: AlertTriangle },
   { title: "AI Insights", url: "/insights", icon: Sparkles },
   { title: "Analytics", url: "/analytics", icon: BarChart3 },
 ];
