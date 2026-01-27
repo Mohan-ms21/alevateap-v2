@@ -624,19 +624,20 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
     setReassignDialogOpen(false);
   };
 
-  const getDaysLeftBadge = (dueDate: string) => {
+  const getDueDateStatus = (dueDate: string) => {
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const due = new Date(dueDate);
+    due.setHours(0, 0, 0, 0);
     const daysLeft = Math.ceil((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     
     if (daysLeft < 0) {
-      return <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Overdue {Math.abs(daysLeft)}d</Badge>;
-    } else if (daysLeft <= 3) {
-      return <Badge variant="destructive" className="text-[10px] px-1.5 py-0">{daysLeft}d left</Badge>;
-    } else if (daysLeft <= 7) {
-      return <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-amber-500 text-amber-600">{daysLeft}d left</Badge>;
+      const daysOverdue = Math.abs(daysLeft);
+      return <span className="text-xs text-destructive">{daysOverdue} {daysOverdue === 1 ? 'day' : 'days'} overdue</span>;
+    } else if (daysLeft === 0) {
+      return <span className="text-xs text-amber-600">Due today</span>;
     } else {
-      return <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{daysLeft}d left</Badge>;
+      return <span className="text-xs text-muted-foreground">Due in {daysLeft} {daysLeft === 1 ? 'day' : 'days'}</span>;
     }
   };
 
@@ -784,11 +785,11 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
         ),
         cell: ({ row }) => {
           const dueDate = row.getValue("dueDate") as string;
-          const formattedDate = new Date(dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          const formattedDate = new Date(dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
           return (
-            <div className="flex flex-col gap-0.5">
-              <span className="text-sm">{formattedDate}</span>
-              {getDaysLeftBadge(dueDate)}
+            <div className="flex flex-col">
+              <span className="text-sm font-medium">{formattedDate}</span>
+              {getDueDateStatus(dueDate)}
             </div>
           );
         },
