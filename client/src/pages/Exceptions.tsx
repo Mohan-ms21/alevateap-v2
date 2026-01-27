@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import ExceptionsTable, { Exception } from "@/components/ExceptionsTable";
+import ExceptionsTable, { Exception, InvoiceLine, DuplicateMatch } from "@/components/ExceptionsTable";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -247,6 +247,64 @@ export default function Exceptions() {
       dueDate: "2026-01-30",
       entityId: "DE-100",
       receivedDate: "2026-01-24" // 3 days ago - BREACH
+    },
+    // Multi-line GL Account issue (3 lines missing)
+    { 
+      id: "EXC-249-001", 
+      invoice: "INV-2024-1249", 
+      vendor: "Multi-Product Distributors", 
+      type: "Missing GL Account",
+      status: "Exception",
+      assignedTo: "Mike Chen",
+      daysOpen: 2,
+      amount: 15750,
+      dueDate: "2026-02-03",
+      entityId: "US-100",
+      receivedDate: "2026-01-25",
+      affectedLines: [
+        { lineNumber: 1, description: "Office Chairs (Qty: 10)", amount: 4500 },
+        { lineNumber: 2, description: "Standing Desks (Qty: 5)", amount: 7500 },
+        { lineNumber: 3, description: "Monitor Arms (Qty: 15)", amount: 3750 },
+      ]
+    },
+    // Suspected Duplicate with match data
+    { 
+      id: "EXC-250-001", 
+      invoice: "INV-2024-1250", 
+      vendor: "Cloud Services", 
+      type: "Duplicate Detected",
+      status: "Needs Review",
+      assignedTo: "Sarah Johnson",
+      daysOpen: 1,
+      amount: 8200,
+      dueDate: "2026-02-10",
+      entityId: "CA-100",
+      receivedDate: "2026-01-26",
+      invoiceDate: "2026-01-20",
+      duplicateMatch: {
+        invoiceNumber: "INV-2024-1198",
+        vendor: "Cloud Services",
+        amount: 8200,
+        invoiceDate: "2026-01-20",
+        status: "Paid",
+        paidDate: "2026-01-22"
+      }
+    },
+    // Date Logic Error (future date)
+    { 
+      id: "EXC-251-001", 
+      invoice: "INV-2024-1251", 
+      vendor: "Future Tech Corp.", 
+      type: "Date Logic Error",
+      status: "Needs Review",
+      assignedTo: null,
+      daysOpen: 1,
+      amount: 5400,
+      dueDate: "2026-03-15",
+      entityId: "DE-100",
+      receivedDate: "2026-01-26",
+      invoiceDate: "2026-02-15",
+      problematicValue: "2026-02-15"
     },
   ]);
 

@@ -1,0 +1,49 @@
+I need to upgrade the `Resolution Center` to handle complex resolution scenarios and clean up the visual noise in the grid.
+
+### **1. Grid Visual Update (Issue Column)**
+* **Goal:** Reduce visual noise. The user knows these are exceptions; we don't need a big red "EXCEPTION" tag on every row.
+* **Update `StatusBadge` Component:**
+    * Add a prop: `showSubStatusOnly?: boolean`.
+    * If `true`, hide the top "Main Status" chip.
+    * Render **only the Sub-Status** (e.g., "Missing PO") as a standalone pill.
+    * **Style:** Give it a colored border or text color matching the severity (e.g., Red Text/Border for High Severity, Orange for Medium).
+    * Add an Icon inside the pill (AlertTriangle) to maintain scanning speed.
+* **Apply to Grid:** In `ResolutionCenter.tsx`, pass `showSubStatusOnly={true}` to the Status Badge in the "Issue" column.
+
+### **2. Upgrade `ResolutionDrawer` (Context-Aware Views)**
+Refactor the drawer to render different "Resolution Views" based on the `issueType`. Create these new sub-components:
+
+#### **A. The "Smart Line Grid" (For Coding Issues)**
+* **Trigger:** When `issueType` is 'Missing GL Account' or 'Missing Cost Center'.
+* **Logic:**
+    * If `affectedLines.length > 1`: Render a **Mini-Table** of just the broken lines.
+    * **Columns:** Line #, Description, Amount, [Field to Fix] (Dropdown).
+    * **Feature:** Add a **"Apply to All"** header action that copies the value from the first row to all others.
+    * If `affectedLines.length === 1`: Keep the simple single-field form.
+
+#### **B. The "Duplicate Detective" (For Suspected Duplicates)**
+* **Trigger:** When `issueType` is 'Suspected Duplicate'.
+* **Layout:** Create a **Side-by-Side Comparison Card**.
+    * **Left Column (This Invoice):** Show Vendor, Inv #, Date, Amount (Highlight matches).
+    * **Right Column (Existing Invoice):** Mock data for the "Original" invoice (Status: Paid, Date: [Earlier]).
+* **Actions:**
+    * Primary Button (Red): **"Confirm Duplicate"** (Triggers Auto-Reject).
+    * Secondary Button (Green): **"Mark as Unique"** (Allows processing).
+
+#### **C. The "Data Fixer" (For Integrity Issues)**
+* **Trigger:** When `issueType` is 'Zero Value', 'Date Logic Error', or 'UOM Mismatch'.
+* **Layout:** "Evidence & Correction" pattern.
+    * **Evidence:** Show the specific value causing the error (e.g., "Invoice Date: 2026-01-01").
+    * **Input:** A correction field (e.g., "Correct Date: [Date Picker]").
+    * **Action:** **"Update & Reprocess"**.
+
+### **3. Mock Data Updates**
+* Update `mock-invoices.ts` to include:
+    * An invoice with **3 lines** missing GL Accounts.
+    * An invoice flagged as **Suspected Duplicate** (Data to populate the "Right Column").
+    * An invoice with a **Date Logic Error** (e.g., Date in future).
+
+**Outcome:**
+* The grid is cleaner (just shows specific issues).
+* Clicking "Resolve" on a Duplicate shows a comparison, not a generic text box.
+* Clicking "Resolve" on a multi-line error lets me fix them in bulk.

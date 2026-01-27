@@ -91,6 +91,23 @@ import type { InvoiceStatus, StatusContext } from "@/types/invoice";
 import StatusBadge from "@/components/StatusBadge";
 import ResolutionDrawer from "@/components/resolution/ResolutionDrawer";
 
+export interface InvoiceLine {
+  lineNumber: number;
+  description: string;
+  amount: number;
+  glAccount?: string;
+  costCenter?: string;
+}
+
+export interface DuplicateMatch {
+  invoiceNumber: string;
+  vendor: string;
+  amount: number;
+  invoiceDate: string;
+  status: string;
+  paidDate?: string;
+}
+
 export interface Exception {
   id: string;
   invoice: string;
@@ -107,6 +124,10 @@ export interface Exception {
   postingError?: boolean;
   entityId?: string;
   receivedDate?: string;
+  affectedLines?: InvoiceLine[];
+  duplicateMatch?: DuplicateMatch;
+  problematicValue?: string;
+  invoiceDate?: string;
 }
 
 const AVAILABLE_ASSIGNEES = [
@@ -735,6 +756,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
               status={exception.status} 
               context={exception.type}
               showContext={true}
+              showSubStatusOnly={true}
               size="sm"
             />
           );

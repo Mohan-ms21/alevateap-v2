@@ -37,6 +37,9 @@ import {
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 import type { StatusContext } from "@/types/invoice";
+import SmartLineGrid from "./SmartLineGrid";
+import DuplicateDetective from "./DuplicateDetective";
+import DataFixer from "./DataFixer";
 
 interface ResolutionDrawerProps {
   isOpen: boolean;
@@ -45,7 +48,7 @@ interface ResolutionDrawerProps {
   onResolve?: (exceptionId: string, resolution: string) => void;
 }
 
-type IssueCategory = "coding" | "variance" | "missing_document" | "posting" | "other";
+type IssueCategory = "coding" | "variance" | "missing_document" | "posting" | "duplicate" | "data_integrity" | "other";
 
 const GL_ACCOUNTS = [
   { code: "6100-100", name: "Office Supplies" },
@@ -70,7 +73,11 @@ function getIssueCategory(issueType: StatusContext): IssueCategory {
   const varianceIssues: StatusContext[] = ["Price Variance", "Quantity Variance", "Tax Variance"];
   const missingDocIssues: StatusContext[] = ["Missing PO", "Missing Goods Receipt", "Missing Contract"];
   const postingIssues: StatusContext[] = ["Period Closed", "Vendor Blocked", "Account Locked"];
+  const duplicateIssues: StatusContext[] = ["Duplicate Detected"];
+  const dataIntegrityIssues: StatusContext[] = ["Date Logic Error", "UOM Mismatch"];
   
+  if (duplicateIssues.includes(issueType)) return "duplicate";
+  if (dataIntegrityIssues.includes(issueType)) return "data_integrity";
   if (codingIssues.includes(issueType)) return "coding";
   if (varianceIssues.includes(issueType)) return "variance";
   if (missingDocIssues.includes(issueType)) return "missing_document";
@@ -97,14 +104,47 @@ export default function ResolutionDrawer({
   const [varianceResolution, setVarianceResolution] = useState<string>("");
   const [poSearchQuery, setPOSearchQuery] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [lineUpdates, setLineUpdates] = useState<Record<number, Record<string, string>>>({});
 
   if (!exception) return null;
 
   const issueCategory = getIssueCategory(exception.type);
+  const hasMultipleLines = exception.affectedLines && exception.affectedLines.length > 1;
   
   const simulatedPOAmount = exception.amount * 0.9;
   const varianceAmount = exception.amount - simulatedPOAmount;
   const variancePercent = ((varianceAmount / simulatedPOAmount) * 100).toFixed(1);
+
+  const handleLineUpdate = (lineNumber: number, field: string, value: string) => {
+    setLineUpdates(prev => ({
+      ...prev,
+      [lineNumber]: { ...(prev[lineNumber] || {}), [field]: value }
+    }));
+  };
+
+  const handleApplyToAll = (field: string, value: string) => {
+    if (!exception.affectedLines) return;
+    const newUpdates: Record<number, Record<string, string>> = {};
+    exception.affectedLines.forEach(line => {
+      newUpdates[line.lineNumber] = { [field]: value };
+    });
+    setLineUpdates(newUpdates);
+  };
+
+  const handleConfirmDuplicate = () => {
+    onResolve?.(exception.id, "Confirmed duplicate - Auto-rejected");
+    onClose();
+  };
+
+  const handleMarkAsUnique = () => {
+    onResolve?.(exception.id, "Marked as unique - Proceed with processing");
+    onClose();
+  };
+
+  const handleDataFix = (correctedValue: string) => {
+    onResolve?.(exception.id, `Updated to: ${correctedValue}`);
+    onClose();
+  };
 
   const handleSubmit = () => {
     setIsSubmitting(true);
@@ -113,7 +153,12 @@ export default function ResolutionDrawer({
       let resolution = "";
       switch (issueCategory) {
         case "coding":
-          resolution = selectedGLAccount || selectedCostCenter || "Updated coding";
+          if (hasMultipleLines) {
+            const lineCount = Object.keys(lineUpdates).length;
+            resolution = `Updated ${lineCount} lines with coding`;
+          } else {
+            resolution = selectedGLAccount || selectedCostCenter || "Updated coding";
+          }
           break;
         case "variance":
           resolution = varianceResolution;
@@ -137,11 +182,15 @@ export default function ResolutionDrawer({
     setSelectedCostCenter("");
     setVarianceResolution("");
     setPOSearchQuery("");
+    setLineUpdates({});
   };
 
   const canSubmit = () => {
     switch (issueCategory) {
       case "coding":
+        if (hasMultipleLines) {
+          return Object.keys(lineUpdates).length === exception.affectedLines?.length;
+        }
         if (exception.type === "Missing GL Account") return !!selectedGLAccount;
         if (exception.type === "Missing Cost Center") return !!selectedCostCenter;
         return true;
@@ -149,6 +198,9 @@ export default function ResolutionDrawer({
         return !!varianceResolution;
       case "missing_document":
         return !!poSearchQuery || true;
+      case "duplicate":
+      case "data_integrity":
+        return false;
       default:
         return true;
     }
@@ -168,6 +220,8 @@ export default function ResolutionDrawer({
         return "Resolve Issue";
     }
   };
+
+  const showDefaultFooter = issueCategory !== "duplicate" && issueCategory !== "data_integrity";
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -214,72 +268,105 @@ export default function ResolutionDrawer({
 
           <Separator />
 
+          {issueCategory === "duplicate" && exception.duplicateMatch && (
+            <DuplicateDetective
+              currentInvoice={{
+                invoiceNumber: exception.invoice,
+                vendor: exception.vendor,
+                amount: exception.amount,
+                invoiceDate: exception.invoiceDate || new Date().toISOString().split('T')[0],
+              }}
+              duplicateMatch={exception.duplicateMatch}
+              onConfirmDuplicate={handleConfirmDuplicate}
+              onMarkAsUnique={handleMarkAsUnique}
+            />
+          )}
+
+          {issueCategory === "data_integrity" && exception.problematicValue && (
+            <DataFixer
+              issueType={exception.type as "Date Logic Error" | "UOM Mismatch" | "Zero Value"}
+              problematicValue={exception.problematicValue}
+              onUpdate={handleDataFix}
+            />
+          )}
+
           {issueCategory === "coding" && (
             <div className="space-y-4" data-testid="coding-resolution">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <FileText className="h-4 w-4 text-primary" />
-                <span>Assign Missing Coding</span>
-              </div>
-              
-              {exception.type === "Missing GL Account" && (
-                <div className="space-y-2">
-                  <Label htmlFor="gl-account">Select GL Account</Label>
-                  <Select value={selectedGLAccount} onValueChange={setSelectedGLAccount}>
-                    <SelectTrigger id="gl-account" data-testid="select-gl-account">
-                      <SelectValue placeholder="Choose GL Account..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {GL_ACCOUNTS.map((gl) => (
-                        <SelectItem key={gl.code} value={gl.code}>
-                          <span className="font-mono text-xs">{gl.code}</span>
-                          <span className="ml-2 text-muted-foreground">{gl.name}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    This GL Account will be applied to all line items on the invoice.
-                  </p>
-                </div>
-              )}
+              {hasMultipleLines && exception.affectedLines ? (
+                <SmartLineGrid
+                  issueType={exception.type as "Missing GL Account" | "Missing Cost Center"}
+                  affectedLines={exception.affectedLines}
+                  onLineUpdate={handleLineUpdate}
+                  onApplyToAll={handleApplyToAll}
+                />
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    <FileText className="h-4 w-4 text-primary" />
+                    <span>Assign Missing Coding</span>
+                  </div>
+                  
+                  {exception.type === "Missing GL Account" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="gl-account">Select GL Account</Label>
+                      <Select value={selectedGLAccount} onValueChange={setSelectedGLAccount}>
+                        <SelectTrigger id="gl-account" data-testid="select-gl-account">
+                          <SelectValue placeholder="Choose GL Account..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GL_ACCOUNTS.map((gl) => (
+                            <SelectItem key={gl.code} value={gl.code}>
+                              <span className="font-mono text-xs">{gl.code}</span>
+                              <span className="ml-2 text-muted-foreground">{gl.name}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        This GL Account will be applied to all line items on the invoice.
+                      </p>
+                    </div>
+                  )}
 
-              {exception.type === "Missing Cost Center" && (
-                <div className="space-y-2">
-                  <Label htmlFor="cost-center">Select Cost Center</Label>
-                  <Select value={selectedCostCenter} onValueChange={setSelectedCostCenter}>
-                    <SelectTrigger id="cost-center" data-testid="select-cost-center">
-                      <SelectValue placeholder="Choose Cost Center..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {COST_CENTERS.map((cc) => (
-                        <SelectItem key={cc.code} value={cc.code}>
-                          <span className="font-mono text-xs">{cc.code}</span>
-                          <span className="ml-2 text-muted-foreground">{cc.name}</span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-muted-foreground">
-                    The cost center determines which department will be charged.
-                  </p>
-                </div>
-              )}
+                  {exception.type === "Missing Cost Center" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="cost-center">Select Cost Center</Label>
+                      <Select value={selectedCostCenter} onValueChange={setSelectedCostCenter}>
+                        <SelectTrigger id="cost-center" data-testid="select-cost-center">
+                          <SelectValue placeholder="Choose Cost Center..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {COST_CENTERS.map((cc) => (
+                            <SelectItem key={cc.code} value={cc.code}>
+                              <span className="font-mono text-xs">{cc.code}</span>
+                              <span className="ml-2 text-muted-foreground">{cc.name}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        The cost center determines which department will be charged.
+                      </p>
+                    </div>
+                  )}
 
-              {exception.type === "Missing Tax Code" && (
-                <div className="space-y-2">
-                  <Label htmlFor="tax-code">Select Tax Code</Label>
-                  <Select>
-                    <SelectTrigger id="tax-code" data-testid="select-tax-code">
-                      <SelectValue placeholder="Choose Tax Code..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="V0">V0 - Zero Rated</SelectItem>
-                      <SelectItem value="V1">V1 - Standard Rate (20%)</SelectItem>
-                      <SelectItem value="V5">V5 - Reduced Rate (5%)</SelectItem>
-                      <SelectItem value="VX">VX - Exempt</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                  {exception.type === "Missing Tax Code" && (
+                    <div className="space-y-2">
+                      <Label htmlFor="tax-code">Select Tax Code</Label>
+                      <Select>
+                        <SelectTrigger id="tax-code" data-testid="select-tax-code">
+                          <SelectValue placeholder="Choose Tax Code..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="V0">V0 - Zero Rated</SelectItem>
+                          <SelectItem value="V1">V1 - Standard Rate (20%)</SelectItem>
+                          <SelectItem value="V5">V5 - Reduced Rate (5%)</SelectItem>
+                          <SelectItem value="VX">VX - Exempt</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -522,26 +609,28 @@ export default function ResolutionDrawer({
           )}
         </div>
 
-        <SheetFooter className="flex-shrink-0 border-t pt-4">
-          <div className="flex w-full gap-3">
-            <Button 
-              variant="ghost" 
-              onClick={onClose} 
-              className="flex-1"
-              data-testid="button-cancel-resolution"
-            >
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSubmit}
-              disabled={!canSubmit() || isSubmitting}
-              className="flex-1 bg-[#ff0d5e] hover:bg-[#e00b54] text-white"
-              data-testid="button-submit-resolution"
-            >
-              {isSubmitting ? "Processing..." : getActionButtonLabel()}
-            </Button>
-          </div>
-        </SheetFooter>
+        {showDefaultFooter && (
+          <SheetFooter className="flex-shrink-0 border-t pt-4">
+            <div className="flex w-full gap-3">
+              <Button 
+                variant="ghost" 
+                onClick={onClose} 
+                className="flex-1"
+                data-testid="button-cancel-resolution"
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSubmit}
+                disabled={!canSubmit() || isSubmitting}
+                className="flex-1 bg-[#ff0d5e] hover:bg-[#e00b54] text-white"
+                data-testid="button-submit-resolution"
+              >
+                {isSubmitting ? "Processing..." : getActionButtonLabel()}
+              </Button>
+            </div>
+          </SheetFooter>
+        )}
       </SheetContent>
     </Sheet>
   );

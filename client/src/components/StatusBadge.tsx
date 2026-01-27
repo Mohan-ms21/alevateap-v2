@@ -22,6 +22,7 @@ interface StatusBadgeProps {
   context?: StatusContext | string;
   size?: "default" | "sm" | "lg";
   showContext?: boolean;
+  showSubStatusOnly?: boolean;
   onContextClick?: () => void;
 }
 
@@ -147,7 +148,7 @@ const statusConfig: Record<string, StatusConfig> = {
   },
 };
 
-export default function StatusBadge({ status, context, size = "default", showContext = true, onContextClick }: StatusBadgeProps) {
+export default function StatusBadge({ status, context, size = "default", showContext = true, showSubStatusOnly = false, onContextClick }: StatusBadgeProps) {
   const normalizedStatus = status.toLowerCase();
   const config = statusConfig[normalizedStatus] || statusConfig.pending;
   const Icon = config.icon;
@@ -174,6 +175,22 @@ export default function StatusBadge({ status, context, size = "default", showCon
         return null;
     }
   };
+
+  // Sub-Status Only Mode: Just show the issue pill without the main status chip
+  if (showSubStatusOnly && context) {
+    const ContextIcon = getContextIcon();
+    return (
+      <div 
+        className="inline-flex items-center px-2.5 py-1 text-[11px] font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-slate-800 hover:border-gray-400 dark:hover:border-slate-500 transition-colors"
+        title={context}
+        onClick={onContextClick}
+        data-testid={`badge-substatus-${normalizedStatus}`}
+      >
+        {ContextIcon}
+        <span className="truncate max-w-[120px]">{context}</span>
+      </div>
+    );
+  }
 
   if (context && showContext) {
     const ContextIcon = getContextIcon();
