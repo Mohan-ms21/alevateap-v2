@@ -206,6 +206,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
 };
 
 const QUEUE_TABS = [
+  { id: "all", label: "All" },
   { id: "my_tasks", label: "My Tasks" },
   { id: "returned_to_ap", label: "Returned to AP", roleRestricted: true },
   { id: "unassigned", label: "Unassigned" },
@@ -230,7 +231,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [globalFilter, setGlobalFilter] = useState("");
   const [rowSelection, setRowSelection] = useState({});
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 25 });
-  const [activeQueueTab, setActiveQueueTab] = useState("my_tasks");
+  const [activeQueueTab, setActiveQueueTab] = useState("all");
   
   const [savedViews, setSavedViews] = useState<SavedView[]>([]);
   const [savedFilters, setSavedFilters] = useState<SavedFilter[]>([]);
@@ -471,6 +472,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
 
   const queueCounts = useMemo(() => {
     return {
+      all: exceptions.length,
       my_tasks: exceptions.filter(e => e.assignedTo === currentUser).length,
       returned_to_ap: exceptions.filter(e => e.returnedToAP === true).length,
       unassigned: exceptions.filter(e => !e.assignedTo).length,
