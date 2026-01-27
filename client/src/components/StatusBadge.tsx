@@ -158,19 +158,38 @@ export default function StatusBadge({ status, context, size = "default", showCon
     lg: 'h-3.5 w-3.5'
   };
 
+  // Get contextual icon for sub-status chip based on main status
+  const getContextIcon = () => {
+    switch (normalizedStatus) {
+      case 'exception':
+        return <AlertTriangle className="w-3 h-3 text-[#ff2900] mr-1.5 flex-shrink-0" />;
+      case 'needs review':
+        return <AlertCircle className="w-3 h-3 text-amber-500 mr-1.5 flex-shrink-0" />;
+      case 'processing':
+        return <Sparkles className="w-3 h-3 text-[#6b47d7] mr-1.5 flex-shrink-0" />;
+      case 'on hold':
+        return <PauseCircle className="w-3 h-3 text-yellow-600 mr-1.5 flex-shrink-0" />;
+      default:
+        return null;
+    }
+  };
+
   if (context && showContext) {
+    const ContextIcon = getContextIcon();
+    
     return (
       <div 
-        className="flex flex-col items-start gap-1 min-w-[150px]"
+        className="flex flex-col items-start gap-0.5 min-w-[150px]"
         data-testid={`badge-status-${normalizedStatus}`}
       >
-        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md whitespace-nowrap ${colors.chip}`}>
+        <div className={`inline-flex items-center gap-1.5 px-2 py-[2px] rounded-md whitespace-nowrap ${colors.chip}`}>
           <Icon className={iconSizes[size]} />
           <span className="text-[10px] font-bold uppercase tracking-wide">
             {config.label}
           </span>
         </div>
-        <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 shadow-sm max-w-full">
+        <div className="inline-flex items-center px-1.5 py-[2px] rounded-md bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 shadow-sm max-w-full">
+          {ContextIcon}
           <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300 truncate">
             {context}
           </span>
