@@ -229,7 +229,7 @@ export default function StatusBadge({ status, context, size = "default", showCon
 
   if (context && showContext) {
     return (
-      <div className="flex flex-col items-start gap-0.5" data-testid={`badge-status-${normalizedStatus}`}>
+      <div className="flex flex-col items-start gap-1" data-testid={`badge-status-${normalizedStatus}`}>
         <Badge 
           variant="outline" 
           className={`gap-1.5 ${sizeClasses[size]} ${config.bgClass} ${config.textClass} ${config.borderClass} font-medium`}
@@ -237,9 +237,12 @@ export default function StatusBadge({ status, context, size = "default", showCon
           <Icon className={iconSizes[size]} />
           {config.label}
         </Badge>
-        <span className={`text-[10px] font-medium pl-0.5 ${contextColorClass}`}>
+        <Badge 
+          variant="outline" 
+          className={`text-[10px] px-2 py-0.5 ${contextColorClass} bg-muted/50 border-muted-foreground/20`}
+        >
           {context}
-        </span>
+        </Badge>
       </div>
     );
   }
