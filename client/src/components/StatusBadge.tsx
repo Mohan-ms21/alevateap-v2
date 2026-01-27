@@ -161,7 +161,7 @@ export default function StatusBadge({ status, context, size = "default", showCon
   if (context && showContext) {
     return (
       <div 
-        className="flex flex-col items-start gap-1 min-w-[140px]"
+        className="flex flex-col items-start gap-1 min-w-[140px] max-w-[180px]"
         data-testid={`badge-status-${normalizedStatus}`}
       >
         <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md ${colors.chip}`}>
@@ -170,8 +170,8 @@ export default function StatusBadge({ status, context, size = "default", showCon
             {config.label}
           </span>
         </div>
-        <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
-          <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300">
+        <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 shadow-sm truncate max-w-full">
+          <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300 truncate">
             {context}
           </span>
         </div>
