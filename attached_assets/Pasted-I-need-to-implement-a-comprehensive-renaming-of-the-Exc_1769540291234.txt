@@ -1,0 +1,37 @@
+I need to implement a comprehensive renaming of the "Exceptions" domain across the application to align with our new V2 nomenclature. 
+
+**There are two distinct updates to perform:**
+1. **The Page/Workspace:** Rename "Exceptions" to **"Resolution Center"**.
+2. **The Business Rule Phase:** Rename Phase 4 "Exception" to **"Variance & Controls"**.
+
+Please perform the following updates:
+
+### **1. Update Navigation & Page Titles (The "Resolution Center")**
+* **Sidebar (`Sidebar.tsx`):**
+    * Find the navigation item labeled "Exceptions".
+    * Rename Label to **"Resolution Center"**.
+    * (Optional) Update Icon: Use `ClipboardCheck` or `Gavel` if appropriate, but the existing icon is likely fine.
+* **Page Header (`ExceptionList.tsx` or `ResolutionCenter.tsx`):**
+    * Update the `<h1>` Page Title to **"Resolution Center"**.
+    * Update the Sub-header/Description to: *"Manage and resolve all invoice blocks, data validation issues, and ERP posting errors."*
+
+### **2. Update Business Rules Engine (The "Variance & Controls" Phase)**
+* **Rule Types Definition (`types/rules.ts`):**
+    * Update the `RuleCategory` type (or label map). Change 'Exception' label to **'Variance & Controls'**.
+* **Rule Dashboard (`RuleList.tsx` / Tabs):**
+    * Rename the tab "Exception" (Phase 4) to **"Variance & Controls"**.
+* **Create Rule Modal (`CreateRuleModal.tsx`):**
+    * **Card Title:** Rename "Exception" to **"Variance & Controls"**.
+    * **Card Description:** Update to: *"Detect price/quantity mismatches, enforce receipt requirements, and flag process violations."*
+    * **Icon:** Ensure the icon (Caution Triangle) remains, as it fits "Controls".
+
+### **3. Update Rule Builder UI (`BuildRule.tsx`):**
+* When the user selects "Variance & Controls", ensure the header says **"Build Rule: Variance & Controls"**.
+* Update any helper text that says "Exception rules run after..." to: *"Variance & Control rules run after Matching..."*
+
+### **4. Verification (Mock Data):**
+* Check `mock-rules.ts`. If there are pre-seeded rules labeled "Exception", update their visible category label to "Variance & Controls".
+
+**Summary of Outcome:**
+* The User goes to the **"Resolution Center"** (Sidebar) to fix issues.
+* The User configures **"Variance & Controls"** (Rule Builder) to catch those issues.

@@ -476,7 +476,7 @@ function getRelativeTime(dateStr: string | null | undefined): string {
   return date.toLocaleDateString();
 }
 
-// Phase execution order: 1-Data Quality, 2-Matching, 3-Coding, 4-Exception, 5-Auto-Approval, 6-Routing
+// Phase execution order: 1-Data Quality, 2-Matching, 3-Coding, 4-Variance & Controls, 5-Auto-Approval, 6-Routing
 const ruleTypeConfig: Record<RuleType, { label: string; description: string; icon: any; color: string; phase: number; phaseLabel: string }> = {
   validation: {
     label: "Data Quality",
@@ -503,12 +503,12 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
     phaseLabel: "Phase 3: Enrich Data"
   },
   exception: {
-    label: "Exception",
-    description: "Create exceptions for review based on conditions",
+    label: "Variance & Controls",
+    description: "Detect price/quantity mismatches, enforce receipt requirements, and flag process violations",
     icon: AlertTriangle,
     color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
     phase: 4,
-    phaseLabel: "Phase 4: Validate Output"
+    phaseLabel: "Phase 4: Variance & Controls"
   },
   auto_approval: {
     label: "Auto-Approval",
@@ -4906,7 +4906,7 @@ export default function BusinessRules() {
     { phase: 1, label: "Phase 1: Data Quality", category: "validation" as RuleCategory },
     { phase: 2, label: "Phase 2: Matching", category: "matching" as RuleCategory },
     { phase: 3, label: "Phase 3: Coding & Allocation", category: "coding" as RuleCategory },
-    { phase: 4, label: "Phase 4: Exception", category: "exception" as RuleCategory },
+    { phase: 4, label: "Phase 4: Variance & Controls", category: "exception" as RuleCategory },
     { phase: 5, label: "Phase 5: Auto-Approval", category: "approval" as RuleCategory },
     { phase: 6, label: "Phase 6: Approval Routing", category: "routing" as RuleCategory },
   ];

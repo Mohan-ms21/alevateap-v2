@@ -61,7 +61,7 @@ const ruleTypeConfig: Record<string, { label: string; color: string; phase: numb
     phase: 5
   },
   "exception": { 
-    label: "Exception Rule", 
+    label: "Variance & Controls", 
     color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
     phase: 4
   },

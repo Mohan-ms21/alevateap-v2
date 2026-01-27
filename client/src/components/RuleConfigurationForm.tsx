@@ -684,10 +684,10 @@ export default function RuleConfigurationForm({
           <div className="space-y-4 p-4 rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              <Label className="font-medium text-amber-700 dark:text-amber-300">Exception Settings</Label>
+              <Label className="font-medium text-amber-700 dark:text-amber-300">Variance & Controls Settings</Label>
             </div>
             <p className="text-sm text-muted-foreground">
-              Exception rules automatically create review items when conditions are met.
+              Variance & Control rules run after Matching to detect price/quantity mismatches, enforce receipt requirements, and flag process violations.
               Configure the exception message and priority in the Actions section below.
             </p>
           </div>
