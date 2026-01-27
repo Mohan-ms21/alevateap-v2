@@ -706,6 +706,9 @@ export default function GlobalSettings() {
   // Operational KPIs & Targets
   const [portalAdoptionTarget, setPortalAdoptionTarget] = useState([50]);
   const [onboardingCriticalThreshold, setOnboardingCriticalThreshold] = useState("14");
+  const [processingTimeValue, setProcessingTimeValue] = useState("2");
+  const [processingTimeUnit, setProcessingTimeUnit] = useState<"hours" | "days">("days");
+  const [targetResolutionTime, setTargetResolutionTime] = useState("2");
   
   const [exceptionRoutes, setExceptionRoutes] = useState<ExceptionRoute[]>([
     { id: "1", exceptionType: "price_variance", owner: "buyer" },
@@ -2426,22 +2429,57 @@ export default function GlobalSettings() {
                     <div className="flex-1">
                       <Label className="flex items-center mb-2">
                         Average Processing Time
-                        <InfoTooltip content="Target average time from invoice receipt to posting (in hours)." />
+                        <InfoTooltip content="Target average time from invoice receipt to posting." />
                       </Label>
                       <p className="text-xs text-muted-foreground">
-                        Target: Process invoices within 24 hours
+                        Target: Process invoices within {processingTimeValue} {processingTimeUnit}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
                         type="number"
                         min="1"
-                        max="168"
-                        defaultValue="24"
+                        max={processingTimeUnit === "hours" ? "168" : "30"}
+                        value={processingTimeValue}
+                        onChange={(e) => setProcessingTimeValue(e.target.value)}
                         className="w-20 h-8"
                         data-testid="input-processing-time-target"
                       />
-                      <span className="text-sm text-muted-foreground">hours</span>
+                      <Select value={processingTimeUnit} onValueChange={(v: "hours" | "days") => setProcessingTimeUnit(v)}>
+                        <SelectTrigger className="w-24 h-8" data-testid="select-processing-time-unit">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hours">Hours</SelectItem>
+                          <SelectItem value="days">Days</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex-1">
+                      <Label className="flex items-center mb-2">
+                        Target Resolution Time
+                        <InfoTooltip content="Maximum time allowed to resolve an exception before it is flagged as an SLA breach." />
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
+                        Internal SLA: Resolve exceptions within {targetResolutionTime} days
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="1"
+                        max="30"
+                        value={targetResolutionTime}
+                        onChange={(e) => setTargetResolutionTime(e.target.value)}
+                        className="w-20 h-8"
+                        data-testid="input-target-resolution-time"
+                      />
+                      <span className="text-sm text-muted-foreground">Days</span>
                     </div>
                   </div>
                 </CardContent>

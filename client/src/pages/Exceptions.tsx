@@ -2,8 +2,9 @@ import { useState, useMemo } from "react";
 import ExceptionsTable, { Exception } from "@/components/ExceptionsTable";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2 } from "lucide-react";
+import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 // Entity to currency mapping
@@ -22,10 +23,15 @@ const entityNames: Record<string, string> = {
   "DE-100": "DE-100 - Germany HQ",
 };
 
+// Global Settings - Target Resolution Time (would come from settings in real app)
+const TARGET_RESOLUTION_TIME_DAYS = 2;
+
 export default function Exceptions() {
   const { toast } = useToast();
   const [selectedScope, setSelectedScope] = useState("global");
   
+  // Mock data with receivedDate field
+  // Today is Jan 27, 2026 - items with receivedDate 3+ days ago will breach the 2-day SLA
   const [exceptions, setExceptions] = useState<Exception[]>([
     { 
       id: "EXC-240-001", 
@@ -37,7 +43,8 @@ export default function Exceptions() {
       daysOpen: 2,
       amount: 4850,
       dueDate: "2026-01-29",
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-25" // 2 days ago - within SLA
     },
     { 
       id: "EXC-240-002", 
@@ -49,7 +56,8 @@ export default function Exceptions() {
       daysOpen: 2,
       amount: 4850,
       dueDate: "2026-01-29",
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-25" // 2 days ago - within SLA
     },
     { 
       id: "EXC-240-003", 
@@ -61,7 +69,8 @@ export default function Exceptions() {
       daysOpen: 2,
       amount: 4850,
       dueDate: "2026-01-31",
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-25" // 2 days ago - within SLA
     },
     { 
       id: "EXC-241-001", 
@@ -74,7 +83,8 @@ export default function Exceptions() {
       amount: 12400,
       dueDate: "2026-01-28",
       returnedToAP: true,
-      entityId: "CA-100"
+      entityId: "CA-100",
+      receivedDate: "2026-01-22" // 5 days ago - BREACH
     },
     { 
       id: "EXC-241-002", 
@@ -87,7 +97,8 @@ export default function Exceptions() {
       amount: 12400,
       dueDate: "2026-01-28",
       returnedToAP: true,
-      entityId: "CA-100"
+      entityId: "CA-100",
+      receivedDate: "2026-01-22" // 5 days ago - BREACH
     },
     { 
       id: "EXC-242-001", 
@@ -99,7 +110,8 @@ export default function Exceptions() {
       daysOpen: 1,
       amount: 8200,
       dueDate: "2026-02-05",
-      entityId: "DE-100"
+      entityId: "DE-100",
+      receivedDate: "2026-01-26" // 1 day ago - within SLA
     },
     { 
       id: "EXC-243-001", 
@@ -112,7 +124,8 @@ export default function Exceptions() {
       amount: 5200,
       dueDate: "2026-01-30",
       returnedToAP: true,
-      entityId: "DE-100"
+      entityId: "DE-100",
+      receivedDate: "2026-01-24" // 3 days ago - BREACH
     },
     { 
       id: "EXC-244-001", 
@@ -124,7 +137,8 @@ export default function Exceptions() {
       daysOpen: 7,
       amount: 15600,
       dueDate: "2026-01-25",
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-20" // 7 days ago - BREACH
     },
     { 
       id: "EXC-244-002", 
@@ -136,7 +150,8 @@ export default function Exceptions() {
       daysOpen: 7,
       amount: 15600,
       dueDate: "2026-01-25",
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-20" // 7 days ago - BREACH
     },
     { 
       id: "EXC-245-001", 
@@ -149,7 +164,8 @@ export default function Exceptions() {
       amount: 24500,
       dueDate: "2026-01-27",
       postingError: true,
-      entityId: "CA-100"
+      entityId: "CA-100",
+      receivedDate: "2026-01-23" // 4 days ago - BREACH
     },
     { 
       id: "EXC-245-002", 
@@ -162,7 +178,8 @@ export default function Exceptions() {
       amount: 24500,
       dueDate: "2026-01-27",
       postingError: true,
-      entityId: "CA-100"
+      entityId: "CA-100",
+      receivedDate: "2026-01-23" // 4 days ago - BREACH
     },
     { 
       id: "EXC-246-001", 
@@ -174,7 +191,8 @@ export default function Exceptions() {
       daysOpen: 1,
       amount: 3750,
       dueDate: "2026-02-10",
-      entityId: "DE-100"
+      entityId: "DE-100",
+      receivedDate: "2026-01-26" // 1 day ago - within SLA
     },
     { 
       id: "EXC-247-001", 
@@ -187,7 +205,8 @@ export default function Exceptions() {
       amount: 1299,
       dueDate: "2026-01-26",
       postingError: true,
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-21" // 6 days ago - BREACH
     },
     { 
       id: "EXC-247-002", 
@@ -200,7 +219,8 @@ export default function Exceptions() {
       amount: 1299,
       dueDate: "2026-01-26",
       postingError: true,
-      entityId: "US-100"
+      entityId: "US-100",
+      receivedDate: "2026-01-21" // 6 days ago - BREACH
     },
     { 
       id: "EXC-248-001", 
@@ -212,7 +232,8 @@ export default function Exceptions() {
       daysOpen: 3,
       amount: 8750,
       dueDate: "2026-01-30",
-      entityId: "DE-100"
+      entityId: "DE-100",
+      receivedDate: "2026-01-24" // 3 days ago - BREACH
     },
     { 
       id: "EXC-248-002", 
@@ -224,7 +245,8 @@ export default function Exceptions() {
       daysOpen: 3,
       amount: 8750,
       dueDate: "2026-01-30",
-      entityId: "DE-100"
+      entityId: "DE-100",
+      receivedDate: "2026-01-24" // 3 days ago - BREACH
     },
   ]);
 
@@ -247,12 +269,18 @@ export default function Exceptions() {
     ? (filteredExceptions.reduce((sum, e) => sum + e.daysOpen, 0) / filteredExceptions.length).toFixed(1)
     : "0";
   
+  // SLA Breach Risk: Exceptions stuck longer than targetResolutionTime
+  // Logic: daysStuck = Today - receivedDate
+  // If daysStuck > targetResolutionTime, count as breach
   const today = new Date();
-  const slaDaysThreshold = 3;
-  const slaBreachRisk = filteredExceptions.filter(e => {
-    const dueDate = new Date(e.dueDate);
-    const daysUntilDue = Math.ceil((dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-    return daysUntilDue <= slaDaysThreshold;
+  today.setHours(0, 0, 0, 0); // Normalize to start of day
+  
+  const slaBreachCount = filteredExceptions.filter(e => {
+    if (!e.receivedDate) return false;
+    const receivedDate = new Date(e.receivedDate);
+    receivedDate.setHours(0, 0, 0, 0); // Normalize to start of day
+    const daysStuck = Math.floor((today.getTime() - receivedDate.getTime()) / (1000 * 60 * 60 * 24));
+    return daysStuck > TARGET_RESOLUTION_TIME_DAYS; // Strictly greater than
   }).length;
 
   const handleResolve = (id: string, resolution: string, notes: string) => {
@@ -329,13 +357,21 @@ export default function Exceptions() {
           <p className="text-2xl font-bold mt-1" data-testid="metric-open-exceptions">{openExceptions}</p>
           <p className="text-xs text-muted-foreground mt-1">Total Value: <span className="font-semibold text-foreground">{currentCurrency.code} {totalValue.toLocaleString()}</span></p>
         </Card>
-        <Card className={`p-4 ${slaBreachRisk > 0 ? "border-destructive bg-destructive/5" : ""}`}>
+        <Card className={`p-4 ${slaBreachCount > 0 ? "border-destructive bg-destructive/5" : ""}`}>
           <div className="flex items-center gap-2">
-            <Clock className={`h-4 w-4 ${slaBreachRisk > 0 ? "text-destructive" : "text-muted-foreground"}`} />
-            <p className="text-xs font-medium text-muted-foreground">SLA Breach Risk</p>
+            <Clock className={`h-4 w-4 ${slaBreachCount > 0 ? "text-destructive" : "text-muted-foreground"}`} />
+            <p className="text-xs font-medium text-muted-foreground">Internal SLA Breaches</p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-3 w-3 text-muted-foreground cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[250px]">
+                <p className="text-xs">Shows the number of exceptions that have been open longer than the Internal Target of {TARGET_RESOLUTION_TIME_DAYS} days defined in Global Settings.</p>
+              </TooltipContent>
+            </Tooltip>
           </div>
-          <p className={`text-2xl font-bold mt-1 ${slaBreachRisk > 0 ? "text-destructive" : ""}`} data-testid="metric-sla-breach-risk">{slaBreachRisk}</p>
-          <p className="text-xs text-muted-foreground mt-1">Due within 3 days</p>
+          <p className={`text-2xl font-bold mt-1 ${slaBreachCount > 0 ? "text-destructive" : ""}`} data-testid="metric-sla-breach-risk">{slaBreachCount}</p>
+          <p className="text-xs text-muted-foreground mt-1">Exceeded {TARGET_RESOLUTION_TIME_DAYS} day target</p>
         </Card>
         <Card className={`p-4 ${unassignedCount > 0 ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20" : ""}`}>
           <div className="flex items-center gap-2">

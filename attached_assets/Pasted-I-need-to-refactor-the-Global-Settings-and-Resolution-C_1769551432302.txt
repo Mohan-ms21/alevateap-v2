@@ -1,0 +1,44 @@
+I need to refactor the "Global Settings" and "Resolution Center" to implement the "Internal Efficiency SLA" logic we discussed.
+
+### **1. Update Global Settings (`GlobalSettings.tsx`)**
+In the "Operational KPIs & Targets" section:
+
+**A. "Average Processing Time" Unit Toggle:**
+* Change the static "hours" text to a **Select/Dropdown**.
+* **Options:** `Hours`, `Days`.
+* **State:** `processingTimeUnit` (Default: 'Days').
+
+**B. Add "Target Resolution Time" Field:**
+* Add a new input row below "Average Processing Time".
+* **Label:** "Target Resolution Time".
+* **Description:** "Maximum time allowed to resolve an exception before it is flagged as an SLA breach."
+* **Input:** Number (Default: 2).
+* **Unit:** Fixed label "Days" (or reuse the toggle above if you prefer consistency, but "Days" is standard here).
+* **State:** `targetResolutionTime`.
+
+### **2. Update Resolution Center Widget (`ResolutionCenter.tsx`)**
+Refactor the Red KPI Card (formerly "SLA Breach Risk") to reflect **Internal Efficiency**.
+
+**A. Calculation Logic:**
+* **Goal:** Count items stuck in the queue longer than the target.
+* **Formula:**
+    ```typescript
+    const targetHours = globalSettings.targetResolutionTime * 24; // Convert days to hours
+    const breachCount = invoices.filter(inv => {
+      const hoursInQueue = (new Date().getTime() - new Date(inv.receivedDate).getTime()) / (1000 * 60 * 60);
+      return inv.status === 'Exception' && hoursInQueue > targetHours;
+    }).length;
+    ```
+
+**B. Visual Updates:**
+* **Title:** **"Internal SLA Breaches"**
+* **Sub-text:** Change "Due within 3 days" to **"Exceeded [X] day target"** (where [X] is the value from settings).
+* **Tooltip:** Add a tooltip to the "Info" icon (or the card itself):
+    * *"Shows the number of invoices that have been in 'Exception' status longer than the Internal Target of [X] days defined in Global Settings."*
+
+**3. Mock Data Update:**
+* Ensure `mock-invoices.ts` has `receivedDate` fields.
+* Create 2-3 invoices with `receivedDate` = 4 days ago (so they trigger the breach count of "2 days").
+
+**Outcome:**
+The dashboard now tracks "How slow are we?" (Internal SLA) instead of "When do we pay?" (Vendor Due Date).
