@@ -286,7 +286,10 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       setSavedFilters(parsedFilters);
       
       if (storedColumnOrder) {
-        setColumnOrder(JSON.parse(storedColumnOrder));
+        // Ensure actions column is always last
+        const parsedOrder = JSON.parse(storedColumnOrder) as string[];
+        const withoutActions = parsedOrder.filter(col => col !== "actions");
+        setColumnOrder([...withoutActions, "actions"]);
       } else {
         setColumnOrder(DEFAULT_COLUMN_ORDER);
       }
@@ -989,13 +992,15 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
                       }}
                       onDrop={(e) => {
                         e.preventDefault();
-                        if (draggedColumn && draggedColumn !== column.id) {
+                        if (draggedColumn && draggedColumn !== column.id && draggedColumn !== "actions" && column.id !== "actions") {
                           const newOrder = [...columnOrder];
                           const fromIndex = newOrder.indexOf(draggedColumn);
                           const toIndex = newOrder.indexOf(column.id);
                           newOrder.splice(fromIndex, 1);
                           newOrder.splice(toIndex, 0, draggedColumn);
-                          setColumnOrder(newOrder);
+                          // Ensure actions column stays at the end
+                          const withoutActions = newOrder.filter(col => col !== "actions");
+                          setColumnOrder([...withoutActions, "actions"]);
                         }
                         setDraggedColumn(null);
                       }}
