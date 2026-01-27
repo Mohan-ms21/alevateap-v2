@@ -1,0 +1,109 @@
+I need to update the `InvoiceStatus` and `StatusContext` types to match the finalized Alevate AP v2.0 schema.
+This update aligns the sub-statuses directly with our Business Rule Conditions (Data Quality & Exceptions).
+
+**1. Update `types/invoice.ts`:**
+Replace the existing definitions with this comprehensive list:
+
+```typescript
+export type InvoiceStatus =
+  // Ingestion
+  | 'Received'
+  // Validation (Data Quality & AI)
+  | 'Needs Review'
+  // Processing
+  | 'Processing'
+  // Business Exceptions
+  | 'Exception'
+  // Manual Holds
+  | 'On Hold'
+  // Workflow
+  | 'Pending Approval'
+  | 'Approved'
+  // ERP Integration
+  | 'Posting'
+  | 'Posted'
+  | 'Posting Error'
+  // Termination
+  | 'Paid'
+  | 'Rejected'
+  | 'Cancelled'
+  | 'Reversed';
+
+export type StatusContext =
+  // --- INGESTION ---
+  | 'New'
+  | 'Capture Low Confidence'
+
+  // --- NEEDS REVIEW (Data Quality Rules & Field Settings) ---
+  // Mapped from Data Quality Rule IF Conditions:
+  | 'Duplicate Detected'       // Invoice Number regex/lookup
+  | 'Date Logic Error'         // Due Date < Invoice Date
+  | 'Invalid Currency'         // Not in master data
+  | 'UOM Mismatch'             // Unit of Measure issue
+  | 'Total Amount Mismatch'    // Line items != Header
+  | 'Invalid PO Format'        // Regex failure
+  | 'Invalid Tax ID'           // Format failure
+  // Mapped from Field Settings:
+  | 'Missing Mandatory Data'
+  // Mapped from AI Thresholds:
+  | 'Low Confidence Prediction'
+
+  // --- PROCESSING ---
+  | 'Business Rules'
+  | 'AI Coding'
+  | 'AI Agent Active'
+
+  // --- EXCEPTIONS (Exception Rules) ---
+  // Mapped from Exception Rule IF Conditions:
+  | 'Price Variance'
+  | 'Quantity Variance'
+  | 'Tax Variance'
+  | 'Unplanned Freight'
+  | 'Unexpected Line'
+  | 'Missing GL Account'
+  | 'Missing Cost Center'
+  | 'Missing PO'
+  // Explicit User Request (based on configuration in matching rule under Exceptions-> Smart Wait for GR):
+  | 'Awaiting GR'
+
+  // --- ON HOLD ---
+  | 'Payment Block'
+  | 'Vendor Investigation'
+  | 'Internal Inquiry'
+  | 'Awaiting Credit Note'
+  | 'Disputed'
+
+  // --- PENDING APPROVAL (based of the Alevate AP's default System role or Functional role in the customer's Organization which is part of the Functional role field in Users) ---
+  | 'With Buyer'
+  | 'With Requisitioner'
+  | 'With MDM Specialist' 
+  | 'With Cost Center Owner'
+  | 'With Project Manager'
+  | 'With CFO'
+
+  // --- APPROVED ---
+  | 'Auto-Approved'
+  | 'Manually Approved'
+
+  // --- POSTING ---
+  | 'Syncing...'
+  // --- POSTED ---
+  | 'Success'
+  | 'Payment Blocked'      // Sub-status of Posted
+  // --- POSTING Error ---
+  | 'Period Closed'        // Sub-status of Posting Error
+  | 'Vendor Blocked'       // Sub-status of Posting Error
+
+  // --- PAID ---
+  | 'Full Payment'
+  | 'Partial Payment'
+  // --- PAID ---
+  | 'Returned to Vendor'
+  | 'Internal Reject'
+  // --- CANCELLED ---
+  | 'Duplicate'            // Pre-ERP Cancelled
+  | 'Entry Mistake';      // Pre-ERP Cancelled
+  // --- REVERSED ---
+
+2. Update the color mappings to ensure these new specific contexts have appropriate visual cues.
+3. Update StatusBadge.tsx: Ensure the component renders the context string (e.g., "Price Variance") as a sub-label below the main badge to give the user immediate insight into why the invoice is in that state.

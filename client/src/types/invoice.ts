@@ -1,0 +1,125 @@
+export type InvoiceStatus =
+  | 'Received'
+  | 'Needs Review'
+  | 'Processing'
+  | 'Exception'
+  | 'On Hold'
+  | 'Pending Approval'
+  | 'Approved'
+  | 'Posting'
+  | 'Posted'
+  | 'Posting Error'
+  | 'Paid'
+  | 'Rejected'
+  | 'Cancelled'
+  | 'Reversed';
+
+export type StatusContext =
+  | 'New'
+  | 'Capture Low Confidence'
+  | 'Duplicate Detected'
+  | 'Date Logic Error'
+  | 'Invalid Currency'
+  | 'UOM Mismatch'
+  | 'Total Amount Mismatch'
+  | 'Invalid PO Format'
+  | 'Invalid Tax ID'
+  | 'Missing Mandatory Data'
+  | 'Low Confidence Prediction'
+  | 'Business Rules'
+  | 'AI Coding'
+  | 'AI Agent Active'
+  | 'Price Variance'
+  | 'Quantity Variance'
+  | 'Tax Variance'
+  | 'Unplanned Freight'
+  | 'Unexpected Line'
+  | 'Missing GL Account'
+  | 'Missing Cost Center'
+  | 'Missing PO'
+  | 'Awaiting GR'
+  | 'Payment Block'
+  | 'Vendor Investigation'
+  | 'Internal Inquiry'
+  | 'Awaiting Credit Note'
+  | 'Disputed'
+  | 'With Buyer'
+  | 'With Requisitioner'
+  | 'With MDM Specialist'
+  | 'With Cost Center Owner'
+  | 'With Project Manager'
+  | 'With CFO'
+  | 'Auto-Approved'
+  | 'Manually Approved'
+  | 'Syncing...'
+  | 'Success'
+  | 'Payment Blocked'
+  | 'Period Closed'
+  | 'Vendor Blocked'
+  | 'Full Payment'
+  | 'Partial Payment'
+  | 'Returned to Vendor'
+  | 'Internal Reject'
+  | 'Duplicate'
+  | 'Entry Mistake';
+
+export const STATUS_CATEGORIES = {
+  ingestion: ['Received'] as InvoiceStatus[],
+  validation: ['Needs Review'] as InvoiceStatus[],
+  processing: ['Processing'] as InvoiceStatus[],
+  exceptions: ['Exception'] as InvoiceStatus[],
+  holds: ['On Hold'] as InvoiceStatus[],
+  workflow: ['Pending Approval', 'Approved'] as InvoiceStatus[],
+  erp: ['Posting', 'Posted', 'Posting Error'] as InvoiceStatus[],
+  termination: ['Paid', 'Rejected', 'Cancelled', 'Reversed'] as InvoiceStatus[],
+};
+
+export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
+  'Received': ['New', 'Capture Low Confidence'],
+  'Needs Review': [
+    'Duplicate Detected',
+    'Date Logic Error',
+    'Invalid Currency',
+    'UOM Mismatch',
+    'Total Amount Mismatch',
+    'Invalid PO Format',
+    'Invalid Tax ID',
+    'Missing Mandatory Data',
+    'Low Confidence Prediction',
+  ],
+  'Processing': ['Business Rules', 'AI Coding', 'AI Agent Active'],
+  'Exception': [
+    'Price Variance',
+    'Quantity Variance',
+    'Tax Variance',
+    'Unplanned Freight',
+    'Unexpected Line',
+    'Missing GL Account',
+    'Missing Cost Center',
+    'Missing PO',
+    'Awaiting GR',
+  ],
+  'On Hold': [
+    'Payment Block',
+    'Vendor Investigation',
+    'Internal Inquiry',
+    'Awaiting Credit Note',
+    'Disputed',
+  ],
+  'Pending Approval': [
+    'With Buyer',
+    'With Requisitioner',
+    'With MDM Specialist',
+    'With Cost Center Owner',
+    'With Project Manager',
+    'With CFO',
+  ],
+  'Approved': ['Auto-Approved', 'Manually Approved'],
+  'Posting': ['Syncing...'],
+  'Posted': ['Success', 'Payment Blocked'],
+  'Posting Error': ['Period Closed', 'Vendor Blocked'],
+  'Paid': ['Full Payment', 'Partial Payment'],
+  'Rejected': ['Returned to Vendor', 'Internal Reject'],
+  'Cancelled': ['Duplicate', 'Entry Mistake'],
+  'Reversed': [],
+};

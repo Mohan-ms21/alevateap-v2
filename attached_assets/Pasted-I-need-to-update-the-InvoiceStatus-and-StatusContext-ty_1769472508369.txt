@@ -1,0 +1,100 @@
+I need to update the `InvoiceStatus` and `StatusContext` types to match the finalized Alevate AP v2.0 schema.
+This update aligns the sub-statuses directly with our Business Rule Conditions (Data Quality & Exceptions).
+
+**1. Update `types/invoice.ts`:**
+Replace the existing definitions with this comprehensive list:
+
+```typescript
+export type InvoiceStatus =
+  // Ingestion
+  | 'Received'
+  // Validation (Data Quality & AI)
+  | 'Needs Review'
+  // Processing
+  | 'Processing'
+  // Business Exceptions
+  | 'Exception'
+  // Manual Holds
+  | 'On Hold'
+  // Workflow
+  | 'Pending Approval'
+  | 'Approved'
+  // ERP Integration
+  | 'Posting'
+  | 'Posted'
+  | 'Posting Error'
+  // Termination
+  | 'Paid'
+  | 'Rejected'
+  | 'Cancelled'
+  | 'Reversed';
+
+export type StatusContext =
+  // --- INGESTION ---
+  | 'New'
+  | 'Capture Low Confidence'
+
+  // --- NEEDS REVIEW (Data Quality Rules & Field Settings) ---
+  // Mapped from Data Quality Rule IF Conditions:
+  | 'Duplicate Detected'       // Invoice Number regex/lookup
+  | 'Date Logic Error'         // Due Date < Invoice Date
+  | 'Invalid Currency'         // Not in master data
+  | 'UOM Mismatch'             // Unit of Measure issue
+  | 'Total Amount Mismatch'    // Line items != Header
+  | 'Invalid PO Format'        // Regex failure
+  | 'Invalid Tax ID'           // Format failure
+  // Mapped from Field Settings:
+  | 'Missing Mandatory Data'
+  // Mapped from AI Thresholds:
+  | 'Low Confidence Prediction'
+
+  // --- PROCESSING ---
+  | 'Business Rules'
+  | 'AI Coding'
+  | 'AI Agent Active'
+
+  // --- EXCEPTIONS (Exception Rules) ---
+  // Mapped from Exception Rule IF Conditions:
+  | 'Price Variance'
+  | 'Quantity Variance'
+  | 'Tax Variance'
+  | 'Unplanned Freight'
+  | 'Unexpected Line'
+  | 'Missing GL Account'
+  | 'Missing Cost Center'
+  | 'Missing PO'
+  // Explicit User Request:
+  | 'Awaiting GR'
+
+  // --- ON HOLD ---
+  | 'Payment Block'
+  | 'Vendor Investigation'
+  | 'Internal Inquiry'
+  | 'Awaiting Credit Note'
+  | 'Disputed'
+
+  // --- PENDING APPROVAL ---
+  | 'With Procurement'
+  | 'With Cost Center Owner'
+  | 'With Project Manager'
+  | 'With CFO'
+
+  // --- APPROVED ---
+  | 'Auto-Approved'
+  | 'Manually Approved'
+
+  // --- ERP / POSTING ---
+  | 'Syncing...'
+  | 'Success'
+  | 'Payment Blocked'      // Sub-status of Posted
+  | 'Period Closed'        // Sub-status of Posting Error
+  | 'Vendor Blocked'       // Sub-status of Posting Error
+
+  // --- TERMINATION ---
+  | 'Full Payment'
+  | 'Partial Payment'
+  | 'Returned to Vendor'
+  | 'Internal Reject'
+  | 'Auto-Rejected'
+  | 'Duplicate'            // Pre-ERP Cancelled
+  | 'Entry Mistake';       // Post-ERP Reversed
