@@ -162,13 +162,13 @@ export default function StatusBadge({ status, context, size = "default", showCon
   const getContextIcon = () => {
     switch (normalizedStatus) {
       case 'exception':
-        return <AlertTriangle className="w-2.5 h-2.5 text-[#ff2900] mr-1 flex-shrink-0" />;
+        return <AlertTriangle className="w-3.5 h-3.5 text-[#ff2900] mr-1.5 flex-shrink-0" />;
       case 'needs review':
-        return <AlertCircle className="w-2.5 h-2.5 text-amber-500 mr-1 flex-shrink-0" />;
+        return <AlertCircle className="w-3.5 h-3.5 text-amber-500 mr-1.5 flex-shrink-0" />;
       case 'processing':
-        return <Sparkles className="w-2.5 h-2.5 text-[#6b47d7] mr-1 flex-shrink-0" />;
+        return <Sparkles className="w-3.5 h-3.5 text-[#6b47d7] mr-1.5 flex-shrink-0" />;
       case 'on hold':
-        return <PauseCircle className="w-2.5 h-2.5 text-yellow-600 mr-1 flex-shrink-0" />;
+        return <PauseCircle className="w-3.5 h-3.5 text-yellow-600 mr-1.5 flex-shrink-0" />;
       default:
         return null;
     }
@@ -179,37 +179,28 @@ export default function StatusBadge({ status, context, size = "default", showCon
     
     return (
       <div 
-        className="flex flex-col items-start gap-[1px] min-w-[150px]"
+        className="flex flex-col items-start min-w-[150px]"
         data-testid={`badge-status-${normalizedStatus}`}
       >
-        <div className={`inline-flex items-center gap-1.5 px-2 py-[1px] rounded-md whitespace-nowrap leading-tight ${colors.chip}`}>
-          <Icon className="h-2.5 w-2.5" />
-          <span className="text-[10px] font-bold uppercase tracking-wide">
-            {config.label}
-          </span>
+        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide leading-none rounded-md whitespace-nowrap shadow-sm ${colors.chip}`}>
+          <Icon className="w-3.5 h-3.5" />
+          <span>{config.label}</span>
         </div>
-        <div className="inline-flex items-center px-1.5 py-[0.5px] rounded bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 shadow-sm max-w-full leading-relaxed">
+        <div className="inline-flex items-center px-2 py-0.5 mt-0.5 text-[11px] font-semibold text-gray-700 dark:text-gray-300 bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 rounded-md shadow-sm truncate max-w-full">
           {ContextIcon}
-          <span className="text-[10px] font-medium text-gray-700 dark:text-gray-300 truncate">
-            {context}
-          </span>
+          <span className="truncate">{context}</span>
         </div>
       </div>
     );
   }
 
-  const sizeClasses = {
-    sm: 'text-[10px] px-2 py-0.5',
-    default: 'text-[11px] px-2.5 py-1',
-    lg: 'text-xs px-3 py-1.5'
-  };
-
+  // Single pill styling - generous padding to match stacked badge visual weight
   return (
     <div 
-      className={`inline-flex items-center gap-1.5 rounded-md font-bold uppercase tracking-wider ${sizeClasses[size]} ${colors.chip}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold uppercase tracking-wide leading-none rounded-md whitespace-nowrap shadow-sm min-w-[150px] ${colors.chip}`}
       data-testid={`badge-status-${normalizedStatus}`}
     >
-      <Icon className={iconSizes[size]} />
+      <Icon className="w-3.5 h-3.5" />
       <span>{config.label}</span>
     </div>
   );
