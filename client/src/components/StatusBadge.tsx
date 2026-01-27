@@ -28,40 +28,22 @@ type ColorScheme = 'red' | 'yellow' | 'green' | 'purple' | 'teal' | 'gray';
 
 const STATUS_COLORS = {
   red: {
-    solid: 'bg-[#ff2900] text-white',
-    border: 'border-[#ff2900]',
-    splitHeader: 'bg-[#ff2900]',
-    splitBody: 'bg-[#fff5f5] text-[#cc2100]',
+    chip: 'bg-[#ff2900] text-white',
   },
   yellow: {
-    solid: 'bg-[#ffc600] text-black',
-    border: 'border-[#ffc600]',
-    splitHeader: 'bg-[#ffc600]',
-    splitBody: 'bg-[#fffdf0] text-[#8a6b00]',
+    chip: 'bg-[#ffc600] text-black',
   },
   green: {
-    solid: 'bg-[#39b54a] text-white',
-    border: 'border-[#39b54a]',
-    splitHeader: 'bg-[#39b54a]',
-    splitBody: 'bg-[#ebf9ed] text-[#2a8a38]',
+    chip: 'bg-[#39b54a] text-white',
   },
   purple: {
-    solid: 'bg-[#6b47d7] text-white',
-    border: 'border-[#6b47d7]',
-    splitHeader: 'bg-[#6b47d7]',
-    splitBody: 'bg-[#f3f0ff] text-[#5639b3]',
+    chip: 'bg-[#6b47d7] text-white',
   },
   teal: {
-    solid: 'bg-[#049b96] text-white',
-    border: 'border-[#049b96]',
-    splitHeader: 'bg-[#049b96]',
-    splitBody: 'bg-[#e6f7f6] text-[#037872]',
+    chip: 'bg-[#049b96] text-white',
   },
   gray: {
-    solid: 'bg-slate-500 text-white',
-    border: 'border-slate-400',
-    splitHeader: 'bg-slate-500',
-    splitBody: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    chip: 'bg-slate-500 text-white',
   },
 };
 
@@ -177,21 +159,19 @@ export default function StatusBadge({ status, context, size = "default", showCon
   };
 
   if (context && showContext) {
-    const headerTextColor = config.colorScheme === 'yellow' ? 'text-black' : 'text-white';
-    
     return (
       <div 
-        className={`flex flex-col min-w-[130px] max-w-[160px] rounded-md overflow-hidden border ${colors.border}`}
+        className="flex flex-col items-start gap-1 min-w-[140px]"
         data-testid={`badge-status-${normalizedStatus}`}
       >
-        <div className={`h-5 flex items-center justify-center gap-1 ${colors.splitHeader} ${headerTextColor}`}>
+        <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md ${colors.chip}`}>
           <Icon className={iconSizes[size]} />
-          <span className="text-[10px] font-bold uppercase tracking-wider">
+          <span className="text-[11px] font-bold uppercase tracking-wider">
             {config.label}
           </span>
         </div>
-        <div className={`h-6 flex items-center justify-center px-2 ${colors.splitBody}`}>
-          <span className="text-[11px] font-medium truncate">
+        <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 shadow-sm">
+          <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300">
             {context}
           </span>
         </div>
@@ -200,14 +180,14 @@ export default function StatusBadge({ status, context, size = "default", showCon
   }
 
   const sizeClasses = {
-    sm: 'h-5 text-[10px] px-2',
-    default: 'h-6 text-xs px-3',
-    lg: 'h-7 text-sm px-3.5'
+    sm: 'text-[10px] px-2 py-0.5',
+    default: 'text-[11px] px-2.5 py-1',
+    lg: 'text-xs px-3 py-1.5'
   };
 
   return (
     <div 
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium min-w-[80px] ${sizeClasses[size]} ${colors.solid}`}
+      className={`inline-flex items-center gap-1.5 rounded-md font-bold uppercase tracking-wider ${sizeClasses[size]} ${colors.chip}`}
       data-testid={`badge-status-${normalizedStatus}`}
     >
       <Icon className={iconSizes[size]} />
@@ -224,7 +204,7 @@ export function StatusBadgeCompact({ status, context }: { status: InvoiceStatus 
 
   return (
     <div className="flex items-center gap-2" data-testid={`badge-compact-${normalizedStatus}`}>
-      <div className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-md ${colors.solid}`}>
+      <div className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md ${colors.chip}`}>
         <Icon className="h-3 w-3" />
         <span>{config.label}</span>
       </div>

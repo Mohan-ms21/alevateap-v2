@@ -1,0 +1,73 @@
+I need to update the `StatusBadge` component to match the "Stacked Chips" design preference and force the data to use our new V2 Schema.
+
+**1. Design Specs ("Stacked Chips" Look):**
+Instead of one merged badge, render two distinct, vertically stacked elements.
+
+* **Container:** `flex flex-col items-start gap-1 min-w-[140px]` (Align Left looks cleaner for stacked text).
+* **Top Chip (Main Status):**
+    * **Style:** Solid Brand Color Background, White Text, Rounded-md (Fully rounded corners).
+    * **Layout:** `inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider`.
+    * **Icon:** Include the icon (e.g., AlertCircle) inside this top chip.
+* **Bottom Chip (Sub-Status / Context):**
+    * **Style:** White Background, **Gray Border** (`border-gray-200`), Dark Gray Text (`text-gray-700`), Rounded-md.
+    * **Layout:** `inline-flex items-center px-2 py-0.5 text-[11px] font-medium border shadow-sm`.
+    * **Visual:** This sits immediately below the main status.
+
+**2. Brand Color Palette (Solid Colors):**
+* **Exception:** `bg-[#ff2900]` (Red)
+* **Needs Review:** `bg-[#ffc600]` (Yellow) - *Note: Use Black text for Yellow background for contrast.*
+* **Processing:** `bg-[#6b47d7]` (Purple)
+* **Pending Approval:** `bg-[#049b96]` (Teal)
+* **Approved/Posted:** `bg-[#39b54a]` (Green)
+
+**3. Update Mock Data (`mock-invoices.ts`):**
+**CRITICAL:** Wipe the old mock data statuses and replace them with these V2 examples so the UI reflects our work:
+
+```typescript
+export const mockInvoices = [
+  {
+    id: 'INV-001',
+    invoiceNumber: 'INV-2024-001',
+    supplier: 'Acme Corp',
+    amount: 12500.00,
+    status: 'Processing',
+    statusContext: 'AI Agent Active', // Should show Purple Chip + "AI Agent Active" below
+    aiConfidence: 98
+  },
+  {
+    id: 'INV-002',
+    invoiceNumber: 'INV-2024-002',
+    supplier: 'TechSupply Inc.',
+    amount: 4500.00,
+    status: 'Exception',
+    statusContext: 'Price Variance', // Should show Red Chip + "Price Variance" below
+    aiConfidence: 65
+  },
+  {
+    id: 'INV-003',
+    invoiceNumber: 'INV-2024-003',
+    supplier: 'Global Logistics',
+    amount: 3200.00,
+    status: 'Needs Review',
+    statusContext: 'Missing Mandatory Data', // Should show Yellow Chip + "Missing Data" below
+    aiConfidence: 45
+  },
+  {
+    id: 'INV-004',
+    invoiceNumber: 'INV-2024-004',
+    supplier: 'Office Depot',
+    amount: 150.00,
+    status: 'On Hold',
+    statusContext: 'Disputed', // Should show Yellow Chip + "Disputed" below
+    aiConfidence: 99
+  },
+  {
+    id: 'INV-005',
+    invoiceNumber: 'INV-2024-005',
+    supplier: 'Consulting Partners',
+    amount: 8900.00,
+    status: 'Pending Approval',
+    statusContext: 'With CFO', // Should show Teal Chip + "With CFO" below
+    aiConfidence: 92
+  }
+];
