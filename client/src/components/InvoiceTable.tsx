@@ -256,12 +256,12 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
 };
 
 const STATUS_TABS = [
-  { id: "all", label: "All Invoices", status: null },
-  { id: "pending", label: "Pending Approval", status: "pending" },
-  { id: "awaiting_gr", label: "Awaiting GR", status: "awaiting_gr" },
-  { id: "approved", label: "Approved", status: "approved" },
-  { id: "posted", label: "Posted", status: "posted" },
-  { id: "paid", label: "Paid", status: "paid" },
+  { id: "all", label: "All Invoices", filter: (_inv: Invoice) => true },
+  { id: "pending", label: "Pending Approval", filter: (inv: Invoice) => inv.status === "Pending Approval" },
+  { id: "awaiting_gr", label: "Awaiting GR", filter: (inv: Invoice) => inv.status === "On Hold" && inv.statusContext === "Awaiting GR" },
+  { id: "approved", label: "Approved", filter: (inv: Invoice) => inv.status === "Approved" },
+  { id: "posted", label: "Posted", filter: (inv: Invoice) => inv.status === "Posted" },
+  { id: "paid", label: "Paid", filter: (inv: Invoice) => inv.status === "Paid" },
 ];
 
 const MOCK_ASSIGNEES = [
@@ -605,10 +605,10 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const filteredInvoices = useMemo(() => {
     let result = invoices;
     
-    // Apply status tab filter
+    // Apply status tab filter using the filter function
     const activeTab = STATUS_TABS.find(tab => tab.id === activeStatusTab);
-    if (activeTab && activeTab.status) {
-      result = result.filter(invoice => invoice.status === activeTab.status);
+    if (activeTab) {
+      result = result.filter(activeTab.filter);
     }
     
     // Apply custom filter rules
@@ -1219,11 +1219,9 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const allColumns = table.getAllColumns().filter((col) => col.getCanHide());
 
   const statusCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: invoices.length };
+    const counts: Record<string, number> = {};
     STATUS_TABS.forEach(tab => {
-      if (tab.status) {
-        counts[tab.id] = invoices.filter(inv => inv.status === tab.status).length;
-      }
+      counts[tab.id] = invoices.filter(tab.filter).length;
     });
     return counts;
   }, [invoices]);
