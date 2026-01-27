@@ -162,13 +162,13 @@ export default function StatusBadge({ status, context, size = "default", showCon
   const getContextIcon = () => {
     switch (normalizedStatus) {
       case 'exception':
-        return <AlertTriangle className="w-3 h-3 text-[#ff2900] mr-1.5 flex-shrink-0" />;
+        return <AlertTriangle className="w-2.5 h-2.5 text-[#ff2900] mr-1 flex-shrink-0" />;
       case 'needs review':
-        return <AlertCircle className="w-3 h-3 text-amber-500 mr-1.5 flex-shrink-0" />;
+        return <AlertCircle className="w-2.5 h-2.5 text-amber-500 mr-1 flex-shrink-0" />;
       case 'processing':
-        return <Sparkles className="w-3 h-3 text-[#6b47d7] mr-1.5 flex-shrink-0" />;
+        return <Sparkles className="w-2.5 h-2.5 text-[#6b47d7] mr-1 flex-shrink-0" />;
       case 'on hold':
-        return <PauseCircle className="w-3 h-3 text-yellow-600 mr-1.5 flex-shrink-0" />;
+        return <PauseCircle className="w-2.5 h-2.5 text-yellow-600 mr-1 flex-shrink-0" />;
       default:
         return null;
     }
@@ -179,18 +179,18 @@ export default function StatusBadge({ status, context, size = "default", showCon
     
     return (
       <div 
-        className="flex flex-col items-start gap-0.5 min-w-[150px]"
+        className="flex flex-col items-start gap-[1px] min-w-[150px]"
         data-testid={`badge-status-${normalizedStatus}`}
       >
-        <div className={`inline-flex items-center gap-1.5 px-2 py-[2px] rounded-md whitespace-nowrap ${colors.chip}`}>
-          <Icon className={iconSizes[size]} />
+        <div className={`inline-flex items-center gap-1.5 px-2 py-[1px] rounded-md whitespace-nowrap leading-tight ${colors.chip}`}>
+          <Icon className="h-2.5 w-2.5" />
           <span className="text-[10px] font-bold uppercase tracking-wide">
             {config.label}
           </span>
         </div>
-        <div className="inline-flex items-center px-1.5 py-[2px] rounded-md bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 shadow-sm max-w-full">
+        <div className="inline-flex items-center px-1.5 py-[0.5px] rounded bg-white dark:bg-slate-900 border border-gray-300 dark:border-slate-600 shadow-sm max-w-full leading-relaxed">
           {ContextIcon}
-          <span className="text-[11px] font-medium text-gray-700 dark:text-gray-300 truncate">
+          <span className="text-[10px] font-medium text-gray-700 dark:text-gray-300 truncate">
             {context}
           </span>
         </div>
