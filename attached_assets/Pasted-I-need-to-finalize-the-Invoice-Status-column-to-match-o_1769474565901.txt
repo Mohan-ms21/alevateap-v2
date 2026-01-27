@@ -1,0 +1,42 @@
+I need to finalize the "Invoice Status" column to match our new V2 Schema and refine the "Split Capsule" design.
+
+**1. Update Mock Data (`mock-invoices.ts`):**
+Refactor the mock data to strictly use the new Status Schema we decided on. Remove old values like "Matched".
+
+* **Processing:**
+    * `{ status: 'Processing', context: 'Business Rules' }`
+    * `{ status: 'Processing', context: 'AI Agent Active' }`
+* **Needs Review (Validation):**
+    * `{ status: 'Needs Review', context: 'Missing Mandatory Data' }`
+    * `{ status: 'Needs Review', context: 'Low Confidence Prediction' }`
+* **Exception:**
+    * `{ status: 'Exception', context: 'Price Variance' }`
+    * `{ status: 'Exception', context: 'Missing Goods Receipt' }`
+* **On Hold:**
+    * `{ status: 'On Hold', context: 'Disputed' }` (Make sure this exists!)
+* **Pending Approval:**
+    * `{ status: 'Pending Approval', context: 'With CFO' }`
+    * `{ status: 'Pending Approval', context: 'With Cost Center Owner' }`
+
+**2. Refine `StatusBadge.tsx` (Visual Polish):**
+Update the CSS/Tailwind classes to create a cohesive "Unified Split" look.
+
+* **Container:** `flex flex-col min-w-[140px] max-w-[160px] rounded-md overflow-hidden border` (Add a fixed width constraint for vertical alignment).
+* **Top Half (Main):**
+    * `h-5 flex items-center justify-center text-[10px] font-bold uppercase tracking-wider text-white`
+    * *Colors:* Use the Solid Brand Color (e.g., `bg-[#ff2900]`).
+* **Bottom Half (Sub):**
+    * `h-6 flex items-center justify-center text-[11px] font-medium px-2 truncate`
+    * *Colors:* Use a **Light Tint** background (not white!) to blend with the top.
+    * *Example:* If top is Red, bottom should be `bg-[#fff5f5] text-[#cc2100]`.
+
+**3. Color Configuration:**
+Ensure strict mapping to the design system:
+* **Exception:** Red Top / Light Red Bottom.
+* **Needs Review:** Yellow Top / Light Yellow Bottom.
+* **Processing:** Purple Top / Light Purple Bottom (Add Sparkle Icon to top).
+* **Pending Approval:** Teal Top / Light Teal Bottom.
+* **Approved/Posted:** Single Green Pill (No split needed).
+
+**Outcome:**
+The Status column should look like a uniform list of professional tags, not a mix of different sized boxes.

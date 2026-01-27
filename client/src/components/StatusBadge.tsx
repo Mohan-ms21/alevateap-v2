@@ -30,37 +30,37 @@ const STATUS_COLORS = {
   red: {
     solid: 'bg-[#ff2900] text-white',
     border: 'border-[#ff2900]',
-    splitHeader: 'bg-[#ff2900] text-white',
+    splitHeader: 'bg-[#ff2900]',
     splitBody: 'bg-[#fff5f5] text-[#cc2100]',
   },
   yellow: {
     solid: 'bg-[#ffc600] text-black',
     border: 'border-[#ffc600]',
-    splitHeader: 'bg-[#ffc600] text-black',
+    splitHeader: 'bg-[#ffc600]',
     splitBody: 'bg-[#fffdf0] text-[#8a6b00]',
   },
   green: {
     solid: 'bg-[#39b54a] text-white',
     border: 'border-[#39b54a]',
-    splitHeader: 'bg-[#39b54a] text-white',
+    splitHeader: 'bg-[#39b54a]',
     splitBody: 'bg-[#ebf9ed] text-[#2a8a38]',
   },
   purple: {
     solid: 'bg-[#6b47d7] text-white',
     border: 'border-[#6b47d7]',
-    splitHeader: 'bg-[#6b47d7] text-white',
+    splitHeader: 'bg-[#6b47d7]',
     splitBody: 'bg-[#f3f0ff] text-[#5639b3]',
   },
   teal: {
     solid: 'bg-[#049b96] text-white',
     border: 'border-[#049b96]',
-    splitHeader: 'bg-[#049b96] text-white',
+    splitHeader: 'bg-[#049b96]',
     splitBody: 'bg-[#e6f7f6] text-[#037872]',
   },
   gray: {
     solid: 'bg-slate-500 text-white',
     border: 'border-slate-400',
-    splitHeader: 'bg-slate-500 text-white',
+    splitHeader: 'bg-slate-500',
     splitBody: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
   },
 };
@@ -171,25 +171,27 @@ export default function StatusBadge({ status, context, size = "default", showCon
   const colors = STATUS_COLORS[config.colorScheme];
 
   const iconSizes = {
-    sm: 'h-3 w-3',
-    default: 'h-3.5 w-3.5',
-    lg: 'h-4 w-4'
+    sm: 'h-2.5 w-2.5',
+    default: 'h-3 w-3',
+    lg: 'h-3.5 w-3.5'
   };
 
   if (context && showContext) {
+    const headerTextColor = config.colorScheme === 'yellow' ? 'text-black' : 'text-white';
+    
     return (
       <div 
-        className={`inline-flex flex-col rounded-md overflow-hidden border ${colors.border}`}
+        className={`flex flex-col min-w-[130px] max-w-[160px] rounded-md overflow-hidden border ${colors.border}`}
         data-testid={`badge-status-${normalizedStatus}`}
       >
-        <div className={`flex items-center gap-1.5 px-2.5 py-1 ${colors.splitHeader}`}>
+        <div className={`h-5 flex items-center justify-center gap-1 ${colors.splitHeader} ${headerTextColor}`}>
           <Icon className={iconSizes[size]} />
-          <span className="text-[10px] font-bold uppercase tracking-wide">
+          <span className="text-[10px] font-bold uppercase tracking-wider">
             {config.label}
           </span>
         </div>
-        <div className={`px-2.5 py-1 ${colors.splitBody}`}>
-          <span className="text-xs font-medium truncate max-w-[140px] block">
+        <div className={`h-6 flex items-center justify-center px-2 ${colors.splitBody}`}>
+          <span className="text-[11px] font-medium truncate">
             {context}
           </span>
         </div>
@@ -198,14 +200,14 @@ export default function StatusBadge({ status, context, size = "default", showCon
   }
 
   const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5',
-    default: 'text-xs px-3 py-1',
-    lg: 'text-sm px-3.5 py-1.5'
+    sm: 'h-5 text-[10px] px-2',
+    default: 'h-6 text-xs px-3',
+    lg: 'h-7 text-sm px-3.5'
   };
 
   return (
     <div 
-      className={`inline-flex items-center gap-1.5 rounded-md font-medium ${sizeClasses[size]} ${colors.solid}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium min-w-[80px] ${sizeClasses[size]} ${colors.solid}`}
       data-testid={`badge-status-${normalizedStatus}`}
     >
       <Icon className={iconSizes[size]} />
@@ -223,7 +225,7 @@ export function StatusBadgeCompact({ status, context }: { status: InvoiceStatus 
   return (
     <div className="flex items-center gap-2" data-testid={`badge-compact-${normalizedStatus}`}>
       <div className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-md ${colors.solid}`}>
-        <Icon className="h-3.5 w-3.5" />
+        <Icon className="h-3 w-3" />
         <span>{config.label}</span>
       </div>
       {context && (
