@@ -285,14 +285,9 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
       setSavedViews(parsedViews);
       setSavedFilters(parsedFilters);
       
-      if (storedColumnOrder) {
-        // Ensure actions column is always last
-        const parsedOrder = JSON.parse(storedColumnOrder) as string[];
-        const withoutActions = parsedOrder.filter(col => col !== "actions");
-        setColumnOrder([...withoutActions, "actions"]);
-      } else {
-        setColumnOrder(DEFAULT_COLUMN_ORDER);
-      }
+      // Always use the correct column order - ignore any stored order
+      // Order: select -> invoice -> vendor -> type -> amount -> dueDate -> assignedTo -> actions
+      setColumnOrder(DEFAULT_COLUMN_ORDER);
       
       if (storedDefaultView) {
         const defaultView = parsedViews.find((v) => v.id === storedDefaultView);
