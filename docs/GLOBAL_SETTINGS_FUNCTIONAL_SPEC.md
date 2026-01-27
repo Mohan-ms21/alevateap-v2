@@ -813,14 +813,30 @@ PUT /api/settings/global
 
 ### 13.1 Access Control Matrix
 
-| Action | Admin | AP Manager | Controller | AP Specialist |
-|--------|-------|------------|------------|---------------|
-| View Settings | ✅ | ✅ | ✅ | ✅ |
-| Modify AI Settings | ✅ | ❌ | ❌ | ❌ |
-| Modify Financial | ✅ | ✅ | ✅ | ❌ |
-| Modify Governance | ✅ | ✅ | ✅ | ❌ |
-| Modify KPIs | ✅ | ✅ | ❌ | ❌ |
-| View Audit | ✅ | ✅ | ✅ | ✅ |
+#### Standard System Roles
+
+| Role | Description | Key Permissions |
+|------|-------------|-----------------|
+| **Admin** | System configuration, integration management, user administration | manage system, manage integrations |
+| **AP Manager** | Team oversight, AP configuration, escalation handling, reporting | view invoices, approve invoices |
+| **AP Specialist** | Day-to-day invoice processing, exception handling, resolve discrepancies | view invoices, edit invoices |
+| **Approver** | Approve invoices within delegation limits, review exceptions | view invoices, approve invoices |
+| **Buyer** | Create and manage purchase orders, vendor relationships | view invoices, view POs |
+| **Requisitioner** | Create purchase requisitions, track order status | view invoices, create requisitions |
+| **MDM Specialist** | Manage master data (vendors, GL accounts, cost centers, tax codes) | manage master data, view invoices |
+
+#### Global Settings Permissions Matrix
+
+| Action | Admin | AP Manager | AP Specialist | Approver | Buyer | Requisitioner | MDM Specialist |
+|--------|-------|------------|---------------|----------|-------|---------------|----------------|
+| View Settings | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Modify AI Settings | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Modify Financial Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Modify Governance Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Modify KPI Targets | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Modify Master Data Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| View Audit Trail | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Export Settings | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ### 13.2 SOX Compliance Features
 
