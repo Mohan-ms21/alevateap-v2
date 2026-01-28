@@ -31,7 +31,7 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon, Workflow,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2
+  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -141,7 +141,15 @@ interface Action {
   creditSpecificAmount?: string;
   creditDeadline?: string;
   creditMessage?: string;
+  blockReason?: string;
 }
+
+// Block Reason options for "Block Invoice Processing" action
+const blockReasonOptions = [
+  { value: "payment_block", label: "Payment Block" },
+  { value: "vendor_investigation", label: "Vendor Investigation" },
+  { value: "internal_inquiry", label: "Internal Inquiry" },
+];
 
 // Matching Rule Configuration Types
 type MatchingModel = "2_way_match" | "3_way_match" | "4_way_match" | "contract_compliance";
@@ -8169,6 +8177,42 @@ export default function BusinessRules() {
                                   </Button>
                                 )}
                               </div>
+                              
+                              {/* Block Invoice Processing - sub-reason dropdown */}
+                              {selectedAction?.value === "block_processing" && (
+                                <div className="space-y-3 pl-2 border-l-2 border-orange-300 dark:border-orange-700">
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium text-orange-700 dark:text-orange-400">
+                                      Block Reason / Sub-Status <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Select 
+                                      value={action.blockReason || ""} 
+                                      onValueChange={(v) => updateAction(action.id, "blockReason", v)}
+                                    >
+                                      <SelectTrigger className="w-[250px]" data-testid={`select-block-reason-${action.id}`}>
+                                        <SelectValue placeholder="Select block reason" />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {blockReasonOptions.map(opt => (
+                                          <SelectItem key={opt.value} value={opt.value}>
+                                            {opt.label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="flex items-start gap-2 p-3 rounded-lg bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
+                                    <Hand className="h-4 w-4 text-orange-600 dark:text-orange-400 mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-sm font-medium text-orange-800 dark:text-orange-300">Status Impact</p>
+                                      <p className="text-xs text-orange-700 dark:text-orange-400 mt-0.5">
+                                        Invoice will be moved to <span className="font-semibold">"On Hold"</span>. No further processing or payment will occur.
+                                      </p>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                              
                               {/* Dynamic Rejection Message for "Reject & Return to Vendor" */}
                               {selectedAction?.value === "reject_return_vendor" && (
                                 <div className="space-y-2 pl-2 border-l-2 border-red-300 dark:border-red-700">
@@ -8199,6 +8243,15 @@ export default function BusinessRules() {
                                           {tagItem.tag}
                                         </button>
                                       ))}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
+                                    <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-sm font-medium text-red-800 dark:text-red-300">Status Impact</p>
+                                      <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">
+                                        Invoice will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
+                                      </p>
                                     </div>
                                   </div>
                                 </div>
@@ -8318,11 +8371,14 @@ export default function BusinessRules() {
                                       )}
                                     </div>
                                   </div>
-                                  <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-                                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                                    <p className="text-xs text-amber-700 dark:text-amber-300">
-                                      Invoice will be routed to the reviewer queue (soft block).
-                                    </p>
+                                  <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                                    <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-sm font-medium text-blue-800 dark:text-blue-300">Status Impact</p>
+                                      <p className="text-xs text-blue-700 dark:text-blue-400 mt-0.5">
+                                        Invoice will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
+                                      </p>
+                                    </div>
                                   </div>
                                 </div>
                               )}
@@ -9927,6 +9983,7 @@ export default function BusinessRules() {
                   disabled={
                     selectedType === "validation" && (
                       actions.some(a => a.type === "reject_return_vendor" && (!a.value || a.value.trim() === "")) ||
+                      actions.some(a => a.type === "block_processing" && !a.blockReason) ||
                       actions.some(a => a.type === "route_internal_review" && (
                         !a.roleType || 
                         (a.roleType === "specific_user" && !a.roleValue)
