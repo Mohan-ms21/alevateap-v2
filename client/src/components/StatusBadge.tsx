@@ -59,19 +59,16 @@ type Severity = 'high' | 'medium' | 'low';
 
 const SEVERITY_COLORS = {
   high: {
-    border: 'border-red-200 dark:border-red-700',
     text: 'text-red-700 dark:text-red-300',
-    bg: 'bg-red-50 dark:bg-red-950/40',
+    bg: 'bg-red-100 dark:bg-red-950/50',
   },
   medium: {
-    border: 'border-orange-200 dark:border-orange-700',
-    text: 'text-orange-700 dark:text-orange-300',
-    bg: 'bg-orange-50 dark:bg-orange-950/40',
+    text: 'text-orange-800 dark:text-orange-300',
+    bg: 'bg-orange-100 dark:bg-orange-950/50',
   },
   low: {
-    border: 'border-blue-200 dark:border-blue-700',
     text: 'text-blue-700 dark:text-blue-300',
-    bg: 'bg-blue-50 dark:bg-blue-950/40',
+    bg: 'bg-blue-100 dark:bg-blue-950/50',
   },
 };
 
@@ -223,7 +220,7 @@ export default function StatusBadge({ status, context, size = "default", showCon
     
     return (
       <div 
-        className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold border rounded-md cursor-pointer transition-colors ${severityColors.bg} ${severityColors.border} ${severityColors.text}`}
+        className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full cursor-pointer transition-colors ${severityColors.bg} ${severityColors.text}`}
         title={`${context} (${severity} severity)`}
         onClick={onContextClick}
         data-testid={`badge-substatus-${normalizedStatus}`}
