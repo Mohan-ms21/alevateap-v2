@@ -160,6 +160,7 @@ type TimeoutAction = "raise_exception" | "email_warehouse_mgr";
 interface MatchingConfig {
   model: MatchingModel;
   contractSource?: string;
+  allowPartialPayments: boolean;
   aiFeatures: {
     uomConversion: boolean;
     fuzzyMatch: boolean;
@@ -169,7 +170,9 @@ interface MatchingConfig {
     priceAmount: string;
     pricePercent: string;
     quantityPercent: string;
-    excludeFreightTax: boolean;
+    quantityUnit: "percent" | "units";
+    quantityUnits: string;
+    validateHeaderCharges: boolean;
     taxAmount: string;
     freightLogic: FreightLogic;
     freightCap: string;
@@ -184,6 +187,7 @@ interface MatchingConfig {
 const defaultMatchingConfig: MatchingConfig = {
   model: "3_way_match",
   contractSource: "",
+  allowPartialPayments: false,
   aiFeatures: {
     uomConversion: false,
     fuzzyMatch: false,
@@ -193,7 +197,9 @@ const defaultMatchingConfig: MatchingConfig = {
     priceAmount: "5.00",
     pricePercent: "2",
     quantityPercent: "0",
-    excludeFreightTax: true,
+    quantityUnit: "percent",
+    quantityUnits: "1",
+    validateHeaderCharges: true,
     taxAmount: "1.00",
     freightLogic: "strict_match",
     freightCap: "50",
@@ -8882,16 +8888,44 @@ export default function BusinessRules() {
                                     <p className="text-xs text-muted-foreground">Invoice ↔ PO</p>
                                   </div>
                                 </Label>
-                                <Label 
-                                  className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "3_way_match" ? "border-primary bg-primary/5" : "hover-elevate"}`}
-                                  data-testid="radio-3-way-match"
-                                >
-                                  <RadioGroupItem value="3_way_match" className="mt-0.5" />
-                                  <div className="space-y-1">
-                                    <span className="text-sm font-medium">3-Way Match</span>
-                                    <p className="text-xs text-muted-foreground">Invoice ↔ PO ↔ GR</p>
-                                  </div>
-                                </Label>
+                                <div className="space-y-2">
+                                  <Label 
+                                    className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "3_way_match" ? "border-primary bg-primary/5" : "hover-elevate"}`}
+                                    data-testid="radio-3-way-match"
+                                  >
+                                    <RadioGroupItem value="3_way_match" className="mt-0.5" />
+                                    <div className="space-y-1">
+                                      <span className="text-sm font-medium">3-Way Match</span>
+                                      <p className="text-xs text-muted-foreground">Invoice ↔ PO ↔ GR</p>
+                                    </div>
+                                  </Label>
+                                  {matchingConfig.model === "3_way_match" && (
+                                    <div className="flex items-center gap-2 pl-4 py-2 border-l-2 border-primary/30 ml-2">
+                                      <Checkbox
+                                        id="allow-partial-payments"
+                                        checked={matchingConfig.allowPartialPayments}
+                                        onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                          ...prev, 
+                                          allowPartialPayments: v === true 
+                                        }))}
+                                        data-testid="checkbox-allow-partial-payments"
+                                      />
+                                      <div className="flex items-center gap-1.5">
+                                        <Label htmlFor="allow-partial-payments" className="text-sm cursor-pointer">
+                                          Allow Partial Payments
+                                        </Label>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                          </TooltipTrigger>
+                                          <TooltipContent className="max-w-xs">
+                                            <p className="text-xs">Pay invoices that match partial Goods Receipts, even if the PO is not fully fulfilled</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
                                 <Label 
                                   className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${matchingConfig.model === "4_way_match" ? "border-primary bg-primary/5" : "hover-elevate"}`}
                                   data-testid="radio-4-way-match"
@@ -8993,7 +9027,7 @@ export default function BusinessRules() {
                                   {matchingConfig.aiFeatures.fuzzyMatch && (
                                     <div className="space-y-2 pt-1">
                                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                        <span>Confidence Threshold</span>
+                                        <span>Min Confidence Score %</span>
                                         <span className="font-medium">{matchingConfig.aiFeatures.fuzzyConfidence}%</span>
                                       </div>
                                       <Slider
@@ -9077,21 +9111,56 @@ export default function BusinessRules() {
                                 Quantity Tolerance
                               </Label>
                               <div className="flex items-center gap-2">
-                                <span className="text-sm text-muted-foreground">±</span>
-                                <Input
-                                  type="number"
-                                  value={matchingConfig.tolerances.quantityPercent}
-                                  onChange={(e) => setMatchingConfig(prev => ({ 
+                                <Select 
+                                  value={matchingConfig.tolerances.quantityUnit} 
+                                  onValueChange={(v: "percent" | "units") => setMatchingConfig(prev => ({ 
                                     ...prev, 
-                                    tolerances: { ...prev.tolerances, quantityPercent: e.target.value }
+                                    tolerances: { ...prev.tolerances, quantityUnit: v }
                                   }))}
-                                  className="w-20"
-                                  min="0"
-                                  max="100"
-                                  step="1"
-                                  data-testid="input-quantity-tolerance"
-                                />
-                                <span className="text-sm text-muted-foreground">% over-receipt allowed</span>
+                                >
+                                  <SelectTrigger className="w-[120px]" data-testid="select-quantity-unit">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="percent">% Percentage</SelectItem>
+                                    <SelectItem value="units"># Unit Count</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                                <span className="text-sm text-muted-foreground">±</span>
+                                {matchingConfig.tolerances.quantityUnit === "percent" ? (
+                                  <>
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.quantityPercent}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, quantityPercent: e.target.value }
+                                      }))}
+                                      className="w-20"
+                                      min="0"
+                                      max="100"
+                                      step="1"
+                                      data-testid="input-quantity-tolerance-percent"
+                                    />
+                                    <span className="text-sm text-muted-foreground">% over-receipt allowed</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.quantityUnits}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, quantityUnits: e.target.value }
+                                      }))}
+                                      className="w-20"
+                                      min="0"
+                                      step="1"
+                                      data-testid="input-quantity-tolerance-units"
+                                    />
+                                    <span className="text-sm text-muted-foreground">unit(s) variance allowed</span>
+                                  </>
+                                )}
                               </div>
                             </div>
 
@@ -9099,18 +9168,28 @@ export default function BusinessRules() {
 
                             <div className="space-y-3">
                               <div className="flex items-center justify-between">
-                                <Label className="text-sm font-medium">Exclude Freight & Tax from Match</Label>
+                                <div className="flex items-center gap-2">
+                                  <Label className="text-sm font-medium">Validate Header Charges Separately</Label>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-xs">
+                                      <p className="text-xs">When enabled, freight and tax amounts are validated independently from line item matching</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </div>
                                 <Switch
-                                  checked={matchingConfig.tolerances.excludeFreightTax}
+                                  checked={matchingConfig.tolerances.validateHeaderCharges}
                                   onCheckedChange={(v) => setMatchingConfig(prev => ({ 
                                     ...prev, 
-                                    tolerances: { ...prev.tolerances, excludeFreightTax: v }
+                                    tolerances: { ...prev.tolerances, validateHeaderCharges: v }
                                   }))}
-                                  data-testid="switch-exclude-freight-tax"
+                                  data-testid="switch-validate-header-charges"
                                 />
                               </div>
                               
-                              {matchingConfig.tolerances.excludeFreightTax && (
+                              {matchingConfig.tolerances.validateHeaderCharges && (
                                 <div className="space-y-3 pl-4 border-l-2 border-muted">
                                   <div className="space-y-2">
                                     <Label className="text-sm text-muted-foreground">Tax Tolerance</Label>
