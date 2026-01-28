@@ -59,22 +59,19 @@ type Severity = 'high' | 'medium' | 'low';
 
 const SEVERITY_COLORS = {
   high: {
-    border: 'border-red-400 dark:border-red-500',
-    text: 'text-red-700 dark:text-red-400',
-    bg: 'bg-red-50 dark:bg-red-950/30',
-    iconColor: 'text-red-500',
+    border: 'border-red-200 dark:border-red-700',
+    text: 'text-red-700 dark:text-red-300',
+    bg: 'bg-red-50 dark:bg-red-950/40',
   },
   medium: {
-    border: 'border-amber-400 dark:border-amber-500',
-    text: 'text-amber-700 dark:text-amber-400',
-    bg: 'bg-amber-50 dark:bg-amber-950/30',
-    iconColor: 'text-amber-500',
+    border: 'border-orange-200 dark:border-orange-700',
+    text: 'text-orange-700 dark:text-orange-300',
+    bg: 'bg-orange-50 dark:bg-orange-950/40',
   },
   low: {
-    border: 'border-slate-300 dark:border-slate-500',
-    text: 'text-slate-700 dark:text-slate-300',
-    bg: 'bg-white dark:bg-slate-900',
-    iconColor: 'text-slate-500',
+    border: 'border-blue-200 dark:border-blue-700',
+    text: 'text-blue-700 dark:text-blue-300',
+    bg: 'bg-blue-50 dark:bg-blue-950/40',
   },
 };
 
@@ -226,13 +223,13 @@ export default function StatusBadge({ status, context, size = "default", showCon
     
     return (
       <div 
-        className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold border rounded-md shadow-sm cursor-pointer transition-colors ${severityColors.bg} ${severityColors.border} ${severityColors.text}`}
+        className={`inline-flex items-center px-2.5 py-1 text-[11px] font-semibold border rounded-md cursor-pointer transition-colors ${severityColors.bg} ${severityColors.border} ${severityColors.text}`}
         title={`${context} (${severity} severity)`}
         onClick={onContextClick}
         data-testid={`badge-substatus-${normalizedStatus}`}
         data-severity={severity}
       >
-        <AlertTriangle className={`w-3.5 h-3.5 mr-1.5 flex-shrink-0 ${severityColors.iconColor}`} />
+        <AlertTriangle className="w-3 h-3 mr-1.5 flex-shrink-0" />
         <span className="truncate max-w-[120px]">{context}</span>
       </div>
     );
