@@ -2526,6 +2526,81 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
   ]
 };
 
+// Sequential Filtering for Data Quality Actions - prevents invalid combinations
+const getAvailableValidationActions = (selectedActionTypes: string[], currentActionId?: string) => {
+  const allActions = actionOptions.validation;
+  const otherSelectedTypes = selectedActionTypes.filter((_, idx) => 
+    currentActionId ? selectedActionTypes[idx] !== currentActionId : true
+  );
+  
+  // Get types of actions already selected (excluding current one being edited)
+  const hasTerminator = otherSelectedTypes.includes("reject_return_vendor") || otherSelectedTypes.includes("block_processing");
+  const hasReview = otherSelectedTypes.includes("flag_for_review");
+  const hasFix = otherSelectedTypes.includes("auto_correct_value");
+  const onlySideEffects = otherSelectedTypes.every(t => t === "add_warning_note" || t === "trigger_notification");
+  
+  // Scenario A: Terminator Rule - if Reject or Block selected, only allow notifications
+  if (hasTerminator) {
+    return allActions.map(opt => ({
+      ...opt,
+      disabled: !["add_warning_note", "trigger_notification"].includes(opt.value),
+      disabledReason: opt.value === "reject_return_vendor" || opt.value === "block_processing" 
+        ? "Cannot add another terminating action"
+        : opt.value === "flag_for_review"
+          ? "Cannot flag for review when invoice is already terminated"
+          : opt.value === "auto_correct_value"
+            ? "Cannot auto-correct a terminated invoice"
+            : undefined
+    }));
+  }
+  
+  // Scenario B: Review Rule - if Flag for Review selected
+  if (hasReview) {
+    return allActions.map(opt => ({
+      ...opt,
+      disabled: !["auto_correct_value", "add_warning_note", "trigger_notification"].includes(opt.value),
+      disabledReason: opt.value === "reject_return_vendor"
+        ? "Cannot reject an invoice already flagged for review"
+        : opt.value === "block_processing"
+          ? "Cannot block an invoice already flagged for review"
+          : opt.value === "flag_for_review"
+            ? "Invoice is already flagged for review"
+            : undefined
+    }));
+  }
+  
+  // Scenario C: Fix Rule - if Auto-Correct selected
+  if (hasFix) {
+    return allActions.map(opt => ({
+      ...opt,
+      disabled: !["flag_for_review", "add_warning_note", "trigger_notification"].includes(opt.value),
+      disabledReason: opt.value === "reject_return_vendor"
+        ? "Cannot reject an invoice that is being auto-corrected"
+        : opt.value === "block_processing"
+          ? "Cannot block an invoice that is being auto-corrected"
+          : opt.value === "auto_correct_value"
+            ? "Auto-correct is already configured"
+            : undefined
+    }));
+  }
+  
+  // Scenario D: Side Effect Rule - only warnings/notifications selected, allow all except duplicates
+  if (onlySideEffects || otherSelectedTypes.length === 0) {
+    return allActions.map(opt => ({
+      ...opt,
+      disabled: otherSelectedTypes.includes(opt.value),
+      disabledReason: otherSelectedTypes.includes(opt.value) ? "This action is already added" : undefined
+    }));
+  }
+  
+  // Default: allow all except already selected
+  return allActions.map(opt => ({
+    ...opt,
+    disabled: otherSelectedTypes.includes(opt.value),
+    disabledReason: otherSelectedTypes.includes(opt.value) ? "This action is already added" : undefined
+  }));
+};
+
 // Tax Codes for Coding Rules (master_data.tax_codes)
 const taxCodeOptions = [
   { code: "NOTAX", description: "No Tax / Exempt", rate: 0 },
@@ -8143,25 +8218,38 @@ export default function BusinessRules() {
                                     <SelectValue placeholder="Select enforcement action" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    {actionOptions.validation.map(opt => (
-                                      <SelectItem 
-                                        key={opt.value} 
-                                        value={opt.value}
-                                        className={
-                                          opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : 
-                                          opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : 
-                                          opt.category === "notification" ? "text-blue-600 dark:text-blue-400" :
-                                          opt.category === "automation" ? "text-green-600 dark:text-green-400" : ""
-                                        }
-                                      >
-                                        <span className="flex items-center gap-2">
-                                          {opt.category === "critical" && <XCircle className="h-3.5 w-3.5" />}
-                                          {opt.category === "soft" && <AlertTriangle className="h-3.5 w-3.5" />}
-                                          {opt.category === "notification" && <Bell className="h-3.5 w-3.5" />}
-                                          {opt.category === "automation" && <Wand2 className="h-3.5 w-3.5" />}
-                                          {opt.label}
-                                        </span>
-                                      </SelectItem>
+                                    {getAvailableValidationActions(actions.map(a => a.type), action.type).map(opt => (
+                                      <Tooltip key={opt.value}>
+                                        <TooltipTrigger asChild>
+                                          <div>
+                                            <SelectItem 
+                                              value={opt.value}
+                                              disabled={opt.disabled}
+                                              className={cn(
+                                                opt.disabled ? "opacity-50 cursor-not-allowed" : "",
+                                                opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : 
+                                                opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : 
+                                                opt.category === "notification" ? "text-blue-600 dark:text-blue-400" :
+                                                opt.category === "automation" ? "text-green-600 dark:text-green-400" : ""
+                                              )}
+                                            >
+                                              <span className="flex items-center gap-2">
+                                                {opt.category === "critical" && <XCircle className="h-3.5 w-3.5" />}
+                                                {opt.category === "soft" && <AlertTriangle className="h-3.5 w-3.5" />}
+                                                {opt.category === "notification" && <Bell className="h-3.5 w-3.5" />}
+                                                {opt.category === "automation" && <Wand2 className="h-3.5 w-3.5" />}
+                                                {opt.label}
+                                                {opt.disabled && <Lock className="h-3 w-3 ml-auto text-muted-foreground" />}
+                                              </span>
+                                            </SelectItem>
+                                          </div>
+                                        </TooltipTrigger>
+                                        {opt.disabled && opt.disabledReason && (
+                                          <TooltipContent side="right" className="max-w-[200px]">
+                                            <p className="text-xs">{opt.disabledReason}</p>
+                                          </TooltipContent>
+                                        )}
+                                      </Tooltip>
                                     ))}
                                   </SelectContent>
                                 </Select>
