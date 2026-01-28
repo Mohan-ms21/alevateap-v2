@@ -142,6 +142,7 @@ interface Action {
   creditDeadline?: string;
   creditMessage?: string;
   blockReason?: string;
+  holdReason?: string;
 }
 
 // Block Reason options for "Block Invoice Processing" action
@@ -11095,6 +11096,7 @@ export default function BusinessRules() {
                                     )}
                                     {selectedRule?.ruleType === "exception" && (
                                       <>
+                                        <SelectItem value="place_on_hold">Place on Hold</SelectItem>
                                         <SelectItem value="flag_fraud_review">Flag for Fraud Review</SelectItem>
                                         <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
                                         <SelectItem value="route">Route to Approver</SelectItem>
@@ -11221,38 +11223,76 @@ export default function BusinessRules() {
                                 </div>
                               )}
                               
+                              {/* Place on Hold - hold reason selector */}
+                              {action.type === "place_on_hold" && (
+                                <div className="ml-4 pl-4 border-l-2 border-orange-300 dark:border-orange-700 space-y-3">
+                                  <div className="space-y-2">
+                                    <Label className="text-xs text-muted-foreground">Hold Reason</Label>
+                                    <Select
+                                      value={action.holdReason || ""}
+                                      onValueChange={(v) => updateDrawerAction(action.id, "holdReason", v)}
+                                    >
+                                      <SelectTrigger className="w-[200px] h-8 text-sm" data-testid={`select-drawer-hold-reason-${index}`}>
+                                        <SelectValue placeholder="Select reason..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="awaiting_credit_note">Awaiting Credit Note</SelectItem>
+                                        <SelectItem value="disputed">Disputed</SelectItem>
+                                        <SelectItem value="payment_block">Payment Block</SelectItem>
+                                        <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
+                                        <SelectItem value="internal_inquiry">Internal Inquiry</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div className="flex items-center gap-2 p-2 rounded bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
+                                    <Hand className="h-4 w-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
+                                    <p className="text-xs text-orange-700 dark:text-orange-300">
+                                      <span className="font-semibold">Status Impact:</span> Invoice will be moved to <span className="font-semibold">'On Hold'</span>. No further processing or payment will occur.
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                              
                               {/* Assign Review To - for Flag for Fraud Review */}
                               {action.type === "flag_fraud_review" && (
-                                <div className="ml-4 pl-4 border-l-2 border-red-300 dark:border-red-700 space-y-2">
-                                  <Label className="text-xs text-muted-foreground">Assign Review To</Label>
-                                  <div className="flex items-center gap-2">
-                                    <Select
-                                      value={action.roleType || "user_role"}
-                                      onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
-                                    >
-                                      <SelectTrigger className="w-[130px] h-8 text-sm" data-testid={`select-drawer-fraud-role-type-${index}`}>
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="user_role">Role</SelectItem>
-                                        <SelectItem value="specific_user">Specific User</SelectItem>
-                                        <SelectItem value="user_group">User Group</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                    <Select
-                                      value={action.roleValue || "ap_manager"}
-                                      onValueChange={(v) => updateDrawerAction(action.id, "roleValue", v)}
-                                    >
-                                      <SelectTrigger className="w-[150px] h-8 text-sm" data-testid={`select-drawer-fraud-role-value-${index}`}>
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="ap_manager">AP Manager</SelectItem>
-                                        <SelectItem value="admin">Admin</SelectItem>
-                                        <SelectItem value="approver">Approver</SelectItem>
-                                        <SelectItem value="ap_specialist">AP Specialist</SelectItem>
-                                      </SelectContent>
-                                    </Select>
+                                <div className="ml-4 pl-4 border-l-2 border-red-300 dark:border-red-700 space-y-3">
+                                  <div className="space-y-2">
+                                    <Label className="text-xs text-muted-foreground">Assign Review To</Label>
+                                    <div className="flex items-center gap-2">
+                                      <Select
+                                        value={action.roleType || "user_role"}
+                                        onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
+                                      >
+                                        <SelectTrigger className="w-[130px] h-8 text-sm" data-testid={`select-drawer-fraud-role-type-${index}`}>
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="user_role">Role</SelectItem>
+                                          <SelectItem value="specific_user">Specific User</SelectItem>
+                                          <SelectItem value="user_group">User Group</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                      <Select
+                                        value={action.roleValue || "ap_manager"}
+                                        onValueChange={(v) => updateDrawerAction(action.id, "roleValue", v)}
+                                      >
+                                        <SelectTrigger className="w-[150px] h-8 text-sm" data-testid={`select-drawer-fraud-role-value-${index}`}>
+                                          <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="ap_manager">AP Manager</SelectItem>
+                                          <SelectItem value="admin">Admin</SelectItem>
+                                          <SelectItem value="approver">Approver</SelectItem>
+                                          <SelectItem value="ap_specialist">AP Specialist</SelectItem>
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                                    <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                                      <span className="font-semibold">Status Impact:</span> Invoice will be moved to <span className="font-semibold">'Needs Review'</span> &gt; <span className="font-semibold">'Suspected Fraud'</span>. It will be routed to the assigned role.
+                                    </p>
                                   </div>
                                 </div>
                               )}
