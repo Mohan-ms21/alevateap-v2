@@ -28,14 +28,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Badge } from "@/components/ui/badge";
 import serraLaLogoUrl from "@assets/image_1761264320691.png";
 
 const mainMenuItems = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboard },
+  { title: "Dashboard", url: "/", icon: LayoutDashboard, badge: "Coming Soon" },
   { title: "Invoices", url: "/invoices", icon: FileText },
   { title: "Approvals", url: "/approvals", icon: CheckSquare },
   { title: "Resolution Center", url: "/exceptions", icon: AlertTriangle },
-  { title: "AI Insights", url: "/insights", icon: Sparkles },
+  { title: "AI Insights", url: "/insights", icon: Sparkles, badge: "Coming Soon" },
   { title: "Analytics", url: "/analytics", icon: BarChart3 },
 ];
 
@@ -47,7 +48,7 @@ const masterDataItems = [
 
 const setupMenuItems = [
   { title: "Business Rules", url: "/rules", icon: Scale },
-  { title: "Digital Workforce", url: "/agents", icon: Cpu },
+  { title: "Digital Workforce", url: "/agents", icon: Cpu, badge: "Coming Soon" },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
@@ -71,7 +72,14 @@ export function AppSidebar() {
                       <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
                         <Link href={item.url}>
                           <item.icon />
-                          <span>{item.title}</span>
+                          <span className="flex items-center gap-2">
+                            {item.title}
+                            {item.badge && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 group-data-[collapsible=icon]:hidden">
+                                {item.badge}
+                              </Badge>
+                            )}
+                          </span>
                         </Link>
                       </SidebarMenuButton>
                     </TooltipTrigger>
@@ -115,7 +123,14 @@ export function AppSidebar() {
                       <SidebarMenuButton asChild isActive={location === item.url} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
                         <Link href={item.url}>
                           <item.icon />
-                          <span>{item.title}</span>
+                          <span className="flex items-center gap-2">
+                            {item.title}
+                            {item.badge && (
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 group-data-[collapsible=icon]:hidden">
+                                {item.badge}
+                              </Badge>
+                            )}
+                          </span>
                         </Link>
                       </SidebarMenuButton>
                     </TooltipTrigger>
