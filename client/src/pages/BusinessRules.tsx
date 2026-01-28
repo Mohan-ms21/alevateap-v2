@@ -538,7 +538,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
 };
 
 // Smart Condition Library - Pre-built condition types with typed inputs
-type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency" | "validation";
+type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency" | "validation" | "supplier_lookup";
 
 interface SmartConditionDef {
   value: string;
@@ -1454,8 +1454,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   },
   { 
     value: "tax_amount_ocr", 
-    label: "Tax Amount (OCR Extracted)", 
-    description: "Validate OCR-extracted tax amount calculations and percentages",
+    label: "Tax Amount", 
+    description: "Validate tax amount calculations and percentages",
     category: "financial_fields",
     inputType: "validation",
     operators: [
@@ -1475,7 +1475,10 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "gt", label: "Greater Than" },
       { value: "lt", label: "Less Than" },
       { value: "equals", label: "Equals" },
-      { value: "is_zero", label: "Is Zero" }
+      { value: "is_zero", label: "Is Zero" },
+      { value: "gt_po_lines", label: "Greater Than PO Line Items" },
+      { value: "lt_po_lines", label: "Less Than PO Line Items" },
+      { value: "not_equals_po_lines", label: "Does Not Match PO Line Items" }
     ],
     defaultOperator: "is_zero"
   },
@@ -1523,13 +1526,22 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   },
   { 
     value: "source", 
-    label: "Source (Email/Scan/API)", 
-    description: "How the invoice was received",
+    label: "Source", 
+    description: "How the invoice was received (Email, Scan, API, etc.)",
     category: "context_fields",
     inputType: "validation",
     operators: [
       { value: "equals", label: "Equals" },
-      { value: "not_equals", label: "Does Not Equal" }
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" }
+    ],
+    dropdownOptions: [
+      { value: "Email", label: "Email" },
+      { value: "Scan", label: "Scan" },
+      { value: "API", label: "API" },
+      { value: "Manual", label: "Manual Entry" },
+      { value: "EDI", label: "EDI" }
     ],
     defaultOperator: "equals"
   },
@@ -1546,10 +1558,32 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "not_in_list", label: "Is Not In List" }
     ],
     dropdownOptions: [
-      { value: "Goods", label: "Goods" },
-      { value: "Services", label: "Services" },
+      { value: "Standard Invoice", label: "Standard Invoice" },
       { value: "Credit Note", label: "Credit Note" },
-      { value: "Debit Note", label: "Debit Note" }
+      { value: "Downpayment Invoice", label: "Downpayment Invoice" },
+      { value: "Recurring Invoice", label: "Recurring Invoice" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "line_type", 
+    label: "Line Type", 
+    description: "Type of invoice line item",
+    category: "context_fields",
+    inputType: "validation",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
+    ],
+    dropdownOptions: [
+      { value: "Item", label: "Item" },
+      { value: "Service", label: "Service" },
+      { value: "Tax", label: "Tax" },
+      { value: "Freight", label: "Freight" },
+      { value: "Discount", label: "Discount" },
+      { value: "Credit", label: "Credit" }
     ],
     defaultOperator: "equals"
   },
@@ -1558,7 +1592,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     label: "Supplier Name", 
     description: "Supplier/Vendor name for allow-listing and exclusion rules",
     category: "context_fields",
-    inputType: "text",
+    inputType: "supplier_lookup",
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
@@ -1567,14 +1601,14 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "in_list", label: "Is In List" },
       { value: "not_in_list", label: "Is Not In List" }
     ],
-    defaultOperator: "equals"
+    defaultOperator: "in_list"
   },
   { 
     value: "supplier_number", 
     label: "Supplier Number", 
     description: "Supplier/Vendor ID for allow-listing and exclusion rules",
     category: "context_fields",
-    inputType: "validation",
+    inputType: "text",
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
@@ -4828,7 +4862,7 @@ export default function BusinessRules() {
     }
   };
 
-  const operatorsWithoutValue = ["exists", "not_exists"];
+  const operatorsWithoutValue = ["exists", "not_exists", "is_empty", "is_not_empty", "is_in_future", "is_negative", "is_zero", "not_equals_sum_of_lines", "gt_po_lines", "lt_po_lines", "not_equals_po_lines"];
   
   const isGroupConditionsComplete = (group: ConditionGroup): boolean => {
     const conditionsComplete = group.conditions.every(c => 
@@ -6489,7 +6523,10 @@ export default function BusinessRules() {
                                 const needsCountInput = effectiveOperator === "gt" || effectiveOperator === "lt" || effectiveOperator === "lte" || effectiveOperator === "equals";
                                 const isExistsOperator = effectiveOperator === "exists" || effectiveOperator === "not_exists";
                                 const isEmptyOperator = effectiveOperator === "is_empty" || effectiveOperator === "is_not_empty";
-                                const isNoValueOperator = effectiveOperator === "is_in_future" || effectiveOperator === "is_negative" || effectiveOperator === "not_equals_sum_of_lines" || effectiveOperator === "is_zero" || isEmptyOperator;
+                                const isCrossFieldCompareOperator = effectiveOperator === "gt_po_lines" || effectiveOperator === "lt_po_lines" || effectiveOperator === "not_equals_po_lines";
+                                const isNoValueOperator = effectiveOperator === "is_in_future" || effectiveOperator === "is_negative" || effectiveOperator === "not_equals_sum_of_lines" || effectiveOperator === "is_zero" || isEmptyOperator || isCrossFieldCompareOperator;
+                                const hasDropdownOptions = validationCondDef.dropdownOptions && validationCondDef.dropdownOptions.length > 0;
+                                const needsDropdownValue = hasDropdownOptions && !isNoValueOperator && !isExistsOperator && (effectiveOperator === "equals" || effectiveOperator === "not_equals");
                                 const isContextField = validationCondDef.category === "context_fields";
                                 
                                 return (
@@ -6609,6 +6646,33 @@ export default function BusinessRules() {
                                       />
                                     )}
                                     
+                                    {/* Days input for supplier age */}
+                                    {needsCountInput && condition.field === "supplier_age_days" && (
+                                      <div className="flex items-center gap-1">
+                                        <Input
+                                          type="number"
+                                          placeholder="30"
+                                          value={condition.value}
+                                          onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                          className="w-20"
+                                          data-testid={`input-age-days-${condition.id}`}
+                                        />
+                                        <span className="text-sm text-muted-foreground">days</span>
+                                      </div>
+                                    )}
+                                    
+                                    {/* Text input for supplier number and other text validation fields */}
+                                    {(effectiveOperator === "equals" || effectiveOperator === "not_equals") && 
+                                     condition.field === "supplier_number" && (
+                                      <Input
+                                        placeholder="Enter supplier number..."
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="w-40"
+                                        data-testid={`input-supplier-number-${condition.id}`}
+                                      />
+                                    )}
+                                    
                                     {/* Exists/Not Exists operators - no value input needed */}
                                     {isExistsOperator && (
                                       <span className="text-sm text-muted-foreground italic">(No value needed)</span>
@@ -6684,22 +6748,88 @@ export default function BusinessRules() {
                                       </Select>
                                     )}
                                     
-                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "source" && (
+                                    {/* Generic dropdown value selector for fields with dropdownOptions */}
+                                    {needsDropdownValue && (
                                       <Select 
                                         value={condition.value} 
                                         onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
                                       >
-                                        <SelectTrigger className="w-[140px]" data-testid={`select-source-${condition.id}`}>
-                                          <SelectValue placeholder="Select source..." />
+                                        <SelectTrigger className="w-[180px]" data-testid={`select-value-${condition.id}`}>
+                                          <SelectValue placeholder="Select value..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          <SelectItem value="email">Email</SelectItem>
-                                          <SelectItem value="scan">Scan/Upload</SelectItem>
-                                          <SelectItem value="api">API Integration</SelectItem>
-                                          <SelectItem value="portal">Supplier Portal</SelectItem>
+                                          {validationCondDef.dropdownOptions?.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                          ))}
                                         </SelectContent>
                                       </Select>
                                     )}
+                                    
+                                    {/* Cross-field comparison - shows comparison info */}
+                                    {isCrossFieldCompareOperator && (
+                                      <span className="text-sm text-muted-foreground italic">(vs. PO Line Items)</span>
+                                    )}
+                                  </>
+                                );
+                              }
+                              
+                              // Supplier lookup - multi-select with autocomplete
+                              if (condDef.inputType === "supplier_lookup") {
+                                const selectedSuppliers = condition.value ? condition.value.split(",").filter(Boolean) : [];
+                                
+                                return (
+                                  <>
+                                    <Select 
+                                      value={condition.operator || condDef.defaultOperator} 
+                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                    >
+                                      <SelectTrigger className="w-[160px]" data-testid={`select-operator-${condition.id}`}>
+                                        <SelectValue placeholder="Select check..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {condDef.operators?.map(op => (
+                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                    
+                                    {/* Multi-select supplier lookup */}
+                                    <div className="flex-1 min-w-[200px]">
+                                      <div className="flex flex-wrap gap-1 p-2 border rounded-md min-h-[38px] bg-background">
+                                        {selectedSuppliers.map((supplier, idx) => (
+                                          <Badge key={idx} variant="secondary" className="flex items-center gap-1">
+                                            {supplier}
+                                            <button
+                                              type="button"
+                                              className="ml-1 hover:text-destructive"
+                                              onClick={() => {
+                                                const newSuppliers = selectedSuppliers.filter((_, i) => i !== idx);
+                                                updateConditionInGroup(group.id, condition.id, "value", newSuppliers.join(","));
+                                              }}
+                                              data-testid={`button-remove-supplier-${idx}`}
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </Badge>
+                                        ))}
+                                        <Input
+                                          placeholder="Type 2-3 letters to search suppliers..."
+                                          className="flex-1 min-w-[180px] border-0 h-6 p-0 focus-visible:ring-0"
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                                              e.preventDefault();
+                                              const newValue = e.currentTarget.value.trim();
+                                              if (!selectedSuppliers.includes(newValue)) {
+                                                updateConditionInGroup(group.id, condition.id, "value", [...selectedSuppliers, newValue].join(","));
+                                              }
+                                              e.currentTarget.value = "";
+                                            }
+                                          }}
+                                          data-testid={`input-supplier-search-${condition.id}`}
+                                        />
+                                      </div>
+                                      <p className="text-xs text-muted-foreground mt-1">Press Enter to add supplier. Type to search master data.</p>
+                                    </div>
                                   </>
                                 );
                               }
