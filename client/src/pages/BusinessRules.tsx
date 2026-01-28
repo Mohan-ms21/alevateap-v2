@@ -8708,12 +8708,6 @@ export default function BusinessRules() {
                                       data-testid={`textarea-block-reason-${action.id}`}
                                     />
                                   </div>
-                                  <div className="flex items-center gap-2 p-2 rounded bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
-                                    <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
-                                    <p className="text-xs text-red-700 dark:text-red-300">
-                                      Invoice will be blocked from progressing. Requires manual intervention to continue.
-                                    </p>
-                                  </div>
                                 </div>
                               )}
                               {/* Internal Routing Target for "Route to Internal Data Review" */}
