@@ -30,7 +30,7 @@ The Data Quality Rule Builder (Phase 1 in the 6-phase invoice processing pipelin
 
 ### Condition Categories
 
-The Data Quality rule builder organizes conditions into 8 categories:
+The Data Quality rule builder organizes conditions into 7 categories:
 
 #### 1. Date Fields
 
@@ -48,14 +48,24 @@ The Data Quality rule builder organizes conditions into 8 categories:
 
 | Field | Operators | Input Type | Description |
 |-------|-----------|------------|-------------|
-| **PO Number** | Matches Regex Pattern, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate PO number format |
-| **Supplier Tax ID** | Matches Regex Pattern, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate VAT/EIN format |
-| **Invoice Number** | Matches Regex Pattern, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate invoice number format |
-| **Contract ID** | Matches Regex Pattern, Does Not Match Regex, Contains, Does Not Contain, Exists, Does Not Exist | Text / Regex | Validate contract ID format |
-| **IBAN** | Matches Regex Pattern, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate IBAN format |
+| **PO Number** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate PO Number format or check if missing |
+| **Supplier Tax ID** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate VAT/EIN format |
+| **Invoice Number** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate invoice number format |
+| **Contract ID** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate Contract ID format or check if missing |
+| **Project Code** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate Project Code / WBS element format |
+| **Delivery Note** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate Delivery Note / Goods Receipt reference |
+| **IBAN** | Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate IBAN format |
 
 **Conditional Field Population:**
+- When operator = "Is Empty" / "Is Not Empty": No value input needed
 - When regex operator selected: Shows regex pattern input field with helper text
+
+**Use Case - Conditional Requirements:**
+Instead of using a special Cross-Field Logic block, use standard AND groups:
+```
+IF (Invoice Type = 'Services') AND (Contract ID Is Empty)
+THEN Flag for Review
+```
 
 #### 3. Financial Fields
 
@@ -71,59 +81,51 @@ The Data Quality rule builder organizes conditions into 8 categories:
 
 #### 4. Context Fields
 
-| Field | Operators | Dropdown Options | Description |
-|-------|-----------|------------------|-------------|
-| **Supplier Country** | Equals, Does Not Equal, Is In List, Is Not In List | Country list | Supplier's country of origin |
-| **Ship-To Country** | Equals, Does Not Equal, Is In List, Is Not In List | Country list | Destination country |
-| **ERP System** | Equals, Does Not Equal | SAP, Oracle, NetSuite, Dynamics, Workday | Target ERP system |
-| **Source (Email/Scan/API)** | Equals, Does Not Equal | Email, Scan, API | Invoice receipt method |
+| Field | Operators | Input Type | Description |
+|-------|-----------|------------|-------------|
+| **Supplier Country** | Equals, Does Not Equal, Is In List, Is Not In List | Country dropdown | Supplier's country of origin |
+| **Ship-To Country** | Equals, Does Not Equal, Is In List, Is Not In List | Country dropdown | Destination country |
+| **ERP System** | Equals, Does Not Equal | Dropdown | SAP, Oracle, NetSuite, Dynamics, Workday |
+| **Source (Email/Scan/API)** | Equals, Does Not Equal | Dropdown | Invoice receipt method |
+| **Invoice Type** | Equals, Does Not Equal, Is In List, Is Not In List | Dropdown | Goods, Services, Credit Note, Debit Note |
+| **Supplier Name** | Equals, Does Not Equal, Contains, Does Not Contain, **Is In List**, **Is Not In List** | Text (async lookup) | For allow-listing and exclusion rules |
+| **Supplier Number** | Equals, Does Not Equal, Contains, Does Not Contain, **Is In List**, **Is Not In List** | Text | For allow-listing and exclusion rules |
 
-#### 5. Cross-Field Logic
+**Use Case - Exclusion / Allow-Listing:**
+```
+IF (Supplier Name Is In List ["Utility Co", "Phone Co", "Internet Inc"])
+THEN Skip PO Validation (via separate rule)
+```
 
-| Field | Operators | Description |
-|-------|-----------|-------------|
-| **Cross-Field Logic** | Conditional Requirement | Configure dynamic field requirements based on other field values |
+```
+IF (Supplier Number Is Not In List ["V001", "V002"])
+THEN Flag for Review (new vendor check)
+```
 
-**Cross-Field Logic Configuration:**
-
-**Trigger Fields:**
-| Field | Operators | Value Type |
-|-------|-----------|------------|
-| Invoice Type | Equals, Does Not Equal | Goods, Services, Credit Note, Debit Note |
-| Supplier Country | Equals, Does Not Equal, Is In List | Country selector |
-| Amount | >, >=, <, <=, = | Currency input |
-| Currency | Equals, Does Not Equal | USD, EUR, GBP, JPY, CNY, CAD, AUD |
-| ERP System | Equals, Does Not Equal | SAP, Oracle, NetSuite, Dynamics, Workday |
-
-**Target Fields:**
-- PO Number
-- Contract ID
-- Tax ID
-- Project Code
-- Delivery Note
-
-**Requirement Options:**
-- Is Required
-- Is Not Allowed
-- Matches Pattern
-
-#### 6. PO & Reference Checks
+#### 5. PO & Reference Checks
 
 | Field | Type | Description |
 |-------|------|-------------|
 | **Missing PO Number** | Boolean (pre-calculated) | Invoice arrived without a PO reference |
 | **PO Invalid / Closed** | Boolean (pre-calculated) | Referenced PO is closed, cancelled, or invalid |
 
-#### 7. Vendor & Compliance
+#### 6. Vendor & Compliance
 
-| Field | Type | Description |
-|-------|------|-------------|
+| Field | Type/Operators | Description |
+|-------|----------------|-------------|
+| **Supplier Age (Days)** | Less Than, Less Than or Equal, Greater Than, Equals (numeric input) | Days since supplier was added - **for new vendor risk checks** |
 | **Supplier Not Found** | Boolean (pre-calculated) | Invoice supplier doesn't match master data |
 | **Supplier Blocked** | Boolean (pre-calculated) | Supplier is blocked for payment/purchasing |
 | **Bank Details Changed** | Boolean (pre-calculated) | Invoice bank details differ from master data |
 | **Contract Expired** | Boolean (pre-calculated) | Referenced contract has expired |
 
-#### 8. Data Integrity
+**Use Case - New Vendor Risk:**
+```
+IF Supplier Age (Days) < 30
+THEN Flag for Review (with role: AP Manager)
+```
+
+#### 7. Data Integrity
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -148,6 +150,25 @@ The Data Quality rule builder organizes conditions into 8 categories:
 - Groups can be nested to create complex logic
 - Each group has its own combinator
 - Maximum nesting depth: 3 levels recommended
+
+### Building "Conditional Requirements" with Standard Logic
+
+Instead of a special Cross-Field Logic block, use standard AND groups to enforce conditional requirements:
+
+**Example: "Require Contract ID for Services"**
+```
+IF (Invoice Type = 'Services') AND (Contract ID Is Empty)
+THEN Flag for Review
+```
+
+**Example: "Require PO for amounts over $5,000 except for Utilities"**
+```
+IF (Total Amount > 5000) 
+   AND (PO Number Is Empty) 
+   AND (Invoice Type Is Not In List ['Credit Note'])
+   AND (Supplier Name Is Not In List ['Utility Co', 'Phone Co'])
+THEN Flag for Review
+```
 
 ---
 
@@ -259,20 +280,20 @@ Only **Add Warning Note** and/or **Trigger Notification** selected:
 |----------|-------|----------------|
 | equals | Equals | Yes |
 | not_equals | Does Not Equal | Yes |
-| gt | > | Yes (numeric) |
-| gte | >= | Yes (numeric) |
-| lt | < | Yes (numeric) |
-| lte | <= | Yes (numeric) |
+| gt | Greater Than | Yes (numeric) |
+| lt | Less Than | Yes (numeric) |
+| lte | Less Than or Equal | Yes (numeric) |
 | contains | Contains | Yes (text) |
 | not_contains | Does Not Contain | Yes (text) |
-| starts_with | Starts With | Yes (text) |
-| exists | Exists | No |
-| not_exists | Does Not Exist | No |
+| in_list | Is In List | Yes (multi-select) |
+| not_in_list | Is Not In List | Yes (multi-select) |
 
 ### Validation-Specific Operators
 
 | Operator | Label | Input Required |
 |----------|-------|----------------|
+| **is_empty** | Is Empty | No |
+| **is_not_empty** | Is Not Empty | No |
 | is_older_than_days | Is Older Than (Days) | Yes (days) |
 | is_in_future | Is In Future | No |
 | is_before_field | Is Before (Field) | Yes (field) |
@@ -283,39 +304,54 @@ Only **Add Warning Note** and/or **Trigger Notification** selected:
 | exceeds_percent_of_net | Exceeds % of Net Amount | Yes (percentage) |
 | is_negative | Is Negative | No |
 | is_zero | Is Zero | No |
-| in_list | Is In List | Yes (multi-select) |
-| not_in_list | Is Not In List | Yes (multi-select) |
-| conditional_require | Conditional Requirement | Yes (cross-field config) |
 
 ---
 
 ## Example Rule Configurations
 
-### Example 1: Block Future-Dated Invoices
+### Example 1: New Vendor Risk Check
 ```
-IF: Invoice Date → Is In Future
-THEN: Block Invoice Processing (Reason: Internal Inquiry)
-```
-
-### Example 2: Require PO for High-Value Invoices
-```
-IF: Cross-Field Logic → When Amount > $5,000 → Require PO Number
+IF: Supplier Age (Days) < 30
 THEN: Flag for Review (AP Manager)
-     + Trigger Notification (Vendor)
+     + Trigger Notification (AP Specialist)
 ```
 
-### Example 3: Auto-Correct Currency Mismatch
+### Example 2: Require Contract ID for Services
+```
+IF: Invoice Type = 'Services'
+    AND Contract ID Is Empty
+THEN: Flag for Review (Procurement Manager)
+```
+
+### Example 3: Exclude Utility Vendors from PO Check
+```
+IF: PO Number Is Empty
+    AND Supplier Name Is Not In List ["Utility Co", "Phone Co", "Internet Inc"]
+    AND Total Amount > 1000
+THEN: Flag for Review (Buyer)
+```
+
+### Example 4: Auto-Correct Currency Mismatch
 ```
 IF: Currency Mismatch = True
 THEN: Auto-Correct Value (Currency → USD)
      + Add Warning Note ("Currency was automatically corrected from original")
 ```
 
-### Example 4: Validate German VAT Format
+### Example 5: Validate German VAT Format
 ```
 IF: Supplier Country = Germany
     AND Supplier Tax ID → Does Not Match Regex "DE[0-9]{9}"
 THEN: Reject & Return to Vendor ("Invalid German VAT format. Please provide valid VAT ID.")
+```
+
+### Example 6: High-Value Invoice with Specific Vendor Exclusion
+```
+IF: Total Amount > 10000
+    AND Supplier Number Is Not In List ["V001", "V002", "V003"]
+    AND Contract ID Is Empty
+THEN: Flag for Review (CFO)
+     + Trigger Notification (Controller)
 ```
 
 ---
@@ -348,6 +384,27 @@ These boolean fields require no operator selection - they are evaluated as true/
 
 ---
 
+## Migration Notes
+
+### Deprecated: Cross-Field Logic Block
+
+The special "Cross-Field Logic" category and its WHEN/THEN UI block has been **deprecated** in favor of using standard AND groups with the new **Is Empty** / **Is Not Empty** operators.
+
+**Before (Deprecated):**
+```
+Cross-Field Logic: WHEN Invoice Type = Services THEN Contract ID Is Required
+```
+
+**After (Current):**
+```
+IF (Invoice Type = 'Services') AND (Contract ID Is Empty)
+THEN Flag for Review
+```
+
+This approach is simpler, more flexible, and consistent with how other conditions work.
+
+---
+
 ## Integration Notes
 
 - Data Quality rules run **first** in the 6-phase pipeline
@@ -355,8 +412,10 @@ These boolean fields require no operator selection - they are evaluated as true/
 - Auto-corrected values persist through subsequent processing phases
 - Exception records created by validation rules appear in the Resolution Center
 - Notification recipients are resolved from master data at rule execution time
+- **Supplier Name** field supports async lookup for vendor search
+- **Supplier Number** and **Supplier Name** with `Is In List` / `Is Not In List` operators enable allow-listing and exclusion workflows
 
 ---
 
 *Last Updated: January 2026*
-*Version: 2.0*
+*Version: 2.1*

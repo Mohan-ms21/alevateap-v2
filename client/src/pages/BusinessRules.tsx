@@ -1257,12 +1257,11 @@ const getExceptionConditionDef = (value: string): ExceptionConditionDef | undefi
   exceptionConditionLibrary.find(c => c.value === value);
 
 // Data Quality Rule-specific conditions - Advanced logic checks (NOT simple mandatory fields - those go in Field Settings)
-type ValidationConditionCategory = "date_fields" | "format_id_fields" | "financial_fields" | "context_fields" | "cross_field" | "po_reference_checks" | "vendor_compliance" | "data_integrity";
+type ValidationConditionCategory = "date_fields" | "format_id_fields" | "financial_fields" | "context_fields" | "po_reference_checks" | "vendor_compliance" | "data_integrity";
 
 interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ValidationConditionCategory;
   showRegexInput?: boolean; // Show regex pattern input when regex operator selected
-  isCrossFieldLogic?: boolean; // Enables two-step cross-field logic UI
 }
 
 const validationConditionCategories = [
@@ -1270,7 +1269,6 @@ const validationConditionCategories = [
   { key: "format_id_fields" as ValidationConditionCategory, label: "Format & ID Fields", icon: "regex" },
   { key: "financial_fields" as ValidationConditionCategory, label: "Financial Fields", icon: "calculator" },
   { key: "context_fields" as ValidationConditionCategory, label: "Context Fields", icon: "globe" },
-  { key: "cross_field" as ValidationConditionCategory, label: "Cross-Field Logic", icon: "git-branch" },
   { key: "po_reference_checks" as ValidationConditionCategory, label: "PO & Reference Checks", icon: "file-text" },
   { key: "vendor_compliance" as ValidationConditionCategory, label: "Vendor & Compliance", icon: "shield" },
   { key: "data_integrity" as ValidationConditionCategory, label: "Data Integrity", icon: "alert-triangle" }
@@ -1330,12 +1328,14 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     inputType: "validation",
     showRegexInput: true,
     operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
       { value: "matches_regex", label: "Matches Regex Pattern" },
       { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
       { value: "contains", label: "Contains" },
       { value: "not_contains", label: "Does Not Contain" }
     ],
-    defaultOperator: "matches_regex"
+    defaultOperator: "is_empty"
   },
   { 
     value: "supplier_tax_id", 
@@ -1345,6 +1345,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     inputType: "validation",
     showRegexInput: true,
     operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
       { value: "matches_regex", label: "Matches Regex Pattern" },
       { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
       { value: "contains", label: "Contains" },
@@ -1360,6 +1362,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     inputType: "validation",
     showRegexInput: true,
     operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
       { value: "matches_regex", label: "Matches Regex Pattern" },
       { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
       { value: "contains", label: "Contains" },
@@ -1375,14 +1379,48 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     inputType: "validation",
     showRegexInput: true,
     operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
       { value: "matches_regex", label: "Matches Regex Pattern" },
       { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
       { value: "contains", label: "Contains" },
-      { value: "not_contains", label: "Does Not Contain" },
-      { value: "exists", label: "Exists" },
-      { value: "not_exists", label: "Does Not Exist" }
+      { value: "not_contains", label: "Does Not Contain" }
     ],
-    defaultOperator: "matches_regex"
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "project_code", 
+    label: "Project Code", 
+    description: "Validate Project Code / WBS element format",
+    category: "format_id_fields",
+    inputType: "validation",
+    showRegexInput: true,
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" }
+    ],
+    defaultOperator: "is_empty"
+  },
+  { 
+    value: "delivery_note", 
+    label: "Delivery Note", 
+    description: "Validate Delivery Note / Goods Receipt reference",
+    category: "format_id_fields",
+    inputType: "validation",
+    showRegexInput: true,
+    operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
+      { value: "matches_regex", label: "Matches Regex Pattern" },
+      { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" }
+    ],
+    defaultOperator: "is_empty"
   },
   { 
     value: "iban", 
@@ -1495,19 +1533,57 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     ],
     defaultOperator: "equals"
   },
-
-  // --- Cross-Field Logic ---
   { 
-    value: "cross_field_logic", 
-    label: "Cross-Field Logic", 
-    description: "Require a field based on another field's value (e.g., Require PO when Amount > $1000)",
-    category: "cross_field",
+    value: "invoice_type", 
+    label: "Invoice Type", 
+    description: "Type of invoice document",
+    category: "context_fields",
     inputType: "validation",
-    isCrossFieldLogic: true,
     operators: [
-      { value: "conditional_require", label: "Conditional Requirement" }
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
     ],
-    defaultOperator: "conditional_require"
+    dropdownOptions: [
+      { value: "Goods", label: "Goods" },
+      { value: "Services", label: "Services" },
+      { value: "Credit Note", label: "Credit Note" },
+      { value: "Debit Note", label: "Debit Note" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "supplier_name", 
+    label: "Supplier Name", 
+    description: "Supplier/Vendor name for allow-listing and exclusion rules",
+    category: "context_fields",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
+    ],
+    defaultOperator: "equals"
+  },
+  { 
+    value: "supplier_number", 
+    label: "Supplier Number", 
+    description: "Supplier/Vendor ID for allow-listing and exclusion rules",
+    category: "context_fields",
+    inputType: "validation",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "contains", label: "Contains" },
+      { value: "not_contains", label: "Does Not Contain" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
+    ],
+    defaultOperator: "equals"
   },
 
   // --- PO & Reference Checks (Migrated from Exception Rules) ---
@@ -1529,6 +1605,20 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   },
 
   // --- Vendor & Compliance (Migrated from Exception Rules) ---
+  { 
+    value: "supplier_age_days", 
+    label: "Supplier Age (Days)", 
+    description: "Number of days since supplier was added to master data (for new vendor risk checks)",
+    category: "vendor_compliance",
+    inputType: "validation",
+    operators: [
+      { value: "lt", label: "Less Than" },
+      { value: "lte", label: "Less Than or Equal" },
+      { value: "gt", label: "Greater Than" },
+      { value: "equals", label: "Equals" }
+    ],
+    defaultOperator: "lt"
+  },
   { 
     value: "vendor_not_found_validation", 
     label: "Supplier Not Found", 
@@ -1599,39 +1689,6 @@ const validationConditionLibrary: ValidationConditionDef[] = [
 
 const getValidationConditionDef = (value: string): ValidationConditionDef | undefined =>
   validationConditionLibrary.find(c => c.value === value);
-
-// Cross-Field Logic Configuration Options
-const crossFieldTriggerFields = [
-  { value: "invoice_type", label: "Invoice Type", operators: ["equals", "not_equals"], valueType: "select", options: ["Goods", "Services", "Credit Note", "Debit Note"] },
-  { value: "supplier_country", label: "Supplier Country", operators: ["equals", "not_equals", "in_list"], valueType: "country" },
-  { value: "amount", label: "Amount", operators: ["gt", "gte", "lt", "lte", "equals"], valueType: "currency" },
-  { value: "currency", label: "Currency", operators: ["equals", "not_equals"], valueType: "select", options: ["USD", "EUR", "GBP", "JPY", "CNY", "CAD", "AUD"] },
-  { value: "erp_system", label: "ERP System", operators: ["equals", "not_equals"], valueType: "select", options: ["SAP", "Oracle", "NetSuite", "Dynamics", "Workday"] }
-];
-
-const crossFieldTriggerOperators: Record<string, { value: string; label: string }[]> = {
-  equals: [{ value: "equals", label: "Equals" }],
-  not_equals: [{ value: "not_equals", label: "Does Not Equal" }],
-  gt: [{ value: "gt", label: "Greater Than" }],
-  gte: [{ value: "gte", label: "Greater Than or Equal" }],
-  lt: [{ value: "lt", label: "Less Than" }],
-  lte: [{ value: "lte", label: "Less Than or Equal" }],
-  in_list: [{ value: "in_list", label: "Is In List" }]
-};
-
-const crossFieldTargetFields = [
-  { value: "po_number", label: "PO Number" },
-  { value: "contract_id", label: "Contract ID" },
-  { value: "tax_id", label: "Tax ID" },
-  { value: "project_code", label: "Project Code" },
-  { value: "delivery_note", label: "Delivery Note" }
-];
-
-const crossFieldRequirements = [
-  { value: "is_required", label: "Is Required" },
-  { value: "is_not_allowed", label: "Is Not Allowed" },
-  { value: "matches_pattern", label: "Matches Pattern" }
-];
 
 // Routing Rule-specific conditions - organized by manager's mental model
 type RoutingConditionCategory = "financial_scope" | "organization_ownership" | "project_classification" | "vendor_invoice_details";
@@ -6420,193 +6477,6 @@ export default function BusinessRules() {
                                 );
                               }
 
-                              // Cross-Field Logic - Two-Step Builder UI
-                              if (condDef.inputType === "validation" && (condDef as ValidationConditionDef).isCrossFieldLogic) {
-                                // Parse stored value: "triggerField:triggerOp:triggerValue|targetField:requirement:pattern"
-                                const parseCrossFieldValue = (val: string) => {
-                                  const parts = (val || "").split("|");
-                                  const triggerParts = (parts[0] || "").split(":");
-                                  const validationParts = (parts[1] || "").split(":");
-                                  return {
-                                    triggerField: triggerParts[0] || "",
-                                    triggerOperator: triggerParts[1] || "",
-                                    triggerValue: triggerParts[2] || "",
-                                    targetField: validationParts[0] || "",
-                                    requirement: validationParts[1] || "",
-                                    pattern: validationParts[2] || ""
-                                  };
-                                };
-                                
-                                const buildCrossFieldValue = (data: ReturnType<typeof parseCrossFieldValue>) => {
-                                  return `${data.triggerField}:${data.triggerOperator}:${data.triggerValue}|${data.targetField}:${data.requirement}:${data.pattern}`;
-                                };
-                                
-                                const crossFieldData = parseCrossFieldValue(condition.value);
-                                const selectedTrigger = crossFieldTriggerFields.find(f => f.value === crossFieldData.triggerField);
-                                const availableOperators = selectedTrigger?.operators.flatMap(op => crossFieldTriggerOperators[op] || []) || [];
-                                const filteredTargets = crossFieldTargetFields.filter(t => t.value !== crossFieldData.triggerField);
-                                
-                                const updateCrossField = (key: keyof ReturnType<typeof parseCrossFieldValue>, value: string) => {
-                                  const newData = { ...crossFieldData, [key]: value };
-                                  // Reset dependent fields when trigger field changes
-                                  if (key === "triggerField") {
-                                    newData.triggerOperator = "";
-                                    newData.triggerValue = "";
-                                  }
-                                  // Reset pattern when requirement changes
-                                  if (key === "requirement" && value !== "matches_pattern") {
-                                    newData.pattern = "";
-                                  }
-                                  updateConditionInGroup(group.id, condition.id, "value", buildCrossFieldValue(newData));
-                                };
-                                
-                                return (
-                                  <div className="flex-1 space-y-3 p-3 bg-muted/50 rounded-lg border" data-testid={`cross-field-builder-${condition.id}`}>
-                                    {/* Row 1: WHEN - Trigger Configuration */}
-                                    <div className="space-y-2">
-                                      <div className="flex items-center gap-2">
-                                        <Badge variant="outline" className="text-xs font-semibold bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800">WHEN</Badge>
-                                        <span className="text-xs text-muted-foreground">The Condition</span>
-                                      </div>
-                                      <div className="flex items-center gap-2 flex-wrap">
-                                        <Select value={crossFieldData.triggerField} onValueChange={(v) => updateCrossField("triggerField", v)}>
-                                          <SelectTrigger className="w-[160px]" data-testid={`select-trigger-field-${condition.id}`}>
-                                            <SelectValue placeholder="Select field..." />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            {crossFieldTriggerFields.map(f => (
-                                              <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                        
-                                        {crossFieldData.triggerField && (
-                                          <Select value={crossFieldData.triggerOperator} onValueChange={(v) => updateCrossField("triggerOperator", v)}>
-                                            <SelectTrigger className="w-[160px]" data-testid={`select-trigger-operator-${condition.id}`}>
-                                              <SelectValue placeholder="Operator..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                              {availableOperators.map(op => (
-                                                <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
-                                              ))}
-                                            </SelectContent>
-                                          </Select>
-                                        )}
-                                        
-                                        {/* Dynamic value input based on trigger field type */}
-                                        {crossFieldData.triggerField && crossFieldData.triggerOperator && (
-                                          <>
-                                            {selectedTrigger?.valueType === "select" && (
-                                              <Select value={crossFieldData.triggerValue} onValueChange={(v) => updateCrossField("triggerValue", v)}>
-                                                <SelectTrigger className="w-[140px]" data-testid={`select-trigger-value-${condition.id}`}>
-                                                  <SelectValue placeholder="Value..." />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                  {selectedTrigger.options?.map(opt => (
-                                                    <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                                                  ))}
-                                                </SelectContent>
-                                              </Select>
-                                            )}
-                                            
-                                            {selectedTrigger?.valueType === "country" && (
-                                              <Select value={crossFieldData.triggerValue} onValueChange={(v) => updateCrossField("triggerValue", v)}>
-                                                <SelectTrigger className="w-[160px]" data-testid={`select-trigger-country-${condition.id}`}>
-                                                  <SelectValue placeholder="Country..." />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                  <SelectItem value="US">United States</SelectItem>
-                                                  <SelectItem value="DE">Germany</SelectItem>
-                                                  <SelectItem value="GB">United Kingdom</SelectItem>
-                                                  <SelectItem value="FR">France</SelectItem>
-                                                  <SelectItem value="CN">China</SelectItem>
-                                                  <SelectItem value="JP">Japan</SelectItem>
-                                                  <SelectItem value="CA">Canada</SelectItem>
-                                                  <SelectItem value="MX">Mexico</SelectItem>
-                                                </SelectContent>
-                                              </Select>
-                                            )}
-                                            
-                                            {selectedTrigger?.valueType === "currency" && (
-                                              <div className="flex items-center gap-1">
-                                                <span className="text-sm text-muted-foreground">$</span>
-                                                <Input
-                                                  type="text"
-                                                  placeholder="1,000"
-                                                  value={crossFieldData.triggerValue}
-                                                  onChange={(e) => updateCrossField("triggerValue", e.target.value)}
-                                                  className="w-24"
-                                                  data-testid={`input-trigger-amount-${condition.id}`}
-                                                />
-                                              </div>
-                                            )}
-                                          </>
-                                        )}
-                                      </div>
-                                    </div>
-                                    {/* Row 2: THEN - Validation Configuration */}
-                                    <div className="space-y-2">
-                                      <div className="flex items-center gap-2">
-                                        <Badge variant="outline" className="text-xs font-semibold bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800">THEN</Badge>
-                                        <span className="text-xs text-muted-foreground">The Validation</span>
-                                      </div>
-                                      <div className="flex items-center gap-2 flex-wrap">
-                                        <Select value={crossFieldData.targetField} onValueChange={(v) => updateCrossField("targetField", v)}>
-                                          <SelectTrigger className="w-[160px]" data-testid={`select-target-field-${condition.id}`}>
-                                            <SelectValue placeholder="Target field..." />
-                                          </SelectTrigger>
-                                          <SelectContent>
-                                            {filteredTargets.map(f => (
-                                              <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                        
-                                        {crossFieldData.targetField && (
-                                          <Select value={crossFieldData.requirement} onValueChange={(v) => updateCrossField("requirement", v)}>
-                                            <SelectTrigger className="w-[160px]" data-testid={`select-requirement-${condition.id}`}>
-                                              <SelectValue placeholder="Requirement..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                              {crossFieldRequirements.map(r => (
-                                                <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
-                                              ))}
-                                            </SelectContent>
-                                          </Select>
-                                        )}
-                                        
-                                        {crossFieldData.requirement === "matches_pattern" && (
-                                          <Input
-                                            placeholder="Pattern (e.g., ^PO-\d+$)"
-                                            value={crossFieldData.pattern}
-                                            onChange={(e) => updateCrossField("pattern", e.target.value)}
-                                            className="w-40 font-mono text-sm"
-                                            data-testid={`input-pattern-${condition.id}`}
-                                          />
-                                        )}
-                                      </div>
-                                    </div>
-                                    {/* Summary text */}
-                                    {crossFieldData.triggerField && crossFieldData.triggerOperator && crossFieldData.targetField && crossFieldData.requirement && (
-                                      <div className="text-xs text-muted-foreground pt-2 border-t">
-                                        <span className="font-medium">Summary:</span>{" "}
-                                        {crossFieldData.requirement === "is_required" ? "Require" : crossFieldData.requirement === "is_not_allowed" ? "Disallow" : "Validate"}{" "}
-                                        <span className="font-medium">{crossFieldTargetFields.find(f => f.value === crossFieldData.targetField)?.label || crossFieldData.targetField}</span>{" "}
-                                        when{" "}
-                                        <span className="font-medium">{selectedTrigger?.label || crossFieldData.triggerField}</span>{" "}
-                                        {(() => {
-                                          const allOperators = Object.values(crossFieldTriggerOperators).flat();
-                                          const opLabel = allOperators.find(o => o.value === crossFieldData.triggerOperator)?.label;
-                                          return opLabel?.toLowerCase() || crossFieldData.triggerOperator.replace(/_/g, " ");
-                                        })()}{" "}
-                                        <span className="font-medium">{crossFieldData.triggerValue}</span>
-                                        {crossFieldData.pattern && <> (matching <code className="bg-muted px-1 rounded">{crossFieldData.pattern}</code>)</>}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              }
-
                               // Validation conditions - show operator and context-appropriate value inputs
                               if (condDef.inputType === "validation" && condDef.operators) {
                                 const validationCondDef = condDef as ValidationConditionDef;
@@ -6616,9 +6486,10 @@ export default function BusinessRules() {
                                 const needsDaysInput = effectiveOperator === "is_older_than_days";
                                 const needsFieldSelect = effectiveOperator === "is_before_field" || effectiveOperator === "is_after_field";
                                 const needsPercentInput = effectiveOperator === "exceeds_percent_of_net";
-                                const needsCountInput = effectiveOperator === "gt" || effectiveOperator === "lt" || effectiveOperator === "equals";
+                                const needsCountInput = effectiveOperator === "gt" || effectiveOperator === "lt" || effectiveOperator === "lte" || effectiveOperator === "equals";
                                 const isExistsOperator = effectiveOperator === "exists" || effectiveOperator === "not_exists";
-                                const isNoValueOperator = effectiveOperator === "is_in_future" || effectiveOperator === "is_negative" || effectiveOperator === "not_equals_sum_of_lines" || effectiveOperator === "is_zero";
+                                const isEmptyOperator = effectiveOperator === "is_empty" || effectiveOperator === "is_not_empty";
+                                const isNoValueOperator = effectiveOperator === "is_in_future" || effectiveOperator === "is_negative" || effectiveOperator === "not_equals_sum_of_lines" || effectiveOperator === "is_zero" || isEmptyOperator;
                                 const isContextField = validationCondDef.category === "context_fields";
                                 
                                 return (

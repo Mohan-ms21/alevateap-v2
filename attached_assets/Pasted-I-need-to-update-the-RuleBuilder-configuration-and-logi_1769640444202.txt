@@ -1,0 +1,34 @@
+I need to update the `RuleBuilder` configuration and logic for the **Data Quality (Phase 1)** rule type. We are refining the field options to support "Exclusion" workflows, "New Vendor" checks, and simplifying the "Conditional Required" logic.
+
+**1. Add Supplier Context Fields (For "Allow-Listing" & "Exclusion"):**
+* Update the `CONTEXT_FIELDS` category in the condition definition to include:
+    * **Field:** `Supplier Name`
+    * **Field:** `Supplier Number`
+* **Operators:** Ensure these fields support "Negative" operators to handle "Except" logic (e.g., "Check X *except* for Vendor Y").
+    * `Equals`, `Does Not Equal`
+    * `Contains`, `Does Not Contain`
+    * `Is In List`, `Is Not In List` (Critical for allow-lists like "Skip PO check for Utility Vendors")
+* **UI Input Type:**
+    * For `Supplier Name`: Use an **Async/Lookup Select** (simulated for now) to allow searching for vendors.
+    * For `Supplier Number`: Free text input.
+
+**2. Add "New Supplier" Risk Check:**
+* Add a new field to the `VENDOR_COMPLIANCE` category:
+    * **Field Label:** `Supplier Age (Days)`
+    * **Field Key:** `supplier_age_days`
+    * **Type:** `Number`
+    * **Operators:** `Less Than`, `Greater Than`, `Equals`, `Less Than or Equal`
+* **Use Case:** Allows users to create rules like: *"IF Supplier Age < 30 Days THEN Flag for Review"* (Risk mitigation for new vendors).
+
+**3. Deprecate "Cross-Field Logic" Block -> Switch to Standard Logic:**
+* **Remove:** The custom `Cross-Field Logic` category and its special `WHEN / THEN` UI block. It is confusing.
+* **Replace with Standard Logic:** Ensure we can build "Conditional Requirements" using standard "AND" groups.
+    * *Goal:* Users should be able to enforce "Contract ID is required for Services" by writing:
+        * `IF (Invoice Type == 'Services') AND (Contract ID Is Empty)`
+        * `THEN Flag for Review`.
+* **Action Item:** Ensure **ALL** fields (especially ID fields like `Contract ID`, `PO Number`, `Project Code`) have the **`Is Empty`** and **`Is Not Empty`** operators available. This allows "Missing Field" checks to be combined with any context condition.
+
+**4. Summary of Changes:**
+* Added `Supplier Name/Number` with exclusion operators.
+* Added `Supplier Age` for risk rules.
+* Removed `Cross-Field Logic` special block; relied on `Is Empty` + `AND` logic instead.
