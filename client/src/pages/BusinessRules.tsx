@@ -7752,9 +7752,6 @@ export default function BusinessRules() {
                           return (
                             <div key={action.id} className="space-y-2 p-3 border rounded-lg bg-muted/30">
                               <div className="flex items-center gap-2">
-                                {index > 0 && (
-                                  <Badge variant="secondary" className="shrink-0">AND</Badge>
-                                )}
                                 <Select 
                                   value={action.type} 
                                   onValueChange={(v) => updateAction(action.id, "type", v)}
@@ -8115,21 +8112,6 @@ export default function BusinessRules() {
                           return (
                             <div key={action.id} className="space-y-3 p-3 border rounded-lg bg-muted/30">
                               <div className="flex items-center gap-2 flex-wrap">
-                                {index > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={() => setActionLogic(prev => prev === "or" ? "and" : "or")}
-                                    className="shrink-0"
-                                    data-testid={`toggle-action-logic-${action.id}`}
-                                  >
-                                    <Badge 
-                                      variant="secondary" 
-                                      className="cursor-pointer hover:bg-primary/20 transition-colors"
-                                    >
-                                      {actionLogic.toUpperCase()}
-                                    </Badge>
-                                  </button>
-                                )}
                                 <Select 
                                   value={action.type} 
                                   onValueChange={(v) => {
