@@ -2500,7 +2500,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "request_credit", label: "Request Credit", category: "resolution", requiresInput: "credit_request" },
     // Status Flags group
     { value: "place_on_hold", label: "Place on Hold", category: "status", requiresInput: "hold" },
-    { value: "flag_fraud", label: "Flag for Fraud Review", category: "status" }
+    { value: "flag_fraud", label: "Flag for Fraud Review", category: "status", requiresInput: "role" }
   ],
   validation: [
     { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Triggers email to vendor with rejection reason" },
@@ -7780,7 +7780,7 @@ export default function BusinessRules() {
                                   </SelectContent>
                                 </Select>
                                 
-                                {selectedAction?.requiresInput === "role" && (
+                                {selectedAction?.requiresInput === "role" && selectedAction?.value !== "flag_fraud" && (
                                   <Select value={action.value} onValueChange={(v) => updateAction(action.id, "value", v)}>
                                     <SelectTrigger className="w-[180px]" data-testid={`select-action-role-${action.id}`}>
                                       <SelectValue placeholder="Select role" />
@@ -7878,6 +7878,29 @@ export default function BusinessRules() {
                                 <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
                                   <AlertTriangle className="h-3.5 w-3.5" />
                                   <span>Warning: This bypasses all validation checks</span>
+                                </div>
+                              )}
+                              
+                              {/* Flag for Fraud Review - role selector with label */}
+                              {selectedAction?.value === "flag_fraud" && (
+                                <div className="space-y-2 mt-2 pl-3 border-l-2 border-red-300 dark:border-red-700">
+                                  <Label className="text-sm font-medium">
+                                    Assign Review To <span className="text-red-500">*</span>
+                                  </Label>
+                                  <Select value={action.value || "ap_manager"} onValueChange={(v) => updateAction(action.id, "value", v)}>
+                                    <SelectTrigger className="w-[200px]" data-testid={`select-fraud-review-role-${action.id}`}>
+                                      <SelectValue placeholder="Select role" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="ap_manager">AP Manager</SelectItem>
+                                      <SelectItem value="admin">Admin</SelectItem>
+                                      <SelectItem value="approver">Approver</SelectItem>
+                                      <SelectItem value="ap_specialist">AP Specialist</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                  <p className="text-xs text-muted-foreground">
+                                    Fraud reviews will be assigned to this role for investigation.
+                                  </p>
                                 </div>
                               )}
                               
@@ -8218,7 +8241,7 @@ export default function BusinessRules() {
                                 <div className="space-y-3 pl-2 border-l-2 border-amber-300 dark:border-amber-700">
                                   <div className="space-y-2">
                                     <Label className="text-sm font-medium">
-                                      Route for Review To <span className="text-red-500">*</span>
+                                      Assign Review To <span className="text-red-500">*</span>
                                     </Label>
                                     <div className="flex items-center gap-2 flex-wrap">
                                       <Select 
@@ -10856,69 +10879,187 @@ export default function BusinessRules() {
                       ) : (
                         <div className="space-y-3 p-3 bg-muted/30 rounded-md border">
                           {editedActions.map((action, index) => (
-                            <div key={action.id} className="flex items-center gap-2 flex-wrap">
-                              <Select
-                                value={action.type}
-                                onValueChange={(v) => updateDrawerAction(action.id, "type", v)}
-                              >
-                                <SelectTrigger className="w-[160px] h-8 text-sm" data-testid={`select-drawer-action-type-${index}`}>
-                                  <SelectValue placeholder="Action type..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="approve">Approve</SelectItem>
-                                  <SelectItem value="route">Route to Approver</SelectItem>
-                                  <SelectItem value="assign_gl">Assign GL Code</SelectItem>
-                                  <SelectItem value="create_exception">Create Exception</SelectItem>
-                                  <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
-                                  <SelectItem value="reject">Reject</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              
-                              {action.type === "route" && (
-                                <>
-                                  <Select
-                                    value={action.roleType || ""}
-                                    onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
-                                  >
-                                    <SelectTrigger className="w-[140px] h-8 text-sm" data-testid={`select-drawer-role-type-${index}`}>
-                                      <SelectValue placeholder="Role type..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="user_role">User Role</SelectItem>
-                                      <SelectItem value="hierarchy_relative">Hierarchy</SelectItem>
-                                      <SelectItem value="specific_user">Specific User</SelectItem>
-                                      <SelectItem value="user_group">User Group</SelectItem>
-                                    </SelectContent>
-                                  </Select>
+                            <div key={action.id} className="space-y-2">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Select
+                                  value={action.type}
+                                  onValueChange={(v) => updateDrawerAction(action.id, "type", v)}
+                                >
+                                  <SelectTrigger className="w-[180px] h-8 text-sm" data-testid={`select-drawer-action-type-${index}`}>
+                                    <SelectValue placeholder="Action type..." />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {selectedRule?.ruleType === "validation" && (
+                                      <>
+                                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                                        <SelectItem value="block">Block Processing</SelectItem>
+                                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                                        <SelectItem value="reject">Reject</SelectItem>
+                                      </>
+                                    )}
+                                    {selectedRule?.ruleType === "exception" && (
+                                      <>
+                                        <SelectItem value="flag_fraud_review">Flag for Fraud Review</SelectItem>
+                                        <SelectItem value="flag_compliance">Flag for Compliance</SelectItem>
+                                        <SelectItem value="route">Route to Approver</SelectItem>
+                                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                                        <SelectItem value="block">Block Processing</SelectItem>
+                                        <SelectItem value="reject">Reject</SelectItem>
+                                      </>
+                                    )}
+                                    {selectedRule?.ruleType === "matching" && (
+                                      <>
+                                        <SelectItem value="approve">Approve Match</SelectItem>
+                                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                                        <SelectItem value="block">Block Processing</SelectItem>
+                                      </>
+                                    )}
+                                    {selectedRule?.ruleType === "coding_allocation" && (
+                                      <>
+                                        <SelectItem value="assign_gl">Assign GL Code</SelectItem>
+                                        <SelectItem value="assign_cost_center">Assign Cost Center</SelectItem>
+                                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                                        <SelectItem value="create_exception">Create Exception</SelectItem>
+                                      </>
+                                    )}
+                                    {selectedRule?.ruleType === "auto_approval" && (
+                                      <>
+                                        <SelectItem value="approve">Auto-Approve</SelectItem>
+                                        <SelectItem value="route">Route to Approver</SelectItem>
+                                        <SelectItem value="flag_review">Flag for Review</SelectItem>
+                                        <SelectItem value="block">Block Processing</SelectItem>
+                                      </>
+                                    )}
+                                    {selectedRule?.ruleType === "routing" && (
+                                      <>
+                                        <SelectItem value="route">Route to Approver</SelectItem>
+                                        <SelectItem value="escalate">Escalate</SelectItem>
+                                        <SelectItem value="notify">Send Notification</SelectItem>
+                                      </>
+                                    )}
+                                  </SelectContent>
+                                </Select>
+                                
+                                {action.type === "route" && (
+                                  <>
+                                    <Select
+                                      value={action.roleType || ""}
+                                      onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
+                                    >
+                                      <SelectTrigger className="w-[140px] h-8 text-sm" data-testid={`select-drawer-role-type-${index}`}>
+                                        <SelectValue placeholder="Role type..." />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="user_role">User Role</SelectItem>
+                                        <SelectItem value="hierarchy_relative">Hierarchy</SelectItem>
+                                        <SelectItem value="specific_user">Specific User</SelectItem>
+                                        <SelectItem value="user_group">User Group</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    <Input
+                                      value={action.roleValue || ""}
+                                      onChange={(e) => updateDrawerAction(action.id, "roleValue", e.target.value)}
+                                      placeholder="Approver name..."
+                                      className="w-[140px] h-8 text-sm"
+                                      data-testid={`input-drawer-role-value-${index}`}
+                                    />
+                                  </>
+                                )}
+                                
+                                {(action.type === "assign_gl" || action.type === "assign_cost_center" || action.type === "create_exception") && (
                                   <Input
-                                    value={action.roleValue || ""}
-                                    onChange={(e) => updateDrawerAction(action.id, "roleValue", e.target.value)}
-                                    placeholder="Approver name..."
-                                    className="w-[140px] h-8 text-sm"
-                                    data-testid={`input-drawer-role-value-${index}`}
+                                    value={action.value}
+                                    onChange={(e) => updateDrawerAction(action.id, "value", e.target.value)}
+                                    placeholder={action.type === "assign_gl" ? "GL Code..." : action.type === "assign_cost_center" ? "Cost Center..." : "Exception message..."}
+                                    className="w-[160px] h-8 text-sm"
+                                    data-testid={`input-drawer-action-value-${index}`}
                                   />
-                                </>
+                                )}
+                                
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
+                                  onClick={() => removeDrawerAction(action.id)}
+                                  data-testid={`button-drawer-remove-action-${index}`}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                              
+                              {/* Assign Review To - for Flag for Review */}
+                              {action.type === "flag_review" && (
+                                <div className="ml-4 pl-4 border-l-2 border-muted-foreground/20 space-y-2">
+                                  <Label className="text-xs text-muted-foreground">Assign Review To</Label>
+                                  <div className="flex items-center gap-2">
+                                    <Select
+                                      value={action.roleType || "user_role"}
+                                      onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
+                                    >
+                                      <SelectTrigger className="w-[130px] h-8 text-sm" data-testid={`select-drawer-review-role-type-${index}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="user_role">Role</SelectItem>
+                                        <SelectItem value="specific_user">Specific User</SelectItem>
+                                        <SelectItem value="user_group">User Group</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    <Select
+                                      value={action.roleValue || "ap_specialist"}
+                                      onValueChange={(v) => updateDrawerAction(action.id, "roleValue", v)}
+                                    >
+                                      <SelectTrigger className="w-[150px] h-8 text-sm" data-testid={`select-drawer-review-role-value-${index}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="ap_specialist">AP Specialist</SelectItem>
+                                        <SelectItem value="ap_manager">AP Manager</SelectItem>
+                                        <SelectItem value="approver">Approver</SelectItem>
+                                        <SelectItem value="buyer">Buyer</SelectItem>
+                                        <SelectItem value="mdm_specialist">MDM Specialist</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
                               )}
                               
-                              {(action.type === "assign_gl" || action.type === "create_exception") && (
-                                <Input
-                                  value={action.value}
-                                  onChange={(e) => updateDrawerAction(action.id, "value", e.target.value)}
-                                  placeholder={action.type === "assign_gl" ? "GL Code..." : "Exception message..."}
-                                  className="w-[160px] h-8 text-sm"
-                                  data-testid={`input-drawer-action-value-${index}`}
-                                />
+                              {/* Assign Review To - for Flag for Fraud Review */}
+                              {action.type === "flag_fraud_review" && (
+                                <div className="ml-4 pl-4 border-l-2 border-red-300 dark:border-red-700 space-y-2">
+                                  <Label className="text-xs text-muted-foreground">Assign Review To</Label>
+                                  <div className="flex items-center gap-2">
+                                    <Select
+                                      value={action.roleType || "user_role"}
+                                      onValueChange={(v) => updateDrawerAction(action.id, "roleType", v)}
+                                    >
+                                      <SelectTrigger className="w-[130px] h-8 text-sm" data-testid={`select-drawer-fraud-role-type-${index}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="user_role">Role</SelectItem>
+                                        <SelectItem value="specific_user">Specific User</SelectItem>
+                                        <SelectItem value="user_group">User Group</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                    <Select
+                                      value={action.roleValue || "ap_manager"}
+                                      onValueChange={(v) => updateDrawerAction(action.id, "roleValue", v)}
+                                    >
+                                      <SelectTrigger className="w-[150px] h-8 text-sm" data-testid={`select-drawer-fraud-role-value-${index}`}>
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="ap_manager">AP Manager</SelectItem>
+                                        <SelectItem value="admin">Admin</SelectItem>
+                                        <SelectItem value="approver">Approver</SelectItem>
+                                        <SelectItem value="ap_specialist">AP Specialist</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
                               )}
-                              
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
-                                onClick={() => removeDrawerAction(action.id)}
-                                data-testid={`button-drawer-remove-action-${index}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
                             </div>
                           ))}
                           
