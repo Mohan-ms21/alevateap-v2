@@ -88,13 +88,13 @@ const settingsCategories: SettingsCategory[] = [
   },
   {
     id: "self-service",
-    title: "Self-Service Setup",
+    title: "AI Assisted Onboarding",
     description: "Guided onboarding wizard to configure your AP automation platform",
     icon: Bot,
     href: "/onboarding",
-    badge: "Onboarding",
+    badge: "Coming Soon",
     subItems: ["Setup Wizard", "Quick Start", "Configuration Guide"],
-    keywords: ["onboarding", "setup", "wizard", "start", "configure", "guide", "self-service"],
+    keywords: ["onboarding", "setup", "wizard", "start", "configure", "guide", "ai", "assisted"],
   },
   {
     id: "users",

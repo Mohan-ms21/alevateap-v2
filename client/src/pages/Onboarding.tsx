@@ -12,7 +12,7 @@ export default function Onboarding() {
   return (
     <div className="space-y-6" data-testid="page-onboarding">
       <div>
-        <h1 className="text-2xl font-semibold">Self-Service Setup</h1>
+        <h1 className="text-2xl font-semibold">AI Assisted Onboarding</h1>
         <p className="text-muted-foreground mt-0.5 text-sm">Configure your AP automation with AI assistance</p>
       </div>
 
