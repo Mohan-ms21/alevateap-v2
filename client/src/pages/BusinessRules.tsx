@@ -1499,8 +1499,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
-      { value: "in_list", label: "Is In List" },
-      { value: "not_in_list", label: "Is Not In List" }
+      { value: "in_list", label: "Is One Of" },
+      { value: "not_in_list", label: "Is None Of" }
     ],
     defaultOperator: "equals"
   },
@@ -1513,8 +1513,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
-      { value: "in_list", label: "Is In List" },
-      { value: "not_in_list", label: "Is Not In List" }
+      { value: "in_list", label: "Is One Of" },
+      { value: "not_in_list", label: "Is None Of" }
     ],
     defaultOperator: "equals"
   },
@@ -1560,8 +1560,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
-      { value: "in_list", label: "Is In List" },
-      { value: "not_in_list", label: "Is Not In List" }
+      { value: "in_list", label: "Is One Of" },
+      { value: "not_in_list", label: "Is None Of" }
     ],
     dropdownOptions: [
       { value: "Standard Invoice", label: "Standard Invoice" },
@@ -1580,8 +1580,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
-      { value: "in_list", label: "Is In List" },
-      { value: "not_in_list", label: "Is Not In List" }
+      { value: "in_list", label: "Is One Of" },
+      { value: "not_in_list", label: "Is None Of" }
     ],
     dropdownOptions: [
       { value: "Item", label: "Item" },
@@ -1604,8 +1604,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "not_equals", label: "Does Not Equal" },
       { value: "contains", label: "Contains" },
       { value: "not_contains", label: "Does Not Contain" },
-      { value: "in_list", label: "Is In List" },
-      { value: "not_in_list", label: "Is Not In List" }
+      { value: "in_list", label: "Is One Of" },
+      { value: "not_in_list", label: "Is None Of" }
     ],
     defaultOperator: "in_list"
   },
@@ -1620,8 +1620,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "not_equals", label: "Does Not Equal" },
       { value: "contains", label: "Contains" },
       { value: "not_contains", label: "Does Not Contain" },
-      { value: "in_list", label: "Is In List" },
-      { value: "not_in_list", label: "Is Not In List" }
+      { value: "in_list", label: "Is One Of" },
+      { value: "not_in_list", label: "Is None Of" }
     ],
     defaultOperator: "equals"
   },
@@ -6869,31 +6869,146 @@ export default function BusinessRules() {
                               }
 
                               // Text conditions (default)
+                              const isListOperator = condition.operator === "in_list" || condition.operator === "not_in_list";
+                              const selectedListValues = isListOperator && condition.value ? condition.value.split(",").filter(Boolean) : [];
+                              
+                              // Country options for multi-select
+                              const countryOptions = [
+                                { value: "US", label: "United States" },
+                                { value: "CA", label: "Canada" },
+                                { value: "GB", label: "United Kingdom" },
+                                { value: "DE", label: "Germany" },
+                                { value: "FR", label: "France" },
+                                { value: "JP", label: "Japan" },
+                                { value: "AU", label: "Australia" },
+                                { value: "CN", label: "China" },
+                                { value: "IN", label: "India" },
+                                { value: "BR", label: "Brazil" },
+                                { value: "MX", label: "Mexico" },
+                                { value: "IT", label: "Italy" },
+                                { value: "ES", label: "Spain" },
+                                { value: "NL", label: "Netherlands" },
+                                { value: "CH", label: "Switzerland" },
+                                { value: "SG", label: "Singapore" },
+                                { value: "HK", label: "Hong Kong" },
+                                { value: "KR", label: "South Korea" }
+                              ];
+                              
+                              // Determine if this field should use country dropdown
+                              const isCountryField = condition.field === "supplier_country" || condition.field === "ship_to_country";
+                              
                               return (
                                 <>
                                   {condDef.operators && (
-                                    <Select 
-                                      value={condition.operator} 
-                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
-                                    >
-                                      <SelectTrigger className="w-[140px]" data-testid={`select-operator-${condition.id}`}>
-                                        <SelectValue placeholder="Operator" />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {condDef.operators.map(op => (
-                                          <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
+                                    <div className="flex items-center gap-1">
+                                      <Select 
+                                        value={condition.operator} 
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                      >
+                                        <SelectTrigger className="w-[140px]" data-testid={`select-operator-${condition.id}`}>
+                                          <SelectValue placeholder="Operator" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {condDef.operators.map(op => (
+                                            <SelectItem key={op.value} value={op.value}>{op.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      {isListOperator && (
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                          </TooltipTrigger>
+                                          <TooltipContent className="max-w-xs">
+                                            <p className="text-xs">
+                                              {condition.operator === "in_list" 
+                                                ? "Checks if the value matches ANY of the selected items." 
+                                                : "Checks if the value does NOT match ANY of the selected items."}
+                                            </p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      )}
+                                    </div>
                                   )}
-                                  {!operatorsWithoutValue.includes(condition.operator) && (
-                                    <Input
-                                      placeholder="Enter value..."
-                                      value={condition.value}
-                                      onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                                      className="flex-1"
-                                      data-testid={`input-value-${condition.id}`}
-                                    />
+                                  
+                                  {/* Multi-select for Is One Of / Is None Of operators */}
+                                  {isListOperator ? (
+                                    <div className="flex-1 min-w-[200px]">
+                                      <div className="flex flex-wrap gap-1 p-2 border rounded-md min-h-[38px] bg-background">
+                                        {selectedListValues.map((item, idx) => {
+                                          const countryLabel = countryOptions.find(c => c.value === item)?.label || item;
+                                          return (
+                                            <Badge key={idx} variant="secondary" className="flex items-center gap-1">
+                                              {isCountryField ? countryLabel : item}
+                                              <button
+                                                type="button"
+                                                className="ml-1 hover:text-destructive"
+                                                onClick={() => {
+                                                  const newItems = selectedListValues.filter((_, i) => i !== idx);
+                                                  updateConditionInGroup(group.id, condition.id, "value", newItems.join(","));
+                                                }}
+                                                data-testid={`button-remove-item-${idx}`}
+                                              >
+                                                <X className="h-3 w-3" />
+                                              </button>
+                                            </Badge>
+                                          );
+                                        })}
+                                        
+                                        {isCountryField ? (
+                                          <Select
+                                            value=""
+                                            onValueChange={(v) => {
+                                              if (v && !selectedListValues.includes(v)) {
+                                                updateConditionInGroup(group.id, condition.id, "value", [...selectedListValues, v].join(","));
+                                              }
+                                            }}
+                                          >
+                                            <SelectTrigger className="flex-1 min-w-[120px] border-0 h-6 p-0 focus:ring-0 shadow-none" data-testid={`select-add-country-${condition.id}`}>
+                                              <SelectValue placeholder="+ Add country..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {countryOptions
+                                                .filter(c => !selectedListValues.includes(c.value))
+                                                .map(country => (
+                                                  <SelectItem key={country.value} value={country.value}>
+                                                    {country.label}
+                                                  </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                          </Select>
+                                        ) : (
+                                          <Input
+                                            placeholder="Type and press Enter to add..."
+                                            className="flex-1 min-w-[150px] border-0 h-6 p-0 focus-visible:ring-0"
+                                            onKeyDown={(e) => {
+                                              if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                                                e.preventDefault();
+                                                const newValue = e.currentTarget.value.trim();
+                                                if (!selectedListValues.includes(newValue)) {
+                                                  updateConditionInGroup(group.id, condition.id, "value", [...selectedListValues, newValue].join(","));
+                                                }
+                                                e.currentTarget.value = "";
+                                              }
+                                            }}
+                                            data-testid={`input-list-value-${condition.id}`}
+                                          />
+                                        )}
+                                      </div>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        {isCountryField ? "Select countries from the dropdown." : "Press Enter to add items."}
+                                      </p>
+                                    </div>
+                                  ) : (
+                                    !operatorsWithoutValue.includes(condition.operator) && (
+                                      <Input
+                                        placeholder="Enter value..."
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="flex-1"
+                                        data-testid={`input-value-${condition.id}`}
+                                      />
+                                    )
                                   )}
                                 </>
                               );
