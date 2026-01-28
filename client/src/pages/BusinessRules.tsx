@@ -8502,6 +8502,12 @@ export default function BusinessRules() {
                                               AP Manager
                                             </span>
                                           </SelectItem>
+                                          <SelectItem value="vendor">
+                                            <span className="flex items-center gap-2">
+                                              <Building2 className="h-3.5 w-3.5" />
+                                              Vendor
+                                            </span>
+                                          </SelectItem>
                                           <SelectItem value="specific_user">
                                             <span className="flex items-center gap-2">
                                               <User className="h-3.5 w-3.5" />
@@ -8582,8 +8588,7 @@ export default function BusinessRules() {
                                         <Select 
                                           value={action.value?.split(":")[0] || ""} 
                                           onValueChange={(v) => {
-                                            const currentValue = action.value?.split(":")[1] || "";
-                                            updateAction(action.id, "value", `${v}:${currentValue}`);
+                                            updateAction(action.id, "value", `${v}:`);
                                           }}
                                         >
                                           <SelectTrigger className="h-9" data-testid={`select-autocorrect-field-${action.id}`}>
@@ -8595,21 +8600,88 @@ export default function BusinessRules() {
                                             <SelectItem value="currency">Currency</SelectItem>
                                             <SelectItem value="tax_code">Tax Code</SelectItem>
                                             <SelectItem value="payment_terms">Payment Terms</SelectItem>
+                                            <SelectItem value="invoice_date">Invoice Date</SelectItem>
                                           </SelectContent>
                                         </Select>
                                       </div>
                                       <div className="space-y-1.5">
                                         <Label className="text-xs text-muted-foreground">Correction Value</Label>
-                                        <Input
-                                          placeholder="New value or lookup"
-                                          value={action.value?.split(":")[1] || ""}
-                                          onChange={(e) => {
-                                            const field = action.value?.split(":")[0] || "";
-                                            updateAction(action.id, "value", `${field}:${e.target.value}`);
-                                          }}
-                                          className="h-9"
-                                          data-testid={`input-autocorrect-value-${action.id}`}
-                                        />
+                                        {(() => {
+                                          const selectedField = action.value?.split(":")[0] || "";
+                                          const currentValue = action.value?.split(":")[1] || "";
+                                          const updateCorrectionValue = (newVal: string) => {
+                                            updateAction(action.id, "value", `${selectedField}:${newVal}`);
+                                          };
+                                          
+                                          if (selectedField === "currency") {
+                                            return (
+                                              <Select value={currentValue} onValueChange={updateCorrectionValue}>
+                                                <SelectTrigger className="h-9" data-testid={`select-autocorrect-value-${action.id}`}>
+                                                  <SelectValue placeholder="Select currency" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                  <SelectItem value="USD">USD</SelectItem>
+                                                  <SelectItem value="EUR">EUR</SelectItem>
+                                                  <SelectItem value="CAD">CAD</SelectItem>
+                                                  <SelectItem value="GBP">GBP</SelectItem>
+                                                </SelectContent>
+                                              </Select>
+                                            );
+                                          }
+                                          
+                                          if (selectedField === "payment_terms") {
+                                            return (
+                                              <Select value={currentValue} onValueChange={updateCorrectionValue}>
+                                                <SelectTrigger className="h-9" data-testid={`select-autocorrect-value-${action.id}`}>
+                                                  <SelectValue placeholder="Select payment terms" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                  <SelectItem value="Net 30">Net 30</SelectItem>
+                                                  <SelectItem value="Net 45">Net 45</SelectItem>
+                                                  <SelectItem value="Net 60">Net 60</SelectItem>
+                                                  <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
+                                                </SelectContent>
+                                              </Select>
+                                            );
+                                          }
+                                          
+                                          if (selectedField === "tax_code") {
+                                            return (
+                                              <Select value={currentValue} onValueChange={updateCorrectionValue}>
+                                                <SelectTrigger className="h-9" data-testid={`select-autocorrect-value-${action.id}`}>
+                                                  <SelectValue placeholder="Select tax code" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                  <SelectItem value="S1">S1 (Standard)</SelectItem>
+                                                  <SelectItem value="Z0">Z0 (Zero)</SelectItem>
+                                                  <SelectItem value="E1">E1 (Exempt)</SelectItem>
+                                                </SelectContent>
+                                              </Select>
+                                            );
+                                          }
+                                          
+                                          if (selectedField === "invoice_date") {
+                                            return (
+                                              <Input
+                                                type="date"
+                                                value={currentValue}
+                                                onChange={(e) => updateCorrectionValue(e.target.value)}
+                                                className="h-9"
+                                                data-testid={`input-autocorrect-value-${action.id}`}
+                                              />
+                                            );
+                                          }
+                                          
+                                          return (
+                                            <Input
+                                              placeholder="New value or lookup"
+                                              value={currentValue}
+                                              onChange={(e) => updateCorrectionValue(e.target.value)}
+                                              className="h-9"
+                                              data-testid={`input-autocorrect-value-${action.id}`}
+                                            />
+                                          );
+                                        })()}
                                       </div>
                                     </div>
                                   </div>
