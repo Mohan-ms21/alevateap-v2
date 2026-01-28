@@ -8219,37 +8219,34 @@ export default function BusinessRules() {
                                   </SelectTrigger>
                                   <SelectContent>
                                     {getAvailableValidationActions(actions.map(a => a.type), action.type).map(opt => (
-                                      <Tooltip key={opt.value}>
-                                        <TooltipTrigger asChild>
-                                          <div>
-                                            <SelectItem 
-                                              value={opt.value}
-                                              disabled={opt.disabled}
-                                              className={cn(
-                                                opt.disabled ? "opacity-50 cursor-not-allowed" : "",
-                                                opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : 
-                                                opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : 
-                                                opt.category === "notification" ? "text-blue-600 dark:text-blue-400" :
-                                                opt.category === "automation" ? "text-green-600 dark:text-green-400" : ""
-                                              )}
-                                            >
-                                              <span className="flex items-center gap-2">
-                                                {opt.category === "critical" && <XCircle className="h-3.5 w-3.5" />}
-                                                {opt.category === "soft" && <AlertTriangle className="h-3.5 w-3.5" />}
-                                                {opt.category === "notification" && <Bell className="h-3.5 w-3.5" />}
-                                                {opt.category === "automation" && <Wand2 className="h-3.5 w-3.5" />}
-                                                {opt.label}
-                                                {opt.disabled && <Lock className="h-3 w-3 ml-auto text-muted-foreground" />}
-                                              </span>
-                                            </SelectItem>
-                                          </div>
-                                        </TooltipTrigger>
-                                        {opt.disabled && opt.disabledReason && (
-                                          <TooltipContent side="right" className="max-w-[200px]">
-                                            <p className="text-xs">{opt.disabledReason}</p>
-                                          </TooltipContent>
+                                      <SelectItem 
+                                        key={opt.value}
+                                        value={opt.value}
+                                        disabled={opt.disabled}
+                                        className={cn(
+                                          opt.disabled ? "opacity-50 cursor-not-allowed" : "",
+                                          opt.category === "critical" ? "text-red-600 dark:text-red-400 font-medium" : 
+                                          opt.category === "soft" ? "text-amber-600 dark:text-amber-400" : 
+                                          opt.category === "notification" ? "text-blue-600 dark:text-blue-400" :
+                                          opt.category === "automation" ? "text-green-600 dark:text-green-400" : ""
                                         )}
-                                      </Tooltip>
+                                      >
+                                        <div className="flex flex-col gap-0.5">
+                                          <span className="flex items-center gap-2">
+                                            {opt.category === "critical" && <XCircle className="h-3.5 w-3.5" />}
+                                            {opt.category === "soft" && <AlertTriangle className="h-3.5 w-3.5" />}
+                                            {opt.category === "notification" && <Bell className="h-3.5 w-3.5" />}
+                                            {opt.category === "automation" && <Wand2 className="h-3.5 w-3.5" />}
+                                            {opt.label}
+                                            {opt.disabled && <Lock className="h-3 w-3 ml-auto text-muted-foreground" />}
+                                          </span>
+                                          {opt.disabled && opt.disabledReason && (
+                                            <span className="text-[10px] text-muted-foreground italic pl-5">
+                                              {opt.disabledReason}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </SelectItem>
                                     ))}
                                   </SelectContent>
                                 </Select>
