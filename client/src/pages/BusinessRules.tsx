@@ -9070,49 +9070,60 @@ export default function BusinessRules() {
                                     </div>
                                   </div>
                                   
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-1.5">
-                                      <Label htmlFor="smart-wait" className="text-sm cursor-pointer">
-                                        Enable Smart Wait for GR
-                                      </Label>
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                                        </TooltipTrigger>
-                                        <TooltipContent className="max-w-xs">
-                                          <p className="text-xs">If GR is missing, the system pauses processing and moves to Awaiting GR status. If time expires, a "Missing Goods Receipt" exception is raised for the Variance Rule (Phase 4) to handle.</p>
-                                        </TooltipContent>
-                                      </Tooltip>
-                                    </div>
-                                    <Switch
-                                      id="smart-wait"
-                                      checked={matchingConfig.smartWait.enabled}
-                                      onCheckedChange={(v) => setMatchingConfig(prev => ({ 
-                                        ...prev, 
-                                        smartWait: { ...prev.smartWait, enabled: v }
-                                      }))}
-                                      data-testid="switch-smart-wait"
-                                    />
-                                  </div>
+                                  <Separator className="my-2" />
                                   
-                                  {matchingConfig.smartWait.enabled && (
-                                    <div className="flex items-center gap-2 pl-4">
-                                      <span className="text-sm text-muted-foreground">Wait</span>
-                                      <Input
-                                        type="number"
-                                        value={matchingConfig.smartWait.pollingDays}
-                                        onChange={(e) => setMatchingConfig(prev => ({ 
+                                  <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center gap-2">
+                                        <Clock className="h-4 w-4 text-muted-foreground" />
+                                        <Label htmlFor="smart-wait" className="text-sm font-medium cursor-pointer">
+                                          Smart Wait for GR
+                                        </Label>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                          </TooltipTrigger>
+                                          <TooltipContent className="max-w-xs">
+                                            <p className="text-xs">If GR is missing, the system pauses processing and moves to Awaiting GR status. If time expires, a "Missing Goods Receipt" exception is raised for the Variance Rule (Phase 4) to handle.</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                      </div>
+                                      <Switch
+                                        id="smart-wait"
+                                        checked={matchingConfig.smartWait.enabled}
+                                        onCheckedChange={(v) => setMatchingConfig(prev => ({ 
                                           ...prev, 
-                                          smartWait: { ...prev.smartWait, pollingDays: e.target.value }
+                                          smartWait: { ...prev.smartWait, enabled: v }
                                         }))}
-                                        className="w-16 h-7"
-                                        min="1"
-                                        max="30"
-                                        data-testid="input-polling-days"
+                                        data-testid="switch-smart-wait"
                                       />
-                                      <span className="text-sm text-muted-foreground">days max</span>
                                     </div>
-                                  )}
+                                    <p className="text-xs text-muted-foreground">
+                                      Automatically hold invoices if Goods Receipt is expected soon based on PO delivery date
+                                    </p>
+                                    
+                                    {matchingConfig.smartWait.enabled && (
+                                      <div className="space-y-2 pt-1 border-t">
+                                        <Label className="text-xs font-medium text-muted-foreground">Polling Duration</Label>
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-sm">Wait up to</span>
+                                          <Input
+                                            type="number"
+                                            value={matchingConfig.smartWait.pollingDays}
+                                            onChange={(e) => setMatchingConfig(prev => ({ 
+                                              ...prev, 
+                                              smartWait: { ...prev.smartWait, pollingDays: e.target.value }
+                                            }))}
+                                            className="w-16 h-8"
+                                            min="1"
+                                            max="30"
+                                            data-testid="input-polling-days"
+                                          />
+                                          <span className="text-sm">days for GR to arrive</span>
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             )}
