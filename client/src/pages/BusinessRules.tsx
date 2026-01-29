@@ -9262,7 +9262,7 @@ export default function BusinessRules() {
                                 <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
                                   <span className="text-sm text-muted-foreground">Amount</span>
                                   <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
                                     <Input
                                       type="number"
                                       value={matchingConfig.tolerances.priceAmountUnder}
@@ -9270,7 +9270,7 @@ export default function BusinessRules() {
                                         ...prev, 
                                         tolerances: { ...prev.tolerances, priceAmountUnder: e.target.value }
                                       }))}
-                                      className="w-28 h-8 pl-6"
+                                      className="w-28 h-8 pl-8"
                                       min="0"
                                       step="0.01"
                                       placeholder="No Limit"
@@ -9278,7 +9278,7 @@ export default function BusinessRules() {
                                     />
                                   </div>
                                   <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
                                     <Input
                                       type="number"
                                       value={matchingConfig.tolerances.priceAmountOver}
@@ -9286,7 +9286,7 @@ export default function BusinessRules() {
                                         ...prev, 
                                         tolerances: { ...prev.tolerances, priceAmountOver: e.target.value }
                                       }))}
-                                      className="w-28 h-8 pl-6"
+                                      className="w-28 h-8 pl-8"
                                       min="0"
                                       step="0.01"
                                       placeholder="0.00"
@@ -9305,14 +9305,14 @@ export default function BusinessRules() {
                                         ...prev, 
                                         tolerances: { ...prev.tolerances, pricePercentUnder: e.target.value }
                                       }))}
-                                      className="w-28 h-8 pr-6"
+                                      className="w-28 h-8 pr-8"
                                       min="0"
                                       max="100"
                                       step="0.5"
                                       placeholder="No Limit"
                                       data-testid="input-price-percent-under"
                                     />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
                                   </div>
                                   <div className="relative">
                                     <Input
@@ -9322,14 +9322,14 @@ export default function BusinessRules() {
                                         ...prev, 
                                         tolerances: { ...prev.tolerances, pricePercentOver: e.target.value }
                                       }))}
-                                      className="w-28 h-8 pr-6"
+                                      className="w-28 h-8 pr-8"
                                       min="0"
                                       max="100"
                                       step="0.5"
                                       placeholder="0.00"
                                       data-testid="input-price-percent-over"
                                     />
-                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
                                   </div>
                                 </div>
                               </div>
@@ -9379,14 +9379,14 @@ export default function BusinessRules() {
                                         ...prev, 
                                         tolerances: { ...prev.tolerances, quantityUnder: e.target.value }
                                       }))}
-                                      className={`w-28 h-8 ${matchingConfig.tolerances.quantityUnit === "percent" ? "pr-6" : ""}`}
+                                      className={`w-28 h-8 ${matchingConfig.tolerances.quantityUnit === "percent" ? "pr-8" : ""}`}
                                       min="0"
                                       step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
                                       placeholder="No Limit"
                                       data-testid="input-quantity-under"
                                     />
                                     {matchingConfig.tolerances.quantityUnit === "percent" && (
-                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
                                     )}
                                   </div>
                                   <div className="relative">
@@ -9397,14 +9397,14 @@ export default function BusinessRules() {
                                         ...prev, 
                                         tolerances: { ...prev.tolerances, quantityOver: e.target.value }
                                       }))}
-                                      className={`w-28 h-8 ${matchingConfig.tolerances.quantityUnit === "percent" ? "pr-6" : ""}`}
+                                      className={`w-28 h-8 ${matchingConfig.tolerances.quantityUnit === "percent" ? "pr-8" : ""}`}
                                       min="0"
                                       step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
                                       placeholder="0"
                                       data-testid="input-quantity-over"
                                     />
                                     {matchingConfig.tolerances.quantityUnit === "percent" && (
-                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
                                     )}
                                   </div>
                                 </div>
@@ -9449,7 +9449,7 @@ export default function BusinessRules() {
                                       <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
                                         <span className="text-sm text-muted-foreground">Amount</span>
                                         <div className="relative">
-                                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
                                           <Input
                                             type="number"
                                             value={matchingConfig.tolerances.taxAmountUnder}
@@ -9457,7 +9457,7 @@ export default function BusinessRules() {
                                               ...prev, 
                                               tolerances: { ...prev.tolerances, taxAmountUnder: e.target.value }
                                             }))}
-                                            className="w-28 h-8 pl-6"
+                                            className="w-28 h-8 pl-8"
                                             min="0"
                                             step="0.01"
                                             placeholder="No Limit"
@@ -9465,7 +9465,7 @@ export default function BusinessRules() {
                                           />
                                         </div>
                                         <div className="relative">
-                                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">$</span>
                                           <Input
                                             type="number"
                                             value={matchingConfig.tolerances.taxAmountOver}
@@ -9473,7 +9473,7 @@ export default function BusinessRules() {
                                               ...prev, 
                                               tolerances: { ...prev.tolerances, taxAmountOver: e.target.value }
                                             }))}
-                                            className="w-28 h-8 pl-6"
+                                            className="w-28 h-8 pl-8"
                                             min="0"
                                             step="0.01"
                                             placeholder="0.00"
@@ -9492,14 +9492,14 @@ export default function BusinessRules() {
                                               ...prev, 
                                               tolerances: { ...prev.tolerances, taxPercentUnder: e.target.value }
                                             }))}
-                                            className="w-28 h-8 pr-6"
+                                            className="w-28 h-8 pr-8"
                                             min="0"
                                             max="100"
                                             step="0.5"
                                             placeholder="No Limit"
                                             data-testid="input-tax-percent-under"
                                           />
-                                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
                                         </div>
                                         <div className="relative">
                                           <Input
@@ -9509,14 +9509,14 @@ export default function BusinessRules() {
                                               ...prev, 
                                               tolerances: { ...prev.tolerances, taxPercentOver: e.target.value }
                                             }))}
-                                            className="w-28 h-8 pr-6"
+                                            className="w-28 h-8 pr-8"
                                             min="0"
                                             max="100"
                                             step="0.5"
                                             placeholder="0.00"
                                             data-testid="input-tax-percent-over"
                                           />
-                                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400">%</span>
                                         </div>
                                       </div>
                                     </div>
