@@ -150,6 +150,11 @@ const blockReasonOptions = [
   { value: "payment_block", label: "Payment Block" },
   { value: "vendor_investigation", label: "Vendor Investigation" },
   { value: "internal_inquiry", label: "Internal Inquiry" },
+  { value: "disputed", label: "Disputed" },
+  { value: "quality_hold", label: "Quality Hold" },
+  { value: "variance_hold", label: "Variance Hold" },
+  { value: "legal_hold", label: "Legal Hold" },
+  { value: "compliance_hold", label: "Compliance Hold" },
 ];
 
 // Matching Rule Configuration Types
