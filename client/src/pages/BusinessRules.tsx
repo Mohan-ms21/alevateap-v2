@@ -9161,6 +9161,9 @@ export default function BusinessRules() {
                                         <span>Lenient (50%)</span>
                                         <span>Strict (100%)</span>
                                       </div>
+                                      <p className="text-xs text-muted-foreground mt-2 italic">
+                                        Matches below this score will be flagged as "Unexpected Line" exceptions.
+                                      </p>
                                     </div>
                                   )}
                                 </div>
