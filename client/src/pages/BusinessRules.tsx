@@ -155,7 +155,6 @@ const blockReasonOptions = [
 // Matching Rule Configuration Types
 type MatchingModel = "2_way_match" | "3_way_match" | "4_way_match" | "contract_compliance";
 type FreightLogic = "strict_match" | "fixed_cap" | "po_header_buffer";
-type TimeoutAction = "raise_exception" | "email_warehouse_mgr";
 
 interface MatchingConfig {
   model: MatchingModel;
@@ -180,7 +179,6 @@ interface MatchingConfig {
   smartWait: {
     enabled: boolean;
     pollingDays: string;
-    timeoutAction: TimeoutAction;
   };
 }
 
@@ -205,9 +203,8 @@ const defaultMatchingConfig: MatchingConfig = {
     freightCap: "50",
   },
   smartWait: {
-    enabled: true,
+    enabled: false,
     pollingDays: "5",
-    timeoutAction: "raise_exception",
   },
 };
 
@@ -4062,7 +4059,7 @@ export default function BusinessRules() {
   
   // Matching rule configuration state
   const [matchingConfig, setMatchingConfig] = useState<MatchingConfig>(defaultMatchingConfig);
-  const [matchingConfigTab, setMatchingConfigTab] = useState<"strategy" | "tolerances" | "exceptions">("strategy");
+  const [matchingConfigTab, setMatchingConfigTab] = useState<"strategy" | "tolerances">("strategy");
   
   // Line-Item Split configuration state
   const [lineSplitConfig, setLineSplitConfig] = useState<LineSplitConfig>(defaultLineSplitConfig);
@@ -8968,7 +8965,7 @@ export default function BusinessRules() {
                     ) : selectedType === "matching" ? (
                       <div className="space-y-4" data-testid="matching-config-panel">
                         <Tabs value={matchingConfigTab} onValueChange={(v) => setMatchingConfigTab(v as typeof matchingConfigTab)}>
-                          <TabsList className="grid w-full grid-cols-3">
+                          <TabsList className="grid w-full grid-cols-2">
                             <TabsTrigger value="strategy" className="text-xs" data-testid="tab-strategy">
                               <Scale className="h-3.5 w-3.5 mr-1.5" />
                               Strategy
@@ -8976,10 +8973,6 @@ export default function BusinessRules() {
                             <TabsTrigger value="tolerances" className="text-xs" data-testid="tab-tolerances">
                               <Percent className="h-3.5 w-3.5 mr-1.5" />
                               Tolerances
-                            </TabsTrigger>
-                            <TabsTrigger value="exceptions" className="text-xs" data-testid="tab-exceptions">
-                              <Timer className="h-3.5 w-3.5 mr-1.5" />
-                              Exceptions & Timing
                             </TabsTrigger>
                           </TabsList>
                         </Tabs>
@@ -9015,28 +9008,78 @@ export default function BusinessRules() {
                                     </div>
                                   </Label>
                                   {matchingConfig.model === "3_way_match" && (
-                                    <div className="flex items-center gap-2 pl-4 py-2 border-l-2 border-primary/30 ml-2">
-                                      <Checkbox
-                                        id="allow-partial-payments"
-                                        checked={matchingConfig.allowPartialPayments}
-                                        onCheckedChange={(v) => setMatchingConfig(prev => ({ 
-                                          ...prev, 
-                                          allowPartialPayments: v === true 
-                                        }))}
-                                        data-testid="checkbox-allow-partial-payments"
-                                      />
-                                      <div className="flex items-center gap-1.5">
-                                        <Label htmlFor="allow-partial-payments" className="text-sm cursor-pointer">
-                                          Allow Partial Payments
-                                        </Label>
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                                          </TooltipTrigger>
-                                          <TooltipContent className="max-w-xs">
-                                            <p className="text-xs">Pay invoices that match partial Goods Receipts, even if the PO is not fully fulfilled</p>
-                                          </TooltipContent>
-                                        </Tooltip>
+                                    <div className="space-y-3 pl-4 py-2 border-l-2 border-primary/30 ml-2">
+                                      <div className="flex items-center gap-2">
+                                        <Checkbox
+                                          id="allow-partial-payments"
+                                          checked={matchingConfig.allowPartialPayments}
+                                          onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                            ...prev, 
+                                            allowPartialPayments: v === true 
+                                          }))}
+                                          data-testid="checkbox-allow-partial-payments"
+                                        />
+                                        <div className="flex items-center gap-1.5">
+                                          <Label htmlFor="allow-partial-payments" className="text-sm cursor-pointer">
+                                            Allow Partial Payments
+                                          </Label>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                            </TooltipTrigger>
+                                            <TooltipContent className="max-w-xs">
+                                              <p className="text-xs">Pay invoices that match partial Goods Receipts, even if the PO is not fully fulfilled</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </div>
+                                      </div>
+                                      
+                                      <Separator className="my-2" />
+                                      
+                                      <div className="space-y-2">
+                                        <div className="flex items-center gap-2">
+                                          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                                          <span className="text-xs font-medium text-muted-foreground">Goods Receipt Logic</span>
+                                        </div>
+                                        
+                                        <div className="flex items-center justify-between">
+                                          <Label htmlFor="smart-wait" className="text-sm cursor-pointer">
+                                            Enable Smart Wait for GR
+                                          </Label>
+                                          <Switch
+                                            id="smart-wait"
+                                            checked={matchingConfig.smartWait.enabled}
+                                            onCheckedChange={(v) => setMatchingConfig(prev => ({ 
+                                              ...prev, 
+                                              smartWait: { ...prev.smartWait, enabled: v }
+                                            }))}
+                                            data-testid="switch-smart-wait"
+                                          />
+                                        </div>
+                                        
+                                        {matchingConfig.smartWait.enabled && (
+                                          <div className="space-y-2 pt-1">
+                                            <div className="flex items-center gap-2">
+                                              <span className="text-sm text-muted-foreground">Wait up to</span>
+                                              <Input
+                                                type="number"
+                                                value={matchingConfig.smartWait.pollingDays}
+                                                onChange={(e) => setMatchingConfig(prev => ({ 
+                                                  ...prev, 
+                                                  smartWait: { ...prev.smartWait, pollingDays: e.target.value }
+                                                }))}
+                                                className="w-16 h-7"
+                                                min="1"
+                                                max="30"
+                                                data-testid="input-polling-days"
+                                              />
+                                              <span className="text-sm text-muted-foreground">days</span>
+                                            </div>
+                                            <p className="text-xs text-muted-foreground italic">
+                                              If GR is missing, the system pauses processing. If time expires, a "Missing Goods Receipt" exception is raised for the Variance Rule (Phase 4) to handle.
+                                            </p>
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
                                   )}
@@ -9371,96 +9414,6 @@ export default function BusinessRules() {
                           </div>
                         )}
 
-                        {matchingConfigTab === "exceptions" && (
-                          <div className="space-y-4">
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                  <Clock className="h-4 w-4 text-primary" />
-                                  <Label className="text-sm font-medium">Smart Wait for GR</Label>
-                                </div>
-                                <Switch
-                                  checked={matchingConfig.smartWait.enabled}
-                                  onCheckedChange={(v) => setMatchingConfig(prev => ({ 
-                                    ...prev, 
-                                    smartWait: { ...prev.smartWait, enabled: v }
-                                  }))}
-                                  data-testid="switch-smart-wait"
-                                />
-                              </div>
-                              <p className="text-xs text-muted-foreground pl-6">
-                                Automatically hold invoices if Goods Receipt is expected soon based on PO delivery date
-                              </p>
-                            </div>
-
-                            {matchingConfig.smartWait.enabled && (
-                              <div className="space-y-4 pl-6 border-l-2 border-muted">
-                                <div className="space-y-2">
-                                  <Label className="text-sm text-muted-foreground">Polling Duration</Label>
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm text-muted-foreground">Wait up to</span>
-                                    <Input
-                                      type="number"
-                                      value={matchingConfig.smartWait.pollingDays}
-                                      onChange={(e) => setMatchingConfig(prev => ({ 
-                                        ...prev, 
-                                        smartWait: { ...prev.smartWait, pollingDays: e.target.value }
-                                      }))}
-                                      className="w-16 h-8"
-                                      min="1"
-                                      max="30"
-                                      data-testid="input-polling-days"
-                                    />
-                                    <span className="text-sm text-muted-foreground">days for GR to arrive</span>
-                                  </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                  <Label className="text-sm text-muted-foreground">On Timeout</Label>
-                                  <RadioGroup 
-                                    value={matchingConfig.smartWait.timeoutAction} 
-                                    onValueChange={(v) => setMatchingConfig(prev => ({ 
-                                      ...prev, 
-                                      smartWait: { ...prev.smartWait, timeoutAction: v as TimeoutAction }
-                                    }))}
-                                    className="space-y-2"
-                                  >
-                                    <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-timeout-exception">
-                                      <RadioGroupItem value="raise_exception" />
-                                      <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-                                      Raise Exception (requires manual review)
-                                    </Label>
-                                    <Label className="flex items-center gap-2 text-sm cursor-pointer" data-testid="radio-timeout-email">
-                                      <RadioGroupItem value="email_warehouse_mgr" />
-                                      <Mail className="h-3.5 w-3.5 text-blue-500" />
-                                      Email Warehouse Manager for GR confirmation
-                                    </Label>
-                                  </RadioGroup>
-                                </div>
-                              </div>
-                            )}
-
-                            <Separator />
-
-                            <div className="p-3 bg-muted/50 rounded-lg">
-                              <div className="flex items-start gap-2">
-                                <FileText className="h-4 w-4 text-muted-foreground mt-0.5" />
-                                <div className="space-y-1">
-                                  <p className="text-sm font-medium">Exception Resolution</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    When matching fails, an exception will be raised with options to:
-                                  </p>
-                                  <ul className="text-xs text-muted-foreground list-disc list-inside space-y-0.5 mt-1">
-                                    <li>Request credit memo from supplier</li>
-                                    <li>Adjust PO (if within tolerance)</li>
-                                    <li>Accept variance with approval</li>
-                                    <li>Reject invoice</li>
-                                  </ul>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        )}
                       </div>
                     ) : selectedType === "auto_approval" ? (
                       actions.map((action, index) => (
