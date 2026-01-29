@@ -174,7 +174,10 @@ interface MatchingConfig {
     quantityUnder: string;
     quantityOver: string;
     validateHeaderCharges: boolean;
-    taxAmount: string;
+    taxAmountUnder: string;
+    taxAmountOver: string;
+    taxPercentUnder: string;
+    taxPercentOver: string;
     freightLogic: FreightLogic;
     freightVariance: string;
     freightSmallAmount: string;
@@ -203,7 +206,10 @@ const defaultMatchingConfig: MatchingConfig = {
     quantityUnder: "",
     quantityOver: "5",
     validateHeaderCharges: true,
-    taxAmount: "1.00",
+    taxAmountUnder: "",
+    taxAmountOver: "1.00",
+    taxPercentUnder: "",
+    taxPercentOver: "2",
     freightLogic: "strict_match",
     freightVariance: "25.00",
     freightSmallAmount: "50.00",
@@ -9239,15 +9245,15 @@ export default function BusinessRules() {
                         {matchingConfigTab === "tolerances" && (
                           <div className="space-y-4">
                             <div className="space-y-3">
-                              <div className="grid grid-cols-3 gap-2 text-xs font-medium text-muted-foreground border-b pb-2">
+                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 text-xs font-medium text-muted-foreground border-b pb-2">
                                 <div>Metric</div>
                                 <div className="text-center">Under Tolerance (Safe)</div>
                                 <div className="text-center">Over Tolerance (Strict)</div>
                               </div>
                               
-                              <div className="grid grid-cols-3 gap-2 items-center">
+                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
                                 <div className="flex items-center gap-2">
-                                  <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
+                                  <DollarSign className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                                   <span className="text-sm font-medium">Price ($)</span>
                                 </div>
                                 <div className="flex items-center justify-center gap-1">
@@ -9259,7 +9265,7 @@ export default function BusinessRules() {
                                       ...prev, 
                                       tolerances: { ...prev.tolerances, priceAmountUnder: e.target.value }
                                     }))}
-                                    className="w-20 h-8 text-center"
+                                    className="w-24 h-8"
                                     min="0"
                                     step="0.01"
                                     placeholder="No Limit"
@@ -9275,7 +9281,7 @@ export default function BusinessRules() {
                                       ...prev, 
                                       tolerances: { ...prev.tolerances, priceAmountOver: e.target.value }
                                     }))}
-                                    className="w-20 h-8 text-center"
+                                    className="w-24 h-8"
                                     min="0"
                                     step="0.01"
                                     placeholder="5.00"
@@ -9284,9 +9290,9 @@ export default function BusinessRules() {
                                 </div>
                               </div>
                               
-                              <div className="grid grid-cols-3 gap-2 items-center">
+                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
                                 <div className="flex items-center gap-2">
-                                  <Percent className="h-3.5 w-3.5 text-muted-foreground" />
+                                  <Percent className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                                   <span className="text-sm font-medium">Price (%)</span>
                                 </div>
                                 <div className="flex items-center justify-center gap-1">
@@ -9297,7 +9303,7 @@ export default function BusinessRules() {
                                       ...prev, 
                                       tolerances: { ...prev.tolerances, pricePercentUnder: e.target.value }
                                     }))}
-                                    className="w-20 h-8 text-center"
+                                    className="w-24 h-8"
                                     min="0"
                                     max="100"
                                     step="0.5"
@@ -9314,7 +9320,7 @@ export default function BusinessRules() {
                                       ...prev, 
                                       tolerances: { ...prev.tolerances, pricePercentOver: e.target.value }
                                     }))}
-                                    className="w-20 h-8 text-center"
+                                    className="w-24 h-8"
                                     min="0"
                                     max="100"
                                     step="0.5"
@@ -9325,9 +9331,9 @@ export default function BusinessRules() {
                                 </div>
                               </div>
                               
-                              <div className="grid grid-cols-3 gap-2 items-center">
+                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
                                 <div className="flex items-center gap-2">
-                                  <Package className="h-3.5 w-3.5 text-muted-foreground" />
+                                  <Package className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
                                   <span className="text-sm font-medium">Quantity</span>
                                   <div className="flex items-center border rounded-md overflow-hidden ml-1">
                                     <button
@@ -9362,7 +9368,7 @@ export default function BusinessRules() {
                                       ...prev, 
                                       tolerances: { ...prev.tolerances, quantityUnder: e.target.value }
                                     }))}
-                                    className="w-20 h-8 text-center"
+                                    className="w-24 h-8"
                                     min="0"
                                     step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
                                     placeholder="No Limit"
@@ -9378,7 +9384,7 @@ export default function BusinessRules() {
                                       ...prev, 
                                       tolerances: { ...prev.tolerances, quantityOver: e.target.value }
                                     }))}
-                                    className="w-20 h-8 text-center"
+                                    className="w-24 h-8"
                                     min="0"
                                     step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
                                     placeholder="5"
@@ -9416,22 +9422,92 @@ export default function BusinessRules() {
                               
                               {matchingConfig.tolerances.validateHeaderCharges && (
                                 <div className="space-y-3 pl-4 border-l-2 border-muted">
-                                  <div className="space-y-2">
-                                    <Label className="text-sm text-muted-foreground">Tax Tolerance</Label>
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-sm text-muted-foreground">±$</span>
-                                      <Input
-                                        type="number"
-                                        value={matchingConfig.tolerances.taxAmount}
-                                        onChange={(e) => setMatchingConfig(prev => ({ 
-                                          ...prev, 
-                                          tolerances: { ...prev.tolerances, taxAmount: e.target.value }
-                                        }))}
-                                        className="w-24"
-                                        min="0"
-                                        step="0.01"
-                                        data-testid="input-tax-tolerance"
-                                      />
+                                  <div className="space-y-3">
+                                    <Label className="text-sm font-medium">Tax Tolerance</Label>
+                                    <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 text-xs font-medium text-muted-foreground border-b pb-2">
+                                      <div>Metric</div>
+                                      <div className="text-center">Under Tolerance (Safe)</div>
+                                      <div className="text-center">Over Tolerance (Strict)</div>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                      <div className="flex items-center gap-2">
+                                        <DollarSign className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                                        <span className="text-sm font-medium">Tax ($)</span>
+                                      </div>
+                                      <div className="flex items-center justify-center gap-1">
+                                        <span className="text-xs text-muted-foreground">$</span>
+                                        <Input
+                                          type="number"
+                                          value={matchingConfig.tolerances.taxAmountUnder}
+                                          onChange={(e) => setMatchingConfig(prev => ({ 
+                                            ...prev, 
+                                            tolerances: { ...prev.tolerances, taxAmountUnder: e.target.value }
+                                          }))}
+                                          className="w-24 h-8"
+                                          min="0"
+                                          step="0.01"
+                                          placeholder="No Limit"
+                                          data-testid="input-tax-amount-under"
+                                        />
+                                      </div>
+                                      <div className="flex items-center justify-center gap-1">
+                                        <span className="text-xs text-muted-foreground">$</span>
+                                        <Input
+                                          type="number"
+                                          value={matchingConfig.tolerances.taxAmountOver}
+                                          onChange={(e) => setMatchingConfig(prev => ({ 
+                                            ...prev, 
+                                            tolerances: { ...prev.tolerances, taxAmountOver: e.target.value }
+                                          }))}
+                                          className="w-24 h-8"
+                                          min="0"
+                                          step="0.01"
+                                          placeholder="1.00"
+                                          data-testid="input-tax-amount-over"
+                                        />
+                                      </div>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                      <div className="flex items-center gap-2">
+                                        <Percent className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                                        <span className="text-sm font-medium">Tax (%)</span>
+                                      </div>
+                                      <div className="flex items-center justify-center gap-1">
+                                        <Input
+                                          type="number"
+                                          value={matchingConfig.tolerances.taxPercentUnder}
+                                          onChange={(e) => setMatchingConfig(prev => ({ 
+                                            ...prev, 
+                                            tolerances: { ...prev.tolerances, taxPercentUnder: e.target.value }
+                                          }))}
+                                          className="w-24 h-8"
+                                          min="0"
+                                          max="100"
+                                          step="0.5"
+                                          placeholder="No Limit"
+                                          data-testid="input-tax-percent-under"
+                                        />
+                                        <span className="text-xs text-muted-foreground">%</span>
+                                      </div>
+                                      <div className="flex items-center justify-center gap-1">
+                                        <Input
+                                          type="number"
+                                          value={matchingConfig.tolerances.taxPercentOver}
+                                          onChange={(e) => setMatchingConfig(prev => ({ 
+                                            ...prev, 
+                                            tolerances: { ...prev.tolerances, taxPercentOver: e.target.value }
+                                          }))}
+                                          className="w-24 h-8"
+                                          min="0"
+                                          max="100"
+                                          step="0.5"
+                                          placeholder="2"
+                                          data-testid="input-tax-percent-over"
+                                        />
+                                        <span className="text-xs text-muted-foreground">%</span>
+                                      </div>
                                     </div>
                                   </div>
 
