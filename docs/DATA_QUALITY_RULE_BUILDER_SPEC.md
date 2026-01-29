@@ -185,12 +185,17 @@ Data Quality actions are organized into 4 categories with **sequential filtering
 | **Reject & Return to Vendor** | Rejection Message | Invoice rejected | Triggers email to vendor with rejection reason |
 | **Block Invoice Processing** | Block Reason | On Hold | Internal block - stops invoice from progressing |
 
-**Block Reason Options:**
+**Block Reason / Sub-Status Options:**
 | Value | Label |
 |-------|-------|
 | payment_block | Payment Block |
 | vendor_investigation | Vendor Investigation |
 | internal_inquiry | Internal Inquiry |
+| disputed | Disputed |
+| quality_hold | Quality Hold |
+| variance_hold | Variance Hold |
+| legal_hold | Legal Hold |
+| compliance_hold | Compliance Hold |
 
 **Rejection Message Tags:**
 - `{Invoice_Number}` - Invoice number
