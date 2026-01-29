@@ -31,7 +31,7 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon, Workflow,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye
+  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye, Receipt
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -9243,161 +9243,177 @@ export default function BusinessRules() {
                         )}
 
                         {matchingConfigTab === "tolerances" && (
-                          <div className="space-y-4">
+                          <div className="space-y-5">
+                            {/* Column Headers */}
+                            <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 text-xs font-medium text-muted-foreground border-b pb-2">
+                              <div></div>
+                              <div className="text-center">Under Tolerance (Safe)</div>
+                              <div className="text-center">Over Tolerance (Strict)</div>
+                            </div>
+
+                            {/* Group 1: Price Variance */}
                             <div className="space-y-3">
-                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 text-xs font-medium text-muted-foreground border-b pb-2">
-                                <div>Metric</div>
-                                <div className="text-center">Under Tolerance (Safe)</div>
-                                <div className="text-center">Over Tolerance (Strict)</div>
+                              <div className="flex items-center gap-2">
+                                <DollarSign className="h-4 w-4 text-primary" />
+                                <Label className="text-sm font-semibold">Price Variance</Label>
                               </div>
                               
-                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
-                                <div className="flex items-center gap-2">
-                                  <DollarSign className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                                  <span className="text-sm font-medium">Price ($)</span>
-                                </div>
-                                <div className="flex items-center justify-center gap-1">
-                                  <span className="text-xs text-muted-foreground">$</span>
-                                  <Input
-                                    type="number"
-                                    value={matchingConfig.tolerances.priceAmountUnder}
-                                    onChange={(e) => setMatchingConfig(prev => ({ 
-                                      ...prev, 
-                                      tolerances: { ...prev.tolerances, priceAmountUnder: e.target.value }
-                                    }))}
-                                    className="w-24 h-8"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="No Limit"
-                                    data-testid="input-price-amount-under"
-                                  />
-                                </div>
-                                <div className="flex items-center justify-center gap-1">
-                                  <span className="text-xs text-muted-foreground">$</span>
-                                  <Input
-                                    type="number"
-                                    value={matchingConfig.tolerances.priceAmountOver}
-                                    onChange={(e) => setMatchingConfig(prev => ({ 
-                                      ...prev, 
-                                      tolerances: { ...prev.tolerances, priceAmountOver: e.target.value }
-                                    }))}
-                                    className="w-24 h-8"
-                                    min="0"
-                                    step="0.01"
-                                    placeholder="5.00"
-                                    data-testid="input-price-amount-over"
-                                  />
-                                </div>
-                              </div>
-                              
-                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
-                                <div className="flex items-center gap-2">
-                                  <Percent className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                                  <span className="text-sm font-medium">Price (%)</span>
-                                </div>
-                                <div className="flex items-center justify-center gap-1">
-                                  <Input
-                                    type="number"
-                                    value={matchingConfig.tolerances.pricePercentUnder}
-                                    onChange={(e) => setMatchingConfig(prev => ({ 
-                                      ...prev, 
-                                      tolerances: { ...prev.tolerances, pricePercentUnder: e.target.value }
-                                    }))}
-                                    className="w-24 h-8"
-                                    min="0"
-                                    max="100"
-                                    step="0.5"
-                                    placeholder="No Limit"
-                                    data-testid="input-price-percent-under"
-                                  />
-                                  <span className="text-xs text-muted-foreground">%</span>
-                                </div>
-                                <div className="flex items-center justify-center gap-1">
-                                  <Input
-                                    type="number"
-                                    value={matchingConfig.tolerances.pricePercentOver}
-                                    onChange={(e) => setMatchingConfig(prev => ({ 
-                                      ...prev, 
-                                      tolerances: { ...prev.tolerances, pricePercentOver: e.target.value }
-                                    }))}
-                                    className="w-24 h-8"
-                                    min="0"
-                                    max="100"
-                                    step="0.5"
-                                    placeholder="2"
-                                    data-testid="input-price-percent-over"
-                                  />
-                                  <span className="text-xs text-muted-foreground">%</span>
-                                </div>
-                              </div>
-                              
-                              <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
-                                <div className="flex items-center gap-2">
-                                  <Package className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                                  <span className="text-sm font-medium">Quantity</span>
-                                  <div className="flex items-center border rounded-md overflow-hidden ml-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => setMatchingConfig(prev => ({ 
+                              <div className="space-y-2 pl-6">
+                                <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                  <span className="text-sm text-muted-foreground">Amount</span>
+                                  <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.priceAmountUnder}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
                                         ...prev, 
-                                        tolerances: { ...prev.tolerances, quantityUnit: "percent" }
+                                        tolerances: { ...prev.tolerances, priceAmountUnder: e.target.value }
                                       }))}
-                                      className={`px-2 py-0.5 text-xs ${matchingConfig.tolerances.quantityUnit === "percent" ? "bg-primary text-primary-foreground" : "bg-muted hover-elevate"}`}
-                                      data-testid="btn-quantity-percent"
-                                    >
-                                      %
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => setMatchingConfig(prev => ({ 
+                                      className="w-28 h-8 pl-6"
+                                      min="0"
+                                      step="0.01"
+                                      placeholder="No Limit"
+                                      data-testid="input-price-amount-under"
+                                    />
+                                  </div>
+                                  <div className="relative">
+                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.priceAmountOver}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
                                         ...prev, 
-                                        tolerances: { ...prev.tolerances, quantityUnit: "units" }
+                                        tolerances: { ...prev.tolerances, priceAmountOver: e.target.value }
                                       }))}
-                                      className={`px-2 py-0.5 text-xs ${matchingConfig.tolerances.quantityUnit === "units" ? "bg-primary text-primary-foreground" : "bg-muted hover-elevate"}`}
-                                      data-testid="btn-quantity-units"
-                                    >
-                                      Units
-                                    </button>
+                                      className="w-28 h-8 pl-6"
+                                      min="0"
+                                      step="0.01"
+                                      placeholder="0.00"
+                                      data-testid="input-price-amount-over"
+                                    />
                                   </div>
                                 </div>
-                                <div className="flex items-center justify-center gap-1">
-                                  <Input
-                                    type="number"
-                                    value={matchingConfig.tolerances.quantityUnder}
-                                    onChange={(e) => setMatchingConfig(prev => ({ 
-                                      ...prev, 
-                                      tolerances: { ...prev.tolerances, quantityUnder: e.target.value }
-                                    }))}
-                                    className="w-24 h-8"
-                                    min="0"
-                                    step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
-                                    placeholder="No Limit"
-                                    data-testid="input-quantity-under"
-                                  />
-                                  <span className="text-xs text-muted-foreground">{matchingConfig.tolerances.quantityUnit === "percent" ? "%" : ""}</span>
+                                
+                                <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                  <span className="text-sm text-muted-foreground">Percentage</span>
+                                  <div className="relative">
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.pricePercentUnder}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, pricePercentUnder: e.target.value }
+                                      }))}
+                                      className="w-28 h-8 pr-6"
+                                      min="0"
+                                      max="100"
+                                      step="0.5"
+                                      placeholder="No Limit"
+                                      data-testid="input-price-percent-under"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                  </div>
+                                  <div className="relative">
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.pricePercentOver}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, pricePercentOver: e.target.value }
+                                      }))}
+                                      className="w-28 h-8 pr-6"
+                                      min="0"
+                                      max="100"
+                                      step="0.5"
+                                      placeholder="0.00"
+                                      data-testid="input-price-percent-over"
+                                    />
+                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center justify-center gap-1">
-                                  <Input
-                                    type="number"
-                                    value={matchingConfig.tolerances.quantityOver}
-                                    onChange={(e) => setMatchingConfig(prev => ({ 
+                              </div>
+                            </div>
+
+                            {/* Group 2: Quantity Variance */}
+                            <div className="space-y-3">
+                              <div className="flex items-center gap-2">
+                                <Package className="h-4 w-4 text-primary" />
+                                <Label className="text-sm font-semibold">Quantity Variance</Label>
+                                <div className="flex items-center border rounded-md overflow-hidden ml-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setMatchingConfig(prev => ({ 
                                       ...prev, 
-                                      tolerances: { ...prev.tolerances, quantityOver: e.target.value }
+                                      tolerances: { ...prev.tolerances, quantityUnit: "percent" }
                                     }))}
-                                    className="w-24 h-8"
-                                    min="0"
-                                    step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
-                                    placeholder="5"
-                                    data-testid="input-quantity-over"
-                                  />
-                                  <span className="text-xs text-muted-foreground">{matchingConfig.tolerances.quantityUnit === "percent" ? "%" : ""}</span>
+                                    className={`px-2 py-0.5 text-xs ${matchingConfig.tolerances.quantityUnit === "percent" ? "bg-primary text-primary-foreground" : "bg-muted hover-elevate"}`}
+                                    data-testid="btn-quantity-percent"
+                                  >
+                                    %
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setMatchingConfig(prev => ({ 
+                                      ...prev, 
+                                      tolerances: { ...prev.tolerances, quantityUnit: "units" }
+                                    }))}
+                                    className={`px-2 py-0.5 text-xs ${matchingConfig.tolerances.quantityUnit === "units" ? "bg-primary text-primary-foreground" : "bg-muted hover-elevate"}`}
+                                    data-testid="btn-quantity-units"
+                                  >
+                                    Units
+                                  </button>
+                                </div>
+                              </div>
+                              
+                              <div className="space-y-2 pl-6">
+                                <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                  <span className="text-sm text-muted-foreground">
+                                    {matchingConfig.tolerances.quantityUnit === "percent" ? "Percentage" : "Unit Count"}
+                                  </span>
+                                  <div className="relative">
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.quantityUnder}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, quantityUnder: e.target.value }
+                                      }))}
+                                      className={`w-28 h-8 ${matchingConfig.tolerances.quantityUnit === "percent" ? "pr-6" : ""}`}
+                                      min="0"
+                                      step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
+                                      placeholder="No Limit"
+                                      data-testid="input-quantity-under"
+                                    />
+                                    {matchingConfig.tolerances.quantityUnit === "percent" && (
+                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                    )}
+                                  </div>
+                                  <div className="relative">
+                                    <Input
+                                      type="number"
+                                      value={matchingConfig.tolerances.quantityOver}
+                                      onChange={(e) => setMatchingConfig(prev => ({ 
+                                        ...prev, 
+                                        tolerances: { ...prev.tolerances, quantityOver: e.target.value }
+                                      }))}
+                                      className={`w-28 h-8 ${matchingConfig.tolerances.quantityUnit === "percent" ? "pr-6" : ""}`}
+                                      min="0"
+                                      step={matchingConfig.tolerances.quantityUnit === "units" ? "0.1" : "1"}
+                                      placeholder="0"
+                                      data-testid="input-quantity-over"
+                                    />
+                                    {matchingConfig.tolerances.quantityUnit === "percent" && (
+                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             </div>
 
                             <Separator />
 
-                            <div className="space-y-3">
+                            <div className="space-y-4">
                               <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                   <Label className="text-sm font-medium">Validate Header Charges Separately</Label>
@@ -9421,92 +9437,87 @@ export default function BusinessRules() {
                               </div>
                               
                               {matchingConfig.tolerances.validateHeaderCharges && (
-                                <div className="space-y-3 pl-4 border-l-2 border-muted">
+                                <div className="space-y-5 pl-4 border-l-2 border-muted">
+                                  {/* Group 3: Tax Variance */}
                                   <div className="space-y-3">
-                                    <Label className="text-sm font-medium">Tax Tolerance</Label>
-                                    <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 text-xs font-medium text-muted-foreground border-b pb-2">
-                                      <div>Metric</div>
-                                      <div className="text-center">Under Tolerance (Safe)</div>
-                                      <div className="text-center">Over Tolerance (Strict)</div>
+                                    <div className="flex items-center gap-2">
+                                      <Receipt className="h-4 w-4 text-primary" />
+                                      <Label className="text-sm font-semibold">Tax Variance</Label>
                                     </div>
                                     
-                                    <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
-                                      <div className="flex items-center gap-2">
-                                        <DollarSign className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                                        <span className="text-sm font-medium">Tax ($)</span>
+                                    <div className="space-y-2 pl-6">
+                                      <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                        <span className="text-sm text-muted-foreground">Amount</span>
+                                        <div className="relative">
+                                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                          <Input
+                                            type="number"
+                                            value={matchingConfig.tolerances.taxAmountUnder}
+                                            onChange={(e) => setMatchingConfig(prev => ({ 
+                                              ...prev, 
+                                              tolerances: { ...prev.tolerances, taxAmountUnder: e.target.value }
+                                            }))}
+                                            className="w-28 h-8 pl-6"
+                                            min="0"
+                                            step="0.01"
+                                            placeholder="No Limit"
+                                            data-testid="input-tax-amount-under"
+                                          />
+                                        </div>
+                                        <div className="relative">
+                                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">$</span>
+                                          <Input
+                                            type="number"
+                                            value={matchingConfig.tolerances.taxAmountOver}
+                                            onChange={(e) => setMatchingConfig(prev => ({ 
+                                              ...prev, 
+                                              tolerances: { ...prev.tolerances, taxAmountOver: e.target.value }
+                                            }))}
+                                            className="w-28 h-8 pl-6"
+                                            min="0"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            data-testid="input-tax-amount-over"
+                                          />
+                                        </div>
                                       </div>
-                                      <div className="flex items-center justify-center gap-1">
-                                        <span className="text-xs text-muted-foreground">$</span>
-                                        <Input
-                                          type="number"
-                                          value={matchingConfig.tolerances.taxAmountUnder}
-                                          onChange={(e) => setMatchingConfig(prev => ({ 
-                                            ...prev, 
-                                            tolerances: { ...prev.tolerances, taxAmountUnder: e.target.value }
-                                          }))}
-                                          className="w-24 h-8"
-                                          min="0"
-                                          step="0.01"
-                                          placeholder="No Limit"
-                                          data-testid="input-tax-amount-under"
-                                        />
-                                      </div>
-                                      <div className="flex items-center justify-center gap-1">
-                                        <span className="text-xs text-muted-foreground">$</span>
-                                        <Input
-                                          type="number"
-                                          value={matchingConfig.tolerances.taxAmountOver}
-                                          onChange={(e) => setMatchingConfig(prev => ({ 
-                                            ...prev, 
-                                            tolerances: { ...prev.tolerances, taxAmountOver: e.target.value }
-                                          }))}
-                                          className="w-24 h-8"
-                                          min="0"
-                                          step="0.01"
-                                          placeholder="1.00"
-                                          data-testid="input-tax-amount-over"
-                                        />
-                                      </div>
-                                    </div>
-                                    
-                                    <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
-                                      <div className="flex items-center gap-2">
-                                        <Percent className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
-                                        <span className="text-sm font-medium">Tax (%)</span>
-                                      </div>
-                                      <div className="flex items-center justify-center gap-1">
-                                        <Input
-                                          type="number"
-                                          value={matchingConfig.tolerances.taxPercentUnder}
-                                          onChange={(e) => setMatchingConfig(prev => ({ 
-                                            ...prev, 
-                                            tolerances: { ...prev.tolerances, taxPercentUnder: e.target.value }
-                                          }))}
-                                          className="w-24 h-8"
-                                          min="0"
-                                          max="100"
-                                          step="0.5"
-                                          placeholder="No Limit"
-                                          data-testid="input-tax-percent-under"
-                                        />
-                                        <span className="text-xs text-muted-foreground">%</span>
-                                      </div>
-                                      <div className="flex items-center justify-center gap-1">
-                                        <Input
-                                          type="number"
-                                          value={matchingConfig.tolerances.taxPercentOver}
-                                          onChange={(e) => setMatchingConfig(prev => ({ 
-                                            ...prev, 
-                                            tolerances: { ...prev.tolerances, taxPercentOver: e.target.value }
-                                          }))}
-                                          className="w-24 h-8"
-                                          min="0"
-                                          max="100"
-                                          step="0.5"
-                                          placeholder="2"
-                                          data-testid="input-tax-percent-over"
-                                        />
-                                        <span className="text-xs text-muted-foreground">%</span>
+                                      
+                                      <div className="grid grid-cols-[1fr_1fr_1fr] gap-4 items-center">
+                                        <span className="text-sm text-muted-foreground">Percentage</span>
+                                        <div className="relative">
+                                          <Input
+                                            type="number"
+                                            value={matchingConfig.tolerances.taxPercentUnder}
+                                            onChange={(e) => setMatchingConfig(prev => ({ 
+                                              ...prev, 
+                                              tolerances: { ...prev.tolerances, taxPercentUnder: e.target.value }
+                                            }))}
+                                            className="w-28 h-8 pr-6"
+                                            min="0"
+                                            max="100"
+                                            step="0.5"
+                                            placeholder="No Limit"
+                                            data-testid="input-tax-percent-under"
+                                          />
+                                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                        </div>
+                                        <div className="relative">
+                                          <Input
+                                            type="number"
+                                            value={matchingConfig.tolerances.taxPercentOver}
+                                            onChange={(e) => setMatchingConfig(prev => ({ 
+                                              ...prev, 
+                                              tolerances: { ...prev.tolerances, taxPercentOver: e.target.value }
+                                            }))}
+                                            className="w-28 h-8 pr-6"
+                                            min="0"
+                                            max="100"
+                                            step="0.5"
+                                            placeholder="0.00"
+                                            data-testid="input-tax-percent-over"
+                                          />
+                                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                                        </div>
                                       </div>
                                     </div>
                                   </div>
