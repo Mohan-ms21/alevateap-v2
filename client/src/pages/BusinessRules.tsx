@@ -1139,13 +1139,14 @@ const conditionCategories = [
 ];
 
 // Exception Rule-specific conditions - organized by exception type categories
-type ExceptionConditionCategory = "matching_discrepancies" | "receiving_issues" | "cost_objects" | "process_workflow";
+type ExceptionConditionCategory = "context_fields" | "matching_discrepancies" | "receiving_issues" | "cost_objects" | "process_workflow";
 
 interface ExceptionConditionDef extends Omit<SmartConditionDef, 'category'> {
   category: ExceptionConditionCategory;
 }
 
 const exceptionConditionCategories = [
+  { key: "context_fields" as ExceptionConditionCategory, label: "Context Fields", tooltip: "Combine Context fields with Variances to create specific routing rules (e.g., 'If Price Variance > 10% AND Cost Center = IT')." },
   { key: "matching_discrepancies" as ExceptionConditionCategory, label: "Matching Discrepancies" },
   { key: "receiving_issues" as ExceptionConditionCategory, label: "Receiving Issues" },
   { key: "cost_objects" as ExceptionConditionCategory, label: "Cost Objects" },
@@ -1153,6 +1154,87 @@ const exceptionConditionCategories = [
 ];
 
 const exceptionConditionLibrary: ExceptionConditionDef[] = [
+  // Group 0: Context Fields (for filtering by business context)
+  {
+    value: "total_amount",
+    label: "Total Amount",
+    description: "Invoice total amount for threshold-based rules",
+    category: "context_fields",
+    inputType: "threshold",
+    operators: [
+      { value: "gt", label: "> Greater Than" },
+      { value: "lt", label: "< Less Than" },
+      { value: "gte", label: ">= Greater or Equal" },
+      { value: "lte", label: "<= Less or Equal" },
+      { value: "between", label: "Between" }
+    ],
+    defaultOperator: "gt"
+  },
+  {
+    value: "supplier_name",
+    label: "Supplier Name",
+    description: "Filter by specific supplier for vendor-specific rules",
+    category: "context_fields",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "contains", label: "Contains" },
+      { value: "in_list", label: "Is In List" },
+      { value: "not_in_list", label: "Is Not In List" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "supplier_category",
+    label: "Supplier Category",
+    description: "Supplier category or classification",
+    category: "context_fields",
+    inputType: "dropdown",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "in_list", label: "Is In List" }
+    ],
+    defaultOperator: "equals",
+    options: [
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
+      { value: "approved", label: "Approved" },
+      { value: "standard", label: "Standard" },
+      { value: "new_vendor", label: "New Vendor" },
+      { value: "high_risk", label: "High Risk" }
+    ]
+  },
+  {
+    value: "cost_center",
+    label: "Cost Center",
+    description: "Cost center assignment for department-specific rules",
+    category: "context_fields",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "in_list", label: "Is In List" }
+    ],
+    defaultOperator: "equals"
+  },
+  {
+    value: "gl_account",
+    label: "GL Account",
+    description: "General Ledger account for account-specific rules",
+    category: "context_fields",
+    inputType: "text",
+    operators: [
+      { value: "equals", label: "Equals" },
+      { value: "not_equals", label: "Does Not Equal" },
+      { value: "starts_with", label: "Starts With" },
+      { value: "in_list", label: "Is In List" }
+    ],
+    defaultOperator: "equals"
+  },
+
   // Group 1: Matching Discrepancies (Price/Qty/Tax variances, Unplanned Freight)
   { 
     value: "price_variance", 
@@ -2625,7 +2707,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "request_credit", label: "Request Credit", category: "resolution", requiresInput: "credit_request" },
     // Status Flags group
     { value: "place_on_hold", label: "Place on Hold", category: "status", requiresInput: "hold" },
-    { value: "flag_fraud", label: "Flag for Fraud Review", category: "status", requiresInput: "role" }
+    { value: "flag_fraud", label: "Flag for Review", category: "status", requiresInput: "role" }
   ],
   validation: [
     { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Triggers email to vendor with rejection reason" },

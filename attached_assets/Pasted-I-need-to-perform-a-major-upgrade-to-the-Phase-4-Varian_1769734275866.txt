@@ -1,0 +1,36 @@
+I need to perform a major upgrade to the **Phase 4 (Variance & Controls)** rule builder to make it "Enterprise-Grade".
+
+**1. Rename Action Label:**
+* In the Action Dropdown for Phase 4:
+    * **Find:** `Flag for Fraud Review`
+    * **Replace with:** `Flag for Review`
+* *Reason:* This action handles all manual exceptions (Price, Qty, Tax), not just fraud.
+
+**2. Inject "Context Fields" into Phase 4 Conditions:**
+* Currently, Phase 4 only allows filtering by "Issues" (e.g., Price Variance). I need to filter by "Context" too.
+* **Update the `IF` Dropdown** for Phase 4 to include these fields (reuse from Phase 1):
+    * `Total Amount` (Crucial for thresholds)
+    * `Supplier Name` (Crucial for vendor-specific rules)
+    * `Supplier Category`
+    * `Cost Center`
+    * `GL Account`
+    * `Entity`
+* **UI grouping:** Place these under a header called "Invoice Context".
+
+**3. Upgrade "Flag for Review" Action Configuration:**
+* When `Flag for Review` is selected, show two inputs:
+    * **Input A:** `Assign Review To` (Role Dropdown - Existing).
+    * **Input B (New):** `Exception Reason / Sub-Status`.
+* **Sub-Status Logic (Radio Group):**
+    * **Option 1:** `🔘 Auto-Detect (System Default)`
+        * *Helper Text:* "System sets status based on the trigger (e.g., 'Price Variance' or 'Missing GR')."
+    * **Option 2:** `⚪ Custom Override`
+        * *Helper Text:* "Force a specific status. Use this when combining multiple conditions (e.g., 'Vendor Meltdown')."
+        * *If Selected:* Show a Dropdown with options: [`Vendor Investigation`, `Complex Exception`, `Suspected Fraud`, `Manual Review`].
+
+**4. Add Tooltips & Polish:**
+* **On "Context Fields" group:** Add tooltip: "Combine Context fields with Variances to create specific routing rules (e.g., 'If Price Variance > 10% AND Cost Center = IT')."
+* **On "Custom Override":** Add tooltip: "Overrides the default error code. Useful for grouping multiple errors into a single 'Investigation' workflow."
+
+**Outcome:**
+Phase 4 can now route ANY exception based on business context, and users can manually label complex "Kitchen Sink" rules with the correct sub-status.
