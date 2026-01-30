@@ -8241,12 +8241,15 @@ export default function BusinessRules() {
                                   <div className="space-y-3">
                                     <Label className="text-sm font-medium">Exception Reason / Sub-Status</Label>
                                     
-                                    {/* Check if multiple conditions or groups exist */}
+                                    {/* Check if multiple non-Context-Fields conditions exist */}
                                     {(() => {
                                       const allConditions = getAllConditionsFromGroup(conditionGroups);
-                                      const totalConditions = allConditions.length;
+                                      // Context fields don't count toward complex logic - they're just filters
+                                      const contextFieldValues = ["total_amount", "supplier_name", "supplier_category", "cost_center", "gl_account"];
+                                      const nonContextConditions = allConditions.filter(c => !contextFieldValues.includes(c.field));
                                       const hasMultipleGroups = conditionGroups.groups.length > 0;
-                                      const hasComplexLogic = totalConditions > 1 || hasMultipleGroups;
+                                      // Only complex if multiple non-context conditions OR nested groups
+                                      const hasComplexLogic = nonContextConditions.length > 1 || hasMultipleGroups;
                                       const subStatusMode = action.subStatusMode || (hasComplexLogic ? "custom" : "auto");
                                       
                                       return (
@@ -8324,6 +8327,11 @@ export default function BusinessRules() {
                                                     <SelectValue placeholder="Select status..." />
                                                   </SelectTrigger>
                                                   <SelectContent>
+                                                    <SelectItem value="price_variance">Price Variance</SelectItem>
+                                                    <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
+                                                    <SelectItem value="tax_variance">Tax Variance</SelectItem>
+                                                    <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
+                                                    <SelectItem value="missing_gr">Missing GR</SelectItem>
                                                     <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
                                                     <SelectItem value="complex_exception">Complex Exception</SelectItem>
                                                     <SelectItem value="suspected_fraud">Suspected Fraud</SelectItem>
@@ -11876,6 +11884,11 @@ export default function BusinessRules() {
                                       </SelectTrigger>
                                       <SelectContent>
                                         <SelectItem value="auto_detect">Auto-Detect (Default)</SelectItem>
+                                        <SelectItem value="price_variance">Price Variance</SelectItem>
+                                        <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
+                                        <SelectItem value="tax_variance">Tax Variance</SelectItem>
+                                        <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
+                                        <SelectItem value="missing_gr">Missing GR</SelectItem>
                                         <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
                                         <SelectItem value="complex_exception">Complex Exception</SelectItem>
                                         <SelectItem value="suspected_fraud">Suspected Fraud</SelectItem>
