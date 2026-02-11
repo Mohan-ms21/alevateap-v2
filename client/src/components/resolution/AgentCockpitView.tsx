@@ -9,7 +9,7 @@ import {
   Zap, Clock, Brain, CheckCircle, AlertTriangle,
   Sparkles, Eye, Bot, Target, TrendingUp, Layers,
   ThumbsUp, Wrench, SkipForward, Activity,
-  Gauge, BookOpen, X, ArrowRight,
+  Gauge, X, ArrowRight,
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 import InvoiceDetailDrawer from "./InvoiceDetailDrawer";
@@ -315,91 +315,256 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     setTeacherModal(null);
   };
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good Morning";
+    if (hour < 17) return "Good Afternoon";
+    return "Good Evening";
+  };
+
+  const topClusterType = activeClusters.length > 0 ? activeClusters[0].type : null;
+
   return (
     <div className="space-y-4" data-testid="agent-cockpit-view">
-      {/* Briefing Header */}
-      <div className="flex items-center gap-4 px-1" data-testid="briefing-header">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">System Status:</span>
-          <span className="flex items-center gap-1.5 text-xs font-semibold">
-            Autonomous
-            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" data-testid="status-indicator" />
-          </span>
-        </div>
-        <Separator orientation="vertical" className="h-4" />
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Processing Velocity:</span>
-          <span className="text-xs font-semibold">High</span>
-        </div>
+      {/* Conversational Daily Briefing */}
+      <div className="space-y-1" data-testid="briefing-header">
+        <h2 className="text-xl font-bold" data-testid="briefing-greeting">
+          {getGreeting()}, Mohan.
+        </h2>
+        <p className="text-sm text-muted-foreground" data-testid="briefing-status">
+          Agents are actively processing <span className="font-semibold text-foreground">{throughputValue} invoices/hr</span>.
+        </p>
+        <p className="text-sm text-muted-foreground" data-testid="briefing-action">
+          Action Required: <span className="font-semibold text-foreground">{activeClusters.length} Cluster{activeClusters.length !== 1 ? "s" : ""}</span>
+          {topClusterType && <span> ({topClusterType})</span>}
+          {" "}and <span className="font-semibold text-foreground">{focusItems.length - resolvedFocus.size} Edge Cases</span>.
+        </p>
       </div>
 
-      {/* Compact Agent KPI Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3" data-testid="velocity-hud">
-        <Card className="p-3" data-testid="metric-queue-velocity">
-          <div className="flex items-center gap-2.5">
+      {/* Slim Agent KPI Strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2" data-testid="velocity-hud">
+        <Card className="px-3 py-2" data-testid="metric-queue-velocity">
+          <div className="flex items-center gap-2">
             <div className="relative flex-shrink-0">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-900/30">
-                <Gauge className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-              <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
+              <Gauge className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500"></span>
               </span>
             </div>
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">Queue Velocity</p>
-              <p className="text-sm font-bold">
-                {throughputValue} <span className="text-xs font-normal text-muted-foreground">inv/hr</span>
-              </p>
+              <p className="text-[10px] text-muted-foreground">Velocity</p>
+              <p className="text-xs font-bold">{throughputValue} <span className="font-normal text-muted-foreground">inv/hr</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="p-3" data-testid="metric-live-throughput">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-emerald-100 dark:bg-emerald-900/30 flex-shrink-0">
-              <Activity className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-            </div>
+        <Card className="px-3 py-2" data-testid="metric-live-throughput">
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">Clusters Remaining</p>
-              <p className="text-sm font-bold">
-                {activeClusters.length} <span className="text-xs font-normal text-muted-foreground">groups</span>
-              </p>
+              <p className="text-[10px] text-muted-foreground">Clusters</p>
+              <p className="text-xs font-bold">{activeClusters.length} <span className="font-normal text-muted-foreground">groups</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="p-3" data-testid="metric-time-saved">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-full flex items-center justify-center bg-purple-100 dark:bg-purple-900/30 flex-shrink-0">
-              <Clock className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-            </div>
+        <Card className="px-3 py-2" data-testid="metric-time-saved">
+          <div className="flex items-center gap-2">
+            <Clock className="h-4 w-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">Human Time Saved</p>
-              <p className="text-sm font-bold">{timeSavedHours} <span className="text-xs font-normal text-muted-foreground">hrs today</span></p>
+              <p className="text-[10px] text-muted-foreground">Time Saved</p>
+              <p className="text-xs font-bold">{timeSavedHours} <span className="font-normal text-muted-foreground">hrs</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className={`p-3 ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
-          <div className="flex items-center gap-2.5">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${bottleneck.pct >= 20 ? "bg-amber-100 dark:bg-amber-900/30" : "bg-muted"}`}>
-              <AlertTriangle className={`h-5 w-5 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
-            </div>
+        <Card className={`px-3 py-2 ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className={`h-4 w-4 flex-shrink-0 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
             <div className="min-w-0">
-              <p className="text-[11px] font-medium text-muted-foreground">Bottleneck Alert</p>
-              <p className="text-sm font-bold">
-                {bottleneck.pct}% <span className="text-xs font-normal text-muted-foreground">of volume</span>
-              </p>
+              <p className="text-[10px] text-muted-foreground">Bottleneck</p>
+              <p className="text-xs font-bold">{bottleneck.pct}% <span className="font-normal text-muted-foreground">of volume</span></p>
             </div>
           </div>
         </Card>
       </div>
 
-      {/* Section 2: Two-column layout - Clusters center stage + Focus Stack sidebar */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {/* Smart Clusters - Center Stage (3 cols) */}
-        <div className="lg:col-span-3 space-y-4" data-testid="smart-clusters">
+      {/* Workspace: Focus Stack (left) + Smart Clusters (right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        {/* Focus Stack - Left (2 cols) */}
+        <div className="lg:col-span-2 space-y-3" data-testid="focus-stack">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-foreground" />
+              <h3 className="text-sm font-semibold">Focus Stack</h3>
+              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} edge cases</Badge>
+            </div>
+          </div>
+
+          <ScrollArea className="h-[calc(100vh-310px)]">
+            <div className="space-y-3 pr-3">
+              {currentFocus ? (
+                <>
+                  <Card className="overflow-visible" data-testid={`focus-card-${currentFocus.exception.id}`}>
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge variant="destructive" className="text-xs">Edge Case</Badge>
+                            {currentFocus.exception.daysOpen > 3 && (
+                              <Badge variant="outline" className="text-xs border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">
+                                {currentFocus.exception.daysOpen}d open
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-sm font-semibold mt-1">{currentFocus.exception.invoice}</p>
+                          <p className="text-xs text-muted-foreground">{currentFocus.exception.vendor} &middot; ${currentFocus.exception.amount.toLocaleString()}</p>
+                        </div>
+                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium ${getConfidenceBg(currentFocus.confidenceScore)}`}>
+                          <Brain className={`h-3 w-3 ${getConfidenceColor(currentFocus.confidenceScore)}`} />
+                          <span className={getConfidenceColor(currentFocus.confidenceScore)}>{currentFocus.confidenceScore}%</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5" data-testid="focus-errors-list">
+                        {currentFocus.errors.map((err, i) => (
+                          <div
+                            key={i}
+                            className="flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-md bg-destructive/5 border border-destructive/20"
+                            data-testid={`focus-error-${i}`}
+                          >
+                            <X className="h-3 w-3 text-destructive flex-shrink-0" />
+                            <span className="font-medium">{err.type}</span>
+                            {err.detail && <span className="text-muted-foreground">({err.detail})</span>}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="p-2.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40">
+                        <div className="flex items-start gap-2">
+                          <Bot className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">{currentFocus.aiReasoning}</p>
+                        </div>
+                      </div>
+
+                      <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
+                        <div className="flex items-start gap-2">
+                          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">{currentFocus.aiSuggestion}</p>
+                        </div>
+                      </div>
+
+                      <Separator />
+                      <div className="flex flex-col gap-2">
+                        <Button
+                          onClick={handleAcceptAISuggestion}
+                          className="bg-emerald-600 text-white border-emerald-700"
+                          data-testid={`button-accept-ai-${currentFocus.exception.id}`}
+                        >
+                          <ThumbsUp className="h-4 w-4 mr-2" />
+                          Accept AI Suggestion
+                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            onClick={handleManualFix}
+                            data-testid={`button-manual-fix-${currentFocus.exception.id}`}
+                          >
+                            <Wrench className="h-3.5 w-3.5 mr-1.5" />
+                            Manual Fix
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={handleSkipFocus}
+                            data-testid={`button-skip-${currentFocus.exception.id}`}
+                          >
+                            <SkipForward className="h-3.5 w-3.5 mr-1.5" />
+                            Skip
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {focusItems.length > currentFocusIndex + 1 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Next Up</p>
+                      <div className="space-y-2">
+                        {focusItems.slice(currentFocusIndex + 1, currentFocusIndex + 4).map((item, idx) => (
+                          <Card
+                            key={item.exception.id}
+                            className="cursor-pointer hover-elevate overflow-visible"
+                            onClick={() => setCurrentFocusIndex(currentFocusIndex + 1 + idx)}
+                            data-testid={`next-up-card-${item.exception.id}`}
+                          >
+                            <CardContent className="p-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="text-xs font-medium truncate">{item.exception.invoice}</p>
+                                    {item.errors.length > 1 && (
+                                      <Badge variant="outline" className="text-[10px]">{item.errors.length} errors</Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">{item.exception.vendor}</p>
+                                </div>
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <span className="text-xs font-semibold">${item.exception.amount.toLocaleString()}</span>
+                                  <span className={`text-[10px] font-medium ${getConfidenceColor(item.confidenceScore)}`}>{item.confidenceScore}%</span>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {teacherModal && (
+                    <div
+                      className="p-3 rounded-lg bg-violet-50/70 dark:bg-violet-950/20 border border-violet-200/60 dark:border-violet-800/40"
+                      data-testid="teacher-mode-modal"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <Brain className="h-4 w-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
+                        <div className="space-y-2 min-w-0 flex-1">
+                          <div className="space-y-0.5">
+                            <p className="text-xs font-semibold text-violet-800 dark:text-violet-300">Automate Future Resolutions</p>
+                            <p className="text-[11px] text-violet-700 dark:text-violet-400 leading-relaxed">
+                              Apply this rule to future invoices from <span className="font-medium">{teacherModal.vendor}</span>?
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button size="sm" onClick={handleTeacherYes} data-testid="button-teacher-yes">
+                              <Brain className="h-3.5 w-3.5 mr-1.5" />
+                              Memorize Rule
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={handleTeacherNo} data-testid="button-teacher-no">
+                              One-time Fix
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Card className="p-8 text-center">
+                  <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
+                  <p className="font-semibold">All Caught Up</p>
+                  <p className="text-xs text-muted-foreground mt-1">No edge cases require human review.</p>
+                </Card>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+
+        {/* Smart Clusters - Right (3 cols) */}
+        <div className="lg:col-span-3 space-y-3" data-testid="smart-clusters">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-foreground" />
@@ -409,7 +574,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <p className="text-xs text-muted-foreground">Grouped by root cause</p>
           </div>
 
-          <ScrollArea className="h-[calc(100vh-280px)]">
+          <ScrollArea className="h-[calc(100vh-310px)]">
             <div className="space-y-3 pr-3">
               {activeClusters.length === 0 ? (
                 <Card className="p-10 text-center">
@@ -509,183 +674,6 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           </ScrollArea>
         </div>
 
-        {/* Focus Stack - Right Sidebar (2 cols) */}
-        <div className="lg:col-span-2 space-y-4" data-testid="focus-stack">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Focus Stack</h3>
-              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} edge cases</Badge>
-            </div>
-          </div>
-
-          <ScrollArea className="h-[calc(100vh-280px)]">
-            <div className="space-y-3 pr-3">
-              {currentFocus ? (
-                <>
-                  <Card className="overflow-visible" data-testid={`focus-card-${currentFocus.exception.id}`}>
-                    <CardContent className="p-4 space-y-3">
-                      {/* Focus Header */}
-                      <div className="flex items-start justify-between gap-2 flex-wrap">
-                        <div className="space-y-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <Badge variant="destructive" className="text-xs">Edge Case</Badge>
-                            {currentFocus.exception.daysOpen > 3 && (
-                              <Badge variant="outline" className="text-xs border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">
-                                {currentFocus.exception.daysOpen}d open
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-sm font-semibold mt-1">{currentFocus.exception.invoice}</p>
-                          <p className="text-xs text-muted-foreground">{currentFocus.exception.vendor} &middot; ${currentFocus.exception.amount.toLocaleString()}</p>
-                        </div>
-                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium ${getConfidenceBg(currentFocus.confidenceScore)}`}>
-                          <Brain className={`h-3 w-3 ${getConfidenceColor(currentFocus.confidenceScore)}`} />
-                          <span className={getConfidenceColor(currentFocus.confidenceScore)}>{currentFocus.confidenceScore}%</span>
-                        </div>
-                      </div>
-
-                      {/* Multi-Exception Error List */}
-                      <div className="space-y-1.5" data-testid="focus-errors-list">
-                        {currentFocus.errors.map((err, i) => (
-                          <div
-                            key={i}
-                            className="flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-md bg-destructive/5 border border-destructive/20"
-                            data-testid={`focus-error-${i}`}
-                          >
-                            <X className="h-3 w-3 text-destructive flex-shrink-0" />
-                            <span className="font-medium">{err.type}</span>
-                            {err.detail && <span className="text-muted-foreground">({err.detail})</span>}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* AI Reasoning (compact) */}
-                      <div className="p-2.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40">
-                        <div className="flex items-start gap-2">
-                          <Bot className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-                          <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">{currentFocus.aiReasoning}</p>
-                        </div>
-                      </div>
-
-                      {/* Suggested Action */}
-                      <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
-                        <div className="flex items-start gap-2">
-                          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
-                          <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">{currentFocus.aiSuggestion}</p>
-                        </div>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <Separator />
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          size="sm"
-                          onClick={handleAcceptAISuggestion}
-                          className="bg-emerald-600 text-white"
-                          data-testid={`button-accept-ai-${currentFocus.exception.id}`}
-                        >
-                          <ThumbsUp className="h-3.5 w-3.5 mr-1.5" />
-                          Accept AI Suggestion
-                        </Button>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="flex-1"
-                            onClick={handleManualFix}
-                            data-testid={`button-manual-fix-${currentFocus.exception.id}`}
-                          >
-                            <Wrench className="h-3.5 w-3.5 mr-1.5" />
-                            Manual Fix
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={handleSkipFocus}
-                            data-testid={`button-skip-${currentFocus.exception.id}`}
-                          >
-                            <SkipForward className="h-3.5 w-3.5 mr-1.5" />
-                            Skip
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Next Up Strip */}
-                  {focusItems.length > currentFocusIndex + 1 && (
-                    <div className="space-y-2">
-                      <p className="text-xs font-medium text-muted-foreground">Next Up</p>
-                      <div className="space-y-2">
-                        {focusItems.slice(currentFocusIndex + 1, currentFocusIndex + 4).map((item, idx) => (
-                          <Card
-                            key={item.exception.id}
-                            className="cursor-pointer hover-elevate overflow-visible"
-                            onClick={() => setCurrentFocusIndex(currentFocusIndex + 1 + idx)}
-                            data-testid={`next-up-card-${item.exception.id}`}
-                          >
-                            <CardContent className="p-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <p className="text-xs font-medium truncate">{item.exception.invoice}</p>
-                                    {item.errors.length > 1 && (
-                                      <Badge variant="outline" className="text-[10px]">{item.errors.length} errors</Badge>
-                                    )}
-                                  </div>
-                                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">{item.exception.vendor}</p>
-                                </div>
-                                <div className="flex items-center gap-2 flex-shrink-0">
-                                  <span className="text-xs font-semibold">${item.exception.amount.toLocaleString()}</span>
-                                  <span className={`text-[10px] font-medium ${getConfidenceColor(item.confidenceScore)}`}>{item.confidenceScore}%</span>
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Inline Automate Future Resolutions prompt */}
-                  {teacherModal && (
-                    <div
-                      className="p-3 rounded-lg bg-violet-50/70 dark:bg-violet-950/20 border border-violet-200/60 dark:border-violet-800/40"
-                      data-testid="teacher-mode-modal"
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <BookOpen className="h-4 w-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
-                        <div className="space-y-2 min-w-0 flex-1">
-                          <div className="space-y-0.5">
-                            <p className="text-xs font-semibold text-violet-800 dark:text-violet-300">Automate Future Resolutions</p>
-                            <p className="text-[11px] text-violet-700 dark:text-violet-400 leading-relaxed">
-                              Apply this rule to future invoices from <span className="font-medium">{teacherModal.vendor}</span>?
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Button size="sm" onClick={handleTeacherYes} data-testid="button-teacher-yes">
-                              Memorize Rule
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={handleTeacherNo} data-testid="button-teacher-no">
-                              No, One-time Fix
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <Card className="p-8 text-center">
-                  <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
-                  <p className="font-semibold">All Caught Up</p>
-                  <p className="text-xs text-muted-foreground mt-1">No edge cases require human review.</p>
-                </Card>
-              )}
-            </div>
-          </ScrollArea>
-        </div>
       </div>
 
       {/* Invoice Detail Drawer */}
