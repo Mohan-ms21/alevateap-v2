@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info, Bot, Sparkles } from "lucide-react";
+import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info, Bot, Sparkles, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 // Entity to currency mapping
@@ -394,23 +394,24 @@ export default function Exceptions() {
         <div className="flex items-center gap-3">
           {/* Segmented Mode Pill */}
           <div
-            className="flex items-center rounded-full p-0.5 pr-3 border-r border-border gap-1 bg-gray-100 dark:bg-gray-800"
+            className="flex items-center rounded-full p-0.5 pr-3 border-r border-border gap-1 bg-slate-200 dark:bg-gray-800"
             data-testid="segmented-mode-pill"
           >
             <button
               onClick={() => setAgentMode(false)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${!agentMode ? "bg-white dark:bg-gray-700 shadow-sm text-foreground" : "text-muted-foreground"}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer ${!agentMode ? "bg-white dark:bg-gray-700 shadow-sm text-foreground font-semibold" : "text-slate-700 dark:text-slate-300 font-medium hover:text-pink-600 dark:hover:text-pink-400"}`}
               data-testid="button-mode-manual"
             >
+              <User className="h-3 w-3" />
               Manual
             </button>
             <button
               onClick={() => setAgentMode(true)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${agentMode ? "text-white shadow-sm" : "text-muted-foreground"}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${agentMode ? "text-white shadow-sm" : "text-slate-700 dark:text-slate-300 hover:text-pink-600 dark:hover:text-pink-400"}`}
               style={agentMode ? { background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' } : {}}
               data-testid="switch-agent-mode"
             >
-              {agentMode && <Sparkles className="h-3 w-3" />}
+              <Sparkles className={`h-3 w-3 ${agentMode ? "text-white" : ""}`} />
               Agent Mode
             </button>
           </div>
