@@ -450,56 +450,58 @@ export default function Exceptions() {
 
       <DiscountCallout />
 
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
-            <p className="text-xs font-medium text-muted-foreground">Items Requiring Attention</p>
-          </div>
-          <p className="text-2xl font-bold mt-1" data-testid="metric-open-exceptions">{openExceptions}</p>
-          <p className="text-xs text-muted-foreground mt-1">Total Value: <span className="font-semibold text-foreground">{currentCurrency.code} {totalValue.toLocaleString()}</span></p>
-        </Card>
-        <Card className={`p-4 ${slaBreachCount > 0 ? "border-destructive bg-destructive/5" : ""}`}>
-          <div className="flex items-center gap-2">
-            <Clock className={`h-4 w-4 ${slaBreachCount > 0 ? "text-destructive" : "text-muted-foreground"}`} />
-            <p className="text-xs font-medium text-muted-foreground">Internal SLA Breaches</p>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Info className="h-3 w-3 text-muted-foreground cursor-help" />
-              </TooltipTrigger>
-              <TooltipContent side="top" className="max-w-[250px]">
-                <p className="text-xs">Shows the number of exceptions that have been open longer than the Internal Target of {TARGET_RESOLUTION_TIME_DAYS} days defined in Global Settings.</p>
-              </TooltipContent>
-            </Tooltip>
-          </div>
-          <p className={`text-2xl font-bold mt-1 ${slaBreachCount > 0 ? "text-destructive" : ""}`} data-testid="metric-sla-breach-risk">{slaBreachCount}</p>
-          <p className="text-xs text-muted-foreground mt-1">Exceeded {TARGET_RESOLUTION_TIME_DAYS} day target</p>
-        </Card>
-        <Card className={`p-4 ${unassignedCount > 0 ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20" : ""}`}>
-          <div className="flex items-center gap-2">
-            <UserX className={`h-4 w-4 ${unassignedCount > 0 ? "text-amber-600" : "text-muted-foreground"}`} />
-            <p className="text-xs font-medium text-muted-foreground">Unassigned</p>
-          </div>
-          <p className={`text-2xl font-bold mt-1 ${unassignedCount > 0 ? "text-amber-600" : ""}`} data-testid="metric-unassigned">{unassignedCount}</p>
-          {unassignedCount > 0 && (
-            <p className="text-xs text-amber-600 mt-1">Pending assignment</p>
-          )}
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <Timer className="h-4 w-4 text-muted-foreground" />
-            <p className="text-xs font-medium text-muted-foreground">Avg Resolution Time</p>
-          </div>
-          <p className="text-2xl font-bold mt-1" data-testid="metric-avg-resolution">{avgDaysOpen} days</p>
-        </Card>
-        <Card className="p-4">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="h-4 w-4 text-green-600" />
-            <p className="text-xs font-medium text-muted-foreground">Resolved Today</p>
-          </div>
-          <p className="text-2xl font-bold mt-1 text-green-600" data-testid="metric-resolved-today">8</p>
-        </Card>
-      </div>
+      {!agentMode && (
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4" data-testid="standard-kpi-row">
+          <Card className="p-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <p className="text-xs font-medium text-muted-foreground">Items Requiring Attention</p>
+            </div>
+            <p className="text-2xl font-bold mt-1" data-testid="metric-open-exceptions">{openExceptions}</p>
+            <p className="text-xs text-muted-foreground mt-1">Total Value: <span className="font-semibold text-foreground">{currentCurrency.code} {totalValue.toLocaleString()}</span></p>
+          </Card>
+          <Card className={`p-4 ${slaBreachCount > 0 ? "border-destructive bg-destructive/5" : ""}`}>
+            <div className="flex items-center gap-2">
+              <Clock className={`h-4 w-4 ${slaBreachCount > 0 ? "text-destructive" : "text-muted-foreground"}`} />
+              <p className="text-xs font-medium text-muted-foreground">Internal SLA Breaches</p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="h-3 w-3 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[250px]">
+                  <p className="text-xs">Shows the number of exceptions that have been open longer than the Internal Target of {TARGET_RESOLUTION_TIME_DAYS} days defined in Global Settings.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <p className={`text-2xl font-bold mt-1 ${slaBreachCount > 0 ? "text-destructive" : ""}`} data-testid="metric-sla-breach-risk">{slaBreachCount}</p>
+            <p className="text-xs text-muted-foreground mt-1">Exceeded {TARGET_RESOLUTION_TIME_DAYS} day target</p>
+          </Card>
+          <Card className={`p-4 ${unassignedCount > 0 ? "border-amber-500 bg-amber-50 dark:bg-amber-900/20" : ""}`}>
+            <div className="flex items-center gap-2">
+              <UserX className={`h-4 w-4 ${unassignedCount > 0 ? "text-amber-600" : "text-muted-foreground"}`} />
+              <p className="text-xs font-medium text-muted-foreground">Unassigned</p>
+            </div>
+            <p className={`text-2xl font-bold mt-1 ${unassignedCount > 0 ? "text-amber-600" : ""}`} data-testid="metric-unassigned">{unassignedCount}</p>
+            {unassignedCount > 0 && (
+              <p className="text-xs text-amber-600 mt-1">Pending assignment</p>
+            )}
+          </Card>
+          <Card className="p-4">
+            <div className="flex items-center gap-2">
+              <Timer className="h-4 w-4 text-muted-foreground" />
+              <p className="text-xs font-medium text-muted-foreground">Avg Resolution Time</p>
+            </div>
+            <p className="text-2xl font-bold mt-1" data-testid="metric-avg-resolution">{avgDaysOpen} days</p>
+          </Card>
+          <Card className="p-4">
+            <div className="flex items-center gap-2">
+              <CheckCircle className="h-4 w-4 text-green-600" />
+              <p className="text-xs font-medium text-muted-foreground">Resolved Today</p>
+            </div>
+            <p className="text-2xl font-bold mt-1 text-green-600" data-testid="metric-resolved-today">8</p>
+          </Card>
+        </div>
+      )}
 
       {agentMode ? (
         <AgentCockpitView
