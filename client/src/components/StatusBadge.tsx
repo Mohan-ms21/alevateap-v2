@@ -73,25 +73,23 @@ const SEVERITY_COLORS = {
 };
 
 const ISSUE_SEVERITY: Record<string, Severity> = {
-  'Price Variance': 'medium',
-  'Quantity Variance': 'medium',
+  'Price Variance': 'high',
+  'Quantity Variance': 'high',
   'Tax Variance': 'medium',
   'Missing PO': 'high',
-  'Missing GL Account': 'low',
-  'Missing Cost Center': 'low',
+  'Missing GL Account': 'medium',
+  'Missing Cost Center': 'medium',
   'Missing Tax Code': 'low',
   'Missing Contract': 'medium',
   'Missing Goods Receipt': 'medium',
   'Duplicate Detected': 'high',
-  'Date Logic Error': 'low',
-  'UOM Mismatch': 'low',
+  'Date Logic Error': 'high',
+  'UOM Mismatch': 'medium',
   'Zero Value': 'high',
   'Period Closed': 'medium',
   'Vendor Blocked': 'high',
   'Account Locked': 'medium',
   'Awaiting GR': 'low',
-  'Suspected Fraud': 'high',
-  'Suspected Duplicate': 'high',
 };
 
 const statusConfig: Record<string, StatusConfig> = {
