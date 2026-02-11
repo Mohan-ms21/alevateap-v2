@@ -9,8 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Zap, Clock, Brain, CheckCircle, AlertTriangle,
   Sparkles, Eye, Bot, Target, TrendingUp, Layers,
-  SkipForward, Activity,
-  Gauge, X, ArrowRight, Pencil, ExternalLink,
+  SkipForward,
+  X, ArrowRight, Pencil, ExternalLink,
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 import InvoiceDetailDrawer from "./InvoiceDetailDrawer";
@@ -387,12 +387,13 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
 
   return (
     <div className="space-y-3 dark:bg-background" style={{ backgroundColor: '#F9FAFA' }} data-testid="agent-cockpit-view">
-      {/* Live System Rail */}
+      {/* Live System Rail - Glass */}
       <div
-        className="flex items-center justify-between gap-4 px-4 rounded-lg text-white text-xs overflow-hidden flex-wrap"
+        className="flex items-center justify-between gap-4 px-4 rounded-lg text-xs overflow-hidden flex-wrap border border-border/40 bg-white/85 dark:bg-gray-900/85"
         style={{
           height: '40px',
-          background: 'linear-gradient(135deg, #1a1a2e 0%, #2d2d44 50%, #16213e 100%)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
         }}
         data-testid="live-system-rail"
       >
@@ -401,64 +402,64 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
           </span>
-          <span className="font-semibold whitespace-nowrap" data-testid="rail-agent-status">Agent Status: <span className="text-green-400">Autonomous Active</span></span>
+          <span className="font-semibold whitespace-nowrap text-gray-700 dark:text-gray-300" data-testid="rail-agent-status">Agent Status: <span style={{ color: '#39b54a' }}>Autonomous Active</span></span>
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-3 flex-shrink-0 text-gray-600 dark:text-gray-400">
           <span className="flex items-center gap-1" data-testid="rail-velocity">
-            <Zap className="h-3 w-3 text-amber-400" />
+            <Zap className="h-3 w-3" style={{ color: '#ff0d5e' }} />
             <span className="font-semibold">Velocity:</span> {throughputValue} inv/hr
           </span>
-          <span className="text-white/30">|</span>
+          <span className="text-gray-300 dark:text-gray-600">|</span>
           <span className="flex items-center gap-1" data-testid="rail-time-saved">
-            <Clock className="h-3 w-3 text-blue-400" />
+            <Clock className="h-3 w-3 text-gray-500" />
             <span className="font-semibold">Time Saved:</span> {timeSavedHours} hrs
           </span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end" data-testid="rail-live-ticker">
-          <span className="text-white/50 flex-shrink-0">Live:</span>
+          <span className="text-gray-400 flex-shrink-0">Live:</span>
           <span
-            className="truncate text-green-300/90 transition-opacity duration-700"
+            className="truncate font-medium transition-opacity duration-700"
             key={tickerIndex}
-            style={{ animation: 'fadeInOut 4s ease-in-out' }}
+            style={{ animation: 'fadeInOut 4s ease-in-out', color: '#ff0d5e' }}
           >
             {tickerMessages[tickerIndex]}
           </span>
         </div>
       </div>
 
-      {/* Compact Agent KPI Cards */}
+      {/* High-Value KPI Cards */}
       <div className="grid grid-cols-4 gap-2" data-testid="velocity-hud">
-        <Card className="px-3 py-1.5" data-testid="metric-queue-velocity">
+        <Card className="px-3 py-1.5 bg-white dark:bg-card" data-testid="metric-cost-avoidance">
           <div className="flex items-center gap-2">
-            <Gauge className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+            <TrendingUp className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#39b54a' }} />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground leading-tight">Velocity</p>
-              <p className="text-xs font-bold leading-tight">{throughputValue} <span className="font-normal text-muted-foreground">inv/hr</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Cost Avoidance</p>
+              <p className="text-xs font-bold leading-tight">$16,400 <span className="font-normal text-muted-foreground">risk prevented today</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="px-3 py-1.5" data-testid="metric-live-throughput">
+        <Card className="px-3 py-1.5 bg-white dark:bg-card" data-testid="metric-ai-accuracy">
           <div className="flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+            <Target className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#8b5cf6' }} />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground leading-tight">Clusters</p>
-              <p className="text-xs font-bold leading-tight">{activeClusters.length} <span className="font-normal text-muted-foreground">groups</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">AI Accuracy</p>
+              <p className="text-xs font-bold leading-tight">98% <span className="font-normal text-muted-foreground">user acceptance rate</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="px-3 py-1.5" data-testid="metric-time-saved">
+        <Card className="px-3 py-1.5 bg-white dark:bg-card" data-testid="metric-touchless-ratio">
           <div className="flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 flex-shrink-0" />
+            <Zap className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#ff0d5e' }} />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground leading-tight">Time Saved</p>
-              <p className="text-xs font-bold leading-tight">{timeSavedHours} <span className="font-normal text-muted-foreground">hrs</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Touchless Ratio</p>
+              <p className="text-xs font-bold leading-tight">94% <span className="font-normal text-muted-foreground">processed without human</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className={`px-3 py-1.5 ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
+        <Card className={`px-3 py-1.5 bg-white dark:bg-card ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
           <div className="flex items-center gap-2">
             <AlertTriangle className={`h-3.5 w-3.5 flex-shrink-0 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
             <div className="min-w-0">
@@ -469,10 +470,10 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         </Card>
       </div>
 
-      {/* Workspace: Focus Stack (left) + Smart Clusters (right) */}
+      {/* Workspace: Focus Stack (60%) + Smart Clusters (40%) */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        {/* Focus Stack - Left (2 cols) */}
-        <div className="lg:col-span-2 space-y-3" data-testid="focus-stack">
+        {/* Focus Stack - Left (3 cols = 60%) */}
+        <div className="lg:col-span-3 space-y-3" data-testid="focus-stack">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-foreground" />
@@ -577,8 +578,9 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                           <div className="flex items-center gap-2">
                             <Button
                               onClick={() => handleOpenReview(currentFocus)}
-                              className="text-white flex-1"
-                              style={{ backgroundColor: '#000', borderColor: '#333' }}
+                              variant="outline"
+                              className="flex-1 font-semibold"
+                              style={{ borderColor: '#ff0d5e', color: '#ff0d5e' }}
                               data-testid={`button-review-${currentFocus.exception.id}`}
                             >
                               <Eye className="h-4 w-4 mr-2" />
@@ -654,8 +656,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           </ScrollArea>
         </div>
 
-        {/* Smart Clusters - Right (3 cols) */}
-        <div className="lg:col-span-3 space-y-3" data-testid="smart-clusters">
+        {/* Smart Clusters - Right (2 cols = 40%) */}
+        <div className="lg:col-span-2 space-y-3" data-testid="smart-clusters">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-foreground" />

@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info, Bot } from "lucide-react";
+import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info, Bot, Sparkles } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 // Entity to currency mapping
@@ -392,25 +392,27 @@ export default function Exceptions() {
           <p className="text-muted-foreground mt-0.5 text-sm">Manage and resolve all invoice blocks, data validation issues, and ERP posting errors.</p>
         </div>
         <div className="flex items-center gap-3">
-          {/* Agent Mode Toggle */}
-          <div className="flex items-center gap-2 pr-3 border-r border-border">
-            <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors ${agentMode ? "bg-violet-100 dark:bg-violet-900/30" : ""}`}>
-              <Bot className={`h-4 w-4 transition-colors ${agentMode ? "text-violet-600 dark:text-violet-400" : "text-muted-foreground"}`} />
-              <Label htmlFor="agent-mode-toggle" className={`text-sm font-medium cursor-pointer select-none ${agentMode ? "text-violet-700 dark:text-violet-300" : "text-muted-foreground"}`}>
-                Agent Mode
-              </Label>
-            </div>
-            <Switch
-              id="agent-mode-toggle"
-              checked={agentMode}
-              onCheckedChange={setAgentMode}
+          {/* Segmented Mode Pill */}
+          <div
+            className="flex items-center rounded-full p-0.5 pr-3 border-r border-border gap-1 bg-gray-100 dark:bg-gray-800"
+            data-testid="segmented-mode-pill"
+          >
+            <button
+              onClick={() => setAgentMode(false)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${!agentMode ? "bg-white dark:bg-gray-700 shadow-sm text-foreground" : "text-muted-foreground"}`}
+              data-testid="button-mode-manual"
+            >
+              Manual
+            </button>
+            <button
+              onClick={() => setAgentMode(true)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${agentMode ? "text-white shadow-sm" : "text-muted-foreground"}`}
+              style={agentMode ? { background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' } : {}}
               data-testid="switch-agent-mode"
-            />
-            {agentMode && (
-              <Badge variant="secondary" className="text-[10px] bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800" data-testid="badge-agent-mode-live">
-                LIVE
-              </Badge>
-            )}
+            >
+              {agentMode && <Sparkles className="h-3 w-3" />}
+              Agent Mode
+            </button>
           </div>
 
           <span className="text-sm text-muted-foreground">Scope:</span>
