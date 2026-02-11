@@ -354,8 +354,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const handleTeacherYes = () => {
     if (teacherModal) {
       toast({
-        title: "Rule Memorized",
-        description: `This resolution will be automated for future invoices from ${teacherModal.vendor}.`,
+        title: "Agent Trained",
+        description: `This resolution pattern will be applied to future invoices from ${teacherModal.vendor}.`,
       });
     }
     setTeacherModal(null);
@@ -793,29 +793,29 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         onReject={handleResolutionReject}
       />
 
-      {/* Teacher Mode Dialog */}
+      {/* Update Agent Memory Dialog */}
       <Dialog open={!!teacherModal} onOpenChange={(open) => { if (!open) setTeacherModal(null); }}>
         <DialogContent className="max-w-sm" data-testid="teacher-mode-modal">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Brain className="h-5 w-5 text-violet-600 dark:text-violet-400" />
-              Automate Future Resolutions
+              Update Agent Memory
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3 pt-1">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Apply this rule to future invoices from <span className="font-medium text-foreground">{teacherModal?.vendor}</span>?
+              Should the Agent learn this resolution pattern for <span className="font-medium text-foreground">{teacherModal?.vendor}</span>?
             </p>
             <p className="text-xs text-muted-foreground italic">
-              Rule: {teacherModal?.rule}
+              Pattern: {teacherModal?.rule}
             </p>
             <div className="flex items-center gap-2 pt-1">
               <Button onClick={handleTeacherYes} className="flex-1" data-testid="button-teacher-yes">
                 <Brain className="h-4 w-4 mr-2" />
-                Memorize Rule
+                Train Agent
               </Button>
               <Button variant="outline" onClick={handleTeacherNo} className="flex-1" data-testid="button-teacher-no">
-                One-time Fix
+                One-time Resolution
               </Button>
             </div>
           </div>

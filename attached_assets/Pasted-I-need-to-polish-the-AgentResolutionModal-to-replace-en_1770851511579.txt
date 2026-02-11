@@ -1,0 +1,33 @@
+I need to polish the `AgentResolutionModal` to replace engineering jargon with human-centric language and fix the multi-edit workflow.
+
+**1. Terminology & Text Updates:**
+* **Modal Header:** Change "Composite Review" to **"Resolution Proposal"**.
+* **Section Header:** Change "Composite Proposal" to **"Proposed Action Plan"**.
+* **Reasoning Text:** Change to: "**Agent has identified 3 discrepancies and recommends the following actions to resolve them.**"
+* **Recommended Action (Green Box):** Rename the text to be a coherent sentence: **"Link PO-1540, Approve Price Variance ($146), and Update Tax Rate."**
+
+**2. Upgrade "Proposed Updates" List:**
+* **Add Action Labels:** Prepend a bold label to each row to explain the action:
+    * Row 1: **[Link PO]** PO Reference...
+    * Row 2: **[Approve Price]** Unit Price...
+* **Visuals:** Ensure these look like actionable "cards", not just text rows.
+
+**3. Fix "Manual Override" (Multi-Edit):**
+* **Logic:** When the user clicks "Correct Value":
+    * Do NOT show a single generic text input at the bottom.
+    * Instead, toggle the **"Proposed Updates" rows into Input Fields**.
+    * Allow the user to edit the PO Number, Price, and Tax Rate individually in the same view.
+    * Change the main Footer Button to **"Submit Corrections"**.
+
+**4. Document & History UX:**
+* **Document Viewer:** Replace the generic "File Icon" placeholder with a visual that looks like a **"Document Preview"** (e.g., a grey rectangle with 'fake' text lines and a "Zoom" control overlay).
+* **Vendor History:** Make the Invoice Numbers **Blue/Clickable**. Add a tooltip attribute: "View Invoice Details".
+
+**5. Rename "Memorize Rule" (AI Branding):**
+* **Dialog Title:** Change to **"Update Agent Memory"**.
+* **Body Text:** Change "Apply this rule..." to "**Should the Agent learn this resolution pattern for [Vendor]?**"
+* **Primary Button:** Change to **"🧠 Train Agent"**.
+* **Secondary Button:** Change "One-time Fix" to **"One-time Resolution"**.
+
+**Outcome:**
+A modal that speaks natural language ("Action Plan"), allows fixing multiple fields at once, and uses AI-native terms ("Train Agent") instead of legacy terms ("Rules").

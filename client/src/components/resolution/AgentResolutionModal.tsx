@@ -12,12 +12,17 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import {
   Bot, Brain, CheckCircle, FileText, ArrowRight,
   X, AlertTriangle, Sparkles, Pencil, Ban,
   Building2, DollarSign, Calendar, Hash,
-  ShieldCheck, Package, ClipboardList,
+  ShieldCheck, Package, ClipboardList, Search,
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 
@@ -43,6 +48,7 @@ interface DiffRow {
   after: string;
   source: string;
   icon: typeof DollarSign;
+  actionLabel: string;
 }
 
 function generateDiffRows(exception: Exception, errors: Array<{ type: string; detail: string }>): DiffRow[] {
@@ -56,18 +62,19 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
           after: `$${exception.amount.toLocaleString()}`,
           source: "Invoice OCR",
           icon: DollarSign,
+          actionLabel: "Approve Price",
         };
       }
       case "Tax Variance":
-        return { field: "Tax Rate", before: "7.00%", after: "9.50%", source: "Tax Authority DB", icon: DollarSign };
+        return { field: "Tax Rate", before: "7.00%", after: "9.50%", source: "Tax Authority DB", icon: DollarSign, actionLabel: "Update Tax" };
       case "Quantity Variance":
-        return { field: "Quantity", before: "100 units", after: "115 units", source: "Goods Receipt", icon: Package };
+        return { field: "Quantity", before: "100 units", after: "115 units", source: "Goods Receipt", icon: Package, actionLabel: "Adjust Qty" };
       case "Missing PO":
-        return { field: "PO Reference", before: "[Empty]", after: "Auto-matched", source: "PO Matching Engine", icon: ClipboardList };
+        return { field: "PO Reference", before: "[Empty]", after: "Auto-matched", source: "PO Matching Engine", icon: ClipboardList, actionLabel: "Link PO" };
       case "Missing GL Account":
-        return { field: "GL Account", before: "[Empty]", after: "6000-Software", source: "Vendor Rule", icon: ClipboardList };
+        return { field: "GL Account", before: "[Empty]", after: "6000-Software", source: "Vendor Rule", icon: ClipboardList, actionLabel: "Assign GL" };
       case "Missing Cost Center":
-        return { field: "Cost Center", before: "[Empty]", after: "CC-4200", source: "Historical Pattern", icon: Building2 };
+        return { field: "Cost Center", before: "[Empty]", after: "CC-4200", source: "Historical Pattern", icon: Building2, actionLabel: "Set Cost Center" };
       case "Duplicate Detected":
         return {
           field: "Invoice Status",
@@ -75,6 +82,7 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
           after: `${exception.invoice} (Blocked)`,
           source: "Duplicate Engine",
           icon: AlertTriangle,
+          actionLabel: "Block Duplicate",
         };
       case "Period Closed":
         return {
@@ -83,17 +91,39 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
           after: "Current Open Period",
           source: "Period Calendar",
           icon: Calendar,
+          actionLabel: "Repost Period",
         };
       case "Vendor Blocked":
-        return { field: "Vendor Status", before: "Blocked", after: "Active (Pending)", source: "Vendor Master", icon: Building2 };
+        return { field: "Vendor Status", before: "Blocked", after: "Active (Pending)", source: "Vendor Master", icon: Building2, actionLabel: "Escalate Vendor" };
       case "Awaiting GR":
-        return { field: "GR Status", before: "Not Received", after: "Reminder Sent", source: "Warehouse System", icon: Package };
+        return { field: "GR Status", before: "Not Received", after: "Reminder Sent", source: "Warehouse System", icon: Package, actionLabel: "Send GR Reminder" };
       case "Date Logic Error":
-        return { field: "Invoice Date", before: err.detail || "Invalid", after: "Corrected", source: "Date Validation", icon: Calendar };
+        return { field: "Invoice Date", before: err.detail || "Invalid", after: "Corrected", source: "Date Validation", icon: Calendar, actionLabel: "Fix Date" };
       default:
-        return { field: err.type, before: "Expected", after: "Corrected", source: "System", icon: Hash };
+        return { field: err.type, before: "Expected", after: "Corrected", source: "System", icon: Hash, actionLabel: "Resolve" };
     }
   });
+}
+
+function generateActionSentence(diffRows: DiffRow[]): string {
+  const parts = diffRows.map(row => {
+    switch (row.actionLabel) {
+      case "Link PO": return `Link ${row.after === "Auto-matched" ? "PO" : row.after}`;
+      case "Approve Price": return `Approve Price Variance (${row.after})`;
+      case "Update Tax": return `Update Tax Rate to ${row.after}`;
+      case "Adjust Qty": return `Adjust Quantity to ${row.after}`;
+      case "Assign GL": return `Assign GL ${row.after}`;
+      case "Set Cost Center": return `Set Cost Center ${row.after}`;
+      case "Block Duplicate": return "Block Duplicate Invoice";
+      case "Repost Period": return "Repost to Open Period";
+      case "Escalate Vendor": return "Escalate Vendor Block";
+      case "Send GR Reminder": return "Send GR Reminder";
+      case "Fix Date": return "Correct Invoice Date";
+      default: return `Resolve ${row.field}`;
+    }
+  });
+  if (parts.length <= 2) return parts.join(" and ");
+  return parts.slice(0, -1).join(", ") + ", and " + parts[parts.length - 1];
 }
 
 function generateReferenceData(exception: Exception) {
@@ -121,14 +151,15 @@ export default function AgentResolutionModal({
 }: AgentResolutionModalProps) {
   const { toast } = useToast();
   const [mode, setMode] = useState<"review" | "correct">("review");
-  const [correctedValue, setCorrectedValue] = useState("");
+  const [fieldOverrides, setFieldOverrides] = useState<Record<string, string>>({});
 
   if (!focusItem) return null;
 
   const { exception, errors, aiReasoning, aiSuggestion, confidenceScore, suggestedResolution } = focusItem;
   const diffRows = generateDiffRows(exception, errors);
-  const primaryDiff = diffRows[0] || { field: "Value", before: "N/A", after: "N/A", source: "System", icon: Hash };
+  const primaryDiff = diffRows[0] || { field: "Value", before: "N/A", after: "N/A", source: "System", icon: Hash, actionLabel: "Resolve" };
   const refData = generateReferenceData(exception);
+  const actionSentence = generateActionSentence(diffRows);
 
   const confidenceColor = confidenceScore >= 80
     ? "bg-emerald-500"
@@ -143,34 +174,43 @@ export default function AgentResolutionModal({
     : "text-red-700 dark:text-red-300";
 
   const handleAccept = () => {
-    onAccept(exception.id, suggestedResolution, `AI recommendation accepted: ${aiSuggestion}`);
+    onAccept(exception.id, suggestedResolution, `AI recommendation accepted: ${actionSentence}`);
     setMode("review");
-    setCorrectedValue("");
+    setFieldOverrides({});
     onOpenChange(false);
   };
 
   const handleCorrectSubmit = () => {
-    if (!correctedValue.trim()) {
-      toast({ title: "Value Required", description: "Please enter the corrected value.", variant: "destructive" });
+    const corrections = Object.entries(fieldOverrides).filter(([, v]) => v.trim());
+    if (corrections.length === 0) {
+      toast({ title: "No Changes", description: "Please edit at least one field value.", variant: "destructive" });
       return;
     }
-    onCorrect(exception.id, correctedValue, `Manual correction: ${primaryDiff.field} set to ${correctedValue}`);
+    const summary = corrections.map(([field, val]) => `${field}: ${val}`).join("; ");
+    onCorrect(exception.id, summary, `Manual corrections: ${summary}`);
     setMode("review");
-    setCorrectedValue("");
+    setFieldOverrides({});
     onOpenChange(false);
   };
 
   const handleReject = () => {
     onReject(exception.id, `Invoice rejected: ${errors.map(e => e.type).join(", ")}`);
     setMode("review");
-    setCorrectedValue("");
+    setFieldOverrides({});
     onOpenChange(false);
   };
 
   const handleClose = () => {
     setMode("review");
-    setCorrectedValue("");
+    setFieldOverrides({});
     onOpenChange(false);
+  };
+
+  const handleStartCorrect = () => {
+    const initial: Record<string, string> = {};
+    diffRows.forEach(row => { initial[row.field] = row.after; });
+    setFieldOverrides(initial);
+    setMode("correct");
   };
 
   return (
@@ -184,9 +224,7 @@ export default function AgentResolutionModal({
             <div className="space-y-1">
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                {errors.length > 1
-                  ? `Composite Review: ${errors.length} Issues`
-                  : `Exception: ${errors[0]?.type || exception.type}`}
+                Resolution Proposal
               </DialogTitle>
               <DialogDescription className="flex items-center gap-3 flex-wrap">
                 <span>{exception.invoice}</span>
@@ -261,7 +299,7 @@ export default function AgentResolutionModal({
                 </div>
               </div>
 
-              {/* Composite Proposal for multi-error items */}
+              {/* Proposed Action Plan for multi-error items */}
               {errors.length > 1 && (
                 <div
                   className="p-4 rounded-lg border border-violet-200/60 dark:border-violet-800/40"
@@ -275,15 +313,10 @@ export default function AgentResolutionModal({
                       <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                     </div>
                     <div className="space-y-2 min-w-0">
-                      <p className="text-xs font-semibold text-violet-800 dark:text-violet-300 uppercase tracking-wide">Composite Proposal</p>
-                      <div className="space-y-1.5">
-                        {errors.map((err, i) => (
-                          <div key={i} className="flex items-center gap-2 text-sm text-violet-900 dark:text-violet-200">
-                            <CheckCircle className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#39b54a' }} />
-                            <span>Fix {err.type}{err.detail ? ` (${err.detail})` : ''}</span>
-                          </div>
-                        ))}
-                      </div>
+                      <p className="text-xs font-semibold text-violet-800 dark:text-violet-300 uppercase tracking-wide">Proposed Action Plan</p>
+                      <p className="text-sm text-violet-900 dark:text-violet-200 leading-relaxed">
+                        Agent has identified <span className="font-semibold">{errors.length} discrepancies</span> and recommends the following actions to resolve them.
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -291,50 +324,56 @@ export default function AgentResolutionModal({
 
               {/* Change Summary List */}
               <div className="space-y-2" data-testid="modal-change-summary">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Proposed Updates ({diffRows.length} {diffRows.length === 1 ? 'change' : 'changes'})
-                </p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Proposed Updates ({diffRows.length} {diffRows.length === 1 ? 'change' : 'changes'})
+                  </p>
+                  {mode === "correct" && (
+                    <Badge variant="outline" className="text-[10px] border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">Editing</Badge>
+                  )}
+                </div>
                 <div className="space-y-2">
                   {diffRows.map((row, i) => {
                     const Icon = row.icon;
                     return (
                       <div
                         key={i}
-                        className="flex items-center gap-3 p-2.5 rounded-lg border bg-muted/30"
+                        className="p-3 rounded-lg border bg-card shadow-sm"
                         data-testid={`diff-row-${i}`}
                       >
-                        <div className="w-7 h-7 rounded-md flex items-center justify-center bg-muted flex-shrink-0">
-                          <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-xs font-semibold">{row.field}</p>
-                          <div className="flex items-center gap-1.5 text-xs mt-0.5">
-                            <span className="text-red-600 dark:text-red-400 line-through">{row.before}</span>
-                            <ArrowRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                            <span className="font-semibold" style={{ color: '#39b54a' }}>{row.after}</span>
+                        <div className="flex items-center gap-3">
+                          <div className="w-7 h-7 rounded-md flex items-center justify-center bg-muted flex-shrink-0">
+                            <Icon className="h-3.5 w-3.5 text-muted-foreground" />
                           </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              <Badge variant="secondary" className="text-[10px] font-bold px-1.5 py-0">{row.actionLabel}</Badge>
+                              <span className="text-xs font-semibold">{row.field}</span>
+                            </div>
+                            {mode === "correct" ? (
+                              <Input
+                                value={fieldOverrides[row.field] || ""}
+                                onChange={(e) => setFieldOverrides(prev => ({ ...prev, [row.field]: e.target.value }))}
+                                className="text-xs mt-1"
+                                data-testid={`input-override-${i}`}
+                              />
+                            ) : (
+                              <div className="flex items-center gap-1.5 text-xs mt-0.5">
+                                <span className="text-red-600 dark:text-red-400 line-through">{row.before}</span>
+                                <ArrowRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                                <span className="font-semibold" style={{ color: '#39b54a' }}>{row.after}</span>
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-[10px] text-muted-foreground flex-shrink-0">{row.source}</span>
                         </div>
-                        <span className="text-[10px] text-muted-foreground flex-shrink-0">(Source: {row.source})</span>
                       </div>
                     );
                   })}
                 </div>
-                {mode === "correct" && (
-                  <div className="mt-2 p-3 rounded-lg border border-amber-200/60 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20">
-                    <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mb-1.5">Manual Override</p>
-                    <Input
-                      value={correctedValue}
-                      onChange={(e) => setCorrectedValue(e.target.value)}
-                      placeholder={`Enter corrected ${primaryDiff.field.toLowerCase()}...`}
-                      className="text-sm"
-                      autoFocus
-                      data-testid="input-corrected-value"
-                    />
-                  </div>
-                )}
               </div>
 
-              {/* AI Suggestion */}
+              {/* Recommended Action */}
               <div
                 className="p-4 rounded-lg border border-emerald-200/60 dark:border-emerald-800/40"
                 style={{
@@ -346,8 +385,8 @@ export default function AgentResolutionModal({
                   <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 mt-1 flex-shrink-0" />
                   <div className="space-y-1 min-w-0">
                     <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 uppercase tracking-wide">Recommended Action</p>
-                    <p className="text-sm text-emerald-900 dark:text-emerald-200 leading-relaxed" data-testid="modal-suggestion-text">
-                      {aiSuggestion}
+                    <p className="text-sm text-emerald-900 dark:text-emerald-200 leading-relaxed font-medium" data-testid="modal-suggestion-text">
+                      {actionSentence}
                     </p>
                   </div>
                 </div>
@@ -365,13 +404,38 @@ export default function AgentResolutionModal({
                   Invoice Document
                 </p>
                 <div
-                  className="rounded-lg border-2 border-dashed p-6 min-h-[220px] flex flex-col items-center justify-center bg-muted/30"
+                  className="rounded-lg border bg-muted/20 overflow-hidden relative"
                   data-testid="modal-document-preview"
                 >
-                  <FileText className="h-12 w-12 text-muted-foreground/40 mb-3" />
-                  <p className="text-sm font-medium">{exception.invoice}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{exception.vendor}</p>
-                  <div className="mt-4 p-3 rounded-md bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 w-full max-w-xs">
+                  <div className="p-5 space-y-3 min-h-[220px]">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-semibold">{exception.invoice}</p>
+                          <p className="text-[10px] text-muted-foreground">{exception.vendor}</p>
+                        </div>
+                      </div>
+                      <Button size="icon" variant="ghost" data-testid="button-zoom-document">
+                        <Search className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="h-2 w-3/4 rounded-full bg-muted" />
+                      <div className="h-2 w-full rounded-full bg-muted" />
+                      <div className="h-2 w-5/6 rounded-full bg-muted" />
+                      <div className="h-2 w-2/3 rounded-full bg-muted" />
+                    </div>
+                    <Separator />
+                    <div className="space-y-2">
+                      <div className="h-2 w-full rounded-full bg-muted" />
+                      <div className="h-2 w-4/5 rounded-full bg-muted" />
+                      <div className="h-2 w-3/4 rounded-full bg-muted" />
+                    </div>
+                  </div>
+                  <div className="mx-5 mb-4 p-3 rounded-md bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
                     <div className="flex items-center gap-2">
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                       <div>
@@ -441,7 +505,17 @@ export default function AgentResolutionModal({
                     <div key={i} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-muted/40">
                       <div className="flex items-center gap-2">
                         <FileText className="h-3 w-3 text-muted-foreground" />
-                        <span className="font-medium">{inv.inv}</span>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              className="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                              data-testid={`link-invoice-history-${i}`}
+                            >
+                              {inv.inv}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent>View Invoice Details</TooltipContent>
+                        </Tooltip>
                       </div>
                       <div className="flex items-center gap-3">
                         <span>{inv.amount}</span>
@@ -484,11 +558,11 @@ export default function AgentResolutionModal({
                 data-testid="button-submit-correction"
               >
                 <CheckCircle className="h-4 w-4 mr-2" />
-                Submit Correction
+                Submit Corrections
               </Button>
               <Button
                 variant="outline"
-                onClick={() => { setMode("review"); setCorrectedValue(""); }}
+                onClick={() => { setMode("review"); setFieldOverrides({}); }}
                 data-testid="button-cancel-correction"
               >
                 Cancel
@@ -507,7 +581,7 @@ export default function AgentResolutionModal({
               </Button>
               <Button
                 variant="outline"
-                onClick={() => setMode("correct")}
+                onClick={handleStartCorrect}
                 data-testid="button-correct-value"
               >
                 <Pencil className="h-4 w-4 mr-2" />
