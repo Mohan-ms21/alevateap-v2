@@ -386,15 +386,11 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   }, [tickerMessages.length]);
 
   return (
-    <div className="space-y-3 dark:bg-background" style={{ backgroundColor: '#F9FAFA' }} data-testid="agent-cockpit-view">
-      {/* Live System Rail - Glass */}
+    <div className="space-y-3 bg-[#F9FAFA] dark:bg-background" data-testid="agent-cockpit-view">
+      {/* Command Rail */}
       <div
-        className="flex items-center justify-between gap-4 px-4 rounded-lg text-xs overflow-hidden flex-wrap border border-border/40 bg-white/85 dark:bg-gray-900/85"
-        style={{
-          height: '40px',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-        }}
+        className="flex items-center justify-between gap-4 px-4 rounded-lg text-xs text-white overflow-hidden flex-wrap bg-slate-900"
+        style={{ height: '40px' }}
         data-testid="live-system-rail"
       >
         <div className="flex items-center gap-2 flex-shrink-0">
@@ -402,64 +398,59 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
           </span>
-          <span className="font-semibold whitespace-nowrap text-gray-700 dark:text-gray-300" data-testid="rail-agent-status">Agent Status: <span style={{ color: '#39b54a' }}>Autonomous Active</span></span>
+          <span className="font-semibold whitespace-nowrap" data-testid="rail-agent-status">Agent Status: <span className="text-green-400">Autonomous Active</span></span>
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0 text-gray-600 dark:text-gray-400">
+        <div className="flex items-center gap-3 flex-shrink-0 text-white/80">
           <span className="flex items-center gap-1" data-testid="rail-velocity">
-            <Zap className="h-3 w-3" style={{ color: '#ff0d5e' }} />
-            <span className="font-semibold">Velocity:</span> {throughputValue} inv/hr
+            <Zap className="h-3 w-3 text-amber-400" />
+            <span className="font-semibold text-white">Velocity:</span> {throughputValue} inv/hr
           </span>
-          <span className="text-gray-300 dark:text-gray-600">|</span>
+          <span className="text-white/30">|</span>
           <span className="flex items-center gap-1" data-testid="rail-time-saved">
-            <Clock className="h-3 w-3 text-gray-500" />
-            <span className="font-semibold">Time Saved:</span> {timeSavedHours} hrs
+            <Clock className="h-3 w-3 text-blue-400" />
+            <span className="font-semibold text-white">Time Saved:</span> {timeSavedHours} hrs
           </span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end" data-testid="rail-live-ticker">
-          <span className="text-gray-400 flex-shrink-0">Live:</span>
           <span
-            className="truncate font-medium transition-opacity duration-700"
+            className="flex-shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider animate-pulse"
+            style={{ backgroundColor: 'rgba(255,13,94,0.2)', color: '#ff0d5e' }}
+          >
+            Live
+          </span>
+          <span
+            className="truncate font-medium text-white transition-opacity duration-700"
             key={tickerIndex}
-            style={{ animation: 'fadeInOut 4s ease-in-out', color: '#ff0d5e' }}
+            style={{ animation: 'fadeInOut 4s ease-in-out' }}
           >
             {tickerMessages[tickerIndex]}
           </span>
         </div>
       </div>
 
-      {/* High-Value KPI Cards */}
-      <div className="grid grid-cols-4 gap-2" data-testid="velocity-hud">
-        <Card className="px-3 py-1.5 bg-white dark:bg-card" data-testid="metric-cost-avoidance">
+      {/* KPI Cards */}
+      <div className="grid grid-cols-3 gap-3" data-testid="velocity-hud">
+        <Card className="px-3 py-2 bg-white dark:bg-card shadow-sm" data-testid="metric-cash-preservation">
           <div className="flex items-center gap-2">
             <TrendingUp className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#39b54a' }} />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground leading-tight">Cost Avoidance</p>
-              <p className="text-xs font-bold leading-tight">$16,400 <span className="font-normal text-muted-foreground">risk prevented today</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Cash Preservation</p>
+              <p className="text-xs font-bold leading-tight">$16,400 <span className="font-normal text-muted-foreground">in error prevention (duplicates/overpayment)</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="px-3 py-1.5 bg-white dark:bg-card" data-testid="metric-ai-accuracy">
+        <Card className="px-3 py-2 bg-white dark:bg-card shadow-sm" data-testid="metric-workload-reduction">
           <div className="flex items-center gap-2">
-            <Target className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#8b5cf6' }} />
+            <Zap className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#8b5cf6' }} />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground leading-tight">AI Accuracy</p>
-              <p className="text-xs font-bold leading-tight">98% <span className="font-normal text-muted-foreground">user acceptance rate</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Workload Reduction</p>
+              <p className="text-xs font-bold leading-tight">94% <span className="font-normal text-muted-foreground">invoices processed touchlessly</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="px-3 py-1.5 bg-white dark:bg-card" data-testid="metric-touchless-ratio">
-          <div className="flex items-center gap-2">
-            <Zap className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#ff0d5e' }} />
-            <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground leading-tight">Touchless Ratio</p>
-              <p className="text-xs font-bold leading-tight">94% <span className="font-normal text-muted-foreground">processed without human</span></p>
-            </div>
-          </div>
-        </Card>
-
-        <Card className={`px-3 py-1.5 bg-white dark:bg-card ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
+        <Card className={`px-3 py-2 bg-white dark:bg-card shadow-sm ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
           <div className="flex items-center gap-2">
             <AlertTriangle className={`h-3.5 w-3.5 flex-shrink-0 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
             <div className="min-w-0">
@@ -477,8 +468,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Focus Stack</h3>
-              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} complex reviews</Badge>
+              <h3 className="text-sm font-semibold">Priority Reviews</h3>
+              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} items</Badge>
             </div>
           </div>
 
@@ -494,7 +485,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <Badge variant="destructive" className="text-xs">Complex Review</Badge>
+                            <Badge variant="destructive" className="text-xs">Priority Item</Badge>
                             {currentFocus.exception.daysOpen > 3 && (
                               <Badge variant="outline" className="text-xs border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">
                                 {currentFocus.exception.daysOpen}d open
@@ -572,7 +563,20 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                         <>
                           <div className="p-2 rounded-md bg-muted/50 border border-border">
                             <p className="text-xs font-medium text-muted-foreground">
-                              Agent Proposal: {currentFocus.errors.map(e => e.type).join(" + ")}
+                              Proposed Action: {currentFocus.errors.map(e => {
+                                if (e.type === "Price Variance") return `Short Pay Invoice ($${currentFocus.exception.amount.toLocaleString()})`;
+                                if (e.type === "Missing PO") return "Link to PO-7477";
+                                if (e.type === "Tax Variance") return "Update Tax Code";
+                                if (e.type === "Missing GL Account") return "Apply GL Code";
+                                if (e.type === "Missing Cost Center") return "Assign Cost Center";
+                                if (e.type === "Quantity Variance") return "Adjust Quantity";
+                                if (e.type === "Date Logic Error") return "Correct Posting Date";
+                                if (e.type === "Duplicate Detected") return "Block Duplicate";
+                                if (e.type === "Vendor Blocked") return "Escalate to Vendor Mgmt";
+                                if (e.type === "Period Closed") return "Repost to Open Period";
+                                if (e.type === "Awaiting GR") return "Send GR Reminder";
+                                return `Resolve ${e.type}`;
+                              }).join(" & ")}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -649,7 +653,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                 <Card className="p-8 text-center">
                   <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
                   <p className="font-semibold">All Caught Up</p>
-                  <p className="text-xs text-muted-foreground mt-1">No complex reviews require human attention.</p>
+                  <p className="text-xs text-muted-foreground mt-1">No priority reviews require human attention.</p>
                 </Card>
               )}
             </div>
@@ -661,7 +665,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Smart Clusters</h3>
+              <h3 className="text-sm font-semibold">Detected Patterns</h3>
               <Badge variant="secondary">{activeClusters.length} active</Badge>
             </div>
             <p className="text-xs text-muted-foreground">Grouped by root cause</p>
@@ -673,7 +677,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                 <Card className="p-10 text-center">
                   <CheckCircle className="h-10 w-10 text-emerald-500 mx-auto mb-3" />
                   <p className="font-semibold text-lg">All Clusters Resolved</p>
-                  <p className="text-sm text-muted-foreground mt-1">No batch actions remaining. Check the Focus Stack for individual items.</p>
+                  <p className="text-sm text-muted-foreground mt-1">No batch actions remaining. Check Priority Reviews for individual items.</p>
                 </Card>
               ) : (
                 activeClusters.map(cluster => (

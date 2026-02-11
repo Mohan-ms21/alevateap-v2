@@ -1,0 +1,31 @@
+I need to perform a final "Expert Tune-up" on the `AgentCockpitView` to fix visual hierarchy and content logic.
+
+**1. Visual Hierarchy: The "Command Rail" (Top Bar)**
+* **Change Background:** Update the top "Agent Status" rail background from White to **Dark Charcoal** (`bg-slate-900`) or a deep **Brand Gradient** (Dark Purple/Pink).
+* **Text Color:** Change all text in the rail to **White**.
+    * *Live Ticker:* Keep the "Live" badge pulsating Pink, text White.
+* **Separation:** This dark bar will visually separate the "System Status" from the "Work Cards" (white) below.
+
+**2. KPI Overhaul (Real ROI):**
+* **Card 1:** Replace "Cost Avoidance" with **"Cash Preservation"**.
+    * *Value:* **"$16,400"** | *Label:* "In error prevention (duplicates/overpayment)".
+* **Card 2:** Replace "AI Accuracy" with **"Workload Reduction"**.
+    * *Value:* **"94%"** | *Label:* "Invoices processed touchlessly".
+* **Card 3:** Keep "Bottleneck".
+* *Visual:* Ensure these cards have a subtle shadow so they "float" against the page background.
+
+**3. Terminology Renaming:**
+* **Header:** Rename "Focus Stack" to **"Priority Reviews"**.
+* **Header:** Rename "Smart Clusters" to **"Detected Patterns"**.
+* **Badge:** On the cards, rename "Complex Review" to **"Priority Item"**.
+
+**4. Logic Fix: "Agent Proposal" Text:**
+* **The Issue:** The "Agent Proposal" currently lists errors (e.g., "Missing PO + Price Variance"). This is wrong. It must list **ACTIONS**.
+* **The Fix:** Update the logic to generate action strings:
+    * *If Price Variance:* "Short Pay Invoice ($12,400)"
+    * *If Missing PO:* "Link to PO-7477"
+    * *If Multiple (Composite):* **"Short Pay Invoice & Update Tax Code"**
+* **Update the UI:** Change the gray box text to: **"Proposed Action: Short Pay Invoice ($12,400) & Update Tax Code"**.
+
+**Outcome:**
+A dashboard that looks like a "Command Center" (Dark Mode header) and speaks the language of the user ("Proposed Action", "Cash Preservation"), not the machine.
