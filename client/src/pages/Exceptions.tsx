@@ -1,10 +1,14 @@
 import { useState, useMemo } from "react";
 import ExceptionsTable, { Exception, InvoiceLine, DuplicateMatch } from "@/components/ExceptionsTable";
+import AgentCockpitView from "@/components/resolution/AgentCockpitView";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import DiscountCallout from "@/components/DiscountCallout";
-import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info } from "lucide-react";
+import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info, Bot } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 // Entity to currency mapping
@@ -29,6 +33,7 @@ const TARGET_RESOLUTION_TIME_DAYS = 2;
 export default function Exceptions() {
   const { toast } = useToast();
   const [selectedScope, setSelectedScope] = useState("global");
+  const [agentMode, setAgentMode] = useState(false);
   
   // Mock data with receivedDate field
   // Today is Jan 27, 2026 - items with receivedDate 3+ days ago will breach the 2-day SLA
@@ -386,7 +391,28 @@ export default function Exceptions() {
           <h1 className="text-2xl font-semibold">Resolution Center</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage and resolve all invoice blocks, data validation issues, and ERP posting errors.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          {/* Agent Mode Toggle */}
+          <div className="flex items-center gap-2 pr-3 border-r border-border">
+            <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md transition-colors ${agentMode ? "bg-violet-100 dark:bg-violet-900/30" : ""}`}>
+              <Bot className={`h-4 w-4 transition-colors ${agentMode ? "text-violet-600 dark:text-violet-400" : "text-muted-foreground"}`} />
+              <Label htmlFor="agent-mode-toggle" className={`text-sm font-medium cursor-pointer select-none ${agentMode ? "text-violet-700 dark:text-violet-300" : "text-muted-foreground"}`}>
+                Agent Mode
+              </Label>
+            </div>
+            <Switch
+              id="agent-mode-toggle"
+              checked={agentMode}
+              onCheckedChange={setAgentMode}
+              data-testid="switch-agent-mode"
+            />
+            {agentMode && (
+              <Badge variant="secondary" className="text-[10px] bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800" data-testid="badge-agent-mode-live">
+                LIVE
+              </Badge>
+            )}
+          </div>
+
           <span className="text-sm text-muted-foreground">Scope:</span>
           <Select value={selectedScope} onValueChange={setSelectedScope}>
             <SelectTrigger className="w-[220px]" data-testid="select-scope">
@@ -475,11 +501,19 @@ export default function Exceptions() {
         </Card>
       </div>
 
-      <ExceptionsTable 
-        exceptions={filteredExceptions}
-        onResolve={handleResolve}
-        onReassign={handleReassign}
-      />
+      {agentMode ? (
+        <AgentCockpitView
+          exceptions={filteredExceptions}
+          onResolve={handleResolve}
+          onReassign={handleReassign}
+        />
+      ) : (
+        <ExceptionsTable 
+          exceptions={filteredExceptions}
+          onResolve={handleResolve}
+          onReassign={handleReassign}
+        />
+      )}
     </div>
   );
 }
