@@ -1,0 +1,38 @@
+I need to completely rebuild the "Agent Resolution Experience" in the Resolution Center to be World-Class. It must move beyond simple forms and offer a "Side-by-Side" Human-in-the-Loop (HITL) workflow.
+
+**1. Create Component: `AgentResolutionModal` (The HITL Interface)**
+* **Trigger:** Opens when a user clicks "Review" on a generic "Edge Case" card.
+* **Layout:** A large, two-column modal (Split View).
+* **Left Column: "AI Reasoning & Proposal"**
+    * **Header:** "Exception: [Issue Type]" (e.g., Price Variance).
+    * **Confidence Meter:** A progress bar (Color-coded: Red <50%, Amber <80%, Green >80%) labeled "AI Confidence: [Score]%".
+    * **The "Why":** A blue info box: "Reasoning: [Text]" (e.g., "Detected unit price $100, but Master Data says $90").
+    * **The "What":** A simplified "Before vs After" card showing the proposed change.
+* **Right Column: "Contextual Evidence"**
+    * **PDF Viewer:** Embed the invoice document. *Crucial:* Highlight the specific bounding box of the disputed field if possible.
+    * **Reference Data:** Below the PDF, show the "Truth" (e.g., the original PO Line Item details) for instant comparison.
+
+**2. Implement "1-Click Training" Actions (Footer)**
+* Replace standard "Save" buttons with "Teaching" actions:
+    * **Button 1 (Green, Primary):** "✅ Accept Recommendation" (Tooltip: "Resolves this invoice and reinforces this pattern").
+    * **Button 2 (White, Secondary):** "✏️ Correct Value" (Swaps the "Proposed" card for an Input Field).
+    * **Button 3 (Red, Tertiary):** "Reject Invoice".
+
+**3. Refine the "Cockpit" Dashboard (`AgentCockpitView`):**
+* **Conversational Header:**
+    * "Good Afternoon, [User]. 🌤️"
+    * "Agents are active. Velocity: **[45] inv/hr**."
+    * "Attention Needed: **[1] Pattern Cluster** and **[10] Edge Cases**."
+* **Smart Clusters (Bulk Action):**
+    * Show a large card for grouped issues (e.g., "Duplicate Check - 2 Invoices").
+    * Action: "Resolve All [N] Items" (Mass processing).
+* **Focus Stack (Edge Cases):**
+    * Show individual cards for low-confidence items.
+    * Action: "Review" (Triggers the new Split Modal).
+
+**4. UX Polish:**
+* Use "Glassmorphism" for the Agent containers to make them feel futuristic.
+* Add subtle animations (pulse) to the "Confidence Meter" to draw the eye.
+
+**Outcome:**
+A seamless interface where the user acts as a "Supervisor" approving AI work, with all necessary evidence presented side-by-side, removing the need to search or navigate.

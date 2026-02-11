@@ -4,15 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import {
   Zap, Clock, Brain, CheckCircle, AlertTriangle,
   Sparkles, Eye, Bot, Target, TrendingUp, Layers,
-  ThumbsUp, Wrench, SkipForward, Activity,
+  SkipForward, Activity,
   Gauge, X, ArrowRight,
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 import InvoiceDetailDrawer from "./InvoiceDetailDrawer";
+import AgentResolutionModal from "./AgentResolutionModal";
 
 interface AgentCockpitViewProps {
   exceptions: Exception[];
@@ -53,6 +55,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const [drawerErrors, setDrawerErrors] = useState<Array<{ type: string; detail: string }>>([]);
   const [expandedCluster, setExpandedCluster] = useState<string | null>(null);
   const [teacherModal, setTeacherModal] = useState<{ vendor: string; rule: string } | null>(null);
+  const [resolutionModalOpen, setResolutionModalOpen] = useState(false);
+  const [resolutionFocusItem, setResolutionFocusItem] = useState<typeof focusItems[0] | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -260,23 +264,32 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     }
   };
 
-  const handleAcceptAISuggestion = () => {
-    if (!currentFocus) return;
-    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(currentFocus.exception.id); return next; });
-    if (onResolve) {
-      onResolve(currentFocus.exception.id, currentFocus.suggestedResolution, `AI suggestion accepted: ${currentFocus.aiSuggestion}`);
-    }
-    setTeacherModal({ vendor: currentFocus.exception.vendor, rule: currentFocus.aiSuggestion });
-    if (currentFocusIndex < focusItems.length - 1) {
-      setCurrentFocusIndex(prev => prev + 1);
+  const handleOpenReview = (item: typeof focusItems[0]) => {
+    setResolutionFocusItem(item);
+    setResolutionModalOpen(true);
+  };
+
+  const handleResolutionAccept = (id: string, resolution: string, notes: string) => {
+    if (onResolve) onResolve(id, resolution, notes);
+    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(id); return next; });
+    const exc = exceptions.find(e => e.id === id);
+    if (exc) {
+      setTeacherModal({ vendor: exc.vendor, rule: notes || "AI recommendation accepted" });
     }
   };
 
-  const handleManualFix = () => {
-    if (!currentFocus) return;
-    setDrawerException(currentFocus.exception);
-    setDrawerErrors(currentFocus.errors);
-    setDrawerOpen(true);
+  const handleResolutionCorrect = (id: string, correctedValue: string, notes: string) => {
+    if (onResolve) onResolve(id, "manual_correction", notes);
+    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(id); return next; });
+    const exc = exceptions.find(e => e.id === id);
+    if (exc) {
+      setTeacherModal({ vendor: exc.vendor, rule: notes || "Manual correction applied" });
+    }
+  };
+
+  const handleResolutionReject = (id: string, reason: string) => {
+    if (onResolve) onResolve(id, "rejected", reason);
+    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(id); return next; });
   };
 
   const handleDrawerSave = (id: string, resolution: string, notes: string) => {
@@ -285,9 +298,6 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     const exc = exceptions.find(e => e.id === id);
     if (exc) {
       setTeacherModal({ vendor: exc.vendor, rule: resolution || "Manual fix applied" });
-    }
-    if (currentFocusIndex < focusItems.length - 1) {
-      setCurrentFocusIndex(prev => prev + 1);
     }
   };
 
@@ -406,7 +416,14 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <div className="space-y-3 pr-3">
               {currentFocus ? (
                 <>
-                  <Card className="overflow-visible" data-testid={`focus-card-${currentFocus.exception.id}`}>
+                  <Card
+                    className="overflow-visible border-border/60"
+                    style={{
+                      background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.85) 100%)",
+                      backdropFilter: "blur(12px)",
+                    }}
+                    data-testid={`focus-card-${currentFocus.exception.id}`}
+                  >
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="space-y-1 min-w-0">
@@ -448,44 +465,24 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                         </div>
                       </div>
 
-                      <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
-                        <div className="flex items-start gap-2">
-                          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
-                          <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">{currentFocus.aiSuggestion}</p>
-                        </div>
-                      </div>
-
-                      <Separator />
-                      <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-2">
                         <Button
-                          onClick={handleAcceptAISuggestion}
-                          className="bg-emerald-600 text-white border-emerald-700"
-                          data-testid={`button-accept-ai-${currentFocus.exception.id}`}
+                          onClick={() => handleOpenReview(currentFocus)}
+                          className="bg-emerald-600 text-white border-emerald-700 flex-1"
+                          data-testid={`button-review-${currentFocus.exception.id}`}
                         >
-                          <ThumbsUp className="h-4 w-4 mr-2" />
-                          Accept AI Suggestion
+                          <Eye className="h-4 w-4 mr-2" />
+                          Review
                         </Button>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="flex-1"
-                            onClick={handleManualFix}
-                            data-testid={`button-manual-fix-${currentFocus.exception.id}`}
-                          >
-                            <Wrench className="h-3.5 w-3.5 mr-1.5" />
-                            Manual Fix
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={handleSkipFocus}
-                            data-testid={`button-skip-${currentFocus.exception.id}`}
-                          >
-                            <SkipForward className="h-3.5 w-3.5 mr-1.5" />
-                            Skip
-                          </Button>
-                        </div>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleSkipFocus}
+                          data-testid={`button-skip-${currentFocus.exception.id}`}
+                        >
+                          <SkipForward className="h-3.5 w-3.5 mr-1.5" />
+                          Skip
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
@@ -524,33 +521,6 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                     </div>
                   )}
 
-                  {teacherModal && (
-                    <div
-                      className="p-3 rounded-lg bg-violet-50/70 dark:bg-violet-950/20 border border-violet-200/60 dark:border-violet-800/40"
-                      data-testid="teacher-mode-modal"
-                    >
-                      <div className="flex items-start gap-2.5">
-                        <Brain className="h-4 w-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
-                        <div className="space-y-2 min-w-0 flex-1">
-                          <div className="space-y-0.5">
-                            <p className="text-xs font-semibold text-violet-800 dark:text-violet-300">Automate Future Resolutions</p>
-                            <p className="text-[11px] text-violet-700 dark:text-violet-400 leading-relaxed">
-                              Apply this rule to future invoices from <span className="font-medium">{teacherModal.vendor}</span>?
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Button size="sm" onClick={handleTeacherYes} data-testid="button-teacher-yes">
-                              <Brain className="h-3.5 w-3.5 mr-1.5" />
-                              Memorize Rule
-                            </Button>
-                            <Button size="sm" variant="outline" onClick={handleTeacherNo} data-testid="button-teacher-no">
-                              One-time Fix
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
                 </>
               ) : (
                 <Card className="p-8 text-center">
@@ -586,7 +556,11 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                 activeClusters.map(cluster => (
                   <Card
                     key={cluster.id}
-                    className="overflow-visible"
+                    className="overflow-visible border-border/60"
+                    style={{
+                      background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.85) 100%)",
+                      backdropFilter: "blur(12px)",
+                    }}
                     data-testid={`cluster-card-${cluster.id}`}
                   >
                     <CardContent className="p-5 space-y-3.5">
@@ -684,6 +658,45 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         onSave={handleDrawerSave}
         errors={drawerErrors}
       />
+
+      {/* HITL Split-View Resolution Modal */}
+      <AgentResolutionModal
+        open={resolutionModalOpen}
+        onOpenChange={setResolutionModalOpen}
+        focusItem={resolutionFocusItem}
+        onAccept={handleResolutionAccept}
+        onCorrect={handleResolutionCorrect}
+        onReject={handleResolutionReject}
+      />
+
+      {/* Teacher Mode Dialog */}
+      <Dialog open={!!teacherModal} onOpenChange={(open) => { if (!open) setTeacherModal(null); }}>
+        <DialogContent className="max-w-sm" data-testid="teacher-mode-modal">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Brain className="h-5 w-5 text-violet-600 dark:text-violet-400" />
+              Automate Future Resolutions
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-1">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Apply this rule to future invoices from <span className="font-medium text-foreground">{teacherModal?.vendor}</span>?
+            </p>
+            <p className="text-xs text-muted-foreground italic">
+              Rule: {teacherModal?.rule}
+            </p>
+            <div className="flex items-center gap-2 pt-1">
+              <Button onClick={handleTeacherYes} className="flex-1" data-testid="button-teacher-yes">
+                <Brain className="h-4 w-4 mr-2" />
+                Memorize Rule
+              </Button>
+              <Button variant="outline" onClick={handleTeacherNo} className="flex-1" data-testid="button-teacher-no">
+                One-time Fix
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
