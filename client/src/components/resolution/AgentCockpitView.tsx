@@ -389,7 +389,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     <div className="space-y-3 bg-[#F9FAFA] dark:bg-background" data-testid="agent-cockpit-view">
       {/* Command Rail */}
       <div
-        className="flex items-center justify-between gap-4 px-4 rounded-lg text-xs text-white overflow-hidden flex-wrap bg-slate-900"
+        className="flex items-center justify-between gap-4 px-4 rounded-lg text-xs text-white overflow-hidden flex-wrap bg-gradient-to-r from-[#4a1259] to-[#8c1c58] shadow-md"
         style={{ height: '40px' }}
         data-testid="live-system-rail"
       >
@@ -402,12 +402,12 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         </div>
         <div className="flex items-center gap-3 flex-shrink-0 text-white/80">
           <span className="flex items-center gap-1" data-testid="rail-velocity">
-            <Zap className="h-3 w-3 text-amber-400" />
+            <Zap className="h-3 w-3 text-pink-200" />
             <span className="font-semibold text-white">Velocity:</span> {throughputValue} inv/hr
           </span>
           <span className="text-white/30">|</span>
           <span className="flex items-center gap-1" data-testid="rail-time-saved">
-            <Clock className="h-3 w-3 text-blue-400" />
+            <Clock className="h-3 w-3 text-pink-200" />
             <span className="font-semibold text-white">Time Saved:</span> {timeSavedHours} hrs
           </span>
         </div>
