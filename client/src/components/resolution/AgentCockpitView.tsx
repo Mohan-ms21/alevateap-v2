@@ -2,16 +2,17 @@ import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
 import {
-  Gauge, Zap, Clock, Brain, CheckCircle, AlertTriangle,
-  ChevronRight, Sparkles, Send, Eye, ArrowRight, FileText,
-  Bot, Target, TrendingUp, Package, Layers, RotateCcw,
-  ThumbsUp, Wrench, SkipForward, Activity
+  Zap, Clock, Brain, CheckCircle, AlertTriangle,
+  Sparkles, Eye, Bot, Target, TrendingUp, Layers,
+  ThumbsUp, Wrench, SkipForward, Activity,
+  Gauge, BookOpen, X, ArrowRight,
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
+import InvoiceDetailDrawer from "./InvoiceDetailDrawer";
 
 interface AgentCockpitViewProps {
   exceptions: Exception[];
@@ -19,21 +20,22 @@ interface AgentCockpitViewProps {
   onReassign?: (id: string, newAssignee: string) => void;
 }
 
-interface PatternGroup {
+interface ClusterGroup {
   id: string;
   type: string;
   vendor: string;
   count: number;
   totalAmount: number;
-  location: string;
   confidence: number;
-  suggestedAction: string;
-  actionLabel: string;
+  reasoning: string;
+  primaryAction: string;
+  primaryActionLabel: string;
   exceptions: Exception[];
 }
 
 interface FocusItem {
   exception: Exception;
+  errors: Array<{ type: string; detail: string }>;
   aiReasoning: string;
   aiSuggestion: string;
   confidenceScore: number;
@@ -41,37 +43,28 @@ interface FocusItem {
 }
 
 export default function AgentCockpitView({ exceptions, onResolve, onReassign }: AgentCockpitViewProps) {
-  const [resolvedPatterns, setResolvedPatterns] = useState<Set<string>>(new Set());
+  const { toast } = useToast();
+  const [resolvedClusters, setResolvedClusters] = useState<Set<string>>(new Set());
   const [resolvedFocus, setResolvedFocus] = useState<Set<string>>(new Set());
   const [currentFocusIndex, setCurrentFocusIndex] = useState(0);
-  const [throughputValue, setThroughputValue] = useState(12);
-  const [pulsePhase, setPulsePhase] = useState(0);
+  const [throughputValue, setThroughputValue] = useState(45);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerException, setDrawerException] = useState<Exception | null>(null);
+  const [drawerErrors, setDrawerErrors] = useState<Array<{ type: string; detail: string }>>([]);
+  const [expandedCluster, setExpandedCluster] = useState<string | null>(null);
+  const [teacherModal, setTeacherModal] = useState<{ vendor: string; rule: string } | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setThroughputValue(prev => {
-        const delta = Math.random() > 0.5 ? 1 : -1;
-        return Math.max(8, Math.min(18, prev + delta));
+        const delta = (Math.random() > 0.5 ? 1 : -1) * Math.floor(Math.random() * 3 + 1);
+        return Math.max(30, Math.min(60, prev + delta));
       });
-      setPulsePhase(prev => (prev + 1) % 3);
-    }, 2500);
+    }, 3000);
     return () => clearInterval(interval);
   }, []);
 
-  const autonomyRate = useMemo(() => {
-    const total = exceptions.length;
-    if (total === 0) return 94;
-    const autoResolvable = exceptions.filter(e =>
-      e.type === "Price Variance" || e.type === "Missing PO" || e.type === "Quantity Variance"
-    ).length;
-    return Math.min(98, Math.round((autoResolvable / total) * 100 + 60));
-  }, [exceptions]);
-
-  const timeSavedHours = useMemo(() => {
-    return (exceptions.length * 0.28 + resolvedPatterns.size * 1.2).toFixed(1);
-  }, [exceptions.length, resolvedPatterns.size]);
-
-  const patterns: PatternGroup[] = useMemo(() => {
+  const clusters: ClusterGroup[] = useMemo(() => {
     const grouped: Record<string, Exception[]> = {};
     exceptions.forEach(exc => {
       const key = `${exc.type}__${exc.vendor}`;
@@ -84,32 +77,52 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
       .map(([key, excs]) => {
         const [type, vendor] = key.split("__");
         const totalAmount = excs.reduce((s, e) => s + e.amount, 0);
-        const entities = Array.from(new Set(excs.map(e => e.entityId).filter(Boolean)));
 
-        let suggestedAction = "Batch resolve";
-        let actionLabel = `Resolve All ${excs.length}`;
+        let reasoning = "";
+        let primaryAction = "";
+        let primaryActionLabel = "";
         let confidence = 87;
 
         if (type === "Price Variance") {
-          suggestedAction = "Apply tolerance override & approve";
-          actionLabel = `Auto-Approve ${excs.length} (Tolerance)`;
+          reasoning = `Vendor is billing amounts outside the tolerance threshold. ${excs.length} invoices show consistent variance pattern. Historical data suggests tolerance override is appropriate.`;
+          primaryAction = "apply_tolerance_override";
+          primaryActionLabel = `Update Master Data & Approve All ${excs.length}`;
           confidence = 92;
         } else if (type === "Missing PO") {
-          suggestedAction = "Route to procurement for PO creation";
-          actionLabel = `Route All ${excs.length} (Procurement)`;
+          reasoning = `${excs.length} invoices from '${vendor}' have no matching Purchase Order. Pattern suggests a blanket PO may be needed or PO creation was delayed.`;
+          primaryAction = "route_procurement";
+          primaryActionLabel = `Route All ${excs.length} to Procurement`;
           confidence = 88;
         } else if (type === "Duplicate Detected") {
-          suggestedAction = "Flag as confirmed duplicates & block";
-          actionLabel = `Block All ${excs.length} (Duplicates)`;
-          confidence = 95;
+          reasoning = `Matching invoice numbers and amounts detected across ${excs.length} submissions. High probability of duplicate payment if processed.`;
+          primaryAction = "block_duplicates";
+          primaryActionLabel = `Block All ${excs.length} Duplicates`;
+          confidence = 96;
         } else if (type === "Quantity Variance") {
-          suggestedAction = "Send GR confirmation to warehouse";
-          actionLabel = `Email Warehouse (${excs.length} items)`;
+          reasoning = `Quantities invoiced differ from GR quantities across ${excs.length} invoices. Warehouse confirmation needed before approval.`;
+          primaryAction = "send_gr_confirmation";
+          primaryActionLabel = `Email Warehouse (${excs.length} items)`;
           confidence = 85;
-        } else if (type.includes("Missing")) {
-          suggestedAction = "Route to accounting for data enrichment";
-          actionLabel = `Route All ${excs.length} (Accounting)`;
+        } else if (type === "Tax Variance") {
+          reasoning = `Vendor is billing a different tax rate than Master Data expects. ${excs.length} invoices affected. Confidence: ${confidence}%.`;
+          primaryAction = "update_master_data";
+          primaryActionLabel = `Update Master Data & Approve All ${excs.length}`;
+          confidence = 99;
+        } else if (type === "Missing GL Account") {
+          reasoning = `${excs.length} invoices missing GL Account assignment. Historical coding patterns suggest predictable account mapping.`;
+          primaryAction = "apply_predicted_gl";
+          primaryActionLabel = `Apply GL Codes & Approve All ${excs.length}`;
           confidence = 82;
+        } else if (type === "Date Logic Error") {
+          reasoning = `${excs.length} invoices have date anomalies (future dates or closed periods). Dates need correction before posting.`;
+          primaryAction = "correct_dates";
+          primaryActionLabel = `Correct Dates & Reprocess All ${excs.length}`;
+          confidence = 78;
+        } else {
+          reasoning = `${excs.length} invoices from '${vendor}' share the same exception type '${type}'. Batch resolution recommended.`;
+          primaryAction = "batch_resolve";
+          primaryActionLabel = `Resolve All ${excs.length}`;
+          confidence = 80;
         }
 
         return {
@@ -118,106 +131,112 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           vendor,
           count: excs.length,
           totalAmount,
-          location: entities.join(", ") || "Multi-Entity",
           confidence,
-          suggestedAction,
-          actionLabel,
-          exceptions: excs
+          reasoning,
+          primaryAction,
+          primaryActionLabel,
+          exceptions: excs,
         };
       })
       .sort((a, b) => b.count - a.count || b.totalAmount - a.totalAmount);
   }, [exceptions]);
 
   const focusItems: FocusItem[] = useMemo(() => {
-    const needsHumanReview = exceptions.filter(exc => {
-      const inPattern = patterns.some(p => p.exceptions.some(pe => pe.id === exc.id));
-      return !inPattern && !resolvedFocus.has(exc.id);
+    const clusteredIds = new Set<string>();
+    clusters.forEach(c => c.exceptions.forEach(e => clusteredIds.add(e.id)));
+
+    const invoiceGroups: Record<string, Exception[]> = {};
+    exceptions.forEach(exc => {
+      if (clusteredIds.has(exc.id) || resolvedFocus.has(exc.id)) return;
+      if (!invoiceGroups[exc.invoice]) invoiceGroups[exc.invoice] = [];
+      invoiceGroups[exc.invoice].push(exc);
     });
 
-    return needsHumanReview.slice(0, 10).map(exc => {
+    const items: FocusItem[] = [];
+    Object.entries(invoiceGroups).forEach(([, excs]) => {
+      const primary = excs[0];
+      const errors = excs.map(e => {
+        let detail = "";
+        if (e.type === "Price Variance") detail = `+$${Math.round(e.amount * 0.03).toLocaleString()}`;
+        else if (e.type === "Missing PO") detail = "No PO reference";
+        else if (e.type === "Quantity Variance") detail = "Qty mismatch";
+        else if (e.type === "Tax Variance") detail = "Rate difference";
+        else if (e.type === "Missing GL Account") detail = `${e.affectedLines?.length || 1} lines`;
+        else if (e.type === "Missing Cost Center") detail = "No CC assigned";
+        else if (e.type === "Date Logic Error") detail = e.problematicValue || "Invalid date";
+        else if (e.type === "Vendor Blocked") detail = "Payment blocked";
+        else if (e.type === "Period Closed") detail = "Posting period closed";
+        else if (e.type === "Awaiting GR") detail = `${e.daysOpen}d waiting`;
+        else if (e.type === "Duplicate Detected") detail = e.duplicateMatch?.invoiceNumber || "Match found";
+        return { type: e.type, detail };
+      });
+
       let aiReasoning = "";
       let aiSuggestion = "";
-      let confidenceScore = 65;
+      let confidenceScore = 55;
       let suggestedResolution = "manual_review";
 
-      if (exc.type === "Date Logic Error") {
-        aiReasoning = `Invoice date ${exc.problematicValue || exc.invoiceDate || "unknown"} appears to be in the future. This may be a pre-dated invoice or a data entry error in the ERP system.`;
-        aiSuggestion = "Correct invoice date to today's date and reprocess.";
-        confidenceScore = 72;
-        suggestedResolution = "correct_and_reprocess";
-      } else if (exc.type === "Vendor Blocked") {
-        aiReasoning = `Vendor '${exc.vendor}' has a payment block in ERP. Last 3 invoices from this vendor were processed after block removal. Pattern suggests temporary compliance hold.`;
+      if (excs.length > 1) {
+        aiReasoning = `This invoice has ${excs.length} distinct errors that prevent automated resolution. Each error must be evaluated individually.`;
+        aiSuggestion = "Open full editor to address each error separately.";
+        confidenceScore = 40;
+      } else if (primary.type === "Vendor Blocked") {
+        aiReasoning = `Vendor '${primary.vendor}' has a payment block in ERP. Last 3 invoices from this vendor were processed after block removal.`;
         aiSuggestion = "Escalate to Vendor Management for block review.";
         confidenceScore = 58;
         suggestedResolution = "escalate_vendor_mgmt";
-      } else if (exc.type === "Period Closed") {
-        aiReasoning = `Posting period for this invoice has been closed. The invoice amount of $${exc.amount.toLocaleString()} needs to be posted to the next open period.`;
+      } else if (primary.type === "Period Closed") {
+        aiReasoning = `Posting period closed. Amount $${primary.amount.toLocaleString()} needs reposting to the current open period.`;
         aiSuggestion = "Repost to current open period with date adjustment.";
         confidenceScore = 80;
         suggestedResolution = "repost_next_period";
-      } else if (exc.type === "Missing GL Account") {
-        aiReasoning = `${exc.affectedLines?.length || 1} line(s) missing GL Account assignment. Based on vendor '${exc.vendor}' historical coding, GL 6200-xx (Office Supplies) is the most likely match.`;
-        aiSuggestion = "Apply predicted GL codes from historical pattern.";
-        confidenceScore = 74;
-        suggestedResolution = "apply_predicted_coding";
-      } else if (exc.type === "Missing Cost Center") {
-        aiReasoning = `Cost center not assigned. Vendor '${exc.vendor}' invoices are typically coded to CC-4200 (Marketing). Last 8 invoices used this cost center.`;
+      } else if (primary.type === "Missing Cost Center") {
+        aiReasoning = `Cost center not assigned. Vendor '${primary.vendor}' invoices are typically coded to CC-4200 (Marketing). Last 8 invoices used this cost center.`;
         aiSuggestion = "Apply cost center CC-4200 (Marketing) based on history.";
         confidenceScore = 78;
         suggestedResolution = "apply_predicted_coding";
-      } else if (exc.type === "Awaiting GR") {
-        aiReasoning = `Goods Receipt not yet posted for this PO. Warehouse ${exc.entityId || "unknown"} has an average GR delay of 2.3 days. This item is ${exc.daysOpen} days old.`;
+      } else if (primary.type === "Awaiting GR") {
+        aiReasoning = `Goods Receipt not posted. Warehouse has an average GR delay of 2.3 days. This item is ${primary.daysOpen} days old.`;
         aiSuggestion = "Send automated GR reminder to warehouse team.";
         confidenceScore = 68;
         suggestedResolution = "send_gr_reminder";
-      } else if (exc.type === "Tax Variance") {
-        aiReasoning = `Tax amount differs from expected calculation. Vendor may be applying a different tax jurisdiction rate. Variance is within common rounding tolerance.`;
-        aiSuggestion = "Accept with tax jurisdiction override.";
-        confidenceScore = 70;
-        suggestedResolution = "accept_override";
       } else {
-        aiReasoning = `Exception type '${exc.type}' for vendor '${exc.vendor}'. Amount: $${exc.amount.toLocaleString()}. Open for ${exc.daysOpen} day(s). Requires human judgment.`;
+        aiReasoning = `Exception '${primary.type}' for vendor '${primary.vendor}'. Amount: $${primary.amount.toLocaleString()}. Open for ${primary.daysOpen} day(s). Requires human judgment.`;
         aiSuggestion = "Review details and determine appropriate resolution.";
         confidenceScore = 45;
-        suggestedResolution = "manual_review";
       }
 
-      return { exception: exc, aiReasoning, aiSuggestion, confidenceScore, suggestedResolution };
+      items.push({ exception: primary, errors, aiReasoning, aiSuggestion, confidenceScore, suggestedResolution });
     });
-  }, [exceptions, patterns, resolvedFocus]);
+
+    return items.sort((a, b) => {
+      if (a.errors.length !== b.errors.length) return b.errors.length - a.errors.length;
+      return b.exception.daysOpen - a.exception.daysOpen;
+    });
+  }, [exceptions, clusters, resolvedFocus]);
 
   const currentFocus = focusItems[currentFocusIndex];
-  const nextUpItems = focusItems.slice(currentFocusIndex + 1, currentFocusIndex + 4);
 
-  const handlePatternResolve = (patternId: string) => {
-    setResolvedPatterns(prev => { const next = new Set(Array.from(prev)); next.add(patternId); return next; });
-    const pattern = patterns.find(p => p.id === patternId);
-    if (pattern && onResolve) {
-      pattern.exceptions.forEach(exc => {
-        onResolve(exc.id, pattern.suggestedAction, `Batch resolved via Agent Cockpit: ${pattern.actionLabel}`);
-      });
-    }
-  };
+  const activeClusters = clusters.filter(c => !resolvedClusters.has(c.id));
+  const resolvedCount = resolvedClusters.size * 3 + resolvedFocus.size;
 
-  const handleAcceptAISuggestion = () => {
-    if (!currentFocus) return;
-    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(currentFocus.exception.id); return next; });
-    if (onResolve) {
-      onResolve(currentFocus.exception.id, currentFocus.suggestedResolution, `AI suggestion accepted: ${currentFocus.aiSuggestion}`);
-    }
-    if (currentFocusIndex < focusItems.length - 1) {
-      setCurrentFocusIndex(prev => prev + 1);
-    }
-  };
+  const bottleneck = useMemo(() => {
+    const typeCounts: Record<string, number> = {};
+    exceptions.forEach(e => {
+      typeCounts[e.type] = (typeCounts[e.type] || 0) + 1;
+    });
+    let maxType = "";
+    let maxCount = 0;
+    Object.entries(typeCounts).forEach(([type, count]) => {
+      if (count > maxCount) { maxType = type; maxCount = count; }
+    });
+    const pct = exceptions.length > 0 ? Math.round((maxCount / exceptions.length) * 100) : 0;
+    return { type: maxType, count: maxCount, pct };
+  }, [exceptions]);
 
-  const handleSkipFocus = () => {
-    if (currentFocusIndex < focusItems.length - 1) {
-      setCurrentFocusIndex(prev => prev + 1);
-    }
-  };
-
-  const activePatterns = patterns.filter(p => !resolvedPatterns.has(p.id));
-  const resolvedCount = resolvedPatterns.size * 3 + resolvedFocus.size;
+  const timeSavedHours = useMemo(() => {
+    return (exceptions.length * 0.28 + resolvedClusters.size * 1.2).toFixed(1);
+  }, [exceptions.length, resolvedClusters.size]);
 
   const getConfidenceColor = (score: number) => {
     if (score >= 85) return "text-green-600 dark:text-green-400";
@@ -231,31 +250,125 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     return "bg-orange-100 dark:bg-orange-900/30 border-orange-200 dark:border-orange-800";
   };
 
+  const handleClusterResolve = (clusterId: string) => {
+    setResolvedClusters(prev => { const next = new Set(Array.from(prev)); next.add(clusterId); return next; });
+    const cluster = clusters.find(c => c.id === clusterId);
+    if (cluster && onResolve) {
+      cluster.exceptions.forEach(exc => {
+        onResolve(exc.id, cluster.primaryAction, `Cluster resolved: ${cluster.primaryActionLabel}`);
+      });
+    }
+  };
+
+  const handleAcceptAISuggestion = () => {
+    if (!currentFocus) return;
+    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(currentFocus.exception.id); return next; });
+    if (onResolve) {
+      onResolve(currentFocus.exception.id, currentFocus.suggestedResolution, `AI suggestion accepted: ${currentFocus.aiSuggestion}`);
+    }
+    setTeacherModal({ vendor: currentFocus.exception.vendor, rule: currentFocus.aiSuggestion });
+    if (currentFocusIndex < focusItems.length - 1) {
+      setCurrentFocusIndex(prev => prev + 1);
+    }
+  };
+
+  const handleManualFix = () => {
+    if (!currentFocus) return;
+    setDrawerException(currentFocus.exception);
+    setDrawerErrors(currentFocus.errors);
+    setDrawerOpen(true);
+  };
+
+  const handleDrawerSave = (id: string, resolution: string, notes: string) => {
+    if (onResolve) onResolve(id, resolution, notes);
+    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(id); return next; });
+    const exc = exceptions.find(e => e.id === id);
+    if (exc) {
+      setTeacherModal({ vendor: exc.vendor, rule: resolution || "Manual fix applied" });
+    }
+    if (currentFocusIndex < focusItems.length - 1) {
+      setCurrentFocusIndex(prev => prev + 1);
+    }
+  };
+
+  const handleSkipFocus = () => {
+    if (currentFocusIndex < focusItems.length - 1) {
+      setCurrentFocusIndex(prev => prev + 1);
+    }
+  };
+
+  const handleTeacherYes = () => {
+    if (teacherModal) {
+      toast({
+        title: "Rule Created",
+        description: `New rule will be applied to future invoices from ${teacherModal.vendor}.`,
+      });
+    }
+    setTeacherModal(null);
+  };
+
+  const handleTeacherNo = () => {
+    toast({
+      title: "One-time Fix",
+      description: "This resolution will not be applied to future invoices.",
+    });
+    setTeacherModal(null);
+  };
+
   return (
     <div className="space-y-5" data-testid="agent-cockpit-view">
-      {/* Section 1: Velocity HUD */}
+      {/* Teacher Mode Toast */}
+      {teacherModal && (
+        <div
+          className="fixed bottom-6 right-6 z-50 max-w-sm w-full"
+          data-testid="teacher-mode-modal"
+        >
+          <Card className="p-0 shadow-lg">
+            <CardContent className="p-4 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-md bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center flex-shrink-0">
+                  <BookOpen className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                </div>
+                <div className="space-y-1 min-w-0">
+                  <p className="text-sm font-semibold">Teach the AI</p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Should I apply this rule to future invoices from <span className="font-medium text-foreground">{teacherModal.vendor}</span>?
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button size="sm" onClick={handleTeacherYes} data-testid="button-teacher-yes">
+                  Yes, Create Rule
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleTeacherNo} data-testid="button-teacher-no">
+                  No, One-time Fix
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Section 1: Actionable Velocity Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4" data-testid="velocity-hud">
-        {/* Autonomy Rate */}
-        <Card className="p-5" data-testid="metric-autonomy-rate">
+        {/* Queue Velocity */}
+        <Card className="p-5" data-testid="metric-queue-velocity">
           <div className="flex items-center gap-3">
             <div className="relative flex-shrink-0">
-              <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-                <circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" strokeWidth="4" className="text-muted-foreground/15" />
-                <circle
-                  cx="32" cy="32" r="28" fill="none" strokeWidth="4"
-                  className="text-green-500 dark:text-green-400"
-                  strokeDasharray={`${(autonomyRate / 100) * 175.9} 175.9`}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-sm font-bold">{autonomyRate}%</span>
+              <div className="w-16 h-16 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-900/30">
+                <Gauge className="h-7 w-7 text-blue-600 dark:text-blue-400" />
               </div>
+              <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+              </span>
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Autonomy Rate</p>
-              <p className="text-lg font-bold">{autonomyRate}%</p>
-              <p className="text-xs text-muted-foreground">AI-handled without escalation</p>
+              <p className="text-xs font-medium text-muted-foreground">Queue Velocity</p>
+              <p className="text-lg font-bold">
+                {throughputValue} <span className="text-sm font-normal text-muted-foreground">inv/hr</span>
+              </p>
+              <p className="text-xs text-muted-foreground">Clearing rate this session</p>
             </div>
           </div>
         </Card>
@@ -264,18 +377,16 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         <Card className="p-5" data-testid="metric-live-throughput">
           <div className="flex items-center gap-3">
             <div className="relative flex-shrink-0">
-              <div className="w-16 h-16 rounded-full flex items-center justify-center bg-blue-100 dark:bg-blue-900/30">
-                <Activity className={`h-7 w-7 text-blue-600 dark:text-blue-400 transition-opacity duration-700 ${pulsePhase === 0 ? "opacity-100" : "opacity-60"}`} />
+              <div className="w-16 h-16 rounded-full flex items-center justify-center bg-emerald-100 dark:bg-emerald-900/30">
+                <Activity className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
-              </span>
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Live Throughput</p>
-              <p className="text-lg font-bold">{throughputValue} <span className="text-sm font-normal text-muted-foreground">inv/min</span></p>
-              <p className="text-xs text-muted-foreground">Processing in real-time</p>
+              <p className="text-xs font-medium text-muted-foreground">Clusters Remaining</p>
+              <p className="text-lg font-bold">
+                {activeClusters.length} <span className="text-sm font-normal text-muted-foreground">groups</span>
+              </p>
+              <p className="text-xs text-muted-foreground">{activeClusters.reduce((s, c) => s + c.count, 0)} total invoices</p>
             </div>
           </div>
         </Card>
@@ -294,241 +405,128 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           </div>
         </Card>
 
-        {/* Session Progress */}
-        <Card className="p-5" data-testid="metric-session-progress">
+        {/* Bottleneck Alert */}
+        <Card className={`p-5 ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
           <div className="flex items-center gap-3">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center bg-emerald-100 dark:bg-emerald-900/30 flex-shrink-0">
-              <CheckCircle className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center flex-shrink-0 ${bottleneck.pct >= 20 ? "bg-amber-100 dark:bg-amber-900/30" : "bg-muted"}`}>
+              <AlertTriangle className={`h-7 w-7 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Session Resolved</p>
-              <p className="text-lg font-bold">{resolvedCount} <span className="text-sm font-normal text-muted-foreground">items</span></p>
-              <p className="text-xs text-muted-foreground">{activePatterns.length} patterns remaining</p>
+              <p className="text-xs font-medium text-muted-foreground">Bottleneck Alert</p>
+              <p className="text-lg font-bold">
+                {bottleneck.pct}% <span className="text-sm font-normal text-muted-foreground">of volume</span>
+              </p>
+              <p className="text-xs text-muted-foreground truncate">{bottleneck.type} slowing queue</p>
             </div>
           </div>
         </Card>
       </div>
 
-      {/* Section 2 & 3: Two-column layout */}
+      {/* Section 2: Two-column layout - Clusters center stage + Focus Stack sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {/* Section 3: Focus Stack (Left/Center - 3 cols) */}
-        <div className="lg:col-span-3 space-y-4" data-testid="focus-stack">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Focus Stack</h3>
-              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} items need review</Badge>
-            </div>
-            <p className="text-xs text-muted-foreground">Human-in-the-loop decisions</p>
-          </div>
-
-          {currentFocus ? (
-            <Card className="overflow-visible" data-testid={`focus-card-${currentFocus.exception.id}`}>
-              <CardHeader className="pb-3 flex flex-row items-start justify-between gap-2 flex-wrap">
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="destructive" className="text-xs">Priority</Badge>
-                    <Badge variant="outline" className="text-xs">{currentFocus.exception.type}</Badge>
-                    {currentFocus.exception.daysOpen > 3 && (
-                      <Badge variant="outline" className="text-xs border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">
-                        {currentFocus.exception.daysOpen}d open
-                      </Badge>
-                    )}
-                  </div>
-                  <CardTitle className="text-base">{currentFocus.exception.invoice}</CardTitle>
-                  <p className="text-sm text-muted-foreground">{currentFocus.exception.vendor} &middot; ${currentFocus.exception.amount.toLocaleString()}</p>
-                </div>
-                <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-medium ${getConfidenceBg(currentFocus.confidenceScore)}`}>
-                  <Brain className={`h-3.5 w-3.5 ${getConfidenceColor(currentFocus.confidenceScore)}`} />
-                  <span className={getConfidenceColor(currentFocus.confidenceScore)}>{currentFocus.confidenceScore}% confidence</span>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* AI Reasoning */}
-                <div className="p-3.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40">
-                  <div className="flex items-start gap-2.5">
-                    <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
-                    <div className="space-y-1.5 min-w-0">
-                      <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">AI Reasoning</p>
-                      <p className="text-sm text-blue-900 dark:text-blue-200 leading-relaxed">{currentFocus.aiReasoning}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* AI Suggestion */}
-                <div className="p-3.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
-                  <div className="flex items-start gap-2.5">
-                    <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
-                    <div className="space-y-1.5 min-w-0">
-                      <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Suggested Action</p>
-                      <p className="text-sm text-emerald-900 dark:text-emerald-200 leading-relaxed">{currentFocus.aiSuggestion}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Exception Details */}
-                {currentFocus.exception.affectedLines && currentFocus.exception.affectedLines.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Affected Lines</p>
-                    <div className="space-y-1">
-                      {currentFocus.exception.affectedLines.map(line => (
-                        <div key={line.lineNumber} className="flex items-center justify-between text-sm px-3 py-1.5 rounded bg-muted/50">
-                          <span className="text-muted-foreground">Line {line.lineNumber}: {line.description}</span>
-                          <span className="font-medium">${line.amount.toLocaleString()}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {currentFocus.exception.duplicateMatch && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Potential Duplicate</p>
-                    <div className="flex items-center justify-between text-sm px-3 py-1.5 rounded bg-muted/50">
-                      <div>
-                        <span className="font-medium">{currentFocus.exception.duplicateMatch.invoiceNumber}</span>
-                        <span className="text-muted-foreground ml-2">${currentFocus.exception.duplicateMatch.amount.toLocaleString()}</span>
-                      </div>
-                      <Badge variant="outline" className="text-xs">{currentFocus.exception.duplicateMatch.status}</Badge>
-                    </div>
-                  </div>
-                )}
-
-                {/* Action Buttons */}
-                <Separator />
-                <div className="flex items-center gap-3 flex-wrap">
-                  <Button
-                    onClick={handleAcceptAISuggestion}
-                    className="bg-emerald-600 text-white"
-                    data-testid={`button-accept-ai-${currentFocus.exception.id}`}
-                  >
-                    <ThumbsUp className="h-4 w-4 mr-2" />
-                    Accept AI Suggestion
-                  </Button>
-                  <Button variant="secondary" data-testid={`button-manual-fix-${currentFocus.exception.id}`}>
-                    <Wrench className="h-4 w-4 mr-2" />
-                    Manual Fix
-                  </Button>
-                  <Button variant="ghost" onClick={handleSkipFocus} data-testid={`button-skip-${currentFocus.exception.id}`}>
-                    <SkipForward className="h-4 w-4 mr-2" />
-                    Skip
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="p-10 text-center">
-              <CheckCircle className="h-10 w-10 text-emerald-500 mx-auto mb-3" />
-              <p className="font-semibold text-lg">All Caught Up</p>
-              <p className="text-sm text-muted-foreground mt-1">No items require human review right now. The AI agents are handling everything.</p>
-            </Card>
-          )}
-
-          {/* Next Up Strip */}
-          {nextUpItems.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Next Up</p>
-              <div className="flex gap-3 overflow-x-auto pb-1">
-                {nextUpItems.map((item, idx) => (
-                  <Card
-                    key={item.exception.id}
-                    className="flex-shrink-0 w-52 p-3 cursor-pointer hover-elevate"
-                    onClick={() => setCurrentFocusIndex(currentFocusIndex + 1 + idx)}
-                    data-testid={`next-up-card-${item.exception.id}`}
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-1">
-                        <Badge variant="outline" className="text-[10px] truncate max-w-[100px]">{item.exception.type}</Badge>
-                        <span className={`text-[10px] font-medium ${getConfidenceColor(item.confidenceScore)}`}>{item.confidenceScore}%</span>
-                      </div>
-                      <p className="text-xs font-medium truncate">{item.exception.invoice}</p>
-                      <p className="text-[11px] text-muted-foreground truncate">{item.exception.vendor}</p>
-                      <p className="text-xs font-semibold">${item.exception.amount.toLocaleString()}</p>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Section 2: Pattern Insight Engine (Right - 2 cols) */}
-        <div className="lg:col-span-2 space-y-4" data-testid="pattern-engine">
+        {/* Smart Clusters - Center Stage (3 cols) */}
+        <div className="lg:col-span-3 space-y-4" data-testid="smart-clusters">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Pattern Insights</h3>
-              <Badge variant="secondary">{activePatterns.length} active</Badge>
+              <h3 className="text-sm font-semibold">Smart Clusters</h3>
+              <Badge variant="secondary">{activeClusters.length} active</Badge>
             </div>
+            <p className="text-xs text-muted-foreground">Grouped by root cause</p>
           </div>
 
           <ScrollArea className="h-[calc(100vh-340px)]">
             <div className="space-y-3 pr-3">
-              {activePatterns.length === 0 ? (
-                <Card className="p-6 text-center">
-                  <Sparkles className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm font-medium">All Patterns Resolved</p>
-                  <p className="text-xs text-muted-foreground mt-1">No batch actions available right now.</p>
+              {activeClusters.length === 0 ? (
+                <Card className="p-10 text-center">
+                  <CheckCircle className="h-10 w-10 text-emerald-500 mx-auto mb-3" />
+                  <p className="font-semibold text-lg">All Clusters Resolved</p>
+                  <p className="text-sm text-muted-foreground mt-1">No batch actions remaining. Check the Focus Stack for individual items.</p>
                 </Card>
               ) : (
-                activePatterns.map(pattern => (
-                  <Card key={pattern.id} className="overflow-visible" data-testid={`pattern-card-${pattern.id}`}>
-                    <CardContent className="p-4 space-y-3">
-                      {/* Pattern Header */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-md bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center flex-shrink-0">
-                            <Brain className="h-4 w-4 text-violet-600 dark:text-violet-400" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-semibold text-violet-700 dark:text-violet-300">Pattern Detected</p>
+                activeClusters.map(cluster => (
+                  <Card
+                    key={cluster.id}
+                    className="overflow-visible"
+                    data-testid={`cluster-card-${cluster.id}`}
+                  >
+                    <CardContent className="p-5 space-y-3.5">
+                      {/* Cluster Header */}
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-sm font-semibold" data-testid={`cluster-title-${cluster.id}`}>
+                            Pattern: {cluster.type} - {cluster.vendor}
+                          </p>
+                          <p className="text-xs text-muted-foreground" data-testid={`cluster-stats-${cluster.id}`}>
+                            Affects <span className="font-medium text-foreground">{cluster.count}</span> Invoices
+                            {" | "}Total Value: <span className="font-medium text-foreground">${cluster.totalAmount.toLocaleString()}</span>
+                          </p>
+                        </div>
+                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-medium ${getConfidenceBg(cluster.confidence)}`}>
+                          <span className={getConfidenceColor(cluster.confidence)}>{cluster.confidence}%</span>
+                        </div>
+                      </div>
+
+                      {/* Agent Reasoning */}
+                      <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40">
+                        <div className="flex items-start gap-2.5">
+                          <Bot className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                          <div className="space-y-1 min-w-0">
+                            <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">Agent Reasoning</p>
+                            <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed" data-testid={`cluster-reasoning-${cluster.id}`}>
+                              {cluster.reasoning} Confidence: {cluster.confidence}%.
+                            </p>
                           </div>
                         </div>
-                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-medium ${getConfidenceBg(pattern.confidence)}`}>
-                          <span className={getConfidenceColor(pattern.confidence)}>{pattern.confidence}%</span>
+                      </div>
+
+                      {/* Expanded Individual Items */}
+                      {expandedCluster === cluster.id && (
+                        <div className="space-y-1.5">
+                          <p className="text-xs font-medium text-muted-foreground">Individual Items</p>
+                          {cluster.exceptions.map(exc => (
+                            <div key={exc.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-muted/50" data-testid={`cluster-item-${exc.id}`}>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-medium" data-testid={`text-invoice-${exc.id}`}>{exc.invoice}</span>
+                                <span className="text-muted-foreground truncate">{exc.id}</span>
+                              </div>
+                              <span className="font-medium flex-shrink-0" data-testid={`text-amount-${exc.id}`}>${exc.amount.toLocaleString()}</span>
+                            </div>
+                          ))}
                         </div>
+                      )}
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Button
+                          className="flex-1"
+                          onClick={() => handleClusterResolve(cluster.id)}
+                          data-testid={`button-resolve-cluster-${cluster.id}`}
+                        >
+                          <Zap className="h-4 w-4 mr-2" />
+                          {cluster.primaryActionLabel}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setExpandedCluster(expandedCluster === cluster.id ? null : cluster.id)}
+                          data-testid={`button-view-items-${cluster.id}`}
+                        >
+                          <Eye className="h-4 w-4 mr-2" />
+                          View Individual Items
+                        </Button>
                       </div>
-
-                      {/* Pattern Description */}
-                      <p className="text-sm leading-relaxed">
-                        Detected <span className="font-semibold">{pattern.count} invoices</span> from{" "}
-                        <span className="font-semibold">'{pattern.vendor}'</span> with{" "}
-                        <span className="font-semibold">'{pattern.type}'</span>.{" "}
-                        <span className="text-muted-foreground">Entity: {pattern.location}.</span>
-                      </p>
-
-                      {/* Amount */}
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Total exposure</span>
-                        <span className="font-semibold">${pattern.totalAmount.toLocaleString()}</span>
-                      </div>
-
-                      {/* Suggested Action */}
-                      <div className="px-2.5 py-1.5 rounded bg-muted/50 text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">Suggested:</span> {pattern.suggestedAction}
-                      </div>
-
-                      {/* Action Button */}
-                      <Button
-                        className="w-full"
-                        onClick={() => handlePatternResolve(pattern.id)}
-                        data-testid={`button-resolve-pattern-${pattern.id}`}
-                      >
-                        <Zap className="h-4 w-4 mr-2" />
-                        {pattern.actionLabel}
-                      </Button>
                     </CardContent>
                   </Card>
                 ))
               )}
 
-              {/* Resolved Patterns Summary */}
-              {resolvedPatterns.size > 0 && (
+              {/* Resolved Clusters Summary */}
+              {resolvedClusters.size > 0 && (
                 <div className="p-3 rounded-lg border border-dashed border-emerald-300 dark:border-emerald-700 bg-emerald-50/30 dark:bg-emerald-950/10">
                   <div className="flex items-center gap-2 text-xs">
                     <CheckCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                      {resolvedPatterns.size} pattern(s) resolved this session
+                      {resolvedClusters.size} cluster(s) resolved this session ({resolvedCount} invoices)
                     </span>
                   </div>
                 </div>
@@ -536,7 +534,166 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             </div>
           </ScrollArea>
         </div>
+
+        {/* Focus Stack - Right Sidebar (2 cols) */}
+        <div className="lg:col-span-2 space-y-4" data-testid="focus-stack">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-foreground" />
+              <h3 className="text-sm font-semibold">Focus Stack</h3>
+              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} edge cases</Badge>
+            </div>
+          </div>
+
+          <ScrollArea className="h-[calc(100vh-340px)]">
+            <div className="space-y-3 pr-3">
+              {currentFocus ? (
+                <>
+                  <Card className="overflow-visible" data-testid={`focus-card-${currentFocus.exception.id}`}>
+                    <CardContent className="p-4 space-y-3">
+                      {/* Focus Header */}
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge variant="destructive" className="text-xs">Edge Case</Badge>
+                            {currentFocus.exception.daysOpen > 3 && (
+                              <Badge variant="outline" className="text-xs border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">
+                                {currentFocus.exception.daysOpen}d open
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-sm font-semibold mt-1">{currentFocus.exception.invoice}</p>
+                          <p className="text-xs text-muted-foreground">{currentFocus.exception.vendor} &middot; ${currentFocus.exception.amount.toLocaleString()}</p>
+                        </div>
+                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-medium ${getConfidenceBg(currentFocus.confidenceScore)}`}>
+                          <Brain className={`h-3 w-3 ${getConfidenceColor(currentFocus.confidenceScore)}`} />
+                          <span className={getConfidenceColor(currentFocus.confidenceScore)}>{currentFocus.confidenceScore}%</span>
+                        </div>
+                      </div>
+
+                      {/* Multi-Exception Error List */}
+                      <div className="space-y-1.5" data-testid="focus-errors-list">
+                        {currentFocus.errors.map((err, i) => (
+                          <div
+                            key={i}
+                            className="flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-md bg-destructive/5 border border-destructive/20"
+                            data-testid={`focus-error-${i}`}
+                          >
+                            <X className="h-3 w-3 text-destructive flex-shrink-0" />
+                            <span className="font-medium">{err.type}</span>
+                            {err.detail && <span className="text-muted-foreground">({err.detail})</span>}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* AI Reasoning (compact) */}
+                      <div className="p-2.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-800/40">
+                        <div className="flex items-start gap-2">
+                          <Bot className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">{currentFocus.aiReasoning}</p>
+                        </div>
+                      </div>
+
+                      {/* Suggested Action */}
+                      <div className="p-2.5 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-800/40">
+                        <div className="flex items-start gap-2">
+                          <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 mt-0.5 flex-shrink-0" />
+                          <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">{currentFocus.aiSuggestion}</p>
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <Separator />
+                      <div className="flex flex-col gap-2">
+                        <Button
+                          size="sm"
+                          onClick={handleAcceptAISuggestion}
+                          className="bg-emerald-600 text-white"
+                          data-testid={`button-accept-ai-${currentFocus.exception.id}`}
+                        >
+                          <ThumbsUp className="h-3.5 w-3.5 mr-1.5" />
+                          Accept AI Suggestion
+                        </Button>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="flex-1"
+                            onClick={handleManualFix}
+                            data-testid={`button-manual-fix-${currentFocus.exception.id}`}
+                          >
+                            <Wrench className="h-3.5 w-3.5 mr-1.5" />
+                            Manual Fix
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={handleSkipFocus}
+                            data-testid={`button-skip-${currentFocus.exception.id}`}
+                          >
+                            <SkipForward className="h-3.5 w-3.5 mr-1.5" />
+                            Skip
+                          </Button>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Next Up Strip */}
+                  {focusItems.length > currentFocusIndex + 1 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-muted-foreground">Next Up</p>
+                      <div className="space-y-2">
+                        {focusItems.slice(currentFocusIndex + 1, currentFocusIndex + 4).map((item, idx) => (
+                          <Card
+                            key={item.exception.id}
+                            className="cursor-pointer hover-elevate overflow-visible"
+                            onClick={() => setCurrentFocusIndex(currentFocusIndex + 1 + idx)}
+                            data-testid={`next-up-card-${item.exception.id}`}
+                          >
+                            <CardContent className="p-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <p className="text-xs font-medium truncate">{item.exception.invoice}</p>
+                                    {item.errors.length > 1 && (
+                                      <Badge variant="outline" className="text-[10px]">{item.errors.length} errors</Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">{item.exception.vendor}</p>
+                                </div>
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                  <span className="text-xs font-semibold">${item.exception.amount.toLocaleString()}</span>
+                                  <span className={`text-[10px] font-medium ${getConfidenceColor(item.confidenceScore)}`}>{item.confidenceScore}%</span>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <Card className="p-8 text-center">
+                  <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
+                  <p className="font-semibold">All Caught Up</p>
+                  <p className="text-xs text-muted-foreground mt-1">No edge cases require human review.</p>
+                </Card>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
       </div>
+
+      {/* Invoice Detail Drawer */}
+      <InvoiceDetailDrawer
+        exception={drawerException}
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        onSave={handleDrawerSave}
+        errors={drawerErrors}
+      />
     </div>
   );
 }
