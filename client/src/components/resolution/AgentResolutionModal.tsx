@@ -194,7 +194,9 @@ export default function AgentResolutionModal({
             <div className="space-y-1">
               <DialogTitle className="flex items-center gap-2 text-lg">
                 <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                Exception: {errors[0]?.type || exception.type}
+                {errors.length > 1
+                  ? `Composite Review: ${errors.length} Issues`
+                  : `Exception: ${errors[0]?.type || exception.type}`}
               </DialogTitle>
               <DialogDescription className="flex items-center gap-3 flex-wrap">
                 <span>{exception.invoice}</span>
@@ -268,6 +270,34 @@ export default function AgentResolutionModal({
                   </div>
                 </div>
               </div>
+
+              {/* Composite Proposal for multi-error items */}
+              {errors.length > 1 && (
+                <div
+                  className="p-4 rounded-lg border border-violet-200/60 dark:border-violet-800/40"
+                  style={{
+                    background: "linear-gradient(135deg, rgba(139,92,246,0.06) 0%, rgba(139,92,246,0.02) 100%)",
+                  }}
+                  data-testid="modal-composite-proposal"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center bg-violet-100 dark:bg-violet-900/40 flex-shrink-0 mt-0.5">
+                      <Sparkles className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                    </div>
+                    <div className="space-y-2 min-w-0">
+                      <p className="text-xs font-semibold text-violet-800 dark:text-violet-300 uppercase tracking-wide">Composite Proposal</p>
+                      <div className="space-y-1.5">
+                        {errors.map((err, i) => (
+                          <div key={i} className="flex items-center gap-2 text-sm text-violet-900 dark:text-violet-200">
+                            <CheckCircle className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#39b54a' }} />
+                            <span>Fix {err.type}{err.detail ? ` (${err.detail})` : ''}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* The "What" - Before vs After */}
               <div className="space-y-2">
@@ -442,7 +472,8 @@ export default function AgentResolutionModal({
             <div className="flex items-center gap-3">
               <Button
                 onClick={handleCorrectSubmit}
-                className="bg-emerald-600 text-white border-emerald-700 flex-1"
+                className="text-white flex-1"
+                style={{ backgroundColor: '#39b54a', borderColor: '#2d9240' }}
                 data-testid="button-submit-correction"
               >
                 <CheckCircle className="h-4 w-4 mr-2" />
@@ -460,11 +491,12 @@ export default function AgentResolutionModal({
             <div className="flex items-center gap-3">
               <Button
                 onClick={handleAccept}
-                className="bg-emerald-600 text-white border-emerald-700 flex-1"
+                className="text-white flex-1"
+                style={{ backgroundColor: '#39b54a', borderColor: '#2d9240' }}
                 data-testid="button-accept-recommendation"
               >
                 <CheckCircle className="h-4 w-4 mr-2" />
-                Accept Recommendation
+                Accept & Train
               </Button>
               <Button
                 variant="outline"
@@ -476,7 +508,8 @@ export default function AgentResolutionModal({
               </Button>
               <Button
                 variant="outline"
-                className="text-destructive border-destructive/40"
+                className="text-white"
+                style={{ backgroundColor: '#ff0d5e', borderColor: '#d60b4e' }}
                 onClick={handleReject}
                 data-testid="button-reject-invoice"
               >

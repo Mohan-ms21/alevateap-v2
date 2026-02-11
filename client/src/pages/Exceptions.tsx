@@ -448,7 +448,7 @@ export default function Exceptions() {
         </div>
       </div>
 
-      <DiscountCallout />
+      {!agentMode && <DiscountCallout />}
 
       {!agentMode && (
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4" data-testid="standard-kpi-row">

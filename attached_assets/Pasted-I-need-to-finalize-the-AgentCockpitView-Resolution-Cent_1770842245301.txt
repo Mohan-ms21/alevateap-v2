@@ -1,0 +1,39 @@
+I need to finalize the `AgentCockpitView` (Resolution Center) to be fully actionable and brand-compliant.
+
+**1. "Focus Stack" Card Overhaul (Crucial):**
+* **Rename Section:** Change "Edge Cases" to **"Complex Reviews"**.
+* **Update Card Actions:**
+    * **Scenario A (Single Error):** Show the **"✅ Accept & Train"** button directly on the card face.
+    * **Scenario B (Multi-Error):**
+        * Replace the negative text "Must be evaluated individually" with a summary: **"Agent Proposal: [Fix 1] + [Fix 2]"**.
+        * **Primary Button:** **"Review Proposal"** (Opens the Split Modal).
+        * **Secondary Link:** **"Open Full Editor"** (Explicit text link or icon button).
+* **Fix the "Missing Button":** Ensure the "Accept & Train" button is visible. Use Color `#39b54a` (Brand Green).
+
+**2. "Smart Cluster" Data Diversity:**
+* currently, we only show "Duplicate Detected". Please inject mock data for 2 more clusters to show variety:
+    * **Cluster 2:** **"Tax Mismatch Pattern"**
+        * *Title:* "Pattern: Vendor Tax Mismatch - [Vendor Name]"
+        * *Reasoning:* "Vendor consistently charges 8% Tax, but Master Data expects 5%."
+        * *Action:* "Update Master Data & Approve All [N]"
+    * **Cluster 3:** **"Missing GR Pattern"**
+        * *Title:* "Pattern: Missing Goods Receipt - [Warehouse Name]"
+        * *Reasoning:* "Shipments to NY-01 Warehouse missing receipts > 5 days."
+        * *Action:* "Email Warehouse Manager (Bulk)"
+
+**3. Visual & Brand Polish (Strict Compliance):**
+* **Remove:** The "Early Payment Discounts" banner when Agent Mode is ON (Reduce noise).
+* **Colors (Apply from Style Guide):**
+    * **Primary Action (Reject/Block):** Use `#ff0d5e` (Serrala Pink).
+    * **Positive Action (Accept/Train):** Use `#39b54a` (Status Green).
+    * **Secondary Action (Review):** Use `#000000` or Dark Grey (Outline).
+    * **Backgrounds:** Ensure cards use `#FFFFFF` on a `#F9FAFA` page background.
+
+**4. Update the "Split Modal" (Review Screen):**
+* When clicking "Review Proposal", ensure the modal contains:
+    * **Left:** Agent Confidence + Composite Proposal (e.g., "Fix Price AND Update Tax").
+    * **Right:** The Invoice PDF.
+    * **Footer:** The **"✅ Accept & Train"** button must be prominent here.
+
+**Outcome:**
+A dashboard where the user can "One-Click Approve" even complex items, with correct brand colors and diverse examples.

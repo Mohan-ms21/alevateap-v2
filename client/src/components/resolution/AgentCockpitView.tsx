@@ -10,7 +10,7 @@ import {
   Zap, Clock, Brain, CheckCircle, AlertTriangle,
   Sparkles, Eye, Bot, Target, TrendingUp, Layers,
   SkipForward, Activity,
-  Gauge, X, ArrowRight,
+  Gauge, X, ArrowRight, Pencil, ExternalLink,
 } from "lucide-react";
 import type { Exception } from "@/components/ExceptionsTable";
 import InvoiceDetailDrawer from "./InvoiceDetailDrawer";
@@ -145,9 +145,43 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
       .sort((a, b) => b.count - a.count || b.totalAmount - a.totalAmount);
   }, [exceptions]);
 
+  const enrichedClusters: ClusterGroup[] = useMemo(() => {
+    const result = [...clusters];
+    const existingTypes = new Set(clusters.map(c => `${c.type}__${c.vendor}`));
+    if (!existingTypes.has("Tax Variance__CloudTech Solutions")) {
+      result.push({
+        id: "synthetic__tax_mismatch",
+        type: "Tax Variance",
+        vendor: "CloudTech Solutions",
+        count: 4,
+        totalAmount: 28500,
+        confidence: 91,
+        reasoning: "Vendor consistently charges 8% Tax, but Master Data expects 5%. Pattern detected across 4 invoices over the last 30 days.",
+        primaryAction: "update_master_data",
+        primaryActionLabel: "Update Master Data & Approve All 4",
+        exceptions: [],
+      });
+    }
+    if (!existingTypes.has("Awaiting GR__NY-01 Warehouse")) {
+      result.push({
+        id: "synthetic__missing_gr",
+        type: "Awaiting GR",
+        vendor: "NY-01 Warehouse",
+        count: 3,
+        totalAmount: 15200,
+        confidence: 88,
+        reasoning: "Shipments to NY-01 Warehouse missing goods receipts for more than 5 days. Warehouse team notification recommended.",
+        primaryAction: "email_warehouse",
+        primaryActionLabel: "Email Warehouse Manager (Bulk)",
+        exceptions: [],
+      });
+    }
+    return result;
+  }, [clusters]);
+
   const focusItems: FocusItem[] = useMemo(() => {
     const clusteredIds = new Set<string>();
-    clusters.forEach(c => c.exceptions.forEach(e => clusteredIds.add(e.id)));
+    enrichedClusters.forEach(c => c.exceptions.forEach(e => clusteredIds.add(e.id)));
 
     const invoiceGroups: Record<string, Exception[]> = {};
     exceptions.forEach(exc => {
@@ -181,9 +215,9 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
       let suggestedResolution = "manual_review";
 
       if (excs.length > 1) {
-        aiReasoning = `This invoice has ${excs.length} distinct errors that prevent automated resolution. Each error must be evaluated individually.`;
-        aiSuggestion = "Open full editor to address each error separately.";
-        confidenceScore = 40;
+        aiReasoning = `Agent has analyzed ${excs.length} errors and proposes a composite fix. Review the combined proposal for accuracy.`;
+        aiSuggestion = excs.map(e => "Fix " + e.type).join(" + ");
+        confidenceScore = 65;
       } else if (primary.type === "Vendor Blocked") {
         aiReasoning = `Vendor '${primary.vendor}' has a payment block in ERP. Last 3 invoices from this vendor were processed after block removal.`;
         aiSuggestion = "Escalate to Vendor Management for block review.";
@@ -217,11 +251,11 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
       if (a.errors.length !== b.errors.length) return b.errors.length - a.errors.length;
       return b.exception.daysOpen - a.exception.daysOpen;
     });
-  }, [exceptions, clusters, resolvedFocus]);
+  }, [exceptions, enrichedClusters, resolvedFocus]);
 
   const currentFocus = focusItems[currentFocusIndex];
 
-  const activeClusters = clusters.filter(c => !resolvedClusters.has(c.id));
+  const activeClusters = enrichedClusters.filter(c => !resolvedClusters.has(c.id));
   const resolvedCount = resolvedClusters.size * 3 + resolvedFocus.size;
 
   const bottleneck = useMemo(() => {
@@ -256,7 +290,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
 
   const handleClusterResolve = (clusterId: string) => {
     setResolvedClusters(prev => { const next = new Set(Array.from(prev)); next.add(clusterId); return next; });
-    const cluster = clusters.find(c => c.id === clusterId);
+    const cluster = enrichedClusters.find(c => c.id === clusterId);
     if (cluster && onResolve) {
       cluster.exceptions.forEach(exc => {
         onResolve(exc.id, cluster.primaryAction, `Cluster resolved: ${cluster.primaryActionLabel}`);
@@ -267,6 +301,16 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const handleOpenReview = (item: typeof focusItems[0]) => {
     setResolutionFocusItem(item);
     setResolutionModalOpen(true);
+  };
+
+  const handleAcceptAndTrain = (item: FocusItem) => {
+    if (onResolve) onResolve(item.exception.id, item.suggestedResolution, `AI recommendation accepted: ${item.aiSuggestion}`);
+    setResolvedFocus(prev => { const next = new Set(Array.from(prev)); next.add(item.exception.id); return next; });
+    const exc = exceptions.find(e => e.id === item.exception.id);
+    if (exc) {
+      setTeacherModal({ vendor: exc.vendor, rule: item.aiSuggestion || "AI recommendation accepted" });
+    }
+    toast({ title: "Exception Resolved", description: `${item.exception.id} has been resolved with action: ${item.suggestedResolution}` });
   };
 
   const handleResolutionAccept = (id: string, resolution: string, notes: string) => {
@@ -335,7 +379,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const topClusterType = activeClusters.length > 0 ? activeClusters[0].type : null;
 
   return (
-    <div className="space-y-4" data-testid="agent-cockpit-view">
+    <div className="space-y-4 dark:bg-background" style={{ backgroundColor: '#F9FAFA' }} data-testid="agent-cockpit-view">
       {/* Conversational Daily Briefing */}
       <div className="space-y-1" data-testid="briefing-header">
         <h2 className="text-xl font-bold" data-testid="briefing-greeting">
@@ -347,7 +391,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         <p className="text-sm text-muted-foreground" data-testid="briefing-action">
           Action Required: <span className="font-semibold text-foreground">{activeClusters.length} Cluster{activeClusters.length !== 1 ? "s" : ""}</span>
           {topClusterType && <span> ({topClusterType})</span>}
-          {" "}and <span className="font-semibold text-foreground">{focusItems.length - resolvedFocus.size} Edge Cases</span>.
+          {" "}and <span className="font-semibold text-foreground">{focusItems.length - resolvedFocus.size} Complex Reviews</span>.
         </p>
       </div>
 
@@ -408,7 +452,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <div className="flex items-center gap-2">
               <Target className="h-4 w-4 text-foreground" />
               <h3 className="text-sm font-semibold">Focus Stack</h3>
-              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} edge cases</Badge>
+              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} complex reviews</Badge>
             </div>
           </div>
 
@@ -417,18 +461,14 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
               {currentFocus ? (
                 <>
                   <Card
-                    className="overflow-visible border-border/60"
-                    style={{
-                      background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.85) 100%)",
-                      backdropFilter: "blur(12px)",
-                    }}
+                    className="overflow-visible border-border/60 bg-white dark:bg-card"
                     data-testid={`focus-card-${currentFocus.exception.id}`}
                   >
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="space-y-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <Badge variant="destructive" className="text-xs">Edge Case</Badge>
+                            <Badge variant="destructive" className="text-xs">Complex Review</Badge>
                             {currentFocus.exception.daysOpen > 3 && (
                               <Badge variant="outline" className="text-xs border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400">
                                 {currentFocus.exception.daysOpen}d open
@@ -465,25 +505,81 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Button
-                          onClick={() => handleOpenReview(currentFocus)}
-                          className="bg-emerald-600 text-white border-emerald-700 flex-1"
-                          data-testid={`button-review-${currentFocus.exception.id}`}
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          Review
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={handleSkipFocus}
-                          data-testid={`button-skip-${currentFocus.exception.id}`}
-                        >
-                          <SkipForward className="h-3.5 w-3.5 mr-1.5" />
-                          Skip
-                        </Button>
-                      </div>
+                      {currentFocus.errors.length === 1 ? (
+                        <>
+                          <div className="p-2.5 rounded-lg bg-green-50/70 dark:bg-green-950/20 border border-green-200/60 dark:border-green-800/40">
+                            <div className="flex items-start gap-2">
+                              <Sparkles className="h-3.5 w-3.5 text-green-600 dark:text-green-400 mt-0.5 flex-shrink-0" />
+                              <p className="text-xs text-green-900 dark:text-green-200 leading-relaxed">{currentFocus.aiSuggestion}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              onClick={() => handleAcceptAndTrain(currentFocus)}
+                              className="text-white flex-1"
+                              style={{ backgroundColor: '#39b54a', borderColor: '#2d9240' }}
+                              data-testid={`button-accept-train-${currentFocus.exception.id}`}
+                            >
+                              <CheckCircle className="h-4 w-4 mr-2" />
+                              Accept & Train
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleOpenReview(currentFocus)}
+                              data-testid={`button-review-${currentFocus.exception.id}`}
+                            >
+                              Review Details
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={handleSkipFocus}
+                              data-testid={`button-skip-${currentFocus.exception.id}`}
+                            >
+                              <SkipForward className="h-3.5 w-3.5 mr-1.5" />
+                              Skip
+                            </Button>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="p-2 rounded-md bg-muted/50 border border-border">
+                            <p className="text-xs font-medium text-muted-foreground">
+                              Agent Proposal: {currentFocus.errors.map(e => e.type).join(" + ")}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              onClick={() => handleOpenReview(currentFocus)}
+                              className="text-white flex-1"
+                              style={{ backgroundColor: '#000', borderColor: '#333' }}
+                              data-testid={`button-review-${currentFocus.exception.id}`}
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              Review Proposal
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => { setDrawerException(currentFocus.exception); setDrawerErrors(currentFocus.errors); setDrawerOpen(true); }}
+                              data-testid={`button-open-editor-${currentFocus.exception.id}`}
+                            >
+                              <Pencil className="h-3.5 w-3.5 mr-1.5" />
+                              Open Full Editor
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={handleSkipFocus}
+                              data-testid={`button-skip-${currentFocus.exception.id}`}
+                            >
+                              <SkipForward className="h-3.5 w-3.5 mr-1.5" />
+                              Skip
+                            </Button>
+                          </div>
+                        </>
+                      )}
                     </CardContent>
                   </Card>
 
@@ -526,7 +622,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                 <Card className="p-8 text-center">
                   <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
                   <p className="font-semibold">All Caught Up</p>
-                  <p className="text-xs text-muted-foreground mt-1">No edge cases require human review.</p>
+                  <p className="text-xs text-muted-foreground mt-1">No complex reviews require human attention.</p>
                 </Card>
               )}
             </div>
@@ -556,11 +652,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                 activeClusters.map(cluster => (
                   <Card
                     key={cluster.id}
-                    className="overflow-visible border-border/60"
-                    style={{
-                      background: "linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card) / 0.85) 100%)",
-                      backdropFilter: "blur(12px)",
-                    }}
+                    className="overflow-visible border-border/60 bg-white dark:bg-card"
                     data-testid={`cluster-card-${cluster.id}`}
                   >
                     <CardContent className="p-5 space-y-3.5">
@@ -612,7 +704,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                       {/* Actions */}
                       <div className="flex items-center gap-2 flex-wrap">
                         <Button
-                          className="flex-1"
+                          className="text-white flex-1"
+                          style={cluster.type === "Duplicate Detected" ? { backgroundColor: '#ff0d5e', borderColor: '#d60b4e' } : { backgroundColor: '#39b54a', borderColor: '#2d9240' }}
                           onClick={() => handleClusterResolve(cluster.id)}
                           data-testid={`button-resolve-cluster-${cluster.id}`}
                         >
