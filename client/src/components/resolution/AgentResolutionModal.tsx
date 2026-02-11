@@ -37,74 +37,63 @@ interface AgentResolutionModalProps {
   onReject: (id: string, reason: string) => void;
 }
 
-function generateBeforeAfter(exception: Exception, errors: Array<{ type: string; detail: string }>) {
-  const primary = errors[0];
-  if (!primary) return { field: "Value", before: "N/A", after: "N/A" };
+interface DiffRow {
+  field: string;
+  before: string;
+  after: string;
+  source: string;
+  icon: typeof DollarSign;
+}
 
-  switch (primary.type) {
-    case "Price Variance": {
-      const masterPrice = Math.round(exception.amount * 0.97);
-      return {
-        field: "Unit Price",
-        before: `$${masterPrice.toLocaleString()} (Master Data)`,
-        after: `$${exception.amount.toLocaleString()} (Invoice)`,
-      };
+function generateDiffRows(exception: Exception, errors: Array<{ type: string; detail: string }>): DiffRow[] {
+  return errors.map(err => {
+    switch (err.type) {
+      case "Price Variance": {
+        const masterPrice = Math.round(exception.amount * 0.97);
+        return {
+          field: "Unit Price",
+          before: `$${masterPrice.toLocaleString()}`,
+          after: `$${exception.amount.toLocaleString()}`,
+          source: "Invoice OCR",
+          icon: DollarSign,
+        };
+      }
+      case "Tax Variance":
+        return { field: "Tax Rate", before: "7.00%", after: "9.50%", source: "Tax Authority DB", icon: DollarSign };
+      case "Quantity Variance":
+        return { field: "Quantity", before: "100 units", after: "115 units", source: "Goods Receipt", icon: Package };
+      case "Missing PO":
+        return { field: "PO Reference", before: "[Empty]", after: "Auto-matched", source: "PO Matching Engine", icon: ClipboardList };
+      case "Missing GL Account":
+        return { field: "GL Account", before: "[Empty]", after: "6000-Software", source: "Vendor Rule", icon: ClipboardList };
+      case "Missing Cost Center":
+        return { field: "Cost Center", before: "[Empty]", after: "CC-4200", source: "Historical Pattern", icon: Building2 };
+      case "Duplicate Detected":
+        return {
+          field: "Invoice Status",
+          before: `${exception.duplicateMatch?.invoiceNumber || "Original"} (Posted)`,
+          after: `${exception.invoice} (Blocked)`,
+          source: "Duplicate Engine",
+          icon: AlertTriangle,
+        };
+      case "Period Closed":
+        return {
+          field: "Posting Period",
+          before: exception.problematicValue || "2024-01",
+          after: "Current Open Period",
+          source: "Period Calendar",
+          icon: Calendar,
+        };
+      case "Vendor Blocked":
+        return { field: "Vendor Status", before: "Blocked", after: "Active (Pending)", source: "Vendor Master", icon: Building2 };
+      case "Awaiting GR":
+        return { field: "GR Status", before: "Not Received", after: "Reminder Sent", source: "Warehouse System", icon: Package };
+      case "Date Logic Error":
+        return { field: "Invoice Date", before: err.detail || "Invalid", after: "Corrected", source: "Date Validation", icon: Calendar };
+      default:
+        return { field: err.type, before: "Expected", after: "Corrected", source: "System", icon: Hash };
     }
-    case "Tax Variance":
-      return {
-        field: "Tax Rate",
-        before: "7.00% (Master Data)",
-        after: "9.50% (Invoice)",
-      };
-    case "Quantity Variance":
-      return {
-        field: "Quantity",
-        before: "100 units (GR)",
-        after: "115 units (Invoice)",
-      };
-    case "Missing PO":
-      return {
-        field: "PO Reference",
-        before: "Required",
-        after: "Not Provided",
-      };
-    case "Missing GL Account":
-      return {
-        field: "GL Account",
-        before: "Required",
-        after: "Not Assigned",
-      };
-    case "Missing Cost Center":
-      return {
-        field: "Cost Center",
-        before: "Required",
-        after: "Not Assigned",
-      };
-    case "Duplicate Detected":
-      return {
-        field: "Invoice Status",
-        before: `${exception.duplicateMatch?.invoiceNumber || "Original"} (Posted)`,
-        after: `${exception.invoice} (Duplicate)`,
-      };
-    case "Period Closed":
-      return {
-        field: "Posting Period",
-        before: exception.problematicValue || "2024-01",
-        after: "Current Open Period",
-      };
-    case "Vendor Blocked":
-      return {
-        field: "Vendor Status",
-        before: "Active",
-        after: "Payment Blocked",
-      };
-    default:
-      return {
-        field: "Value",
-        before: "Expected",
-        after: "Received",
-      };
-  }
+  });
 }
 
 function generateReferenceData(exception: Exception) {
@@ -137,7 +126,8 @@ export default function AgentResolutionModal({
   if (!focusItem) return null;
 
   const { exception, errors, aiReasoning, aiSuggestion, confidenceScore, suggestedResolution } = focusItem;
-  const beforeAfter = generateBeforeAfter(exception, errors);
+  const diffRows = generateDiffRows(exception, errors);
+  const primaryDiff = diffRows[0] || { field: "Value", before: "N/A", after: "N/A", source: "System", icon: Hash };
   const refData = generateReferenceData(exception);
 
   const confidenceColor = confidenceScore >= 80
@@ -164,7 +154,7 @@ export default function AgentResolutionModal({
       toast({ title: "Value Required", description: "Please enter the corrected value.", variant: "destructive" });
       return;
     }
-    onCorrect(exception.id, correctedValue, `Manual correction: ${beforeAfter.field} set to ${correctedValue}`);
+    onCorrect(exception.id, correctedValue, `Manual correction: ${primaryDiff.field} set to ${correctedValue}`);
     setMode("review");
     setCorrectedValue("");
     onOpenChange(false);
@@ -299,32 +289,49 @@ export default function AgentResolutionModal({
                 </div>
               )}
 
-              {/* The "What" - Before vs After */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Proposed Change</p>
-                <div className="grid grid-cols-2 gap-3" data-testid="modal-before-after">
-                  <div className="p-3 rounded-lg bg-red-50/70 dark:bg-red-950/20 border border-red-200/50 dark:border-red-800/30">
-                    <p className="text-[10px] font-semibold text-red-600 dark:text-red-400 uppercase tracking-wide mb-1">Before</p>
-                    <p className="text-xs font-medium text-muted-foreground mb-0.5">{beforeAfter.field}</p>
-                    <p className="text-sm font-semibold" data-testid="modal-before-value">{beforeAfter.before}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/50 dark:border-emerald-800/30">
-                    <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wide mb-1">After</p>
-                    <p className="text-xs font-medium text-muted-foreground mb-0.5">{beforeAfter.field}</p>
-                    {mode === "correct" ? (
-                      <Input
-                        value={correctedValue}
-                        onChange={(e) => setCorrectedValue(e.target.value)}
-                        placeholder={`Enter corrected ${beforeAfter.field.toLowerCase()}...`}
-                        className="text-sm"
-                        autoFocus
-                        data-testid="input-corrected-value"
-                      />
-                    ) : (
-                      <p className="text-sm font-semibold" data-testid="modal-after-value">{beforeAfter.after}</p>
-                    )}
-                  </div>
+              {/* Change Summary List */}
+              <div className="space-y-2" data-testid="modal-change-summary">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Proposed Updates ({diffRows.length} {diffRows.length === 1 ? 'change' : 'changes'})
+                </p>
+                <div className="space-y-2">
+                  {diffRows.map((row, i) => {
+                    const Icon = row.icon;
+                    return (
+                      <div
+                        key={i}
+                        className="flex items-center gap-3 p-2.5 rounded-lg border bg-muted/30"
+                        data-testid={`diff-row-${i}`}
+                      >
+                        <div className="w-7 h-7 rounded-md flex items-center justify-center bg-muted flex-shrink-0">
+                          <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold">{row.field}</p>
+                          <div className="flex items-center gap-1.5 text-xs mt-0.5">
+                            <span className="text-red-600 dark:text-red-400 line-through">{row.before}</span>
+                            <ArrowRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />
+                            <span className="font-semibold" style={{ color: '#39b54a' }}>{row.after}</span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-muted-foreground flex-shrink-0">(Source: {row.source})</span>
+                      </div>
+                    );
+                  })}
                 </div>
+                {mode === "correct" && (
+                  <div className="mt-2 p-3 rounded-lg border border-amber-200/60 dark:border-amber-800/40 bg-amber-50/50 dark:bg-amber-950/20">
+                    <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 mb-1.5">Manual Override</p>
+                    <Input
+                      value={correctedValue}
+                      onChange={(e) => setCorrectedValue(e.target.value)}
+                      placeholder={`Enter corrected ${primaryDiff.field.toLowerCase()}...`}
+                      className="text-sm"
+                      autoFocus
+                      data-testid="input-corrected-value"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* AI Suggestion */}
@@ -369,7 +376,7 @@ export default function AgentResolutionModal({
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                       <div>
                         <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 uppercase">Highlighted Field</p>
-                        <p className="text-xs text-amber-800 dark:text-amber-200">{beforeAfter.field}: {beforeAfter.after}</p>
+                        <p className="text-xs text-amber-800 dark:text-amber-200">{primaryDiff.field}: {primaryDiff.after}</p>
                       </div>
                     </div>
                   </div>
@@ -496,7 +503,7 @@ export default function AgentResolutionModal({
                 data-testid="button-accept-recommendation"
               >
                 <CheckCircle className="h-4 w-4 mr-2" />
-                Accept & Train
+                Accept All & Train
               </Button>
               <Button
                 variant="outline"

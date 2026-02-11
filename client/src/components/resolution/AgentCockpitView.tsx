@@ -369,76 +369,101 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     setTeacherModal(null);
   };
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good Morning";
-    if (hour < 17) return "Good Afternoon";
-    return "Good Evening";
-  };
+  const [tickerIndex, setTickerIndex] = useState(0);
+  const tickerMessages = useMemo(() => [
+    "Auto-corrected Tax on INV-2922 (2s ago)",
+    "GL Account assigned to INV-3841 (8s ago)",
+    "Tolerance override applied to INV-1055 (15s ago)",
+    "Duplicate blocked: INV-4102 (22s ago)",
+    "Cost Center mapped for INV-2710 (31s ago)",
+  ], []);
 
-  const topClusterType = activeClusters.length > 0 ? activeClusters[0].type : null;
+  useEffect(() => {
+    const t = setInterval(() => {
+      setTickerIndex(prev => (prev + 1) % tickerMessages.length);
+    }, 4000);
+    return () => clearInterval(t);
+  }, [tickerMessages.length]);
 
   return (
-    <div className="space-y-4 dark:bg-background" style={{ backgroundColor: '#F9FAFA' }} data-testid="agent-cockpit-view">
-      {/* Conversational Daily Briefing */}
-      <div className="space-y-1" data-testid="briefing-header">
-        <h2 className="text-xl font-bold" data-testid="briefing-greeting">
-          {getGreeting()}, Mohan.
-        </h2>
-        <p className="text-sm text-muted-foreground" data-testid="briefing-status">
-          Agents are actively processing <span className="font-semibold text-foreground">{throughputValue} invoices/hr</span>.
-        </p>
-        <p className="text-sm text-muted-foreground" data-testid="briefing-action">
-          Action Required: <span className="font-semibold text-foreground">{activeClusters.length} Cluster{activeClusters.length !== 1 ? "s" : ""}</span>
-          {topClusterType && <span> ({topClusterType})</span>}
-          {" "}and <span className="font-semibold text-foreground">{focusItems.length - resolvedFocus.size} Complex Reviews</span>.
-        </p>
+    <div className="space-y-3 dark:bg-background" style={{ backgroundColor: '#F9FAFA' }} data-testid="agent-cockpit-view">
+      {/* Live System Rail */}
+      <div
+        className="flex items-center justify-between gap-4 px-4 rounded-lg text-white text-xs overflow-hidden flex-wrap"
+        style={{
+          height: '40px',
+          background: 'linear-gradient(135deg, #1a1a2e 0%, #2d2d44 50%, #16213e 100%)',
+        }}
+        data-testid="live-system-rail"
+      >
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className="flex h-2 w-2 relative">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+          </span>
+          <span className="font-semibold whitespace-nowrap" data-testid="rail-agent-status">Agent Status: <span className="text-green-400">Autonomous Active</span></span>
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <span className="flex items-center gap-1" data-testid="rail-velocity">
+            <Zap className="h-3 w-3 text-amber-400" />
+            <span className="font-semibold">Velocity:</span> {throughputValue} inv/hr
+          </span>
+          <span className="text-white/30">|</span>
+          <span className="flex items-center gap-1" data-testid="rail-time-saved">
+            <Clock className="h-3 w-3 text-blue-400" />
+            <span className="font-semibold">Time Saved:</span> {timeSavedHours} hrs
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end" data-testid="rail-live-ticker">
+          <span className="text-white/50 flex-shrink-0">Live:</span>
+          <span
+            className="truncate text-green-300/90 transition-opacity duration-700"
+            key={tickerIndex}
+            style={{ animation: 'fadeInOut 4s ease-in-out' }}
+          >
+            {tickerMessages[tickerIndex]}
+          </span>
+        </div>
       </div>
 
-      {/* Slim Agent KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2" data-testid="velocity-hud">
-        <Card className="px-3 py-2" data-testid="metric-queue-velocity">
+      {/* Compact Agent KPI Cards */}
+      <div className="grid grid-cols-4 gap-2" data-testid="velocity-hud">
+        <Card className="px-3 py-1.5" data-testid="metric-queue-velocity">
           <div className="flex items-center gap-2">
-            <div className="relative flex-shrink-0">
-              <Gauge className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <span className="absolute -top-0.5 -right-0.5 flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-blue-500"></span>
-              </span>
-            </div>
+            <Gauge className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground">Velocity</p>
-              <p className="text-xs font-bold">{throughputValue} <span className="font-normal text-muted-foreground">inv/hr</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Velocity</p>
+              <p className="text-xs font-bold leading-tight">{throughputValue} <span className="font-normal text-muted-foreground">inv/hr</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="px-3 py-2" data-testid="metric-live-throughput">
+        <Card className="px-3 py-1.5" data-testid="metric-live-throughput">
           <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+            <Activity className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground">Clusters</p>
-              <p className="text-xs font-bold">{activeClusters.length} <span className="font-normal text-muted-foreground">groups</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Clusters</p>
+              <p className="text-xs font-bold leading-tight">{activeClusters.length} <span className="font-normal text-muted-foreground">groups</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className="px-3 py-2" data-testid="metric-time-saved">
+        <Card className="px-3 py-1.5" data-testid="metric-time-saved">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />
+            <Clock className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400 flex-shrink-0" />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground">Time Saved</p>
-              <p className="text-xs font-bold">{timeSavedHours} <span className="font-normal text-muted-foreground">hrs</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Time Saved</p>
+              <p className="text-xs font-bold leading-tight">{timeSavedHours} <span className="font-normal text-muted-foreground">hrs</span></p>
             </div>
           </div>
         </Card>
 
-        <Card className={`px-3 py-2 ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
+        <Card className={`px-3 py-1.5 ${bottleneck.pct >= 20 ? "border-amber-400 dark:border-amber-700" : ""}`} data-testid="metric-bottleneck-alert">
           <div className="flex items-center gap-2">
-            <AlertTriangle className={`h-4 w-4 flex-shrink-0 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
+            <AlertTriangle className={`h-3.5 w-3.5 flex-shrink-0 ${bottleneck.pct >= 20 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />
             <div className="min-w-0">
-              <p className="text-[10px] text-muted-foreground">Bottleneck</p>
-              <p className="text-xs font-bold">{bottleneck.pct}% <span className="font-normal text-muted-foreground">of volume</span></p>
+              <p className="text-[10px] text-muted-foreground leading-tight">Bottleneck</p>
+              <p className="text-xs font-bold leading-tight">{bottleneck.pct}% <span className="font-normal text-muted-foreground">of volume</span></p>
             </div>
           </div>
         </Card>
@@ -456,7 +481,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             </div>
           </div>
 
-          <ScrollArea className="h-[calc(100vh-310px)]">
+          <ScrollArea className="h-[calc(100vh-240px)]">
             <div className="space-y-3 pr-3">
               {currentFocus ? (
                 <>
@@ -557,7 +582,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                               data-testid={`button-review-${currentFocus.exception.id}`}
                             >
                               <Eye className="h-4 w-4 mr-2" />
-                              Review Proposal
+                              Verify Fix
                             </Button>
                             <Button
                               size="sm"
@@ -640,7 +665,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <p className="text-xs text-muted-foreground">Grouped by root cause</p>
           </div>
 
-          <ScrollArea className="h-[calc(100vh-310px)]">
+          <ScrollArea className="h-[calc(100vh-240px)]">
             <div className="space-y-3 pr-3">
               {activeClusters.length === 0 ? (
                 <Card className="p-10 text-center">
