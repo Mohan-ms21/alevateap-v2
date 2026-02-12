@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Zap, Clock, Brain, CheckCircle, AlertTriangle,
   Sparkles, Eye, Bot, Target, TrendingUp, Layers,
-  SkipForward,
+  SkipForward, HandHelping,
   X, ArrowRight, Pencil, ExternalLink,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -357,7 +357,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     }
     toast({
       title: `${cluster.primaryActionLabel}`,
-      description: `Processed ${selected.size} of ${cluster.exceptions.length} invoices. ${cluster.exceptions.length - selected.size > 0 ? `${cluster.exceptions.length - selected.size} item(s) moved to Priority Reviews.` : ""}`,
+      description: `Processed ${selected.size} of ${cluster.exceptions.length} invoices. ${cluster.exceptions.length - selected.size > 0 ? `${cluster.exceptions.length - selected.size} item(s) moved to Needs Guidance.` : ""}`,
     });
   };
 
@@ -529,9 +529,9 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         <div className="lg:col-span-3 space-y-3" data-testid="focus-stack">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Target className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Priority Reviews</h3>
-              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} items</Badge>
+              <HandHelping className="h-4 w-4 text-foreground" />
+              <h3 className="text-sm font-semibold">Needs Guidance</h3>
+              <Badge variant="secondary">{focusItems.length - resolvedFocus.size} items awaiting decision</Badge>
             </div>
           </div>
 
@@ -739,7 +739,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                 <Card className="p-10 text-center">
                   <CheckCircle className="h-10 w-10 text-emerald-500 mx-auto mb-3" />
                   <p className="font-semibold text-lg">All Clusters Resolved</p>
-                  <p className="text-sm text-muted-foreground mt-1">No batch actions remaining. Check Priority Reviews for individual items.</p>
+                  <p className="text-sm text-muted-foreground mt-1">No batch actions remaining. Check Needs Guidance for individual items.</p>
                 </Card>
               ) : (
                 activeClusters.map(cluster => (
