@@ -714,8 +714,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
               ) : (
                 <Card className="p-8 text-center">
                   <CheckCircle className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
-                  <p className="font-semibold">All Caught Up</p>
-                  <p className="text-xs text-muted-foreground mt-1">No priority reviews require human attention.</p>
+                  <p className="font-semibold">Agent Unblocked</p>
+                  <p className="text-xs text-muted-foreground mt-1">No items need guidance.</p>
                 </Card>
               )}
             </div>
@@ -727,7 +727,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Layers className="h-4 w-4 text-foreground" />
-              <h3 className="text-sm font-semibold">Detected Patterns</h3>
+              <h3 className="text-sm font-semibold">Pattern Resolutions</h3>
               <Badge variant="secondary">{activeClusters.length} active</Badge>
             </div>
             <p className="text-xs text-muted-foreground">Grouped by root cause</p>
@@ -738,8 +738,8 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
               {activeClusters.length === 0 ? (
                 <Card className="p-10 text-center">
                   <CheckCircle className="h-10 w-10 text-emerald-500 mx-auto mb-3" />
-                  <p className="font-semibold text-lg">All Clusters Resolved</p>
-                  <p className="text-sm text-muted-foreground mt-1">No batch actions remaining. Check Needs Guidance for individual items.</p>
+                  <p className="font-semibold text-lg">All Patterns Cleared</p>
+                  <p className="text-sm text-muted-foreground mt-1">Great job! Batch work is complete. Check Needs Guidance for individual items.</p>
                 </Card>
               ) : (
                 activeClusters.map(cluster => (
@@ -845,7 +845,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                   <div className="flex items-center gap-2 text-xs">
                     <CheckCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                      {resolvedClusters.size} cluster(s) resolved this session ({resolvedCount} invoices)
+                      {resolvedClusters.size} pattern(s) resolved this session ({resolvedCount} invoices)
                     </span>
                   </div>
                 </div>
