@@ -12,6 +12,8 @@ import {
   SkipForward,
   X, ArrowRight, Pencil, ExternalLink,
 } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
 import type { Exception } from "@/components/ExceptionsTable";
 import InvoiceDetailDrawer from "./InvoiceDetailDrawer";
 import AgentResolutionModal from "./AgentResolutionModal";
@@ -54,6 +56,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const [drawerException, setDrawerException] = useState<Exception | null>(null);
   const [drawerErrors, setDrawerErrors] = useState<Array<{ type: string; detail: string }>>([]);
   const [expandedCluster, setExpandedCluster] = useState<string | null>(null);
+  const [clusterSelections, setClusterSelections] = useState<Record<string, Set<string>>>({});
   const [teacherModal, setTeacherModal] = useState<{ vendor: string; rule: string } | null>(null);
   const [resolutionModalOpen, setResolutionModalOpen] = useState(false);
   const [resolutionFocusItem, setResolutionFocusItem] = useState<typeof focusItems[0] | null>(null);
@@ -87,45 +90,45 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         let primaryActionLabel = "";
         let confidence = 87;
 
-        if (type === "Price Variance") {
-          reasoning = `Vendor is billing amounts outside the tolerance threshold. ${excs.length} invoices show consistent variance pattern. Historical data suggests tolerance override is appropriate.`;
-          primaryAction = "apply_tolerance_override";
-          primaryActionLabel = `Update Master Data & Approve All ${excs.length}`;
-          confidence = 92;
-        } else if (type === "Missing PO") {
-          reasoning = `${excs.length} invoices from '${vendor}' have no matching Purchase Order. Pattern suggests a blanket PO may be needed or PO creation was delayed.`;
-          primaryAction = "route_procurement";
-          primaryActionLabel = `Route All ${excs.length} to Procurement`;
-          confidence = 88;
+        if (type === "Tax Variance") {
+          reasoning = `Detected small tax differences (<$2.00) across ${excs.length} invoices. Consistent with past acceptances for '${vendor}'.`;
+          primaryAction = "accept_variance_pay";
+          primaryActionLabel = `Accept Variance & Pay`;
+          confidence = 94;
+        } else if (type === "Price Variance") {
+          reasoning = `Vendor is billing amounts above PO price. Detected on ${excs.length} invoices from '${vendor}'. Credit note request recommended.`;
+          primaryAction = "request_credit_notes";
+          primaryActionLabel = `Request Credit Notes (Bulk)`;
+          confidence = 91;
         } else if (type === "Duplicate Detected") {
-          reasoning = `Matching invoice numbers and amounts detected across ${excs.length} submissions. High probability of duplicate payment if processed.`;
-          primaryAction = "block_duplicates";
-          primaryActionLabel = `Block All ${excs.length} Duplicates`;
+          reasoning = `Exact match on Amount and Invoice Date found in history. ${excs.length} submissions flagged as duplicates.`;
+          primaryAction = "block_reject";
+          primaryActionLabel = `Block & Reject`;
           confidence = 96;
+        } else if (type === "Missing PO") {
+          reasoning = `${excs.length} invoices from '${vendor}' have no matching Purchase Order. Pattern suggests a blanket PO may be needed.`;
+          primaryAction = "route_procurement";
+          primaryActionLabel = `Route to Procurement`;
+          confidence = 88;
         } else if (type === "Quantity Variance") {
-          reasoning = `Quantities invoiced differ from GR quantities across ${excs.length} invoices. Warehouse confirmation needed before approval.`;
+          reasoning = `Quantities invoiced differ from GR quantities across ${excs.length} invoices. Warehouse confirmation needed.`;
           primaryAction = "send_gr_confirmation";
-          primaryActionLabel = `Email Warehouse (${excs.length} items)`;
+          primaryActionLabel = `Email Warehouse`;
           confidence = 85;
-        } else if (type === "Tax Variance") {
-          reasoning = `Vendor is billing a different tax rate than Master Data expects. ${excs.length} invoices affected. Confidence: ${confidence}%.`;
-          primaryAction = "update_master_data";
-          primaryActionLabel = `Update Master Data & Approve All ${excs.length}`;
-          confidence = 99;
         } else if (type === "Missing GL Account") {
           reasoning = `${excs.length} invoices missing GL Account assignment. Historical coding patterns suggest predictable account mapping.`;
           primaryAction = "apply_predicted_gl";
-          primaryActionLabel = `Apply GL Codes & Approve All ${excs.length}`;
+          primaryActionLabel = `Apply GL Codes & Approve`;
           confidence = 82;
         } else if (type === "Date Logic Error") {
           reasoning = `${excs.length} invoices have date anomalies (future dates or closed periods). Dates need correction before posting.`;
           primaryAction = "correct_dates";
-          primaryActionLabel = `Correct Dates & Reprocess All ${excs.length}`;
+          primaryActionLabel = `Correct Dates & Reprocess`;
           confidence = 78;
         } else {
           reasoning = `${excs.length} invoices from '${vendor}' share the same exception type '${type}'. Batch resolution recommended.`;
           primaryAction = "batch_resolve";
-          primaryActionLabel = `Resolve All ${excs.length}`;
+          primaryActionLabel = `Resolve All`;
           confidence = 80;
         }
 
@@ -148,32 +151,58 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const enrichedClusters: ClusterGroup[] = useMemo(() => {
     const result = [...clusters];
     const existingTypes = new Set(clusters.map(c => `${c.type}__${c.vendor}`));
-    if (!existingTypes.has("Tax Variance__CloudTech Solutions")) {
+    if (!existingTypes.has("Tax Variance__Staples")) {
       result.push({
-        id: "synthetic__tax_mismatch",
+        id: "synthetic__tax_minor",
         type: "Tax Variance",
-        vendor: "CloudTech Solutions",
+        vendor: "Staples",
         count: 4,
-        totalAmount: 28500,
-        confidence: 91,
-        reasoning: "Vendor consistently charges 8% Tax, but Master Data expects 5%. Pattern detected across 4 invoices over the last 30 days.",
-        primaryAction: "update_master_data",
-        primaryActionLabel: "Update Master Data & Approve All 4",
-        exceptions: [],
+        totalAmount: 1240,
+        confidence: 94,
+        reasoning: "Detected small tax differences (<$2.00) across 4 invoices from Staples and Uber. Consistent with past acceptances.",
+        primaryAction: "accept_variance_pay",
+        primaryActionLabel: "Accept Variance & Pay",
+        exceptions: [
+          { id: "syn-tax-1", invoice: "INV-STL-8821", vendor: "Staples", amount: 312, type: "Tax Variance", status: "Exception" as const, priority: "Medium" as const, assignee: "Agent", assignedTo: null, daysOpen: 14, dueDate: "2026-02-11", entity: "US-01", receivedDate: "2026-01-28" } as Exception,
+          { id: "syn-tax-2", invoice: "INV-STL-8834", vendor: "Staples", amount: 289, type: "Tax Variance", status: "Exception" as const, priority: "Medium" as const, assignee: "Agent", assignedTo: null, daysOpen: 12, dueDate: "2026-02-13", entity: "US-01", receivedDate: "2026-01-30" } as Exception,
+          { id: "syn-tax-3", invoice: "INV-UBR-4401", vendor: "Uber", amount: 345, type: "Tax Variance", status: "Exception" as const, priority: "Low" as const, assignee: "Agent", assignedTo: null, daysOpen: 10, dueDate: "2026-02-14", entity: "US-02", receivedDate: "2026-02-01" } as Exception,
+          { id: "syn-tax-4", invoice: "INV-UBR-4415", vendor: "Uber", amount: 294, type: "Tax Variance", status: "Exception" as const, priority: "Low" as const, assignee: "Agent", assignedTo: null, daysOpen: 8, dueDate: "2026-02-16", entity: "US-02", receivedDate: "2026-02-03" } as Exception,
+        ],
       });
     }
-    if (!existingTypes.has("Awaiting GR__NY-01 Warehouse")) {
+    if (!existingTypes.has("Price Variance__Uline Industrial")) {
       result.push({
-        id: "synthetic__missing_gr",
-        type: "Awaiting GR",
-        vendor: "NY-01 Warehouse",
+        id: "synthetic__price_overcharge",
+        type: "Price Variance",
+        vendor: "Uline Industrial",
         count: 3,
-        totalAmount: 15200,
-        confidence: 88,
-        reasoning: "Shipments to NY-01 Warehouse missing goods receipts for more than 5 days. Warehouse team notification recommended.",
-        primaryAction: "email_warehouse",
-        primaryActionLabel: "Email Warehouse Manager (Bulk)",
-        exceptions: [],
+        totalAmount: 8750,
+        confidence: 91,
+        reasoning: "Vendor is billing $50/unit, but PO is $45/unit. Detected on 3 invoices from Uline Industrial. Credit note request recommended.",
+        primaryAction: "request_credit_notes",
+        primaryActionLabel: "Request Credit Notes (Bulk)",
+        exceptions: [
+          { id: "syn-price-1", invoice: "INV-ULN-7720", vendor: "Uline Industrial", amount: 3200, type: "Price Variance", status: "Exception" as const, priority: "High" as const, assignee: "Agent", assignedTo: null, daysOpen: 17, dueDate: "2026-02-08", entity: "US-01", receivedDate: "2026-01-25" } as Exception,
+          { id: "syn-price-2", invoice: "INV-ULN-7735", vendor: "Uline Industrial", amount: 2850, type: "Price Variance", status: "Exception" as const, priority: "High" as const, assignee: "Agent", assignedTo: null, daysOpen: 14, dueDate: "2026-02-11", entity: "US-01", receivedDate: "2026-01-28" } as Exception,
+          { id: "syn-price-3", invoice: "INV-ULN-7748", vendor: "Uline Industrial", amount: 2700, type: "Price Variance", status: "Exception" as const, priority: "Medium" as const, assignee: "Agent", assignedTo: null, daysOpen: 9, dueDate: "2026-02-15", entity: "US-02", receivedDate: "2026-02-02" } as Exception,
+        ],
+      });
+    }
+    if (!existingTypes.has("Duplicate Detected__Cloud Services")) {
+      result.push({
+        id: "synthetic__duplicate_block",
+        type: "Duplicate Detected",
+        vendor: "Cloud Services",
+        count: 2,
+        totalAmount: 6400,
+        confidence: 97,
+        reasoning: "Exact match on Amount and Invoice Date found in history. High probability of duplicate payment if processed.",
+        primaryAction: "block_reject",
+        primaryActionLabel: "Block & Reject",
+        exceptions: [
+          { id: "syn-dup-1", invoice: "INV-CLD-5501", vendor: "Cloud Services", amount: 3200, type: "Duplicate Detected", status: "Exception" as const, priority: "Critical" as const, assignee: "Agent", assignedTo: null, daysOpen: 22, dueDate: "2026-02-05", entity: "US-01", receivedDate: "2026-01-20" } as Exception,
+          { id: "syn-dup-2", invoice: "INV-CLD-5502", vendor: "Cloud Services", amount: 3200, type: "Duplicate Detected", status: "Exception" as const, priority: "Critical" as const, assignee: "Agent", assignedTo: null, daysOpen: 22, dueDate: "2026-02-05", entity: "US-01", receivedDate: "2026-01-20" } as Exception,
+        ],
       });
     }
     return result;
@@ -288,14 +317,48 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     return "bg-orange-100 dark:bg-orange-900/30 border-orange-200 dark:border-orange-800";
   };
 
+  const getSelectedIds = (cluster: ClusterGroup): Set<string> => {
+    if (clusterSelections[cluster.id]) return clusterSelections[cluster.id];
+    return new Set(cluster.exceptions.map(e => e.id));
+  };
+
+  const getSelectedCount = (cluster: ClusterGroup): number => {
+    return getSelectedIds(cluster).size;
+  };
+
+  const toggleClusterItem = (clusterId: string, excId: string, cluster: ClusterGroup) => {
+    setClusterSelections(prev => {
+      const current = prev[clusterId] || new Set(cluster.exceptions.map(e => e.id));
+      const next = new Set(current);
+      if (next.has(excId)) next.delete(excId);
+      else next.add(excId);
+      return { ...prev, [clusterId]: next };
+    });
+  };
+
+  const getClusterButtonStyle = (cluster: ClusterGroup) => {
+    if (cluster.primaryAction === "block_reject") return { backgroundColor: '#ff0d5e', borderColor: '#d60b4e' };
+    if (cluster.primaryAction === "request_credit_notes") return { backgroundColor: '#d97706', borderColor: '#b45309' };
+    return { backgroundColor: '#39b54a', borderColor: '#2d9240' };
+  };
+
   const handleClusterResolve = (clusterId: string) => {
-    setResolvedClusters(prev => { const next = new Set(Array.from(prev)); next.add(clusterId); return next; });
     const cluster = enrichedClusters.find(c => c.id === clusterId);
-    if (cluster && onResolve) {
+    if (!cluster) return;
+    const selected = getSelectedIds(cluster);
+    if (selected.size === 0) return;
+    setResolvedClusters(prev => { const next = new Set(Array.from(prev)); next.add(clusterId); return next; });
+    if (onResolve) {
       cluster.exceptions.forEach(exc => {
-        onResolve(exc.id, cluster.primaryAction, `Cluster resolved: ${cluster.primaryActionLabel}`);
+        if (selected.has(exc.id)) {
+          onResolve(exc.id, cluster.primaryAction, `Cluster resolved: ${cluster.primaryActionLabel}`);
+        }
       });
     }
+    toast({
+      title: `${cluster.primaryActionLabel}`,
+      description: `Processed ${selected.size} of ${cluster.exceptions.length} invoices. ${cluster.exceptions.length - selected.size > 0 ? `${cluster.exceptions.length - selected.size} item(s) moved to Priority Reviews.` : ""}`,
+    });
   };
 
   const handleOpenReview = (item: typeof focusItems[0]) => {
@@ -691,7 +754,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                       <div className="flex items-start justify-between gap-2 flex-wrap">
                         <div className="space-y-1 min-w-0">
                           <p className="text-sm font-semibold" data-testid={`cluster-title-${cluster.id}`}>
-                            Pattern: {cluster.type} - {cluster.vendor}
+                            {cluster.type} — {cluster.vendor}
                           </p>
                           <p className="text-xs text-muted-foreground" data-testid={`cluster-stats-${cluster.id}`}>
                             Affects <span className="font-medium text-foreground">{cluster.count}</span> Invoices
@@ -716,19 +779,36 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                         </div>
                       </div>
 
-                      {/* Expanded Individual Items */}
-                      {expandedCluster === cluster.id && (
+                      {/* Expanded Individual Items with Checkboxes */}
+                      {expandedCluster === cluster.id && cluster.exceptions.length > 0 && (
                         <div className="space-y-1.5">
-                          <p className="text-xs font-medium text-muted-foreground">Individual Items</p>
-                          {cluster.exceptions.map(exc => (
-                            <div key={exc.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-muted/50" data-testid={`cluster-item-${exc.id}`}>
-                              <div className="flex items-center gap-2 min-w-0">
-                                <span className="font-medium" data-testid={`text-invoice-${exc.id}`}>{exc.invoice}</span>
-                                <span className="text-muted-foreground truncate">{exc.id}</span>
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-medium text-muted-foreground">Individual Items</p>
+                            <p className="text-[10px] text-muted-foreground">{getSelectedCount(cluster)} of {cluster.exceptions.length} selected</p>
+                          </div>
+                          {cluster.exceptions.map(exc => {
+                            const selected = getSelectedIds(cluster);
+                            const isChecked = selected.has(exc.id);
+                            return (
+                              <div key={exc.id} className={`flex items-center gap-3 text-xs px-3 py-2 rounded-md ${isChecked ? "bg-muted/50" : "bg-muted/20 opacity-60"}`} data-testid={`cluster-item-${exc.id}`}>
+                                <Checkbox
+                                  checked={isChecked}
+                                  onCheckedChange={() => toggleClusterItem(cluster.id, exc.id, cluster)}
+                                  data-testid={`checkbox-cluster-item-${exc.id}`}
+                                />
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button className="font-medium text-blue-600 dark:text-blue-400 hover:underline cursor-pointer" data-testid={`link-invoice-${exc.id}`}>
+                                      {exc.invoice}
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent>View Invoice Details</TooltipContent>
+                                </Tooltip>
+                                <span className="text-muted-foreground truncate flex-1">{exc.vendor}</span>
+                                <span className="font-medium flex-shrink-0" data-testid={`text-amount-${exc.id}`}>${exc.amount.toLocaleString()}</span>
                               </div>
-                              <span className="font-medium flex-shrink-0" data-testid={`text-amount-${exc.id}`}>${exc.amount.toLocaleString()}</span>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
 
@@ -736,21 +816,24 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                       <div className="flex items-center gap-2 flex-wrap">
                         <Button
                           className="text-white flex-1"
-                          style={cluster.type === "Duplicate Detected" ? { backgroundColor: '#ff0d5e', borderColor: '#d60b4e' } : { backgroundColor: '#39b54a', borderColor: '#2d9240' }}
+                          style={getClusterButtonStyle(cluster)}
                           onClick={() => handleClusterResolve(cluster.id)}
+                          disabled={cluster.exceptions.length > 0 && getSelectedCount(cluster) === 0}
                           data-testid={`button-resolve-cluster-${cluster.id}`}
                         >
                           <Zap className="h-4 w-4 mr-2" />
-                          {cluster.primaryActionLabel}
+                          {cluster.primaryActionLabel} ({cluster.exceptions.length > 0 ? getSelectedCount(cluster) : cluster.count})
                         </Button>
-                        <Button
-                          variant="outline"
-                          onClick={() => setExpandedCluster(expandedCluster === cluster.id ? null : cluster.id)}
-                          data-testid={`button-view-items-${cluster.id}`}
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Individual Items
-                        </Button>
+                        {cluster.exceptions.length > 0 && (
+                          <Button
+                            variant="outline"
+                            onClick={() => setExpandedCluster(expandedCluster === cluster.id ? null : cluster.id)}
+                            data-testid={`button-view-items-${cluster.id}`}
+                          >
+                            <Eye className="h-4 w-4 mr-2" />
+                            {expandedCluster === cluster.id ? "Hide Items" : "View Items"}
+                          </Button>
+                        )}
                       </div>
                     </CardContent>
                   </Card>

@@ -1,0 +1,38 @@
+I need to upgrade the `SmartClusters` (Detected Patterns) to support "Opt-Out" logic and use real-world AP terminology (No "Rules").
+
+**1. Implement "Opt-Out" Selection Logic:**
+* **Checkbox Interaction:**
+    * In the "Individual Items" accordion, add a **Checkbox** to the left of every invoice row.
+    * **Default:** All items checked.
+* **Dynamic Main Button:**
+    * The Main Action Button (e.g., "Accept Variance") must display the count of *currently selected* items.
+    * *Logic:* `Label = "Accept Variance (${selectedCount})"`
+    * If the user unchecks an item, the count on the button decreases.
+* **Orphan Logic:**
+    * Unchecked items are NOT processed when the button is clicked. They remain in the queue (conceptually moving to Priority Reviews).
+
+**2. Update "Real-World" Patterns (Mock Data):**
+* **Cluster 1: Small Tax Variance (Accept Strategy)**
+    * *Pattern:* "Tax Variance (Minor)" | *Suppliers:* Staples, Uber.
+    * *Reasoning:* "Detected small tax differences (<$2.00) across 4 invoices. Consistent with past acceptances."
+    * *Button:* **"✅ Accept Variance & Pay (4)"** (Green).
+    * *Action Logic:* Agent auto-codes the variance to a "Tax Variance" GL and posts the invoice.
+
+**3. Cluster 2: Price Overcharge (Credit Note Strategy)**
+    * *Pattern:* "Price Mismatch (>10%)" | *Supplier:* Uline Industrial.
+    * *Reasoning:* "Vendor is billing $50/unit, but PO is $45/unit. Detected on 3 invoices."
+    * *Button:* **"📉 Request Credit Notes (Bulk)"** (Amber/Orange).
+    * *Action Logic:* Agent sends 3 emails to Uline requesting credit for the difference.
+
+**4. Cluster 3: Duplicates (Reject Strategy)**
+    * *Pattern:* "Duplicate Detected" | *Supplier:* Cloud Services.
+    * *Reasoning:* "Exact match on Amount and Invoice Date found in history."
+    * *Button:* **"🛑 Block & Reject (2)"** (Red/Pink).
+
+**5. UI Cleanup (Individual Items):**
+* **Columns:** `[Checkbox] | [Invoice # (Link)] | [Supplier Name] | [Amount]`
+* **Hyperlink:** Ensure Invoice # is a blue clickable link to open the details.
+* **Hover:** Add a tooltip to the Invoice Link: "View Invoice Details".
+
+**Outcome:**
+A flexible "Pattern Manager" where users can bulk-approve 90% of a group but opt-out specific items, using natural business language like "Pay" or "Request Credit".
