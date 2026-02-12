@@ -476,8 +476,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         </div>
         <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end" data-testid="rail-live-ticker">
           <span
-            className="flex-shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider animate-pulse"
-            style={{ backgroundColor: 'rgba(255,13,94,0.2)', color: '#ff0d5e' }}
+            className="flex-shrink-0 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider animate-pulse bg-white text-[#ff0d5e]"
           >
             Live
           </span>
