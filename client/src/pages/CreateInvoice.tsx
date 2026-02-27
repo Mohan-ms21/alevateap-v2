@@ -217,25 +217,27 @@ export default function CreateInvoice() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/invoices">
-            <Button variant="ghost" size="icon" data-testid="button-back">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-2xl font-semibold" data-testid="text-page-title">Create Invoice</h1>
-            <p className="text-sm text-muted-foreground">Create a new invoice for processing</p>
+      <div className="sticky top-0 z-50 bg-background pb-4 border-b -mx-6 px-6 -mt-6 pt-6">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-4">
+            <Link href="/invoices">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <div>
+              <h1 className="text-2xl font-semibold" data-testid="text-page-title">Create Invoice</h1>
+              <p className="text-sm text-muted-foreground">Create a new invoice for processing</p>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={handleSaveDraft} data-testid="button-save-draft">
-            <Save className="h-4 w-4 mr-2" />Save Draft
-          </Button>
-          <Button onClick={handleSubmit} data-testid="button-submit-invoice">
-            <Send className="h-4 w-4 mr-2" />Submit Invoice
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleSaveDraft} data-testid="button-save-draft">
+              <Save className="h-4 w-4 mr-2" />Save Draft
+            </Button>
+            <Button onClick={handleSubmit} data-testid="button-submit-invoice">
+              <Send className="h-4 w-4 mr-2" />Submit Invoice
+            </Button>
+          </div>
         </div>
       </div>
 
