@@ -106,27 +106,27 @@ type BulkActionType = "remind" | "reassign" | "download" | "comment" | "changeSt
 
 const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string[]; label: string }> = {
   remind: { 
-    eligibleStatuses: ["pending"], 
+    eligibleStatuses: ["Pending Approval"], 
     label: "Remind Approvers" 
   },
   reassign: { 
-    eligibleStatuses: ["pending", "exception", "matched"], 
+    eligibleStatuses: ["Pending Approval", "Exception", "Processing", "Needs Review", "On Hold"], 
     label: "Reassign" 
   },
   download: { 
-    eligibleStatuses: ["pending", "matched", "exception", "approved", "posted", "paid", "rejected", "awaiting_gr"], 
+    eligibleStatuses: ["Pending Approval", "Processing", "Exception", "Approved", "Posted", "Paid", "Rejected", "Awaiting GR", "Needs Review", "On Hold"], 
     label: "Download" 
   },
   comment: { 
-    eligibleStatuses: ["pending", "matched", "exception", "approved", "posted", "paid", "rejected", "awaiting_gr"], 
+    eligibleStatuses: ["Pending Approval", "Processing", "Exception", "Approved", "Posted", "Paid", "Rejected", "Awaiting GR", "Needs Review", "On Hold"], 
     label: "Add Comment" 
   },
   changeStatus: { 
-    eligibleStatuses: ["pending", "matched", "exception"], 
+    eligibleStatuses: ["Pending Approval", "Processing", "Exception", "Needs Review", "On Hold"], 
     label: "Change Status" 
   },
   withdraw: { 
-    eligibleStatuses: ["pending", "matched"], 
+    eligibleStatuses: ["Pending Approval", "Processing"], 
     label: "Withdraw" 
   },
 };
