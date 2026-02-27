@@ -1,6 +1,6 @@
 import InvoiceTable, { Invoice } from "@/components/InvoiceTable";
 import { Button } from "@/components/ui/button";
-import { Upload, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useLocation, Link } from "wouter";
 
 export default function Invoices() {
@@ -607,10 +607,6 @@ export default function Invoices() {
           <p className="text-muted-foreground mt-0.5 text-sm">Manage and process all invoices</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" data-testid="button-upload">
-            <Upload className="h-4 w-4 mr-2" />
-            Upload Invoice
-          </Button>
           <Link href="/invoices/create">
             <Button size="sm" data-testid="button-create-invoice">
               <Plus className="h-4 w-4 mr-2" />
