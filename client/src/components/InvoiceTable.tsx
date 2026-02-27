@@ -96,13 +96,20 @@ import {
   Users,
   User,
   AtSign,
+  Undo2,
+  FileText,
+  FileSpreadsheet,
+  Mail,
+  Clock,
+  Send,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Undo2 } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
-type BulkActionType = "remind" | "reassign" | "download" | "comment" | "changeStatus" | "withdraw";
+type BulkActionType = "remind" | "reassign" | "export" | "comment" | "changeStatus" | "withdraw";
 
 const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string[]; label: string }> = {
   remind: { 
@@ -113,9 +120,9 @@ const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string
     eligibleStatuses: ["Pending Approval", "Exception", "Processing", "Needs Review", "On Hold"], 
     label: "Reassign" 
   },
-  download: { 
+  export: { 
     eligibleStatuses: ["Pending Approval", "Processing", "Exception", "Approved", "Posted", "Paid", "Rejected", "Awaiting GR", "Needs Review", "On Hold"], 
-    label: "Download" 
+    label: "Export" 
   },
   comment: { 
     eligibleStatuses: ["Pending Approval", "Processing", "Exception", "Approved", "Posted", "Paid", "Rejected", "Awaiting GR", "Needs Review", "On Hold"], 
@@ -130,6 +137,106 @@ const BULK_ACTION_ELIGIBILITY: Record<BulkActionType, { eligibleStatuses: string
     label: "Withdraw" 
   },
 };
+
+type ExportFormat = "csv" | "xlsx";
+
+interface ExportColumn {
+  key: string;
+  label: string;
+  checked: boolean;
+}
+
+const DEFAULT_EXPORT_COLUMNS: ExportColumn[] = [
+  { key: "invoiceNumber", label: "Invoice #", checked: true },
+  { key: "poNumber", label: "PO #", checked: true },
+  { key: "docType", label: "Doc Type", checked: true },
+  { key: "vendor", label: "Supplier", checked: true },
+  { key: "date", label: "Date", checked: true },
+  { key: "dueDate", label: "Due Date", checked: true },
+  { key: "assignee", label: "Assignee", checked: true },
+  { key: "currency", label: "Currency", checked: true },
+  { key: "amount", label: "Amount", checked: true },
+  { key: "status", label: "Status", checked: true },
+  { key: "statusContext", label: "Status Detail", checked: false },
+  { key: "aiConfidence", label: "AI Confidence", checked: false },
+  { key: "companyCode", label: "Company Code", checked: false },
+];
+
+function getInvoiceFieldValue(inv: Invoice, key: string): { value: string; type: string } {
+  switch (key) {
+    case "invoiceNumber": return { value: inv.invoiceNumber, type: "String" };
+    case "poNumber": return { value: inv.poNumber || "—", type: "String" };
+    case "docType": return { value: inv.docType, type: "String" };
+    case "vendor": return { value: inv.vendor, type: "String" };
+    case "date": return { value: inv.date, type: "String" };
+    case "dueDate": return { value: inv.dueDate, type: "String" };
+    case "assignee": return { value: inv.assignee.name, type: "String" };
+    case "currency": return { value: inv.currency || "USD", type: "String" };
+    case "amount": return { value: String(inv.amountRaw), type: "Number" };
+    case "status": return { value: inv.status, type: "String" };
+    case "statusContext": return { value: inv.statusContext || "", type: "String" };
+    case "aiConfidence": return { value: inv.aiConfidence != null ? String(inv.aiConfidence) : "", type: inv.aiConfidence != null ? "Number" : "String" };
+    case "companyCode": return { value: inv.companyCode || "", type: "String" };
+    default: return { value: "", type: "String" };
+  }
+}
+
+function generateCSV(invoices: Invoice[], columns: ExportColumn[]): string {
+  const activeColumns = columns.filter(c => c.checked);
+  const header = activeColumns.map(c => `"${c.label}"`).join(",");
+  const rows = invoices.map(inv => {
+    return activeColumns.map(col => {
+      const { value } = getInvoiceFieldValue(inv, col.key);
+      const displayValue = col.key === "amount" ? inv.amount : (col.key === "aiConfidence" && inv.aiConfidence != null ? `${inv.aiConfidence}%` : value);
+      return `"${displayValue.replace(/"/g, '""')}"`;
+    }).join(",");
+  });
+  return [header, ...rows].join("\n");
+}
+
+function generateXLSX(invoices: Invoice[], columns: ExportColumn[]): string {
+  const activeColumns = columns.filter(c => c.checked);
+  const escapeXml = (str: string) => str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  let sheetData = "<Row>";
+  activeColumns.forEach(col => {
+    sheetData += `<Cell><Data ss:Type="String">${escapeXml(col.label)}</Data></Cell>`;
+  });
+  sheetData += "</Row>";
+
+  invoices.forEach(inv => {
+    sheetData += "<Row>";
+    activeColumns.forEach(col => {
+      const { value, type } = getInvoiceFieldValue(inv, col.key);
+      sheetData += `<Cell><Data ss:Type="${type}">${escapeXml(value)}</Data></Cell>`;
+    });
+    sheetData += "</Row>";
+  });
+
+  return `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/></Style>
+ </Styles>
+ <Worksheet ss:Name="Invoices">
+  <Table>${sheetData}</Table>
+ </Worksheet>
+</Workbook>`;
+}
+
+function downloadFile(content: string, filename: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
 
 export interface Invoice {
   id: string;
@@ -321,7 +428,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [bulkCommentDialogOpen, setBulkCommentDialogOpen] = useState(false);
   const [bulkStatusDialogOpen, setBulkStatusDialogOpen] = useState(false);
   const [bulkWithdrawDialogOpen, setBulkWithdrawDialogOpen] = useState(false);
-  const [bulkDownloadDialogOpen, setBulkDownloadDialogOpen] = useState(false);
+  const [bulkExportDialogOpen, setBulkExportDialogOpen] = useState(false);
   
   const [bulkReminderMessage, setBulkReminderMessage] = useState("");
   const [bulkReassignTo, setBulkReassignTo] = useState("");
@@ -329,8 +436,23 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [bulkComment, setBulkComment] = useState("");
   const [bulkNewStatus, setBulkNewStatus] = useState("");
   const [bulkWithdrawReason, setBulkWithdrawReason] = useState("");
-  const [bulkDownloadOption, setBulkDownloadOption] = useState<"primary" | "all">("primary");
   const [bulkActionLoading, setBulkActionLoading] = useState(false);
+  
+  const [exportTab, setExportTab] = useState<string>("data");
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("csv");
+  const [exportColumns, setExportColumns] = useState<ExportColumn[]>(DEFAULT_EXPORT_COLUMNS.map(c => ({ ...c })));
+  const [exportIncludeAttachments, setExportIncludeAttachments] = useState(false);
+  const [exportAttachmentOption, setExportAttachmentOption] = useState<"primary" | "all">("primary");
+  const [emailReportAddress, setEmailReportAddress] = useState("");
+  const [emailReportSchedule, setEmailReportSchedule] = useState<"now" | "daily" | "weekly" | "monthly">("now");
+  const [emailReportFormat, setEmailReportFormat] = useState<ExportFormat>("csv");
+
+  const exportCheckedCount = exportColumns.filter(c => c.checked).length;
+  const toggleExportColumn = (key: string) => {
+    setExportColumns(prev => prev.map(c => c.key === key ? { ...c, checked: !c.checked } : c));
+  };
+  const selectAllExportColumns = () => setExportColumns(prev => prev.map(c => ({ ...c, checked: true })));
+  const deselectAllExportColumns = () => setExportColumns(prev => prev.map(c => ({ ...c, checked: false })));
   
   const [mentionQuery, setMentionQuery] = useState("");
   const [mentionPosition, setMentionPosition] = useState<{ start: number; end: number } | null>(null);
@@ -1338,9 +1460,16 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         setBulkWithdrawReason("");
         setBulkWithdrawDialogOpen(true);
         break;
-      case "download":
-        setBulkDownloadOption("primary");
-        setBulkDownloadDialogOpen(true);
+      case "export":
+        setExportTab("data");
+        setExportFormat("csv");
+        setExportColumns(DEFAULT_EXPORT_COLUMNS.map(c => ({ ...c })));
+        setExportIncludeAttachments(false);
+        setExportAttachmentOption("primary");
+        setEmailReportAddress("");
+        setEmailReportSchedule("now");
+        setEmailReportFormat("csv");
+        setBulkExportDialogOpen(true);
         break;
     }
   };
@@ -1398,17 +1527,75 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     setBulkWithdrawDialogOpen(false);
   };
 
-  const handleDownloadSubmit = () => {
-    const eligible = getEligibleInvoices("download");
+  const handleExportDataSubmit = () => {
+    const eligible = getEligibleInvoices("export");
+    if (exportCheckedCount === 0) {
+      toast({ title: "No columns selected", description: "Select at least one column to export.", variant: "destructive" });
+      return;
+    }
     setBulkActionLoading(true);
-    
     setTimeout(() => {
+      const timestamp = new Date().toISOString().slice(0, 10);
+      if (exportFormat === "csv") {
+        const csv = generateCSV(eligible, exportColumns);
+        downloadFile(csv, `invoices_export_${timestamp}.csv`, "text/csv;charset=utf-8;");
+      } else {
+        const xlsx = generateXLSX(eligible, exportColumns);
+        downloadFile(xlsx, `invoices_export_${timestamp}.xls`, "application/vnd.ms-excel");
+      }
+      if (exportIncludeAttachments) {
+        toast({
+          title: "Export complete",
+          description: `Exported ${eligible.length} invoice${eligible.length > 1 ? 's' : ''} as ${exportFormat === "csv" ? "CSV" : "Excel"}. Attachment ZIP is being prepared separately.`,
+        });
+      } else {
+        toast({
+          title: "Export complete",
+          description: `Exported ${eligible.length} invoice${eligible.length > 1 ? 's' : ''} as ${exportFormat === "csv" ? "CSV" : "Excel"}.`,
+        });
+      }
       setBulkActionLoading(false);
+      setBulkExportDialogOpen(false);
+      handleClearSelection();
+    }, 500);
+  };
+
+  const handleExportAttachmentsSubmit = () => {
+    const eligible = getEligibleInvoices("export");
+    setBulkActionLoading(true);
+    setTimeout(() => {
       toast({
         title: "Download started",
-        description: `Preparing ${bulkDownloadOption === "all" ? "all attachments" : "primary documents"} for ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
+        description: `Preparing ${exportAttachmentOption === "all" ? "all attachments" : "primary documents"} for ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
       });
-      setBulkDownloadDialogOpen(false);
+      setBulkActionLoading(false);
+      setBulkExportDialogOpen(false);
+      handleClearSelection();
+    }, 800);
+  };
+
+  const handleEmailReportSubmit = () => {
+    const eligible = getEligibleInvoices("export");
+    if (!emailReportAddress.trim()) {
+      toast({ title: "Email required", description: "Enter a recipient email address.", variant: "destructive" });
+      return;
+    }
+    setBulkActionLoading(true);
+    setTimeout(() => {
+      const scheduleLabels: Record<string, string> = { now: "One-time report", daily: "Daily report", weekly: "Weekly report", monthly: "Monthly report" };
+      if (emailReportSchedule === "now") {
+        toast({
+          title: "Report sent",
+          description: `${emailReportFormat === "csv" ? "CSV" : "Excel"} report for ${eligible.length} invoice${eligible.length > 1 ? 's' : ''} sent to ${emailReportAddress}.`,
+        });
+      } else {
+        toast({
+          title: "Report scheduled",
+          description: `${scheduleLabels[emailReportSchedule]} (${emailReportFormat === "csv" ? "CSV" : "Excel"}) will be sent to ${emailReportAddress}.`,
+        });
+      }
+      setBulkActionLoading(false);
+      setBulkExportDialogOpen(false);
       handleClearSelection();
     }, 800);
   };
@@ -1503,12 +1690,12 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleBulkAction("download")}
-              disabled={!isActionEnabled("download")}
-              data-testid="bulk-action-download"
+              onClick={() => handleBulkAction("export")}
+              disabled={!isActionEnabled("export")}
+              data-testid="bulk-action-export"
             >
               <Download className="h-4 w-4 mr-2" />
-              Download
+              Export
             </Button>
             <Button
               variant="outline"
@@ -2418,62 +2605,249 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         </DialogContent>
       </Dialog>
 
-      <Dialog open={bulkDownloadDialogOpen} onOpenChange={setBulkDownloadDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog open={bulkExportDialogOpen} onOpenChange={setBulkExportDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2" data-testid="text-export-dialog-title">
               <Download className="h-5 w-5" />
-              Download Invoices
+              Export Invoices
             </DialogTitle>
             <DialogDescription>
-              Download documents for {getEligibleInvoices("download").length} invoice{getEligibleInvoices("download").length !== 1 ? 's' : ''}.
+              {getEligibleInvoices("export").length} invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''} selected for export.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-3">
-              <Label>Download Options</Label>
-              <div className="space-y-2">
-                <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
-                  <input
-                    type="radio"
-                    name="download-option"
-                    value="primary"
-                    checked={bulkDownloadOption === "primary"}
-                    onChange={() => setBulkDownloadOption("primary")}
-                    className="h-4 w-4"
-                    data-testid="radio-download-primary"
-                  />
-                  <div>
-                    <div className="font-medium text-sm">Primary documents only</div>
-                    <div className="text-xs text-muted-foreground">Download only the main invoice PDF files</div>
+
+          <Tabs value={exportTab} onValueChange={setExportTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="data" className="gap-1.5" data-testid="tab-export-data">
+                <FileText className="h-3.5 w-3.5" />
+                Export Data
+              </TabsTrigger>
+              <TabsTrigger value="attachments" className="gap-1.5" data-testid="tab-export-attachments">
+                <Paperclip className="h-3.5 w-3.5" />
+                Attachments
+              </TabsTrigger>
+              <TabsTrigger value="email" className="gap-1.5" data-testid="tab-export-email">
+                <Mail className="h-3.5 w-3.5" />
+                Email Report
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="data" className="space-y-4 mt-4">
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Format</Label>
+                <RadioGroup
+                  value={exportFormat}
+                  onValueChange={(val) => setExportFormat(val as ExportFormat)}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="csv" id="export-format-csv" data-testid="radio-export-csv" />
+                    <Label htmlFor="export-format-csv" className="flex items-center gap-1.5 cursor-pointer">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                      CSV
+                    </Label>
                   </div>
-                </label>
-                <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
-                  <input
-                    type="radio"
-                    name="download-option"
-                    value="all"
-                    checked={bulkDownloadOption === "all"}
-                    onChange={() => setBulkDownloadOption("all")}
-                    className="h-4 w-4"
-                    data-testid="radio-download-all"
-                  />
-                  <div>
-                    <div className="font-medium text-sm">All attachments</div>
-                    <div className="text-xs text-muted-foreground">Include all supporting documents and attachments</div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="xlsx" id="export-format-xlsx" data-testid="radio-export-xlsx" />
+                    <Label htmlFor="export-format-xlsx" className="flex items-center gap-1.5 cursor-pointer">
+                      <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+                      Excel (.xls)
+                    </Label>
                   </div>
-                </label>
+                </RadioGroup>
               </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setBulkDownloadDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleDownloadSubmit} disabled={bulkActionLoading} data-testid="button-start-download">
-              {bulkActionLoading ? "Preparing..." : "Download ZIP"}
-            </Button>
-          </DialogFooter>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <Label className="text-sm font-medium">Columns ({exportCheckedCount} of {exportColumns.length})</Label>
+                  <div className="flex gap-2 items-center">
+                    <Button variant="ghost" size="sm" onClick={selectAllExportColumns} data-testid="button-export-select-all">Select all</Button>
+                    <span className="text-xs text-muted-foreground">/</span>
+                    <Button variant="ghost" size="sm" onClick={deselectAllExportColumns} data-testid="button-export-deselect-all">Deselect all</Button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {exportColumns.map(col => (
+                    <div key={col.key} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`export-col-${col.key}`}
+                        checked={col.checked}
+                        onCheckedChange={() => toggleExportColumn(col.key)}
+                        data-testid={`checkbox-export-col-${col.key}`}
+                      />
+                      <Label htmlFor={`export-col-${col.key}`} className="text-sm cursor-pointer">{col.label}</Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 p-3 border rounded-md">
+                <Checkbox
+                  id="export-include-attachments"
+                  checked={exportIncludeAttachments}
+                  onCheckedChange={(checked) => setExportIncludeAttachments(checked === true)}
+                  data-testid="checkbox-export-include-attachments"
+                />
+                <Label htmlFor="export-include-attachments" className="text-sm cursor-pointer">
+                  Also download attachments as ZIP
+                </Label>
+              </div>
+
+              <div className="bg-muted/50 rounded-md p-3">
+                <p className="text-sm text-muted-foreground" data-testid="text-export-data-summary">
+                  {getEligibleInvoices("export").length} invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''} will be exported with {exportCheckedCount} column{exportCheckedCount !== 1 ? 's' : ''} as {exportFormat === "csv" ? "CSV" : "Excel"}.
+                  {exportIncludeAttachments ? " Attachments will be downloaded separately." : ""}
+                </p>
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setBulkExportDialogOpen(false)} data-testid="button-export-data-cancel">Cancel</Button>
+                <Button
+                  onClick={handleExportDataSubmit}
+                  disabled={bulkActionLoading || exportCheckedCount === 0}
+                  data-testid="button-export-data-confirm"
+                >
+                  {bulkActionLoading ? "Exporting..." : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Export {getEligibleInvoices("export").length} Invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''}
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </TabsContent>
+
+            <TabsContent value="attachments" className="space-y-4 mt-4">
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Attachment Options</Label>
+                <RadioGroup
+                  value={exportAttachmentOption}
+                  onValueChange={(val) => setExportAttachmentOption(val as "primary" | "all")}
+                  className="space-y-2"
+                >
+                  <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
+                    <RadioGroupItem value="primary" id="attachment-primary" data-testid="radio-attachment-primary" />
+                    <div>
+                      <div className="font-medium text-sm">Primary documents only</div>
+                      <div className="text-xs text-muted-foreground">Download only the main invoice PDF files</div>
+                    </div>
+                  </label>
+                  <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
+                    <RadioGroupItem value="all" id="attachment-all" data-testid="radio-attachment-all" />
+                    <div>
+                      <div className="font-medium text-sm">All attachments</div>
+                      <div className="text-xs text-muted-foreground">Include all supporting documents and attachments</div>
+                    </div>
+                  </label>
+                </RadioGroup>
+              </div>
+
+              <div className="bg-muted/50 rounded-md p-3">
+                <p className="text-sm text-muted-foreground" data-testid="text-export-attachments-summary">
+                  {exportAttachmentOption === "primary" ? "Primary documents" : "All attachments"} for {getEligibleInvoices("export").length} invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''} will be bundled into a ZIP file.
+                </p>
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setBulkExportDialogOpen(false)} data-testid="button-export-attachments-cancel">Cancel</Button>
+                <Button onClick={handleExportAttachmentsSubmit} disabled={bulkActionLoading} data-testid="button-export-attachments-confirm">
+                  {bulkActionLoading ? "Preparing..." : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Download ZIP
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </TabsContent>
+
+            <TabsContent value="email" className="space-y-4 mt-4">
+              <div className="space-y-3">
+                <Label htmlFor="email-report-address" className="text-sm font-medium">Recipient Email</Label>
+                <Input
+                  id="email-report-address"
+                  type="email"
+                  placeholder="name@company.com"
+                  value={emailReportAddress}
+                  onChange={(e) => setEmailReportAddress(e.target.value)}
+                  data-testid="input-email-report-address"
+                />
+              </div>
+
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Report Format</Label>
+                <RadioGroup
+                  value={emailReportFormat}
+                  onValueChange={(val) => setEmailReportFormat(val as ExportFormat)}
+                  className="flex gap-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="csv" id="email-format-csv" data-testid="radio-email-format-csv" />
+                    <Label htmlFor="email-format-csv" className="flex items-center gap-1.5 cursor-pointer">
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                      CSV
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="xlsx" id="email-format-xlsx" data-testid="radio-email-format-xlsx" />
+                    <Label htmlFor="email-format-xlsx" className="flex items-center gap-1.5 cursor-pointer">
+                      <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
+                      Excel (.xls)
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+
+              <div className="space-y-3">
+                <Label className="text-sm font-medium">Schedule</Label>
+                <Select value={emailReportSchedule} onValueChange={(val) => setEmailReportSchedule(val as "now" | "daily" | "weekly" | "monthly")}>
+                  <SelectTrigger data-testid="select-email-schedule">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="now" data-testid="select-email-schedule-now">
+                      <span className="flex items-center gap-2"><Send className="h-3.5 w-3.5" /> Send now (one-time)</span>
+                    </SelectItem>
+                    <SelectItem value="daily" data-testid="select-email-schedule-daily">
+                      <span className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /> Daily</span>
+                    </SelectItem>
+                    <SelectItem value="weekly" data-testid="select-email-schedule-weekly">
+                      <span className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /> Weekly</span>
+                    </SelectItem>
+                    <SelectItem value="monthly" data-testid="select-email-schedule-monthly">
+                      <span className="flex items-center gap-2"><Clock className="h-3.5 w-3.5" /> Monthly</span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="bg-muted/50 rounded-md p-3">
+                <p className="text-sm text-muted-foreground" data-testid="text-email-report-summary">
+                  {emailReportSchedule === "now"
+                    ? `A one-time ${emailReportFormat === "csv" ? "CSV" : "Excel"} report for ${getEligibleInvoices("export").length} invoice${getEligibleInvoices("export").length !== 1 ? 's' : ''} will be sent${emailReportAddress ? ` to ${emailReportAddress}` : ""}.`
+                    : `A ${emailReportSchedule} ${emailReportFormat === "csv" ? "CSV" : "Excel"} report will be sent${emailReportAddress ? ` to ${emailReportAddress}` : ""}.`
+                  }
+                </p>
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setBulkExportDialogOpen(false)} data-testid="button-email-report-cancel">Cancel</Button>
+                <Button
+                  onClick={handleEmailReportSubmit}
+                  disabled={bulkActionLoading || !emailReportAddress.trim()}
+                  data-testid="button-email-report-confirm"
+                >
+                  {bulkActionLoading ? "Sending..." : (
+                    <>
+                      <Mail className="h-4 w-4 mr-2" />
+                      {emailReportSchedule === "now" ? "Send Report" : "Schedule Report"}
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </TabsContent>
+          </Tabs>
         </DialogContent>
       </Dialog>
     </div>

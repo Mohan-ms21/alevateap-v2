@@ -67,3 +67,15 @@ Alevate AP is built on a multi-tenancy and multi-ERP architecture, supporting is
     *   SAP On-Prem Connector (SAP ECC)
     *   Microsoft Dynamics 365 Business Central Connector
 *   **Identity Management**: Azure AD (production authentication)
+
+## Key Feature Notes
+
+### Invoice Table Export (Bulk Action)
+The InvoiceTable component (`client/src/components/InvoiceTable.tsx`) includes a comprehensive Export bulk action (replaces the former "Download" action). When invoices are selected, the Export button opens a tabbed dialog with three modes:
+- **Export Data**: CSV or Excel format selection, configurable column picker (13 columns), optional "also download attachments as ZIP" checkbox. Generates and downloads the file client-side.
+- **Attachments**: Download primary documents only or all attachments as a ZIP bundle.
+- **Email Report**: Send a one-time or scheduled (daily/weekly/monthly) report to a specified email address in CSV or Excel format.
+
+Export utility functions (`generateCSV`, `generateXLSX`, `downloadFile`, `getInvoiceFieldValue`) are defined within InvoiceTable.tsx. The top-level Export button was removed from `Invoices.tsx` — all export functionality is consolidated in the bulk action toolbar.
+
+UI components used: `@/components/ui/tabs` (shadcn Tabs), `@/components/ui/radio-group` (shadcn RadioGroup).
