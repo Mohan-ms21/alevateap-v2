@@ -217,7 +217,7 @@ export default function CreateInvoice() {
 
   return (
     <div className="space-y-6">
-      <div className="sticky top-0 z-50 bg-background pb-4 border-b -mx-6 px-6 -mt-6 pt-6">
+      <div className="sticky -top-6 z-50 bg-background pb-4 border-b -mx-6 px-6 pt-6">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-4">
             <Link href="/invoices">
