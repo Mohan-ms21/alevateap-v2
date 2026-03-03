@@ -7,7 +7,8 @@ import {
   BookOpen, RefreshCw, Activity, Gauge, UserCheck, ArrowRight, Star,
   FileText, FlaskConical, Download, Ban, XCircle, HandMetal, Lightbulb,
   GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck,
-  Lock, BadgeCheck, ExternalLink, Globe, Eraser
+  Lock, BadgeCheck, ExternalLink, Globe, Eraser, Upload, FileSpreadsheet,
+  File, ChevronDown, ChevronUp, Info
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -1552,6 +1553,37 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
   const [showSimulation, setShowSimulation] = useState(false);
   const [selectedSimInvoice, setSelectedSimInvoice] = useState<string | null>(null);
 
+  const [alevateBrainEnabled, setAlevateBrainEnabled] = useState(false);
+  const [tier3ActiveTab, setTier3ActiveTab] = useState("historical");
+  const [uploadedDocs, setUploadedDocs] = useState<{
+    id: string;
+    name: string;
+    type: string;
+    size: string;
+    uploadedAt: string;
+    status: "processing" | "active" | "error";
+  }[]>([
+    {
+      id: "doc-1",
+      name: "AP_Policy_Manual_2025.pdf",
+      type: "pdf",
+      size: "2.4 MB",
+      uploadedAt: "Jan 15, 2026",
+      status: "active",
+    },
+    {
+      id: "doc-2",
+      name: "Approval_Authority_Matrix.xlsx",
+      type: "xlsx",
+      size: "348 KB",
+      uploadedAt: "Jan 20, 2026",
+      status: "active",
+    },
+  ]);
+  const [dragOver, setDragOver] = useState(false);
+  const [tier1Expanded, setTier1Expanded] = useState(false);
+  const [tier2Expanded, setTier2Expanded] = useState(true);
+
   const updateConfig = <K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) => {
     setConfig(prev => ({ ...prev, [key]: value, lastModified: new Date().toISOString().split('T')[0] }));
   };
@@ -2220,163 +2252,510 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
             )}
           </TabsContent>
 
-          <TabsContent value="knowledge" className="space-y-4 mt-0">
-            {config.isPreTrained && (
-              <Card className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-full bg-blue-100 dark:bg-blue-900/50">
-                        <Globe className="h-5 w-5 text-blue-600" />
+          <TabsContent value="knowledge" className="space-y-3 mt-0">
+
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/40 border border-muted">
+              <Info className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                When this agent needs to make a decision, it consults intelligence tiers in order —
+                <span className="font-medium text-foreground">
+                  {" "}Your Intelligence → Alevate AP Brain → Universal Intelligence
+                </span>
+                . Higher tiers take precedence. The agent falls back to the next tier only when the current tier has insufficient data.
+              </p>
+            </div>
+
+            <div className="rounded-lg border overflow-hidden">
+              <button
+                className="w-full flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-900/60 transition-colors text-left"
+                onClick={() => setTier1Expanded(!tier1Expanded)}
+                data-testid="button-expand-tier1"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-6 h-6 rounded-full bg-slate-600 text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">T3</div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">Universal Intelligence</span>
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+                        Always Active
+                      </span>
+                      <Lock className="h-3 w-3 text-muted-foreground" />
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">Fallback layer — global AP knowledge built into the LLM</p>
+                  </div>
+                </div>
+                {tier1Expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+              </button>
+
+              {tier1Expanded && (
+                <div className="p-4 border-t bg-background space-y-3">
+                  <p className="text-xs text-muted-foreground">
+                    This agent was pre-trained on a global synthetic dataset covering AP best practices across industries. This knowledge is always available as the final fallback when your organization has no historical data for a specific scenario.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { label: "Math & Amount Logic", example: '"$10 ≠ $12, flag variance"' },
+                      { label: "UOM Conversions", example: '"12 items = 1 Dozen"' },
+                      { label: "Tax Rules by Region", example: '"VAT ~20% in UK"' },
+                      { label: "Exception Patterns", example: '"Service = 2-way match"' },
+                      { label: "Invoice Classification", example: '"Material vs. Service"' },
+                      { label: "Fraud Indicators", example: '"New bank + new vendor"' },
+                    ].map((item) => (
+                      <div key={item.label} className="p-2.5 rounded-md bg-muted/30 border border-muted">
+                        <p className="text-xs font-medium">{item.label}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5 italic">e.g. {item.example}</p>
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-blue-700 dark:text-blue-400">Global Alevate Intelligence</span>
-                          <Lock className="h-3 w-3 text-blue-500" />
+                    ))}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+                    <Lock className="h-3 w-3" />
+                    Managed and updated by Alevate AP. Cannot be modified.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className={`rounded-lg border overflow-hidden transition-colors ${alevateBrainEnabled ? "border-violet-200 dark:border-violet-800" : "border-muted"}`}>
+              <button
+                className={`w-full flex items-center justify-between p-4 transition-colors text-left ${alevateBrainEnabled ? "bg-violet-50 dark:bg-violet-950/30 hover:bg-violet-100 dark:hover:bg-violet-950/50" : "bg-muted/30 hover:bg-muted/50"}`}
+                onClick={() => setTier2Expanded(!tier2Expanded)}
+                data-testid="button-expand-tier2"
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${alevateBrainEnabled ? "bg-violet-600 text-white" : "bg-muted-foreground/30 text-muted-foreground"}`}>T2</div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold">Alevate AP Brain</span>
+                      {alevateBrainEnabled ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 font-medium flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse inline-block" />
+                          Active
+                        </span>
+                      ) : (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">Opt-In Required</span>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5">Aggregate intelligence from anonymized Alevate AP customer data</p>
+                  </div>
+                </div>
+                {tier2Expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+              </button>
+
+              {tier2Expanded && (
+                <div className="p-4 border-t bg-background space-y-4">
+                  <div className={`flex items-start justify-between gap-4 p-3 rounded-lg border ${alevateBrainEnabled ? "border-violet-200 bg-violet-50/50 dark:bg-violet-950/20 dark:border-violet-800" : "border-muted bg-muted/20"}`}>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Sparkles className={`h-4 w-4 ${alevateBrainEnabled ? "text-violet-600" : "text-muted-foreground"}`} />
+                        <Label className="text-sm font-medium">Enable Alevate AP Brain</Label>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Allow this agent to learn from anonymized patterns across all Alevate AP customers. Your data is never shared — only anonymized statistical patterns are contributed. You can opt out at any time.
+                      </p>
+                      {alevateBrainEnabled && (
+                        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-violet-200 dark:border-violet-800">
+                          <div className="text-center">
+                            <p className="text-sm font-bold text-violet-700 dark:text-violet-400">2,847</p>
+                            <p className="text-[10px] text-muted-foreground">companies</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-sm font-bold text-violet-700 dark:text-violet-400">14.2M</p>
+                            <p className="text-[10px] text-muted-foreground">anonymized invoices</p>
+                          </div>
+                          <div className="text-center">
+                            <p className="text-sm font-bold text-green-600">Updated daily</p>
+                            <p className="text-[10px] text-muted-foreground">last: 6h ago</p>
+                          </div>
                         </div>
-                        <p className="text-xs text-blue-600/80 dark:text-blue-400/80 mt-0.5">
-                          Pre-trained on 500,000+ enterprise invoices across industries
-                        </p>
+                      )}
+                    </div>
+                    <Switch checked={alevateBrainEnabled} onCheckedChange={setAlevateBrainEnabled} data-testid="switch-alevate-brain" />
+                  </div>
+
+                  {alevateBrainEnabled && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium flex items-center gap-1.5">
+                        <GraduationCap className="h-3.5 w-3.5 text-violet-600" />
+                        What this agent learns from the AP Brain:
+                      </p>
+                      <div className="space-y-1.5">
+                        {(config.type === "matching" ? [
+                          "In manufacturing, 94% of material invoices use 3-way match",
+                          "Service invoices from IT vendors rarely have GRs — 2-way is standard",
+                          "For Dell/HP/Lenovo: 99% of serial number mismatches are UOM errors",
+                        ] : config.type === "exception" ? [
+                          "In manufacturing, 85% of price variances under $50 are approved",
+                          "Missing PO exceptions: 73% resolved by linking to blanket PO",
+                          "Tax mismatches under 2%: auto-resolved in 91% of industry cases",
+                        ] : config.type === "coding" ? [
+                          "Cloud subscription invoices → GL-5100 in 89% of tech companies",
+                          "Office supplies under $200 → rarely require cost center split",
+                          "Construction WBS codes: historical patterns outperform vendor defaults",
+                        ] : config.type === "approval" ? [
+                          "Recurring utility invoices auto-approved in 96% of companies",
+                          "Invoices with full 3-way match: 88% auto-approved industry-wide",
+                          "OOO escalation: backup approver resolves 94% within 4 hours",
+                        ] : [
+                          "Industry benchmark: 84% touchless rate for companies your size",
+                          "Most common exception type: Price Variance (31% of all exceptions)",
+                          "Average approval SLA: 18 hours for invoices under $10,000",
+                        ]).map((insight, i) => (
+                          <div key={i} className="flex items-start gap-2 p-2 rounded-md bg-violet-50/50 dark:bg-violet-950/20 border border-violet-100 dark:border-violet-900">
+                            <Sparkles className="h-3 w-3 text-violet-500 flex-shrink-0 mt-0.5" />
+                            <p className="text-xs text-foreground leading-relaxed">{insight}</p>
+                          </div>
+                        ))}
                       </div>
-                    </div>
-                    <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-400">
-                      Read-Only
-                    </Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            <Card className={config.isPreTrained ? "border-primary/30" : ""}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Database className="h-4 w-4 text-purple-600" />
-                  {config.isPreTrained ? "Fine-tune on YOUR Data" : "Training Data Source"}
-                </CardTitle>
-                <CardDescription>
-                  {config.isPreTrained 
-                    ? "Customize this agent with your organization's historical patterns"
-                    : "Control what historical data this agent learns from"
-                  }
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Checkbox 
-                      checked={config.knowledge?.learnFromHistory ?? true}
-                      onCheckedChange={(checked) => updateKnowledge("learnFromHistory", !!checked)}
-                      data-testid="checkbox-learn-history"
-                    />
-                    <div>
-                      <Label className="text-sm">Learn from Historical Invoices</Label>
-                      <p className="text-xs text-muted-foreground">Use past invoice patterns to improve decisions</p>
-                    </div>
-                  </div>
-                </div>
-
-                {config.knowledge?.learnFromHistory && (
-                  <div className="ml-7 space-y-3">
-                    <div className="flex items-center gap-4">
-                      <Label className="text-sm min-w-[120px]">Time Period:</Label>
-                      <Select 
-                        value={String(config.knowledge?.historyMonths || 12)} 
-                        onValueChange={(v) => updateKnowledge("historyMonths", parseInt(v))}
-                      >
-                        <SelectTrigger className="w-[180px]" data-testid="select-history-months">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="3">Last 3 months</SelectItem>
-                          <SelectItem value="6">Last 6 months</SelectItem>
-                          <SelectItem value="12">Last 12 months</SelectItem>
-                          <SelectItem value="24">Last 24 months</SelectItem>
-                          <SelectItem value="36">Last 36 months</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                )}
-
-                <Separator />
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Checkbox 
-                      checked={config.knowledge?.excludeVoidedInvoices ?? true}
-                      onCheckedChange={(checked) => updateKnowledge("excludeVoidedInvoices", !!checked)}
-                      data-testid="checkbox-exclude-voided"
-                    />
-                    <div>
-                      <Label className="text-sm">Exclude Voided Invoices</Label>
-                      <p className="text-xs text-muted-foreground">Don't learn from cancelled or voided transactions</p>
-                    </div>
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div className="space-y-3">
-                  <Label className="text-sm flex items-center gap-2">
-                    <Building2 className="h-4 w-4" />
-                    Excluded Vendors
-                  </Label>
-                  <p className="text-xs text-muted-foreground">Don't learn patterns from these vendors (e.g., one-time vendors with unusual patterns)</p>
-                  <div className="flex gap-2">
-                    <Input 
-                      placeholder="Add vendor name to exclude..."
-                      id="exclude-vendor-input"
-                      data-testid="input-exclude-vendor"
-                    />
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => {
-                        const input = document.getElementById("exclude-vendor-input") as HTMLInputElement;
-                        if (input.value.trim()) {
-                          updateKnowledge("excludedVendors", [...(config.knowledge?.excludedVendors || []), input.value.trim()]);
-                          input.value = "";
-                        }
-                      }}
-                      data-testid="button-add-excluded-vendor"
-                    >
-                      Add
-                    </Button>
-                  </div>
-                  {config.knowledge?.excludedVendors && config.knowledge.excludedVendors.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {config.knowledge.excludedVendors.map((vendor, idx) => (
-                        <Badge key={idx} variant="secondary" className="gap-1">
-                          {vendor}
-                          <button 
-                            onClick={() => updateKnowledge("excludedVendors", config.knowledge!.excludedVendors.filter((_, i) => i !== idx))}
-                            className="ml-1 hover:text-destructive"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </Badge>
-                      ))}
                     </div>
                   )}
-                </div>
-              </CardContent>
-            </Card>
 
-            <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm flex items-center gap-2">
+                  {!alevateBrainEnabled && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                      <Info className="h-3.5 w-3.5 flex-shrink-0" />
+                      Enable to see industry insights specific to this agent type and improve decision accuracy from Day 1.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-lg border border-primary/20 overflow-hidden">
+              <div className="flex items-center gap-3 p-4 bg-primary/5">
+                <div className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0">T1</div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold">Your Intelligence</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 font-medium flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse" />
+                      Highest Priority
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">Your policies, historical data, and vendor master — checked first, always takes precedence</p>
+                </div>
+              </div>
+
+              <div className="border-t">
+                <Tabs value={tier3ActiveTab} onValueChange={setTier3ActiveTab}>
+                  <TabsList className="w-full rounded-none bg-muted/40 border-b h-auto p-0 gap-0">
+                    {[
+                      { value: "historical", label: "Historical Data", icon: History },
+                      { value: "documents", label: "Documents", icon: FileText },
+                      { value: "vendor", label: "Vendor Master", icon: Building2 },
+                    ].map((tab) => (
+                      <TabsTrigger
+                        key={tab.value}
+                        value={tab.value}
+                        className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-background py-2.5 text-xs gap-1.5"
+                        data-testid={`tab-tier3-${tab.value}`}
+                      >
+                        <tab.icon className="h-3.5 w-3.5" />
+                        {tab.label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+
+                  <TabsContent value="historical" className="p-4 space-y-4 mt-0">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <Checkbox
+                          checked={config.knowledge?.learnFromHistory ?? true}
+                          onCheckedChange={(checked) => updateKnowledge("learnFromHistory", !!checked)}
+                          data-testid="checkbox-learn-history"
+                        />
+                        <div>
+                          <Label className="text-sm">Learn from Historical Invoices</Label>
+                          <p className="text-xs text-muted-foreground">Use your past invoice processing patterns to improve decisions</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {config.knowledge?.learnFromHistory && (
+                      <div className="ml-7 space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Label className="text-xs text-muted-foreground min-w-[80px]">Time Period</Label>
+                          <Select
+                            value={String(config.knowledge?.historyMonths ?? 12)}
+                            onValueChange={(v) => updateKnowledge("historyMonths", parseInt(v))}
+                          >
+                            <SelectTrigger className="w-[180px] h-8 text-xs" data-testid="select-history-months">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="3">Last 3 months</SelectItem>
+                              <SelectItem value="6">Last 6 months</SelectItem>
+                              <SelectItem value="12">Last 12 months</SelectItem>
+                              <SelectItem value="24">Last 24 months</SelectItem>
+                              <SelectItem value="36">Last 36 months</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                    )}
+
+                    <Separator />
+
+                    <div className="flex items-center gap-3">
+                      <Checkbox
+                        checked={config.knowledge?.excludeVoidedInvoices ?? true}
+                        onCheckedChange={(checked) => updateKnowledge("excludeVoidedInvoices", !!checked)}
+                        data-testid="checkbox-exclude-voided"
+                      />
+                      <div>
+                        <Label className="text-sm">Exclude Voided Invoices</Label>
+                        <p className="text-xs text-muted-foreground">Don't learn from cancelled or voided transactions</p>
+                      </div>
+                    </div>
+
+                    <Separator />
+
+                    <div className="space-y-2">
+                      <Label className="text-sm flex items-center gap-2">
+                        <Building2 className="h-3.5 w-3.5" />
+                        Excluded Vendors
+                      </Label>
+                      <p className="text-xs text-muted-foreground">Don't learn patterns from these vendors (e.g., one-time vendors with atypical behavior)</p>
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Add vendor name..."
+                          id="exclude-vendor-input"
+                          className="h-8 text-xs"
+                          data-testid="input-exclude-vendor"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          onClick={() => {
+                            const input = document.getElementById("exclude-vendor-input") as HTMLInputElement;
+                            if (input?.value.trim()) {
+                              updateKnowledge("excludedVendors", [...(config.knowledge?.excludedVendors || []), input.value.trim()]);
+                              input.value = "";
+                            }
+                          }}
+                          data-testid="button-add-excluded-vendor"
+                        >
+                          Add
+                        </Button>
+                      </div>
+                      {config.knowledge?.excludedVendors && config.knowledge.excludedVendors.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {config.knowledge.excludedVendors.map((vendor, idx) => (
+                            <Badge key={idx} variant="secondary" className="gap-1 text-xs">
+                              {vendor}
+                              <button
+                                onClick={() => updateKnowledge("excludedVendors", config.knowledge!.excludedVendors.filter((_, i) => i !== idx))}
+                                className="ml-0.5 hover:text-destructive"
+                                data-testid={`button-remove-excluded-vendor-${idx}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <div className="p-2.5 rounded-lg bg-muted/30 border text-center">
+                        <p className="text-base font-bold text-green-600">12,400</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">historical invoices loaded</p>
+                      </div>
+                      <div className="p-2.5 rounded-lg bg-muted/30 border text-center">
+                        <div className="flex items-center justify-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse inline-block" />
+                          <p className="text-base font-bold">Live</p>
+                        </div>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">last updated 2h ago</p>
+                      </div>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="documents" className="p-4 space-y-4 mt-0">
+                    <div>
+                      <p className="text-sm font-medium">Policy & Reference Documents</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Upload your AP policy manual, approval authority matrix, vendor agreements, and other reference documents. The agent reads these to understand your organization's specific rules and automatically applies them during processing.
+                      </p>
+                    </div>
+
+                    <div
+                      className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors cursor-pointer ${dragOver ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/20"}`}
+                      onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                      onDragLeave={() => setDragOver(false)}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setDragOver(false);
+                        const files = Array.from(e.dataTransfer.files);
+                        const newDocs = files.map((f) => ({
+                          id: `doc-${Date.now()}-${f.name}`,
+                          name: f.name,
+                          type: f.name.split(".").pop() ?? "file",
+                          size: `${(f.size / 1024).toFixed(0)} KB`,
+                          uploadedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+                          status: "processing" as const,
+                        }));
+                        setUploadedDocs((prev) => [...prev, ...newDocs]);
+                        setTimeout(() => {
+                          setUploadedDocs((prev) => prev.map((d) => newDocs.find((n) => n.id === d.id) ? { ...d, status: "active" as const } : d));
+                        }, 1500);
+                      }}
+                      onClick={() => {
+                        const input = document.createElement("input");
+                        input.type = "file";
+                        input.multiple = true;
+                        input.accept = ".pdf,.docx,.xlsx,.xls,.txt,.doc";
+                        input.onchange = (e) => {
+                          const files = Array.from((e.target as HTMLInputElement).files ?? []);
+                          const newDocs = files.map((f) => ({
+                            id: `doc-${Date.now()}-${f.name}`,
+                            name: f.name,
+                            type: f.name.split(".").pop() ?? "file",
+                            size: `${(f.size / 1024).toFixed(0)} KB`,
+                            uploadedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+                            status: "processing" as const,
+                          }));
+                          setUploadedDocs((prev) => [...prev, ...newDocs]);
+                          setTimeout(() => {
+                            setUploadedDocs((prev) => prev.map((d) => newDocs.find((n) => n.id === d.id) ? { ...d, status: "active" as const } : d));
+                          }, 1500);
+                        };
+                        input.click();
+                      }}
+                      data-testid="zone-doc-upload"
+                    >
+                      <Upload className={`h-8 w-8 mx-auto mb-2 ${dragOver ? "text-primary" : "text-muted-foreground/50"}`} />
+                      <p className="text-sm font-medium">Drop files here or click to upload</p>
+                      <p className="text-xs text-muted-foreground mt-1">PDF, Word (.docx), Excel (.xlsx), plain text (.txt) · Max 25 MB per file</p>
+                    </div>
+
+                    {uploadedDocs.length > 0 && (
+                      <div className="space-y-2">
+                        {uploadedDocs.map((doc) => {
+                          const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+                            pdf: FileText,
+                            xlsx: FileSpreadsheet,
+                            xls: FileSpreadsheet,
+                            docx: FileText,
+                            doc: FileText,
+                            txt: File,
+                          };
+                          const DocIcon = iconMap[doc.type] ?? File;
+                          const iconColor = doc.type === "pdf" ? "text-red-500" : doc.type === "xlsx" || doc.type === "xls" ? "text-green-600" : "text-blue-500";
+
+                          return (
+                            <div key={doc.id} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/10 group" data-testid={`doc-item-${doc.id}`}>
+                              <DocIcon className={`h-5 w-5 flex-shrink-0 ${iconColor}`} />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium truncate">{doc.name}</p>
+                                <p className="text-[10px] text-muted-foreground">{doc.size} · {doc.uploadedAt}</p>
+                              </div>
+                              <div className="flex items-center gap-2 flex-shrink-0">
+                                {doc.status === "processing" ? (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 flex items-center gap-1">
+                                    <RefreshCw className="h-2.5 w-2.5 animate-spin" />
+                                    Processing
+                                  </span>
+                                ) : doc.status === "error" ? (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700">Error</span>
+                                ) : (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 flex items-center gap-1">
+                                    <CircleCheck className="h-2.5 w-2.5" />
+                                    Active
+                                  </span>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity"
+                                  onClick={() => setUploadedDocs((prev) => prev.filter((d) => d.id !== doc.id))}
+                                  data-testid={`button-remove-doc-${doc.id}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {uploadedDocs.length === 0 && (
+                      <p className="text-xs text-muted-foreground text-center py-2">No documents uploaded yet</p>
+                    )}
+
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                      <Info className="h-3.5 w-3.5 text-blue-500 flex-shrink-0 mt-0.5" />
+                      <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+                        Documents are parsed and indexed automatically. The agent will reference approval thresholds, policy exceptions, and vendor-specific rules from these files when making decisions. Re-upload to update.
+                      </p>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="vendor" className="p-4 space-y-4 mt-0">
+                    <div>
+                      <p className="text-sm font-medium">ERP Master Data</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Master data imported from your ERP on a scheduled basis. Automatically available to this agent — no configuration required.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      {[
+                        { label: "Vendor Master", count: "845 vendors", lastSync: "2h ago", status: "healthy" },
+                        { label: "Purchase Orders", count: "2,341 open POs", lastSync: "2h ago", status: "healthy" },
+                        { label: "GL Accounts", count: "1,204 accounts", lastSync: "4h ago", status: "healthy" },
+                        { label: "Cost Centers", count: "89 cost centers", lastSync: "4h ago", status: "healthy" },
+                        { label: "Tax Codes", count: "47 codes", lastSync: "12h ago", status: "healthy" },
+                        { label: "Payment Terms", count: "23 terms", lastSync: "12h ago", status: "healthy" },
+                      ].map((item) => (
+                        <div key={item.label} className="flex items-center justify-between py-2 px-3 rounded-md border bg-muted/10">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-2 h-2 rounded-full bg-green-500 flex-shrink-0" />
+                            <div>
+                              <p className="text-xs font-medium">{item.label}</p>
+                              <p className="text-[10px] text-muted-foreground">{item.count}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-[10px] text-muted-foreground">Last sync</p>
+                            <p className="text-[10px] font-medium">{item.lastSync}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+                      <RefreshCw className="h-3 w-3" />
+                      <span>Synced via SAP S/4HANA connector · Next sync in 2h</span>
+                    </div>
+
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/30 border">
+                      <Lock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        Vendor master data is read-only in agent configuration. To update vendor records, use the Suppliers page or trigger a manual ERP sync from Settings.
+                      </p>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              </div>
+            </div>
+
+            <div className="rounded-lg border overflow-hidden">
+              <div className="px-4 py-3 bg-muted/30 border-b">
+                <p className="text-sm font-semibold flex items-center gap-2">
                   <RotateCcw className="h-4 w-4 text-green-600" />
                   Feedback Loop
-                </CardTitle>
-                <CardDescription>Configure how the agent learns from corrections</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">How this agent learns from your team's corrections</p>
+              </div>
+              <div className="p-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-sm">Auto-learn from Human Corrections</Label>
-                    <p className="text-xs text-muted-foreground">Automatically incorporate user corrections into training</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">When your team overrides an agent decision, automatically incorporate that correction into Tier 1 intelligence</p>
                   </div>
-                  <Switch 
+                  <Switch
                     checked={config.knowledge?.autoLearnFromCorrections ?? true}
                     onCheckedChange={(checked) => updateKnowledge("autoLearnFromCorrections", checked)}
                     data-testid="switch-auto-learn"
@@ -2388,61 +2767,56 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label className="text-sm">Enable Continuous Learning</Label>
-                    <p className="text-xs text-muted-foreground">Agent updates its model daily based on new patterns</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Agent updates its local model daily based on new patterns and outcomes</p>
                   </div>
-                  <Switch 
+                  <Switch
                     checked={config.knowledge?.feedbackLoopEnabled ?? true}
                     onCheckedChange={(checked) => updateKnowledge("feedbackLoopEnabled", checked)}
                     data-testid="switch-feedback-loop"
                   />
                 </div>
 
-                <div className="bg-muted/50 rounded-md p-3">
-                  <div className="flex items-center gap-2 text-sm">
-                    <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-muted-foreground">Last training update:</span>
-                    <span className="font-medium">2 hours ago</span>
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div className="flex flex-col items-center justify-center p-3 bg-muted/30 rounded-lg border text-center">
+                    <span className="text-xl font-bold text-green-600">47</span>
+                    <span className="text-[10px] text-muted-foreground mt-0.5">corrections this week</span>
                   </div>
-                  <div className="flex items-center gap-2 text-sm mt-1">
-                    <CircleCheck className="h-4 w-4 text-green-600" />
-                    <span className="text-muted-foreground">Corrections incorporated:</span>
-                    <span className="font-medium text-green-600">47 this week</span>
+                  <div className="flex flex-col items-center justify-center p-3 bg-muted/30 rounded-lg border text-center">
+                    <div className="flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse inline-block" />
+                      <span className="text-sm font-semibold">Live</span>
+                    </div>
+                    <span className="text-[10px] text-muted-foreground mt-0.5">trained 2 hours ago</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
 
-            {config.isPreTrained && (
-              <Card className="border-amber-200 dark:border-amber-800">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-full bg-amber-100 dark:bg-amber-900/50">
-                        <Eraser className="h-4 w-4 text-amber-600" />
+                {config.isPreTrained && (
+                  <>
+                    <Separator />
+                    <div className="flex items-center justify-between p-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
+                      <div className="flex items-center gap-3">
+                        <Eraser className="h-4 w-4 text-amber-600 flex-shrink-0" />
+                        <div>
+                          <p className="text-sm font-medium text-amber-700 dark:text-amber-400">Clear Local Learning History</p>
+                          <p className="text-xs text-amber-600/80 dark:text-amber-400/80">Resets Tier 1 fine-tuning. Alevate AP Brain and Universal Intelligence remain intact.</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-medium text-sm text-amber-700 dark:text-amber-400">Clear Local Learning History</p>
-                        <p className="text-xs text-amber-600/80 dark:text-amber-400/80">
-                          Reset local fine-tuning if the agent learned undesired patterns. Global intelligence remains intact.
-                        </p>
-                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50 flex-shrink-0"
+                        onClick={() => { updateKnowledge("excludedVendors", []); }}
+                        data-testid="button-clear-learning"
+                      >
+                        <Eraser className="h-3 w-3 mr-1" />
+                        Forget
+                      </Button>
                     </div>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/50"
-                      onClick={() => {
-                        updateKnowledge("excludedVendors", []);
-                      }}
-                      data-testid="button-clear-learning"
-                    >
-                      <Eraser className="h-3 w-3 mr-1" />
-                      Forget
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
+                  </>
+                )}
+              </div>
+            </div>
+
           </TabsContent>
         </div>
       </Tabs>

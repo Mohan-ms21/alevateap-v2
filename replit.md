@@ -97,6 +97,15 @@ The Agents page (`client/src/pages/Agents.tsx`) has been restructured with a thr
 
 **Create/Hire Agent modals:** "Hire a Specialized Agent" (select step), "Hire New Agent" (configure step when isNew). Blue info banner about inheritance and "Inherits from [CoreAgentName]" footer on each type card.
 
+**Knowledge Tab (Tier-Based Layout):** The Knowledge tab in AgentConfigDialog uses a 4-section tier-based intelligence layout:
+1. **Resolution Tier Logic header** — explains the fallback order (Your Intelligence → Alevate AP Brain → Universal Intelligence)
+2. **T3 Universal Intelligence** — collapsible (collapsed by default), read-only, shows 6 knowledge domain cards (Math, UOM, Tax, Exceptions, Classification, Fraud)
+3. **T2 Alevate AP Brain** — collapsible (expanded by default), has opt-in toggle switch. OFF shows "Opt-In Required" pill. ON shows stats (2,847 companies, 14.2M invoices) and agent-type-specific insight chips
+4. **T1 Your Intelligence** — always expanded, has inner tabs (Historical Data, Documents, Vendor Master). Documents tab has drag-and-drop upload zone with file type icons. Vendor Master tab shows 6 ERP sync status rows
+5. **Feedback Loop** — auto-learn toggle, continuous learning toggle, 47 corrections/Live stats, Clear Learning History button (pre-trained agents only)
+
+State variables: `alevateBrainEnabled`, `tier3ActiveTab`, `uploadedDocs`, `dragOver`, `tier1Expanded`, `tier2Expanded`. New lucide icons: Upload, FileSpreadsheet, File, ChevronDown, ChevronUp, Info.
+
 ### Invoice Table Export (Bulk Action)
 The InvoiceTable component (`client/src/components/InvoiceTable.tsx`) includes a comprehensive Export bulk action (replaces the former "Download" action). When invoices are selected, the Export button opens a tabbed dialog with three modes:
 - **Export Data**: CSV or Excel format selection, configurable column picker (13 columns), optional "also download attachments as ZIP" checkbox. Generates and downloads the file client-side.
