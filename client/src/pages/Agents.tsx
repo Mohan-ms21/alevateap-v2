@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { 
   Bot, Plus, Settings, Play, Pause, Edit, Trash2,
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
@@ -8,7 +8,8 @@ import {
   FileText, FlaskConical, Download, Ban, XCircle, HandMetal, Lightbulb,
   GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck,
   Lock, BadgeCheck, ExternalLink, Globe, Eraser, Upload, FileSpreadsheet,
-  File, ChevronDown, ChevronUp, Info, Wand2, ScanLine, PlusCircle, GripVertical
+  File, ChevronDown, ChevronUp, Info, Wand2, ScanLine, PlusCircle, GripVertical,
+  ShieldAlert, ShieldCheck, Pencil, TriangleAlert
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,179 @@ interface AgentConfig {
 }
 
 type AgentType = "matching" | "validation" | "exception" | "coding" | "vendor_communications" | "approval";
+
+type GuardrailType = "hard-stop" | "ai-guidance";
+type GuardrailSource = "system" | "recommended" | "custom";
+
+interface Guardrail {
+  id: string;
+  type: GuardrailType;
+  source: GuardrailSource;
+  label: string;
+  description: string;
+  enabled: boolean;
+  threshold?: string;
+  thresholdUnit?: string;
+  editableThreshold?: boolean;
+}
+
+function getDefaultGuardrails(agentId: string, agentType: string): Guardrail[] {
+  const systemGuardrails: Guardrail[] = [
+    { id: "sys-fraud-flag", type: "hard-stop", source: "system", label: "Block on Active Fraud Flag", description: "Never process or advance any invoice where an active fraud flag exists on the vendor, regardless of agent confidence.", enabled: true },
+    { id: "sys-sanctioned-vendor", type: "hard-stop", source: "system", label: "Block Sanctioned Vendors", description: "Never process invoices from vendors or countries on enabled sanctions lists. Applies in all processing modes.", enabled: true },
+  ];
+
+  const byType: Record<string, Guardrail[]> = {
+    matching: [
+      { id: "match-closed-po", type: "hard-stop", source: "system", label: "Never Match Against Closed PO", description: "Reject any match attempt against a PO with status Closed, Archived, or Fully Delivered.", enabled: true },
+      { id: "match-invoice-age", type: "hard-stop", source: "recommended", label: "Block Invoices Older Than Threshold", description: "Reject invoices where invoice date exceeds the configured age threshold. Prevents processing of stale invoices.", enabled: true, threshold: "180", thresholdUnit: "days", editableThreshold: true },
+      { id: "match-duplicate-po", type: "ai-guidance", source: "recommended", label: "Flag Repeated PO Matching", description: "Raise a warning if the same PO number has been fully matched more than once within the lookback window.", enabled: true, threshold: "30", thresholdUnit: "days", editableThreshold: true },
+    ],
+    coding: [
+      { id: "code-inactive-gl", type: "hard-stop", source: "system", label: "Never Assign Inactive GL Account", description: "Never code to a GL account with status Closed, Blocked, or Inactive in the ERP. Prevents posting errors.", enabled: true },
+      { id: "code-locked-cc", type: "hard-stop", source: "system", label: "Never Assign Locked Cost Center", description: "Never code to a Cost Center that is locked, closed, or outside its valid date range.", enabled: true },
+      { id: "code-no-precedent", type: "hard-stop", source: "recommended", label: "Hold When No Coding Precedent Exists", description: "Route to human review when no historical coding precedent exists for this vendor and expense category combination.", enabled: true },
+      { id: "code-deviation", type: "ai-guidance", source: "recommended", label: "Flag Coding Deviations", description: "Raise a warning when suggested coding differs from the coding used on this vendor's last 5 invoices.", enabled: true, threshold: "5", thresholdUnit: "invoices", editableThreshold: true },
+    ],
+    validation: [
+      { id: "val-bank-change", type: "hard-stop", source: "system", label: "Block Unapproved Bank Detail Changes", description: "Never advance an invoice if the vendor's bank details have changed and the change has not received secondary approval.", enabled: true },
+      { id: "val-eu-vat", type: "hard-stop", source: "recommended", label: "Reject Invalid EU VAT Numbers", description: "Reject invoices from EU suppliers where the VAT number is missing, malformed, or fails VIES validation.", enabled: true },
+      { id: "val-invoice-age", type: "ai-guidance", source: "recommended", label: "Flag Aged Invoices for Review", description: "Flag invoices older than the threshold for special period-end review before processing.", enabled: true, threshold: "90", thresholdUnit: "days", editableThreshold: true },
+    ],
+    exception: [
+      { id: "exc-no-auto-duplicate", type: "hard-stop", source: "system", label: "Never Auto-Resolve Duplicate Exceptions", description: "Duplicate invoice exceptions must always be reviewed and confirmed by a human. Auto-resolution is prohibited regardless of confidence.", enabled: true },
+      { id: "exc-no-fraud-resolve", type: "hard-stop", source: "system", label: "Never Auto-Resolve With Active Fraud Flag", description: "Any exception on an invoice where a fraud flag is active must be escalated to AP Manager. Auto-resolution is blocked.", enabled: true },
+      { id: "exc-price-variance-cap", type: "hard-stop", source: "recommended", label: "Block Auto-Resolution Above Variance Cap", description: "Never autonomously resolve a price variance exception that exceeds the configured percentage. Route to human regardless of confidence.", enabled: true, threshold: "20", thresholdUnit: "%", editableThreshold: true },
+      { id: "exc-high-value", type: "hard-stop", source: "recommended", label: "Escalate High-Value Exceptions", description: "Always escalate exceptions where the disputed amount exceeds the threshold to Finance Director, regardless of agent confidence.", enabled: true, threshold: "50000", thresholdUnit: "$", editableThreshold: true },
+      { id: "exc-partial-delivery", type: "ai-guidance", source: "recommended", label: "Recommend Short-Pay for Partial Delivery", description: "When resolving partial delivery exceptions, always recommend short-pay and credit note request before attempting full auto-resolution.", enabled: true },
+    ],
+    approval: [
+      { id: "appr-new-vendor", type: "hard-stop", source: "system", label: "Never Auto-Approve New Vendor Invoices", description: "Auto-approval is prohibited for vendors onboarded within the configured days threshold. Human approval required.", enabled: true, threshold: "30", thresholdUnit: "days", editableThreshold: true },
+      { id: "appr-bank-change", type: "hard-stop", source: "system", label: "Never Auto-Approve Unresolved Bank Change", description: "Auto-approval is blocked on any invoice from a vendor with an unresolved bank detail change.", enabled: true },
+      { id: "appr-cfo-threshold", type: "hard-stop", source: "recommended", label: "CFO Approval Required Above Threshold", description: "Any single invoice exceeding the configured amount must be escalated to CFO regardless of match status or vendor trust.", enabled: true, threshold: "100000", thresholdUnit: "$", editableThreshold: true },
+      { id: "appr-consecutive", type: "ai-guidance", source: "recommended", label: "Flag Consecutive Same-Vendor Approvals", description: "Raise a warning when the same approver has approved more than the threshold number of consecutive invoices from the same vendor.", enabled: true, threshold: "5", thresholdUnit: "approvals", editableThreshold: true },
+    ],
+    vendor_communications: [
+      { id: "vc-no-internal-data", type: "hard-stop", source: "system", label: "Never Share Internal Data With Suppliers", description: "Never include internal approval notes, system comments, user names, or routing details in supplier-facing communications.", enabled: true },
+      { id: "vc-verified-email", type: "hard-stop", source: "system", label: "Send Only to Verified Addresses", description: "Never send payment confirmations or financial communications to email addresses not present in the Vendor Master.", enabled: true },
+      { id: "vc-formal-disputes", type: "ai-guidance", source: "recommended", label: "Enforce Formal Tone for Disputes", description: "Always use formal tone for dispute and rejection communications, overriding the configured default tone setting.", enabled: true },
+    ],
+  };
+
+  const byId: Record<string, Guardrail[]> = {
+    "pretrained-epo": [
+      { id: "epo-fraud-vendor", type: "hard-stop", source: "system", label: "Block Discount Capture for Flagged Vendors", description: "Never capture an early payment discount on a vendor with an active fraud or integrity flag.", enabled: true },
+      { id: "epo-cash-reserve", type: "hard-stop", source: "recommended", label: "Enforce Cash Reserve Before Discount Capture", description: "Never capture early payment discounts when available cash is below the configured reserve threshold.", enabled: true },
+      { id: "epo-large-discount", type: "ai-guidance", source: "recommended", label: "Notify Before Large Discount Capture", description: "Notify AP Manager before autonomously capturing any single discount exceeding the configured value.", enabled: true, threshold: "5000", thresholdUnit: "$", editableThreshold: true },
+    ],
+    "pretrained-accruals": [
+      { id: "acc-controller-notify", type: "hard-stop", source: "system", label: "Require Controller Notification Before Auto-Post", description: "Never auto-post accruals to ERP without sending a summary to the Financial Controller and receiving acknowledgement.", enabled: true },
+      { id: "acc-active-invoice", type: "hard-stop", source: "system", label: "Block Accruals for Active Invoices", description: "Never generate an accrual for an invoice already in active processing in the AP pipeline.", enabled: true },
+      { id: "acc-reversal", type: "hard-stop", source: "recommended", label: "Always Include Reversal Entry", description: "Always generate and attach an auto-reversal journal entry when posting accruals, regardless of posting mode setting.", enabled: true },
+    ],
+    "pretrained-supplier-integrity": [
+      { id: "si-bank-suspend", type: "hard-stop", source: "system", label: "Suspend Payment on Bank Detail Change", description: "Immediately suspend all pending payments to a vendor when a bank detail change is detected. Do not release until change is approved.", enabled: true },
+      { id: "si-sanctions-required", type: "hard-stop", source: "system", label: "Sanctions Screening Mandatory for Onboarding", description: "Never complete new supplier onboarding without running all configured sanctions list checks. Partial screening is insufficient.", enabled: true },
+      { id: "si-segregation", type: "hard-stop", source: "system", label: "Always Escalate Segregation of Duties Violations", description: "Immediately flag and escalate when the same user created the supplier record and approved an invoice from that supplier.", enabled: true },
+      { id: "si-employee-address", type: "hard-stop", source: "recommended", label: "Block if Supplier Address Matches Employee Address", description: "Flag and block payment if a supplier's registered address matches any known internal employee address in HR records.", enabled: true },
+    ],
+  };
+
+  const typeSpecific = byType[agentType] ?? [];
+  const idSpecific = byId[agentId] ?? [];
+  const specific = idSpecific.length > 0 ? idSpecific : typeSpecific;
+
+  return [...systemGuardrails, ...specific];
+}
+
+function GuardrailRow({ guardrail, onToggle, onThresholdEdit, onDelete, locked, editingThresholdId, editingThresholdValue, onThresholdSave, onThresholdChange }: {
+  guardrail: Guardrail;
+  onToggle: (id: string) => void;
+  onThresholdEdit: (id: string, val: string) => void;
+  onDelete?: (id: string) => void;
+  locked: boolean;
+  editingThresholdId: string | null;
+  editingThresholdValue: string;
+  onThresholdSave: (id: string, val: string) => void;
+  onThresholdChange: (val: string) => void;
+}) {
+  const isHardStop = guardrail.type === "hard-stop";
+  const isEditingThreshold = editingThresholdId === guardrail.id;
+
+  return (
+    <div
+      className={`rounded-lg border overflow-hidden transition-all ${!guardrail.enabled ? "opacity-50" : ""} ${isHardStop ? "border-rose-200 dark:border-rose-800/60" : "border-amber-200 dark:border-amber-800/60"}`}
+      data-testid={`guardrail-row-${guardrail.id}`}
+    >
+      <div className={`flex items-start gap-3 p-3 ${isHardStop ? "bg-rose-50/50 dark:bg-rose-950/10" : "bg-amber-50/50 dark:bg-amber-950/10"}`}>
+        <div className={`w-1 rounded-full self-stretch flex-shrink-0 ${isHardStop ? "bg-rose-500" : "bg-amber-500"}`} />
+        {isHardStop
+          ? <ShieldAlert className="h-4 w-4 text-rose-600 flex-shrink-0 mt-0.5" />
+          : <ShieldCheck className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+        }
+        <div className="flex-1 min-w-0 space-y-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <p className="text-xs font-semibold">{guardrail.label}</p>
+                <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium ${isHardStop ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-400" : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"}`}>
+                  {isHardStop ? "HARD STOP" : "AI GUIDANCE"}
+                </span>
+                {locked && <Lock className="h-2.5 w-2.5 text-muted-foreground" />}
+              </div>
+              <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">{guardrail.description}</p>
+            </div>
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {onDelete && (
+                <Button variant="ghost" size="icon" className="h-6 w-6 hover:text-destructive" onClick={() => onDelete(guardrail.id)} data-testid={`button-delete-${guardrail.id}`}>
+                  <X className="h-3 w-3" />
+                </Button>
+              )}
+              {!locked && (
+                <Switch checked={guardrail.enabled} onCheckedChange={() => onToggle(guardrail.id)} className="scale-75" data-testid={`switch-guardrail-${guardrail.id}`} />
+              )}
+              {locked && (
+                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                  <Lock className="h-2.5 w-2.5" />
+                  Always on
+                </span>
+              )}
+            </div>
+          </div>
+          {guardrail.threshold && guardrail.editableThreshold && !locked && (
+            <div className="flex items-center gap-2 pt-1">
+              <span className="text-[10px] text-muted-foreground">Threshold:</span>
+              {isEditingThreshold ? (
+                <div className="flex items-center gap-1.5">
+                  <Input value={editingThresholdValue} onChange={(e) => onThresholdChange(e.target.value)} className="h-6 w-20 text-xs px-2" autoFocus data-testid={`input-threshold-${guardrail.id}`} />
+                  <span className="text-[10px] text-muted-foreground">{guardrail.thresholdUnit}</span>
+                  <Button size="sm" variant="outline" className="h-6 text-[10px] px-2" onClick={() => onThresholdSave(guardrail.id, editingThresholdValue)} data-testid={`button-save-threshold-${guardrail.id}`}>Save</Button>
+                </div>
+              ) : (
+                <button
+                  className={`flex items-center gap-1 text-[10px] font-mono font-medium px-2 py-0.5 rounded border hover:border-primary/50 transition-colors ${isHardStop ? "bg-rose-100/50 border-rose-200 text-rose-700 dark:bg-rose-900/20 dark:border-rose-800 dark:text-rose-400" : "bg-amber-100/50 border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-400"}`}
+                  onClick={() => onThresholdEdit(guardrail.id, guardrail.threshold!)}
+                  data-testid={`button-edit-threshold-${guardrail.id}`}
+                >
+                  <Pencil className="h-2.5 w-2.5" />
+                  {guardrail.thresholdUnit === "$" ? `$${Number(guardrail.threshold).toLocaleString()}` : `${guardrail.threshold}${guardrail.thresholdUnit}`}
+                </button>
+              )}
+            </div>
+          )}
+          {guardrail.threshold && (!guardrail.editableThreshold || locked) && (
+            <div className="flex items-center gap-1 pt-1">
+              <span className="text-[10px] text-muted-foreground">Threshold:</span>
+              <span className={`text-[10px] font-mono font-medium px-1.5 py-0.5 rounded ${isHardStop ? "bg-rose-100/50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-400" : "bg-amber-100/50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400"}`}>
+                {guardrail.thresholdUnit === "$" ? `$${Number(guardrail.threshold).toLocaleString()}` : `${guardrail.threshold}${guardrail.thresholdUnit}`}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const agentSkills: Record<AgentType, { name: string; icon: React.ComponentType<{ className?: string }> }[]> = {
   matching: [
@@ -1584,6 +1758,22 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
   const [tier1Expanded, setTier1Expanded] = useState(false);
   const [tier2Expanded, setTier2Expanded] = useState(true);
 
+  const [guardrails, setGuardrails] = useState<Guardrail[]>(() => getDefaultGuardrails(config.id, config.type));
+  const [customGuardrails, setCustomGuardrails] = useState<Guardrail[]>([]);
+  const [showAddGuardrail, setShowAddGuardrail] = useState(false);
+  const [newGuardrailLabel, setNewGuardrailLabel] = useState("");
+  const [newGuardrailDesc, setNewGuardrailDesc] = useState("");
+  const [newGuardrailType, setNewGuardrailType] = useState<GuardrailType>("hard-stop");
+  const [newGuardrailThreshold, setNewGuardrailThreshold] = useState("");
+  const [newGuardrailUnit, setNewGuardrailUnit] = useState("");
+  const [editingThresholdId, setEditingThresholdId] = useState<string | null>(null);
+  const [editingThresholdValue, setEditingThresholdValue] = useState("");
+
+  useEffect(() => {
+    setGuardrails(getDefaultGuardrails(config.id, config.type));
+    setCustomGuardrails([]);
+  }, [config.id, config.type]);
+
   const updateConfig = <K extends keyof AgentConfig>(key: K, value: AgentConfig[K]) => {
     setConfig(prev => ({ ...prev, [key]: value, lastModified: new Date().toISOString().split('T')[0] }));
   };
@@ -1985,271 +2175,218 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
             }
           </TabsContent>
 
-          <TabsContent value="guardrails" className="space-y-4 mt-0">
-            <Card className="border-primary/30 bg-gradient-to-r from-primary/5 to-transparent">
-              <CardContent className="p-4">
-                <div className="flex items-center gap-4 justify-center">
-                  <div className="flex items-center gap-2 px-3 py-2 bg-red-100 dark:bg-red-900/30 rounded-md border border-red-200 dark:border-red-800">
-                    <Shield className="h-4 w-4 text-red-600" />
-                    <span className="text-sm font-medium text-red-700 dark:text-red-400">Guardrails</span>
-                    <span className="text-xs text-red-600">(Checked First)</span>
-                  </div>
-                  <ArrowRight className="h-5 w-5 text-muted-foreground" />
-                  <div className="flex items-center gap-2 px-3 py-2 bg-blue-100 dark:bg-blue-900/30 rounded-md border border-blue-200 dark:border-blue-800">
-                    <Brain className="h-4 w-4 text-blue-600" />
-                    <span className="text-sm font-medium text-blue-700 dark:text-blue-400">AI Inference</span>
-                    <span className="text-xs text-blue-600">(Checked Second)</span>
-                  </div>
-                </div>
-                <p className="text-xs text-center text-muted-foreground mt-3">
-                  Guardrails act as a safety net that overrides AI decisions. They are evaluated before the AI makes any inference.
-                </p>
-              </CardContent>
-            </Card>
+          <TabsContent value="guardrails" className="space-y-3 mt-0">
 
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <p className="font-medium">Policy Overrides</p>
-                <p className="text-xs text-muted-foreground">{config.rules.length} guardrails configured</p>
+            <div className="p-3 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/20 space-y-2">
+              <div className="flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 text-rose-600 flex-shrink-0" />
+                <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">Guardrails are evaluated before AI inference</p>
               </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setShowTemplates(true)} data-testid="button-load-template">
-                  <Download className="h-4 w-4 mr-2" />
-                  Load Template
-                </Button>
-                {!isAddingRule && (
-                  <Button size="sm" onClick={openAddRule} data-testid="button-add-guardrail">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Guardrail
-                  </Button>
-                )}
+              <p className="text-xs text-rose-700/80 dark:text-rose-400/80 leading-relaxed">
+                Hard Stops override every intelligence tier — including high-confidence historical patterns and Alevate AP Brain. Configure only non-negotiable compliance requirements here. For general processing logic, use agent Behavior settings instead.
+              </p>
+              <div className="flex items-center gap-3 pt-1 flex-wrap">
+                <span className="flex items-center gap-1.5 text-[10px] text-rose-700 dark:text-rose-400">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block flex-shrink-0" />
+                  Hard Stop — AI cannot override
+                </span>
+                <span className="flex items-center gap-1.5 text-[10px] text-amber-700 dark:text-amber-400">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block flex-shrink-0" />
+                  AI Guidance — informs reasoning, logged if overridden
+                </span>
               </div>
             </div>
 
-            {isAddingRule && (
-              <Card className="border-primary/50" data-testid="card-rule-form">
-                <CardContent className="p-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium text-sm flex items-center gap-2">
-                      <Shield className="h-4 w-4 text-primary" />
-                      {editingRuleId ? "Edit Guardrail" : "New Guardrail"}
-                    </p>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetRuleForm} data-testid="button-cancel-rule">
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Guardrail Name</Label>
-                    <Input
-                      placeholder="e.g., Block Sanctioned Vendors"
-                      value={ruleName}
-                      onChange={(e) => setRuleName(e.target.value)}
-                      data-testid="input-rule-name"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Guardrail Type</Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        type="button"
-                        variant={ruleCategory === "hard_stop" ? "default" : "outline"}
-                        className={ruleCategory === "hard_stop" ? "bg-red-600 hover:bg-red-700" : ""}
-                        onClick={() => { setRuleCategory("hard_stop"); setActionType(""); }}
-                        data-testid="button-category-hard-stop"
-                      >
-                        <Ban className="h-4 w-4 mr-2" />
-                        Hard Stop
-                      </Button>
-                      <Button
-                        type="button"
-                        variant={ruleCategory === "ai_guidance" ? "default" : "outline"}
-                        className={ruleCategory === "ai_guidance" ? "bg-blue-600 hover:bg-blue-700" : ""}
-                        onClick={() => { setRuleCategory("ai_guidance"); setActionType(""); }}
-                        data-testid="button-category-ai-guidance"
-                      >
-                        <Lightbulb className="h-4 w-4 mr-2" />
-                        AI Guidance
-                      </Button>
+            {(() => {
+              const allGuardrails = [...guardrails, ...customGuardrails];
+              const hardStops = allGuardrails.filter(g => g.type === "hard-stop" && g.enabled).length;
+              const aiGuidance = allGuardrails.filter(g => g.type === "ai-guidance" && g.enabled).length;
+              const disabled = allGuardrails.filter(g => !g.enabled).length;
+              return (
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { label: "Hard Stops", value: hardStops, color: "text-rose-600", bg: "bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800" },
+                    { label: "AI Guidance", value: aiGuidance, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800" },
+                    { label: "Disabled", value: disabled, color: "text-muted-foreground", bg: "bg-muted/30 border-muted" },
+                  ].map(item => (
+                    <div key={item.label} className={`p-2.5 rounded-lg border text-center ${item.bg}`}>
+                      <p className={`text-lg font-bold ${item.color}`}>{item.value}</p>
+                      <p className="text-[10px] text-muted-foreground">{item.label}</p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {ruleCategory === "hard_stop" 
-                        ? "Hard stops are deterministic blocks that prevent processing completely."
-                        : "AI guidance influences the AI's confidence and decision-making."}
-                    </p>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {(() => {
+              const systemRules = guardrails.filter(g => g.source === "system");
+              if (systemRules.length === 0) return null;
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Alevate System</p>
+                    <span className="text-[10px] text-muted-foreground">— always enforced, cannot be modified</span>
                   </div>
-
-                  <Separator />
-
-                  <div className="space-y-3">
-                    <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">IF (Condition)</Label>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Select value={conditionField} onValueChange={setConditionField}>
-                        <SelectTrigger className="w-[140px]" data-testid="select-condition-field">
-                          <SelectValue placeholder="Field" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {agentFieldOptions[config.type].map(opt => (
-                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Select value={conditionOperator} onValueChange={setConditionOperator}>
-                        <SelectTrigger className="w-[150px]" data-testid="select-condition-operator">
-                          <SelectValue placeholder="Operator" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {operatorOptions.map(opt => (
-                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {!["exists", "not_exists"].includes(conditionOperator) && (
-                        <Input
-                          placeholder="Value"
-                          className="flex-1 min-w-[100px]"
-                          value={conditionValue}
-                          onChange={(e) => setConditionValue(e.target.value)}
-                          data-testid="input-condition-value"
-                        />
-                      )}
-                    </div>
+                  <div className="space-y-1.5">
+                    {systemRules.map(guardrail => (
+                      <GuardrailRow key={guardrail.id} guardrail={guardrail} onToggle={() => {}} onThresholdEdit={() => {}} locked={true} editingThresholdId={null} editingThresholdValue="" onThresholdSave={() => {}} onThresholdChange={() => {}} />
+                    ))}
                   </div>
+                </div>
+              );
+            })()}
 
-                  <Separator />
-
-                  <div className="space-y-3">
-                    <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">THEN (Action)</Label>
-                    <Select value={actionType} onValueChange={setActionType}>
-                      <SelectTrigger data-testid="select-action-type">
-                        <SelectValue placeholder="Select action" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ruleCategory === "hard_stop" ? (
-                          <>
-                            <div className="px-2 py-1.5 text-xs text-muted-foreground font-medium">Hard Stops (Deterministic)</div>
-                            {hardStopActions.map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>
-                                <div className="flex items-center gap-2">
-                                  <opt.icon className="h-3 w-3 text-red-600" />
-                                  {opt.label}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </>
-                        ) : (
-                          <>
-                            <div className="px-2 py-1.5 text-xs text-muted-foreground font-medium">AI Guidance (Influencing)</div>
-                            {aiGuidanceActions.map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>
-                                <div className="flex items-center gap-2">
-                                  <opt.icon className="h-3 w-3 text-blue-600" />
-                                  {opt.label}
-                                </div>
-                              </SelectItem>
-                            ))}
-                            <Separator className="my-1" />
-                            <div className="px-2 py-1.5 text-xs text-muted-foreground font-medium">Standard Actions</div>
-                            {standardActions[config.type].map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                            ))}
-                          </>
-                        )}
-                      </SelectContent>
-                    </Select>
-                    {actionType === "require_approval" && (
-                      <Input
-                        placeholder="Approver role (e.g., CFO, Finance Director)"
-                        value={actionValue}
-                        onChange={(e) => setActionValue(e.target.value)}
-                        data-testid="input-action-value"
+            {(() => {
+              const recommended = guardrails.filter(g => g.source === "recommended");
+              if (recommended.length === 0) return null;
+              return (
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Alevate Recommended</p>
+                    <span className="text-[10px] text-muted-foreground">— on by default, can be disabled</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {recommended.map(guardrail => (
+                      <GuardrailRow
+                        key={guardrail.id}
+                        guardrail={guardrail}
+                        onToggle={(id) => setGuardrails(prev => prev.map(g => g.id === id ? { ...g, enabled: !g.enabled } : g))}
+                        onThresholdEdit={(id, val) => { setEditingThresholdId(id); setEditingThresholdValue(val); }}
+                        locked={false}
+                        editingThresholdId={editingThresholdId}
+                        editingThresholdValue={editingThresholdValue}
+                        onThresholdSave={(id, val) => { setGuardrails(prev => prev.map(g => g.id === id ? { ...g, threshold: val } : g)); setEditingThresholdId(null); }}
+                        onThresholdChange={setEditingThresholdValue}
                       />
-                    )}
+                    ))}
                   </div>
+                </div>
+              );
+            })()}
 
-                  <div className="space-y-2">
-                    <Label>Description (optional)</Label>
-                    <Textarea
-                      placeholder="Describe what this guardrail does..."
-                      value={ruleDescription}
-                      onChange={(e) => setRuleDescription(e.target.value)}
-                      rows={2}
-                      className="resize-none"
-                      data-testid="input-rule-description"
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Your Custom Guardrails</p>
+                </div>
+                <span className="text-[10px] text-muted-foreground">{customGuardrails.length} configured</span>
+              </div>
+
+              {customGuardrails.length === 0 && !showAddGuardrail && (
+                <div className="text-center py-5 border border-dashed rounded-lg text-xs text-muted-foreground">
+                  No custom guardrails added yet.
+                  <br />
+                  Add hard stops for your specific compliance and policy requirements.
+                </div>
+              )}
+
+              {customGuardrails.length > 0 && (
+                <div className="space-y-1.5">
+                  {customGuardrails.map(guardrail => (
+                    <GuardrailRow
+                      key={guardrail.id}
+                      guardrail={guardrail}
+                      onToggle={(id) => setCustomGuardrails(prev => prev.map(g => g.id === id ? { ...g, enabled: !g.enabled } : g))}
+                      onThresholdEdit={(id, val) => { setEditingThresholdId(id); setEditingThresholdValue(val); }}
+                      onDelete={(id) => setCustomGuardrails(prev => prev.filter(g => g.id !== id))}
+                      locked={false}
+                      editingThresholdId={editingThresholdId}
+                      editingThresholdValue={editingThresholdValue}
+                      onThresholdSave={(id, val) => { setCustomGuardrails(prev => prev.map(g => g.id === id ? { ...g, threshold: val } : g)); setEditingThresholdId(null); }}
+                      onThresholdChange={setEditingThresholdValue}
                     />
+                  ))}
+                </div>
+              )}
+
+              {showAddGuardrail ? (
+                <div className="p-4 rounded-lg border border-primary/30 bg-primary/5 space-y-3 mt-1">
+                  <p className="text-xs font-semibold">New Guardrail</p>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Guardrail Type</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([
+                        { value: "hard-stop" as GuardrailType, label: "Hard Stop", desc: "AI cannot override", icon: ShieldAlert, active: "border-rose-400 bg-rose-50 dark:bg-rose-950/20", text: "text-rose-700 dark:text-rose-400" },
+                        { value: "ai-guidance" as GuardrailType, label: "AI Guidance", desc: "Informs reasoning", icon: ShieldCheck, active: "border-amber-400 bg-amber-50 dark:bg-amber-950/20", text: "text-amber-700 dark:text-amber-400" },
+                      ] as const).map(opt => (
+                        <button
+                          key={opt.value}
+                          onClick={() => setNewGuardrailType(opt.value)}
+                          className={`flex items-center gap-2 p-2.5 rounded-lg border-2 text-left transition-colors ${newGuardrailType === opt.value ? opt.active : "border-muted bg-background hover:bg-muted/20"}`}
+                          data-testid={`btn-guardrail-type-${opt.value}`}
+                        >
+                          <opt.icon className={`h-4 w-4 flex-shrink-0 ${newGuardrailType === opt.value ? opt.text : "text-muted-foreground"}`} />
+                          <div>
+                            <p className={`text-xs font-medium ${newGuardrailType === opt.value ? opt.text : ""}`}>{opt.label}</p>
+                            <p className="text-[10px] text-muted-foreground">{opt.desc}</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="outline" size="sm" onClick={resetRuleForm} data-testid="button-cancel-save">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Guardrail Label</Label>
+                    <Input value={newGuardrailLabel} onChange={(e) => setNewGuardrailLabel(e.target.value)} placeholder='e.g. "Never approve invoices from subsidiary X"' className="h-8 text-xs" data-testid="input-guardrail-label" />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Description</Label>
+                    <Input value={newGuardrailDesc} onChange={(e) => setNewGuardrailDesc(e.target.value)} placeholder="What specific condition triggers this guardrail?" className="h-8 text-xs" data-testid="input-guardrail-desc" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Threshold (optional)</Label>
+                      <Input value={newGuardrailThreshold} onChange={(e) => setNewGuardrailThreshold(e.target.value)} placeholder="e.g. 10000" className="h-8 text-xs" data-testid="input-guardrail-threshold" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Unit (optional)</Label>
+                      <Input value={newGuardrailUnit} onChange={(e) => setNewGuardrailUnit(e.target.value)} placeholder="e.g. $ or % or days" className="h-8 text-xs" data-testid="input-guardrail-unit" />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 pt-1">
+                    <Button size="sm" className="h-7 text-xs" onClick={() => {
+                      if (newGuardrailLabel.trim()) {
+                        setCustomGuardrails(prev => [...prev, {
+                          id: `custom-${Date.now()}`,
+                          type: newGuardrailType,
+                          source: "custom" as GuardrailSource,
+                          label: newGuardrailLabel.trim(),
+                          description: newGuardrailDesc.trim() || newGuardrailLabel.trim(),
+                          enabled: true,
+                          threshold: newGuardrailThreshold || undefined,
+                          thresholdUnit: newGuardrailUnit || undefined,
+                          editableThreshold: !!newGuardrailThreshold,
+                        }]);
+                        setNewGuardrailLabel("");
+                        setNewGuardrailDesc("");
+                        setNewGuardrailThreshold("");
+                        setNewGuardrailUnit("");
+                        setNewGuardrailType("hard-stop");
+                        setShowAddGuardrail(false);
+                      }
+                    }} data-testid="button-save-guardrail">
+                      Add Guardrail
+                    </Button>
+                    <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { setShowAddGuardrail(false); setNewGuardrailLabel(""); setNewGuardrailDesc(""); }} data-testid="button-cancel-guardrail">
                       Cancel
                     </Button>
-                    <Button size="sm" onClick={saveRule} disabled={!canSaveRule} data-testid="button-save-rule">
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      {editingRuleId ? "Update Guardrail" : "Save Guardrail"}
-                    </Button>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {hardStopRules.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 mb-2">
-                  <Ban className="h-4 w-4 text-red-600" />
-                  <span className="text-sm font-medium">Hard Stops</span>
-                  <Badge variant="destructive" className="text-xs">{hardStopRules.length}</Badge>
                 </div>
-                {hardStopRules.map((rule) => (
-                  <GuardrailItem 
-                    key={rule.id} 
-                    rule={rule} 
-                    agentType={config.type}
-                    onEdit={() => openEditRule(rule)}
-                    onDelete={() => deleteRule(rule.id)}
-                    onToggle={() => toggleRuleActive(rule.id)}
-                  />
-                ))}
-              </div>
-            )}
+              ) : (
+                <Button variant="outline" size="sm" className="w-full h-8 text-xs border-dashed mt-1" onClick={() => setShowAddGuardrail(true)} data-testid="button-add-guardrail">
+                  <PlusCircle className="h-3.5 w-3.5 mr-2" />
+                  Add Custom Guardrail
+                </Button>
+              )}
+            </div>
 
-            {aiGuidanceRules.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 mb-2">
-                  <Lightbulb className="h-4 w-4 text-blue-600" />
-                  <span className="text-sm font-medium">AI Guidance</span>
-                  <Badge variant="secondary" className="text-xs">{aiGuidanceRules.length}</Badge>
-                </div>
-                {aiGuidanceRules.map((rule) => (
-                  <GuardrailItem 
-                    key={rule.id} 
-                    rule={rule} 
-                    agentType={config.type}
-                    onEdit={() => openEditRule(rule)}
-                    onDelete={() => deleteRule(rule.id)}
-                    onToggle={() => toggleRuleActive(rule.id)}
-                  />
-                ))}
-              </div>
-            )}
-
-            {config.rules.length === 0 && !isAddingRule && (
-              <div className="text-center py-8 text-muted-foreground border rounded-md">
-                <Shield className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                <p>No guardrails configured yet</p>
-                <p className="text-xs mt-1">Add guardrails to create safety nets for your AI agent</p>
-                <div className="flex justify-center gap-2 mt-4">
-                  <Button variant="outline" size="sm" onClick={() => setShowTemplates(true)} data-testid="button-load-template-empty">
-                    <Download className="h-4 w-4 mr-2" />
-                    Load Template
-                  </Button>
-                  <Button size="sm" onClick={openAddRule} data-testid="button-add-first-guardrail">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Guardrail
-                  </Button>
-                </div>
-              </div>
-            )}
           </TabsContent>
 
           <TabsContent value="knowledge" className="space-y-3 mt-0">
