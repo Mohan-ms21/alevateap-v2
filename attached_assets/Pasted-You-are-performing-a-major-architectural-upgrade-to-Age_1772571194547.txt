@@ -1,0 +1,532 @@
+You are performing a major architectural upgrade to Agents.tsx.
+This is a RESTRUCTURING task. Preserve all existing TypeScript 
+interfaces, shadcn/ui patterns, and existing agent data. 
+Tailwind only. No inline styles unless already present.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 1 — DATA MODEL: ADD TIER 1 PIPELINE AGENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add optional fields to AgentConfig interface:
+  tier?: "pipeline" | "specialist" | "custom"
+  lastHeartbeat?: string
+  syncStatus?: "healthy" | "stale" | "error"
+
+Add a new array constant `pipelineAgents: AgentConfig[]` 
+with these 5 entries. These are always-on, system-managed, 
+not user-configurable:
+
+1. Ingestion Quality Agent
+   id: "pipeline-ingestion"
+   name: "Ingestion Quality"
+   type: "validation"
+   tier: "pipeline"
+   description: "Validates completeness, normalizes formats 
+     (dates, amounts, currencies, PO patterns), and scores 
+     data quality on every record received from Alevate 
+     Capture before downstream processing begins."
+   status: "active"
+   confidenceThreshold: 95
+   autoExecute: true
+   executionsToday: 997
+   successRate: 98.6
+   todayMetric: 997
+   todayMetricLabel: "records validated"
+   isPreTrained: true
+   version: "v2.3"
+   lastHeartbeat: "1s ago"
+
+2. Master Data Enrichment Agent
+   id: "pipeline-master-data"
+   name: "Master Data Enrichment"
+   type: "matching"
+   tier: "pipeline"
+   description: "Resolves vendor identity against Vendor Master,
+     validates PO references, enriches with payment terms, 
+     GL accounts, cost centers, and tax codes from ERP 
+     master data imports."
+   status: "active"
+   confidenceThreshold: 95
+   autoExecute: true
+   executionsToday: 989
+   successRate: 98.7
+   todayMetric: 989
+   todayMetricLabel: "records enriched"
+   isPreTrained: true
+   version: "v2.8"
+   lastHeartbeat: "1s ago"
+
+3. Duplicate & Fraud Detection Agent
+   id: "pipeline-fraud"
+   name: "Duplicate & Fraud Detection"
+   type: "validation"
+   tier: "pipeline"
+   description: "Real-time duplicate screening across all 
+     entities and behavioral fraud detection — new bank 
+     accounts, unusual amounts, off-hours submissions, 
+     and vendor impersonation patterns."
+   status: "active"
+   confidenceThreshold: 98
+   autoExecute: true
+   executionsToday: 997
+   successRate: 99.8
+   todayMetric: 14
+   todayMetricLabel: "threats blocked"
+   isPreTrained: true
+   version: "v4.0"
+   lastHeartbeat: "3s ago"
+
+4. Tax Intelligence Agent
+   id: "pipeline-tax"
+   name: "Tax Intelligence"
+   type: "validation"
+   tier: "pipeline"
+   description: "Validates and calculates VAT, WHT, and 
+     cross-border tax obligations using imported ERP tax 
+     codes, supplier country, and transaction type rules."
+   status: "active"
+   confidenceThreshold: 96
+   autoExecute: true
+   executionsToday: 843
+   successRate: 99.4
+   todayMetric: 843
+   todayMetricLabel: "tax validations"
+   isPreTrained: true
+   version: "v2.5"
+   lastHeartbeat: "4s ago"
+
+5. ERP Posting Agent
+   id: "pipeline-erp-posting"
+   name: "ERP Posting"
+   type: "validation"
+   tier: "pipeline"
+   description: "Assembles the final approved invoice payload 
+     and posts to the customer's ERP via pre-built connectors 
+     (SAP S/4HANA Public Cloud or Microsoft Dynamics 365 
+     Business Central). Confirms posting success and 
+     handles retry on failure."
+   status: "active"
+   confidenceThreshold: 99
+   autoExecute: true
+   executionsToday: 831
+   successRate: 99.9
+   todayMetric: 831
+   todayMetricLabel: "invoices posted"
+   isPreTrained: true
+   version: "v3.2"
+   lastHeartbeat: "12s ago"
+   syncStatus: "healthy"
+
+For all pipelineAgents set:
+  rules: [], rulesCount: 0
+  createdAt: "2024-01-01", lastModified: "2024-01-01"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 2 — DATA MODEL: ADD 3 NEW CORE SPECIALIST AGENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add tier: "specialist" to all existing preTrainedAgents.
+Add these 3 new entries to the preTrainedAgents array:
+
+Agent 1: Early Payment Optimizer
+  id: "pretrained-epo"
+  name: "Early Payment Optimizer"
+  type: "approval"
+  tier: "specialist"
+  description: "Identifies early payment discount windows and 
+    auto-prioritizes eligible invoices. Captures 2/10 Net 30 
+    and dynamic discounting opportunities before expiry."
+  status: "active"
+  confidenceThreshold: 88
+  autoExecute: true
+  executionsToday: 23
+  successRate: 94.2
+  todayMetric: 23
+  todayMetricLabel: "discounts captured"
+  isPreTrained: true
+  version: "v1.4"
+  corePersona: "I am an Early Payment Optimization Agent 
+    trained on cash flow patterns and payment term structures.
+    I identify discount windows, validate eligibility, and 
+    prioritize payments to maximize savings. I understand 
+    Net 10, 2/10 Net 30, and dynamic discounting structures."
+  naturalLanguageDirective: ""
+  knowledge: { learnFromHistory: true, historyMonths: 12,
+    excludeVoidedInvoices: true, excludedVendors: [],
+    autoLearnFromCorrections: true, feedbackLoopEnabled: true }
+  rules: []
+  rulesCount: 0
+  createdAt: "2024-01-01"
+  lastModified: "2024-01-15"
+
+Agent 2: Accruals & Period-End
+  id: "pretrained-accruals"
+  name: "Accruals & Period-End"
+  type: "coding"
+  tier: "specialist"
+  description: "Auto-generates month-end accrual suggestions 
+    for uninvoiced GRs and known recurring spend patterns. 
+    Reduces manual period-end workload by up to 80%."
+  status: "active"
+  confidenceThreshold: 85
+  autoExecute: false
+  executionsToday: 8
+  successRate: 96.5
+  todayMetric: 8
+  todayMetricLabel: "accruals suggested"
+  isPreTrained: true
+  version: "v1.2"
+  corePersona: "I am an Accruals Agent trained on period-end 
+    closing patterns. I analyze open GRs without invoices, 
+    recurring vendor patterns, and historical accrual data 
+    to generate accurate month-end journal entries."
+  naturalLanguageDirective: ""
+  knowledge: { learnFromHistory: true, historyMonths: 24,
+    excludeVoidedInvoices: true, excludedVendors: [],
+    autoLearnFromCorrections: true, feedbackLoopEnabled: true }
+  rules: []
+  rulesCount: 0
+  createdAt: "2024-01-01"
+  lastModified: "2024-01-15"
+
+Agent 3: Supplier Integrity
+  id: "pretrained-supplier-integrity"
+  name: "Supplier Integrity"
+  type: "validation"
+  tier: "specialist"
+  description: "Validates bank account changes against known 
+    patterns, flags new supplier onboarding anomalies, detects 
+    vendor impersonation, and reconciles supplier statements 
+    to prevent payment fraud."
+  status: "active"
+  confidenceThreshold: 96
+  autoExecute: true
+  executionsToday: 12
+  successRate: 99.1
+  todayMetric: 12
+  todayMetricLabel: "integrity checks"
+  isPreTrained: true
+  version: "v1.0"
+  corePersona: "I am a Supplier Integrity Agent trained on 
+    fraud patterns and supplier lifecycle events. I am 
+    especially vigilant about bank account changes, new 
+    supplier registration anomalies, and behavioral 
+    deviations from established vendor patterns."
+  naturalLanguageDirective: ""
+  knowledge: { learnFromHistory: true, historyMonths: 24,
+    excludeVoidedInvoices: true, excludedVendors: [],
+    autoLearnFromCorrections: true, feedbackLoopEnabled: true }
+  rules: []
+  rulesCount: 0
+  createdAt: "2024-01-01"
+  lastModified: "2024-01-15"
+
+Add tier: "custom" to all existing mockAgents entries.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 3 — PAGE LAYOUT: RESTRUCTURE Agents() COMPONENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Keep all child components, dialog, and sheet logic untouched.
+Replace only the main return JSX layout with these blocks:
+
+─── BLOCK A: PAGE HEADER ───────────────────────────────
+Keep existing h1 "Digital Workforce" + "Create New Agent" 
+button exactly as-is.
+
+─── BLOCK B: WORKFORCE INTELLIGENCE METRICS ────────────
+Replace the 4 stat pills with a 
+grid grid-cols-2 lg:grid-cols-4 gap-4 of metric cards.
+
+Each card: <Card><CardContent className="p-4">
+
+Card 1 — Invoices Today
+  Top right: <FileText className="h-4 w-4 text-blue-400" />
+  Value: "997" text-2xl font-bold
+  Label: "invoices today" text-xs text-muted-foreground
+  Sub: "processed by AI agents" text-xs text-muted-foreground/70
+
+Card 2 — Touchless Rate  
+  Top right: <Zap className="h-4 w-4 text-green-400" />
+  Value: "84.5%" text-2xl font-bold text-green-600
+  Label: "touchless rate"
+  Sub: "no human touch required"
+  Below sub: progress bar — 
+    <div className="mt-2 h-1.5 w-full bg-green-100 
+      dark:bg-green-900/30 rounded-full">
+      <div className="h-full bg-green-500 rounded-full 
+        w-[84.5%]" />
+    </div>
+
+Card 3 — Time Saved
+  Top right: <Clock className="h-4 w-4 text-purple-400" />
+  Value: "42.5h" text-2xl font-bold text-purple-600
+  Label: "time saved today"
+  Sub: "AP team capacity freed"
+
+Card 4 — Spend Protected
+  Top right: <Shield className="h-4 w-4 text-rose-400" />
+  Value: "$16,400" text-2xl font-bold text-rose-600
+  Label: "spend protected"
+  Sub: "duplicate & fraud prevention"
+
+─── BLOCK C: INVOICE PROCESSING PIPELINE STRIP ─────────
+New Card section. CardHeader title "Invoice Processing 
+Pipeline" with Activity icon, subtitle "How AI agents 
+collaborate on every invoice — from Capture to ERP posting"
+
+CardContent: overflow-x-auto, a flex flex-row items-start 
+gap-0 strip of stage nodes.
+
+For each stage, render:
+<div className="flex items-center flex-shrink-0">
+  <div className="flex flex-col items-center gap-1.5 
+    px-3 min-w-[88px] text-center">
+    <div className="w-7 h-7 rounded-full flex items-center 
+      justify-center text-white text-[11px] font-bold 
+      [bg class per stage]">
+      [number]
+    </div>
+    <span className="text-[10px] font-semibold text-foreground 
+      leading-tight">[stage label]</span>
+    <span className="text-[9px] text-muted-foreground 
+      leading-tight">[agent label]</span>
+  </div>
+  [connector: <div className="h-px w-5 bg-border 
+    flex-shrink-0 mt-[-18px]" /> — omit after last]
+</div>
+
+Stages:
+  1 "Capture" / "Alevate Capture" / bg-slate-400
+  2 "Cleanse & Validate" / "Ingestion Quality" / bg-blue-500
+  3 "Enrich" / "Master Data" / bg-indigo-500
+  4 "Screen" / "Fraud Detector" / bg-red-500
+  5 "Tax Check" / "Tax Intelligence" / bg-amber-500
+  6 "Match" / "Matching Specialist" / bg-violet-500
+  7 "Code" / "GL Auto-Coder" / bg-purple-500
+  8 "Validate" / "Compliance" / bg-pink-500
+  9 "Resolve" / "Exception Resolver" / bg-orange-500
+  10 "Approve" / "Approval" / bg-emerald-500
+  11 "Post to ERP" / "ERP Posting" / bg-slate-500
+
+Below strip, one summary line:
+  <p className="text-xs text-muted-foreground mt-3 
+    flex items-center gap-2 flex-wrap">
+    <span className="flex items-center gap-1">
+      <span className="w-2 h-2 rounded-full bg-green-500 
+        animate-pulse inline-block" />
+      5 pipeline agents · always on
+    </span>
+    <span className="text-muted-foreground/40">·</span>
+    <span>
+      {agents.filter(a => a.isPreTrained).length} specialist 
+      agents configured
+    </span>
+    <span className="text-muted-foreground/40">·</span>
+    <span>
+      {agents.filter(a => !a.isPreTrained).length} custom agents
+    </span>
+  </p>
+
+─── BLOCK D: KNOWLEDGE SOURCES BAR ─────────────────────
+Keep existing Knowledge Sources card exactly as-is.
+
+─── BLOCK E: PROCESSING PIPELINE AGENTS (NEW) ───────────
+
+Section header:
+  <div className="flex items-center gap-2">
+    <Activity className="h-5 w-5 text-blue-600" />
+    <h2 className="font-semibold">Processing Pipeline</h2>
+    <Badge className="bg-blue-100 text-blue-700 border 
+      border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 
+      dark:border-blue-800 font-normal">
+      Always On
+    </Badge>
+  </div>
+  <p className="text-sm text-muted-foreground -mt-1">
+    Background agents running automatically on every invoice. 
+    System-managed · no configuration required.
+  </p>
+
+Then render all 5 pipelineAgents in a 
+  <div className="space-y-2"> 
+using the PipelineAgentRow component (defined in Part 4).
+
+─── BLOCK F: CORE SPECIALIST AGENTS ─────────────────────
+Keep existing section. Rename title to "Core Specialist Agents".
+Show agents where a.isPreTrained === true.
+Keep using AgentCard. Count badge should reflect 
+agents.filter(a => a.isPreTrained).length (now 9 total).
+
+─── BLOCK G: YOUR SPECIALIZED AGENTS ────────────────────
+Keep existing Tabs section. Rename title to 
+"Your Specialized Agents".
+Show agents where a.isPreTrained !== true.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 4 — NEW COMPONENT: PipelineAgentRow
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add this component after the Agents() function, before AgentCard:
+
+function PipelineAgentRow({ agent }: { agent: AgentConfig }) {
+  return (
+    <div
+      className="flex items-center gap-4 px-4 py-3 rounded-lg 
+        border bg-card hover:bg-muted/20 transition-colors group"
+      data-testid={`pipeline-row-${agent.id}`}
+    >
+      {/* Live pulse + name */}
+      <div className="flex items-center gap-2.5 w-[180px] 
+        flex-shrink-0">
+        <div className="relative flex-shrink-0">
+          <div className="w-2 h-2 rounded-full bg-green-500" />
+          <div className="absolute inset-0 w-2 h-2 rounded-full 
+            bg-green-500 animate-ping opacity-40" />
+        </div>
+        <span className="text-sm font-medium truncate">
+          {agent.name}
+        </span>
+      </div>
+
+      {/* Description */}
+      <p className="text-xs text-muted-foreground flex-1 
+        line-clamp-1 hidden sm:block">
+        {agent.description}
+      </p>
+
+      {/* Stats */}
+      <div className="flex items-center gap-6 flex-shrink-0">
+        <div className="text-center hidden md:block min-w-[64px]">
+          <p className="text-sm font-semibold">
+            {agent.todayMetric.toLocaleString()}
+          </p>
+          <p className="text-[10px] text-muted-foreground 
+            leading-tight">
+            {agent.todayMetricLabel}
+          </p>
+        </div>
+        <div className="text-center hidden md:block min-w-[48px]">
+          <p className={`text-sm font-semibold ${
+            agent.successRate >= 99 
+              ? "text-green-600" 
+              : "text-amber-600"
+          }`}>
+            {agent.successRate}%
+          </p>
+          <p className="text-[10px] text-muted-foreground">
+            accuracy
+          </p>
+        </div>
+        <div className="text-center hidden lg:block min-w-[80px]">
+          <p className="text-[10px] text-muted-foreground">
+            heartbeat
+          </p>
+          <p className="text-xs font-medium flex items-center 
+            gap-1 justify-center">
+            <span className="w-1.5 h-1.5 rounded-full 
+              bg-green-500 inline-block flex-shrink-0" />
+            {agent.lastHeartbeat ?? "Active"}
+          </p>
+        </div>
+        <Badge variant="secondary" className="text-[10px] 
+          bg-slate-100 dark:bg-slate-800/50 border 
+          border-slate-200 dark:border-slate-700 font-mono">
+          {agent.version}
+        </Badge>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-xs text-muted-foreground h-7 px-2 
+            opacity-0 group-hover:opacity-100 transition-opacity"
+          data-testid={`button-view-logs-${agent.id}`}
+        >
+          View Logs
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 5 — CREATE NEW AGENT MODAL UPDATES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the dialogStep === "select" block.
+
+1. Update DialogDescription to:
+   "Create a custom agent for your unique business logic and 
+   edge cases. Pipeline and Core Specialist agents are 
+   system-managed and cannot be created here."
+
+2. Add above the grid:
+  <div className="flex items-start gap-2 p-3 bg-blue-50 
+    dark:bg-blue-950/20 border border-blue-200 
+    dark:border-blue-800 rounded-md mb-1">
+    <Lightbulb className="h-4 w-4 text-blue-500 
+      flex-shrink-0 mt-0.5" />
+    <p className="text-xs text-blue-700 dark:text-blue-300">
+      Your specialized agents inherit base intelligence from 
+      the corresponding Core Specialist Agent and can be 
+      layered with your own guardrails, directives, and 
+      historical data fine-tuning.
+    </p>
+  </div>
+
+3. In each of the 6 agent type cards, add below the skill 
+   badges (inside CardContent):
+  <p className="text-[10px] text-muted-foreground mt-2 
+    flex items-center gap-1 border-t pt-2">
+    <Brain className="h-2.5 w-2.5 flex-shrink-0" />
+    Inherits from [CoreAgentName]
+  </p>
+
+  CoreAgentName mapping:
+  matching → "Matching Specialist"
+  validation → "Compliance Validator"
+  exception → "Exception Resolver"
+  coding → "Auto Coder"
+  vendor_communications → "Supplier Communications"
+  approval → "Approval Orchestrator"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 6 — AGENT COUNTS UPDATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Update agentCounts inside Agents():
+
+  const agentCounts = {
+    pipeline: pipelineAgents.length,
+    specialist: agents.filter(a => a.isPreTrained).length,
+    custom: agents.filter(a => !a.isPreTrained).length,
+    active: [...pipelineAgents, ...agents].filter(
+      a => a.status === "active").length,
+    paused: agents.filter(a => a.status === "paused").length,
+  };
+
+Update the 4 stat pills (if kept anywhere) or remove them 
+entirely since Block B metric cards replace them.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VALIDATION — verify before finishing:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Page sections top to bottom:
+   Header → Metrics (4 cards) → Pipeline Strip (11 stages) 
+   → Knowledge Sources → Processing Pipeline (5 rows) 
+   → Core Specialist Agents (9 cards) 
+   → Your Specialized Agents (tabs)
+
+2. All 5 PipelineAgentRows show animated green ping dot.
+
+3. Pipeline strip shows 11 nodes with stage 1 (Capture) 
+   and stage 11 (Post to ERP) in slate color to indicate 
+   they are external system boundaries.
+
+4. Core Specialist Agents section badge shows 9.
+
+5. Create New Agent modal shows the blue info banner and 
+   "Inherits from X" footer on each type card.
+
+6. TypeScript compiles without errors. No existing 
+   component signatures broken.

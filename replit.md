@@ -70,6 +70,27 @@ Alevate AP is built on a multi-tenancy and multi-ERP architecture, supporting is
 
 ## Key Feature Notes
 
+### Agents Page (Digital Workforce) — Restructured
+The Agents page (`client/src/pages/Agents.tsx`) has been restructured with a three-tier agent architecture:
+
+**Agent Tiers:**
+- **Pipeline Agents** (5, always-on, system-managed): Ingestion Quality, Master Data Enrichment, Duplicate & Fraud Detection, Tax Intelligence, ERP Posting. Rendered as `PipelineAgentRow` components with animated green pulse dots, heartbeat, version badges.
+- **Core Specialist Agents** (9, pre-trained): Matching Specialist, Auto Coder, Compliance Validator, Exception Resolver, Supplier Communications, Approval, Early Payment Optimizer, Accruals & Period-End, Supplier Integrity.
+- **Custom Agents** (user-created): Rendered in "Your Specialized Agents" section with type tabs.
+
+**Page Layout (top to bottom):**
+1. Header ("Digital Workforce" + "Create New Agent" button)
+2. Workforce Intelligence Metrics (4 cards: Invoices Today, Touchless Rate, Time Saved, Spend Protected)
+3. Invoice Processing Pipeline strip (11-stage visual flow from Capture to ERP Posting)
+4. Knowledge Sources bar
+5. Processing Pipeline section (5 PipelineAgentRow components)
+6. Core Specialist Agents (9 AgentCards)
+7. Your Specialized Agents (tabs by type)
+
+**AgentConfig interface** includes `tier?: "pipeline" | "specialist" | "custom"`, `lastHeartbeat?: string`, `syncStatus?: "healthy" | "stale" | "error"`.
+
+**Create New Agent modal** includes blue info banner about inheritance and "Inherits from [CoreAgentName]" footer on each type card.
+
 ### Invoice Table Export (Bulk Action)
 The InvoiceTable component (`client/src/components/InvoiceTable.tsx`) includes a comprehensive Export bulk action (replaces the former "Download" action). When invoices are selected, the Export button opens a tabbed dialog with three modes:
 - **Export Data**: CSV or Excel format selection, configurable column picker (13 columns), optional "also download attachments as ZIP" checkbox. Generates and downloads the file client-side.

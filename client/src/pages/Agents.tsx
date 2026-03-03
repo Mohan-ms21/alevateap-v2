@@ -69,6 +69,9 @@ interface AgentConfig {
   knowledge?: KnowledgeConfig;
   version?: string;
   corePersona?: string;
+  tier?: "pipeline" | "specialist" | "custom";
+  lastHeartbeat?: string;
+  syncStatus?: "healthy" | "stale" | "error";
 }
 
 type AgentType = "matching" | "validation" | "exception" | "coding" | "vendor_communications" | "approval";
@@ -151,11 +154,121 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
   },
 };
 
+const pipelineAgents: AgentConfig[] = [
+  {
+    id: "pipeline-ingestion",
+    name: "Ingestion Quality",
+    type: "validation",
+    tier: "pipeline",
+    description: "Validates completeness, normalizes formats (dates, amounts, currencies, PO patterns), and scores data quality on every record received from Alevate Capture before downstream processing begins.",
+    status: "active",
+    confidenceThreshold: 95,
+    autoExecute: true,
+    executionsToday: 997,
+    successRate: 98.6,
+    todayMetric: 997,
+    todayMetricLabel: "records validated",
+    isPreTrained: true,
+    version: "v2.3",
+    lastHeartbeat: "1s ago",
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-01",
+  },
+  {
+    id: "pipeline-master-data",
+    name: "Master Data Enrichment",
+    type: "matching",
+    tier: "pipeline",
+    description: "Resolves vendor identity against Vendor Master, validates PO references, enriches with payment terms, GL accounts, cost centers, and tax codes from ERP master data imports.",
+    status: "active",
+    confidenceThreshold: 95,
+    autoExecute: true,
+    executionsToday: 989,
+    successRate: 98.7,
+    todayMetric: 989,
+    todayMetricLabel: "records enriched",
+    isPreTrained: true,
+    version: "v2.8",
+    lastHeartbeat: "1s ago",
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-01",
+  },
+  {
+    id: "pipeline-fraud",
+    name: "Duplicate & Fraud Detection",
+    type: "validation",
+    tier: "pipeline",
+    description: "Real-time duplicate screening across all entities and behavioral fraud detection — new bank accounts, unusual amounts, off-hours submissions, and vendor impersonation patterns.",
+    status: "active",
+    confidenceThreshold: 98,
+    autoExecute: true,
+    executionsToday: 997,
+    successRate: 99.8,
+    todayMetric: 14,
+    todayMetricLabel: "threats blocked",
+    isPreTrained: true,
+    version: "v4.0",
+    lastHeartbeat: "3s ago",
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-01",
+  },
+  {
+    id: "pipeline-tax",
+    name: "Tax Intelligence",
+    type: "validation",
+    tier: "pipeline",
+    description: "Validates and calculates VAT, WHT, and cross-border tax obligations using imported ERP tax codes, supplier country, and transaction type rules.",
+    status: "active",
+    confidenceThreshold: 96,
+    autoExecute: true,
+    executionsToday: 843,
+    successRate: 99.4,
+    todayMetric: 843,
+    todayMetricLabel: "tax validations",
+    isPreTrained: true,
+    version: "v2.5",
+    lastHeartbeat: "4s ago",
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-01",
+  },
+  {
+    id: "pipeline-erp-posting",
+    name: "ERP Posting",
+    type: "validation",
+    tier: "pipeline",
+    description: "Assembles the final approved invoice payload and posts to the customer's ERP via pre-built connectors (SAP S/4HANA Public Cloud or Microsoft Dynamics 365 Business Central). Confirms posting success and handles retry on failure.",
+    status: "active",
+    confidenceThreshold: 99,
+    autoExecute: true,
+    executionsToday: 831,
+    successRate: 99.9,
+    todayMetric: 831,
+    todayMetricLabel: "invoices posted",
+    isPreTrained: true,
+    version: "v3.2",
+    lastHeartbeat: "12s ago",
+    syncStatus: "healthy",
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-01",
+  },
+];
+
 const preTrainedAgents: AgentConfig[] = [
   {
     id: "pretrained-matching",
     name: "Matching Specialist",
     type: "matching",
+    tier: "specialist",
     description: "Pre-trained on 50,000+ enterprise invoices. Handles 2-way, 3-way, and 4-way matching with intelligent tolerance management.",
     status: "active",
     confidenceThreshold: 90,
@@ -182,6 +295,7 @@ const preTrainedAgents: AgentConfig[] = [
     id: "pretrained-coding",
     name: "Auto Coder",
     type: "coding",
+    tier: "specialist",
     description: "Pre-trained on enterprise chart of accounts. Learns from historical coding patterns and user corrections.",
     status: "active",
     confidenceThreshold: 88,
@@ -208,6 +322,7 @@ const preTrainedAgents: AgentConfig[] = [
     id: "pretrained-validation",
     name: "Compliance Validator",
     type: "validation",
+    tier: "specialist",
     description: "Pre-trained for global compliance. Validates VAT, tax codes, bank details, and regulatory requirements across 50+ countries.",
     status: "active",
     confidenceThreshold: 95,
@@ -234,6 +349,7 @@ const preTrainedAgents: AgentConfig[] = [
     id: "pretrained-exception",
     name: "Exception Resolver",
     type: "exception",
+    tier: "specialist",
     description: "Pre-trained on exception resolution patterns. Auto-resolves common exceptions and intelligently routes complex cases.",
     status: "active",
     confidenceThreshold: 82,
@@ -260,6 +376,7 @@ const preTrainedAgents: AgentConfig[] = [
     id: "pretrained-vendor",
     name: "Supplier Communications",
     type: "vendor_communications",
+    tier: "specialist",
     description: "Pre-trained on vendor communication patterns. Drafts professional correspondence and tracks response rates.",
     status: "active",
     confidenceThreshold: 85,
@@ -286,6 +403,7 @@ const preTrainedAgents: AgentConfig[] = [
     id: "pretrained-approval",
     name: "Approval",
     type: "approval",
+    tier: "specialist",
     description: "Pre-trained on approval hierarchies. Routes invoices based on amount, department, and historical approval patterns.",
     status: "active",
     confidenceThreshold: 92,
@@ -307,6 +425,75 @@ const preTrainedAgents: AgentConfig[] = [
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
     version: "v2.4",
     corePersona: "I am an expert Approval Routing Agent trained on enterprise approval hierarchies and delegation patterns. I ensure compliance with approval authority limits while optimizing for speed. I understand organizational structures, vacation handling, and early payment discount opportunities.",
+  },
+  {
+    id: "pretrained-epo",
+    name: "Early Payment Optimizer",
+    type: "approval" as AgentType,
+    tier: "specialist" as const,
+    description: "Identifies early payment discount windows and auto-prioritizes eligible invoices. Captures 2/10 Net 30 and dynamic discounting opportunities before expiry.",
+    status: "active" as const,
+    confidenceThreshold: 88,
+    autoExecute: true,
+    executionsToday: 23,
+    successRate: 94.2,
+    todayMetric: 23,
+    todayMetricLabel: "discounts captured",
+    isPreTrained: true,
+    version: "v1.4",
+    corePersona: "I am an Early Payment Optimization Agent trained on cash flow patterns and payment term structures. I identify discount windows, validate eligibility, and prioritize payments to maximize savings. I understand Net 10, 2/10 Net 30, and dynamic discounting structures.",
+    naturalLanguageDirective: "",
+    knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-15",
+  },
+  {
+    id: "pretrained-accruals",
+    name: "Accruals & Period-End",
+    type: "coding" as AgentType,
+    tier: "specialist" as const,
+    description: "Auto-generates month-end accrual suggestions for uninvoiced GRs and known recurring spend patterns. Reduces manual period-end workload by up to 80%.",
+    status: "active" as const,
+    confidenceThreshold: 85,
+    autoExecute: false,
+    executionsToday: 8,
+    successRate: 96.5,
+    todayMetric: 8,
+    todayMetricLabel: "accruals suggested",
+    isPreTrained: true,
+    version: "v1.2",
+    corePersona: "I am an Accruals Agent trained on period-end closing patterns. I analyze open GRs without invoices, recurring vendor patterns, and historical accrual data to generate accurate month-end journal entries.",
+    naturalLanguageDirective: "",
+    knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-15",
+  },
+  {
+    id: "pretrained-supplier-integrity",
+    name: "Supplier Integrity",
+    type: "validation" as AgentType,
+    tier: "specialist" as const,
+    description: "Validates bank account changes against known patterns, flags new supplier onboarding anomalies, detects vendor impersonation, and reconciles supplier statements to prevent payment fraud.",
+    status: "active" as const,
+    confidenceThreshold: 96,
+    autoExecute: true,
+    executionsToday: 12,
+    successRate: 99.1,
+    todayMetric: 12,
+    todayMetricLabel: "integrity checks",
+    isPreTrained: true,
+    version: "v1.0",
+    corePersona: "I am a Supplier Integrity Agent trained on fraud patterns and supplier lifecycle events. I am especially vigilant about bank account changes, new supplier registration anomalies, and behavioral deviations from established vendor patterns.",
+    naturalLanguageDirective: "",
+    knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-15",
   },
 ];
 
@@ -371,6 +558,7 @@ const mockAgents: AgentConfig[] = [
     id: "agent-1",
     name: "Automated Invoice Processing",
     type: "matching",
+    tier: "custom",
     description: "OCR extraction, data validation, and field mapping with 98% accuracy",
     status: "active",
     confidenceThreshold: 85,
@@ -388,6 +576,56 @@ const mockAgents: AgentConfig[] = [
     todayMetricLabel: "invoices",
   },
 ];
+
+function PipelineAgentRow({ agent }: { agent: AgentConfig }) {
+  return (
+    <div
+      className="flex items-center gap-4 px-4 py-3 rounded-lg border bg-card hover:bg-muted/20 transition-colors group"
+      data-testid={`pipeline-row-${agent.id}`}
+    >
+      <div className="flex items-center gap-2.5 w-[180px] flex-shrink-0">
+        <div className="relative flex-shrink-0">
+          <div className="w-2 h-2 rounded-full bg-green-500" />
+          <div className="absolute inset-0 w-2 h-2 rounded-full bg-green-500 animate-ping opacity-40" />
+        </div>
+        <span className="text-sm font-medium truncate">{agent.name}</span>
+      </div>
+      <p className="text-xs text-muted-foreground flex-1 line-clamp-1 hidden sm:block">
+        {agent.description}
+      </p>
+      <div className="flex items-center gap-6 flex-shrink-0">
+        <div className="text-center hidden md:block min-w-[64px]">
+          <p className="text-sm font-semibold">{agent.todayMetric.toLocaleString()}</p>
+          <p className="text-[10px] text-muted-foreground leading-tight">{agent.todayMetricLabel}</p>
+        </div>
+        <div className="text-center hidden md:block min-w-[48px]">
+          <p className={`text-sm font-semibold ${agent.successRate >= 99 ? "text-green-600" : "text-amber-600"}`}>
+            {agent.successRate}%
+          </p>
+          <p className="text-[10px] text-muted-foreground">accuracy</p>
+        </div>
+        <div className="text-center hidden lg:block min-w-[80px]">
+          <p className="text-[10px] text-muted-foreground">heartbeat</p>
+          <p className="text-xs font-medium flex items-center gap-1 justify-center">
+            <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block flex-shrink-0" />
+            {agent.lastHeartbeat ?? "Active"}
+          </p>
+        </div>
+        <Badge variant="secondary" className="text-[10px] bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 font-mono">
+          {agent.version}
+        </Badge>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-xs text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+          data-testid={`button-view-logs-${agent.id}`}
+        >
+          View Logs
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export default function Agents() {
   const [agents, setAgents] = useState<AgentConfig[]>([...preTrainedAgents, ...mockAgents]);
@@ -410,11 +648,11 @@ export default function Agents() {
   const specializedAgents = filteredAgents.filter(a => !a.isPreTrained);
 
   const agentCounts = {
-    all: agents.length,
-    active: agents.filter(a => a.status === "active").length,
+    pipeline: pipelineAgents.length,
+    specialist: agents.filter(a => a.isPreTrained).length,
+    custom: agents.filter(a => !a.isPreTrained).length,
+    active: [...pipelineAgents, ...agents].filter(a => a.status === "active").length,
     paused: agents.filter(a => a.status === "paused").length,
-    draft: agents.filter(a => a.status === "draft").length,
-    preTrained: agents.filter(a => a.isPreTrained).length,
   };
 
   const toggleAgentStatus = (agentId: string) => {
@@ -526,36 +764,56 @@ export default function Agents() {
             <>
               <DialogHeader>
                 <DialogTitle>Create New Agent</DialogTitle>
-                <DialogDescription>Select an agent type to configure for your business process</DialogDescription>
+                <DialogDescription>Create a custom agent for your unique business logic and edge cases. Pipeline and Core Specialist agents are system-managed and cannot be created here.</DialogDescription>
               </DialogHeader>
+              <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-md mb-1">
+                <Lightbulb className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                <p className="text-xs text-blue-700 dark:text-blue-300">
+                  Your specialized agents inherit base intelligence from the corresponding Core Specialist Agent and can be layered with your own guardrails, directives, and historical data fine-tuning.
+                </p>
+              </div>
               <div className="grid grid-cols-2 gap-4 py-4">
-                {(Object.entries(agentTypeConfig) as [AgentType, typeof agentTypeConfig[AgentType]][]).map(([type, config]) => (
-                  <Card 
-                    key={type} 
-                    className={`cursor-pointer hover-elevate transition-all ${selectedType === type ? 'ring-2 ring-primary' : ''}`}
-                    onClick={() => handleTypeSelect(type)}
-                    data-testid={`card-agent-type-${type}`}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className={`p-2 rounded-md ${config.color}`}>
-                          <config.icon className="h-5 w-5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-medium text-sm">{config.label}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{config.description}</p>
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {agentSkills[type].slice(0, 2).map(skill => (
-                              <Badge key={skill.name} variant="outline" className="text-[10px] px-1.5 py-0">
-                                {skill.name}
-                              </Badge>
-                            ))}
+                {(Object.entries(agentTypeConfig) as [AgentType, typeof agentTypeConfig[AgentType]][]).map(([type, config]) => {
+                  const inheritanceMap: Record<AgentType, string> = {
+                    matching: "Matching Specialist",
+                    validation: "Compliance Validator",
+                    exception: "Exception Resolver",
+                    coding: "Auto Coder",
+                    vendor_communications: "Supplier Communications",
+                    approval: "Approval Orchestrator",
+                  };
+                  return (
+                    <Card 
+                      key={type} 
+                      className={`cursor-pointer hover-elevate transition-all ${selectedType === type ? 'ring-2 ring-primary' : ''}`}
+                      onClick={() => handleTypeSelect(type)}
+                      data-testid={`card-agent-type-${type}`}
+                    >
+                      <CardContent className="p-4">
+                        <div className="flex items-start gap-3">
+                          <div className={`p-2 rounded-md ${config.color}`}>
+                            <config.icon className="h-5 w-5" />
+                          </div>
+                          <div className="flex-1">
+                            <p className="font-medium text-sm">{config.label}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{config.description}</p>
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {agentSkills[type].slice(0, 2).map(skill => (
+                                <Badge key={skill.name} variant="outline" className="text-[10px] px-1.5 py-0">
+                                  {skill.name}
+                                </Badge>
+                              ))}
+                            </div>
+                            <p className="text-[10px] text-muted-foreground mt-2 flex items-center gap-1 border-t pt-2">
+                              <Brain className="h-2.5 w-2.5 flex-shrink-0" />
+                              Inherits from {inheritanceMap[type]}
+                            </p>
                           </div>
                         </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={handleCloseDialog} data-testid="button-cancel-create">Cancel</Button>
@@ -581,105 +839,101 @@ export default function Agents() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-lg" data-testid="stat-total">
-          <Bot className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">Agents:</span>
-          <span className="font-semibold" data-testid="text-total-agents">{agentCounts.all}</span>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800/20 rounded-lg" data-testid="stat-pretrained">
-          <Shield className="h-4 w-4 text-slate-600 dark:text-slate-400" />
-          <span className="text-sm text-muted-foreground">Core:</span>
-          <span className="font-semibold text-slate-600 dark:text-slate-400" data-testid="text-pretrained-agents">{agentCounts.preTrained}</span>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-green-50 dark:bg-green-900/20 rounded-lg" data-testid="stat-active">
-          <Play className="h-4 w-4 text-green-600" />
-          <span className="text-sm text-muted-foreground">Active:</span>
-          <span className="font-semibold text-green-600" data-testid="text-active-agents">{agentCounts.active}</span>
-        </div>
-        <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-900/20 rounded-lg" data-testid="stat-paused">
-          <Pause className="h-4 w-4 text-amber-600" />
-          <span className="text-sm text-muted-foreground">Paused:</span>
-          <span className="font-semibold text-amber-600" data-testid="text-paused-agents">{agentCounts.paused}</span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card data-testid="card-autonomy-control">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-primary" />
-              Autonomy Control
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-green-600" />
-                <span className="text-sm">Fully Autonomous</span>
-              </div>
-              <Badge variant="default" className="bg-green-600">5 agents</Badge>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card data-testid="card-metric-invoices">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-xs text-muted-foreground">invoices today</span>
+              <FileText className="h-4 w-4 text-blue-400" />
             </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-blue-600" />
-                <span className="text-sm">Human-in-Loop</span>
-              </div>
-              <Badge variant="secondary">2 agents</Badge>
+            <p className="text-2xl font-bold" data-testid="metric-invoices-today">997</p>
+            <p className="text-xs text-muted-foreground/70">processed by AI agents</p>
+          </CardContent>
+        </Card>
+        <Card data-testid="card-metric-touchless">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-xs text-muted-foreground">touchless rate</span>
+              <Zap className="h-4 w-4 text-green-400" />
             </div>
-            <Separator className="my-2" />
-            <div className="text-xs text-muted-foreground">
-              Agents auto-learn from historical patterns and feedback
+            <p className="text-2xl font-bold text-green-600" data-testid="metric-touchless-rate">84.5%</p>
+            <p className="text-xs text-muted-foreground/70">no human touch required</p>
+            <div className="mt-2 h-1.5 w-full bg-green-100 dark:bg-green-900/30 rounded-full">
+              <div className="h-full bg-green-500 rounded-full w-[84.5%]" />
             </div>
           </CardContent>
         </Card>
-
-        <Card data-testid="card-human-oversight">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Eye className="h-4 w-4 text-amber-600" />
-              Human Review Queue
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Pending Review</span>
-              <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30">8 items</Badge>
+        <Card data-testid="card-metric-time-saved">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-xs text-muted-foreground">time saved today</span>
+              <Clock className="h-4 w-4 text-purple-400" />
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Low Confidence</span>
-              <span className="text-sm font-medium">5</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Exception Escalation</span>
-              <span className="text-sm font-medium">3</span>
-            </div>
-            <Button variant="outline" size="sm" className="w-full mt-2" data-testid="button-view-queue">
-              <Users className="h-3 w-3 mr-2" />
-              View Queue
-            </Button>
+            <p className="text-2xl font-bold text-purple-600" data-testid="metric-time-saved">42.5h</p>
+            <p className="text-xs text-muted-foreground/70">AP team capacity freed</p>
           </CardContent>
         </Card>
-
-        <Card data-testid="card-ai-performance">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" />
-              AI Performance Today
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            <span className="text-muted-foreground">Processed</span>
-            <span className="font-medium text-right" data-testid="metric-invoices-processed">997</span>
-            <span className="text-muted-foreground">Auto-Approved</span>
-            <span className="font-medium text-green-600 text-right" data-testid="metric-auto-approved">842</span>
-            <span className="text-muted-foreground">Exceptions Fixed</span>
-            <span className="font-medium text-green-600 text-right" data-testid="metric-exceptions-resolved">67</span>
-            <span className="text-muted-foreground">Time Saved</span>
-            <span className="font-medium text-green-600 text-right" data-testid="metric-time-saved">42.5h</span>
+        <Card data-testid="card-metric-spend">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-xs text-muted-foreground">spend protected</span>
+              <Shield className="h-4 w-4 text-rose-400" />
+            </div>
+            <p className="text-2xl font-bold text-rose-600" data-testid="metric-spend-protected">$16,400</p>
+            <p className="text-xs text-muted-foreground/70">duplicate & fraud prevention</p>
           </CardContent>
         </Card>
       </div>
+
+      <Card data-testid="card-pipeline-strip">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <Activity className="h-4 w-4" />
+            Invoice Processing Pipeline
+          </CardTitle>
+          <CardDescription>How AI agents collaborate on every invoice — from Capture to ERP posting</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <div className="flex flex-row items-start gap-0">
+              {[
+                { num: 1, label: "Capture", agent: "Alevate Capture", bg: "bg-slate-400" },
+                { num: 2, label: "Cleanse & Validate", agent: "Ingestion Quality", bg: "bg-blue-500" },
+                { num: 3, label: "Enrich", agent: "Master Data", bg: "bg-indigo-500" },
+                { num: 4, label: "Screen", agent: "Fraud Detector", bg: "bg-red-500" },
+                { num: 5, label: "Tax Check", agent: "Tax Intelligence", bg: "bg-amber-500" },
+                { num: 6, label: "Match", agent: "Matching Specialist", bg: "bg-violet-500" },
+                { num: 7, label: "Code", agent: "GL Auto-Coder", bg: "bg-purple-500" },
+                { num: 8, label: "Validate", agent: "Compliance", bg: "bg-pink-500" },
+                { num: 9, label: "Resolve", agent: "Exception Resolver", bg: "bg-orange-500" },
+                { num: 10, label: "Approve", agent: "Approval", bg: "bg-emerald-500" },
+                { num: 11, label: "Post to ERP", agent: "ERP Posting", bg: "bg-slate-500" },
+              ].map((stage, idx) => (
+                <div key={stage.num} className="flex items-center flex-shrink-0">
+                  <div className="flex flex-col items-center gap-1.5 px-3 min-w-[88px] text-center">
+                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold ${stage.bg}`}>
+                      {stage.num}
+                    </div>
+                    <span className="text-[10px] font-semibold text-foreground leading-tight">{stage.label}</span>
+                    <span className="text-[9px] text-muted-foreground leading-tight">{stage.agent}</span>
+                  </div>
+                  {idx < 10 && <div className="h-px w-5 bg-border flex-shrink-0 mt-[-18px]" />}
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-3 flex items-center gap-2 flex-wrap">
+            <span className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse inline-block" />
+              5 pipeline agents · always on
+            </span>
+            <span className="text-muted-foreground/40">·</span>
+            <span>{agents.filter(a => a.isPreTrained).length} specialist agents configured</span>
+            <span className="text-muted-foreground/40">·</span>
+            <span>{agents.filter(a => !a.isPreTrained).length} custom agents</span>
+          </p>
+        </CardContent>
+      </Card>
 
       <Card data-testid="card-knowledge-base">
         <CardContent className="py-3 px-4">
@@ -714,8 +968,28 @@ export default function Agents() {
 
       <div className="space-y-3">
         <div className="flex items-center gap-2">
+          <Activity className="h-5 w-5 text-blue-600" />
+          <h2 className="font-semibold">Processing Pipeline</h2>
+          <Badge className="bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 font-normal">
+            Always On
+          </Badge>
+        </div>
+        <p className="text-sm text-muted-foreground -mt-1">
+          Background agents running automatically on every invoice. System-managed · no configuration required.
+        </p>
+        <div className="space-y-2">
+          {pipelineAgents.map((agent) => (
+            <PipelineAgentRow key={agent.id} agent={agent} />
+          ))}
+        </div>
+      </div>
+
+      <Separator className="my-6" />
+
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
           <Shield className="h-5 w-5 text-slate-600 dark:text-slate-400" />
-          <h2 className="font-semibold">Core System Agents</h2>
+          <h2 className="font-semibold">Core Specialist Agents</h2>
           <Badge variant="secondary" className="bg-slate-100 dark:bg-slate-800/30 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
             {agents.filter(a => a.isPreTrained).length}
           </Badge>
@@ -742,7 +1016,7 @@ export default function Agents() {
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-purple-600" />
-            <h2 className="font-semibold">Specialized Agents</h2>
+            <h2 className="font-semibold">Your Specialized Agents</h2>
             <Badge variant="secondary" className="bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">
               {specializedAgents.length}
             </Badge>
