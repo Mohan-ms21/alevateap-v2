@@ -1931,12 +1931,26 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
 
             <Separator />
 
-            {config.type === "matching" && <MatchingAgentConfig />}
-            {config.type === "validation" && <ValidationAgentConfig />}
-            {config.type === "exception" && <ExceptionAgentConfig />}
-            {config.type === "coding" && <CodingAgentConfig />}
-            {config.type === "vendor_communications" && <VendorAgentConfig />}
-            {config.type === "approval" && <ApprovalAgentConfig />}
+            {config.id === "pretrained-epo" 
+              ? <EarlyPaymentAgentConfig /> 
+              : config.id === "pretrained-accruals" 
+              ? <AccrualsAgentConfig />
+              : config.id === "pretrained-supplier-integrity"
+              ? <SupplierIntegrityAgentConfig />
+              : config.type === "matching" 
+              ? <MatchingAgentConfig />
+              : config.type === "validation" 
+              ? <ValidationAgentConfig />
+              : config.type === "exception" 
+              ? <ExceptionAgentConfig />
+              : config.type === "coding" 
+              ? <CodingAgentConfig />
+              : config.type === "vendor_communications" 
+              ? <VendorAgentConfig />
+              : config.type === "approval" 
+              ? <ApprovalAgentConfig />
+              : null
+            }
           </TabsContent>
 
           <TabsContent value="guardrails" className="space-y-4 mt-0">
@@ -2640,170 +2654,1406 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
 }
 
 function MatchingAgentConfig() {
+  const [defaultMatchType, setDefaultMatchType] = useState("3-way");
+  const [creditNoteMatch, setCreditNoteMatch] = useState("2-way");
+  const [priceTolerance, setPriceTolerance] = useState([2]);
+  const [priceCap, setPriceCap] = useState("500");
+  const [qtyTolerance, setQtyTolerance] = useState([5]);
+  const [partialMatch, setPartialMatch] = useState("flag");
+  const [grTimingDays, setGrTimingDays] = useState([7]);
+  const [noPOAction, setNoPOAction] = useState("flag");
+  const [blanketPOMatch, setBlanketPOMatch] = useState(true);
+  const [amendmentMatch, setAmendmentMatch] = useState(true);
+  const [amendmentPct, setAmendmentPct] = useState([10]);
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">Matching Settings</p>
-      <div className="space-y-2">
-        <Label>Match Type</Label>
-        <Select defaultValue="3-way">
-          <SelectTrigger data-testid="select-match-type">
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Link2 className="h-4 w-4 text-blue-600" />
+          Match Strategy
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Configure the default matching approach per document type. Alevate AP supports 2-way, 3-way, 4-way, and PO-free matching.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Standard Invoice</Label>
+            <Select value={defaultMatchType} onValueChange={setDefaultMatchType}>
+              <SelectTrigger className="h-8 text-xs" data-testid="select-match-type-standard">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="2-way">2-Way — Invoice ↔ PO</SelectItem>
+                <SelectItem value="3-way">3-Way — Invoice ↔ PO ↔ GR</SelectItem>
+                <SelectItem value="4-way">4-Way — Invoice ↔ PO ↔ GR ↔ Contract</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Credit Note</Label>
+            <Select value={creditNoteMatch} onValueChange={setCreditNoteMatch}>
+              <SelectTrigger className="h-8 text-xs" data-testid="select-match-type-credit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="2-way">2-Way — Invoice ↔ PO</SelectItem>
+                <SelectItem value="3-way">3-Way — Invoice ↔ PO ↔ GR</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Blanket PO Matching</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Auto-match invoices to open blanket PO line items by category
+            </p>
+          </div>
+          <Switch checked={blanketPOMatch} onCheckedChange={setBlanketPOMatch} data-testid="switch-blanket-po" />
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Target className="h-4 w-4 text-violet-600" />
+          Tolerance Settings
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Define acceptable variance before an invoice is flagged as an exception.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">Price Tolerance</Label>
+            <span className="text-sm font-mono font-medium">{priceTolerance[0]}%</span>
+          </div>
+          <Slider value={priceTolerance} onValueChange={setPriceTolerance} min={0} max={10} step={0.5} data-testid="slider-price-tolerance" />
+          <div className="flex items-center gap-2 mt-1">
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">Max absolute cap ($)</Label>
+            <Input value={priceCap} onChange={(e) => setPriceCap(e.target.value)} className="h-7 text-xs w-28" placeholder="e.g. 500" data-testid="input-price-cap" />
+            <p className="text-xs text-muted-foreground">Agent uses whichever limit is lower</p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">Quantity Tolerance</Label>
+            <span className="text-sm font-mono font-medium">{qtyTolerance[0]}%</span>
+          </div>
+          <Slider value={qtyTolerance} onValueChange={setQtyTolerance} min={0} max={15} step={1} data-testid="slider-qty-tolerance" />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">GR Timing Window</Label>
+            <span className="text-sm font-mono font-medium">±{grTimingDays[0]} days</span>
+          </div>
+          <Slider value={grTimingDays} onValueChange={setGrTimingDays} min={1} max={30} step={1} data-testid="slider-gr-timing" />
+          <p className="text-xs text-muted-foreground">
+            Accept GR posted within this window of the invoice date for 3-way match
+          </p>
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          Partial Match & Exception Behavior
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Define how the agent handles invoices where only some lines match successfully.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">Partial Match Action</Label>
+          <Select value={partialMatch} onValueChange={setPartialMatch}>
+            <SelectTrigger data-testid="select-partial-match">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="flag">Flag for human review</SelectItem>
+              <SelectItem value="short-pay">Auto short-pay matched lines</SelectItem>
+              <SelectItem value="hold">Hold entire invoice</SelectItem>
+              <SelectItem value="route-exception">Route to Exception Resolver</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Auto-match on PO Amendment</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Accept price increases within approved PO amendment percentage
+            </p>
+          </div>
+          <Switch checked={amendmentMatch} onCheckedChange={setAmendmentMatch} data-testid="switch-amendment-match" />
+        </div>
+
+        {amendmentMatch && (
+          <div className="space-y-2 ml-4">
+            <div className="flex items-center justify-between">
+              <Label className="text-sm">Max Amendment %</Label>
+              <span className="text-sm font-mono font-medium">{amendmentPct[0]}%</span>
+            </div>
+            <Slider value={amendmentPct} onValueChange={setAmendmentPct} min={1} max={25} step={1} data-testid="slider-amendment-pct" />
+          </div>
+        )}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <FileText className="h-4 w-4 text-rose-600" />
+          PO-Free Invoice Handling
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Define behavior for invoices received without a PO reference.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-sm">When no PO reference is found</Label>
+        <Select value={noPOAction} onValueChange={setNoPOAction}>
+          <SelectTrigger data-testid="select-no-po-action">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="2-way">2-Way (Invoice to PO)</SelectItem>
-            <SelectItem value="3-way">3-Way (Invoice to PO to GR)</SelectItem>
-            <SelectItem value="4-way">4-Way (Include Contract)</SelectItem>
+            <SelectItem value="flag">Flag for human review — PO lookup required</SelectItem>
+            <SelectItem value="block">Block — reject invoice, notify supplier</SelectItem>
+            <SelectItem value="route-nopo">Route to Non-PO approval queue</SelectItem>
+            <SelectItem value="auto-code">Pass to Auto Coder for direct coding</SelectItem>
           </SelectContent>
         </Select>
-      </div>
-      <div className="space-y-3">
-        <Label>Price Tolerance (%)</Label>
-        <Slider defaultValue={[2]} min={0} max={10} step={0.5} data-testid="slider-price-tolerance" />
-      </div>
-      <div className="space-y-3">
-        <Label>Quantity Tolerance (%)</Label>
-        <Slider defaultValue={[5]} min={0} max={15} step={1} data-testid="slider-qty-tolerance" />
-      </div>
-    </div>
-  );
-}
-
-function ValidationAgentConfig() {
-  return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">Validation Settings</p>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <Label>Validate VAT Numbers</Label>
-          <Switch defaultChecked data-testid="switch-validate-vat" />
-        </div>
-        <div className="flex items-center justify-between">
-          <Label>Check Duplicate Invoices</Label>
-          <Switch defaultChecked data-testid="switch-check-duplicates" />
-        </div>
-        <div className="flex items-center justify-between">
-          <Label>Validate Dates</Label>
-          <Switch defaultChecked data-testid="switch-validate-dates" />
-        </div>
-        <div className="flex items-center justify-between">
-          <Label>Verify Bank Details</Label>
-          <Switch data-testid="switch-verify-bank" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function ExceptionAgentConfig() {
-  return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">Exception Handling Settings</p>
-      <div className="space-y-2">
-        <Label>Default Escalation</Label>
-        <Select defaultValue="manager">
-          <SelectTrigger data-testid="select-escalation">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="manager">Department Manager</SelectItem>
-            <SelectItem value="ap-lead">AP Team Lead</SelectItem>
-            <SelectItem value="finance">Finance Director</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-3">
-        <Label>Auto-resolve Threshold (hours)</Label>
-        <Slider defaultValue={[24]} min={1} max={72} step={1} data-testid="slider-auto-resolve" />
-      </div>
-      <div className="flex items-center justify-between">
-        <Label>AI Auto-Resolution</Label>
-        <Switch data-testid="switch-ai-resolve" />
+        <p className="text-xs text-muted-foreground mt-1">
+          Non-PO invoices bypass matching and route directly to the selected action
+        </p>
       </div>
     </div>
   );
 }
 
 function CodingAgentConfig() {
+  const [activeCodeTypes, setActiveCodeTypes] = useState({
+    gl: true, costCenter: true, profitCenter: true,
+    wbs: false, refx: false, project: false,
+  });
+  const [priorityOrder, setPriorityOrder] = useState("historical");
+  const [glThreshold, setGlThreshold] = useState([88]);
+  const [ccThreshold, setCcThreshold] = useState([82]);
+  const [wbsThreshold, setWbsThreshold] = useState([75]);
+  const [splitEnabled, setSplitEnabled] = useState(true);
+  const [maxSplitLines, setMaxSplitLines] = useState([4]);
+  const [fallback, setFallback] = useState("suggest-3");
+  const [fallbackGL, setFallbackGL] = useState("GL-9999");
+  const [fallbackCC, setFallbackCC] = useState("CC-0000");
+
+  const codeTypes = [
+    { key: "gl", label: "GL Account", description: "General Ledger account assignment", required: true },
+    { key: "costCenter", label: "Cost Center", description: "Cost center from ERP master data", required: true },
+    { key: "profitCenter", label: "Profit Center", description: "Profit center assignment", required: false },
+    { key: "wbs", label: "WBS Element", description: "Work breakdown structure for projects", required: false },
+    { key: "refx", label: "RE-FX", description: "Real Estate Flexible coding", required: false },
+    { key: "project", label: "Project Code", description: "Internal project reference", required: false },
+  ] as const;
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">Coding Settings</p>
-      <div className="flex items-center justify-between">
-        <Label>Use Historical Patterns</Label>
-        <Switch defaultChecked data-testid="switch-historical" />
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Brain className="h-4 w-4 text-purple-600" />
+          Active Code Types
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Enable only the code types applicable to your ERP configuration. Required types cannot be disabled.
+        </p>
       </div>
-      <div className="flex items-center justify-between">
-        <Label>Suggest Multiple Options</Label>
-        <Switch data-testid="switch-multiple-options" />
-      </div>
+
       <div className="space-y-2">
-        <Label>Fallback GL Code</Label>
-        <Input defaultValue="GL-9999" data-testid="input-fallback-gl" />
+        {codeTypes.map((ct) => (
+          <div key={ct.key} className="flex items-center justify-between py-2 px-3 rounded-lg border bg-muted/10">
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={activeCodeTypes[ct.key as keyof typeof activeCodeTypes]}
+                onCheckedChange={(v) => !ct.required && setActiveCodeTypes(prev => ({ ...prev, [ct.key]: v }))}
+                disabled={ct.required}
+                data-testid={`switch-codetype-${ct.key}`}
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">{ct.label}</span>
+                  {ct.required && (
+                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Required</Badge>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">{ct.description}</p>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <TrendingUp className="h-4 w-4 text-blue-600" />
+          Coding Priority
+        </p>
+        <p className="text-xs text-muted-foreground">
+          When multiple signals conflict, which source takes precedence?
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Select value={priorityOrder} onValueChange={setPriorityOrder}>
+          <SelectTrigger data-testid="select-coding-priority">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="historical">Historical Pattern → Vendor Default → CC Owner Rule → Manual Override</SelectItem>
+            <SelectItem value="vendor-first">Vendor Default → Historical Pattern → CC Owner Rule → Manual Override</SelectItem>
+            <SelectItem value="cc-owner-first">CC Owner Rule → Historical Pattern → Vendor Default → Manual Override</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          Manual overrides always take final precedence regardless of this setting
+        </p>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Gauge className="h-4 w-4 text-violet-600" />
+          Confidence Thresholds by Code Type
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Set independent confidence requirements per code type. Higher-risk assignments (WBS, Project) typically require higher confidence.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        {[
+          { label: "GL Account", value: glThreshold, setter: setGlThreshold, testId: "slider-gl-threshold", color: "text-purple-600" },
+          { label: "Cost Center", value: ccThreshold, setter: setCcThreshold, testId: "slider-cc-threshold", color: "text-blue-600" },
+          { label: "WBS / Project / RE-FX", value: wbsThreshold, setter: setWbsThreshold, testId: "slider-wbs-threshold", color: "text-amber-600" },
+        ].map((item) => (
+          <div key={item.label} className="space-y-1.5">
+            <div className="flex justify-between">
+              <Label className="text-sm">{item.label}</Label>
+              <span className={`text-sm font-mono font-medium ${item.color}`}>{item.value[0]}%</span>
+            </div>
+            <Slider value={item.value} onValueChange={item.setter} min={50} max={100} step={5} data-testid={item.testId} />
+          </div>
+        ))}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <ArrowRight className="h-4 w-4 text-green-600" />
+          Split Coding
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Allow a single invoice line to be split across multiple cost centers or GL accounts.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Enable Split Coding</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Agent will suggest splits based on historical split patterns for this vendor
+            </p>
+          </div>
+          <Switch checked={splitEnabled} onCheckedChange={setSplitEnabled} data-testid="switch-split-coding" />
+        </div>
+
+        {splitEnabled && (
+          <div className="space-y-2 ml-4">
+            <div className="flex justify-between">
+              <Label className="text-sm">Maximum split lines per invoice line</Label>
+              <span className="text-sm font-mono font-medium">{maxSplitLines[0]}</span>
+            </div>
+            <Slider value={maxSplitLines} onValueChange={setMaxSplitLines} min={2} max={10} step={1} data-testid="slider-max-splits" />
+          </div>
+        )}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          Fallback Behavior
+        </p>
+        <p className="text-xs text-muted-foreground">
+          What happens when the agent cannot predict a code with sufficient confidence?
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <Select value={fallback} onValueChange={setFallback}>
+          <SelectTrigger data-testid="select-coding-fallback">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="suggest-3">Suggest top 3 options for human selection</SelectItem>
+            <SelectItem value="use-default">Use default fallback codes</SelectItem>
+            <SelectItem value="hold">Hold invoice — require manual coding</SelectItem>
+          </SelectContent>
+        </Select>
+
+        {fallback === "use-default" && (
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <div className="space-y-1.5">
+              <Label className="text-xs">Fallback GL Account</Label>
+              <Input value={fallbackGL} onChange={(e) => setFallbackGL(e.target.value)} className="h-8 text-xs" placeholder="GL-9999" data-testid="input-fallback-gl" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Fallback Cost Center</Label>
+              <Input value={fallbackCC} onChange={(e) => setFallbackCC(e.target.value)} className="h-8 text-xs" placeholder="CC-0000" data-testid="input-fallback-cc" />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ValidationAgentConfig() {
+  const [dupMode, setDupMode] = useState("fuzzy");
+  const [dupWindow, setDupWindow] = useState("90");
+  const [dupAction, setDupAction] = useState("block");
+  const [bankChangeAction, setBankChangeAction] = useState("secondary-approval");
+  const [mandatoryFields, setMandatoryFields] = useState({
+    invoiceDate: true, dueDate: true, supplierName: true,
+    poReference: false, taxId: true, bankDetails: true, lineItems: true,
+  });
+  const [countryRules, setCountryRules] = useState({
+    eu_vat: true, us_w9: false, uk_vat: true,
+    india_gst: false, australia_abn: false,
+  });
+
+  const mandatoryFieldList = [
+    { key: "invoiceDate", label: "Invoice Date" },
+    { key: "dueDate", label: "Due Date" },
+    { key: "supplierName", label: "Supplier Name" },
+    { key: "poReference", label: "PO Reference" },
+    { key: "taxId", label: "Tax ID / VAT Number" },
+    { key: "bankDetails", label: "Bank Details" },
+    { key: "lineItems", label: "Line Item Detail" },
+  ] as const;
+
+  const countryRuleList = [
+    { key: "eu_vat", label: "EU VAT Validation", desc: "Validates EU VAT numbers via VIES" },
+    { key: "uk_vat", label: "UK VAT Validation", desc: "Validates UK VAT numbers post-Brexit" },
+    { key: "us_w9", label: "US W-9 Compliance", desc: "Validates US tax ID and W-9 status" },
+    { key: "india_gst", label: "India GST Validation", desc: "Validates GSTIN and IRN numbers" },
+    { key: "australia_abn", label: "Australia ABN Check", desc: "Validates ABN via ABR lookup" },
+  ] as const;
+
+  return (
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <FileCheck className="h-4 w-4 text-indigo-600" />
+          Duplicate Detection
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Configure how aggressively the agent screens for duplicate invoice submissions.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Detection Mode</Label>
+            <Select value={dupMode} onValueChange={setDupMode}>
+              <SelectTrigger className="h-8 text-xs" data-testid="select-dup-mode">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="exact">Exact match only</SelectItem>
+                <SelectItem value="fuzzy">Fuzzy match (catches reformatted dupes)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Lookback Window</Label>
+            <Select value={dupWindow} onValueChange={setDupWindow}>
+              <SelectTrigger className="h-8 text-xs" data-testid="select-dup-window">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="30">30 days</SelectItem>
+                <SelectItem value="60">60 days</SelectItem>
+                <SelectItem value="90">90 days</SelectItem>
+                <SelectItem value="180">180 days</SelectItem>
+                <SelectItem value="365">12 months</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-sm">On Duplicate Detected</Label>
+          <Select value={dupAction} onValueChange={setDupAction}>
+            <SelectTrigger data-testid="select-dup-action">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="block">Block & reject — notify supplier</SelectItem>
+              <SelectItem value="flag">Flag for human review</SelectItem>
+              <SelectItem value="hold">Hold pending manual confirmation</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <CheckCircle className="h-4 w-4 text-green-600" />
+          Mandatory Field Rules
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Invoices missing these fields will be held for remediation before downstream processing.
+        </p>
+      </div>
+
       <div className="space-y-2">
-        <Label>Default Cost Center</Label>
-        <Input defaultValue="CC-0000" data-testid="input-default-cc" />
+        {mandatoryFieldList.map((field) => (
+          <div key={field.key} className="flex items-center gap-3 py-1.5 px-3 rounded-md hover:bg-muted/30">
+            <Checkbox
+              checked={mandatoryFields[field.key as keyof typeof mandatoryFields]}
+              onCheckedChange={(v) => setMandatoryFields(prev => ({ ...prev, [field.key]: !!v }))}
+              data-testid={`checkbox-field-${field.key}`}
+            />
+            <Label className="text-sm font-normal cursor-pointer">{field.label}</Label>
+          </div>
+        ))}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Shield className="h-4 w-4 text-rose-600" />
+          Bank Detail Change Validation
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Bank account changes are a primary fraud vector. Define the response when a supplier's bank details change on a submitted invoice.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label className="text-sm">On bank detail change detected</Label>
+        <Select value={bankChangeAction} onValueChange={setBankChangeAction}>
+          <SelectTrigger data-testid="select-bank-change">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="block">Block — hold all payments to this supplier</SelectItem>
+            <SelectItem value="secondary-approval">Require secondary approval before payment</SelectItem>
+            <SelectItem value="flag">Flag for AP Manager review</SelectItem>
+            <SelectItem value="notify-only">Notify only — continue processing</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          Recommended: Secondary approval or Block for all bank change events
+        </p>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Globe className="h-4 w-4 text-blue-600" />
+          Country-Specific Validation Rules
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Rules activate automatically when supplier country matches. Enable only the jurisdictions relevant to your supplier base.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {countryRuleList.map((rule) => (
+          <div key={rule.key} className="flex items-center justify-between py-2 px-3 rounded-lg border bg-muted/10">
+            <div>
+              <Label className="text-sm">{rule.label}</Label>
+              <p className="text-xs text-muted-foreground">{rule.desc}</p>
+            </div>
+            <Switch
+              checked={countryRules[rule.key as keyof typeof countryRules]}
+              onCheckedChange={(v) => setCountryRules(prev => ({ ...prev, [rule.key]: v }))}
+              data-testid={`switch-country-${rule.key}`}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ExceptionAgentConfig() {
+  const [agingThreshold, setAgingThreshold] = useState([7]);
+  const [patternSensitivity, setPatternSensitivity] = useState("medium");
+  const [rootCauseMin, setRootCauseMin] = useState([80]);
+  const [exceptionRules, setExceptionRules] = useState([
+    { type: "Price Variance", autoResolveThreshold: 10, escalateTo: "AP Manager", slaHours: 24, canAutoResolve: true },
+    { type: "Missing PO", autoResolveThreshold: 0, escalateTo: "Requestor", slaHours: 48, canAutoResolve: false },
+    { type: "Missing GR", autoResolveThreshold: 0, escalateTo: "Warehouse Manager", slaHours: 48, canAutoResolve: false },
+    { type: "Tax Mismatch", autoResolveThreshold: 2, escalateTo: "Tax Team", slaHours: 24, canAutoResolve: true },
+    { type: "Duplicate Invoice", autoResolveThreshold: 0, escalateTo: "AP Manager", slaHours: 4, canAutoResolve: false },
+    { type: "Quantity Variance", autoResolveThreshold: 5, escalateTo: "Procurement", slaHours: 24, canAutoResolve: true },
+  ]);
+
+  const escalationOptions = ["AP Manager", "Finance Director", "Tax Team", "Procurement", "Warehouse Manager", "Requestor", "CFO"];
+
+  return (
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Zap className="h-4 w-4 text-orange-600" />
+          Exception Handling Matrix
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Configure auto-resolve thresholds, escalation targets, and SLA timers per exception type.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {exceptionRules.map((rule, idx) => (
+          <div key={rule.type} className="p-3 rounded-lg border bg-muted/10 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">{rule.type}</span>
+                {rule.canAutoResolve && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-green-100 text-green-700 border-green-200">
+                    Can auto-resolve
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <Label className="text-[10px] text-muted-foreground uppercase tracking-wide">Auto-resolve if ≤</Label>
+                <div className="flex items-center gap-1">
+                  <Input
+                    value={rule.autoResolveThreshold}
+                    onChange={(e) => {
+                      const updated = [...exceptionRules];
+                      updated[idx] = { ...rule, autoResolveThreshold: Number(e.target.value) };
+                      setExceptionRules(updated);
+                    }}
+                    className="h-7 text-xs"
+                    disabled={!rule.canAutoResolve}
+                    data-testid={`input-autoresolve-${idx}`}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {rule.type.includes("Variance") ? "%" : "—"}
+                  </span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] text-muted-foreground uppercase tracking-wide">Escalate To</Label>
+                <Select
+                  value={rule.escalateTo}
+                  onValueChange={(v) => {
+                    const updated = [...exceptionRules];
+                    updated[idx] = { ...rule, escalateTo: v };
+                    setExceptionRules(updated);
+                  }}
+                >
+                  <SelectTrigger className="h-7 text-xs" data-testid={`select-escalate-${idx}`}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {escalationOptions.map(opt => (
+                      <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[10px] text-muted-foreground uppercase tracking-wide">SLA (hours)</Label>
+                <Input
+                  value={rule.slaHours}
+                  onChange={(e) => {
+                    const updated = [...exceptionRules];
+                    updated[idx] = { ...rule, slaHours: Number(e.target.value) };
+                    setExceptionRules(updated);
+                  }}
+                  className="h-7 text-xs"
+                  data-testid={`input-sla-${idx}`}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Activity className="h-4 w-4 text-violet-600" />
+          Pattern Detection & Priority
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label className="text-sm">Pattern Grouping Sensitivity</Label>
+          <Select value={patternSensitivity} onValueChange={setPatternSensitivity}>
+            <SelectTrigger data-testid="select-pattern-sensitivity">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="high">High — group loosely similar exceptions</SelectItem>
+              <SelectItem value="medium">Medium — group same type + same vendor</SelectItem>
+              <SelectItem value="low">Low — only group exact root cause matches</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            Higher sensitivity enables more bulk resolutions but may over-group unrelated items
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Aging Priority Threshold</Label>
+            <span className="text-sm font-mono font-medium">{agingThreshold[0]} days</span>
+          </div>
+          <Slider value={agingThreshold} onValueChange={setAgingThreshold} min={1} max={30} step={1} data-testid="slider-aging-threshold" />
+          <p className="text-xs text-muted-foreground">
+            Exceptions older than this are marked Priority and surfaced first in the Resolution Center
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Minimum Root Cause Confidence for Auto-Resolve</Label>
+            <span className="text-sm font-mono font-medium">{rootCauseMin[0]}%</span>
+          </div>
+          <Slider value={rootCauseMin} onValueChange={setRootCauseMin} min={60} max={99} step={5} data-testid="slider-root-cause-min" />
+          <p className="text-xs text-muted-foreground">
+            Agent will not auto-resolve unless root cause is identified above this threshold
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
 function VendorAgentConfig() {
+  const [channel, setChannel] = useState("email");
+  const [tone, setTone] = useState("professional");
+  const [reminderDays, setReminderDays] = useState([3]);
+  const [maxReminders, setMaxReminders] = useState([3]);
+  const [escalateAfter, setEscalateAfter] = useState("AP Manager");
+  const [weekendBlackout, setWeekendBlackout] = useState(true);
+  const [autoClose, setAutoClose] = useState(true);
+  const [multilingual, setMultilingual] = useState(false);
+
+  const escalationOptions = ["AP Manager", "Finance Director", "Procurement Lead", "Account Owner"];
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">Communication Settings</p>
-      <div className="space-y-2">
-        <Label>Communication Channel</Label>
-        <Select defaultValue="email">
-          <SelectTrigger data-testid="select-channel">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="email">Email</SelectItem>
-            <SelectItem value="portal">Vendor Portal</SelectItem>
-            <SelectItem value="both">Both</SelectItem>
-          </SelectContent>
-        </Select>
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <MessageSquare className="h-4 w-4 text-cyan-600" />
+          Communication Channel & Tone
+        </p>
       </div>
-      <div className="space-y-3">
-        <Label>Reminder Interval (days)</Label>
-        <Slider defaultValue={[3]} min={1} max={14} step={1} data-testid="slider-reminder" />
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">Primary Channel</Label>
+          <Select value={channel} onValueChange={setChannel}>
+            <SelectTrigger data-testid="select-comm-channel">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="email">Email only</SelectItem>
+              <SelectItem value="portal">Supplier Portal only</SelectItem>
+              <SelectItem value="both">Email + Portal</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label className="text-sm">Communication Tone</Label>
+          <Select value={tone} onValueChange={setTone}>
+            <SelectTrigger data-testid="select-comm-tone">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="formal">Formal</SelectItem>
+              <SelectItem value="professional">Professional</SelectItem>
+              <SelectItem value="friendly">Friendly</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Clock className="h-4 w-4 text-blue-600" />
+          Reminder Cadence
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Global defaults applied to all communication types.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Reminder Interval</Label>
+            <span className="text-sm font-mono font-medium">Every {reminderDays[0]} days</span>
+          </div>
+          <Slider value={reminderDays} onValueChange={setReminderDays} min={1} max={14} step={1} data-testid="slider-reminder-days" />
+        </div>
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Maximum Reminders Before Escalation</Label>
+            <span className="text-sm font-mono font-medium">{maxReminders[0]} reminders</span>
+          </div>
+          <Slider value={maxReminders} onValueChange={setMaxReminders} min={1} max={5} step={1} data-testid="slider-max-reminders" />
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <ArrowRight className="h-4 w-4 text-orange-600" />
+          Escalation & Automation
+        </p>
+      </div>
+
       <div className="space-y-3">
-        <Label>Max Reminders</Label>
-        <Slider defaultValue={[3]} min={1} max={5} step={1} data-testid="slider-max-reminders" />
+        <div className="space-y-1.5">
+          <Label className="text-sm">Escalate to (after max reminders)</Label>
+          <Select value={escalateAfter} onValueChange={setEscalateAfter}>
+            <SelectTrigger data-testid="select-comm-escalate">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {escalationOptions.map(opt => (
+                <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {[
+          { state: weekendBlackout, setter: setWeekendBlackout, label: "Weekend Blackout", desc: "No outbound communications on Saturday or Sunday", testId: "switch-weekend-blackout" },
+          { state: autoClose, setter: setAutoClose, label: "Auto-close on Supplier Response", desc: "Mark communication resolved when supplier replies and route back to processing", testId: "switch-auto-close" },
+          { state: multilingual, setter: setMultilingual, label: "Multilingual Templates", desc: "Detect supplier language and send in their preferred language where templates are available", testId: "switch-multilingual" },
+        ].map((item) => (
+          <div key={item.testId} className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+            <div>
+              <Label className="text-sm">{item.label}</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+            </div>
+            <Switch checked={item.state} onCheckedChange={item.setter} data-testid={item.testId} />
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
 function ApprovalAgentConfig() {
+  const [autoApproveAmount, setAutoApproveAmount] = useState(true);
+  const [autoApproveAmountLimit, setAutoApproveAmountLimit] = useState("500");
+  const [autoApproveTrustedVendor, setAutoApproveTrustedVendor] = useState(true);
+  const [trustedVendorMinHistory, setTrustedVendorMinHistory] = useState([12]);
+  const [autoApproveRecurring, setAutoApproveRecurring] = useState(true);
+  const [recurringTolerance, setRecurringTolerance] = useState([5]);
+  const [autoApproveFullMatch, setAutoApproveFullMatch] = useState(true);
+  const [routing, setRouting] = useState("hierarchical");
+  const [allowDelegation, setAllowDelegation] = useState(true);
+  const [oooAction, setOooAction] = useState("escalate-backup");
+  const [oooHours, setOooHours] = useState([24]);
+  const [earlyPaymentPriority, setEarlyPaymentPriority] = useState(true);
+  const [slaL1, setSlaL1] = useState([24]);
+  const [slaL2, setSlaL2] = useState([48]);
+  const [historicalPatternMin, setHistoricalPatternMin] = useState([5]);
+
   return (
-    <div className="space-y-4">
-      <p className="text-sm font-medium">Approval Settings</p>
-      <div className="space-y-2">
-        <Label>Approval Routing</Label>
-        <Select defaultValue="hierarchical">
-          <SelectTrigger data-testid="select-routing">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="hierarchical">Hierarchical</SelectItem>
-            <SelectItem value="parallel">Parallel</SelectItem>
-            <SelectItem value="sequential">Sequential</SelectItem>
-          </SelectContent>
-        </Select>
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <CheckCircle className="h-4 w-4 text-green-600" />
+          Auto-Approval Rules
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Invoices matching ANY enabled rule below will be approved autonomously without human intervention.
+        </p>
       </div>
-      <div className="flex items-center justify-between">
-        <Label>Allow Delegation</Label>
-        <Switch defaultChecked data-testid="switch-delegation" />
-      </div>
-      <div className="flex items-center justify-between">
-        <Label>Auto-Escalate on Timeout</Label>
-        <Switch defaultChecked data-testid="switch-auto-escalate" />
-      </div>
+
       <div className="space-y-3">
-        <Label>Escalation Timeout (hours)</Label>
-        <Slider defaultValue={[48]} min={4} max={168} step={4} data-testid="slider-timeout" />
+        <div className={`p-3 rounded-lg border transition-colors ${autoApproveAmount ? "border-green-200 bg-green-50 dark:bg-green-950/20 dark:border-green-800" : "border-muted bg-muted/10"}`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Switch checked={autoApproveAmount} onCheckedChange={setAutoApproveAmount} data-testid="switch-autoapprove-amount" />
+              <Label className="text-sm font-medium">Amount Threshold</Label>
+            </div>
+          </div>
+          {autoApproveAmount && (
+            <div className="flex items-center gap-2 ml-9">
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">Auto-approve if total under</Label>
+              <Input value={autoApproveAmountLimit} onChange={(e) => setAutoApproveAmountLimit(e.target.value)} className="h-7 text-xs w-24" placeholder="500" data-testid="input-autoapprove-limit" />
+              <Label className="text-xs text-muted-foreground">(company currency)</Label>
+            </div>
+          )}
+        </div>
+
+        <div className={`p-3 rounded-lg border transition-colors ${autoApproveTrustedVendor ? "border-green-200 bg-green-50 dark:bg-green-950/20 dark:border-green-800" : "border-muted bg-muted/10"}`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Switch checked={autoApproveTrustedVendor} onCheckedChange={setAutoApproveTrustedVendor} data-testid="switch-autoapprove-vendor" />
+              <Label className="text-sm font-medium">Trusted Vendor + Historical Pattern</Label>
+            </div>
+          </div>
+          {autoApproveTrustedVendor && (
+            <div className="ml-9 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Auto-approve when invoice matches established approval patterns for this vendor/amount/cost center combination
+              </p>
+              <div className="space-y-1.5">
+                <div className="flex justify-between">
+                  <Label className="text-xs">Min. prior approvals required</Label>
+                  <span className="text-xs font-mono font-medium">{historicalPatternMin[0]} approvals</span>
+                </div>
+                <Slider value={historicalPatternMin} onValueChange={setHistoricalPatternMin} min={3} max={20} step={1} data-testid="slider-pattern-min" />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex justify-between">
+                  <Label className="text-xs">Pattern lookback period</Label>
+                  <span className="text-xs font-mono font-medium">{trustedVendorMinHistory[0]} months</span>
+                </div>
+                <Slider value={trustedVendorMinHistory} onValueChange={setTrustedVendorMinHistory} min={3} max={24} step={1} data-testid="slider-vendor-history" />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className={`p-3 rounded-lg border transition-colors ${autoApproveRecurring ? "border-green-200 bg-green-50 dark:bg-green-950/20 dark:border-green-800" : "border-muted bg-muted/10"}`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Switch checked={autoApproveRecurring} onCheckedChange={setAutoApproveRecurring} data-testid="switch-autoapprove-recurring" />
+              <Label className="text-sm font-medium">Recurring Invoice Match</Label>
+            </div>
+          </div>
+          {autoApproveRecurring && (
+            <div className="ml-9 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                Same vendor, same amount within tolerance, consistent monthly pattern
+              </p>
+              <div className="flex justify-between">
+                <Label className="text-xs">Amount variation tolerance</Label>
+                <span className="text-xs font-mono font-medium">±{recurringTolerance[0]}%</span>
+              </div>
+              <Slider value={recurringTolerance} onValueChange={setRecurringTolerance} min={0} max={10} step={1} data-testid="slider-recurring-tolerance" />
+            </div>
+          )}
+        </div>
+
+        <div className={`p-3 rounded-lg border transition-colors ${autoApproveFullMatch ? "border-green-200 bg-green-50 dark:bg-green-950/20 dark:border-green-800" : "border-muted bg-muted/10"}`}>
+          <div className="flex items-center gap-2">
+            <Switch checked={autoApproveFullMatch} onCheckedChange={setAutoApproveFullMatch} data-testid="switch-autoapprove-match" />
+            <div>
+              <Label className="text-sm font-medium">PO-Backed with Full 3-Way Match</Label>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Auto-approve when invoice achieves 100% match with PO and GR within configured tolerances
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Users className="h-4 w-4 text-blue-600" />
+          Routing & Delegation
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">Approval Routing Strategy</Label>
+          <Select value={routing} onValueChange={setRouting}>
+            <SelectTrigger data-testid="select-routing">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="hierarchical">Hierarchical — follows org chart</SelectItem>
+              <SelectItem value="sequential">Sequential — one approver at a time</SelectItem>
+              <SelectItem value="parallel">Parallel — all approvers simultaneously</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Allow Delegation</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Approvers can delegate to a qualified backup within their authority level
+            </p>
+          </div>
+          <Switch checked={allowDelegation} onCheckedChange={setAllowDelegation} data-testid="switch-delegation" />
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Early Payment Discount Priority</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Invoices with active discount windows are moved to front of approval queue
+            </p>
+          </div>
+          <Switch checked={earlyPaymentPriority} onCheckedChange={setEarlyPaymentPriority} data-testid="switch-early-payment-priority" />
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Clock className="h-4 w-4 text-amber-600" />
+          Out-of-Office Handling & SLA
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">When approver is OOO</Label>
+          <Select value={oooAction} onValueChange={setOooAction}>
+            <SelectTrigger data-testid="select-ooo-action">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="escalate-backup">Reassign to designated backup approver</SelectItem>
+              <SelectItem value="escalate-next-level">Escalate to next approval level</SelectItem>
+              <SelectItem value="wait-return">Wait for return (up to SLA limit)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">OOO Escalation Trigger</Label>
+            <span className="text-sm font-mono font-medium">After {oooHours[0]}h OOO</span>
+          </div>
+          <Slider value={oooHours} onValueChange={setOooHours} min={4} max={72} step={4} data-testid="slider-ooo-hours" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <Label className="text-xs">Level 1 SLA</Label>
+              <span className="text-xs font-mono">{slaL1[0]}h</span>
+            </div>
+            <Slider value={slaL1} onValueChange={setSlaL1} min={4} max={72} step={4} data-testid="slider-sla-l1" />
+          </div>
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <Label className="text-xs">Level 2 SLA</Label>
+              <span className="text-xs font-mono">{slaL2[0]}h</span>
+            </div>
+            <Slider value={slaL2} onValueChange={setSlaL2} min={4} max={120} step={4} data-testid="slider-sla-l2" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EarlyPaymentAgentConfig() {
+  const [discountTerms, setDiscountTerms] = useState({ net10: true, twoTen: true, dynamic: false });
+  const [minDiscountPct, setMinDiscountPct] = useState([1]);
+  const [cashReserveEnabled, setCashReserveEnabled] = useState(false);
+  const [cashReserveAmount, setCashReserveAmount] = useState("50000");
+  const [vendorMode, setVendorMode] = useState("opt-out");
+  const [notifyHoursBeforeExpiry, setNotifyHoursBeforeExpiry] = useState([4]);
+  const [autoApproveForDiscount, setAutoApproveForDiscount] = useState(false);
+
+  return (
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Zap className="h-4 w-4 text-amber-500" />
+          Discount Terms to Monitor
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Agent watches for these payment term structures and acts before windows close.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {[
+          { key: "net10", label: "Net 10", desc: "Full payment due within 10 days" },
+          { key: "twoTen", label: "2/10 Net 30", desc: "2% discount if paid within 10 days" },
+          { key: "dynamic", label: "Dynamic Discounting", desc: "Supplier-offered sliding early payment rates" },
+        ].map((term) => (
+          <div key={term.key} className="flex items-center justify-between p-3 rounded-lg border bg-muted/10">
+            <div>
+              <Label className="text-sm">{term.label}</Label>
+              <p className="text-xs text-muted-foreground">{term.desc}</p>
+            </div>
+            <Switch
+              checked={discountTerms[term.key as keyof typeof discountTerms]}
+              onCheckedChange={(v) => setDiscountTerms(prev => ({ ...prev, [term.key]: v }))}
+              data-testid={`switch-term-${term.key}`}
+            />
+          </div>
+        ))}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Minimum Discount Worth Capturing</Label>
+            <span className="text-sm font-mono font-medium">{minDiscountPct[0]}%</span>
+          </div>
+          <Slider value={minDiscountPct} onValueChange={setMinDiscountPct} min={0.5} max={5} step={0.5} data-testid="slider-min-discount" />
+          <p className="text-xs text-muted-foreground">Discounts below this rate are ignored</p>
+        </div>
+
+        <div className={`p-3 rounded-lg border transition-colors ${cashReserveEnabled ? "border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800" : "border-muted bg-muted/10"}`}>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Switch checked={cashReserveEnabled} onCheckedChange={setCashReserveEnabled} data-testid="switch-cash-reserve" />
+              <Label className="text-sm font-medium">Cash Reserve Check</Label>
+            </div>
+          </div>
+          {cashReserveEnabled && (
+            <div className="flex items-center gap-2 ml-9">
+              <Label className="text-xs text-muted-foreground whitespace-nowrap">Only capture when available cash exceeds</Label>
+              <Input value={cashReserveAmount} onChange={(e) => setCashReserveAmount(e.target.value)} className="h-7 text-xs w-28" data-testid="input-cash-reserve" />
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-sm">Vendor Eligibility Model</Label>
+          <Select value={vendorMode} onValueChange={setVendorMode}>
+            <SelectTrigger data-testid="select-vendor-mode">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="opt-out">All vendors eligible (opt-out model)</SelectItem>
+              <SelectItem value="opt-in">Only pre-approved vendors (opt-in)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Alert AP before discount expiry</Label>
+            <span className="text-sm font-mono font-medium">{notifyHoursBeforeExpiry[0]}h before</span>
+          </div>
+          <Slider value={notifyHoursBeforeExpiry} onValueChange={setNotifyHoursBeforeExpiry} min={1} max={24} step={1} data-testid="slider-expiry-alert" />
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Auto-approve to Capture Discount</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Bypass normal approval flow for eligible discount invoices. Use only for trusted vendors.
+            </p>
+          </div>
+          <Switch checked={autoApproveForDiscount} onCheckedChange={setAutoApproveForDiscount} data-testid="switch-auto-approve-discount" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AccrualsAgentConfig() {
+  const [grAgeDays, setGrAgeDays] = useState([5]);
+  const [recurringConfidence, setRecurringConfidence] = useState([75]);
+  const [postMode, setPostMode] = useState("suggest");
+  const [reversalMode, setReversalMode] = useState("auto-day1");
+  const [includePartialGR, setIncludePartialGR] = useState(true);
+  const [minAccrualAmount, setMinAccrualAmount] = useState("100");
+  const [notifyController, setNotifyController] = useState(true);
+
+  return (
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <CalendarDays className="h-4 w-4 text-indigo-600" />
+          Accrual Trigger Rules
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Define when the agent should generate an accrual suggestion for uninvoiced spend.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Uninvoiced GR Age Before Accrual</Label>
+            <span className="text-sm font-mono font-medium">{grAgeDays[0]} days</span>
+          </div>
+          <Slider value={grAgeDays} onValueChange={setGrAgeDays} min={1} max={20} step={1} data-testid="slider-gr-age" />
+          <p className="text-xs text-muted-foreground">
+            Suggest accrual when a Goods Receipt has no matching invoice after this many days
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">Recurring Pattern Confidence for Accrual</Label>
+            <span className="text-sm font-mono font-medium">{recurringConfidence[0]}%</span>
+          </div>
+          <Slider value={recurringConfidence} onValueChange={setRecurringConfidence} min={50} max={95} step={5} data-testid="slider-recurring-confidence" />
+          <p className="text-xs text-muted-foreground">
+            Minimum confidence for suggesting an accrual based on recurring spend patterns with no GR present
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Include Partial GRs</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Generate accruals for partially delivered goods orders (GR quantity less than PO quantity)
+            </p>
+          </div>
+          <Switch checked={includePartialGR} onCheckedChange={setIncludePartialGR} data-testid="switch-partial-gr" />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Label className="text-sm whitespace-nowrap">Minimum accrual amount</Label>
+          <Input value={minAccrualAmount} onChange={(e) => setMinAccrualAmount(e.target.value)} className="h-8 text-xs w-28" placeholder="100" data-testid="input-min-accrual" />
+          <p className="text-xs text-muted-foreground">Ignore accruals below this value</p>
+        </div>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <RefreshCw className="h-4 w-4 text-green-600" />
+          Posting & Reversal
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">Accrual Posting Mode</Label>
+          <Select value={postMode} onValueChange={setPostMode}>
+            <SelectTrigger data-testid="select-post-mode">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="suggest">Suggest only — human posts to ERP</SelectItem>
+              <SelectItem value="auto-post">Auto-post to ERP at period close</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label className="text-sm">Reversal Handling</Label>
+          <Select value={reversalMode} onValueChange={setReversalMode}>
+            <SelectTrigger data-testid="select-reversal-mode">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto-day1">Auto-reverse on day 1 of new period</SelectItem>
+              <SelectItem value="manual">Manual reversal — human triggered</SelectItem>
+              <SelectItem value="on-invoice">Reverse automatically when invoice is received and posted</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Notify Controller at Period Close</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Send accrual summary to the Financial Controller before period close
+            </p>
+          </div>
+          <Switch checked={notifyController} onCheckedChange={setNotifyController} data-testid="switch-notify-controller" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SupplierIntegrityAgentConfig() {
+  const [bankChangeAction, setBankChangeAction] = useState("secondary-approval");
+  const [bankVerificationApprover, setBankVerificationApprover] = useState("Finance Director");
+  const [onboardingChecks, setOnboardingChecks] = useState({
+    taxId: true, duplicateName: true, addressVerification: false, sanctionsScreening: true,
+  });
+  const [anomalySensitivity, setAnomalySensitivity] = useState("medium");
+  const [sanctionSources, setSanctionSources] = useState({ ofac: true, eu: true, un: true });
+  const [segregationCheck, setSegregationCheck] = useState(true);
+
+  const approverOptions = ["Finance Director", "AP Manager", "CFO", "Treasury Team"];
+
+  return (
+    <div className="space-y-1">
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Shield className="h-4 w-4 text-rose-600" />
+          Bank Account Change Handling
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Bank account changes are the #1 AP fraud vector. Define mandatory controls here.
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">On bank detail change detected</Label>
+          <Select value={bankChangeAction} onValueChange={setBankChangeAction}>
+            <SelectTrigger data-testid="select-bank-action">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="block">Block all payments — hold pending review</SelectItem>
+              <SelectItem value="secondary-approval">Require secondary approval</SelectItem>
+              <SelectItem value="flag">Flag for AP Manager review</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {bankChangeAction === "secondary-approval" && (
+          <div className="space-y-1.5">
+            <Label className="text-sm">Secondary Approver</Label>
+            <Select value={bankVerificationApprover} onValueChange={setBankVerificationApprover}>
+              <SelectTrigger data-testid="select-bank-approver">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {approverOptions.map(opt => (
+                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <UserCheck className="h-4 w-4 text-blue-600" />
+          New Supplier Onboarding Checks
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Mandatory validation steps before a new supplier can receive payment.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {[
+          { key: "taxId", label: "Tax ID Validation", desc: "Verify tax registration number format and status" },
+          { key: "duplicateName", label: "Duplicate Supplier Check", desc: "Flag if supplier name/address matches existing vendor" },
+          { key: "addressVerification", label: "Address Verification", desc: "Validate registered business address" },
+          { key: "sanctionsScreening", label: "Sanctions Screening", desc: "Screen against enabled sanctions lists" },
+        ].map((check) => (
+          <div key={check.key} className="flex items-center justify-between p-3 rounded-lg border bg-muted/10">
+            <div>
+              <Label className="text-sm">{check.label}</Label>
+              <p className="text-xs text-muted-foreground">{check.desc}</p>
+            </div>
+            <Switch
+              checked={onboardingChecks[check.key as keyof typeof onboardingChecks]}
+              onCheckedChange={(v) => setOnboardingChecks(prev => ({ ...prev, [check.key]: v }))}
+              data-testid={`switch-check-${check.key}`}
+            />
+          </div>
+        ))}
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <Eye className="h-4 w-4 text-purple-600" />
+          Behavioral Anomaly Detection
+        </p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label className="text-sm">Anomaly Detection Sensitivity</Label>
+          <Select value={anomalySensitivity} onValueChange={setAnomalySensitivity}>
+            <SelectTrigger data-testid="select-anomaly-sensitivity">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="high">High — flag any deviation from pattern</SelectItem>
+              <SelectItem value="medium">Medium — flag significant deviations</SelectItem>
+              <SelectItem value="low">Low — flag only extreme anomalies</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-sm">Sanctions List Sources</Label>
+          <div className="flex gap-2 flex-wrap">
+            {[
+              { key: "ofac", label: "OFAC (US)" },
+              { key: "eu", label: "EU Consolidated" },
+              { key: "un", label: "UN Security Council" },
+            ].map((src) => (
+              <button
+                key={src.key}
+                onClick={() => setSanctionSources(prev => ({ ...prev, [src.key]: !prev[src.key as keyof typeof sanctionSources] }))}
+                className={`px-3 py-1.5 rounded-md border text-xs font-medium transition-colors ${
+                  sanctionSources[src.key as keyof typeof sanctionSources]
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background border-muted-foreground/30 text-muted-foreground"
+                }`}
+                data-testid={`btn-sanction-${src.key}`}
+              >
+                {src.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
+          <div>
+            <Label className="text-sm">Segregation of Duties Check</Label>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Flag when the same user both created the supplier and approved an invoice — a key internal fraud indicator
+            </p>
+          </div>
+          <Switch checked={segregationCheck} onCheckedChange={setSegregationCheck} data-testid="switch-segregation" />
+        </div>
       </div>
     </div>
   );
