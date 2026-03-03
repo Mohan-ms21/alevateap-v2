@@ -9,6 +9,7 @@ import {
   GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck,
   Lock, BadgeCheck, ExternalLink, Globe, Eraser
 } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
@@ -157,7 +158,7 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
 const pipelineAgents: AgentConfig[] = [
   {
     id: "pipeline-ingestion",
-    name: "Ingestion Quality",
+    name: "Ingestion Quality Agent",
     type: "validation",
     tier: "pipeline",
     description: "Validates completeness, normalizes formats (dates, amounts, currencies, PO patterns), and scores data quality on every record received from Alevate Capture before downstream processing begins.",
@@ -178,7 +179,7 @@ const pipelineAgents: AgentConfig[] = [
   },
   {
     id: "pipeline-master-data",
-    name: "Master Data Enrichment",
+    name: "Master Data Enrichment Agent",
     type: "matching",
     tier: "pipeline",
     description: "Resolves vendor identity against Vendor Master, validates PO references, enriches with payment terms, GL accounts, cost centers, and tax codes from ERP master data imports.",
@@ -199,7 +200,7 @@ const pipelineAgents: AgentConfig[] = [
   },
   {
     id: "pipeline-fraud",
-    name: "Duplicate & Fraud Detection",
+    name: "Duplicate & Fraud Detection Agent",
     type: "validation",
     tier: "pipeline",
     description: "Real-time duplicate screening across all entities and behavioral fraud detection — new bank accounts, unusual amounts, off-hours submissions, and vendor impersonation patterns.",
@@ -220,7 +221,7 @@ const pipelineAgents: AgentConfig[] = [
   },
   {
     id: "pipeline-tax",
-    name: "Tax Intelligence",
+    name: "Tax Intelligence Agent",
     type: "validation",
     tier: "pipeline",
     description: "Validates and calculates VAT, WHT, and cross-border tax obligations using imported ERP tax codes, supplier country, and transaction type rules.",
@@ -241,7 +242,7 @@ const pipelineAgents: AgentConfig[] = [
   },
   {
     id: "pipeline-erp-posting",
-    name: "ERP Posting",
+    name: "ERP Posting Agent",
     type: "validation",
     tier: "pipeline",
     description: "Assembles the final approved invoice payload and posts to the customer's ERP via pre-built connectors (SAP S/4HANA Public Cloud or Microsoft Dynamics 365 Business Central). Confirms posting success and handles retry on failure.",
@@ -255,6 +256,28 @@ const pipelineAgents: AgentConfig[] = [
     isPreTrained: true,
     version: "v3.2",
     lastHeartbeat: "12s ago",
+    syncStatus: "healthy",
+    rules: [],
+    rulesCount: 0,
+    createdAt: "2024-01-01",
+    lastModified: "2024-01-01",
+  },
+  {
+    id: "pipeline-erp-sync",
+    name: "ERP Sync Monitor Agent",
+    type: "validation",
+    tier: "pipeline",
+    description: "Monitors scheduled master data sync jobs (Vendor Master, POs, GL Accounts, Tax Codes, Cost Centers). Flags stale data and surfaces warnings on invoice records referencing unsynced master data.",
+    status: "active",
+    confidenceThreshold: 99,
+    autoExecute: true,
+    executionsToday: 6,
+    successRate: 100,
+    todayMetric: 6,
+    todayMetricLabel: "sync jobs monitored",
+    isPreTrained: true,
+    version: "v1.5",
+    lastHeartbeat: "8m ago",
     syncStatus: "healthy",
     rules: [],
     rulesCount: 0,
@@ -401,10 +424,10 @@ const preTrainedAgents: AgentConfig[] = [
   },
   {
     id: "pretrained-approval",
-    name: "Approval",
+    name: "Approval Orchestrator",
     type: "approval",
     tier: "specialist",
-    description: "Pre-trained on approval hierarchies. Routes invoices based on amount, department, and historical approval patterns.",
+    description: "Autonomously approves invoices matching high-confidence historical patterns and trusted vendor profiles. For invoices requiring human sign-off, intelligently routes to the right approver based on amount, cost center ownership, delegation rules, and SLA urgency.",
     status: "active",
     confidenceThreshold: 92,
     autoExecute: true,
@@ -577,7 +600,7 @@ const mockAgents: AgentConfig[] = [
   },
 ];
 
-function PipelineAgentRow({ agent }: { agent: AgentConfig }) {
+function PipelineAgentRow({ agent, onViewLogs }: { agent: AgentConfig; onViewLogs: (agent: AgentConfig) => void }) {
   return (
     <div
       className="flex items-center gap-4 px-4 py-3 rounded-lg border bg-card hover:bg-muted/20 transition-colors group"
@@ -619,6 +642,7 @@ function PipelineAgentRow({ agent }: { agent: AgentConfig }) {
           size="sm"
           className="text-xs text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
           data-testid={`button-view-logs-${agent.id}`}
+          onClick={() => onViewLogs(agent)}
         >
           View Logs
         </Button>
@@ -632,6 +656,8 @@ export default function Agents() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<"select" | "configure">("select");
   const [editingAgent, setEditingAgent] = useState<AgentConfig | null>(null);
+  const [showLogs, setShowLogs] = useState(false);
+  const [logsAgent, setLogsAgent] = useState<AgentConfig | null>(null);
   const [selectedType, setSelectedType] = useState<AgentType | null>(null);
   const [activeTab, setActiveTab] = useState("all");
   const [showPreTrainedOnly, setShowPreTrainedOnly] = useState(false);
@@ -743,6 +769,7 @@ export default function Agents() {
   };
 
   return (
+    <TooltipProvider>
     <div className="space-y-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
@@ -754,7 +781,7 @@ export default function Agents() {
         </div>
         <Button onClick={openCreateDialog} data-testid="button-hire-agent">
           <Plus className="h-4 w-4 mr-2" />
-          Create New Agent
+          Hire Agent
         </Button>
       </div>
 
@@ -763,7 +790,7 @@ export default function Agents() {
           {dialogStep === "select" ? (
             <>
               <DialogHeader>
-                <DialogTitle>Create New Agent</DialogTitle>
+                <DialogTitle>Hire a Specialized Agent</DialogTitle>
                 <DialogDescription>Create a custom agent for your unique business logic and edge cases. Pipeline and Core Specialist agents are system-managed and cannot be created here.</DialogDescription>
               </DialogHeader>
               <div className="flex items-start gap-2 p-3 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-md mb-1">
@@ -856,7 +883,12 @@ export default function Agents() {
               <span className="text-xs text-muted-foreground">touchless rate</span>
               <Zap className="h-4 w-4 text-green-400" />
             </div>
-            <p className="text-2xl font-bold text-green-600" data-testid="metric-touchless-rate">84.5%</p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <p className="text-2xl font-bold text-green-600 cursor-help" data-testid="metric-touchless-rate">84.5%</p>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[240px] text-xs">Percentage of invoices processed end-to-end by AI agents with zero human interaction required.</TooltipContent>
+            </Tooltip>
             <p className="text-xs text-muted-foreground/70">no human touch required</p>
             <div className="mt-2 h-1.5 w-full bg-green-100 dark:bg-green-900/30 rounded-full">
               <div className="h-full bg-green-500 rounded-full w-[84.5%]" />
@@ -869,7 +901,12 @@ export default function Agents() {
               <span className="text-xs text-muted-foreground">time saved today</span>
               <Clock className="h-4 w-4 text-purple-400" />
             </div>
-            <p className="text-2xl font-bold text-purple-600" data-testid="metric-time-saved">42.5h</p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <p className="text-2xl font-bold text-purple-600 cursor-help" data-testid="metric-time-saved">42.5h</p>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[240px] text-xs">Estimated hours saved based on average manual processing time of 15 minutes per invoice vs. AI processing time.</TooltipContent>
+            </Tooltip>
             <p className="text-xs text-muted-foreground/70">AP team capacity freed</p>
           </CardContent>
         </Card>
@@ -879,7 +916,12 @@ export default function Agents() {
               <span className="text-xs text-muted-foreground">spend protected</span>
               <Shield className="h-4 w-4 text-rose-400" />
             </div>
-            <p className="text-2xl font-bold text-rose-600" data-testid="metric-spend-protected">$16,400</p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <p className="text-2xl font-bold text-rose-600 cursor-help" data-testid="metric-spend-protected">$16,400</p>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[240px] text-xs">Total invoice value where AI prevented duplicate payments or blocked suspected fraud attempts today.</TooltipContent>
+            </Tooltip>
             <p className="text-xs text-muted-foreground/70">duplicate & fraud prevention</p>
           </CardContent>
         </Card>
@@ -897,26 +939,31 @@ export default function Agents() {
           <div className="overflow-x-auto">
             <div className="flex flex-row items-start gap-0">
               {[
-                { num: 1, label: "Capture", agent: "Alevate Capture", bg: "bg-slate-400" },
-                { num: 2, label: "Cleanse & Validate", agent: "Ingestion Quality", bg: "bg-blue-500" },
-                { num: 3, label: "Enrich", agent: "Master Data", bg: "bg-indigo-500" },
-                { num: 4, label: "Screen", agent: "Fraud Detector", bg: "bg-red-500" },
-                { num: 5, label: "Tax Check", agent: "Tax Intelligence", bg: "bg-amber-500" },
-                { num: 6, label: "Match", agent: "Matching Specialist", bg: "bg-violet-500" },
-                { num: 7, label: "Code", agent: "GL Auto-Coder", bg: "bg-purple-500" },
-                { num: 8, label: "Validate", agent: "Compliance", bg: "bg-pink-500" },
-                { num: 9, label: "Resolve", agent: "Exception Resolver", bg: "bg-orange-500" },
-                { num: 10, label: "Approve", agent: "Approval", bg: "bg-emerald-500" },
-                { num: 11, label: "Post to ERP", agent: "ERP Posting", bg: "bg-slate-500" },
+                { num: 1, label: "Capture", agent: "Alevate Capture", bg: "bg-slate-400", tip: "Invoices are received and extracted by Alevate Capture (OCR, PDF, XML, EDI). This step happens outside Alevate AP." },
+                { num: 2, label: "Cleanse & Validate", agent: "Ingestion Quality", bg: "bg-blue-500", tip: "Ingestion Quality Agent validates completeness, normalizes dates, amounts, and PO formats, and scores overall data quality before processing begins." },
+                { num: 3, label: "Enrich", agent: "Master Data", bg: "bg-indigo-500", tip: "Master Data Enrichment Agent resolves vendor identity, validates PO references, and enriches the record with payment terms, GL accounts, and tax codes from your ERP master data." },
+                { num: 4, label: "Screen", agent: "Fraud Detector", bg: "bg-red-500", tip: "Duplicate & Fraud Detection Agent cross-checks every invoice for duplicates across all entities and flags behavioral fraud patterns in real time." },
+                { num: 5, label: "Tax Check", agent: "Tax Intelligence", bg: "bg-amber-500", tip: "Tax Intelligence Agent validates VAT, WHT, and cross-border tax obligations using your ERP tax codes and supplier country rules." },
+                { num: 6, label: "Match", agent: "Matching Specialist", bg: "bg-violet-500", tip: "Matching Specialist performs 2-way, 3-way, or 4-way matching against PO, Goods Receipt, and contract within your configured tolerance limits." },
+                { num: 7, label: "Code", agent: "GL Auto-Coder", bg: "bg-purple-500", tip: "Auto Coder assigns GL accounts, Cost Centers, Profit Centers, WBS elements, RE-FX codes, and Project codes based on historical patterns and invoice content." },
+                { num: 8, label: "Validate", agent: "Compliance", bg: "bg-pink-500", tip: "Compliance Validator checks regulatory requirements, VAT numbers, bank details, and mandatory fields across 50+ countries." },
+                { num: 9, label: "Resolve", agent: "Exception Resolver", bg: "bg-orange-500", tip: "Exception Resolver identifies root causes, auto-resolves common exceptions, and routes complex cases to the right human with AI-generated recommendations." },
+                { num: 10, label: "Approve", agent: "Approval", bg: "bg-emerald-500", tip: "Approval Orchestrator auto-approves invoices matching trusted historical patterns, or routes to the right approver based on amount thresholds, cost center ownership, and delegation rules." },
+                { num: 11, label: "Post to ERP", agent: "ERP Posting", bg: "bg-slate-500", tip: "ERP Posting Agent assembles the final payload and posts to your ERP via the pre-built SAP S/4HANA or Microsoft Dynamics 365 Business Central connector. Handles retries on failure." },
               ].map((stage, idx) => (
                 <div key={stage.num} className="flex items-center flex-shrink-0">
-                  <div className="flex flex-col items-center gap-1.5 px-3 min-w-[88px] text-center">
-                    <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold ${stage.bg}`}>
-                      {stage.num}
-                    </div>
-                    <span className="text-[10px] font-semibold text-foreground leading-tight">{stage.label}</span>
-                    <span className="text-[9px] text-muted-foreground leading-tight">{stage.agent}</span>
-                  </div>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div className="flex flex-col items-center gap-1.5 px-3 min-w-[88px] text-center cursor-help">
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold ${stage.bg}`}>
+                          {stage.num}
+                        </div>
+                        <span className="text-[10px] font-semibold text-foreground leading-tight">{stage.label}</span>
+                        <span className="text-[9px] text-muted-foreground leading-tight">{stage.agent}</span>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[240px] text-xs">{stage.tip}</TooltipContent>
+                  </Tooltip>
                   {idx < 10 && <div className="h-px w-5 bg-border flex-shrink-0 mt-[-18px]" />}
                 </div>
               ))}
@@ -925,7 +972,7 @@ export default function Agents() {
           <p className="text-xs text-muted-foreground mt-3 flex items-center gap-2 flex-wrap">
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse inline-block" />
-              5 pipeline agents · always on
+              {pipelineAgents.length} pipeline agents · always on
             </span>
             <span className="text-muted-foreground/40">·</span>
             <span>{agents.filter(a => a.isPreTrained).length} specialist agents configured</span>
@@ -944,24 +991,44 @@ export default function Agents() {
                 <span className="text-sm font-medium">Knowledge Sources</span>
               </div>
               <div className="flex items-center gap-4 text-sm">
-                <span className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                  Historical Invoices (12.4K)
-                </span>
-                <span className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                  Vendor Data (845)
-                </span>
-                <span className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                  Approval Patterns (2.1K)
-                </span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex items-center gap-1 cursor-help">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      Historical Invoices (12.4K)
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">Invoice records processed through your Alevate AP instance used to train and fine-tune agent behavior for your organization.</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex items-center gap-1 cursor-help">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      Vendor Data (845)
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">Vendor Master records imported from your ERP, used by agents for identity resolution and behavioral pattern learning.</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="flex items-center gap-1 cursor-help">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      Approval Patterns (2.1K)
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">Historical approval decisions used to train the Approval Orchestrator to predict and replicate your organization's approval behavior.</TooltipContent>
+                </Tooltip>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <RefreshCw className="h-3 w-3" />
-              Last trained: 2 hours ago
-            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground cursor-help">
+                  <RefreshCw className="h-3 w-3" />
+                  Last trained: 2 hours ago
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[240px] text-xs">Agents continuously incorporate new corrections and outcomes. This shows when the most recent training update completed.</TooltipContent>
+            </Tooltip>
           </div>
         </CardContent>
       </Card>
@@ -970,16 +1037,23 @@ export default function Agents() {
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-blue-600" />
           <h2 className="font-semibold">Processing Pipeline</h2>
-          <Badge className="bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 font-normal">
-            Always On
-          </Badge>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Badge className="bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 font-normal cursor-help">
+                  Always On
+                </Badge>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="max-w-[240px] text-xs">Pipeline agents run automatically on every invoice 24/7. They cannot be paused or manually configured — Alevate manages and updates them automatically.</TooltipContent>
+          </Tooltip>
         </div>
         <p className="text-sm text-muted-foreground -mt-1">
           Background agents running automatically on every invoice. System-managed · no configuration required.
         </p>
         <div className="space-y-2">
           {pipelineAgents.map((agent) => (
-            <PipelineAgentRow key={agent.id} agent={agent} />
+            <PipelineAgentRow key={agent.id} agent={agent} onViewLogs={(a) => { setLogsAgent(a); setShowLogs(true); }} />
           ))}
         </div>
       </div>
@@ -1027,12 +1101,12 @@ export default function Agents() {
           
           <TabsList className="mt-2">
             <TabsTrigger value="all" data-testid="tab-all">All Agents</TabsTrigger>
-            <TabsTrigger value="matching" data-testid="tab-matching">Matching</TabsTrigger>
-            <TabsTrigger value="validation" data-testid="tab-validation">Validation</TabsTrigger>
-            <TabsTrigger value="exception" data-testid="tab-exception">Exception</TabsTrigger>
-            <TabsTrigger value="coding" data-testid="tab-coding">Coding</TabsTrigger>
-            <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor</TabsTrigger>
-            <TabsTrigger value="approval" data-testid="tab-approval">Approval</TabsTrigger>
+            <TabsTrigger value="matching" data-testid="tab-matching">Matching Rules</TabsTrigger>
+            <TabsTrigger value="coding" data-testid="tab-coding">Coding Rules</TabsTrigger>
+            <TabsTrigger value="exception" data-testid="tab-exception">Exceptions</TabsTrigger>
+            <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor-Specific</TabsTrigger>
+            <TabsTrigger value="validation" data-testid="tab-validation">Compliance</TabsTrigger>
+            <TabsTrigger value="approval" data-testid="tab-approval">Approval Overrides</TabsTrigger>
           </TabsList>
 
           <TabsContent value={activeTab} className="mt-0">
@@ -1051,21 +1125,151 @@ export default function Agents() {
               </div>
             ) : (
               <Card className="border-dashed">
-                <CardContent className="p-8 text-center">
-                  <Bot className="h-12 w-12 mx-auto mb-3 text-muted-foreground/50" />
-                  <p className="text-muted-foreground">No specialized agents yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Create custom agents to handle specific business logic and edge cases</p>
-                  <Button className="mt-4" onClick={openCreateDialog} data-testid="button-hire-first-agent">
+                <CardContent className="p-8 text-center space-y-4">
+                  <Bot className="h-10 w-10 mx-auto text-muted-foreground/40" />
+                  <div>
+                    <p className="font-medium text-muted-foreground">No specialized agents yet</p>
+                    <p className="text-xs text-muted-foreground/70 mt-1 max-w-xs mx-auto">Hire custom agents for your unique business rules, vendor-specific edge cases, and subsidiary compliance requirements.</p>
+                  </div>
+                  <Button onClick={openCreateDialog} data-testid="button-hire-first-agent">
                     <Plus className="h-4 w-4 mr-2" />
                     Hire your first Specialized Agent
                   </Button>
+                  <div className="border-t pt-4">
+                    <p className="text-xs text-muted-foreground font-medium mb-3">Popular use cases</p>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {[
+                        "Recurring Utility Auto-Approver",
+                        "Intercompany Invoice Handler",
+                        "PO-Free Vendor Exception",
+                        "Subsidiary Compliance Rules",
+                      ].map((uc) => (
+                        <button
+                          key={uc}
+                          onClick={openCreateDialog}
+                          data-testid={`button-usecase-${uc.toLowerCase().replace(/[\s-]+/g, '-')}`}
+                          className="text-[11px] px-2.5 py-1 rounded-full border border-dashed border-muted-foreground/30 text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+                        >
+                          + {uc}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             )}
           </TabsContent>
         </div>
       </Tabs>
+
+      <Sheet open={showLogs} onOpenChange={setShowLogs}>
+        <SheetContent className="sm:max-w-lg">
+          <SheetHeader>
+            <SheetTitle className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-blue-600" />
+              {logsAgent?.name} — Activity Logs
+            </SheetTitle>
+            <SheetDescription>
+              Real-time processing activity for the last 24 hours
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="mt-4">
+            <Tabs defaultValue="activity">
+              <TabsList className="w-full grid grid-cols-3">
+                <TabsTrigger value="activity">Activity</TabsTrigger>
+                <TabsTrigger value="errors">
+                  <span className="flex items-center gap-1.5">
+                    Errors
+                    <span className="bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 text-[10px] px-1.5 py-0.5 rounded-full font-medium">2</span>
+                  </span>
+                </TabsTrigger>
+                <TabsTrigger value="performance">Performance</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="activity" className="mt-3">
+                <ScrollArea className="h-[calc(100vh-240px)]">
+                  <div className="space-y-0.5 pr-2">
+                    {[
+                      { time: "14:35:22", id: "INV-2024-0891", action: "Validated", conf: 98, ms: 310, status: "success" },
+                      { time: "14:35:19", id: "INV-2024-0892", action: "Validated", conf: 95, ms: 280, status: "success" },
+                      { time: "14:35:15", id: "INV-2024-0890", action: "Low confidence — flagged", conf: 71, ms: 340, status: "warning" },
+                      { time: "14:35:10", id: "INV-2024-0889", action: "Validated", conf: 99, ms: 290, status: "success" },
+                      { time: "14:35:06", id: "INV-2024-0887", action: "Error — missing mandatory field", conf: 0, ms: 120, status: "error" },
+                      { time: "14:34:58", id: "INV-2024-0886", action: "Validated", conf: 96, ms: 295, status: "success" },
+                      { time: "14:34:54", id: "INV-2024-0885", action: "Validated", conf: 94, ms: 318, status: "success" },
+                      { time: "14:34:49", id: "INV-2024-0884", action: "Validated", conf: 97, ms: 301, status: "success" },
+                    ].map((log, i) => (
+                      <div key={i} className="flex items-center gap-3 py-2 px-3 rounded-md hover:bg-muted/40 transition-colors text-xs">
+                        <span className="text-muted-foreground font-mono w-[68px] flex-shrink-0">{log.time}</span>
+                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${log.status === "success" ? "bg-green-500" : log.status === "warning" ? "bg-amber-500" : "bg-red-500"}`} />
+                        <span className="font-medium w-[108px] flex-shrink-0 truncate text-foreground">{log.id}</span>
+                        <span className={`flex-1 truncate ${log.status === "error" ? "text-red-600 dark:text-red-400" : log.status === "warning" ? "text-amber-600 dark:text-amber-400" : "text-foreground"}`}>{log.action}</span>
+                        {log.conf > 0 && (
+                          <span className="text-muted-foreground flex-shrink-0 w-[30px] text-right">{log.conf}%</span>
+                        )}
+                        <span className="text-muted-foreground/50 flex-shrink-0 w-[40px] text-right">{log.ms}ms</span>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+
+              <TabsContent value="errors" className="mt-3">
+                <ScrollArea className="h-[calc(100vh-240px)]">
+                  <div className="space-y-2 pr-2">
+                    {[
+                      { time: "14:35:06", id: "INV-2024-0887", error: "Missing mandatory field: Invoice Date", action: "Record held — requires remediation before downstream processing", severity: "error" },
+                      { time: "14:20:11", id: "INV-2024-0871", error: "Low confidence on Supplier Name (61%)", action: "Passed downstream with warning flag attached", severity: "warning" },
+                    ].map((err, i) => (
+                      <div key={i} className={`p-3 rounded-md border text-xs space-y-1.5 ${err.severity === "error" ? "border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-800" : "border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800"}`}>
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="font-mono text-muted-foreground">{err.time}</span>
+                          <span className="font-semibold">{err.id}</span>
+                        </div>
+                        <p className={`font-medium ${err.severity === "error" ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"}`}>{err.error}</p>
+                        <p className="text-muted-foreground">{err.action}</p>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+
+              <TabsContent value="performance" className="mt-3">
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { label: "Today's Volume", value: String(logsAgent?.todayMetric ?? 0), unit: logsAgent?.todayMetricLabel ?? "" },
+                      { label: "Accuracy", value: `${logsAgent?.successRate ?? 0}%`, unit: "success rate" },
+                      { label: "Avg Processing", value: "298ms", unit: "per record" },
+                      { label: "Version", value: logsAgent?.version ?? "—", unit: "deployed" },
+                    ].map((stat, i) => (
+                      <div key={i} className="p-3 rounded-lg border bg-muted/20 text-center">
+                        <p className="text-lg font-bold">{stat.value}</p>
+                        <p className="text-[10px] text-muted-foreground mt-0.5">{stat.unit}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <Separator />
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium">7-Day Accuracy Trend</p>
+                    <div className="flex items-end gap-1 h-16">
+                      {[97.2, 98.1, 97.8, 99.0, 98.4, 98.6, logsAgent?.successRate ?? 98].map((v, i) => (
+                        <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                          <div className="w-full rounded-sm bg-primary/70" style={{ height: `${Math.max(((v - 95) / 5) * 52, 4)}px` }} />
+                          <span className="text-[8px] text-muted-foreground">{["M","T","W","T","F","S","T"][i]}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
+    </TooltipProvider>
   );
 }
 
@@ -1081,10 +1285,14 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
   const typeConfig = agentTypeConfig[agent.type];
   const isAutonomous = agent.autoExecute && agent.confidenceThreshold <= 85;
   const isNewCore = isCore && newCoreAgentIds.includes(agent.id);
+  const healthBorderColor =
+    agent.successRate >= 95 ? "border-l-green-400"
+    : agent.successRate >= 80 ? "border-l-amber-400"
+    : "border-l-red-400";
   
   return (
     <Card 
-      className="hover-elevate cursor-pointer transition-all"
+      className={`hover-elevate cursor-pointer transition-all !border-l-2 ${healthBorderColor}`}
       onClick={() => onEdit(agent)}
       data-testid={`card-agent-${agent.id}`}
     >
@@ -1097,10 +1305,17 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="font-medium text-sm" data-testid={`text-agent-name-${agent.id}`}>{agent.name}</h3>
               {isCore && (
-                <Badge variant="secondary" className="bg-slate-100 text-slate-600 dark:bg-slate-800/40 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700">
-                  <Shield className="h-3 w-3 mr-1" />
-                  Core Agent
-                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Badge variant="secondary" className="bg-slate-100 text-slate-600 dark:bg-slate-800/40 dark:text-slate-400 text-xs border border-slate-200 dark:border-slate-700 cursor-help">
+                        <Shield className="h-3 w-3 mr-1" />
+                        Core Agent
+                      </Badge>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">Built, trained, and maintained by Alevate AP. Receives automatic version updates with no action required.</TooltipContent>
+                </Tooltip>
               )}
               {isNewCore && (
                 <Badge className="bg-emerald-500 hover:bg-emerald-500 text-white text-[10px] px-1.5 py-0">
@@ -1115,15 +1330,29 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
                 {agent.status}
               </Badge>
               {isAutonomous ? (
-                <Badge variant="outline" className="text-xs text-green-600 border-green-200 dark:border-green-800">
-                  <Activity className="h-3 w-3 mr-1" />
-                  Autonomous
-                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Badge variant="outline" className="text-xs text-green-600 border-green-200 dark:border-green-800 cursor-help">
+                        <Activity className="h-3 w-3 mr-1" />
+                        Autonomous
+                      </Badge>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">This agent acts autonomously when confidence exceeds its threshold. No human approval required.</TooltipContent>
+                </Tooltip>
               ) : (
-                <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 dark:border-blue-800">
-                  <UserCheck className="h-3 w-3 mr-1" />
-                  Human-in-Loop
-                </Badge>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Badge variant="outline" className="text-xs text-blue-600 border-blue-200 dark:border-blue-800 cursor-help">
+                        <UserCheck className="h-3 w-3 mr-1" />
+                        Human-in-Loop
+                      </Badge>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">This agent proposes actions but a human must review and approve before execution.</TooltipContent>
+                </Tooltip>
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{agent.description}</p>
@@ -1132,12 +1361,22 @@ function AgentCard({ agent, onEdit, onToggle, onDelete, isCore }: {
               <span className="text-muted-foreground">
                 Today: <span className="font-medium text-foreground">{agent.todayMetric} {agent.todayMetricLabel}</span>
               </span>
-              <span className="text-muted-foreground">
-                Confidence: <span className="font-medium text-foreground">{agent.confidenceThreshold}%</span>
-              </span>
-              <span className={agent.successRate >= 90 ? "text-green-600" : "text-amber-600"}>
-                {agent.successRate}% accuracy
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-muted-foreground cursor-help">
+                    Confidence: <span className="font-medium text-foreground">{agent.confidenceThreshold}%</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[240px] text-xs">Minimum confidence score required before this agent executes autonomously. Below this threshold, items are routed to human review.</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className={`cursor-help ${agent.successRate >= 90 ? "text-green-600" : "text-amber-600"}`}>
+                    {agent.successRate}% accuracy
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[240px] text-xs">Percentage of autonomous decisions confirmed as correct based on human feedback and historical outcomes. Updated daily.</TooltipContent>
+              </Tooltip>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -1460,7 +1699,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
             <typeConfig.icon className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <DialogTitle>{isNew ? "Create New Agent" : "Configure Agent"}</DialogTitle>
+            <DialogTitle>{isNew ? "Hire New Agent" : "Configure Agent"}</DialogTitle>
             <DialogDescription>{typeConfig.label}</DialogDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => setShowSimulation(true)} data-testid="button-test-behavior">

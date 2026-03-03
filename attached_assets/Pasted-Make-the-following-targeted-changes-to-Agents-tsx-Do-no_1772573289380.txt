@@ -1,0 +1,620 @@
+Make the following targeted changes to Agents.tsx.
+Do not rewrite the file. Surgical edits only.
+Preserve all existing logic, interfaces, and components.
+
+First, add these shadcn/ui imports to the existing import 
+statements if not already present:
+  import { 
+    Tooltip, TooltipContent, TooltipProvider, TooltipTrigger 
+  } from "@/components/ui/tooltip";
+
+Wrap the entire return JSX of Agents() inside:
+  <TooltipProvider>
+    ...existing JSX...
+  </TooltipProvider>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 1 — RENAME BUTTON: "Create New Agent" → "Hire Agent"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the Button with onClick={openCreateDialog} in the 
+page header. Change its label to "Hire Agent". 
+Keep the Plus icon and all existing attributes.
+
+Find the empty state Button (data-testid="button-hire-
+first-agent"). Change its label to 
+"Hire your first Specialized Agent".
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 2 — FIX AGENT NAME: Approval only
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the preTrainedAgents array:
+- id "pretrained-approval": 
+    name → "Approval Orchestrator"
+    description → "Autonomously approves invoices matching 
+      high-confidence historical patterns and trusted vendor 
+      profiles. For invoices requiring human sign-off, 
+      intelligently routes to the right approver based on 
+      amount, cost center ownership, delegation rules, and 
+      SLA urgency."
+
+Keep id "pretrained-coding" name as "Auto Coder" — no change.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 3 — ADD "Agent" SUFFIX TO PIPELINE AGENT NAMES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the pipelineAgents array, update name fields:
+- "Ingestion Quality" → "Ingestion Quality Agent"
+- "Master Data Enrichment" → "Master Data Enrichment Agent"
+- "Duplicate & Fraud Detection" → 
+    "Duplicate & Fraud Detection Agent"
+- "Tax Intelligence" → "Tax Intelligence Agent"
+- "ERP Posting" → "ERP Posting Agent"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 4 — ADD 6th PIPELINE AGENT: ERP Sync Monitor
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add this entry to the end of the pipelineAgents array:
+
+{
+  id: "pipeline-erp-sync",
+  name: "ERP Sync Monitor Agent",
+  type: "validation",
+  tier: "pipeline",
+  description: "Monitors scheduled master data sync jobs 
+    (Vendor Master, POs, GL Accounts, Tax Codes, Cost Centers). 
+    Flags stale data and surfaces warnings on invoice records 
+    referencing unsynced master data.",
+  status: "active",
+  confidenceThreshold: 99,
+  autoExecute: true,
+  executionsToday: 6,
+  successRate: 100,
+  todayMetric: 6,
+  todayMetricLabel: "sync jobs monitored",
+  isPreTrained: true,
+  version: "v1.5",
+  lastHeartbeat: "8m ago",
+  syncStatus: "healthy",
+  rules: [],
+  rulesCount: 0,
+  createdAt: "2024-01-01",
+  lastModified: "2024-01-01",
+}
+
+Update the pipeline summary line to use:
+  `${pipelineAgents.length} pipeline agents · always on`
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 5 — IMPLEMENT VIEW LOGS SHEET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add inside the Agents() function:
+  const [showLogs, setShowLogs] = useState(false);
+  const [logsAgent, setLogsAgent] = 
+    useState<AgentConfig | null>(null);
+
+Update PipelineAgentRow props interface to include:
+  onViewLogs: (agent: AgentConfig) => void
+
+Update "View Logs" Button in PipelineAgentRow:
+  onClick={() => onViewLogs(agent)}
+
+Pass from Agents() to each PipelineAgentRow:
+  onViewLogs={(agent) => {
+    setLogsAgent(agent);
+    setShowLogs(true);
+  }}
+
+Add this Sheet after the existing Sheets in Agents() JSX:
+
+<Sheet open={showLogs} onOpenChange={setShowLogs}>
+  <SheetContent className="sm:max-w-lg">
+    <SheetHeader>
+      <SheetTitle className="flex items-center gap-2">
+        <Activity className="h-4 w-4 text-blue-600" />
+        {logsAgent?.name} — Activity Logs
+      </SheetTitle>
+      <SheetDescription>
+        Real-time processing activity for the last 24 hours
+      </SheetDescription>
+    </SheetHeader>
+
+    <div className="mt-4">
+      <Tabs defaultValue="activity">
+        <TabsList className="w-full grid grid-cols-3">
+          <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsTrigger value="errors">
+            <span className="flex items-center gap-1.5">
+              Errors
+              <span className="bg-red-100 text-red-700 
+                dark:bg-red-900/40 dark:text-red-400 
+                text-[10px] px-1.5 py-0.5 rounded-full 
+                font-medium">
+                2
+              </span>
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="performance">
+            Performance
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="activity" className="mt-3">
+          <ScrollArea className="h-[calc(100vh-240px)]">
+            <div className="space-y-0.5 pr-2">
+              {[
+                { time: "14:35:22", id: "INV-2024-0891",
+                  action: "Validated", conf: 98, ms: 310,
+                  status: "success" },
+                { time: "14:35:19", id: "INV-2024-0892",
+                  action: "Validated", conf: 95, ms: 280,
+                  status: "success" },
+                { time: "14:35:15", id: "INV-2024-0890",
+                  action: "Low confidence — flagged",
+                  conf: 71, ms: 340, status: "warning" },
+                { time: "14:35:10", id: "INV-2024-0889",
+                  action: "Validated", conf: 99, ms: 290,
+                  status: "success" },
+                { time: "14:35:06", id: "INV-2024-0887",
+                  action: "Error — missing mandatory field",
+                  conf: 0, ms: 120, status: "error" },
+                { time: "14:34:58", id: "INV-2024-0886",
+                  action: "Validated", conf: 96, ms: 295,
+                  status: "success" },
+                { time: "14:34:54", id: "INV-2024-0885",
+                  action: "Validated", conf: 94, ms: 318,
+                  status: "success" },
+                { time: "14:34:49", id: "INV-2024-0884",
+                  action: "Validated", conf: 97, ms: 301,
+                  status: "success" },
+              ].map((log, i) => (
+                <div key={i} className="flex items-center 
+                  gap-3 py-2 px-3 rounded-md 
+                  hover:bg-muted/40 transition-colors 
+                  text-xs">
+                  <span className="text-muted-foreground 
+                    font-mono w-[68px] flex-shrink-0">
+                    {log.time}
+                  </span>
+                  <span className={`w-1.5 h-1.5 rounded-full 
+                    flex-shrink-0 ${
+                    log.status === "success" ? "bg-green-500"
+                    : log.status === "warning" ? "bg-amber-500"
+                    : "bg-red-500"
+                  }`} />
+                  <span className="font-medium w-[108px] 
+                    flex-shrink-0 truncate text-foreground">
+                    {log.id}
+                  </span>
+                  <span className={`flex-1 truncate ${
+                    log.status === "error" 
+                      ? "text-red-600 dark:text-red-400"
+                    : log.status === "warning"
+                      ? "text-amber-600 dark:text-amber-400"
+                    : "text-foreground"
+                  }`}>
+                    {log.action}
+                  </span>
+                  {log.conf > 0 && (
+                    <span className="text-muted-foreground 
+                      flex-shrink-0 w-[30px] text-right">
+                      {log.conf}%
+                    </span>
+                  )}
+                  <span className="text-muted-foreground/50 
+                    flex-shrink-0 w-[40px] text-right">
+                    {log.ms}ms
+                  </span>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="errors" className="mt-3">
+          <ScrollArea className="h-[calc(100vh-240px)]">
+            <div className="space-y-2 pr-2">
+              {[
+                {
+                  time: "14:35:06",
+                  id: "INV-2024-0887",
+                  error: "Missing mandatory field: Invoice Date",
+                  action: "Record held — requires remediation before downstream processing",
+                  severity: "error"
+                },
+                {
+                  time: "14:20:11",
+                  id: "INV-2024-0871",
+                  error: "Low confidence on Supplier Name (61%)",
+                  action: "Passed downstream with warning flag attached",
+                  severity: "warning"
+                },
+              ].map((err, i) => (
+                <div key={i} className={`p-3 rounded-md 
+                  border text-xs space-y-1.5 ${
+                  err.severity === "error"
+                    ? "border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-800"
+                    : "border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800"
+                }`}>
+                  <div className="flex items-center 
+                    justify-between">
+                    <span className="font-mono 
+                      text-muted-foreground">
+                      {err.time}
+                    </span>
+                    <span className="font-semibold">
+                      {err.id}
+                    </span>
+                  </div>
+                  <p className={`font-medium ${
+                    err.severity === "error"
+                      ? "text-red-700 dark:text-red-400"
+                      : "text-amber-700 dark:text-amber-400"
+                  }`}>
+                    {err.error}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {err.action}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </TabsContent>
+
+        <TabsContent value="performance" className="mt-3">
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: "Today's Volume",
+                  value: String(logsAgent?.todayMetric ?? 0),
+                  unit: logsAgent?.todayMetricLabel ?? "" },
+                { label: "Accuracy",
+                  value: `${logsAgent?.successRate ?? 0}%`,
+                  unit: "success rate" },
+                { label: "Avg Processing",
+                  value: "298ms",
+                  unit: "per record" },
+                { label: "Version",
+                  value: logsAgent?.version ?? "—",
+                  unit: "deployed" },
+              ].map((stat, i) => (
+                <div key={i} className="p-3 rounded-lg 
+                  border bg-muted/20 text-center">
+                  <p className="text-lg font-bold">
+                    {stat.value}
+                  </p>
+                  <p className="text-[10px] 
+                    text-muted-foreground mt-0.5">
+                    {stat.unit}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <Separator />
+            <div className="space-y-2">
+              <p className="text-xs font-medium">
+                7-Day Accuracy Trend
+              </p>
+              <div className="flex items-end gap-1 h-16">
+                {[97.2, 98.1, 97.8, 99.0, 98.4, 98.6,
+                  logsAgent?.successRate ?? 98
+                ].map((v, i) => (
+                  <div key={i} className="flex-1 flex 
+                    flex-col items-center gap-1">
+                    <div
+                      className="w-full rounded-sm 
+                        bg-primary/70"
+                      style={{
+                        height: `${Math.max(
+                          ((v - 95) / 5) * 52, 4
+                        )}px`
+                      }}
+                    />
+                    <span className="text-[8px] 
+                      text-muted-foreground">
+                      {["M","T","W","T","F","S","T"][i]}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  </SheetContent>
+</Sheet>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 6 — AGENT CARD: LEFT BORDER HEALTH INDICATOR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the AgentCard component, add a dynamic left border:
+
+const healthBorderColor =
+  agent.successRate >= 95 ? "border-l-green-400"
+  : agent.successRate >= 80 ? "border-l-amber-400"
+  : "border-l-red-400";
+
+Update the outer Card className to include:
+  border-l-2 ${healthBorderColor}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 7 — YOUR SPECIALIZED AGENTS: FILTER TABS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the TabsList inside the Specialized Agents section.
+Replace tab labels only (keep values identical so 
+filter logic is unchanged):
+
+  value="all"                  → label "All Agents"
+  value="matching"             → label "Matching Rules"
+  value="coding"               → label "Coding Rules"
+  value="exception"            → label "Exceptions"
+  value="vendor_communications"→ label "Vendor-Specific"
+  value="validation"           → label "Compliance"
+  value="approval"             → label "Approval Overrides"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 8 — YOUR SPECIALIZED AGENTS: EMPTY STATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Find the empty state Card (border-dashed) inside 
+the Specialized Agents TabsContent.
+Replace its CardContent with:
+
+<CardContent className="p-8 text-center space-y-4">
+  <Bot className="h-10 w-10 mx-auto 
+    text-muted-foreground/40" />
+  <div>
+    <p className="font-medium text-muted-foreground">
+      No specialized agents yet
+    </p>
+    <p className="text-xs text-muted-foreground/70 
+      mt-1 max-w-xs mx-auto">
+      Hire custom agents for your unique business rules, 
+      vendor-specific edge cases, and subsidiary 
+      compliance requirements.
+    </p>
+  </div>
+  <Button onClick={openCreateDialog}
+    data-testid="button-hire-first-agent">
+    <Plus className="h-4 w-4 mr-2" />
+    Hire your first Specialized Agent
+  </Button>
+  <div className="border-t pt-4">
+    <p className="text-xs text-muted-foreground 
+      font-medium mb-3">
+      Popular use cases
+    </p>
+    <div className="flex flex-wrap justify-center gap-2">
+      {[
+        "Recurring Utility Auto-Approver",
+        "Intercompany Invoice Handler",
+        "PO-Free Vendor Exception",
+        "Subsidiary Compliance Rules",
+      ].map((uc) => (
+        <button
+          key={uc}
+          onClick={openCreateDialog}
+          className="text-[11px] px-2.5 py-1 rounded-full 
+            border border-dashed 
+            border-muted-foreground/30 
+            text-muted-foreground 
+            hover:border-primary hover:text-primary 
+            transition-colors"
+        >
+          + {uc}
+        </button>
+      ))}
+    </div>
+  </div>
+</CardContent>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 9 — MODAL TITLES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In dialogStep === "select" block:
+  DialogTitle: "Hire a Specialized Agent"
+
+In AgentConfigDialog header where isNew === true:
+  DialogTitle: "Hire New Agent"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHANGE 10 — TOOLTIPS THROUGHOUT THE PAGE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add Tooltip wrappers to these specific elements.
+Use this pattern for every tooltip:
+
+  <Tooltip>
+    <TooltipTrigger asChild>
+      [existing element]
+    </TooltipTrigger>
+    <TooltipContent side="top" className="max-w-[240px] 
+      text-xs">
+      [tooltip text]
+    </TooltipContent>
+  </Tooltip>
+
+--- 10a. Metric Cards (Block B) ---
+
+Wrap the "touchless rate" metric card value area:
+  Tooltip: "Percentage of invoices processed end-to-end 
+  by AI agents with zero human interaction required."
+
+Wrap the "spend protected" metric card value area:
+  Tooltip: "Total invoice value where AI prevented 
+  duplicate payments or blocked suspected fraud 
+  attempts today."
+
+Wrap the "time saved today" metric card value area:
+  Tooltip: "Estimated hours saved based on average 
+  manual processing time of 15 minutes per invoice 
+  vs. AI processing time."
+
+--- 10b. Pipeline Strip Stage Nodes ---
+
+In the pipeline stage nodes (Block C), wrap each 
+stage <div className="flex flex-col items-center..."> 
+in a Tooltip. Match tooltip text to stage number:
+
+Stage 1 "Capture":
+  "Invoices are received and extracted by Alevate 
+  Capture (OCR, PDF, XML, EDI). This step happens 
+  outside Alevate AP."
+
+Stage 2 "Cleanse & Validate":
+  "Ingestion Quality Agent validates completeness, 
+  normalizes dates, amounts, and PO formats, and 
+  scores overall data quality before processing begins."
+
+Stage 3 "Enrich":
+  "Master Data Enrichment Agent resolves vendor 
+  identity, validates PO references, and enriches 
+  the record with payment terms, GL accounts, and 
+  tax codes from your ERP master data."
+
+Stage 4 "Screen":
+  "Duplicate & Fraud Detection Agent cross-checks 
+  every invoice for duplicates across all entities 
+  and flags behavioral fraud patterns in real time."
+
+Stage 5 "Tax Check":
+  "Tax Intelligence Agent validates VAT, WHT, and 
+  cross-border tax obligations using your ERP tax 
+  codes and supplier country rules."
+
+Stage 6 "Match":
+  "Matching Specialist performs 2-way, 3-way, or 
+  4-way matching against PO, Goods Receipt, and 
+  contract within your configured tolerance limits."
+
+Stage 7 "Code":
+  "Auto Coder assigns GL accounts, Cost Centers, 
+  Profit Centers, WBS elements, RE-FX codes, and 
+  Project codes based on historical patterns 
+  and invoice content."
+
+Stage 8 "Validate":
+  "Compliance Validator checks regulatory 
+  requirements, VAT numbers, bank details, 
+  and mandatory fields across 50+ countries."
+
+Stage 9 "Resolve":
+  "Exception Resolver identifies root causes, 
+  auto-resolves common exceptions, and routes 
+  complex cases to the right human with 
+  AI-generated recommendations."
+
+Stage 10 "Approve":
+  "Approval Orchestrator auto-approves invoices 
+  matching trusted historical patterns, or routes 
+  to the right approver based on amount thresholds, 
+  cost center ownership, and delegation rules."
+
+Stage 11 "Post to ERP":
+  "ERP Posting Agent assembles the final payload 
+  and posts to your ERP via the pre-built SAP 
+  S/4HANA or Microsoft Dynamics 365 Business 
+  Central connector. Handles retries on failure."
+
+--- 10c. Processing Pipeline "Always On" Badge ---
+
+Wrap the "Always On" Badge:
+  Tooltip: "Pipeline agents run automatically on 
+  every invoice 24/7. They cannot be paused or 
+  manually configured — Alevate manages and updates 
+  them automatically."
+
+--- 10d. Agent Cards — badge tooltips ---
+
+In AgentCard, wrap the "Core Agent" Badge:
+  Tooltip: "Built, trained, and maintained by 
+  Alevate AP. Receives automatic version updates 
+  with no action required."
+
+Wrap the "Human-in-Loop" Badge:
+  Tooltip: "This agent proposes actions but a 
+  human must review and approve before execution."
+
+Wrap the "Autonomous" Badge:
+  Tooltip: "This agent acts autonomously when 
+  confidence exceeds its threshold. No human 
+  approval required."
+
+Wrap the accuracy % text 
+(e.g., "97.8% accuracy" span):
+  Tooltip: "Percentage of autonomous decisions 
+  confirmed as correct based on human feedback 
+  and historical outcomes. Updated daily."
+
+Wrap the Confidence value 
+(e.g., "Confidence: 90%" span):
+  Tooltip: "Minimum confidence score required 
+  before this agent executes autonomously. 
+  Below this threshold, items are routed to 
+  human review."
+
+--- 10e. Knowledge Sources bar ---
+
+Wrap "Historical Invoices (12.4K)":
+  Tooltip: "Invoice records processed through 
+  your Alevate AP instance used to train and 
+  fine-tune agent behavior for your organization."
+
+Wrap "Vendor Data (845)":
+  Tooltip: "Vendor Master records imported from 
+  your ERP, used by agents for identity resolution 
+  and behavioral pattern learning."
+
+Wrap "Approval Patterns (2.1K)":
+  Tooltip: "Historical approval decisions used 
+  to train the Approval Orchestrator to predict 
+  and replicate your organization's approval behavior."
+
+Wrap "Last trained: 2 hours ago":
+  Tooltip: "Agents continuously incorporate new 
+  corrections and outcomes. This shows when the 
+  most recent training update completed."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VALIDATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Processing Pipeline shows 6 rows. "Auto Coder" 
+   name unchanged. "Approval Orchestrator" updated.
+
+2. Clicking "View Logs" on any pipeline row opens 
+   the Sheet with Activity / Errors / Performance tabs.
+
+3. Agent cards have 2px left border: green ≥95%, 
+   amber 80-94%, red <80%.
+
+4. Specialized Agents tabs read: All Agents · 
+   Matching Rules · Coding Rules · Exceptions · 
+   Vendor-Specific · Compliance · Approval Overrides
+
+5. Empty state shows 4 popular use case pill buttons.
+
+6. Top-right button reads "Hire Agent". Modal reads 
+   "Hire a Specialized Agent".
+
+7. Hovering any pipeline stage node shows a tooltip 
+   describing what that agent does at that stage.
+
+8. Hovering "Always On" badge, "Core Agent", 
+   "Human-in-Loop", "Autonomous", accuracy %, 
+   and confidence % all show tooltips.
+
+9. Hovering each Knowledge Sources item shows 
+   a tooltip.
+
+10. TypeScript compiles without errors. No existing 
+    function signatures or props were broken.

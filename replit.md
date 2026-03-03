@@ -74,22 +74,28 @@ Alevate AP is built on a multi-tenancy and multi-ERP architecture, supporting is
 The Agents page (`client/src/pages/Agents.tsx`) has been restructured with a three-tier agent architecture:
 
 **Agent Tiers:**
-- **Pipeline Agents** (5, always-on, system-managed): Ingestion Quality, Master Data Enrichment, Duplicate & Fraud Detection, Tax Intelligence, ERP Posting. Rendered as `PipelineAgentRow` components with animated green pulse dots, heartbeat, version badges.
-- **Core Specialist Agents** (9, pre-trained): Matching Specialist, Auto Coder, Compliance Validator, Exception Resolver, Supplier Communications, Approval, Early Payment Optimizer, Accruals & Period-End, Supplier Integrity.
+- **Pipeline Agents** (6, always-on, system-managed): Ingestion Quality Agent, Master Data Enrichment Agent, Duplicate & Fraud Detection Agent, Tax Intelligence Agent, ERP Posting Agent, ERP Sync Monitor Agent. Rendered as `PipelineAgentRow` components with animated green pulse dots, heartbeat, version badges.
+- **Core Specialist Agents** (9, pre-trained): Matching Specialist, Auto Coder, Compliance Validator, Exception Resolver, Supplier Communications, Approval Orchestrator, Early Payment Optimizer, Accruals & Period-End, Supplier Integrity.
 - **Custom Agents** (user-created): Rendered in "Your Specialized Agents" section with type tabs.
 
 **Page Layout (top to bottom):**
-1. Header ("Digital Workforce" + "Create New Agent" button)
-2. Workforce Intelligence Metrics (4 cards: Invoices Today, Touchless Rate, Time Saved, Spend Protected)
-3. Invoice Processing Pipeline strip (11-stage visual flow from Capture to ERP Posting)
-4. Knowledge Sources bar
-5. Processing Pipeline section (5 PipelineAgentRow components)
-6. Core Specialist Agents (9 AgentCards)
-7. Your Specialized Agents (tabs by type)
+1. Header ("Digital Workforce" + "Hire Agent" button)
+2. Workforce Intelligence Metrics (4 cards with tooltips: Invoices Today, Touchless Rate, Time Saved, Spend Protected)
+3. Invoice Processing Pipeline strip (11-stage visual flow from Capture to ERP Posting, each with tooltip)
+4. Knowledge Sources bar (each item has tooltip)
+5. Processing Pipeline section (6 PipelineAgentRow components with "View Logs" button)
+6. Core Specialist Agents (9 AgentCards with health border indicator + badge tooltips)
+7. Your Specialized Agents (tabs: All Agents, Matching Rules, Coding Rules, Exceptions, Vendor-Specific, Compliance, Approval Overrides)
+
+**View Logs Sheet:** Clicking "View Logs" on any pipeline agent opens a Sheet with Activity/Errors/Performance tabs showing mock log data, error cards, and 7-day accuracy trend.
+
+**AgentCard Health Border:** Left border color reflects success rate: green (>=95%), amber (>=80%), red (<80%).
+
+**Tooltips:** Comprehensive tooltips on metric cards, pipeline stage nodes, "Always On" badge, AgentCard badges (Core Agent, Autonomous, Human-in-Loop), accuracy %, confidence %, and knowledge sources.
 
 **AgentConfig interface** includes `tier?: "pipeline" | "specialist" | "custom"`, `lastHeartbeat?: string`, `syncStatus?: "healthy" | "stale" | "error"`.
 
-**Create New Agent modal** includes blue info banner about inheritance and "Inherits from [CoreAgentName]" footer on each type card.
+**Create/Hire Agent modals:** "Hire a Specialized Agent" (select step), "Hire New Agent" (configure step when isNew). Blue info banner about inheritance and "Inherits from [CoreAgentName]" footer on each type card.
 
 ### Invoice Table Export (Bulk Action)
 The InvoiceTable component (`client/src/components/InvoiceTable.tsx`) includes a comprehensive Export bulk action (replaces the former "Download" action). When invoices are selected, the Export button opens a tabbed dialog with three modes:
