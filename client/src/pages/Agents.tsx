@@ -939,7 +939,7 @@ export default function Agents() {
           <div className="overflow-x-auto">
             <div className="flex flex-row items-start gap-0">
               {[
-                { num: 1, label: "Capture", agent: "Alevate Capture", bg: "bg-slate-400", tip: "Invoices are received and extracted by Alevate Capture (OCR, PDF, XML, EDI). This step happens outside Alevate AP." },
+                { num: 1, label: "Capture", agent: "AI Capture", bg: "bg-slate-400", tip: "Invoices are received and extracted by AI Capture (OCR, PDF, XML, EDI). This step happens outside Alevate AP." },
                 { num: 2, label: "Cleanse & Validate", agent: "Ingestion Quality", bg: "bg-blue-500", tip: "Ingestion Quality Agent validates completeness, normalizes dates, amounts, and PO formats, and scores overall data quality before processing begins." },
                 { num: 3, label: "Enrich", agent: "Master Data", bg: "bg-indigo-500", tip: "Master Data Enrichment Agent resolves vendor identity, validates PO references, and enriches the record with payment terms, GL accounts, and tax codes from your ERP master data." },
                 { num: 4, label: "Screen", agent: "Fraud Detector", bg: "bg-red-500", tip: "Duplicate & Fraud Detection Agent cross-checks every invoice for duplicates across all entities and flags behavioral fraud patterns in real time." },
@@ -949,7 +949,7 @@ export default function Agents() {
                 { num: 8, label: "Validate", agent: "Compliance", bg: "bg-pink-500", tip: "Compliance Validator checks regulatory requirements, VAT numbers, bank details, and mandatory fields across 50+ countries." },
                 { num: 9, label: "Resolve", agent: "Exception Resolver", bg: "bg-orange-500", tip: "Exception Resolver identifies root causes, auto-resolves common exceptions, and routes complex cases to the right human with AI-generated recommendations." },
                 { num: 10, label: "Approve", agent: "Approval", bg: "bg-emerald-500", tip: "Approval Orchestrator auto-approves invoices matching trusted historical patterns, or routes to the right approver based on amount thresholds, cost center ownership, and delegation rules." },
-                { num: 11, label: "Post to ERP", agent: "ERP Posting", bg: "bg-slate-500", tip: "ERP Posting Agent assembles the final payload and posts to your ERP via the pre-built SAP S/4HANA or Microsoft Dynamics 365 Business Central connector. Handles retries on failure." },
+                { num: 11, label: "Post to ERP", agent: "ERP Posting", bg: "bg-slate-500", tip: "ERP Posting Agent assembles the final payload and posts to your ERP." },
               ].map((stage, idx) => (
                 <div key={stage.num} className="flex items-center flex-shrink-0">
                   <Tooltip>
