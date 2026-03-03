@@ -8,7 +8,7 @@ import {
   FileText, FlaskConical, Download, Ban, XCircle, HandMetal, Lightbulb,
   GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck,
   Lock, BadgeCheck, ExternalLink, Globe, Eraser, Upload, FileSpreadsheet,
-  File, ChevronDown, ChevronUp, Info
+  File, ChevronDown, ChevronUp, Info, Wand2, ScanLine, PlusCircle, GripVertical
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -3028,67 +3028,102 @@ function GuardrailItem({ rule, agentType, onEdit, onDelete, onToggle }: {
 }
 
 function MatchingAgentConfig() {
-  const [defaultMatchType, setDefaultMatchType] = useState("3-way");
-  const [creditNoteMatch, setCreditNoteMatch] = useState("2-way");
   const [priceTolerance, setPriceTolerance] = useState([2]);
   const [priceCap, setPriceCap] = useState("500");
   const [qtyTolerance, setQtyTolerance] = useState([5]);
-  const [partialMatch, setPartialMatch] = useState("flag");
   const [grTimingDays, setGrTimingDays] = useState([7]);
-  const [noPOAction, setNoPOAction] = useState("flag");
-  const [blanketPOMatch, setBlanketPOMatch] = useState(true);
-  const [amendmentMatch, setAmendmentMatch] = useState(true);
-  const [amendmentPct, setAmendmentPct] = useState([10]);
+  const [partialMatch, setPartialMatch] = useState("route-exception");
+  const [noPOAction, setNoPOAction] = useState("route-nopo");
+
+  const [overrideRules, setOverrideRules] = useState<{
+    id: string;
+    condition: string;
+    matchType: string;
+    scope: string;
+  }[]>([
+    { id: "ovr-1", condition: "Vendor = Amazon Web Services", matchType: "2-way", scope: "Global" },
+    { id: "ovr-2", condition: "Category = Intercompany", matchType: "2-way", scope: "Global" },
+  ]);
+
+  const [showAddOverride, setShowAddOverride] = useState(false);
+  const [newCondition, setNewCondition] = useState("");
+  const [newMatchType, setNewMatchType] = useState("2-way");
+
+  const intelligencePreview = [
+    { pattern: "Material / Goods invoices", matchType: "3-Way", matchLabel: "Invoice ↔ PO ↔ GR", basis: "Category + GR availability", volume: 847, confidence: 99, color: "violet" },
+    { pattern: "Service invoices", matchType: "2-Way", matchLabel: "Invoice ↔ PO", basis: "No GR expected for services", volume: 312, confidence: 98, color: "blue" },
+    { pattern: "Contract-backed invoices", matchType: "4-Way", matchLabel: "Invoice ↔ PO ↔ GR ↔ Contract", basis: "Contract reference detected", volume: 23, confidence: 96, color: "indigo" },
+    { pattern: "PO-Free / Non-PO invoices", matchType: "No Match", matchLabel: "Routes to PO-Free handling", basis: "No PO reference on invoice", volume: 89, confidence: 94, color: "amber" },
+  ];
+
+  const colorMap: Record<string, { badge: string; dot: string; bar: string }> = {
+    violet: { badge: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300", dot: "bg-violet-500", bar: "bg-violet-400" },
+    blue: { badge: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300", dot: "bg-blue-500", bar: "bg-blue-400" },
+    indigo: { badge: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300", dot: "bg-indigo-500", bar: "bg-indigo-400" },
+    amber: { badge: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300", dot: "bg-amber-500", bar: "bg-amber-400" },
+  };
 
   return (
     <div className="space-y-1">
+
       <div className="space-y-1 mb-3">
         <p className="text-sm font-semibold flex items-center gap-2">
-          <Link2 className="h-4 w-4 text-blue-600" />
-          Match Strategy
+          <Wand2 className="h-4 w-4 text-violet-600" />
+          Intelligent Match Strategy
         </p>
         <p className="text-xs text-muted-foreground">
-          Configure the default matching approach per document type. Alevate AP supports 2-way, 3-way, 4-way, and PO-free matching.
+          This agent automatically determines the appropriate match type for every invoice using invoice category, PO type, GR availability, contract linkage, and your vendor history. No manual configuration required.
         </p>
       </div>
 
-      <div className="space-y-3">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label className="text-xs">Standard Invoice</Label>
-            <Select value={defaultMatchType} onValueChange={setDefaultMatchType}>
-              <SelectTrigger className="h-8 text-xs" data-testid="select-match-type-standard">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="2-way">2-Way — Invoice ↔ PO</SelectItem>
-                <SelectItem value="3-way">3-Way — Invoice ↔ PO ↔ GR</SelectItem>
-                <SelectItem value="4-way">4-Way — Invoice ↔ PO ↔ GR ↔ Contract</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs">Credit Note</Label>
-            <Select value={creditNoteMatch} onValueChange={setCreditNoteMatch}>
-              <SelectTrigger className="h-8 text-xs" data-testid="select-match-type-credit">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="2-way">2-Way — Invoice ↔ PO</SelectItem>
-                <SelectItem value="3-way">3-Way — Invoice ↔ PO ↔ GR</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+      <div className="flex items-start gap-2 p-3 rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800 mb-4">
+        <Lightbulb className="h-3.5 w-3.5 text-violet-600 flex-shrink-0 mt-0.5" />
+        <p className="text-xs text-violet-700 dark:text-violet-300 leading-relaxed">
+          Match type decisions are made by Alevate AP Intelligence using your historical patterns, ERP master data, and AP industry best practices. The preview below reflects how your invoices are currently being matched.
+        </p>
+      </div>
 
-        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
-          <div>
-            <Label className="text-sm">Blanket PO Matching</Label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Auto-match invoices to open blanket PO line items by category
-            </p>
-          </div>
-          <Switch checked={blanketPOMatch} onCheckedChange={setBlanketPOMatch} data-testid="switch-blanket-po" />
+      <div className="space-y-2">
+        {intelligencePreview.map((item) => {
+          const colors = colorMap[item.color];
+          return (
+            <div key={item.pattern} className="flex items-center gap-3 p-3 rounded-lg border bg-muted/10 group" data-testid={`preview-match-${item.color}`}>
+              <div className={`flex-shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold text-center min-w-[68px] ${colors.badge}`}>
+                {item.matchType}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${colors.dot}`} />
+                  <p className="text-xs font-medium truncate">{item.pattern}</p>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-0.5 ml-3.5">
+                  {item.matchLabel} · {item.basis}
+                </p>
+              </div>
+              <div className="flex items-center gap-4 flex-shrink-0 hidden sm:flex">
+                <div className="text-center min-w-[48px]">
+                  <p className="text-xs font-semibold">{item.volume.toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground">invoices</p>
+                </div>
+                <div className="text-center min-w-[44px]">
+                  <p className="text-xs font-semibold text-green-600">{item.confidence}%</p>
+                  <p className="text-[10px] text-muted-foreground">accuracy</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 p-3 rounded-lg bg-muted/30 border">
+        <p className="text-xs font-medium flex items-center gap-1.5 mb-2">
+          <ScanLine className="h-3.5 w-3.5 text-muted-foreground" />
+          Signals used to determine match type
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          {["Invoice category", "Goods Receipt availability", "Contract reference", "Vendor history", "PO type", "Line item description", "ERP master data", "Historical match patterns"].map((signal) => (
+            <span key={signal} className="text-[10px] px-2 py-0.5 rounded-full bg-background border text-muted-foreground">{signal}</span>
+          ))}
         </div>
       </div>
 
@@ -3097,10 +3132,10 @@ function MatchingAgentConfig() {
       <div className="space-y-1 mb-3">
         <p className="text-sm font-semibold flex items-center gap-2">
           <Target className="h-4 w-4 text-violet-600" />
-          Tolerance Settings
+          Match Tolerance Thresholds
         </p>
         <p className="text-xs text-muted-foreground">
-          Define acceptable variance before an invoice is flagged as an exception.
+          Define acceptable variance before the agent classifies a match as failed and routes to the Exception Resolver. Even a 0.1% variance beyond these thresholds will trigger exception handling.
         </p>
       </div>
 
@@ -3112,9 +3147,9 @@ function MatchingAgentConfig() {
           </div>
           <Slider value={priceTolerance} onValueChange={setPriceTolerance} min={0} max={10} step={0.5} data-testid="slider-price-tolerance" />
           <div className="flex items-center gap-2 mt-1">
-            <Label className="text-xs text-muted-foreground whitespace-nowrap">Max absolute cap ($)</Label>
-            <Input value={priceCap} onChange={(e) => setPriceCap(e.target.value)} className="h-7 text-xs w-28" placeholder="e.g. 500" data-testid="input-price-cap" />
-            <p className="text-xs text-muted-foreground">Agent uses whichever limit is lower</p>
+            <Label className="text-xs text-muted-foreground whitespace-nowrap">Absolute cap</Label>
+            <Input value={priceCap} onChange={(e) => setPriceCap(e.target.value)} className="h-7 text-xs w-24" placeholder="e.g. 500" data-testid="input-price-cap" />
+            <p className="text-xs text-muted-foreground">Agent uses whichever is lower</p>
           </div>
         </div>
 
@@ -3132,10 +3167,15 @@ function MatchingAgentConfig() {
             <span className="text-sm font-mono font-medium">±{grTimingDays[0]} days</span>
           </div>
           <Slider value={grTimingDays} onValueChange={setGrTimingDays} min={1} max={30} step={1} data-testid="slider-gr-timing" />
-          <p className="text-xs text-muted-foreground">
-            Accept GR posted within this window of the invoice date for 3-way match
-          </p>
+          <p className="text-xs text-muted-foreground">Accept GR posted within this window of the invoice date for 3-way match</p>
         </div>
+      </div>
+
+      <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/30 border mt-2">
+        <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0 mt-0.5" />
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          Any variance beyond these thresholds — even 0.01% — results in a Match Exception. The Exception Resolver Agent then analyzes the root cause and determines the appropriate resolution path. Configure exception handling in the Exception Resolver agent.
+        </p>
       </div>
 
       <Separator className="my-5" />
@@ -3143,48 +3183,23 @@ function MatchingAgentConfig() {
       <div className="space-y-1 mb-3">
         <p className="text-sm font-semibold flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-600" />
-          Partial Match & Exception Behavior
+          Partial Match Behavior
         </p>
-        <p className="text-xs text-muted-foreground">
-          Define how the agent handles invoices where only some lines match successfully.
-        </p>
+        <p className="text-xs text-muted-foreground">When only some invoice lines match successfully within tolerance.</p>
       </div>
 
-      <div className="space-y-3">
-        <div className="space-y-1.5">
-          <Label className="text-sm">Partial Match Action</Label>
-          <Select value={partialMatch} onValueChange={setPartialMatch}>
-            <SelectTrigger data-testid="select-partial-match">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="flag">Flag for human review</SelectItem>
-              <SelectItem value="short-pay">Auto short-pay matched lines</SelectItem>
-              <SelectItem value="hold">Hold entire invoice</SelectItem>
-              <SelectItem value="route-exception">Route to Exception Resolver</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/20">
-          <div>
-            <Label className="text-sm">Auto-match on PO Amendment</Label>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Accept price increases within approved PO amendment percentage
-            </p>
-          </div>
-          <Switch checked={amendmentMatch} onCheckedChange={setAmendmentMatch} data-testid="switch-amendment-match" />
-        </div>
-
-        {amendmentMatch && (
-          <div className="space-y-2 ml-4">
-            <div className="flex items-center justify-between">
-              <Label className="text-sm">Max Amendment %</Label>
-              <span className="text-sm font-mono font-medium">{amendmentPct[0]}%</span>
-            </div>
-            <Slider value={amendmentPct} onValueChange={setAmendmentPct} min={1} max={25} step={1} data-testid="slider-amendment-pct" />
-          </div>
-        )}
+      <div className="space-y-1.5">
+        <Label className="text-sm">When invoice has mixed match results</Label>
+        <Select value={partialMatch} onValueChange={setPartialMatch}>
+          <SelectTrigger data-testid="select-partial-match">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="route-exception">Route entire invoice to Exception Resolver</SelectItem>
+            <SelectItem value="short-pay">Auto short-pay matched lines, route unmatched to Exception Resolver</SelectItem>
+            <SelectItem value="hold">Hold entire invoice pending full match</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       <Separator className="my-5" />
@@ -3194,9 +3209,7 @@ function MatchingAgentConfig() {
           <FileText className="h-4 w-4 text-rose-600" />
           PO-Free Invoice Handling
         </p>
-        <p className="text-xs text-muted-foreground">
-          Define behavior for invoices received without a PO reference.
-        </p>
+        <p className="text-xs text-muted-foreground">Behavior for invoices with no PO reference. These bypass matching entirely.</p>
       </div>
 
       <div className="space-y-1.5">
@@ -3206,16 +3219,123 @@ function MatchingAgentConfig() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value="route-nopo">Route to Non-PO approval queue</SelectItem>
             <SelectItem value="flag">Flag for human review — PO lookup required</SelectItem>
             <SelectItem value="block">Block — reject invoice, notify supplier</SelectItem>
-            <SelectItem value="route-nopo">Route to Non-PO approval queue</SelectItem>
-            <SelectItem value="auto-code">Pass to Auto Coder for direct coding</SelectItem>
+            <SelectItem value="auto-code">Pass directly to Auto Coder for direct GL coding</SelectItem>
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground mt-1">
-          Non-PO invoices bypass matching and route directly to the selected action
+        <p className="text-xs text-muted-foreground">Non-PO invoices skip the matching stage and follow this path instead</p>
+      </div>
+
+      <Separator className="my-5" />
+
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold flex items-center gap-2">
+          <BookOpen className="h-4 w-4 text-blue-600" />
+          Match Type Override Rules
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Force a specific match type for particular vendors, categories, or business scenarios where the intelligent default doesn't apply. Use sparingly — the agent handles most cases automatically.
         </p>
       </div>
+
+      <div className="space-y-2">
+        {overrideRules.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-4 border border-dashed rounded-lg">
+            No override rules configured. The agent handles all match type decisions automatically.
+          </p>
+        )}
+
+        {overrideRules.map((rule) => (
+          <div key={rule.id} className="flex items-center gap-2 p-3 rounded-lg border bg-muted/10 group" data-testid={`override-rule-${rule.id}`}>
+            <GripVertical className="h-4 w-4 text-muted-foreground/40 flex-shrink-0 cursor-grab" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium truncate">{rule.condition}</p>
+              <p className="text-[10px] text-muted-foreground">Force: {rule.matchType} match · {rule.scope}</p>
+            </div>
+            <Badge variant="outline" className="text-[10px] flex-shrink-0">{rule.matchType}</Badge>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="opacity-0 group-hover:opacity-100 hover:text-destructive transition-opacity flex-shrink-0"
+              onClick={() => setOverrideRules(prev => prev.filter(r => r.id !== rule.id))}
+              data-testid={`button-remove-override-${rule.id}`}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ))}
+      </div>
+
+      {showAddOverride ? (
+        <div className="p-3 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/20 space-y-3 mt-2">
+          <p className="text-xs font-medium text-blue-700 dark:text-blue-300">New Override Rule</p>
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Condition</Label>
+              <Input
+                value={newCondition}
+                onChange={(e) => setNewCondition(e.target.value)}
+                placeholder='e.g. "Vendor = Acme Corp" or "Category = Utilities"'
+                className="h-8 text-xs"
+                data-testid="input-override-condition"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">Force Match Type</Label>
+              <Select value={newMatchType} onValueChange={setNewMatchType}>
+                <SelectTrigger className="h-8 text-xs" data-testid="select-override-type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="2-way">2-Way — Invoice ↔ PO</SelectItem>
+                  <SelectItem value="3-way">3-Way — Invoice ↔ PO ↔ GR</SelectItem>
+                  <SelectItem value="4-way">4-Way — Invoice ↔ PO ↔ GR ↔ Contract</SelectItem>
+                  <SelectItem value="no-match">No Match — route to PO-free handling</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              className="h-7 text-xs"
+              onClick={() => {
+                if (newCondition.trim()) {
+                  setOverrideRules(prev => [...prev, { id: `ovr-${Date.now()}`, condition: newCondition.trim(), matchType: newMatchType, scope: "Global" }]);
+                  setNewCondition("");
+                  setNewMatchType("2-way");
+                  setShowAddOverride(false);
+                }
+              }}
+              data-testid="button-save-override"
+            >
+              Add Rule
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 text-xs"
+              onClick={() => { setShowAddOverride(false); setNewCondition(""); }}
+              data-testid="button-cancel-override"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full mt-2 h-8 text-xs border-dashed"
+          onClick={() => setShowAddOverride(true)}
+          data-testid="button-add-override"
+        >
+          <PlusCircle className="h-3.5 w-3.5 mr-2" />
+          Add Override Rule
+        </Button>
+      )}
     </div>
   );
 }
