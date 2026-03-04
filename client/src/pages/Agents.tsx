@@ -10,7 +10,8 @@ import {
   Lock, BadgeCheck, ExternalLink, Globe, Eraser, Upload, FileSpreadsheet,
   File, ChevronDown, ChevronUp, Info, Wand2, ScanLine, PlusCircle, GripVertical,
   ShieldAlert, ShieldCheck, Pencil, TriangleAlert, CircleDashed,
-  DollarSign, AlertOctagon, HelpCircle, Clock3
+  DollarSign, AlertOctagon, HelpCircle, Clock3,
+  CheckCircle2, ShieldOff, ListChecks, ClipboardList
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -83,6 +84,54 @@ type AgentType = "matching" | "validation" | "exception" | "coding" | "vendor_co
 
 type GuardrailType = "hard-stop" | "ai-guidance";
 type GuardrailSource = "system" | "recommended" | "custom";
+
+type ExCat = "variance" | "structural" | "fraud";
+interface ExRule {
+  type: string;
+  category: ExCat;
+  description: string;
+  volume: number;
+  canAutoResolve: boolean;
+  autoResolveThreshold: number;
+  autoResolveCap: number;
+  escalateTo: string;
+  slaHours: number;
+  slaUrgency: "critical" | "standard" | "low";
+}
+
+type SimOutcome = "auto-resolved" | "escalated" | "hard-stop" | "held";
+type StepStatus = "pass" | "fail" | "blocked" | "info";
+
+interface SimStep {
+  label: string;
+  detail: string;
+  status: StepStatus;
+  tier?: string;
+}
+
+interface SimResult {
+  outcome: SimOutcome;
+  outcomeLabel: string;
+  confidence: number;
+  rootCauseConfidence: number;
+  rootCause: string;
+  escalateTo?: string;
+  slaHours?: number;
+  steps: SimStep[];
+  settingsApplied: string[];
+}
+
+interface SimInvoice {
+  id: string;
+  vendor: string;
+  amount: number;
+  date: string;
+  scenario: string;
+  scenarioDetail: string;
+  exceptionType: string;
+  variancePct?: number;
+  varianceAmt?: number;
+}
 
 interface Guardrail {
   id: string;
@@ -745,12 +794,58 @@ const guardrailTemplates = [
   },
 ];
 
-const mockSimulationInvoices = [
-  { id: "INV-2024-001", vendor: "Acme Corp", amount: 12500, date: "2024-01-15", poNumber: "PO-45678" },
-  { id: "INV-2024-002", vendor: "Tech Solutions", amount: 45.00, date: "2024-01-14", poNumber: "PO-45679" },
-  { id: "INV-2024-003", vendor: "New Vendor LLC", amount: 8900, date: "2024-01-13", poNumber: "PO-45680" },
-  { id: "INV-2024-004", vendor: "Office Supplies Inc", amount: 156.78, date: "2024-01-12", poNumber: "PO-45681" },
-  { id: "INV-2024-005", vendor: "Global Services", amount: 67500, date: "2024-01-11", poNumber: "PO-45682" },
+const mockSimulationInvoices: SimInvoice[] = [
+  {
+    id: "INV-2024-001",
+    vendor: "Acme Corp",
+    amount: 12500,
+    date: "2024-01-15",
+    scenario: "Price variance within threshold",
+    scenarioDetail: "Invoice price 3% above PO \u00b7 $375 difference",
+    exceptionType: "Price Variance",
+    variancePct: 3.0,
+    varianceAmt: 375,
+  },
+  {
+    id: "INV-2024-002",
+    vendor: "Global Services",
+    amount: 67500,
+    date: "2024-01-11",
+    scenario: "Price variance exceeds threshold",
+    scenarioDetail: "Invoice price 18% above PO \u00b7 $12,150 difference",
+    exceptionType: "Price Variance",
+    variancePct: 18.0,
+    varianceAmt: 12150,
+  },
+  {
+    id: "INV-2024-003",
+    vendor: "New Vendor LLC",
+    amount: 8900,
+    date: "2024-01-13",
+    scenario: "Missing PO reference",
+    scenarioDetail: "Invoice submitted with no matching PO in system",
+    exceptionType: "Missing PO",
+  },
+  {
+    id: "INV-2024-004",
+    vendor: "Tech Solutions",
+    amount: 4500,
+    date: "2024-01-14",
+    scenario: "Duplicate invoice detected",
+    scenarioDetail: "Matches INV-2024-0089 submitted 3 days ago",
+    exceptionType: "Duplicate Invoice",
+  },
+  {
+    id: "INV-2024-005",
+    vendor: "Office Supplies Inc",
+    amount: 2340,
+    date: "2024-01-12",
+    scenario: "Root cause ambiguous",
+    scenarioDetail: "Price variance 1.8% but cause unidentifiable",
+    exceptionType: "Price Variance",
+    variancePct: 1.8,
+    varianceAmt: 42,
+  },
 ];
 
 const mockAgents: AgentConfig[] = [
@@ -1750,6 +1845,16 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
   const [showSimulation, setShowSimulation] = useState(false);
   const [selectedSimInvoice, setSelectedSimInvoice] = useState<string | null>(null);
 
+  const [exceptionRules, setExceptionRules] = useState<ExRule[]>([
+    { type: "Price Variance", category: "variance", description: "Invoice unit price differs from PO price beyond tolerance", volume: 47, canAutoResolve: true, autoResolveThreshold: 10, autoResolveCap: 500, escalateTo: "AP Manager", slaHours: 24, slaUrgency: "standard" },
+    { type: "Tax Mismatch", category: "variance", description: "Invoice tax amount or rate differs from calculated expectation", volume: 12, canAutoResolve: true, autoResolveThreshold: 2, autoResolveCap: 200, escalateTo: "Tax Team", slaHours: 24, slaUrgency: "standard" },
+    { type: "Quantity Variance", category: "variance", description: "Invoice quantity differs from PO or GR quantity", volume: 31, canAutoResolve: true, autoResolveThreshold: 5, autoResolveCap: 0, escalateTo: "Procurement", slaHours: 24, slaUrgency: "standard" },
+    { type: "Missing PO", category: "structural", description: "Invoice references no valid PO number in the system", volume: 23, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "Requestor", slaHours: 48, slaUrgency: "low" },
+    { type: "Missing GR", category: "structural", description: "No Goods Receipt found within the configured GR timing window", volume: 18, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "Warehouse Manager", slaHours: 48, slaUrgency: "low" },
+    { type: "Duplicate Invoice", category: "fraud", description: "Invoice number, amount, or vendor matches a recently processed invoice", volume: 8, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "AP Manager", slaHours: 4, slaUrgency: "critical" },
+  ]);
+  const [rootCauseMin, setRootCauseMin] = useState([80]);
+
   const [alevateBrainEnabled, setAlevateBrainEnabled] = useState(false);
   const [tier3ActiveTab, setTier3ActiveTab] = useState("historical");
   const [uploadedDocs, setUploadedDocs] = useState<{
@@ -1917,18 +2022,164 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
   const hardStopRules = config.rules.filter(r => r.category === "hard_stop");
   const aiGuidanceRules = config.rules.filter(r => r.category === "ai_guidance" || !r.category);
 
-  const getSimulationResult = (invoiceId: string) => {
-    const invoice = mockSimulationInvoices.find(i => i.id === invoiceId);
-    if (!invoice) return null;
-    
-    if (invoice.amount > 50000) {
-      return { action: "ESCALATED TO CFO", reason: "Invoice exceeds $50,000 threshold", confidence: 95 };
-    } else if (invoice.amount < 100) {
-      return { action: "AUTO-APPROVED", reason: "Low-value invoice with verified vendor", confidence: 98 };
-    } else if (invoice.vendor === "New Vendor LLC") {
-      return { action: "FLAGGED FOR REVIEW", reason: "New vendor requires manual verification", confidence: 72 };
+  const getSimulationResult = (invoiceId: string): SimResult | null => {
+    const inv = mockSimulationInvoices.find(i => i.id === invoiceId);
+    if (!inv) return null;
+
+    const rule = exceptionRules.find(r => r.type === inv.exceptionType);
+    const rcMin = rootCauseMin[0];
+
+    if (inv.exceptionType === "Duplicate Invoice") {
+      return {
+        outcome: "hard-stop",
+        outcomeLabel: "Hard Stop \u2014 Blocked",
+        confidence: 99,
+        rootCauseConfidence: 99,
+        rootCause: "Exact duplicate of INV-2024-0089",
+        escalateTo: rule?.escalateTo ?? "AP Manager",
+        slaHours: rule?.slaHours ?? 4,
+        settingsApplied: [
+          "System Guardrail: Never auto-resolve duplicates",
+          `Escalate to: ${rule?.escalateTo ?? "AP Manager"}`,
+          `SLA: ${rule?.slaHours ?? 4} hours`,
+        ],
+        steps: [
+          { label: "Exception detected", detail: `Duplicate Invoice \u2014 matches ${inv.scenarioDetail}`, status: "info" },
+          { label: "Guardrail check", detail: "HARD STOP triggered: System rule 'Never auto-resolve Duplicate Invoice exceptions' \u2014 potential payment fraud cannot be algorithmically dismissed", status: "blocked", tier: "guardrail" },
+          { label: "Processing halted", detail: "All further intelligence tiers bypassed. Guardrails always take precedence.", status: "blocked" },
+          { label: "Escalation routed", detail: `Assigned to ${rule?.escalateTo ?? "AP Manager"} \u00b7 SLA: ${rule?.slaHours ?? 4} hours \u00b7 Marked urgent`, status: "info" },
+        ],
+      };
     }
-    return { action: "AUTO-APPROVED", reason: "All criteria met, no exceptions found", confidence: 94 };
+
+    if (inv.exceptionType === "Missing PO") {
+      return {
+        outcome: "escalated",
+        outcomeLabel: "Escalated",
+        confidence: 97,
+        rootCauseConfidence: 97,
+        rootCause: "No PO reference present on invoice",
+        escalateTo: rule?.escalateTo ?? "Requestor",
+        slaHours: rule?.slaHours ?? 48,
+        settingsApplied: [
+          "Exception type: Structural \u2014 always manual",
+          `Escalate to: ${rule?.escalateTo ?? "Requestor"}`,
+          `SLA: ${rule?.slaHours ?? 48} hours`,
+        ],
+        steps: [
+          { label: "Exception detected", detail: "Missing PO \u2014 " + inv.scenarioDetail, status: "info" },
+          { label: "Guardrail check", detail: "No hard stops triggered for this exception type", status: "pass", tier: "guardrail" },
+          { label: "Exception category check", detail: "Structural exception \u2014 no numeric threshold applies. Root cause requires human investigation to establish linkage or create retrospective PO.", status: "fail" },
+          { label: "Auto-resolution check", detail: "Structural exceptions cannot be auto-resolved \u2014 agent does not guess on missing documents", status: "fail" },
+          { label: "Escalation routed", detail: `Assigned to ${rule?.escalateTo ?? "Requestor"} \u00b7 SLA: ${rule?.slaHours ?? 48} hours`, status: "info" },
+        ],
+      };
+    }
+
+    if (inv.exceptionType === "Price Variance" && inv.variancePct !== undefined && inv.varianceAmt !== undefined) {
+      const threshold = rule?.autoResolveThreshold ?? 10;
+      const cap = rule?.autoResolveCap ?? 500;
+      const escalateTo = rule?.escalateTo ?? "AP Manager";
+      const slaHours = rule?.slaHours ?? 24;
+      const withinPct = inv.variancePct <= threshold;
+      const withinCap = cap === 0 || inv.varianceAmt <= cap;
+
+      if (inv.id === "INV-2024-005") {
+        const mockRCConf = 61;
+        const rcPasses = mockRCConf >= rcMin;
+        if (rcPasses) {
+          return {
+            outcome: "auto-resolved",
+            outcomeLabel: "Auto-Resolved",
+            confidence: mockRCConf,
+            rootCauseConfidence: mockRCConf,
+            rootCause: "Root cause confidence meets your minimum \u2014 variance accepted despite ambiguous cause indicators",
+            settingsApplied: [
+              `Variance threshold: ${threshold}%`,
+              cap > 0 ? `Absolute cap: $${cap.toLocaleString()}` : "Absolute cap: disabled",
+              `Min root cause confidence: ${rcMin}%`,
+            ],
+            steps: [
+              { label: "Exception detected", detail: `Price Variance \u00b7 ${inv.variancePct}% \u00b7 $${inv.varianceAmt} \u00b7 ${inv.scenarioDetail}`, status: "info" },
+              { label: "Guardrail check", detail: "No hard stops triggered", status: "pass", tier: "guardrail" },
+              { label: "Threshold check", detail: `${inv.variancePct}% \u2264 ${threshold}% \u2713${cap > 0 ? ` \u00b7 $${inv.varianceAmt} \u2264 $${cap.toLocaleString()} \u2713` : ""} \u2014 within configured limits`, status: "pass" },
+              { label: "Root cause identification", detail: `Confidence: ${mockRCConf}% \u2265 your minimum of ${rcMin}% \u00b7 Cause indicators present but ambiguous \u2014 accepted per your configured threshold`, status: "pass", tier: "your-intelligence" },
+              { label: "Auto-resolved", detail: `Invoice accepted at adjusted amount \u00b7 GL posted \u00b7 Resolution logged`, status: "pass" },
+            ],
+          };
+        }
+        return {
+          outcome: "held",
+          outcomeLabel: "Held for Review",
+          confidence: mockRCConf,
+          rootCauseConfidence: mockRCConf,
+          rootCause: "Ambiguous \u2014 possible causes: currency rounding, price list discrepancy, or data entry error",
+          escalateTo,
+          slaHours,
+          settingsApplied: [
+            `Variance threshold: ${threshold}%`,
+            cap > 0 ? `Absolute cap: $${cap.toLocaleString()}` : "Absolute cap: disabled",
+            `Min root cause confidence: ${rcMin}%`,
+            `Escalate to: ${escalateTo}`,
+          ],
+          steps: [
+            { label: "Exception detected", detail: `Price Variance \u00b7 ${inv.variancePct}% \u00b7 $${inv.varianceAmt} \u00b7 ${inv.scenarioDetail}`, status: "info" },
+            { label: "Guardrail check", detail: "No hard stops triggered", status: "pass", tier: "guardrail" },
+            { label: "Threshold check", detail: `${inv.variancePct}% \u2264 ${threshold}% \u2713${cap > 0 ? ` \u00b7 $${inv.varianceAmt} \u2264 $${cap.toLocaleString()} \u2713` : ""} \u2014 within configured limits`, status: "pass" },
+            { label: "Root cause identification", detail: `Confidence: ${mockRCConf}% \u2014 below your minimum of ${rcMin}%. Possible causes: currency rounding, price list update, or data entry error. Agent cannot determine which.`, status: "fail", tier: "your-intelligence" },
+            { label: "Auto-resolution blocked", detail: `Root cause confidence (${mockRCConf}%) is below your configured minimum (${rcMin}%). Even though the variance is within threshold, the agent will not resolve what it cannot explain.`, status: "fail" },
+            { label: "Held for human review", detail: `Assigned to ${escalateTo} with root cause summary \u00b7 SLA: ${slaHours} hours`, status: "info" },
+          ],
+        };
+      }
+
+      if (!withinPct) {
+        return {
+          outcome: "escalated",
+          outcomeLabel: "Escalated",
+          confidence: 96,
+          rootCauseConfidence: 88,
+          rootCause: "Vendor increased unit prices beyond approved rate",
+          escalateTo,
+          slaHours,
+          settingsApplied: [
+            `Variance threshold: ${threshold}%`,
+            cap > 0 ? `Absolute cap: $${cap.toLocaleString()}` : "Absolute cap: disabled",
+            `Escalate to: ${escalateTo}`,
+            `SLA: ${slaHours} hours`,
+          ],
+          steps: [
+            { label: "Exception detected", detail: `Price Variance \u00b7 ${inv.variancePct}% \u00b7 $${inv.varianceAmt.toLocaleString()} \u00b7 ${inv.scenarioDetail}`, status: "info" },
+            { label: "Guardrail check", detail: "No hard stops triggered", status: "pass", tier: "guardrail" },
+            { label: "Threshold check", detail: `${inv.variancePct}% exceeds your configured threshold of ${threshold}% \u2014 auto-resolution not permitted above this limit`, status: "fail" },
+            { label: "Auto-resolution blocked", detail: `Variance (${inv.variancePct}%) is above your ${threshold}% threshold. Change the threshold in Behavior settings to allow auto-resolution at this level.`, status: "fail" },
+            { label: "Escalation routed", detail: `Assigned to ${escalateTo} \u00b7 SLA: ${slaHours} hours \u00b7 Root cause summary attached`, status: "info" },
+          ],
+        };
+      }
+
+      return {
+        outcome: "auto-resolved",
+        outcomeLabel: "Auto-Resolved",
+        confidence: 94,
+        rootCauseConfidence: 87,
+        rootCause: "Vendor updated unit prices on 2024-01-10 price list \u2014 confirmed via historical pattern",
+        settingsApplied: [
+          `Variance threshold: ${threshold}%`,
+          cap > 0 ? `Absolute cap: $${cap.toLocaleString()}` : "Absolute cap: disabled",
+          `Min root cause confidence: ${rcMin}%`,
+        ],
+        steps: [
+          { label: "Exception detected", detail: `Price Variance \u00b7 ${inv.variancePct}% \u00b7 $${inv.varianceAmt} \u00b7 ${inv.scenarioDetail}`, status: "info" },
+          { label: "Guardrail check", detail: "No hard stops triggered \u2014 exception type does not trigger any system or recommended guardrails", status: "pass", tier: "guardrail" },
+          { label: "Root cause identification", detail: `Confidence: 87% \u2265 your minimum of ${rcMin}% \u00b7 Root cause: vendor updated price list on 2024-01-10 \u00b7 Confirmed by 12 historical precedents`, status: "pass", tier: "your-intelligence" },
+          { label: "Threshold check", detail: `${inv.variancePct}% \u2264 ${threshold}% \u2713${cap > 0 ? ` \u00b7 $${inv.varianceAmt} \u2264 $${cap.toLocaleString()} \u2713` : ""} \u2014 both limits satisfied`, status: "pass" },
+          { label: "Auto-resolved", detail: `Invoice accepted at adjusted amount \u00b7 GL posted \u00b7 Vendor notified via standard acknowledgement \u00b7 Resolution logged`, status: "pass" },
+        ],
+      };
+    }
+
+    return null;
   };
 
   return (
@@ -2187,7 +2438,12 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
               : config.type === "validation" 
               ? <ValidationAgentConfig />
               : config.type === "exception" 
-              ? <ExceptionAgentConfig />
+              ? <ExceptionAgentConfig
+                  exceptionRules={exceptionRules}
+                  setExceptionRules={setExceptionRules}
+                  rootCauseMin={rootCauseMin}
+                  setRootCauseMin={setRootCauseMin}
+                />
               : config.type === "coding" 
               ? <CodingAgentConfig />
               : config.type === "vendor_communications" 
@@ -3027,76 +3283,205 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
       </Sheet>
 
       <Sheet open={showSimulation} onOpenChange={setShowSimulation}>
-        <SheetContent className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle className="flex items-center gap-2">
+        <SheetContent className="sm:max-w-lg flex flex-col p-0 gap-0">
+
+          <div className="px-6 pt-6 pb-4 border-b flex-shrink-0">
+            <SheetTitle className="flex items-center gap-2 text-base">
               <FlaskConical className="h-5 w-5 text-primary" />
               Test Agent Behavior
             </SheetTitle>
-            <SheetDescription>See how this agent would handle past invoices with your current settings</SheetDescription>
-          </SheetHeader>
-          <div className="mt-6 space-y-4">
-            <div>
-              <Label className="text-sm font-medium mb-2 block">Select an invoice to simulate:</Label>
-              <div className="space-y-2">
-                {mockSimulationInvoices.map((invoice) => (
-                  <div 
-                    key={invoice.id}
-                    className={`p-3 border rounded-md cursor-pointer hover-elevate ${selectedSimInvoice === invoice.id ? 'ring-2 ring-primary' : ''}`}
-                    onClick={() => setSelectedSimInvoice(invoice.id)}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="font-medium text-sm">{invoice.id}</p>
-                        <p className="text-xs text-muted-foreground">{invoice.vendor}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-medium text-sm">${invoice.amount.toLocaleString()}</p>
-                        <p className="text-xs text-muted-foreground">{invoice.date}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            <p className="text-xs text-muted-foreground mt-1">
+              See how this agent handles each exception scenario with your current settings. Change a setting and re-run to see the impact.
+            </p>
+          </div>
+
+          <div className="flex flex-1 min-h-0 overflow-hidden">
+
+            <div className="w-[200px] flex-shrink-0 border-r overflow-y-auto">
+              <div className="p-3 border-b bg-muted/20">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Scenarios</p>
+              </div>
+              <div className="space-y-0">
+                {mockSimulationInvoices.map((inv) => {
+                  const isSelected = selectedSimInvoice === inv.id;
+                  const result = isSelected ? getSimulationResult(inv.id) : null;
+                  const outcomeColor = result?.outcome === "auto-resolved" ? "text-green-600" : result?.outcome === "hard-stop" ? "text-red-600" : result?.outcome === "held" ? "text-amber-600" : "text-blue-600";
+
+                  return (
+                    <button
+                      key={inv.id}
+                      onClick={() => setSelectedSimInvoice(inv.id)}
+                      className={`w-full text-left px-3 py-3 border-b transition-colors ${isSelected ? "bg-primary/5 border-l-2 border-l-primary" : "hover:bg-muted/30 border-l-2 border-l-transparent"}`}
+                      data-testid={`sim-invoice-${inv.id}`}
+                    >
+                      <p className="text-[10px] font-mono font-medium text-muted-foreground">{inv.id}</p>
+                      <p className="text-xs font-medium mt-0.5 leading-tight">{inv.exceptionType}</p>
+                      <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{inv.vendor}</p>
+                      {isSelected && result && (
+                        <p className={`text-[10px] font-semibold mt-1 ${outcomeColor}`}>{result.outcomeLabel}</p>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {selectedSimInvoice && (
-              <Card className="border-primary/30">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Simulation Result
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {(() => {
-                    const result = getSimulationResult(selectedSimInvoice);
-                    if (!result) return null;
-                    return (
-                      <div className="space-y-3">
-                        <div className="flex items-center gap-2">
-                          <Badge 
-                            variant={result.action.includes("APPROVED") ? "default" : result.action.includes("ESCALATED") ? "secondary" : "outline"}
-                            className={result.action.includes("APPROVED") ? "bg-green-600" : ""}
-                          >
-                            {result.action}
-                          </Badge>
-                          <span className="text-sm text-muted-foreground">
-                            Confidence: <span className="font-medium">{result.confidence}%</span>
+            <div className="flex-1 overflow-y-auto">
+              {!selectedSimInvoice ? (
+                <div className="flex flex-col items-center justify-center h-full text-center p-8 gap-3">
+                  <ClipboardList className="h-10 w-10 text-muted-foreground/30" />
+                  <p className="text-sm font-medium text-muted-foreground">Select a scenario</p>
+                  <p className="text-xs text-muted-foreground/60 max-w-[200px]">Choose an exception scenario on the left to see step-by-step reasoning</p>
+                </div>
+              ) : (() => {
+                const inv = mockSimulationInvoices.find(i => i.id === selectedSimInvoice);
+                const result = getSimulationResult(selectedSimInvoice);
+                if (!inv || !result) return null;
+
+                const outcomeStyles: Record<SimOutcome, { bg: string; text: string; badge: string; icon: any }> = {
+                  "auto-resolved": {
+                    bg: "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800",
+                    text: "text-green-800 dark:text-green-300",
+                    badge: "bg-green-600 text-white",
+                    icon: CheckCircle2,
+                  },
+                  "escalated": {
+                    bg: "bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800",
+                    text: "text-blue-800 dark:text-blue-300",
+                    badge: "bg-blue-600 text-white",
+                    icon: ArrowRight,
+                  },
+                  "hard-stop": {
+                    bg: "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800",
+                    text: "text-red-800 dark:text-red-300",
+                    badge: "bg-red-600 text-white",
+                    icon: ShieldOff,
+                  },
+                  "held": {
+                    bg: "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800",
+                    text: "text-amber-800 dark:text-amber-300",
+                    badge: "bg-amber-600 text-white",
+                    icon: AlertTriangle,
+                  },
+                };
+
+                const style = outcomeStyles[result.outcome];
+                const OutcomeIcon = style.icon;
+
+                const stepIcon = (s: StepStatus) => ({
+                  pass: <CheckCircle2 className="h-3.5 w-3.5 text-green-500 flex-shrink-0 mt-0.5" />,
+                  fail: <XCircle className="h-3.5 w-3.5 text-red-500 flex-shrink-0 mt-0.5" />,
+                  blocked: <ShieldOff className="h-3.5 w-3.5 text-red-600 flex-shrink-0 mt-0.5" />,
+                  info: <ChevronRight className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />,
+                }[s]);
+
+                const tierLabel = (t?: string) => {
+                  if (!t) return null;
+                  const map: Record<string, string> = {
+                    "guardrail": "Guardrail Check",
+                    "your-intelligence": "Your Intelligence",
+                    "alevate-brain": "Alevate AP Brain",
+                    "universal": "Universal Intelligence",
+                  };
+                  return map[t] ?? t;
+                };
+
+                return (
+                  <div className="p-4 space-y-4">
+
+                    <div className="space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-xs font-mono text-muted-foreground">{inv.id} {"\u00b7"} {inv.vendor}</p>
+                        <p className="text-xs font-semibold">${inv.amount.toLocaleString()}</p>
+                      </div>
+                      <p className="text-xs text-muted-foreground">{inv.scenario}</p>
+                      <p className="text-[10px] text-muted-foreground/70 italic">{inv.scenarioDetail}</p>
+                    </div>
+
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${style.bg}`}>
+                      <OutcomeIcon className={`h-5 w-5 flex-shrink-0 ${style.text}`} />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className={`text-xs font-bold px-2 py-0.5 rounded ${style.badge}`}>
+                            {result.outcomeLabel.toUpperCase()}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            Agent confidence: <span className="font-semibold ml-1">{result.confidence}%</span>
                           </span>
                         </div>
-                        <p className="text-sm">{result.reason}</p>
-                        <Separator />
-                        <p className="text-xs text-muted-foreground">
-                          Based on your current agent settings and guardrails, this is how the agent would have processed this invoice.
-                        </p>
+                        <p className={`text-xs mt-1 ${style.text} leading-relaxed`}>{result.rootCause}</p>
                       </div>
-                    );
-                  })()}
-                </CardContent>
-              </Card>
-            )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                        <ScanLine className="h-3 w-3" />
+                        Agent Reasoning
+                      </p>
+                      <div className="space-y-0 border rounded-lg overflow-hidden">
+                        {result.steps.map((step, i) => (
+                          <div
+                            key={i}
+                            className={`flex items-start gap-2.5 px-3 py-2.5 ${i < result.steps.length - 1 ? "border-b" : ""} ${step.status === "blocked" ? "bg-red-50/50 dark:bg-red-950/10" : step.status === "fail" ? "bg-muted/20" : step.status === "pass" && step.tier === "guardrail" ? "bg-green-50/30 dark:bg-green-950/10" : "bg-background"}`}
+                          >
+                            {stepIcon(step.status)}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="text-xs font-medium">{step.label}</p>
+                                {step.tier && (
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+                                    {tierLabel(step.tier)}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">{step.detail}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                        <ListChecks className="h-3 w-3" />
+                        Settings Applied
+                      </p>
+                      <div className="space-y-1">
+                        {result.settingsApplied.map((s, i) => (
+                          <div key={i} className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                            <div className="w-1 h-1 rounded-full bg-muted-foreground/40 flex-shrink-0" />
+                            {s}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/30 border">
+                      <RotateCcw className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                      <p className="text-[10px] text-muted-foreground leading-relaxed">
+                        Change a threshold in the Behavior tab then click a scenario again to see the updated result.
+                      </p>
+                    </div>
+
+                  </div>
+                );
+              })()}
+            </div>
           </div>
+
+          <div className="px-6 py-3 border-t flex-shrink-0 flex items-center justify-between gap-2 bg-muted/20">
+            <p className="text-[10px] text-muted-foreground">Simulation uses your current Behavior + Guardrail settings</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs"
+              onClick={() => { setSelectedSimInvoice(null); setShowSimulation(false); }}
+              data-testid="button-close-simulation"
+            >
+              Close
+            </Button>
+          </div>
+
         </SheetContent>
       </Sheet>
     </>
@@ -3867,7 +4252,17 @@ function ValidationAgentConfig() {
   );
 }
 
-function ExceptionAgentConfig() {
+function ExceptionAgentConfig({
+  exceptionRules,
+  setExceptionRules,
+  rootCauseMin,
+  setRootCauseMin,
+}: {
+  exceptionRules: ExRule[];
+  setExceptionRules: React.Dispatch<React.SetStateAction<ExRule[]>>;
+  rootCauseMin: number[];
+  setRootCauseMin: React.Dispatch<React.SetStateAction<number[]>>;
+}) {
 
   type ExceptionCategory = "variance" | "structural" | "fraud";
   type SlaUrgency = "critical" | "standard" | "low";
@@ -3887,82 +4282,6 @@ function ExceptionAgentConfig() {
 
   const [agingThreshold, setAgingThreshold] = useState([7]);
   const [patternSensitivity, setPatternSensitivity] = useState("medium");
-  const [rootCauseMin, setRootCauseMin] = useState([80]);
-
-  const [exceptionRules, setExceptionRules] = useState<ExceptionRule[]>([
-    {
-      type: "Price Variance",
-      category: "variance",
-      description: "Invoice unit price differs from PO price beyond tolerance",
-      volume: 47,
-      canAutoResolve: true,
-      autoResolveThreshold: 10,
-      autoResolveCap: 500,
-      escalateTo: "AP Manager",
-      slaHours: 24,
-      slaUrgency: "standard",
-    },
-    {
-      type: "Tax Mismatch",
-      category: "variance",
-      description: "Invoice tax amount or rate differs from calculated expectation",
-      volume: 12,
-      canAutoResolve: true,
-      autoResolveThreshold: 2,
-      autoResolveCap: 200,
-      escalateTo: "Tax Team",
-      slaHours: 24,
-      slaUrgency: "standard",
-    },
-    {
-      type: "Quantity Variance",
-      category: "variance",
-      description: "Invoice quantity differs from PO or GR quantity",
-      volume: 31,
-      canAutoResolve: true,
-      autoResolveThreshold: 5,
-      autoResolveCap: 0,
-      escalateTo: "Procurement",
-      slaHours: 24,
-      slaUrgency: "standard",
-    },
-    {
-      type: "Missing PO",
-      category: "structural",
-      description: "Invoice references no valid PO number in the system",
-      volume: 23,
-      canAutoResolve: false,
-      autoResolveThreshold: 0,
-      autoResolveCap: 0,
-      escalateTo: "Requestor",
-      slaHours: 48,
-      slaUrgency: "low",
-    },
-    {
-      type: "Missing GR",
-      category: "structural",
-      description: "No Goods Receipt found within the configured GR timing window",
-      volume: 18,
-      canAutoResolve: false,
-      autoResolveThreshold: 0,
-      autoResolveCap: 0,
-      escalateTo: "Warehouse Manager",
-      slaHours: 48,
-      slaUrgency: "low",
-    },
-    {
-      type: "Duplicate Invoice",
-      category: "fraud",
-      description: "Invoice number, amount, or vendor matches a recently processed invoice",
-      volume: 8,
-      canAutoResolve: false,
-      autoResolveThreshold: 0,
-      autoResolveCap: 0,
-      escalateTo: "AP Manager",
-      slaHours: 4,
-      slaUrgency: "critical",
-    },
-  ]);
 
   const escalationOptions = [
     "AP Manager", "Finance Director", "Tax Team", "Procurement",
