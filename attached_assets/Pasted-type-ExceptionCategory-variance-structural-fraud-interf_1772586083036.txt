@@ -1,0 +1,952 @@
+type ExceptionCategory = "variance" | "structural" | "fraud";
+
+interface ExceptionRule {
+  type: string;
+  category: ExceptionCategory;
+  description: string;           // NEW — what triggers this
+  volume: number;                // NEW — mock monthly count
+  canAutoResolve: boolean;
+  autoResolveThreshold: number;  // variance only
+  autoResolveCap: number;        // NEW — $ absolute cap for variances
+  escalateTo: string;
+  slaHours: number;
+  slaUrgency: "critical" | "standard" | "low";  // NEW — drives color
+}
+```
+
+**Visual structure:**
+```
+── VARIANCE EXCEPTIONS ──────────────────────────
+  Price Variance     [47/mo]  [Can auto-resolve]
+  ┌─────────────────────────────────────────────┐
+  │ Threshold   │ Absolute Cap │ Escalate │ SLA │
+  │ [10%    ]   │ [$500    ]   │ [APMgr▾] │[24h]│
+  └─────────────────────────────────────────────┘
+
+  Tax Mismatch       [12/mo]  [Can auto-resolve]
+  Quantity Variance  [31/mo]  [Can auto-resolve]
+
+── STRUCTURAL EXCEPTIONS ─────────────────────────
+  Missing PO         [23/mo]  [Manual Review]
+  ┌─────────────────────────────────────────────┐
+  │ Why manual: No numeric threshold applies    │
+  │ Escalate To        │  SLA                  │
+  │ [Requestor      ▾] │  [48h]                │
+  └─────────────────────────────────────────────┘
+
+  Missing GR         [18/mo]  [Manual Review]
+
+── FRAUD / COMPLIANCE EXCEPTIONS ─────────────────
+  Duplicate Invoice  [8/mo]   [🔒 Hard Stop]
+  ┌─────────────────────────────────────────────┐
+  │ Always escalated. Auto-resolution blocked   │
+  │ by System Guardrail.                        │
+  │ Escalate To        │  SLA (urgent)          │
+  │ [AP Manager     ▾] │  [4h] 🔴              │
+  └─────────────────────────────────────────────┘
+```
+
+**Root Cause Confidence** moves into the Variance section header — it's only relevant for auto-resolving variances, not structural or fraud exceptions.
+
+---
+```
+You are replacing the ExceptionAgentConfig function 
+in src/pages/Agents.tsx with a redesigned version.
+
+RULES:
+- Replace ONLY the ExceptionAgentConfig function
+  (from `function ExceptionAgentConfig()` to its 
+  closing `}` before `function VendorAgentConfig`)
+- Do not change any other function or component
+- Add these icons to the existing lucide-react import
+  if not already present:
+  DollarSign, TrendingUp, AlertOctagon, 
+  HelpCircle, Clock3
+- Tailwind only. No inline styles.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REPLACE ExceptionAgentConfig with:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function ExceptionAgentConfig() {
+
+  // ── Types ──────────────────────────────────
+  type ExceptionCategory = 
+    "variance" | "structural" | "fraud";
+  type SlaUrgency = 
+    "critical" | "standard" | "low";
+
+  interface ExceptionRule {
+    type: string;
+    category: ExceptionCategory;
+    description: string;
+    volume: number;
+    canAutoResolve: boolean;
+    autoResolveThreshold: number;
+    autoResolveCap: number;
+    escalateTo: string;
+    slaHours: number;
+    slaUrgency: SlaUrgency;
+  }
+
+  // ── State ──────────────────────────────────
+  const [agingThreshold, setAgingThreshold] = 
+    useState([7]);
+  const [patternSensitivity, setPatternSensitivity] = 
+    useState("medium");
+  const [rootCauseMin, setRootCauseMin] = 
+    useState([80]);
+
+  const [exceptionRules, setExceptionRules] = 
+    useState<ExceptionRule[]>([
+      // Variance exceptions — threshold applies
+      {
+        type: "Price Variance",
+        category: "variance",
+        description: "Invoice unit price differs from PO price beyond tolerance",
+        volume: 47,
+        canAutoResolve: true,
+        autoResolveThreshold: 10,
+        autoResolveCap: 500,
+        escalateTo: "AP Manager",
+        slaHours: 24,
+        slaUrgency: "standard",
+      },
+      {
+        type: "Tax Mismatch",
+        category: "variance",
+        description: "Invoice tax amount or rate differs from calculated expectation",
+        volume: 12,
+        canAutoResolve: true,
+        autoResolveThreshold: 2,
+        autoResolveCap: 200,
+        escalateTo: "Tax Team",
+        slaHours: 24,
+        slaUrgency: "standard",
+      },
+      {
+        type: "Quantity Variance",
+        category: "variance",
+        description: "Invoice quantity differs from PO or GR quantity",
+        volume: 31,
+        canAutoResolve: true,
+        autoResolveThreshold: 5,
+        autoResolveCap: 0,
+        escalateTo: "Procurement",
+        slaHours: 24,
+        slaUrgency: "standard",
+      },
+      // Structural exceptions — no threshold
+      {
+        type: "Missing PO",
+        category: "structural",
+        description: "Invoice references no valid PO number in the system",
+        volume: 23,
+        canAutoResolve: false,
+        autoResolveThreshold: 0,
+        autoResolveCap: 0,
+        escalateTo: "Requestor",
+        slaHours: 48,
+        slaUrgency: "low",
+      },
+      {
+        type: "Missing GR",
+        category: "structural",
+        description: "No Goods Receipt found within the configured GR timing window",
+        volume: 18,
+        canAutoResolve: false,
+        autoResolveThreshold: 0,
+        autoResolveCap: 0,
+        escalateTo: "Warehouse Manager",
+        slaHours: 48,
+        slaUrgency: "low",
+      },
+      // Fraud / compliance — hard stop, never auto-resolve
+      {
+        type: "Duplicate Invoice",
+        category: "fraud",
+        description: "Invoice number, amount, or vendor matches a recently processed invoice",
+        volume: 8,
+        canAutoResolve: false,
+        autoResolveThreshold: 0,
+        autoResolveCap: 0,
+        escalateTo: "AP Manager",
+        slaHours: 4,
+        slaUrgency: "critical",
+      },
+    ]);
+
+  const escalationOptions = [
+    "AP Manager",
+    "Finance Director",
+    "Tax Team",
+    "Procurement",
+    "Warehouse Manager",
+    "Requestor",
+    "Controller",
+    "CFO",
+  ];
+
+  // ── Helpers ────────────────────────────────
+  const updateRule = (
+    idx: number, 
+    patch: Partial<ExceptionRule>
+  ) => {
+    setExceptionRules(prev => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], ...patch };
+      return next;
+    });
+  };
+
+  const slaColor = (urgency: SlaUrgency) => ({
+    critical: "text-red-600 dark:text-red-400",
+    standard: "text-amber-600 dark:text-amber-400",
+    low: "text-muted-foreground",
+  }[urgency]);
+
+  const slaBarColor = (urgency: SlaUrgency) => ({
+    critical: "bg-red-500",
+    standard: "bg-amber-500",
+    low: "bg-slate-400",
+  }[urgency]);
+
+  const varianceRules = exceptionRules
+    .map((r, i) => ({ rule: r, idx: i }))
+    .filter(({ rule }) => rule.category === "variance");
+
+  const structuralRules = exceptionRules
+    .map((r, i) => ({ rule: r, idx: i }))
+    .filter(({ rule }) => rule.category === "structural");
+
+  const fraudRules = exceptionRules
+    .map((r, i) => ({ rule: r, idx: i }))
+    .filter(({ rule }) => rule.category === "fraud");
+
+  // ── Row subcomponent ───────────────────────
+  const SectionHeader = ({
+    label,
+    sublabel,
+  }: {
+    label: string;
+    sublabel: string;
+  }) => (
+    <div className="flex items-center gap-2 
+      pt-1 pb-2">
+      <div className="h-px flex-1 bg-border" />
+      <div className="text-center">
+        <span className="text-[10px] font-semibold 
+          uppercase tracking-widest 
+          text-muted-foreground px-2">
+          {label}
+        </span>
+        <p className="text-[9px] 
+          text-muted-foreground/60">
+          {sublabel}
+        </p>
+      </div>
+      <div className="h-px flex-1 bg-border" />
+    </div>
+  );
+
+  return (
+    <div className="space-y-1">
+
+      {/* ── SECTION HEADER ─────────────────── */}
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold 
+          flex items-center gap-2">
+          <Zap className="h-4 w-4 
+            text-orange-600" />
+          Exception Handling Matrix
+        </p>
+        <p className="text-xs 
+          text-muted-foreground">
+          Rules governing how the agent handles 
+          each exception type. Variance exceptions 
+          support auto-resolution within thresholds. 
+          Structural and fraud exceptions always 
+          require human review.
+        </p>
+      </div>
+
+      {/* ── ROOT CAUSE CONFIDENCE ──────────── */}
+      {/* Lives here because it gates all       */}
+      {/* variance auto-resolution decisions    */}
+      <div className="p-3 rounded-lg border 
+        border-violet-200 dark:border-violet-800 
+        bg-violet-50/50 dark:bg-violet-950/20 
+        space-y-2 mb-4">
+        <div className="flex items-center 
+          justify-between">
+          <div className="flex items-center gap-2">
+            <Brain className="h-3.5 w-3.5 
+              text-violet-600" />
+            <Label className="text-xs font-semibold 
+              text-violet-800 
+              dark:text-violet-300">
+              Minimum Root Cause Confidence 
+              for Auto-Resolve
+            </Label>
+          </div>
+          <span className="text-sm font-bold 
+            font-mono text-violet-700 
+            dark:text-violet-400">
+            {rootCauseMin[0]}%
+          </span>
+        </div>
+        <Slider
+          value={rootCauseMin}
+          onValueChange={setRootCauseMin}
+          min={60}
+          max={99}
+          step={5}
+          data-testid="slider-root-cause-min"
+        />
+        <p className="text-[10px] 
+          text-violet-700/80 
+          dark:text-violet-400/80 
+          leading-relaxed">
+          Even if a variance is within threshold, 
+          the agent will not auto-resolve unless 
+          it has identified the root cause 
+          at this confidence level. Guards against 
+          resolving exceptions where the cause 
+          is ambiguous (e.g., could be a price 
+          update or could be fraud).
+        </p>
+      </div>
+
+      {/* ── GROUP 1: VARIANCE EXCEPTIONS ───── */}
+      <SectionHeader
+        label="Variance Exceptions"
+        sublabel="Threshold + absolute cap + escalation + SLA"
+      />
+
+      <div className="space-y-3">
+        {varianceRules.map(({ rule, idx }) => (
+          <div
+            key={rule.type}
+            className="rounded-lg border 
+              border-orange-100 
+              dark:border-orange-900/40 
+              overflow-hidden"
+            data-testid={
+              `exception-row-${rule.type
+                .toLowerCase().replace(/ /g, "-")}`
+            }
+          >
+            {/* Row header */}
+            <div className="flex items-center 
+              justify-between px-3 py-2 
+              bg-orange-50/60 
+              dark:bg-orange-950/20 
+              border-b border-orange-100 
+              dark:border-orange-900/40">
+              <div className="flex items-center 
+                gap-2.5">
+                <div className="flex flex-col">
+                  <span className="text-xs 
+                    font-semibold">
+                    {rule.type}
+                  </span>
+                  <span className="text-[10px] 
+                    text-muted-foreground 
+                    leading-tight mt-0.5">
+                    {rule.description}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-center 
+                gap-2 flex-shrink-0">
+                <span className="text-[10px] 
+                  text-muted-foreground">
+                  {rule.volume}/mo
+                </span>
+                <Badge
+                  variant="secondary"
+                  className="text-[9px] px-1.5 py-0 
+                    bg-green-100 text-green-700 
+                    border-green-200 
+                    dark:bg-green-900/30 
+                    dark:text-green-400">
+                  Can auto-resolve
+                </Badge>
+              </div>
+            </div>
+
+            {/* Row controls */}
+            <div className="px-3 py-2.5 
+              bg-background 
+              grid grid-cols-4 gap-2 
+              items-end">
+
+              {/* Threshold % */}
+              <div className="space-y-1">
+                <Label className="text-[10px] 
+                  text-muted-foreground 
+                  uppercase tracking-wide 
+                  flex items-center gap-1">
+                  Threshold
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-2.5 
+                        w-2.5 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent 
+                      className="text-xs 
+                        max-w-[180px]">
+                      Auto-resolve if variance 
+                      is within this percentage
+                    </TooltipContent>
+                  </Tooltip>
+                </Label>
+                <div className="flex items-center 
+                  gap-1">
+                  <Input
+                    value={rule.autoResolveThreshold}
+                    onChange={(e) =>
+                      updateRule(idx, {
+                        autoResolveThreshold:
+                          Number(e.target.value),
+                      })
+                    }
+                    className="h-7 text-xs 
+                      text-center font-mono"
+                    data-testid={
+                      `input-threshold-${idx}`
+                    }
+                  />
+                  <span className="text-xs 
+                    text-muted-foreground 
+                    font-mono flex-shrink-0">
+                    %
+                  </span>
+                </div>
+              </div>
+
+              {/* Absolute cap — variance rows only */}
+              <div className="space-y-1">
+                <Label className="text-[10px] 
+                  text-muted-foreground 
+                  uppercase tracking-wide 
+                  flex items-center gap-1">
+                  Abs. Cap
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-2.5 
+                        w-2.5 cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent 
+                      className="text-xs 
+                        max-w-[200px]">
+                      Auto-resolve only if the 
+                      absolute variance amount is 
+                      also under this value. 
+                      Agent uses whichever limit 
+                      is more restrictive.
+                      Set to 0 to disable.
+                    </TooltipContent>
+                  </Tooltip>
+                </Label>
+                <div className="flex items-center 
+                  gap-1">
+                  <span className="text-xs 
+                    text-muted-foreground 
+                    font-mono flex-shrink-0">
+                    $
+                  </span>
+                  <Input
+                    value={rule.autoResolveCap}
+                    onChange={(e) =>
+                      updateRule(idx, {
+                        autoResolveCap:
+                          Number(e.target.value),
+                      })
+                    }
+                    className="h-7 text-xs 
+                      font-mono"
+                    placeholder="0 = off"
+                    data-testid={
+                      `input-cap-${idx}`
+                    }
+                  />
+                </div>
+                {rule.autoResolveCap > 0 && (
+                  <p className="text-[9px] 
+                    text-muted-foreground">
+                    ≤ ${rule.autoResolveCap
+                      .toLocaleString()} 
+                    AND ≤ {rule.autoResolveThreshold}%
+                  </p>
+                )}
+              </div>
+
+              {/* Escalate To */}
+              <div className="space-y-1">
+                <Label className="text-[10px] 
+                  text-muted-foreground 
+                  uppercase tracking-wide">
+                  Escalate To
+                </Label>
+                <Select
+                  value={rule.escalateTo}
+                  onValueChange={(v) =>
+                    updateRule(idx, {
+                      escalateTo: v,
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    className="h-7 text-xs"
+                    data-testid={
+                      `select-escalate-${idx}`
+                    }
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {escalationOptions.map(opt => (
+                      <SelectItem
+                        key={opt}
+                        value={opt}>
+                        {opt}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* SLA */}
+              <div className="space-y-1">
+                <Label className="text-[10px] 
+                  text-muted-foreground 
+                  uppercase tracking-wide 
+                  flex items-center gap-1">
+                  <Clock3 className="h-2.5 w-2.5" />
+                  SLA
+                </Label>
+                <div className="flex items-center 
+                  gap-1">
+                  <Input
+                    value={rule.slaHours}
+                    onChange={(e) =>
+                      updateRule(idx, {
+                        slaHours:
+                          Number(e.target.value),
+                      })
+                    }
+                    className={`h-7 text-xs 
+                      font-mono text-center
+                      ${slaColor(rule.slaUrgency)}`}
+                    data-testid={
+                      `input-sla-${idx}`
+                    }
+                  />
+                  <span className="text-xs 
+                    text-muted-foreground 
+                    flex-shrink-0">
+                    hrs
+                  </span>
+                </div>
+                <div className={`h-1 rounded-full 
+                  w-full mt-0.5 
+                  ${slaBarColor(rule.slaUrgency)} 
+                  opacity-40`} />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── GROUP 2: STRUCTURAL EXCEPTIONS ─── */}
+      <SectionHeader
+        label="Structural Exceptions"
+        sublabel="Always manual — escalation + SLA only"
+      />
+
+      <div className="space-y-3">
+        {structuralRules.map(({ rule, idx }) => (
+          <div
+            key={rule.type}
+            className="rounded-lg border 
+              overflow-hidden"
+            data-testid={
+              `exception-row-${rule.type
+                .toLowerCase().replace(/ /g, "-")}`
+            }
+          >
+            {/* Row header */}
+            <div className="flex items-center 
+              justify-between px-3 py-2 
+              bg-muted/30 border-b">
+              <div className="flex flex-col">
+                <span className="text-xs 
+                  font-semibold">
+                  {rule.type}
+                </span>
+                <span className="text-[10px] 
+                  text-muted-foreground 
+                  leading-tight mt-0.5">
+                  {rule.description}
+                </span>
+              </div>
+              <div className="flex items-center 
+                gap-2 flex-shrink-0">
+                <span className="text-[10px] 
+                  text-muted-foreground">
+                  {rule.volume}/mo
+                </span>
+                <Badge
+                  variant="secondary"
+                  className="text-[9px] px-1.5 
+                    py-0">
+                  Manual Review
+                </Badge>
+              </div>
+            </div>
+
+            {/* Explanation + controls */}
+            <div className="px-3 py-2.5 
+              bg-background space-y-2">
+              <p className="text-[10px] 
+                text-muted-foreground 
+                flex items-center gap-1.5 
+                italic">
+                <HelpCircle className="h-3 w-3 
+                  flex-shrink-0" />
+                No numeric threshold applies — 
+                structural root causes require 
+                human investigation to resolve.
+              </p>
+              <div className="grid grid-cols-2 
+                gap-2 items-end">
+
+                {/* Escalate To */}
+                <div className="space-y-1">
+                  <Label className="text-[10px] 
+                    text-muted-foreground 
+                    uppercase tracking-wide">
+                    Escalate To
+                  </Label>
+                  <Select
+                    value={rule.escalateTo}
+                    onValueChange={(v) =>
+                      updateRule(idx, {
+                        escalateTo: v,
+                      })
+                    }
+                  >
+                    <SelectTrigger
+                      className="h-7 text-xs"
+                      data-testid={
+                        `select-escalate-${idx}`
+                      }
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {escalationOptions.map(
+                        opt => (
+                          <SelectItem
+                            key={opt}
+                            value={opt}>
+                            {opt}
+                          </SelectItem>
+                        )
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* SLA */}
+                <div className="space-y-1">
+                  <Label className="text-[10px] 
+                    text-muted-foreground 
+                    uppercase tracking-wide 
+                    flex items-center gap-1">
+                    <Clock3 className="h-2.5 
+                      w-2.5" />
+                    SLA
+                  </Label>
+                  <div className="flex items-center 
+                    gap-1">
+                    <Input
+                      value={rule.slaHours}
+                      onChange={(e) =>
+                        updateRule(idx, {
+                          slaHours:
+                            Number(e.target.value),
+                        })
+                      }
+                      className={`h-7 text-xs 
+                        font-mono text-center
+                        ${slaColor(
+                          rule.slaUrgency
+                        )}`}
+                      data-testid={
+                        `input-sla-${idx}`
+                      }
+                    />
+                    <span className="text-xs 
+                      text-muted-foreground 
+                      flex-shrink-0">
+                      hrs
+                    </span>
+                  </div>
+                  <div className={`h-1 
+                    rounded-full w-full mt-0.5 
+                    ${slaBarColor(rule.slaUrgency)} 
+                    opacity-40`} />
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── GROUP 3: FRAUD / COMPLIANCE ──────── */}
+      <SectionHeader
+        label="Fraud & Compliance Exceptions"
+        sublabel="Hard stop — auto-resolution permanently blocked"
+      />
+
+      <div className="space-y-3">
+        {fraudRules.map(({ rule, idx }) => (
+          <div
+            key={rule.type}
+            className="rounded-lg border 
+              border-red-200 
+              dark:border-red-900/60 
+              overflow-hidden"
+            data-testid={
+              `exception-row-${rule.type
+                .toLowerCase().replace(/ /g, "-")}`
+            }
+          >
+            {/* Row header */}
+            <div className="flex items-center 
+              justify-between px-3 py-2 
+              bg-red-50/60 dark:bg-red-950/20 
+              border-b border-red-200 
+              dark:border-red-900/60">
+              <div className="flex flex-col">
+                <span className="text-xs 
+                  font-semibold">
+                  {rule.type}
+                </span>
+                <span className="text-[10px] 
+                  text-muted-foreground 
+                  leading-tight mt-0.5">
+                  {rule.description}
+                </span>
+              </div>
+              <div className="flex items-center 
+                gap-2 flex-shrink-0">
+                <span className="text-[10px] 
+                  text-muted-foreground">
+                  {rule.volume}/mo
+                </span>
+                <Badge
+                  className="text-[9px] px-1.5 
+                    py-0 bg-red-100 text-red-700 
+                    border-red-200 
+                    dark:bg-red-900/30 
+                    dark:text-red-400 
+                    flex items-center gap-1">
+                  <Lock className="h-2.5 w-2.5" />
+                  Hard Stop
+                </Badge>
+              </div>
+            </div>
+
+            {/* Locked explanation + SLA/escalation */}
+            <div className="px-3 py-2.5 
+              bg-background space-y-2">
+              <div className="flex items-start 
+                gap-2 p-2 rounded-md 
+                bg-red-50/50 
+                dark:bg-red-950/10 
+                border border-red-100 
+                dark:border-red-900/40">
+                <AlertOctagon className="h-3.5 
+                  w-3.5 text-red-600 
+                  flex-shrink-0 mt-0.5" />
+                <p className="text-[10px] 
+                  text-red-700 
+                  dark:text-red-400 
+                  leading-relaxed">
+                  Auto-resolution is permanently 
+                  blocked by System Guardrail. 
+                  This exception type always 
+                  requires human review — 
+                  potential payment fraud 
+                  cannot be algorithmically 
+                  dismissed.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 
+                gap-2 items-end">
+
+                {/* Escalate To — still editable */}
+                <div className="space-y-1">
+                  <Label className="text-[10px] 
+                    text-muted-foreground 
+                    uppercase tracking-wide">
+                    Escalate To
+                  </Label>
+                  <Select
+                    value={rule.escalateTo}
+                    onValueChange={(v) =>
+                      updateRule(idx, {
+                        escalateTo: v,
+                      })
+                    }
+                  >
+                    <SelectTrigger
+                      className="h-7 text-xs"
+                      data-testid={
+                        `select-escalate-${idx}`
+                      }
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {escalationOptions.map(
+                        opt => (
+                          <SelectItem
+                            key={opt}
+                            value={opt}>
+                            {opt}
+                          </SelectItem>
+                        )
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* SLA — editable but red-coded */}
+                <div className="space-y-1">
+                  <Label className="text-[10px] 
+                    text-muted-foreground 
+                    uppercase tracking-wide 
+                    flex items-center gap-1">
+                    <Clock3 className="h-2.5 
+                      w-2.5" />
+                    SLA (urgent)
+                  </Label>
+                  <div className="flex items-center 
+                    gap-1">
+                    <Input
+                      value={rule.slaHours}
+                      onChange={(e) =>
+                        updateRule(idx, {
+                          slaHours:
+                            Number(e.target.value),
+                        })
+                      }
+                      className="h-7 text-xs 
+                        font-mono text-center 
+                        text-red-600 
+                        dark:text-red-400 
+                        border-red-200 
+                        dark:border-red-800"
+                      data-testid={
+                        `input-sla-${idx}`
+                      }
+                    />
+                    <span className="text-xs 
+                      text-muted-foreground 
+                      flex-shrink-0">
+                      hrs
+                    </span>
+                  </div>
+                  <div className="h-1 rounded-full 
+                    w-full mt-0.5 bg-red-500 
+                    opacity-60" />
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Separator className="my-5" />
+
+      {/* ── PATTERN DETECTION & PRIORITY ─────── */}
+      <div className="space-y-1 mb-3">
+        <p className="text-sm font-semibold 
+          flex items-center gap-2">
+          <Activity className="h-4 w-4 
+            text-violet-600" />
+          Pattern Detection & Priority
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label className="text-sm">
+            Pattern Grouping Sensitivity
+          </Label>
+          <Select
+            value={patternSensitivity}
+            onValueChange={setPatternSensitivity}
+          >
+            <SelectTrigger
+              data-testid="select-pattern-sensitivity">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="high">
+                High — group loosely similar 
+                exceptions
+              </SelectItem>
+              <SelectItem value="medium">
+                Medium — group same type + 
+                same vendor
+              </SelectItem>
+              <SelectItem value="low">
+                Low — only group exact root 
+                cause matches
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="text-xs 
+            text-muted-foreground">
+            Higher sensitivity enables more 
+            bulk resolutions but may over-group 
+            unrelated items
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label className="text-sm">
+              Aging Priority Threshold
+            </Label>
+            <span className="text-sm font-mono 
+              font-medium">
+              {agingThreshold[0]} days
+            </span>
+          </div>
+          <Slider
+            value={agingThreshold}
+            onValueChange={setAgingThreshold}
+            min={1}
+            max={30}
+            step={1}
+            data-testid="slider-aging-threshold"
+          />
+          <p className="text-xs 
+            text-muted-foreground">
+            Exceptions older than this are 
+            marked Priority and surfaced first 
+            in the Resolution Center
+          </p>
+        </div>
+      </div>
+
+    </div>
+  );
+}
