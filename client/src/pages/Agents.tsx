@@ -2204,7 +2204,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                 <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">Guardrails are evaluated before AI inference</p>
               </div>
               <p className="text-xs text-rose-700/80 dark:text-rose-400/80 leading-relaxed">
-                Hard Stops override every intelligence tier — including high-confidence historical patterns and Alevate AP Brain. Configure only non-negotiable compliance requirements here. For general processing logic, use agent Behavior settings instead.
+                Hard Stops override every intelligence tier — including high-confidence historical patterns and Alevate AP Intelligence. Configure only non-negotiable compliance requirements here. For general processing logic, use agent Behavior settings instead.
               </p>
               <div className="flex items-center gap-3 pt-1 flex-wrap">
                 <span className="flex items-center gap-1.5 text-[10px] text-rose-700 dark:text-rose-400">
@@ -2417,7 +2417,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 When this agent needs to make a decision, it consults intelligence tiers in order —
                 <span className="font-medium text-foreground">
-                  {" "}Your Intelligence → Alevate AP Brain → Universal Intelligence
+                  {" "}Your Intelligence → Alevate AP Intelligence → Universal Intelligence
                 </span>
                 . Higher tiers take precedence. The agent falls back to the next tier only when the current tier has insufficient data.
               </p>
@@ -2484,7 +2484,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${alevateBrainEnabled ? "bg-violet-600 text-white" : "bg-muted-foreground/30 text-muted-foreground"}`}>T2</div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold">Alevate AP Brain</span>
+                      <span className="text-sm font-semibold">Alevate AP Intelligence</span>
                       {alevateBrainEnabled ? (
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 font-medium flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse inline-block" />
@@ -2506,7 +2506,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <Sparkles className={`h-4 w-4 ${alevateBrainEnabled ? "text-violet-600" : "text-muted-foreground"}`} />
-                        <Label className="text-sm font-medium">Enable Alevate AP Brain</Label>
+                        <Label className="text-sm font-medium">Enable Alevate AP Intelligence</Label>
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed">
                         Allow this agent to learn from anonymized patterns across all Alevate AP customers. Your data is never shared — only anonymized statistical patterns are contributed. You can opt out at any time.
@@ -2956,7 +2956,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                         <Eraser className="h-4 w-4 text-amber-600 flex-shrink-0" />
                         <div>
                           <p className="text-sm font-medium text-amber-700 dark:text-amber-400">Clear Local Learning History</p>
-                          <p className="text-xs text-amber-600/80 dark:text-amber-400/80">Resets Tier 1 fine-tuning. Alevate AP Brain and Universal Intelligence remain intact.</p>
+                          <p className="text-xs text-amber-600/80 dark:text-amber-400/80">Resets Tier 1 fine-tuning. Alevate AP Intelligence and Universal Intelligence remain intact.</p>
                         </div>
                       </div>
                       <Button

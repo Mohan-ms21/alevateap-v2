@@ -98,9 +98,9 @@ The Agents page (`client/src/pages/Agents.tsx`) has been restructured with a thr
 **Create/Hire Agent modals:** "Hire a Specialized Agent" (select step), "Hire New Agent" (configure step when isNew). Blue info banner about inheritance and "Inherits from [CoreAgentName]" footer on each type card.
 
 **Knowledge Tab (Tier-Based Layout):** The Knowledge tab in AgentConfigDialog uses a 4-section tier-based intelligence layout:
-1. **Resolution Tier Logic header** — explains the fallback order (Your Intelligence → Alevate AP Brain → Universal Intelligence)
+1. **Resolution Tier Logic header** — explains the fallback order (Your Intelligence → Alevate AP Intelligence → Universal Intelligence)
 2. **T3 Universal Intelligence** — collapsible (collapsed by default), read-only, shows 6 knowledge domain cards (Math, UOM, Tax, Exceptions, Classification, Fraud)
-3. **T2 Alevate AP Brain** — collapsible (expanded by default), has opt-in toggle switch. OFF shows "Opt-In Required" pill. ON shows stats (2,847 companies, 14.2M invoices) and agent-type-specific insight chips
+3. **T2 Alevate AP Intelligence** — collapsible (expanded by default), has opt-in toggle switch. OFF shows "Opt-In Required" pill. ON shows stats (2,847 companies, 14.2M invoices) and agent-type-specific insight chips
 4. **T1 Your Intelligence** — always expanded, has inner tabs (Historical Data, Documents, Vendor Master). Documents tab has drag-and-drop upload zone with file type icons. Vendor Master tab shows 6 ERP sync status rows
 5. **Feedback Loop** — auto-learn toggle, continuous learning toggle, 47 corrections/Live stats, Clear Learning History button (pre-trained agents only)
 
