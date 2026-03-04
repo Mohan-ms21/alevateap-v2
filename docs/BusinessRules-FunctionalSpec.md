@@ -1,8 +1,13 @@
-# Alevate AP - Business Rules Functional Specification
+# Alevate AP — Business Rules Functional Specification
 
-**Version:** 3.1  
-**Last Updated:** January 11, 2026  
-**Module:** Business Rules Engine
+## Document Information
+| Attribute | Value |
+|-----------|-------|
+| Version | 4.0 |
+| Last Updated | March 4, 2026 |
+| Status | Production |
+| Owner | AP Automation Product Team |
+| Module | Business Rules Engine |
 
 ---
 
@@ -16,8 +21,10 @@
 6. [Condition Builder](#6-condition-builder)
 7. [Flow Control & Execution Logic](#7-flow-control--execution-logic)
 8. [Scope & Multi-Tenancy](#8-scope--multi-tenancy)
-9. [Processing Modes](#9-processing-modes)
+9. [Processing Modes & AI Integration](#9-processing-modes--ai-integration)
 10. [System Safety Nets](#10-system-safety-nets)
+11. [TypeScript Interfaces](#11-typescript-interfaces)
+12. [Mock Data Reference](#12-mock-data-reference)
 
 ---
 
@@ -27,7 +34,18 @@
 
 The Business Rules Engine in Alevate AP provides a comprehensive framework for automating invoice processing workflows. It enables organizations to define rules that govern how invoices are validated, matched, coded, routed for approval, and posted to ERP systems.
 
-### 1.2 Document Ingestion Architecture
+### 1.2 Navigation Path
+
+`Left Navigation Pane → Business Rules` (under Setup section, route: `/rules`)
+
+### 1.3 Shared State Architecture
+
+The Business Rules page consumes `aiMode` from `SettingsContext` via the `useSettings()` hook:
+- **`currentAIMode`**: Controls visibility of the AI Mode Banner and determines whether rules or AI agents handle processing
+- Type: `AIMode = "rules-only" | "ai-assisted" | "ai-agents"`
+- When `ai-assisted` or `ai-agents`: An amber/blue banner appears indicating rules are paused and AI agents are active
+
+### 1.4 Document Ingestion Architecture
 
 Alevate AP receives invoices through **two distinct ingestion paths**:
 
@@ -75,7 +93,7 @@ The **Supplier Portal** connects directly to Alevate AP, bypassing Capture entir
 └─────────────────────────────────────────────────────────────────────┘
 ```
 
-### 1.3 Key Capabilities
+### 1.5 Key Capabilities
 
 - **Rule-based automation**: Define conditions and actions that execute automatically during invoice processing
 - **AI-assisted processing**: Leverage machine learning to enhance rule accuracy and suggest optimizations
@@ -83,9 +101,7 @@ The **Supplier Portal** connects directly to Alevate AP, bypassing Capture entir
 - **Multi-tenancy support**: Configure rules at global, company code, or multi-entity levels
 - **ERP-agnostic design**: Works with SAP, Oracle, NetSuite, Microsoft Dynamics, and custom integrations
 
-### 1.4 Standard Roles
-
-Alevate AP supports 7 standard roles with the following Business Rules access:
+### 1.6 Standard Roles
 
 | Role | Description | Business Rules Access |
 |------|-------------|----------------------|
@@ -97,95 +113,134 @@ Alevate AP supports 7 standard roles with the following Business Rules access:
 | Requisitioner | Create purchase requisitions, track order status | **No access** - Business Rules menu hidden from navigation |
 | MDM Specialist | Manage master data (vendors, GL accounts, cost centers) | **No access** - Business Rules menu hidden from navigation |
 
-**Note**: For roles without Business Rules access (Approver, Buyer, Requisitioner, MDM Specialist), the Business Rules menu option is completely hidden from the left navigation pane.
-
 ---
 
 ## 2. Business Rules Workspace
 
-### 2.1 Navigation
+### 2.1 Page Header
 
-Access: **Left Navigation Pane → Business Rules** (under Setup section, route: `/rules`)
+| Element | Type | data-testid | Description |
+|---------|------|-------------|-------------|
+| Page Title | H1 | `page-business-rules` | "Business Rules" |
+| AI Mode Banner | Conditional Banner | `banner-business-rules-mode` | Shows when AI mode is active; amber for `ai-agents`, blue for `ai-assisted` |
+| View Mode Toggle | Button Group | `button-view-card`, `button-view-list` | Toggle between card (grid) and list (table) views |
 
 ### 2.2 View Modes
 
-#### Grid View (Card Layout)
+#### Grid View (Card Layout) — `viewMode = "card"`
 
 The default view presents rules as visual cards organized by processing phase. Each card displays:
 
-| Element | Description |
-|---------|-------------|
-| Rule Name | Primary identifier with AI badge if AI-generated |
-| Rule Type | Visual badge with phase indicator (e.g., "1. Data Quality") |
-| Scope | Global, specific company code, or multi-entity indicator |
-| Status Toggle | Active/Inactive switch for quick enable/disable |
-| Condition Summary | Human-readable summary of rule conditions |
-| Metrics | Processing statistics (e.g., "1,247 processed, 98.2% success") |
+| Element | Description | data-testid |
+|---------|-------------|-------------|
+| Rule Name | Primary identifier with Sparkles badge if AI-generated | — |
+| Rule Type | Visual badge with phase indicator (e.g., "Data Quality") | — |
+| Scope | Globe (Global) or Building2 (Company Code) icon with tooltip | — |
+| Status Toggle | Active/Inactive switch | `switch-rule-{id}` |
+| Condition Summary | Human-readable summary of rule conditions | — |
+| Metrics | Processing count + relative time (e.g., "340 processed • 2 mins ago") | — |
+| Lock Icon | Shown on system rules (non-editable) | — |
 
 **Card Interactions:**
-- Click card to expand/view details
-- Right-click for context menu (Edit, Duplicate, Delete)
+- Click card to open rule details Sheet (drawer)
+- Edit button (pencil icon) opens inline editing
+- Delete button (trash icon) with confirmation dialog
 
-**Note**: Priority ordering and drag-to-reorder functionality is only available in List View.
+**Phase Grouping**: Cards are grouped under collapsible phase headers (e.g., "Phase 1: Validate Input"). Each phase header shows: phase icon, label, and rule count badge. System Rules appear in a separate "System Safety Nets" group.
 
-#### List View (Table Layout)
+#### List View (Table Layout) — `viewMode = "list"`
 
 A dense tabular format with the following columns:
 
-| Column | Description |
-|--------|-------------|
-| Checkbox | Multi-select for bulk operations |
-| Flow | Workflow icon with tooltip showing execution logic. Click to toggle stop_processing state. Green arrow (→) = Continue, Red stop icon = Stop processing |
-| # | Priority/sequence number with drag handle. System rules display em-dash (—) as placeholder |
-| Rule Name | Name with AI badge (Sparkles icon) if AI-generated, Lock icon if system rule |
-| Scope | Globe icon for Global rules, Building icon for specific company codes. Tooltip shows entity details |
-| Type | Rule type badge with clean label (e.g., "Matching", "Data Quality") without phase number |
-| Condition Summary | Truncated human-readable condition description |
-| Metrics | Processing count with "Last triggered" relative time (e.g., "340 processed • 2 mins ago") |
-| Status | Active/Inactive toggle switch |
-| Actions | Edit (pencil), Delete (trash), More options (three dots) menu |
+| Column | Description | data-testid pattern |
+|--------|-------------|---------------------|
+| Checkbox | Multi-select for bulk operations | `checkbox-rule-{id}` |
+| Flow | Clickable icon toggling stop_processing. Green arrow = Continue, Red octagon = Stop | `flow-toggle-{id}` |
+| # | Priority number with drag handle (GripVertical icon). System rules show em-dash (—) | `drag-handle-{id}` |
+| Rule Name | Name with Sparkles (AI) or Lock (system) badge | — |
+| Scope | Globe/Building2 icon with tooltip showing entity details | — |
+| Type | Rule type badge (clean label without phase number) | — |
+| Condition Summary | Truncated human-readable condition description | — |
+| Metrics | Count + "Last triggered" relative time | — |
+| Status | Active/Inactive toggle switch | `switch-rule-{id}` |
+| Actions | Edit (pencil), Delete (trash), More (three dots) | `button-edit-{id}`, `button-delete-{id}` |
+
+**Row data-testid**: `row-rule-{id}`
 
 **List View Interactions:**
-- Click column headers to sort (Priority, Rule Name, Status) - toggles ascending/descending order
+- Click column headers to sort (Priority, Name, Type, Status) — toggles asc/desc
 - Drag rows by grip handle to reorder priority within phase
-- Multi-select with checkboxes for bulk operations (delete, activate/deactivate)
+- Multi-select with checkboxes for bulk operations
 - Click Flow icon to toggle stop_processing behavior
 
 ### 2.3 Filtering & Search
 
-#### Category Filters
+#### Category Tabs (Phase Filters)
 
-- **All Rules**: Complete rule catalog across all phases
-- **Data Quality**: Phase 1 validation rules
-- **Matching**: Phase 2 matching rules
-- **Coding & Allocation**: Phase 3 GL coding rules
-- **Exception**: Phase 4 exception handling rules
-- **Auto-Approval**: Phase 5 automatic approval rules
-- **Approval Routing**: Phase 6 workflow routing rules
+| Tab | data-testid | Filter |
+|-----|-------------|--------|
+| All Rules | `tab-all-rules` | Show all rules |
+| Data Quality | `tab-validation` | Phase 1 only |
+| Matching | `tab-matching` | Phase 2 only |
+| Enrich Data | `tab-coding` | Phase 3 only |
+| Variance & Controls | `tab-exception` | Phase 4 only |
+| Auto-Approval | `tab-approval` | Phase 5 only |
+| Route | `tab-routing` | Phase 6 only |
 
 #### Additional Filters
 
-| Filter | Options |
-|--------|---------|
-| Status | All, Active Only, Inactive Only |
-| Scope | All Scopes, Global, Company Code, Multi-Entity |
-| Search | Free-text search across rule names and descriptions |
+| Filter | Type | Options | data-testid |
+|--------|------|---------|-------------|
+| Status | Select | All, Active Only, Inactive Only | — |
+| Scope | Dropdown with checkboxes | All Scopes, Global, + each company entity | — |
+| Search | Text input | Free-text across rule names/descriptions | — |
 
-#### Sorting Options
+#### Sorting Options (List View)
 
-- Priority (default)
-- Name (A-Z / Z-A)
-- Type
-- Status
-- Date Created
+Clicking column headers toggles sort. Indicators: ArrowUp/ArrowDown icons.
+
+| Sort Column | Description |
+|-------------|-------------|
+| Priority | Execution order (default) |
+| Name | Alphabetical A-Z / Z-A |
+| Type | By rule type/phase |
+| Status | Active first / Inactive first |
 
 ### 2.4 Metrics Timeframe
 
 Toggle buttons to view rule performance over different periods:
-- **7d**: Last 7 days
-- **30d**: Last 30 days (default)
-- **90d**: Last 90 days
-- **All**: All time
+
+| Button | Label | data-testid |
+|--------|-------|-------------|
+| 7d | Last 7 days | — |
+| 30d | Last 30 days (default) | — |
+| 90d | Last 90 days | — |
+| All | All time | — |
+
+### 2.5 Bulk Action Bar
+
+Appears at bottom of page when one or more rules are selected via checkboxes:
+
+| Action | data-testid | Description |
+|--------|-------------|-------------|
+| Enable | `button-bulk-enable` | Activate selected rules |
+| Disable | `button-bulk-disable` | Deactivate selected rules |
+| Delete | `button-bulk-delete` | Delete selected rules (with confirmation) |
+
+Shows count: "{n} rule(s) selected"
+
+### 2.6 Change History (Global Audit)
+
+Accessible via "Change History" button (History icon) in the filter toolbar. Opens a Sheet (drawer) showing a vertical timeline of workspace-level changes:
+
+| Action Type | Icon | Description |
+|-------------|------|-------------|
+| reorder | ArrowUpDown | Rule priority reordering |
+| create | Plus | New rule creation |
+| delete | Trash2 | Rule deletion |
+| flow_control | Workflow | Flow control toggle changes |
+
+Each entry shows: user avatar, user name, title, detail description, relative timestamp.
 
 ---
 
@@ -200,15 +255,26 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 │                    INVOICE PROCESSING PIPELINE                   │
 ├─────────┬─────────┬─────────┬─────────┬─────────┬──────────────┤
 │ Phase 1 │ Phase 2 │ Phase 3 │ Phase 4 │ Phase 5 │   Phase 6    │
-│  Data   │Matching │ Coding &│Exception│  Auto-  │   Approval   │
-│ Quality │         │ Alloc   │         │Approval │   Routing    │
+│  Data   │Matching │ Coding &│Variance │  Auto-  │   Approval   │
+│ Quality │         │ Alloc   │Controls │Approval │   Routing    │
 ├─────────┼─────────┼─────────┼─────────┼─────────┼──────────────┤
 │Validate │Match &  │ Enrich  │Validate │ Approve │    Route     │
 │ Input   │Calculate│  Data   │ Output  │         │              │
 └─────────┴─────────┴─────────┴─────────┴─────────┴──────────────┘
 ```
 
-### 3.2 Phase Descriptions
+### 3.2 Phase Configuration (ruleTypeConfig)
+
+| RuleType Key | Phase | Label | Phase Label | Icon | Color |
+|-------------|-------|-------|-------------|------|-------|
+| `validation` | 1 | Data Quality | "Phase 1: Validate Input" | Shield | Red |
+| `matching` | 2 | Matching | "Phase 2: Match & Calculate" | Link2 | Cyan |
+| `coding_allocation` | 3 | Coding & Allocation | "Phase 3: Enrich Data" | DollarSign | Purple |
+| `exception` | 4 | Variance & Controls | "Phase 4: Variance & Controls" | AlertTriangle | Amber |
+| `auto_approval` | 5 | Auto-Approval | "Phase 5: Approve" | CheckCircle | Green |
+| `routing` | 6 | Approval Routing | "Phase 6: Route" | GitBranch | Blue |
+
+### 3.3 Phase Descriptions
 
 #### Phase 1: Data Quality (Validate Input)
 
@@ -216,15 +282,9 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 
 **Note**: Use Field Settings for simple mandatory field requirements. Data Quality rules are for complex validation logic.
 
-**Typical Rules**:
-- Validate conditional field requirements (e.g., Credit Note requires Credit Reason)
-- Check date formats and ranges
-- Verify supplier exists in master data
-- Validate currency codes against allowed list
-- Check for duplicate invoice numbers
-- Enforce naming conventions and patterns
+**Typical Rules**: Credit Note requires Credit Reason, date format validation, supplier master data check, duplicate detection, naming conventions.
 
-**Default Flow**: Continue (Run All) - All validation rules execute
+**Default Flow**: Continue (Run All) — All validation rules execute
 
 #### Phase 2: Matching (Match & Calculate)
 
@@ -236,7 +296,7 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 - **4-Way Match**: Invoice ↔ Purchase Order ↔ Goods Receipt ↔ Inspection (for quality-controlled items)
 - **Contract Compliance**: Invoice ↔ Contract terms and pricing (for ongoing service agreements)
 
-**Default Flow**: Stop (First Match) - Processing stops on first successful match
+**Default Flow**: Stop (First Match) — Processing stops on first successful match
 
 #### Phase 3: Coding & Allocation (Enrich Data)
 
@@ -247,745 +307,414 @@ Business rules execute in a defined sequence of six phases. Each phase addresses
 - Assign cost centers based on department/project
 - Split line items across multiple cost objects
 - Apply tax codes based on jurisdiction
-- **Apply Rule To**: Configure which invoice types the coding rule applies to:
-  - **Non-PO Invoices**: Rule applies only to invoices without a Purchase Order
-  - **PO Invoices**: Rule applies only to invoices with a linked Purchase Order
-  - **All Invoices**: Rule applies to both PO and Non-PO invoices
-- **Split Allocation**: Divide line amounts across multiple cost objects:
-  - Configure allocation percentages across multiple GL accounts, cost centers, or projects
-  - Percentages must total exactly 100%
-  - Each allocation target can have different coding assignments
+- **Apply Rule To**: Non-PO Invoices, PO Invoices, or All Invoices
+- **Split Allocation**: Divide amounts across multiple cost objects (percentage or fixed)
+- **Scope Detection**: Automatically detects header-level vs line-level scope based on conditions
 
-**Default Flow**: Continue (Run All) - Multiple coding rules can apply
+**Default Flow**: Continue (Run All) — Multiple coding rules can apply
 
-#### Phase 4: Exception (Validate Output)
+#### Phase 4: Variance & Controls (Validate Output)
 
-**Purpose**: Create exceptions for review based on conditions.
+**Purpose**: Create exceptions for runtime discrepancies discovered during matching and coding phases.
 
-**Exception Types**:
-- Price variance exceptions
-- Quantity variance exceptions
-- Missing data exceptions
-- Duplicate detection
-- Threshold violations
+**Exception Types**: Price variance, quantity variance, tax variance, unplanned freight, missing goods receipt, missing cost objects, approval limit exceeded.
 
-**Default Flow**: Continue (Run All) - All exception checks execute
+**Note**: Static validation conditions (Missing PO, Supplier Not Found, etc.) have been migrated to Data Quality (Phase 1). Exception rules now focus on runtime discrepancies.
+
+**Default Flow**: Continue (Run All) — All exception checks execute
 
 #### Phase 5: Auto-Approval (Approve)
 
 **Purpose**: Automatically approve invoices that meet defined criteria without human intervention.
 
-**Typical Criteria**:
-- Invoice amount below threshold
-- Supplier on preferred vendor list
-- Perfect match status (no variances)
-- Contract-backed invoices
-- Recurring vendor payments
+**Typical Criteria**: Invoice amount below threshold, supplier on preferred list, perfect match status, contract-backed invoices.
 
-**Default Flow**: Stop (First Match) - First qualifying auto-approval rule applies
+**Default Flow**: Stop (First Match) — First qualifying auto-approval rule applies
 
 #### Phase 6: Approval Routing (Route)
 
 **Purpose**: Route invoices to specific approvers or workflows.
 
 **Approval Strategies**:
-- **Custom Workflow**: Manually define approval steps (e.g., Legal Review, IT Security Check)
-- **Apply Financial Policy (DoA)**: Route based on Financial Authority Limits defined in Global Settings
+- **Custom Workflow**: Manually define approval steps
+- **Apply Financial Policy (DoA)**: Route based on Financial Authority Limits from Global Settings
 
 **Routing Types** (for Custom Workflow):
-- **Sequential**: Approvers are routed one after another (Step 1 → Step 2 → Step 3)
-- **Parallel**: All approvers receive the request simultaneously
-- **Line-Item Split**: Split invoice lines by coding (Cost Center, Project) for parallel approval, then merge
+- **Sequential**: Approvers routed one after another
+- **Parallel**: All approvers receive request simultaneously
+- **Line-Item Split**: Split invoice lines by coding for parallel approval, then merge
 
-**Default Flow**: Continue (Run All) - Multiple routing rules can apply for different scenarios
+**Default Flow**: Continue (Run All) — Multiple routing rules can apply
 
 ---
 
 ## 4. Rule Types Reference
 
-### 4.1 Data Quality Rules (Phase 1) - Gatekeeper
+### 4.1 Data Quality Rules (Phase 1) — Gatekeeper
 
-**Purpose**: Act as the "Gatekeeper" for invoice processing - validate logic, formats, conditional requirements, and enforce data integrity before invoices proceed through the workflow.
+**Purpose**: Act as the "Gatekeeper" for invoice processing — validate logic, formats, conditional requirements, and enforce data integrity before invoices proceed.
 
-| Field | Description | Options |
-|-------|-------------|---------|
-| Validation Type | Type of check | Field Required, Format Check, Range Check, Cross-Field, Duplicate Check |
-| Severity | Impact level | Error (blocks), Warning (flags), Info (logs) |
-| Target Fields | Fields to validate | Any invoice header or line field |
-| Custom Message | Error/warning text | Free text with field placeholders |
+#### Actions Available (6 Enforcement Options)
 
-**Actions Available** (6 Enforcement Options):
+| Action | Value | Category | Description | Input Type |
+|--------|-------|----------|-------------|------------|
+| Reject & Return to Vendor | `reject_return_vendor` | critical | Triggers email to vendor with rejection reason | `rejection_reason` — multiline textarea with variable tag insertion |
+| Block Invoice Processing | `block_processing` | critical | Internal block — stops invoice from progressing | Block reason selector (8 options) |
+| Flag for Review | `flag_for_review` | soft | Routes to reviewer queue without hard rejection | Role selector |
+| Add Warning Note | `add_warning_note` | notification | Does not stop flow — adds header note | Text input |
+| Trigger Notification | `trigger_notification` | notification | Alerts specific user, user group, or role | Role selector |
+| Auto-Correct Value | `auto_correct_value` | automation | Modifies data automatically based on rule logic | Dynamic field + value input |
 
-| Action | Category | Description | Configuration |
-|--------|----------|-------------|---------------|
-| Reject & Return to Vendor | Critical | Triggers email to vendor with rejection reason | Message field with variable insertion tags |
-| Block Invoice Processing | Critical | Internal block - stops invoice from progressing | Message field for block reason (visible to AP team) |
-| Flag for Review | Soft Block | Routes to reviewer queue without hard rejection | Role selector (AP Specialist, AP Manager, Specific User with search) |
-| Add Warning Note | Notification | Does not stop flow - adds header note visible to processors | Text input for warning message |
-| Trigger Notification | Notification | Alerts specific user, user group, or role | Role selector (AP Specialist, AP Manager, Specific User with search) |
-| Auto-Correct Value | Automation | Modifies data automatically based on rule logic | Field selector + correction value input |
+**Block Reason Options**: Payment Block, Vendor Investigation, Internal Inquiry, Disputed, Quality Hold, Variance Hold, Legal Hold, Compliance Hold.
 
-**Multiple Actions**: When adding multiple actions to a single rule, users can toggle between **AND** (all actions execute) and **OR** (any matching action executes) logic by clicking the logic badge between actions.
+**Rejection Message Variable Tags**: `{Invoice_Number}`, `{Invoice_Date}`, `{Missing_Field}`, `{Rule_Description}` — insertable at cursor position via tag buttons.
 
-#### Real-Time Use Case Example
+#### Sequential Filtering for Actions
 
-**Scenario**: Credit Note Validation Rule
+When adding multiple actions to a Data Quality rule, the system prevents invalid combinations:
 
-**Rule Configuration**:
-- **Name**: "Credit Note Requires Credit Reason"
-- **Condition**: Invoice Type = "Credit Note" AND Credit Reason is empty
-- **Action**: Block processing with error message
-- **Severity**: Error
+| Scenario | Already Selected | Allowed Additional Actions |
+|----------|-----------------|---------------------------|
+| A: Terminator Rule | Reject or Block | Only: Add Warning Note, Trigger Notification |
+| B: Review Rule | Flag for Review | Only: Auto-Correct, Add Warning Note, Trigger Notification |
+| C: Fix Rule | Auto-Correct | Only: Flag for Review, Add Warning Note, Trigger Notification |
+| D: Side Effect Rule | Warning/Notification only | All actions available |
 
-**Invoice Flow**:
-
-```
-1. INVOICE ARRIVES (via Alevate Capture)
-   └── Source: Email capture (processed by Capture)
-   └── Document Type: Credit Note
-   └── Invoice #: CN-2024-0892
-   └── Supplier: Acme Corp
-   └── Amount: -$2,500.00
-   └── Credit Reason: [empty]
-
-2. PHASE 1: DATA QUALITY RULES EXECUTE
-   └── Rule #1: "Credit Note Requires Credit Reason" evaluates
-       └── Condition Check: Invoice Type = "Credit Note"? ✓ YES
-       └── Condition Check: Credit Reason is empty? ✓ YES
-       └── Result: CONDITION MATCHED
-
-3. ACTION TRIGGERED
-   └── Status: BLOCKED
-   └── Error Message: "Credit Note requires a Credit Reason. Please select a reason before processing."
-   └── Invoice placed in Exception Queue
-
-4. AP CLERK INTERVENTION
-   └── Opens invoice from Exception Queue
-   └── Selects Credit Reason: "Pricing Error"
-   └── Resubmits invoice
-
-5. RE-PROCESSING
-   └── Rule re-evaluates: Credit Reason is empty? ✗ NO
-   └── Condition NOT matched
-   └── Flow: Continue to next rule
-   └── All Phase 1 rules pass → Proceeds to Phase 2
-```
-
----
+**Multiple Actions**: Users can toggle between **AND** (all actions execute) and **OR** (any matching action executes) logic by clicking the logic badge between actions.
 
 ### 4.2 Matching Rules (Phase 2)
 
-**Purpose**: Match invoices to source documents, inherit PO data, and calculate variance
+**Purpose**: Match invoices to source documents, inherit PO data, and calculate variance.
 
-#### Matching Configuration Fields
+#### Actions Available
 
-| Field | Description | Options |
-|-------|-------------|---------|
-| Matching Model | Type of match | 2-Way Match, 3-Way Match, 4-Way Match, Contract Compliance |
-| Contract Source | Source for contract matching (when Contract Compliance selected) | Contract lookup field |
-| AI Features | ML enhancements | UoM Conversion (toggle), Fuzzy Matching (toggle with confidence threshold slider 0-100%) |
+| Action | Value | Description |
+|--------|-------|-------------|
+| Match with Purchase Order | `match_po` | Link invoice to PO |
+| Match with Receipt | `match_receipt` | Link to goods receipt |
+| Perform 3-way match | `three_way_match` | Full 3-way matching |
+| Apply tolerance matching | `tolerance_check` | Match within tolerance |
 
-#### Condition Categories (Smart Condition Library)
+#### Matching Configuration (Two Tabs: Strategy + Tolerances)
 
-| Category | Description | Fields |
-|----------|-------------|--------|
-| Key Categories | Primary segmentation factors | Item Category, Supplier Category, Total Amount, GL Account |
-| Operational Scope | Entity and department scoping | Company Code (Entity), Cost Center, Currency |
-| Specific Targets | Named vendor or contract rules | Supplier Name, Contract Exists |
+**Strategy Tab:**
 
-#### Tolerance Settings
+| Field | Type | Options | data-testid |
+|-------|------|---------|-------------|
+| Matching Model | Radio Group | 2-Way Match, 3-Way Match (default), 4-Way Match, Contract Compliance | `radio-{model}` |
+| Contract Source | Text Input | Shown only for Contract Compliance | — |
+| Allow Partial Payments | Switch | Toggle | — |
 
-| Tolerance Type | Description | Configuration |
-|----------------|-------------|---------------|
-| Price Tolerance | Allowed unit price variance | Amount ($) field + Percentage (%) field (both optional) |
-| Quantity Tolerance | Allowed quantity variance | Percentage (%) field |
-| Tax Tolerance | Allowed tax amount variance | Amount ($) field |
-| Exclude Freight & Tax | Exclude from tolerance calculation | Toggle switch |
-| Freight Logic | How to handle freight charges | Strict Match, Fixed Cap (with $ amount), PO Header Buffer |
+**AI Features:**
 
-#### Smart Wait Feature
+| Feature | Type | Default | data-testid |
+|---------|------|---------|-------------|
+| AI UoM Conversion | Switch | Off | `switch-uom-conversion` |
+| Fuzzy Description Match | Switch | Off | `switch-fuzzy-match` |
+| Min Confidence Score | Slider (50-100%) | 80% | `slider-fuzzy-confidence` |
 
-| Field | Description |
-|-------|-------------|
-| Enable Smart Wait | Toggle to enable waiting for GRN when not yet received |
-| Polling Days | Days to wait before timeout (1-30, default: 5) |
-| Timeout Action | Action when wait expires: Raise Exception, Email Warehouse Manager |
+**Tolerances Tab:**
 
-**Actions Available**:
-- Mark as matched
-- Route for variance approval
-- Hold for GRN (with Smart Wait)
-- Reject with reason
-- Request clarification
+| Tolerance Type | Fields | data-testid pattern |
+|----------------|--------|---------------------|
+| Price Tolerance | Amount Under/Over ($), Percent Under/Over (%) | `input-price-amount-under/over`, `input-price-percent-under/over` |
+| Quantity Tolerance | Under/Over with % or Units toggle | `input-quantity-under/over`, `btn-quantity-percent/units` |
+| Tax Tolerance | Enabled via "Validate Header Charges" switch. Amount Under/Over, Percent Under/Over | `switch-validate-header-charges`, `input-tax-amount-under/over` |
+| Freight Logic | Radio: Strict Match, Allow Variance ($), Auto-Approve Small ($), PO Header Buffer | `radio-freight-{type}` |
 
-#### Real-Time Use Case Example
+**Default Tolerance Values**: Price Over: $5.00 / 2%, Quantity Over: 5%, Tax Over: $1.00 / 2%, Freight: Strict Match, Freight Variance: $25.00, Freight Small: $50.00.
 
-**Scenario**: 3-Way Match with Smart Wait for GRN
+**Smart Wait:**
 
-**Rule Configuration**:
-- **Name**: "Standard PO Invoice - 3-Way Match"
-- **Matching Model**: 3-Way Match
-- **Condition**: PO Number is not empty
-- **Tolerances**: Price 2%, Quantity 0%, Tax $1.00
-- **Smart Wait**: Enabled, 5 days, Timeout Action: Raise Exception
-- **Flow Control**: Stop Processing (first successful match wins)
-
-**Invoice Flow**:
-
-```
-1. INVOICE ARRIVES (via Alevate Capture)
-   └── Source: Supplier Portal upload (processed by Capture)
-   └── Invoice #: INV-78234
-   └── Supplier: Global Parts Inc.
-   └── PO Number: PO-2024-1547
-   └── Amount: $15,750.00
-   └── Line Items:
-       ├── Widget A: 100 units @ $85.00 = $8,500.00
-       └── Widget B: 50 units @ $145.00 = $7,250.00
-
-2. PHASE 1: DATA QUALITY - All rules pass ✓
-
-3. PHASE 2: MATCHING RULES EXECUTE
-   └── Rule #1: "Standard PO Invoice - 3-Way Match" evaluates
-       └── Condition Check: PO Number not empty? ✓ YES (PO-2024-1547)
-       └── Lookup PO: Found in ERP
-       └── PO Details:
-           ├── Widget A: 100 units @ $85.00
-           └── Widget B: 50 units @ $145.00
-       └── GRN Lookup: NOT YET RECEIVED
-
-4. SMART WAIT ACTIVATED
-   └── Status: "Awaiting Goods Receipt"
-   └── Polling Start Date: Jan 9, 2026
-   └── Expected GRN By: Jan 14, 2026
-   └── Invoice placed in "Pending GRN" queue
-
-5. DAY 3: GRN RECEIVED IN ERP
-   └── GRN #: GR-2024-8821
-   └── Received: 100 units Widget A, 50 units Widget B
-   └── System detects GRN and resumes matching
-
-6. 3-WAY MATCH CALCULATION
-   └── Invoice vs PO:
-       ├── Widget A: Price matches ✓, Qty matches ✓
-       └── Widget B: Price matches ✓, Qty matches ✓
-   └── Invoice vs GRN:
-       ├── Widget A: Qty received = 100 ✓
-       └── Widget B: Qty received = 50 ✓
-   └── Result: FULL MATCH
-
-7. FLOW CONTROL: STOP
-   └── Match successful - no further matching rules evaluated
-   └── Invoice proceeds to Phase 3: Coding & Allocation
-```
-
----
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| Enable Smart Wait | Switch | Off | `switch-smart-wait` |
+| Polling Days | Number Input (1-30) | 5 | `input-polling-days` |
 
 ### 4.3 Coding & Allocation Rules (Phase 3)
 
-**Purpose**: Assign accounting codes and dimensions
+**Purpose**: Assign accounting codes and dimensions.
 
-| Field | Description | Options |
-|-------|-------------|---------|
-| GL Account | Target general ledger account | Account lookup |
-| Cost Center | Cost center assignment | Cost center lookup |
-| Profit Center | Profit center assignment | Profit center lookup |
-| Project/WBS | Project or WBS element | Project lookup |
-| Tax Code | Applicable tax code | Tax code lookup |
+#### Actions Available
 
-#### Allocation Method
+| Action | Value | Description |
+|--------|-------|-------------|
+| Assign GL Account | `assign_gl` | Set GL account code |
+| Assign Cost Center | `assign_cost_center` | Set cost center |
+| Assign Project / WBS | `assign_project` | Set project code |
+| Assign Tax Code | `assign_tax_code` | Set tax code |
+| Apply Split Allocation | `split_allocation` | Split across cost objects |
 
-| Method | Description |
-|--------|-------------|
-| Full Assignment | Entire amount to single code |
-| Percentage Split | Split by percentage across codes |
-| Amount Split | Split by fixed amounts |
-| Quantity-Based | Split based on line quantities |
+#### Specialized Configuration
 
-#### Real-Time Use Case Example
+| Field | Type | Options | data-testid |
+|-------|------|---------|-------------|
+| Apply Rule To (Invoice Type) | Radio | Non-PO Invoices, PO Invoices, All Invoices | — |
+| Overwrite Existing Values | Checkbox | Toggle | `checkbox-overwrite-values` |
 
-**Scenario**: Auto-Code IT Expenses Based on Supplier Category
+#### Split Allocation Configuration
 
-**Rule Configuration**:
-- **Name**: "IT Hardware & Software Coding"
-- **Condition**: Supplier Category = "IT Vendor" AND Line Description contains "software" OR "license" OR "hardware"
-- **Action**: Set GL Account = "6500-IT-EXPENSE", Cost Center = from PO (inherit)
-- **Flow Control**: Continue Processing
+| Field | Type | data-testid |
+|-------|------|-------------|
+| Split Mode | Radio | `radio-split-percentage`, `radio-split-fixed` |
+| Distribute Evenly | Button | `button-distribute-evenly` |
+| Add Row | Button | `button-add-allocation-row` |
 
-**Invoice Flow**:
+**Allocation Row Fields** (per row):
 
-```
-1. INVOICE ARRIVES (continuing from Phase 2)
-   └── Invoice #: INV-78234 (matched in Phase 2)
-   └── Supplier: TechWorld Solutions
-   └── Supplier Category: "IT Vendor"
-   └── Line Items:
-       ├── Line 1: "Microsoft 365 Annual License" - $12,000.00
-       ├── Line 2: "Dell Laptop Model XPS 15" - $2,400.00
-       └── Line 3: "IT Consulting Services" - $5,000.00
+| Field | data-testid |
+|-------|-------------|
+| GL Account | `input-alloc-gl-{n}` |
+| Cost Center | `input-alloc-cc-{n}` |
+| Project | `input-alloc-project-{n}` |
+| Value (% or $) | `input-alloc-value-{n}` |
 
-2. PHASE 3: CODING & ALLOCATION RULES EXECUTE
-   └── Rule #1: "IT Hardware & Software Coding" evaluates
-       
-   └── Line 1 Evaluation:
-       ├── Supplier Category = "IT Vendor"? ✓ YES
-       ├── Description contains "license"? ✓ YES
-       ├── Result: MATCH
-       └── Action: GL = 6500-IT-EXPENSE, Cost Center = CC-IT-OPS (from PO)
-       
-   └── Line 2 Evaluation:
-       ├── Supplier Category = "IT Vendor"? ✓ YES
-       ├── Description contains "hardware"? ✓ YES (implied by "Laptop")
-       ├── Result: MATCH
-       └── Action: GL = 6500-IT-EXPENSE, Cost Center = CC-IT-OPS (from PO)
-       
-   └── Line 3 Evaluation:
-       ├── Supplier Category = "IT Vendor"? ✓ YES
-       ├── Description contains "software/license/hardware"? ✗ NO
-       ├── Result: NO MATCH
-       └── Action: None (will be handled by subsequent rules)
+**Percentages must total exactly 100%.**
 
-3. FLOW CONTROL: CONTINUE
-   └── Proceed to next coding rule
-   
-4. Rule #2: "Professional Services Coding" evaluates
-   └── Line 3 Evaluation:
-       ├── Description contains "consulting" OR "services"? ✓ YES
-       ├── Result: MATCH
-       └── Action: GL = 6200-PROF-SVCS, Cost Center = CC-IT-OPS (from PO)
+#### Scope Detection
 
-5. ALL LINES CODED
-   └── Invoice proceeds to Phase 4: Exception
-```
+The system auto-detects `header_level` vs `line_level` scope based on whether conditions reference line-item fields:
 
----
+**Line-Item Fields**: `item_description`, `item_category`, `line_amount`, `unit_price`, `sku_part_number`
 
-### 4.4 Exception Rules (Phase 4)
+#### Tax Code Options (Master Data)
 
-**Purpose**: Create exceptions for runtime discrepancies discovered during matching and coding phases. Exception rules run AFTER Matching and Coding phases, allowing detection of issues that only emerge post-processing (e.g., "Missing Cost Center" after coding rules failed to find a match).
+| Code | Description | Rate |
+|------|-------------|------|
+| NOTAX | No Tax / Exempt | 0% |
+| GST5 | GST - Canada | 5% |
+| HST13 | HST - Ontario | 13% |
+| HST15 | HST - Atlantic | 15% |
+| PST7 | PST - British Columbia | 7% |
+| QST | QST - Quebec | 9.975% |
+| UST19 | UST - Germany | 19% |
+| UST7 | UST - Reduced (Germany) | 7% |
+| VAT20 | VAT - UK Standard | 20% |
+| VAT5 | VAT - UK Reduced | 5% |
+| IVA21 | IVA - Spain | 21% |
+| SALES | US Sales Tax (Avg) | 8% |
 
-| Field | Description | Options |
-|-------|-------------|---------|
-| Exception Type | Type of exception | Matching Discrepancy, Receiving Issue, Cost Object, Workflow |
-| Threshold | Trigger threshold | Percentage (%) or amount ($) for variance conditions |
-| Handler | How to handle | Auto-Resolve, Route for Approval, Hold for Review |
-| Escalation | Escalation path | Manager, AP Supervisor, Custom |
+### 4.4 Exception Rules (Phase 4) — Variance & Controls
 
-**Condition Categories** (4 categories after Phase 1 migration):
+**Purpose**: Create exceptions for runtime discrepancies discovered during matching and coding phases.
 
-| Category | Conditions | Description |
-|----------|------------|-------------|
-| Matching Discrepancies | Price Variance, Quantity Variance, Tax Variance, Unplanned Freight | Threshold-based variance detection |
-| Receiving Issues | Missing Goods Receipt, Unexpected Line | GRN timing (Smart Wait) and unexpected items |
-| Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code | Post-coding validation |
-| Process & Workflow | Approval Limit Exceeded | Workflow exception triggers |
+#### Actions Available (3 Categories)
 
-#### Exception Actions
+**Resolution Assignment:**
 
-Exception rules support three action categories in the Actions dropdown:
+| Action | Value | Input Type | Description |
+|--------|-------|------------|-------------|
+| Assign to User | `assign_to_user` | User selector | Route to specific user |
+| Assign to Role | `assign_to_role` | Role selector | Route to role-based queue |
+| Assign to Document Owner | `assign_to_document_owner` | Document owner selector | Route to dynamic owner |
 
-**Resolution Assignment**
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| Assign to User | Route to specific user | User selector |
-| Assign to Role | Route to role-based queue | Role selector (AP Manager, AP Supervisor, etc.) |
-| Assign to Document Owner | Route to dynamic owner | Target role (PO Requester, Cost Center Owner, etc.) |
+**Automated Resolution:**
 
-**Automated Resolution**
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| Auto-Accept (Force Match) | Accept variance and force match | Reason Code / Audit Comment (Required) - logged in audit trail |
-| Auto-Reject | Reject invoice and notify vendor | Vendor Rejection Reason (Required) - multiline textarea, auto-emailed to vendor |
-| Request Credit | Request credit note from supplier | Credit Reason dropdown, Amount Type (Full/Variance/Specific), Response Deadline (3-14 days), optional Message to Supplier |
+| Action | Value | Input Type | Description |
+|--------|-------|------------|-------------|
+| Auto-Accept (Force Match) | `auto_accept_force` | Audit comment (required) | Accept variance and force match. Warning flag. |
+| Auto-Reject | `auto_reject` | Rejection reason (required) | Reject and notify vendor. Multiline textarea with variable tags. |
+| Request Credit | `request_credit` | Credit config | Request credit note from supplier |
 
-**Status Flags**
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| Place on Hold | Place invoice in hold queue | Hold Type (Legal, Quality, Variance, Compliance) |
-| Flag for Fraud Review | Flag for fraud investigation | No additional config |
+**Request Credit Configuration:**
 
-**UI Standardization**: Auto-Accept and Auto-Reject use identical layouts with labeled form groups, Required badges, and consistent spacing for seamless toggling between actions.
+| Field | Type | Options |
+|-------|------|---------|
+| Credit Reason | Dropdown | Pricing Error, Quantity Error, Quality Issue, Other |
+| Amount Type | Radio | Full, Variance, Specific Amount |
+| Response Deadline | Number (days) | 3-14 days |
+| Message to Supplier | Textarea | Optional |
 
-#### Real-Time Use Case Example
+**Status Flags:**
 
-**Scenario**: Price Variance Exception Handling
+| Action | Value | Input Type | Description |
+|--------|-------|------------|-------------|
+| Place on Hold | `place_on_hold` | Hold type selector | Options: Legal, Quality, Variance, Compliance |
+| Flag for Review | `flag_fraud` | Role selector | Flag for investigation (label: "Flag for Review") |
 
-**Rule Configuration**:
-- **Name**: "Price Variance Over 5% - Route for Approval"
-- **Condition**: Price Variance > 5% AND Invoice Amount > $1,000
-- **Action**: Create exception, Route to Cost Center Owner for approval
-- **Flow Control**: Continue Processing
-
-**Invoice Flow**:
-
-```
-1. INVOICE ARRIVES (continuing from Phase 3)
-   └── Invoice #: INV-92847
-   └── Supplier: Industrial Supplies Co.
-   └── PO Number: PO-2024-2891
-   └── Line Items:
-       ├── Line 1: "Steel Brackets" 
-       │   ├── PO Price: $45.00/unit
-       │   ├── Invoice Price: $52.00/unit
-       │   ├── Quantity: 200 units
-       │   └── Price Variance: +15.6%
-       └── Line 2: "Mounting Hardware"
-           ├── PO Price: $12.00/unit
-           ├── Invoice Price: $12.50/unit
-           ├── Quantity: 500 units
-           └── Price Variance: +4.2%
-
-2. PHASE 4: EXCEPTION RULES EXECUTE
-   └── Rule #1: "Price Variance Over 5%" evaluates
-       
-   └── Line 1 Evaluation:
-       ├── Price Variance > 5%? ✓ YES (15.6%)
-       ├── Invoice Amount > $1,000? ✓ YES ($10,400)
-       ├── Result: EXCEPTION TRIGGERED
-       └── Action: Create exception "Price variance 15.6% exceeds 5% threshold"
-       
-   └── Line 2 Evaluation:
-       ├── Price Variance > 5%? ✗ NO (4.2%)
-       ├── Result: NO EXCEPTION
-       └── Line 2 passes
-
-3. EXCEPTION CREATED
-   └── Exception Type: Price Variance
-   └── Exception Details:
-       ├── Line: Steel Brackets
-       ├── Variance: +$7.00/unit (+15.6%)
-       ├── Impact: $1,400.00 overage
-       └── Routed To: John Smith (Cost Center Owner - CC-MAINT)
-
-4. APPROVER NOTIFICATION
-   └── Email sent to John Smith
-   └── Mobile push notification sent
-   └── Exception appears in Approver's Queue
-
-5. APPROVER ACTION
-   └── John Smith reviews exception
-   └── Decision: APPROVE with note "Market price increase accepted"
-   └── Exception resolved
-
-6. INVOICE CONTINUES
-   └── Flow Control: Continue
-   └── All exception rules complete
-   └── Invoice proceeds to Phase 5: Auto-Approval
-```
-
----
+**Sub-Status Mode**: Actions support `auto` (system-assigned) or `custom` (user-defined) sub-status.
 
 ### 4.5 Auto-Approval Rules (Phase 5)
 
-**Purpose**: Automatically approve invoices based on conditions without human intervention
+**Purpose**: Automatically approve invoices based on conditions without human intervention.
 
-#### Approval Criteria
+#### Action Available
 
-| Field | Description |
-|-------|-------------|
-| Amount Threshold | Maximum invoice amount for auto-approval |
-| Supplier List | Approved suppliers for auto-approval |
-| Match Status | Required match status (Full Match, Within Tolerance) |
-| Invoice Type | Invoice types eligible (Standard, Recurring, Utility) |
+| Action | Value | Input Type | Description |
+|--------|-------|------------|-------------|
+| Auto-Approve & Post | `approve` | Approval note (optional) | Approve and post to ERP |
 
-#### Guardrails
+#### Guardrails (Per-Rule)
 
-| Guardrail | Description | Default |
-|-----------|-------------|---------|
-| Safety Cap | Maximum invoice amount for auto-approval | Configurable per rule |
-| Random Audit Rate | Percentage randomly routed for manual review | 5% (recommended) |
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| Safety Cap (Max Amount) | Number Input | — | `input-max-auto-approval-amount` |
+| Random Audit Rate | Slider (0-100%) | 5% | `slider-audit-sampling-rate` |
+
+#### Posting Logic (ERP Sync Timing)
+
+| Option | Value | Description | data-testid |
+|--------|-------|-------------|-------------|
+| Post Immediately | `post_immediately` | Post to ERP right away | `radio-post-immediately` |
+| Wait for Due Date | `wait_for_due_date` | Hold until X days before due date | `radio-wait-for-due-date` |
+
+**Hold Days Buffer**: Number input (data-testid: `input-hold-days-buffer`) — "days before due date to post".
 
 **System-Wide Safety Nets** (configured in Global Settings > Approval Governance):
 
 | Limit | Description |
 |-------|-------------|
-| Max Daily Auto-Approval Value | Cumulative daily $ limit - system stops auto-approving when reached |
+| Max Daily Auto-Approval Value | Cumulative daily $ limit |
 | Max Daily Transaction Count | Maximum invoices auto-approved in 24 hours |
-
-When either system-wide limit is reached, all subsequent invoices are routed for manual approval until the next business day.
-
-**Actions Available**:
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| Auto-Approve & Post | Approve invoice and post to ERP | Approval Note / Audit Comment (Optional) - written to Invoice History |
-
-**Note**: Payment scheduling is handled separately by the ERP system. Alevate AP does not process payments directly.
-
-**Default Settings**:
-- Audit Sampling Rate: 5% (best practice default - percentage randomly routed for manual review)
-
-#### Real-Time Use Case Example
-
-**Scenario**: Auto-Approve Low-Value Matched Invoices from Preferred Vendors
-
-**Rule Configuration**:
-- **Name**: "Auto-Approve Low-Value Preferred Vendor Invoices"
-- **Condition**: Invoice Amount <= $500 AND Match Status = "Full Match" AND Preferred Vendor = Yes
-- **Action**: Auto-approve and schedule for next payment run
-- **Guardrails**: Daily limit $25,000, Max 100 invoices/day
-- **Flow Control**: Stop Processing (first auto-approval wins)
-
-**Invoice Flow**:
-
-```
-1. INVOICE ARRIVES (via Alevate Capture)
-   └── Source: EDI integration (processed by Capture)
-   └── Invoice #: INV-2024-44521
-   └── Supplier: Office Depot (Preferred Vendor: YES)
-   └── Amount: $347.82
-   └── Items: Office supplies (pens, paper, toner)
-   └── PO Number: PO-2024-7823
-
-2. PHASES 1-4 COMPLETE
-   └── Phase 1: Data Quality - PASSED ✓
-   └── Phase 2: Matching - FULL MATCH to PO ✓
-   └── Phase 3: Coding - Auto-coded to GL 6100-OFFICE ✓
-   └── Phase 4: Exception - No exceptions ✓
-
-3. PHASE 5: AUTO-APPROVAL RULES EXECUTE
-   └── Rule #1: "Auto-Approve Low-Value Preferred Vendor" evaluates
-       
-   └── Condition Checks:
-       ├── Invoice Amount <= $500? ✓ YES ($347.82)
-       ├── Match Status = "Full Match"? ✓ YES
-       ├── Preferred Vendor? ✓ YES (Office Depot)
-       └── Result: ALL CONDITIONS MET
-
-4. GUARDRAIL VERIFICATION
-   └── Daily Amount Check:
-       ├── Today's auto-approved total: $12,450.00
-       ├── This invoice: $347.82
-       ├── New total: $12,797.82
-       └── Under $25,000 limit? ✓ YES
-   └── Daily Count Check:
-       ├── Today's auto-approved count: 47
-       ├── Under 100 limit? ✓ YES
-       └── Guardrails: PASSED
-
-5. AUTO-APPROVAL EXECUTED
-   └── Status: APPROVED
-   └── Approved By: "System - Auto-Approval Rule"
-   └── Approval Timestamp: 2026-01-09 14:32:15 UTC
-   └── Action: Scheduled for next payment run (Friday)
-
-6. FLOW CONTROL: STOP
-   └── Auto-approval successful
-   └── No further rules evaluated
-   └── Invoice BYPASSES Phase 6 (no manual routing needed)
-   └── Invoice status: "Approved - Awaiting Payment"
-
-7. AUDIT TRAIL RECORDED
-   └── Rule Applied: "Auto-Approve Low-Value Preferred Vendor"
-   └── Decision: Automatic approval
-   └── Audit Log Entry: Complete transaction history preserved
-```
-
----
 
 ### 4.6 Approval Routing Rules (Phase 6)
 
-**Purpose**: Route invoices to specific approvers or workflows
+**Purpose**: Route invoices to specific approvers or workflows.
+
+#### Actions Available
+
+| Action | Value | Description |
+|--------|-------|-------------|
+| Route to approver | `route_to_approver` | Direct routing |
+| Route to department head | `route_to_department` | Department-level routing |
+| Escalate to CFO | `route_to_cfo` | Executive escalation |
+| Add additional reviewer | `add_reviewer` | Add reviewer to existing chain |
 
 #### Approval Strategy
 
-| Strategy | Description |
-|----------|-------------|
-| Custom Workflow | Manually define approval steps (e.g., Legal Review, IT Security Check) |
-| Apply Financial Policy (DoA) | Route based on Financial Authority Limits defined in Global Settings |
+| Strategy | Value | Description |
+|----------|-------|-------------|
+| Custom Workflow | `custom` | Manually define approval steps |
+| Apply Financial Policy (DoA) | `financial_policy` | Route based on Financial Authority Limits from Global Settings |
 
 #### Routing Types (for Custom Workflow)
 
-| Type | Icon | Description |
-|------|------|-------------|
-| Sequential | ArrowRight | Approvers are routed one after another (Step 1 → Step 2 → Step 3) |
-| Parallel | Layers | All approvers receive the request simultaneously |
-| Line-Item Split | Network | Split invoice lines by coding (Cost Center, Project) for parallel approval, then merge |
+| Type | Value | Icon | Description | data-testid |
+|------|-------|------|-------------|-------------|
+| Sequential | `sequential` | ArrowRight | One after another | `routing-type-sequential` |
+| Parallel | `parallel` | Layers | All simultaneously | `routing-type-parallel` |
+| Line-Item Split | `line_split` | Network | Split by coding, parallel approval, merge | `routing-type-line_split` |
 
-#### Approver Configuration
+#### Approver Step Configuration
 
-| Field | Description |
-|-------|-------------|
-| Role Type | User Role, Hierarchy Relative, Specific User, or User Group |
-| Role Value | Specific role, hierarchy position, user name, or group name |
-| Approval Limit | Maximum amount this approver can approve |
-| Delegation | Allow delegation settings |
-| Time Limit | Hours/days to respond before escalation |
+Steps are added via `button-add-signoff-approver`. Each step has:
 
-#### Role Type Options
+| Field | Type | Options |
+|-------|------|---------|
+| Role Type | Select | User Role, Hierarchy Relative, Specific User, User Group |
+| Role Value | Text/Select | Depends on role type |
 
-| Role Type | Description | Examples |
-|-----------|-------------|----------|
-| User Role | Role-based lookup | Cost Center Owner, Project Manager, Department Head, Budget Owner |
-| Hierarchy Relative | Org chart based | Requester's Manager, Requester's Manager's Manager, Department Director |
-| Specific User | Named individual approver | John Smith (CFO), Sarah Johnson (VP Finance) |
-| User Group | Any member of a group can approve | IT Approvers, Finance Approvers, Executive Committee |
+**Role Type Suggestions:**
+
+| Role Type | Suggestions |
+|-----------|------------|
+| User Role | Cost Center Owner, Project Manager, Department Head, Budget Owner, Procurement Manager, Finance Controller, AP Manager, Category Manager |
+| Hierarchy Relative | Requester's Manager, Requester's Manager's Manager, Cost Center Manager, Department Director, Division VP, Executive Sponsor |
+| Specific User | John Smith (CFO), Sarah Johnson (VP Finance), Michael Chen (Controller), Emily Davis (AP Director), Robert Wilson (Treasury), Lisa Anderson (Procurement Lead) |
+| User Group | IT Approvers, Finance Approvers, Executive Committee, Legal Review Team, Procurement Team, Capital Expenditure Committee, Audit Committee |
+
+#### SLA Configuration
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| Enable SLA | Switch | Off | Enable time-based escalation |
+| SLA Days | Number Input | 3 | Days before escalation |
+| SLA Action | Select | reassign | `escalate` or `reassign` |
+| Escalation Role | Select | ap_manager | Target for escalation |
 
 #### Line-Item Split Configuration
 
-When Line-Item Split routing is selected, the following configuration panel appears:
+When `line_split` routing type is selected:
 
-| Field | Description |
-|-------|-------------|
-| Split By | Dropdown: Cost Center, Project, GL Account |
-| Approver Mappings | Table with columns: Dimension Value, Approver (user lookup) |
-| Default Approver | Fallback approver if no mapping matches (required) |
-| Add Mapping | Button to add new dimension → approver row |
+| Field | Type | Options | data-testid |
+|-------|------|---------|-------------|
+| Group Lines By | Select | Cost Center, Project Code (WBS), GL Account, Department, Item Category | `select-line-split-group-by` |
+| Route Each Group To | Select | Dynamic: Group Owner, Specific User, Specific Role | `select-line-split-route-to` |
+| Fallback Approver | Select | Route to AP Manager, Auto-Reject Line | `select-line-split-fallback` |
+| Header Charges | Radio | Largest Line Owner, Separate Approval | `radio-header-charges-largest`, `radio-header-charges-separate` |
+| Post-Split Workflow | Radio | Complete Workflow (mark_approved), Requires Final Sign-off (header_approver) | `radio-post-mark-approved`, `radio-post-header-approver` |
 
-**How It Works:**
-1. Invoice lines are grouped by the selected dimension (e.g., Cost Center)
+**How Line-Item Split Works:**
+1. Invoice lines are grouped by the selected dimension
 2. Each group is routed to its mapped approver in parallel
-3. Lines without a mapping go to the Default Approver
+3. Lines without a mapping go to the Fallback Approver
 4. All approvals must complete before invoice proceeds
 5. System merges approved lines into final approved invoice
-
-#### Real-Time Use Case Example
-
-**Scenario**: Multi-Department Invoice with Line-Item Split Routing
-
-**Rule Configuration**:
-- **Name**: "Route by Cost Center - Line Split"
-- **Approval Strategy**: Custom Workflow
-- **Routing Type**: Line-Item Split
-- **Split Criteria**: Cost Center
-- **Mappings**:
-  - CC-SALES → Sales Director
-  - CC-MARKETING → Marketing VP
-  - CC-IT → IT Director
-  - Default → AP Manager
-- **Flow Control**: Continue Processing
-
-**Invoice Flow**:
-
-```
-1. INVOICE ARRIVES
-   └── Source: Manually keyed by AP Clerk (Non-PO invoice)
-   └── Invoice #: INV-2024-5567
-   └── Supplier: Corporate Events Inc.
-   └── Amount: $45,000.00
-   └── Description: Annual Company Conference Expenses
-   └── Line Items (coded in Phase 3):
-       ├── Line 1: "Sales Team Dinner" - $12,000 → CC-SALES
-       ├── Line 2: "Marketing Materials & Booth" - $18,000 → CC-MARKETING
-       ├── Line 3: "AV Equipment Rental" - $8,000 → CC-IT
-       └── Line 4: "General Venue Costs" - $7,000 → CC-ADMIN
-
-2. PHASES 1-5 COMPLETE
-   └── Phase 1: Data Quality - PASSED ✓
-   └── Phase 2: Matching - No PO match required (direct coded) ✓
-   └── Phase 3: Coding - All lines coded ✓
-   └── Phase 4: Exception - No exceptions ✓
-   └── Phase 5: Auto-Approval - Amount exceeds threshold, SKIPPED
-
-3. PHASE 6: APPROVAL ROUTING RULES EXECUTE
-   └── Rule #1: "Route by Cost Center - Line Split" evaluates
-       └── Routing Type: Line-Item Split
-       └── Split Criteria: Cost Center
-
-4. LINE-ITEM SPLIT PROCESSING
-   └── Line 1 (CC-SALES, $12,000):
-       ├── Lookup: CC-SALES → Sales Director
-       └── Routed To: Sarah Johnson (Sales Director)
-       
-   └── Line 2 (CC-MARKETING, $18,000):
-       ├── Lookup: CC-MARKETING → Marketing VP
-       └── Routed To: Michael Chen (Marketing VP)
-       
-   └── Line 3 (CC-IT, $8,000):
-       ├── Lookup: CC-IT → IT Director
-       └── Routed To: Emily Davis (IT Director)
-       
-   └── Line 4 (CC-ADMIN, $7,000):
-       ├── Lookup: CC-ADMIN → No mapping found
-       └── Routed To: Robert Wilson (AP Manager - Default)
-
-5. PARALLEL APPROVAL REQUESTS CREATED
-   └── Approval Request #1: Sarah Johnson - $12,000 (Line 1)
-   └── Approval Request #2: Michael Chen - $18,000 (Line 2)
-   └── Approval Request #3: Emily Davis - $8,000 (Line 3)
-   └── Approval Request #4: Robert Wilson - $7,000 (Line 4)
-   └── All approvers notified simultaneously
-
-6. APPROVALS IN PROGRESS
-   └── Day 1:
-       ├── Sarah Johnson: APPROVED ✓
-       └── Emily Davis: APPROVED ✓
-   └── Day 2:
-       └── Michael Chen: APPROVED ✓
-   └── Day 3:
-       └── Robert Wilson: APPROVED ✓
-
-7. LINE MERGE & FINAL STATUS
-   └── All line approvals received
-   └── System merges approved lines
-   └── Invoice Status: FULLY APPROVED
-   └── Ready for payment processing
-```
-
-**Alternative Scenario: Sequential Approval**
-
-For high-value invoices requiring hierarchical approval:
-
-```
-Rule: "Sequential Approval for High-Value"
-├── Step 1: Cost Center Owner → Approves their portion
-├── Step 2: Finance Controller → Reviews total amount
-└── Step 3: CFO → Final sign-off (if > $50,000)
-
-Flow: Step 1 must complete before Step 2 begins, etc.
-```
 
 ---
 
 ## 5. Create/Edit Rule Dialog
 
-### 5.1 Dialog Structure
+### 5.1 Dialog Steps (Wizard Flow)
 
-The rule creation dialog is organized into collapsible sections:
+| Step | Value | Description |
+|------|-------|-------------|
+| Step 1: Select Type | `type` | Choose rule type via visual cards |
+| Step 2: AI Assistant | `ai` | AI-powered rule generation (optional) |
+| Step 3: Builder | `build` | Manual condition/action builder with tabs |
+| Step 4: Preview | `preview` | Review and confirm rule before saving |
 
-1. **Rule Details** (always visible)
-2. **Scope** (expandable)
-3. **Conditions** (expandable)
-4. **Actions** (expandable, varies by rule type)
-5. **Test & Validate** (expandable)
+### 5.2 Step 1: Select Type
 
-### 5.2 Rule Details Section
+Six visual cards displayed in a grid, one for each rule type. Each card shows:
+- Phase icon
+- Rule type label
+- Description
+- Phase badge (e.g., "Phase 1: Validate Input")
 
-| Field | Description | Required |
-|-------|-------------|----------|
-| Rule Name | Unique identifier for the rule | Yes |
-| Description | Detailed description of rule purpose | No |
-| Rule Type | One of six rule types | Yes |
-| Processing Mode | Rule-based, AI-assisted, or Agentic AI | Yes |
-| Priority | Execution order within phase (1-100) | Auto-calculated |
-| Stop Processing | Whether to stop after this rule matches | No (has intelligent defaults) |
+data-testid: `button-create-rule` opens the dialog.
 
-### 5.3 AI Generation Option
+### 5.3 Step 2: AI Assistant (Optional)
 
-Toggle: **Use AI to generate rule conditions**
-
-When enabled:
-- Text input appears for natural language description
-- AI suggests conditions based on description
+If user selects AI generation:
+- Chat-style interface with user/assistant messages
+- Text input for natural language description
+- AI generates rule conditions based on description
 - User can refine or accept suggestions
-- Rule marked with AI badge (sparkles icon)
+- Rule marked with AI badge (Sparkles icon)
 
-### 5.4 Validation
+**State**: `aiPrompt`, `aiMessages`, `isAiThinking`
 
-The dialog validates:
-- Required fields are populated
-- Rule name is unique within scope
-- Conditions are properly structured
-- Actions are valid for rule type
-- Scope permissions are met
+### 5.4 Step 3: Builder
 
-### 5.5 Test & Validate Section
+The builder is organized into tabs:
 
-| Feature | Description |
-|---------|-------------|
-| Test Run | Execute rule against sample invoices |
-| Sample Selection | Choose test invoices or use random sample |
-| Results Preview | Show which invoices would match |
-| Impact Analysis | Estimate processing time impact |
+| Tab | Content |
+|-----|---------|
+| Logic (Conditions) | Condition builder with nested AND/OR groups |
+| Actions | Action configuration (varies by rule type) |
+| Scope | Entity scope configuration (Global vs Specific) |
+
+**Header Fields:**
+
+| Field | Type | Required | data-testid |
+|-------|------|----------|-------------|
+| Rule Name | Text Input | Yes | — |
+| Description | Textarea | No | — |
+
+**Test Rule Button**: `button-test-rule` — Runs current logic against historical data and shows match count + sample invoices.
+
+### 5.5 Step 4: Preview
+
+Summary of configured rule before saving:
+- Rule name, description, type
+- Conditions summary
+- Actions summary
+- Scope
+- Save button: `button-save-rule-changes`
+
+### 5.6 Rule Details Drawer (Sheet)
+
+Clicking a rule card opens a Sheet showing:
+- Full rule details (name, description, type, scope)
+- Conditions and actions (editable inline)
+- Specialized settings (matching config, auto-approval guardrails, etc.)
+- Audit History timeline (per-rule changes)
+
+**Audit History Timeline**: Shows chronological changes with user avatars, action descriptions, and relative timestamps:
+- `created`: Rule creation
+- `updated`: Field changes with old → new values
+- `activated` / `deactivated`: Status changes
 
 ---
 
@@ -1008,98 +737,100 @@ IF (
 THEN [Actions]
 ```
 
-### 6.2 Condition Fields
+### 6.2 Condition Input Types
 
-| Element | Description |
-|---------|-------------|
-| Field | Invoice field to evaluate |
-| Operator | Comparison operator |
-| Value | Comparison value or field reference |
+| Input Type | Description | Used By |
+|------------|-------------|---------|
+| `threshold` | Numeric threshold with amount/percentage operators | Variance conditions |
+| `percentage` | Percentage value input | Rate-based conditions |
+| `boolean` | Pre-calculated true/false flag | Missing fields, duplicate checks |
+| `dropdown` | Select from predefined options | Category, status fields |
+| `text` | Free text input | Names, IDs, patterns |
+| `date` | Date picker/comparator | Date fields |
+| `currency` | Currency amount with $ prefix | Amount fields |
+| `validation` | Complex validation with multiple operator types | Data Quality fields |
+| `supplier_lookup` | Searchable supplier name picker | Supplier Name fields |
 
-### 6.3 Smart Condition Library
+### 6.3 Condition Libraries by Rule Type
 
-The condition builder provides pre-built condition types organized by category. Condition categories are context-sensitive and vary by rule type.
+Each rule type has its own condition library with categorized fields. Fields marked `preCalculated: true` are system-computed flags.
 
-#### Universal Categories (Available for All Rule Types)
+#### Smart Condition Library (Default for Exception Rules)
 
-| Category | Fields |
-|----------|--------|
-| Key Categories | Item Category, Supplier Category, Total Amount, GL Account |
-| Operational Scope | Company Code (Entity), Cost Center, Currency |
-| Specific Targets | Supplier Name, Contract Exists |
+| Category Key | Label | Fields |
+|--------------|-------|--------|
+| `matching_events` | Matching Exceptions | Price Variance, Quantity Variance, Tax Mismatch, Total Mismatch |
+| `process_flags` | Process & Validation Flags | Missing PO, Missing GRN, Duplicate, Future Dated |
+| `vendor_logic` | Supplier & Business Logic | Vendor Rating, Vendor Category, Total Amount |
+| `invoice_header` | Invoice Header Data | Vendor Name, Department, Cost Center, Payment Terms, PO Number |
+| `line_item` | Line Item Data | GL Code, Description |
 
-#### Data Quality (Phase 1) - Gatekeeper Condition Categories
+#### Data Quality (Phase 1) Condition Library
 
-Data Quality rules support comprehensive condition checking to catch issues before invoices proceed through the workflow:
+| Category Key | Label | Icon | Fields |
+|--------------|-------|------|--------|
+| `date_fields` | Date Fields | calendar | Invoice Date, Due Date, Received Date |
+| `format_id_fields` | Format & ID Fields | regex | PO Number, Supplier Tax ID, Invoice Number, Contract ID, Project Code, Delivery Note, IBAN |
+| `financial_fields` | Financial Fields | calculator | Total Amount, Tax Amount, Line Item Count |
+| `context_fields` | Context Fields | globe | Supplier Country, Ship-To Country, ERP System, Source, Invoice Type, Line Type, Supplier Name, Supplier Number |
+| `po_reference_checks` | PO & Reference Checks | file-text | Missing PO Number (boolean), PO Invalid/Closed (boolean) |
+| `vendor_compliance` | Vendor & Compliance | shield | Supplier Age (Days), Supplier Not Found, Supplier Blocked, Bank Details Changed, Contract Expired |
+| `data_integrity` | Data Integrity | alert-triangle | Suspected Duplicate, UOM Mismatch, Currency Mismatch, Zero Value Invoice |
 
-| Category | Fields | Description |
-|----------|--------|-------------|
-| Date Fields | Invoice Date, Due Date, Received Date | Date-based validation (older than, in future, before/after field) |
-| Format & ID Fields | PO Number, Tax ID, Invoice Number, Contract ID, IBAN | Regex pattern matching, format validation |
-| Financial Fields | Total Amount, Tax Amount (OCR), Line Item Count | Amount calculations, integrity checks |
-| Context Fields | Supplier Country, Ship-To Country, ERP System, Source | Entity-specific and origin validation |
-| Cross-Field Logic | Conditional Requirements | Require field based on another field's value |
-| **PO & Reference Checks** | Missing PO Number, PO Invalid/Closed | Validate PO references (Note: Missing GRN stays in Exception rules) |
-| **Vendor & Compliance** | Supplier Not Found, Supplier Blocked, Bank Details Changed, Contract Expired | Vendor validation and compliance checks |
-| **Data Integrity** | Suspected Duplicate, UOM Mismatch, Currency Mismatch, Zero Value Invoice | Data quality and integrity validation |
+**Note**: PO & Reference Checks, Vendor & Compliance, and Data Integrity categories were migrated from Exception Rules to Phase 1 for stronger "gatekeeper" functionality.
 
-**Note**: The PO & Reference Checks, Vendor & Compliance, and Data Integrity categories were migrated from Exception Rules to Phase 1 to provide stronger "gatekeeper" functionality. Missing Goods Receipt remains in Exception Rules (Phase 4) as it relates to matching workflows.
+**Date Field Operators**: Is Older Than (Days), Is In Future, Is Before (Field), Is After (Field)
 
-#### Exception (Phase 4) Condition Categories
+**Format & ID Field Operators**: Is Empty, Is Not Empty, Matches Regex Pattern, Does Not Match Regex Pattern, Contains, Does Not Contain. Fields with `showRegexInput: true` display regex pattern input.
 
-Exception rules handle runtime discrepancies discovered during matching and coding phases:
+**Financial Field Operators**: Does Not Equal Sum of Lines, Exceeds % of Net Amount, Is Negative, Greater Than, Less Than, Equals, Is Zero, Greater/Less Than PO Line Items.
 
-| Category | Fields | Description |
-|----------|--------|-------------|
-| Matching Discrepancies | Price Variance, Quantity Variance, Tax Variance, Unplanned Freight | Threshold-based variance detection with % or $ operators |
-| Receiving Issues | Missing Goods Receipt, Unexpected Line | GRN timing (enables Smart Wait) and unexpected line items |
-| Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code | Post-coding validation for required cost object fields |
-| Process & Workflow | Approval Limit Exceeded | Workflow-related exception triggers |
+#### Exception (Phase 4) Condition Library
 
-**Note**: Static validation conditions (Missing PO, PO Invalid, Supplier Not Found, etc.) have been migrated to Data Quality (Phase 1) for earlier detection. Exception rules now focus on runtime discrepancies that can only be detected after matching/coding phases complete.
+| Category Key | Label | Fields |
+|--------------|-------|--------|
+| `context_fields` | Context Fields | Total Amount, Supplier Name, Supplier Category, Cost Center, GL Account |
+| `matching_discrepancies` | Matching Discrepancies | Price Variance (%, $), Quantity Variance (%, $), Tax Variance (%, $), Unplanned Freight |
+| `receiving_issues` | Receiving Issues | Missing Goods Receipt, Unexpected Line |
+| `cost_objects` | Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code |
+| `process_workflow` | Process & Workflow | Approval Limit Exceeded |
 
-#### Matching (Phase 2) - Additional Categories
+**Context Fields Tooltip**: "Combine Context fields with Variances to create specific routing rules (e.g., 'If Price Variance > 10% AND Cost Center = IT')."
 
-| Category | Fields |
-|----------|--------|
-| PO Reference | PO Number Exists, PO Status |
-| Receipt Status | GRN Exists, GRN Date |
-| Contract Reference | Contract ID, Contract Type |
+#### Matching (Phase 2) Condition Library
 
-#### Coding & Allocation (Phase 3) - Additional Categories
+| Category Key | Label | Fields |
+|--------------|-------|--------|
+| `critical_segmentation` | Critical Segmentation | Item Category (with matching hint), Supplier Category, Total Amount, GL Account |
+| `operational_scope` | Operational Scope | Company Code, Cost Center, Currency |
+| `specific_targets` | Specific Targets | Supplier Name, Contract Exists |
 
-| Category | Fields |
-|----------|--------|
-| Expense Classification | Expense Category, Line Description Contains |
-| Supplier Type | Supplier Category, Supplier Type |
-| PO Data | PO Cost Center, PO GL Account (for inheritance) |
+**Matching Hints**: Item Category shows "IF Item Category = 'Service', THEN 2-Way Match"
 
-#### Exception (Phase 4) - Refactored Categories
+#### Coding & Allocation (Phase 3) Condition Library
 
-| Category | Fields |
-|----------|--------|
-| Matching Discrepancies | Price Variance (%, $), Quantity Variance (%, $), Tax Variance (%, $), Unplanned Freight |
-| Receiving Issues | Missing Goods Receipt (Smart Wait enabled), Unexpected Line |
-| Cost Objects | Missing GL Account, Missing Cost Center, Missing Profit Center, Missing Project/WBS, Missing Tax Code |
-| Process & Workflow | Approval Limit Exceeded |
+| Category Key | Label | Scope | Fields |
+|--------------|-------|-------|--------|
+| `line_item_details` | Line Item Details | line | Item Description, Item Category, Line Amount, Unit Price, SKU/Part Number |
+| `header_vendor` | Header & Vendor | global | Supplier Name, Supplier Category, Currency, Department, Total Amount, Supplier Country, Ship-to Country, Province/State |
 
-**Note**: Previous categories (Vendor & Compliance, Integrity & Fraud Flags, full PO & Receiving Issues) have been migrated to Data Quality (Phase 1).
+#### Auto-Approval (Phase 5) Condition Library
 
-#### Auto-Approval (Phase 5) - Additional Categories
+| Category Key | Label | Fields |
+|--------------|-------|--------|
+| `validation_trust` | Validation & Trust | Matching Status (Perfect Match/Within Tolerance/Exception), Vendor Trust Score (High/Medium/Low), Invoice Source (EDI/Portal/Scan) |
+| `vendor_origin` | Vendor & Origin | Supplier Name, Supplier Category, PO Number, Invoice Type |
+| `financial_scope` | Financial Scope | Total Amount, Currency |
+| `line_coding` | Line & Coding | GL Account, Item Category, Cost Center |
 
-| Category | Fields |
-|----------|--------|
-| Match Results | Match Status (Full Match, Within Tolerance, No Match) |
-| Amount Thresholds | Invoice Amount ≤ Threshold |
-| Supplier Trust | Preferred Vendor, Approved Supplier List |
+#### Approval Routing (Phase 6) Condition Library
 
-#### Approval Routing (Phase 6) - Additional Categories
-
-| Category | Fields |
-|----------|--------|
-| Financial Thresholds | Total Amount, Line Amount |
-| Routing Context | Company Code, Region, Department |
-| Special Handling | Rush Payment, International, Tax Sensitive |
+| Category Key | Label | Fields |
+|--------------|-------|--------|
+| `financial_scope` | Financial Scope | Total Amount, Total Tax Amount, Line Item Amount, Unit Price, Currency |
+| `organization_ownership` | Organization & Ownership | Cost Center, Department, Company Code, Requester Name |
+| `project_classification` | Project & Classification | GL Account, Project Code, Item Category, Item Description |
+| `vendor_invoice_details` | Vendor & Invoice Details | Supplier Name, Supplier Category, Invoice Date, Due Date, Is Non-PO Invoice, PO Number, Payment Terms, Invoice Urgency |
 
 ### 6.4 Available Operators
 
@@ -1110,20 +841,31 @@ Exception rules handle runtime discrepancies discovered during matching and codi
 | contains | Substring match | Text |
 | starts with | Prefix match | Text |
 | ends with | Suffix match | Text |
-| greater than | Numeric comparison | Number, Currency, Date |
-| less than | Numeric comparison | Number, Currency, Date |
-| greater or equal | Numeric comparison | Number, Currency, Date |
-| less or equal | Numeric comparison | Number, Currency, Date |
+| greater than / gt | Numeric comparison | Number, Currency, Date |
+| less than / lt | Numeric comparison | Number, Currency, Date |
+| greater or equal / gte | Numeric comparison | Number, Currency, Date |
+| less or equal / lte | Numeric comparison | Number, Currency, Date |
 | between | Range check | Number, Currency, Date |
 | is empty | Null/blank check | All |
 | is not empty | Has value check | All |
-| in list | Multiple value match | All |
+| in list / in | Multiple value match | All |
 | not in list | Exclude values | All |
-| matches pattern | Regex match | Text |
+| matches regex / matches_regex | Regex match | Text (Data Quality) |
+| not_matches_regex | Does not match regex | Text (Data Quality) |
+| gt_amount / gt_percent | Variance-specific | Threshold |
+| is_older_than_days | Days-based comparison | Date (Data Quality) |
+| is_in_future | Future date check | Date (Data Quality) |
+| is_before_field / is_after_field | Cross-field date comparison | Date (Data Quality) |
+| not_equals_sum_of_lines | Line total mismatch | Financial (Data Quality) |
+| exceeds_percent_of_net | Percentage of net | Financial (Data Quality) |
+| is_negative | Negative value check | Financial (Data Quality) |
+| is_zero | Zero value check | Financial (Data Quality) |
 
 ### 6.5 Multi-Entity Warning
 
-When scope includes multiple entities, conditions referencing entity-specific data (like supplier ID formats) display a warning:
+When scope includes multiple entities, conditions referencing ID-based fields display a warning:
+
+**ID-Based Fields**: `vendor_id`, `supplier_id`, `gl_account`, `cost_center`, `project_code`, `po_number`, `contract_id`, `material_number`, `asset_number`
 
 > "This condition may behave differently across company codes. Consider using entity-specific values or global identifiers."
 
@@ -1138,36 +880,30 @@ Within each phase, rules execute in priority order. The **Flow Control** setting
 | Setting | Icon | Behavior |
 |---------|------|----------|
 | Continue Processing | Green Arrow (→) | Evaluate next rule in phase |
-| Stop Processing | Red Stop | Skip remaining rules in this phase |
+| Stop Processing | Red Octagon | Skip remaining rules in this phase |
 
 ### 7.2 Intelligent Defaults
-
-New rules receive intelligent defaults based on their phase:
 
 | Phase | Default | Rationale |
 |-------|---------|-----------|
 | 1 - Data Quality | Continue | All validations should run |
 | 2 - Matching | Stop | First successful match applies |
 | 3 - Coding & Allocation | Continue | Multiple coding rules may apply |
-| 4 - Exception | Continue | All exception checks should run |
+| 4 - Variance & Controls | Continue | All exception checks should run |
 | 5 - Auto-Approval | Stop | First auto-approval rule applies |
 | 6 - Approval Routing | Continue | Multiple routing rules may apply |
 
 ### 7.3 Visual Indicators
 
-#### In Grid View (Cards)
-Flow status shown as badge on card
+**Grid View**: Flow status shown as badge on card
 
-#### In List View (Table)
-Dedicated "Flow" column with:
-- **Workflow icon header** with tooltip explaining execution logic
-- **Clickable indicators** to toggle flow setting inline
+**List View**: Dedicated "Flow" column with:
+- Workflow icon header with tooltip explaining execution logic
+- Clickable indicators to toggle flow setting inline
 - Green arrow (→) = Continue to next rule
 - Red octagon = Stop processing
 
 ### 7.4 Phase Transitions
-
-After all rules in a phase complete (or stop), processing moves to the next phase:
 
 ```
 Phase 1 Rules → Phase 2 Rules → Phase 3 Rules → Phase 4 Rules → Phase 5 Rules → Phase 6 Rules
@@ -1179,40 +915,51 @@ Phase 1 Rules → Phase 2 Rules → Phase 3 Rules → Phase 4 Rules → Phase 5 
 
 ### 8.1 Scope Levels
 
-| Scope | Icon | Description |
-|-------|------|-------------|
-| Global | Globe | Applies to all company codes |
-| Company Code | Building | Applies to specific company code |
-| Multi-Entity | Layers | Applies to selected company codes |
+| Scope | Type | Icon | Description |
+|-------|------|------|-------------|
+| Global | `global` | Globe | Applies to all company codes |
+| Specific | `specific` | Building2 | Applies to selected company codes |
 
-### 8.2 Scope Configuration
+### 8.2 Company Entity Options
 
-#### Global Scope
-- No additional configuration required
-- Rule applies universally
-- Cannot be overridden at company level
+| Value | Label | Region | ERP System |
+|-------|-------|--------|------------|
+| US-100 | US Operations | North America | SAP |
+| US-200 | US West Coast | North America | SAP |
+| CA-100 | Canada Operations | North America | SAP |
+| DE-100 | Germany HQ | Europe | SAP |
+| DE-200 | Germany South | Europe | SAP |
+| UK-100 | United Kingdom | Europe | Oracle |
+| FR-100 | France Operations | Europe | Oracle |
+| JP-100 | Japan Operations | Asia Pacific | NetSuite |
+| AU-100 | Australia | Asia Pacific | NetSuite |
 
-#### Company Code Scope
-| Field | Description |
-|-------|-------------|
-| Company Code | Select single company code |
-| ERP System | Associated ERP system (if applicable) |
+### 8.3 Scope Configuration
 
-#### Multi-Entity Scope (Specific Scope)
-| Field | Description |
-|-------|-------------|
-| Scope Type | Toggle: Global or Specific |
-| Company Codes | Multi-select checkboxes (when Specific is selected) |
-| ERP Systems | Multi-select checkboxes for filtering (SAP, Oracle, NetSuite, Dynamics) |
-| Apply Uniformly | Same rule logic for all selected entities |
+**EntityScope Interface:**
+```typescript
+interface EntityScope {
+  type: "global" | "specific";
+  companyCodes: string[];
+  erpSystems: string[];
+}
+```
 
 **UI Implementation:**
-- Radio buttons: "Global" (globe icon) or "Specific" (building icon)
+- Radio buttons: "Global" (Globe icon) or "Specific" (Building2 icon)
 - When "Specific" selected, shows company code grid with checkboxes
 - Each company code shows its associated ERP system badge
 - Select All / Deselect All convenience buttons
 
-### 8.3 Inheritance Model
+### 8.4 Scope Filters in UI
+
+| Filter | Value | Description |
+|--------|-------|-------------|
+| Show All Scopes | `all` | See complete rule catalog |
+| Global Rules Only | `global` | Only global rules |
+| {Company Code} | e.g., `US-100` | Rules scoped to specific entity |
+
+### 8.5 Inheritance Model
 
 ```
 Global Rules (base)
@@ -1220,70 +967,49 @@ Global Rules (base)
          └── Invoice-Specific Rules (runtime)
 ```
 
-- Company code rules execute **after** global rules
-- Can override global rule behavior
-- **Inherited** badge shows when viewing from company code context
-
-### 8.4 Scope Filters in UI
-
-The workspace supports filtering by scope:
-- **All Scopes**: See complete rule catalog
-- **Global**: Only global rules
-- **Company Code**: Filter by specific company code
-- Inherited rules show lock icon and "Inherited" badge
-
 ---
 
-## 9. Processing Modes
+## 9. Processing Modes & AI Integration
 
-### 9.1 Available Modes
+### 9.1 Available Modes (from SettingsContext)
 
-| Mode | Description | Use Case |
-|------|-------------|----------|
-| Rule-based | Traditional if-then logic | Predictable, auditable processing |
-| AI-assisted | AI suggests, human confirms | Learning phase, edge cases |
-| Agentic AI | Autonomous AI decisions | High-volume, low-risk scenarios |
+| Mode | Value | Description |
+|------|-------|-------------|
+| Rules Only | `rules-only` | Business Rules engine active. All 16+ custom rules execute. |
+| AI Assisted | `ai-assisted` | AI agents active with human-in-loop. Rules paused. |
+| AI Agents | `ai-agents` | Fully autonomous AI agents. Rules paused. |
 
-### 9.2 Rule-based Mode
+### 9.2 AI Mode Banner
 
-**Behavior**:
+When `currentAIMode` is not `rules-only`, a banner appears at the top of the page:
+
+| Mode | Banner Color | Banner Message |
+|------|-------------|----------------|
+| `ai-agents` | Amber | Indicates rules are paused, AI agents handle processing |
+| `ai-assisted` | Blue | Indicates AI-assisted mode with human approval |
+
+data-testid: `banner-business-rules-mode`
+
+### 9.3 Rule-based Mode (rules-only)
+
 - Conditions evaluated exactly as defined
 - Actions execute deterministically
 - Full audit trail of rule execution
 - No AI intervention
 
-**Best For**:
-- Compliance-critical rules
-- Auditor-visible logic
-- Consistent, repeatable outcomes
+### 9.4 AI-assisted Mode (ai-assisted)
 
-### 9.3 AI-assisted Mode
-
-**Behavior**:
 - AI analyzes invoice and context
 - Suggests condition matches with confidence score
 - Human reviews and approves AI suggestion
 - Learns from human decisions
 
-**Features**:
-- Confidence threshold setting
-- Auto-accept above threshold
-- Explanation of AI reasoning
-- Feedback loop for improvement
+### 9.5 Agentic AI Mode (ai-agents)
 
-### 9.4 Agentic AI Mode
-
-**Behavior**:
 - AI agent makes autonomous decisions
 - Operates within defined guardrails
 - Escalates uncertain cases
 - Self-optimizes over time
-
-**Guardrails**:
-- Maximum decision amount
-- Required confidence level
-- Excluded categories/suppliers
-- Audit sampling rate
 
 ---
 
@@ -1291,34 +1017,392 @@ The workspace supports filtering by scope:
 
 ### 10.1 Overview
 
-System Safety Nets are pre-configured rules that always execute last within their phase. They provide fallback behavior and ensure no invoice falls through without processing.
+System Safety Nets are pre-configured rules that always execute. They provide fallback behavior and ensure no invoice falls through without processing.
 
 ### 10.2 Characteristics
 
 | Attribute | Description |
 |-----------|-------------|
-| Visibility | Always shown in separate "System Safety Nets" section |
-| Editability | Cannot be modified or deleted by users |
-| Priority | Execute after all custom rules |
+| Visibility | Shown in separate "System Safety Nets" section |
+| Editability | Cannot be modified or deleted by users (Lock icon) |
+| Priority | Execute after all custom rules (em-dash "—" in priority column) |
 | Status | Always active |
 | Scope | Global (apply to all entities) |
+| Badge | "System" badge on each rule |
 
-### 10.3 Default Safety Net Rules
+### 10.3 System Rule Types in Code
 
-| Rule | Phase | Behavior |
-|------|-------|----------|
-| Required Field Check | 1 | Ensure critical fields populated |
-| Default Exception Handler | 4 | Catch unhandled exceptions |
-| Fallback Approval Route | 6 | Route to AP Manager if no rule matches |
-| Audit Trail Logger | All | Log all rule execution for compliance |
+**Exception System Rules:**
+
+| Rule Name | Description | Metrics Count |
+|-----------|-------------|---------------|
+| Standard Price Variance | System-generated price variance detection | 89 |
+| Quantity Mismatch | System-generated quantity mismatch detection | 45 |
+| Missing PO Number | System-generated missing PO detection | 156 |
+| Tax Mismatch | System-generated tax variance detection | 67 |
+| Suspected Duplicate | System-generated duplicate invoice flag | 23 |
+
+**Coding System Rules (Tax Code Mappings):**
+
+| Rule Name | Tax Code | Rate | Scope |
+|-----------|----------|------|-------|
+| Tax Code: HST - Ontario (CA) | HST13 | 13% | CA-100 |
+| Tax Code: GST - British Columbia (CA) | GST5+PST7 | 12% | CA-100 |
+| Tax Code: UST - Germany | UST19 | 19% | DE-100, DE-200 |
+| Tax Code: VAT - UK Standard | VAT20 | 20% | UK-100 |
+| Tax Code: TVA - France Standard | TVA20 | 20% | FR-100 |
+| Tax Code: Sales Tax - US Average | SALES | 8% | US-100, US-200 |
 
 ### 10.4 UI Presentation
 
-- Displayed in gray/muted styling
+- Gray/muted styling with reduced opacity
 - Lock icon indicates non-editable
 - "System" badge on each rule
-- Em-dash (—) in priority column (no reordering allowed)
-- Actions column shows disabled state with tooltip
+- Em-dash (—) in priority column (no reordering)
+- Actions column shows disabled state
+- Collapsible under "System Safety Nets" phase header
+
+---
+
+## 11. TypeScript Interfaces
+
+### 11.1 Core Types
+
+```typescript
+type RuleType = "auto_approval" | "routing" | "coding_allocation" | "exception" | "validation" | "matching";
+type RuleCategory = "all" | "validation" | "matching" | "coding" | "exception" | "approval" | "routing";
+type ViewMode = "card" | "list";
+type MetricsTimeframe = "7d" | "30d" | "90d" | "all";
+type SortColumn = "priority" | "name" | "type" | "status";
+type SortDirection = "asc" | "desc";
+type LogicOperator = "AND" | "OR";
+type RoutingType = "sequential" | "parallel" | "line_split";
+type ApprovalStrategy = "custom" | "financial_policy";
+type RoleType = "user_role" | "hierarchy_relative" | "specific_user" | "user_group" | "ap_specialist" | "ap_manager";
+type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency" | "validation" | "supplier_lookup";
+```
+
+### 11.2 Data Models
+
+```typescript
+interface Condition {
+  id: string;
+  field: string;
+  operator: string;
+  value: string;
+}
+
+interface ConditionGroup {
+  id: string;
+  combinator: LogicOperator;
+  conditions: Condition[];
+  groups: ConditionGroup[];
+}
+
+interface Action {
+  id: string;
+  type: string;
+  value: string;
+  roleType?: RoleType;
+  roleValue?: string;
+  auditComment?: string;
+  approvalNote?: string;
+  creditReason?: string;
+  creditAmountType?: string;
+  creditSpecificAmount?: string;
+  creditDeadline?: string;
+  creditMessage?: string;
+  blockReason?: string;
+  holdReason?: string;
+  subStatusMode?: "auto" | "custom";
+  customSubStatus?: string;
+}
+
+interface BusinessRule {
+  id: string;
+  name: string;
+  description: string;
+  ruleType: RuleType;
+  conditionGroups: ConditionGroup;
+  actions: Action[];
+  isActive: boolean;
+  aiGenerated: boolean;
+  createdAt: string;
+  priority: number;
+  routingType?: RoutingType;
+  approvalStrategy?: ApprovalStrategy;
+  isSystemRule?: boolean;
+  conditionSummary?: string;
+  stopProcessing?: boolean;
+  matchingConfig?: MatchingConfig;
+  lineSplitConfig?: LineSplitConfig;
+  metricsCount?: number;
+  lastTriggeredAt?: string | null;
+  scope?: EntityScope;
+  auditHistory?: AuditLogEntry[];
+  specializedSettings?: RuleSpecializedSettings;
+}
+
+interface EntityScope {
+  type: "global" | "specific";
+  companyCodes: string[];
+  erpSystems: string[];
+}
+
+interface AuditLogEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  action: "created" | "updated" | "activated" | "deactivated" | "deleted";
+  timestamp: string;
+  field?: string;
+  oldValue?: string;
+  newValue?: string;
+  description: string;
+}
+
+interface GlobalAuditEntry {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  action: "reorder" | "create" | "delete" | "flow_control";
+  timestamp: string;
+  title: string;
+  detail: string;
+  phase?: string;
+  ruleName?: string;
+}
+```
+
+### 11.3 Matching Configuration
+
+```typescript
+type MatchingModel = "2_way_match" | "3_way_match" | "4_way_match" | "contract_compliance";
+type FreightLogic = "strict_match" | "allow_variance" | "auto_approve_small" | "po_header_buffer";
+
+interface MatchingConfig {
+  model: MatchingModel;
+  contractSource?: string;
+  allowPartialPayments: boolean;
+  aiFeatures: {
+    uomConversion: boolean;
+    fuzzyMatch: boolean;
+    fuzzyConfidence: number;
+  };
+  tolerances: {
+    priceAmountUnder: string;
+    priceAmountOver: string;
+    pricePercentUnder: string;
+    pricePercentOver: string;
+    quantityUnit: "percent" | "units";
+    quantityUnder: string;
+    quantityOver: string;
+    validateHeaderCharges: boolean;
+    taxAmountUnder: string;
+    taxAmountOver: string;
+    taxPercentUnder: string;
+    taxPercentOver: string;
+    freightLogic: FreightLogic;
+    freightVariance: string;
+    freightSmallAmount: string;
+  };
+  smartWait: {
+    enabled: boolean;
+    pollingDays: string;
+  };
+}
+```
+
+### 11.4 Line-Item Split Configuration
+
+```typescript
+type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "item_category";
+type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
+type LineSplitFallback = "ap_manager" | "auto_reject";
+type LineSplitPostAction = "mark_approved" | "header_approver";
+type HeaderChargesApproval = "largest_line_owner" | "separate_approval";
+
+interface LineSplitConfig {
+  groupBy: LineSplitGroupBy;
+  routeTo: LineSplitRouteTo;
+  routeToValue: string;
+  fallback: LineSplitFallback;
+  headerChargesApproval: HeaderChargesApproval;
+  freightRouteTo?: string;
+  freightRouteToValue?: string;
+  postAction: LineSplitPostAction;
+  headerApproverStrategy: ApprovalStrategy;
+  signoffSteps: LineSplitSignoffStep[];
+}
+
+interface LineSplitSignoffStep {
+  id: string;
+  roleType?: RoleType;
+  roleValue?: string;
+}
+```
+
+### 11.5 Specialized Settings
+
+```typescript
+interface MatchingSettings {
+  toleranceType: "amount" | "percentage";
+  toleranceValue: number;
+  allowPartialMatch: boolean;
+  requireReceiptMatch: boolean;
+}
+
+interface AutoApprovalSettings {
+  maxAutoApprovalAmount: number;
+  auditSamplingRate: number;
+  postingStrategy: "post_immediately" | "wait_for_due_date";
+  holdDaysBuffer: number;
+  sendDigestEmail: boolean;
+  digestEmailRecipient: string;
+}
+
+interface CodingSettings {
+  invoiceType: "non_po" | "po_only" | "all";
+  overwriteExistingValues: boolean;
+  splitAllocations: boolean;
+  defaultCostCenter: string;
+}
+
+interface RoutingSettings {
+  approvalStrategy: "direct" | "chain_of_command";
+  routingMode: "sequential" | "parallel";
+  skipIfAutoApproved: boolean;
+}
+
+interface DataQualitySettings {
+  validationStrictness: "block" | "warn";
+  createException: boolean;
+}
+
+interface RuleSpecializedSettings {
+  matching?: MatchingSettings;
+  autoApproval?: AutoApprovalSettings;
+  coding?: CodingSettings;
+  routing?: RoutingSettings;
+  dataQuality?: DataQualitySettings;
+}
+
+interface SplitAllocationConfig {
+  mode: "percentage" | "fixed";
+  allocations: AllocationRow[];
+}
+
+interface AllocationRow {
+  id: string;
+  gl: string;
+  costCenter: string;
+  project: string;
+  value: number;
+}
+
+interface TestResult {
+  isLoading: boolean;
+  matchCount: number | null;
+  sampleInvoices: { id: string; vendor: string; amount: string }[];
+}
+```
+
+### 11.6 Complete State Variables
+
+```typescript
+// View & Navigation
+const [rules, setRules] = useState<BusinessRule[]>(initialRules);
+const [isDialogOpen, setIsDialogOpen] = useState(false);
+const [viewMode, setViewMode] = useState<ViewMode>("card");
+const [activeCategory, setActiveCategory] = useState<RuleCategory>("all");
+const [collapsedPhases, setCollapsedPhases] = useState<Set<number | "system">>(new Set());
+const [searchQuery, setSearchQuery] = useState("");
+const [sortColumn, setSortColumn] = useState<SortColumn>("priority");
+const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
+const [metricsTimeframe, setMetricsTimeframe] = useState<MetricsTimeframe>("30d");
+
+// Wizard State
+const [dialogStep, setDialogStep] = useState<"type" | "build" | "ai" | "preview">("type");
+const [selectedType, setSelectedType] = useState<RuleType | null>(null);
+const [useAI, setUseAI] = useState(false);
+
+// Rule Builder Fields
+const [ruleName, setRuleName] = useState("");
+const [ruleDescription, setRuleDescription] = useState("");
+const [conditionGroups, setConditionGroups] = useState<ConditionGroup>(createDefaultConditionGroup());
+const [actions, setActions] = useState<Action[]>([{ id: "1", type: "", value: "" }]);
+const [approvalStrategy, setApprovalStrategy] = useState<ApprovalStrategy>("custom");
+const [routingType, setRoutingType] = useState<RoutingType>("sequential");
+const [actionLogic, setActionLogic] = useState<"and" | "or">("or");
+const [testResult, setTestResult] = useState<TestResult>({ isLoading: false, matchCount: null, sampleInvoices: [] });
+
+// SLA Configuration
+const [slaEnabled, setSlaEnabled] = useState(false);
+const [slaDays, setSlaDays] = useState("3");
+const [slaAction, setSlaAction] = useState<"escalate" | "reassign">("reassign");
+const [slaEscalationRole, setSlaEscalationRole] = useState("ap_manager");
+
+// AI Builder
+const [aiPrompt, setAiPrompt] = useState("");
+const [aiMessages, setAiMessages] = useState<{ role: "user" | "assistant"; content: string }[]>([]);
+const [isAiThinking, setIsAiThinking] = useState(false);
+
+// Matching Configuration
+const [matchingConfig, setMatchingConfig] = useState<MatchingConfig>(defaultMatchingConfig);
+const [matchingConfigTab, setMatchingConfigTab] = useState<"strategy" | "tolerances">("strategy");
+
+// Line-Item Split Configuration
+const [lineSplitConfig, setLineSplitConfig] = useState<LineSplitConfig>(defaultLineSplitConfig);
+```
+
+---
+
+## 12. Mock Data Reference
+
+### 12.1 Initial Custom Rules (16 Rules)
+
+| # | Name | Type | Phase | Active | AI | Scope | Priority | Metrics |
+|---|------|------|-------|--------|----|----|----------|---------|
+| 1 | Auto-Approve Small Purchases | auto_approval | 5 | Yes | Yes | Global | 10 | 340 |
+| 2 | Route High-Value Invoices | routing | 6 | Yes | No | Global | 20 | 127 |
+| 3 | GL Code Assignment for IT Services | coding_allocation | 3 | Yes | No | Global | 30 | 891 |
+| 4 | Flag Price Variances | exception | 4 | Yes | Yes | Global | 40 | 234 |
+| 5 | Line Total Mismatch Check | validation | 1 | Yes | No | Global | 10 | 1247 |
+| 6 | 3-Way Match for Materials | matching | 2 | Yes | No | Global | 10 | 1523 |
+| 7 | Match Service Contracts | matching | 2 | Yes | No | Global | 20 | 456 |
+| 8 | GL Code for Marketing Spend | coding_allocation | 3 | Yes | Yes | Global | 40 | 567 |
+| 9 | Auto-Approve Utility Bills | auto_approval | 5 | Yes | No | Global | 20 | 89 |
+| 10 | Route International Payments | routing | 6 | Yes | No | Global | 30 | 203 |
+| 11 | Validate Invoice Date Age | validation | 1 | Yes | No | Global | 20 | 2341 |
+| 12 | Rush Payment Routing | routing | 6 | No | No | Global | 25 | 34 |
+| 13 | UK VAT Format Validation | validation | 1 | Yes | No | UK-100 | 30 | 445 |
+| 14 | Oracle ERP GL Mapping | coding_allocation | 3 | Yes | No | UK-100 | 50 | 234 |
+| 15 | NetSuite Auto-Posting | auto_approval | 5 | Yes | No | JP-100, AU-100 | 30 | 156 |
+| 16 | APAC Compliance Check | routing | 6 | Yes | No | JP-100, AU-100 | 40 | 78 |
+
+### 12.2 Per-Rule Audit History (Mock)
+
+| User | Action | Description | Timing |
+|------|--------|-------------|--------|
+| Mike S. | updated | Changed Condition: Amount > $500 → $1,000 | 2 hours ago |
+| Sarah J. | activated | Activated Rule | 1 day ago |
+| Mike S. | updated | Updated Description | 3 days ago |
+| Emily D. | created | Created Rule | 7 days ago |
+
+### 12.3 Global Audit History (Mock)
+
+| User | Action | Title | Detail | Timing |
+|------|--------|-------|--------|--------|
+| Mike S. | reorder | Reordered rules in Phase 1 | Moved 'Line Total Mismatch' from #3 to #1 | 10 mins ago |
+| Sarah J. | flow_control | Updated Flow Control for 'Rush Payment Routing' | Enabled Stop Execution | 2 hours ago |
+| Emily D. | delete | Deleted Rule 'Old VAT Check' | Rule removed from Phase 2 | 5 hours ago |
+| Mike S. | create | Created new rule 'Auto-Approve Low Value' | Added to Phase 5 | 1 day ago |
+| Sarah J. | reorder | Reordered rules in Phase 6 | Moved 'CFO Approval Required' from #2 to #1 | 2 days ago |
+| Emily D. | flow_control | Updated Flow Control for 'Large Invoice Review' | Disabled Stop Execution | 3 days ago |
 
 ---
 
@@ -1374,7 +1458,18 @@ System Safety Nets are pre-configured rules that always execute last within thei
 
 ---
 
-## Appendix C: Glossary
+## Appendix C: External Components
+
+The Business Rules page uses two extracted components:
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| `BusinessRuleCard` | `@/components/BusinessRuleCard` | Rule card rendering in grid view |
+| `RuleConfigurationForm` | `@/components/RuleConfigurationForm` | Shared rule configuration form (used in dialogs and drawers) |
+
+---
+
+## Appendix D: Glossary
 
 | Term | Definition |
 |------|------------|
@@ -1390,6 +1485,22 @@ System Safety Nets are pre-configured rules that always execute last within thei
 | Smart Wait | Feature to delay processing while awaiting GRN |
 | UoM | Unit of Measure |
 | Contract Compliance | Matching model for validating invoices against contract terms and rates |
+| Scope Detection | Auto-detection of header-level vs line-level scope based on condition fields |
+| Line-Item Split | Routing type that splits invoice lines by coding dimension for parallel approval |
+| preCalculated | Flag indicating condition value is computed by the system (boolean flag) |
+| SettingsContext | React Context providing shared `aiMode` state across pages |
+
+---
+
+## Version History
+
+| Version | Date | Author | Changes |
+|---------|------|--------|---------|
+| 1.0 | Oct 2025 | Product Team | Initial release |
+| 2.0 | Nov 2025 | Product Team | Added matching models, smart wait, exception actions |
+| 3.0 | Dec 2025 | Product Team | Added line-item split routing, condition migration from Exception to Data Quality |
+| 3.1 | Jan 2026 | Product Team | Added use case examples, AI generation, test & validate |
+| 4.0 | Mar 2026 | Product Team | Complete spec rewrite from live UI. Added: all data-testid attributes, complete TypeScript interfaces, 6 condition libraries with full field catalogs, sequential action filtering for Data Quality, matching tolerance configuration details, split allocation config, line-item split config, scope detection logic, AI mode banner integration with SettingsContext, all mock data (16 custom rules + system rules + audit history), global audit timeline, external component references, state variable listing |
 
 ---
 
