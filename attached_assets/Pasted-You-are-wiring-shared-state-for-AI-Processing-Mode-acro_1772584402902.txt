@@ -1,0 +1,306 @@
+You are wiring shared state for AI Processing Mode 
+across 4 existing files and creating 1 new file.
+All the UI is already built. This is purely a state
+connection task — no visual changes anywhere.
+
+RULES:
+- Zero UI changes. Zero layout changes. 
+  Zero new components.
+- Use exact file paths shown below.
+- TypeScript strict — no implicit any.
+- Do not install packages. React is already available.
+- The @/ alias maps to src/ in this project.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILE 1 — CREATE: src/context/SettingsContext.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Create this file at src/context/SettingsContext.tsx 
+with the exact content below:
+
+import { 
+  createContext, 
+  useContext, 
+  useState, 
+  type ReactNode 
+} from "react";
+
+export type AIMode = 
+  "rules-only" | "ai-assisted" | "ai-agents";
+
+interface SettingsContextValue {
+  aiMode: AIMode;
+  setAiMode: (mode: AIMode) => void;
+  confidenceThreshold: number;
+  setConfidenceThreshold: (value: number) => void;
+}
+
+const SettingsContext = createContext
+  SettingsContextValue | null
+>(null);
+
+const STORAGE_KEY_MODE = "alevate_ai_mode";
+const STORAGE_KEY_THRESHOLD = 
+  "alevate_confidence_threshold";
+
+function readStoredMode(): AIMode {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY_MODE);
+    if (
+      v === "rules-only" || 
+      v === "ai-assisted" || 
+      v === "ai-agents"
+    ) return v;
+  } catch {}
+  return "ai-assisted";
+}
+
+function readStoredThreshold(): number {
+  try {
+    const v = localStorage.getItem(
+      STORAGE_KEY_THRESHOLD
+    );
+    if (v) {
+      const n = parseInt(v, 10);
+      if (!isNaN(n) && n >= 50 && n <= 99) return n;
+    }
+  } catch {}
+  return 85;
+}
+
+export function SettingsProvider({ 
+  children 
+}: { 
+  children: ReactNode 
+}) {
+  const [aiMode, setAiModeState] = 
+    useState<AIMode>(readStoredMode);
+
+  const [confidenceThreshold, setThresholdState] = 
+    useState<number>(readStoredThreshold);
+
+  const setAiMode = (mode: AIMode) => {
+    setAiModeState(mode);
+    try {
+      localStorage.setItem(STORAGE_KEY_MODE, mode);
+    } catch {}
+  };
+
+  const setConfidenceThreshold = (n: number) => {
+    setThresholdState(n);
+    try {
+      localStorage.setItem(
+        STORAGE_KEY_THRESHOLD, 
+        String(n)
+      );
+    } catch {}
+  };
+
+  return (
+    <SettingsContext.Provider
+      value={{
+        aiMode,
+        setAiMode,
+        confidenceThreshold,
+        setConfidenceThreshold,
+      }}
+    >
+      {children}
+    </SettingsContext.Provider>
+  );
+}
+
+export function useSettings(): SettingsContextValue {
+  const ctx = useContext(SettingsContext);
+  if (!ctx) throw new Error(
+    "useSettings must be used within SettingsProvider"
+  );
+  return ctx;
+}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILE 2 — MODIFY: src/App.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1 — Add one import line after the last 
+existing import (after the PaymentTerms import):
+
+  import { SettingsProvider } from 
+    "@/context/SettingsContext";
+
+STEP 2 — In the App component JSX, wrap 
+QueryClientProvider's immediate child with 
+SettingsProvider. 
+
+Find this exact block:
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+
+Replace with:
+  <QueryClientProvider client={queryClient}>
+    <SettingsProvider>
+    <TooltipProvider>
+
+Then find the matching closing tags block:
+    </TooltipProvider>
+  </QueryClientProvider>
+
+Replace with:
+    </TooltipProvider>
+    </SettingsProvider>
+  </QueryClientProvider>
+
+SettingsProvider sits inside QueryClientProvider 
+(so it can use query hooks in future if needed) 
+and outside everything else so all routes can 
+read from it.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILE 3 — MODIFY: src/pages/settings/GlobalSettings.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+This file SETS the shared mode state.
+
+STEP 1 — Add import. Find the first import line 
+in the file and add after all existing imports:
+
+  import { useSettings, type AIMode } from 
+    "@/context/SettingsContext";
+
+STEP 2 — Remove local AIMode type declaration.
+Find and delete this exact line (around line 52):
+
+  type AIMode = "rules-only" | "ai-assisted" | "ai-agents";
+
+It is now imported from context. Do not remove 
+the getModeTransitionContent function — keep it.
+
+STEP 3 — Replace local state with context.
+Find these two lines (around lines 711-712):
+
+  const [confidenceThreshold, setConfidenceThreshold] = useState([85]);
+  const [aiMode, setAiMode] = useState<AIMode>("ai-assisted");
+
+Replace them with:
+
+  const { 
+    aiMode, 
+    setAiMode, 
+    confidenceThreshold: confidenceThresholdRaw, 
+    setConfidenceThreshold: setConfidenceThresholdRaw 
+  } = useSettings();
+  // Adapt number ↔ [number] for the Slider component
+  const confidenceThreshold = [confidenceThresholdRaw];
+  const setConfidenceThreshold = (v: number[]) => 
+    setConfidenceThresholdRaw(v[0]);
+
+This adapter keeps every existing Slider usage 
+(value={confidenceThreshold}, 
+onValueChange={setConfidenceThreshold},
+confidenceThreshold[0]) completely unchanged.
+No other edits needed in GlobalSettings.tsx.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILE 4 — MODIFY: src/pages/BusinessRules.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+This file READS the shared mode state.
+
+STEP 1 — Add import after the last existing 
+import in the file:
+
+  import { useSettings } from 
+    "@/context/SettingsContext";
+
+STEP 2 — Find this exact line (around line 4085):
+
+  const [currentAIMode] = useState<"rules-only" | "ai-assisted" | "ai-agents">("ai-assisted");
+
+Replace it with:
+
+  const { aiMode: currentAIMode } = useSettings();
+
+The banner JSX already uses currentAIMode — 
+it now reads live from shared context.
+No other changes needed in BusinessRules.tsx.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+FILE 5 — MODIFY: src/pages/Agents.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+This file READS the shared mode state.
+
+STEP 1 — Add import after the last existing 
+import in the file:
+
+  import { useSettings } from 
+    "@/context/SettingsContext";
+
+STEP 2 — Find this exact line (around line 830):
+
+  const [currentAIMode] = useState<"rules-only" | "ai-assisted" | "ai-agents">("ai-assisted");
+
+Replace it with:
+
+  const { aiMode: currentAIMode } = useSettings();
+
+The banner JSX already uses currentAIMode —
+it now reads live from shared context.
+No other changes needed in Agents.tsx.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VALIDATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. src/context/SettingsContext.tsx exists and 
+   exports SettingsProvider, useSettings, 
+   and AIMode type.
+
+2. App.tsx wraps its provider tree with 
+   <SettingsProvider> between 
+   QueryClientProvider and TooltipProvider. 
+   SettingsProvider appears exactly once.
+
+3. GlobalSettings.tsx no longer declares 
+   a local AIMode type (imported from context). 
+   Local aiMode and confidenceThreshold 
+   useState calls are gone. All existing 
+   Slider and mode card JSX is unchanged.
+
+4. BusinessRules.tsx and Agents.tsx no longer 
+   declare local currentAIMode useState. 
+   Both use useSettings() instead. 
+   All existing banner JSX is unchanged.
+
+5. Navigate to Settings → Global Settings. 
+   AI Processing Mode cards render. 
+   "AI Assisted" is active by default 
+   on first load.
+
+6. Switch to "AI Agents" via the 
+   confirm dialog. Navigate to 
+   /rules (Business Rules) WITHOUT 
+   refreshing. The amber banner 
+   "Custom Business Rules are inactive" 
+   is visible immediately.
+
+7. Navigate to /agents (Digital Workforce). 
+   No banner appears (mode is AI Agents, 
+   not Rules Only).
+
+8. Switch to "Rules Only". Navigate to 
+   /agents. The slate "AI Agents are 
+   inactive" banner appears.
+
+9. Hard refresh the browser. The last 
+   selected mode is restored from 
+   localStorage. No flicker to default.
+
+10. TypeScript compiles with zero errors 
+    across all 5 files. No implicit any. 
+    No duplicate AIMode type declarations.
+
+11. No visual regressions on any page. 
+    Every pixel looks identical to before 
+    except the banner state responding 
+    to the live mode value.

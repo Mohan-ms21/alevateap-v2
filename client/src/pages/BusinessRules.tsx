@@ -34,6 +34,7 @@ import {
   XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye, Receipt,
   TriangleAlert as TriangleAlertIcon, ShieldCheck as ShieldCheckIcon
 } from "lucide-react";
+import { useSettings } from "@/context/SettingsContext";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -4082,7 +4083,7 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
 
 export default function BusinessRules() {
   const { toast } = useToast();
-  const [currentAIMode] = useState<"rules-only" | "ai-assisted" | "ai-agents">("ai-assisted");
+  const { aiMode: currentAIMode } = useSettings();
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");

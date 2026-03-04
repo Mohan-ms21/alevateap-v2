@@ -23,6 +23,7 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useSettings, type AIMode } from "@/context/SettingsContext";
 
 type SettingsSection = "general" | "financial" | "governance" | "kpis" | "audit";
 
@@ -48,8 +49,6 @@ const autonomyDescriptions: Record<string, string> = {
   "ai-assisted": "AI provides suggestions and flags exceptions. Humans approve all actions.",
   "ai-agents": "Fully autonomous processing with AI agents. Exceptions escalated to humans.",
 };
-
-type AIMode = "rules-only" | "ai-assisted" | "ai-agents";
 
 function getModeTransitionContent(from: AIMode, to: AIMode) {
   if (to === "ai-agents") {
@@ -708,8 +707,14 @@ export default function GlobalSettings() {
   const [entityScope, setEntityScope] = useState("global");
 
   // General & AI Settings
-  const [confidenceThreshold, setConfidenceThreshold] = useState([85]);
-  const [aiMode, setAiMode] = useState<AIMode>("ai-assisted");
+  const {
+    aiMode,
+    setAiMode,
+    confidenceThreshold: confidenceThresholdRaw,
+    setConfidenceThreshold: setConfidenceThresholdRaw
+  } = useSettings();
+  const confidenceThreshold = [confidenceThresholdRaw];
+  const setConfidenceThreshold = (v: number[]) => setConfidenceThresholdRaw(v[0]);
   const [pendingMode, setPendingMode] = useState<AIMode | null>(null);
   const [showModeConfirm, setShowModeConfirm] = useState(false);
   const [baseCurrency, setBaseCurrency] = useState("USD");

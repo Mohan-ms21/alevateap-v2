@@ -43,6 +43,7 @@ import MasterDataTaxCodes from "@/pages/settings/master-data/TaxCodes";
 import Currencies from "@/pages/settings/master-data/Currencies";
 import PaymentMethods from "@/pages/settings/master-data/PaymentMethods";
 import PaymentTerms from "@/pages/settings/master-data/PaymentTerms";
+import { SettingsProvider } from "@/context/SettingsContext";
 
 function Router() {
   return (
@@ -93,6 +94,7 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <SettingsProvider>
       <TooltipProvider>
         <PageLoaderProvider>
           <GuideManagerProvider>
@@ -111,6 +113,7 @@ export default function App() {
           </GuideManagerProvider>
         </PageLoaderProvider>
       </TooltipProvider>
+      </SettingsProvider>
     </QueryClientProvider>
   );
 }

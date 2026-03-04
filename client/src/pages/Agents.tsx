@@ -11,6 +11,7 @@ import {
   File, ChevronDown, ChevronUp, Info, Wand2, ScanLine, PlusCircle, GripVertical,
   ShieldAlert, ShieldCheck, Pencil, TriangleAlert, CircleDashed
 } from "lucide-react";
+import { useSettings } from "@/context/SettingsContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -827,7 +828,7 @@ function PipelineAgentRow({ agent, onViewLogs }: { agent: AgentConfig; onViewLog
 }
 
 export default function Agents() {
-  const [currentAIMode] = useState<"rules-only" | "ai-assisted" | "ai-agents">("ai-assisted");
+  const { aiMode: currentAIMode } = useSettings();
   const [agents, setAgents] = useState<AgentConfig[]>([...preTrainedAgents, ...mockAgents]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<"select" | "configure">("select");
