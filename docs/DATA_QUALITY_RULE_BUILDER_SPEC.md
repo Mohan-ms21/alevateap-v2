@@ -1,8 +1,17 @@
-# Data Quality Rule Builder - Complete Field & Option Reference
+# Data Quality Rule Builder - Functional Specification
+
+> **Version:** 3.0
+> **Last Updated:** March 2026
+> **Phase:** 1 of 6 (Validate Input)
+> **Default Flow Control:** Continue (Run All)
+
+---
 
 ## Overview
 
 The Data Quality Rule Builder (Phase 1 in the 6-phase invoice processing pipeline) validates incoming invoice data for format correctness, logical consistency, and compliance before any matching or coding occurs. Rules created here catch issues at the earliest possible stage.
+
+Data Quality rules focus on advanced logic checks (date comparisons, regex validation, cross-field requirements, financial integrity). Simple mandatory field checks belong in **Field Settings**, not here.
 
 ---
 
@@ -17,12 +26,49 @@ The Data Quality Rule Builder (Phase 1 in the 6-phase invoice processing pipelin
 | Priority | Number | Execution order (1-100, lower = runs first) |
 | Active | Toggle | Whether the rule is currently enforced |
 
-### Specialized Settings
+### Specialized Settings (`DataQualitySettings`)
 
-| Setting | Options | Description |
-|---------|---------|-------------|
-| **Validation Strictness** | `Block` (default), `Warn` | Block = stops processing; Warn = allows continuation with note |
-| **Create Exception** | `Yes` (default), `No` | Whether to create an exception record when rule triggers |
+| Setting | Options | Default | Description |
+|---------|---------|---------|-------------|
+| **Validation Strictness** | `block`, `warn` | `block` | Block = stops processing; Warn = allows continuation with note |
+| **Create Exception** | `true`, `false` | `true` | Whether to create an exception record when rule triggers |
+
+### Flow Control
+
+| Setting | Description |
+|---------|-------------|
+| **stopProcessing** | `false` (Continue / Run All) by default. When `true`, stops execution after this rule matches (Stop / First Match). |
+
+---
+
+## TypeScript Interfaces
+
+```typescript
+type ValidationConditionCategory =
+  | "date_fields"
+  | "format_id_fields"
+  | "financial_fields"
+  | "context_fields"
+  | "po_reference_checks"
+  | "vendor_compliance"
+  | "data_integrity";
+
+interface ValidationConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: ValidationConditionCategory;
+  showRegexInput?: boolean;
+}
+
+interface ValidationConditionCategory {
+  key: ValidationConditionCategory;
+  label: string;
+  icon: string;
+}
+
+interface DataQualitySettings {
+  validationStrictness: "block" | "warn";
+  createException: boolean;
+}
+```
 
 ---
 
@@ -32,107 +78,192 @@ The Data Quality Rule Builder (Phase 1 in the 6-phase invoice processing pipelin
 
 The Data Quality rule builder organizes conditions into 7 categories:
 
-#### 1. Date Fields
+| # | Category Key | Label | Icon |
+|---|-------------|-------|------|
+| 1 | `date_fields` | Date Fields | calendar |
+| 2 | `format_id_fields` | Format & ID Fields | regex |
+| 3 | `financial_fields` | Financial Fields | calculator |
+| 4 | `context_fields` | Context Fields | globe |
+| 5 | `po_reference_checks` | PO & Reference Checks | file-text |
+| 6 | `vendor_compliance` | Vendor & Compliance | shield |
+| 7 | `data_integrity` | Data Integrity | alert-triangle |
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Invoice Date** | Is Older Than (Days), Is In Future, Is Before (Field), Is After (Field) | Days number / Field selector | Check date-based validation rules |
-| **Due Date** | Is Older Than (Days), Is In Future, Is Before (Field), Is After (Field) | Days number / Field selector | Validate due date logic |
-| **Received Date** | Is Older Than (Days), Is In Future, Is Before (Field), Is After (Field) | Days number / Field selector | Validate received date |
+---
+
+### Category 1: Date Fields
+
+| Field Value | Label | Description | Input Type | Operators | Default Operator |
+|-------------|-------|-------------|------------|-----------|------------------|
+| `invoice_date` | Invoice Date | Check date-based validation rules for Invoice Date | `validation` | `is_older_than_days`, `is_in_future`, `is_before_field`, `is_after_field` | `is_older_than_days` |
+| `due_date` | Due Date | Check date-based validation rules for Due Date | `validation` | `is_older_than_days`, `is_in_future`, `is_before_field`, `is_after_field` | `is_older_than_days` |
+| `received_date` | Received Date | Check date-based validation rules for Received Date | `validation` | `is_older_than_days`, `is_in_future`, `is_before_field`, `is_after_field` | `is_before_field` |
+
+**Operator Details:**
+
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `is_older_than_days` | Is Older Than (Days) | Yes (days numeric input) |
+| `is_in_future` | Is In Future | No |
+| `is_before_field` | Is Before (Field) | Yes (field selector dropdown) |
+| `is_after_field` | Is After (Field) | Yes (field selector dropdown) |
 
 **Conditional Field Population:**
-- When operator = "Is Older Than (Days)": Shows numeric input for days
-- When operator = "Is Before (Field)" / "Is After (Field)": Shows field selector dropdown
+- When operator = `is_older_than_days`: Shows numeric input for days
+- When operator = `is_in_future`: No value input needed
+- When operator = `is_before_field` / `is_after_field`: Shows field selector dropdown
 
-#### 2. Format & ID Fields
+---
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **PO Number** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate PO Number format or check if missing |
-| **Supplier Tax ID** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate VAT/EIN format |
-| **Invoice Number** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate invoice number format |
-| **Contract ID** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate Contract ID format or check if missing |
-| **Project Code** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate Project Code / WBS element format |
-| **Delivery Note** | **Is Empty**, **Is Not Empty**, Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate Delivery Note / Goods Receipt reference |
-| **IBAN** | Matches Regex, Does Not Match Regex, Contains, Does Not Contain | Text / Regex | Validate IBAN format |
+### Category 2: Format & ID Fields
+
+All fields in this category have `showRegexInput: true` and `inputType: "validation"`.
+
+| Field Value | Label | Description | Operators | Default Operator |
+|-------------|-------|-------------|-----------|------------------|
+| `po_number` | PO Number | Validate PO Number format using pattern matching or regex | `is_empty`, `is_not_empty`, `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `is_empty` |
+| `supplier_tax_id` | Supplier Tax ID | Validate Supplier Tax ID format (VAT, EIN, etc.) using regex | `is_empty`, `is_not_empty`, `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `matches_regex` |
+| `invoice_number` | Invoice Number | Validate Invoice Number format using pattern matching or regex | `is_empty`, `is_not_empty`, `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `matches_regex` |
+| `contract_id` | Contract ID | Validate Contract ID format using pattern matching or regex | `is_empty`, `is_not_empty`, `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `is_empty` |
+| `project_code` | Project Code | Validate Project Code / WBS element format | `is_empty`, `is_not_empty`, `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `is_empty` |
+| `delivery_note` | Delivery Note | Validate Delivery Note / Goods Receipt reference | `is_empty`, `is_not_empty`, `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `is_empty` |
+| `iban` | IBAN | Validate IBAN format using country-specific regex patterns | `matches_regex`, `not_matches_regex`, `contains`, `not_contains` | `matches_regex` |
+
+**Operator Details:**
+
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `is_empty` | Is Empty | No |
+| `is_not_empty` | Is Not Empty | No |
+| `matches_regex` | Matches Regex Pattern | Yes (regex pattern) |
+| `not_matches_regex` | Does Not Match Regex Pattern | Yes (regex pattern) |
+| `contains` | Contains | Yes (text) |
+| `not_contains` | Does Not Contain | Yes (text) |
 
 **Conditional Field Population:**
-- When operator = "Is Empty" / "Is Not Empty": No value input needed
+- When operator = `is_empty` / `is_not_empty`: No value input needed
 - When regex operator selected: Shows regex pattern input field with helper text
 
-**Use Case - Conditional Requirements:**
-Instead of using a special Cross-Field Logic block, use standard AND groups:
-```
-IF (Invoice Type = 'Services') AND (Contract ID Is Empty)
-THEN Flag for Review
-```
+**Note:** IBAN does **not** have `is_empty` / `is_not_empty` operators (only regex and contains operators).
 
-#### 3. Financial Fields
+---
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Total Amount** | Does Not Equal Sum of Lines, Exceeds % of Net Amount, Is Negative | Percentage / Boolean | Validate total calculations |
-| **Tax Amount (OCR Extracted)** | Does Not Equal Sum of Lines, Exceeds % of Net Amount, Is Negative | Percentage / Boolean | Validate OCR tax extraction |
-| **Line Item Count** | Greater Than, Less Than, Equals, Is Zero | Number | Validate line item count |
+### Category 3: Financial Fields
 
-**Conditional Field Population:**
-- When operator = "Exceeds % of Net Amount": Shows percentage input
-- When operator = "Greater Than/Less Than/Equals": Shows numeric input
+| Field Value | Label | Description | Input Type | Operators | Default Operator |
+|-------------|-------|-------------|------------|-----------|------------------|
+| `total_amount` | Total Amount | Validate total amount calculations and integrity | `validation` | `not_equals_sum_of_lines`, `exceeds_percent_of_net`, `is_negative` | `not_equals_sum_of_lines` |
+| `tax_amount_ocr` | Tax Amount | Validate tax amount calculations and percentages | `validation` | `not_equals_sum_of_lines`, `exceeds_percent_of_net`, `is_negative` | `exceeds_percent_of_net` |
+| `line_item_count` | Line Item Count | Validate number of line items on the invoice | `validation` | `gt`, `lt`, `equals`, `is_zero`, `gt_po_lines`, `lt_po_lines`, `not_equals_po_lines` | `is_zero` |
 
-#### 4. Context Fields
+**Operator Details:**
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Supplier Country** | Equals, Does Not Equal, Is In List, Is Not In List | Country dropdown | Supplier's country of origin |
-| **Ship-To Country** | Equals, Does Not Equal, Is In List, Is Not In List | Country dropdown | Destination country |
-| **ERP System** | Equals, Does Not Equal | Dropdown | SAP, Oracle, NetSuite, Dynamics, Workday |
-| **Source (Email/Scan/API)** | Equals, Does Not Equal | Dropdown | Invoice receipt method |
-| **Invoice Type** | Equals, Does Not Equal, Is In List, Is Not In List | Dropdown | Goods, Services, Credit Note, Debit Note |
-| **Supplier Name** | Equals, Does Not Equal, Contains, Does Not Contain, **Is In List**, **Is Not In List** | Text (async lookup) | For allow-listing and exclusion rules |
-| **Supplier Number** | Equals, Does Not Equal, Contains, Does Not Contain, **Is In List**, **Is Not In List** | Text | For allow-listing and exclusion rules |
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `not_equals_sum_of_lines` | Does Not Equal Sum of Lines | No |
+| `exceeds_percent_of_net` | Exceeds % of Net Amount | Yes (percentage) |
+| `is_negative` | Is Negative | No |
+| `is_zero` | Is Zero | No |
+| `gt` | Greater Than | Yes (numeric) |
+| `lt` | Less Than | Yes (numeric) |
+| `equals` | Equals | Yes (numeric) |
+| `gt_po_lines` | Greater Than PO Line Items | No |
+| `lt_po_lines` | Less Than PO Line Items | No |
+| `not_equals_po_lines` | Does Not Match PO Line Items | No |
 
-**Use Case - Exclusion / Allow-Listing:**
-```
-IF (Supplier Name Is In List ["Utility Co", "Phone Co", "Internet Inc"])
-THEN Skip PO Validation (via separate rule)
-```
+---
 
-```
-IF (Supplier Number Is Not In List ["V001", "V002"])
-THEN Flag for Review (new vendor check)
-```
+### Category 4: Context Fields
 
-#### 5. PO & Reference Checks
+| Field Value | Label | Description | Input Type | Operators | Dropdown Options | Default Operator |
+|-------------|-------|-------------|------------|-----------|------------------|------------------|
+| `supplier_country` | Supplier Country | Supplier's country of origin | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | -- | `equals` |
+| `ship_to_country` | Ship-To Country | Destination country for goods/services | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | -- | `equals` |
+| `erp_system` | ERP System | Target ERP system for this invoice | `validation` | `equals`, `not_equals` | -- | `equals` |
+| `source` | Source | How the invoice was received | `validation` | `equals`, `not_equals`, `is_empty`, `is_not_empty` | Email, Scan, API, Manual Entry, EDI | `equals` |
+| `invoice_type` | Invoice Type | Type of invoice document | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | Standard Invoice, Credit Note, Downpayment Invoice, Recurring Invoice | `equals` |
+| `line_type` | Line Type | Type of invoice line item | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | Item, Service, Tax, Freight, Discount, Credit | `equals` |
+| `supplier_name` | Supplier Name | Supplier/Vendor name for allow-listing and exclusion rules | `supplier_lookup` | `equals`, `not_equals`, `contains`, `not_contains`, `in_list`, `not_in_list` | -- | `in_list` |
+| `supplier_number` | Supplier Number | Supplier/Vendor ID for allow-listing and exclusion rules | `text` | `equals`, `not_equals`, `contains`, `not_contains`, `in_list`, `not_in_list` | -- | `equals` |
 
-| Field | Type | Description |
-|-------|------|-------------|
-| **Missing PO Number** | Boolean (pre-calculated) | Invoice arrived without a PO reference |
-| **PO Invalid / Closed** | Boolean (pre-calculated) | Referenced PO is closed, cancelled, or invalid |
+**Source (`source`) Dropdown Options:**
 
-#### 6. Vendor & Compliance
+| Value | Label |
+|-------|-------|
+| `Email` | Email |
+| `Scan` | Scan |
+| `API` | API |
+| `Manual` | Manual Entry |
+| `EDI` | EDI |
 
-| Field | Type/Operators | Description |
-|-------|----------------|-------------|
-| **Supplier Age (Days)** | Less Than, Less Than or Equal, Greater Than, Equals (numeric input) | Days since supplier was added - **for new vendor risk checks** |
-| **Supplier Not Found** | Boolean (pre-calculated) | Invoice supplier doesn't match master data |
-| **Supplier Blocked** | Boolean (pre-calculated) | Supplier is blocked for payment/purchasing |
-| **Bank Details Changed** | Boolean (pre-calculated) | Invoice bank details differ from master data |
-| **Contract Expired** | Boolean (pre-calculated) | Referenced contract has expired |
+**Invoice Type (`invoice_type`) Dropdown Options:**
 
-**Use Case - New Vendor Risk:**
-```
-IF Supplier Age (Days) < 30
-THEN Flag for Review (with role: AP Manager)
-```
+| Value | Label |
+|-------|-------|
+| `Standard Invoice` | Standard Invoice |
+| `Credit Note` | Credit Note |
+| `Downpayment Invoice` | Downpayment Invoice |
+| `Recurring Invoice` | Recurring Invoice |
 
-#### 7. Data Integrity
+**Line Type (`line_type`) Dropdown Options:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| **Suspected Duplicate** | Boolean (pre-calculated) | Invoice flagged as potential duplicate |
-| **UOM Mismatch** | Boolean (pre-calculated) | Unit of measure differs between invoice and PO |
-| **Currency Mismatch** | Boolean (pre-calculated) | Invoice currency does not match PO |
-| **Zero Value Invoice** | Boolean (pre-calculated) | Invoice total amount is zero |
+| Value | Label |
+|-------|-------|
+| `Item` | Item |
+| `Service` | Service |
+| `Tax` | Tax |
+| `Freight` | Freight |
+| `Discount` | Discount |
+| `Credit` | Credit |
+
+**Notes:**
+- `supplier_name` uses `inputType: "supplier_lookup"` (async search/lookup for vendor search)
+- `supplier_number` uses `inputType: "text"` (standard text input)
+- `supplier_name` and `supplier_number` with `in_list` / `not_in_list` operators enable allow-listing and exclusion workflows
+
+---
+
+### Category 5: PO & Reference Checks
+
+All fields in this category are **pre-calculated boolean** fields (`inputType: "boolean"`, `preCalculated: true`). No operator selection required.
+
+| Field Value | Label | Description |
+|-------------|-------|-------------|
+| `missing_po_validation` | Missing PO Number | Invoice arrived without a PO reference |
+| `po_invalid_closed_validation` | PO Invalid / Closed | Referenced PO is closed, cancelled, or invalid |
+
+---
+
+### Category 6: Vendor & Compliance
+
+| Field Value | Label | Description | Input Type | Pre-Calculated | Operators | Default Operator |
+|-------------|-------|-------------|------------|----------------|-----------|------------------|
+| `supplier_age_days` | Supplier Age (Days) | Number of days since supplier was added to master data (for new vendor risk checks) | `validation` | No | `lt`, `lte`, `gt`, `equals` | `lt` |
+| `vendor_not_found_validation` | Supplier Not Found | Invoice supplier doesn't match any master data record | `boolean` | Yes | -- | -- |
+| `vendor_blocked_validation` | Supplier Blocked | Supplier is blocked for payment or purchasing | `boolean` | Yes | -- | -- |
+| `bank_details_changed_validation` | Bank Details Changed | Invoice bank details differ from master data | `boolean` | Yes | -- | -- |
+| `contract_expired_validation` | Contract Expired | Referenced contract has expired | `boolean` | Yes | -- | -- |
+
+**Supplier Age (Days) Operator Details:**
+
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `lt` | Less Than | Yes (numeric days) |
+| `lte` | Less Than or Equal | Yes (numeric days) |
+| `gt` | Greater Than | Yes (numeric days) |
+| `equals` | Equals | Yes (numeric days) |
+
+---
+
+### Category 7: Data Integrity
+
+All fields in this category are **pre-calculated boolean** fields (`inputType: "boolean"`, `preCalculated: true`). No operator selection required.
+
+| Field Value | Label | Description |
+|-------------|-------|-------------|
+| `duplicate_invoice_validation` | Suspected Duplicate | Invoice flagged as potential duplicate |
+| `uom_mismatch_validation` | UOM Mismatch | Unit of measure differs between invoice and PO |
+| `currency_mismatch_validation` | Currency Mismatch | Invoice currency does not match PO or expected currency |
+| `zero_value_invoice_validation` | Zero Value Invoice | Invoice total amount is zero |
 
 ---
 
@@ -150,6 +281,15 @@ THEN Flag for Review (with role: AP Manager)
 - Groups can be nested to create complex logic
 - Each group has its own combinator
 - Maximum nesting depth: 3 levels recommended
+
+### Action Logic Toggle
+
+The rule builder supports an **action logic** toggle (`actionLogic` state) that controls how multiple actions are combined:
+
+| Value | Description |
+|-------|-------------|
+| `or` | Default. Any action can be triggered independently |
+| `and` | All actions must be applicable simultaneously |
 
 ### Building "Conditional Requirements" with Standard Logic
 
@@ -174,141 +314,209 @@ THEN Flag for Review
 
 ## THEN (Actions) Section
 
-### Action Categories
+### All 6 Actions
 
-Data Quality actions are organized into 4 categories with **sequential filtering** to prevent invalid combinations.
+| # | Action Value | Label | Category | Required Input | Description |
+|---|-------------|-------|----------|----------------|-------------|
+| 1 | `reject_return_vendor` | Reject & Return to Vendor | `critical` | `rejection_reason` | Triggers email to vendor with rejection reason |
+| 2 | `block_processing` | Block Invoice Processing | `critical` | -- | Internal block - stops invoice from progressing |
+| 3 | `flag_for_review` | Flag for Review | `soft` | `role` | Soft block - routes to reviewer queue |
+| 4 | `add_warning_note` | Add Warning Note | `notification` | `text` | Does not stop flow - adds header note visible to processors |
+| 5 | `trigger_notification` | Trigger Notification | `notification` | `role` | Alerts specific user, user group, or role |
+| 6 | `auto_correct_value` | Auto-Correct Value | `automation` | `dynamic` | Modifies data automatically based on rule logic |
 
-#### Critical Actions (Red - Terminating)
+---
 
-| Action | Required Input | Status Impact | Description |
-|--------|----------------|---------------|-------------|
-| **Reject & Return to Vendor** | Rejection Message | Invoice rejected | Triggers email to vendor with rejection reason |
-| **Block Invoice Processing** | Block Reason | On Hold | Internal block - stops invoice from progressing |
+### Action Configuration Details
 
-**Block Reason / Sub-Status Options:**
+#### 1. Reject & Return to Vendor (`reject_return_vendor`)
+
+**Required Input:** Rejection message text
+
+**Rejection Message Variable Tags:**
+
+| Tag | Label |
+|-----|-------|
+| `{Invoice_Number}` | Invoice Number |
+| `{Invoice_Date}` | Invoice Date |
+| `{Missing_Field}` | Missing Field |
+| `{Rule_Description}` | Rule Description |
+
+**Default rejection message template:**
+```
+Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}.
+```
+
+#### 2. Block Invoice Processing (`block_processing`)
+
+**Block Reason / Sub-Status Options** (from `blockReasonOptions`):
+
 | Value | Label |
 |-------|-------|
-| payment_block | Payment Block |
-| vendor_investigation | Vendor Investigation |
-| internal_inquiry | Internal Inquiry |
-| disputed | Disputed |
-| quality_hold | Quality Hold |
-| variance_hold | Variance Hold |
-| legal_hold | Legal Hold |
-| compliance_hold | Compliance Hold |
+| `payment_block` | Payment Block |
+| `vendor_investigation` | Vendor Investigation |
+| `internal_inquiry` | Internal Inquiry |
+| `disputed` | Disputed |
+| `quality_hold` | Quality Hold |
+| `variance_hold` | Variance Hold |
+| `legal_hold` | Legal Hold |
+| `compliance_hold` | Compliance Hold |
 
-**Rejection Message Tags:**
-- `{Invoice_Number}` - Invoice number
-- `{Supplier_Name}` - Supplier name
-- `{Rule_Description}` - Rule that triggered rejection
+#### 3. Flag for Review (`flag_for_review`)
 
-#### Soft Actions (Amber)
+**Reviewer Role Options** (from `roleOptions`):
 
-| Action | Required Input | Status Impact | Description |
-|--------|----------------|---------------|-------------|
-| **Flag for Review** | Reviewer Role | Needs Review | Soft block - routes to reviewer queue |
-
-**Reviewer Role Options:**
 | Value | Label |
 |-------|-------|
-| ap_manager | AP Manager |
-| ap_clerk | AP Clerk |
-| controller | Controller |
-| cfo | CFO |
-| buyer | Buyer |
-| procurement_manager | Procurement Manager |
+| `ap_manager` | AP Manager |
+| `ap_clerk` | AP Clerk |
+| `controller` | Controller |
+| `cfo` | CFO |
+| `buyer` | Buyer |
+| `procurement_manager` | Procurement Manager |
 
-#### Notification Actions (Blue)
+#### 4. Add Warning Note (`add_warning_note`)
 
-| Action | Required Input | Description |
-|--------|----------------|-------------|
-| **Add Warning Note** | Warning Text | Does not stop flow - adds header note visible to processors |
-| **Trigger Notification** | Recipient | Alerts specific user, user group, or role |
+**Required Input:** Free-text warning message. Does not stop invoice processing flow.
 
-**Notification Recipient Options:**
-| Value | Label | Description |
-|-------|-------|-------------|
-| ap_specialist | AP Specialist | Internal AP team member |
-| ap_manager | AP Manager | AP department manager |
-| vendor | Vendor | Supplier contact email |
-| specific_user | Specific User | Search and select individual user |
+#### 5. Trigger Notification (`trigger_notification`)
 
-#### Automation Actions (Green)
+**Recipient Role Options** (from `roleOptions`):
 
-| Action | Required Input | Description |
-|--------|----------------|-------------|
-| **Auto-Correct Value** | Field + Correction Value | Modifies data automatically based on rule logic |
+| Value | Label |
+|-------|-------|
+| `ap_manager` | AP Manager |
+| `ap_clerk` | AP Clerk |
+| `controller` | Controller |
+| `cfo` | CFO |
+| `buyer` | Buyer |
+| `procurement_manager` | Procurement Manager |
 
-**Auto-Correct Field Options:**
+#### 6. Auto-Correct Value (`auto_correct_value`)
 
-| Field | Value Input Type | Options |
-|-------|-----------------|---------|
-| **Supplier Name** | Text input | Free text |
-| **PO Number** | Text input | Free text |
-| **Currency** | Dropdown | USD, EUR, CAD, GBP |
-| **Tax Code** | Dropdown | S1 (Standard), Z0 (Zero), E1 (Exempt) |
-| **Payment Terms** | Dropdown | Net 30, Net 45, Net 60, Due on Receipt |
-| **Invoice Date** | Date picker | Date selector |
+**Required Input:** Dynamic - field selection + correction value. The available fields and value input types depend on the selected correction field.
 
 ---
 
 ## Sequential Filtering Rules
 
-The rule builder enforces logical action combinations:
+The rule builder enforces logical action combinations via the `getAvailableValidationActions()` function. This prevents invalid action combinations by disabling incompatible actions based on what is already selected.
 
 ### Scenario A: Terminator Rule
-If **Reject** or **Block** is selected:
-- Allowed: Add Warning Note, Trigger Notification
-- Disabled: Flag for Review, Auto-Correct Value
+
+**Trigger:** `reject_return_vendor` or `block_processing` is selected.
+
+| Action | Status |
+|--------|--------|
+| Reject & Return to Vendor | Disabled ("Cannot add another terminating action") |
+| Block Invoice Processing | Disabled ("Cannot add another terminating action") |
+| Flag for Review | Disabled ("Cannot flag for review when invoice is already terminated") |
+| Add Warning Note | **Allowed** |
+| Trigger Notification | **Allowed** |
+| Auto-Correct Value | Disabled ("Cannot auto-correct a terminated invoice") |
 
 ### Scenario B: Review Rule
-If **Flag for Review** is selected:
-- Allowed: Auto-Correct Value, Add Warning Note, Trigger Notification
-- Disabled: Reject & Return to Vendor, Block Invoice Processing
+
+**Trigger:** `flag_for_review` is selected.
+
+| Action | Status |
+|--------|--------|
+| Reject & Return to Vendor | Disabled ("Cannot reject an invoice already flagged for review") |
+| Block Invoice Processing | Disabled ("Cannot block an invoice already flagged for review") |
+| Flag for Review | Disabled ("Invoice is already flagged for review") |
+| Add Warning Note | **Allowed** |
+| Trigger Notification | **Allowed** |
+| Auto-Correct Value | **Allowed** |
 
 ### Scenario C: Fix Rule
-If **Auto-Correct Value** is selected:
-- Allowed: Flag for Review, Add Warning Note, Trigger Notification
-- Disabled: Reject & Return to Vendor, Block Invoice Processing
+
+**Trigger:** `auto_correct_value` is selected.
+
+| Action | Status |
+|--------|--------|
+| Reject & Return to Vendor | Disabled ("Cannot reject an invoice that is being auto-corrected") |
+| Block Invoice Processing | Disabled ("Cannot block an invoice that is being auto-corrected") |
+| Flag for Review | **Allowed** |
+| Add Warning Note | **Allowed** |
+| Trigger Notification | **Allowed** |
+| Auto-Correct Value | Disabled ("Auto-correct is already configured") |
 
 ### Scenario D: Side Effect Rule
-Only **Add Warning Note** and/or **Trigger Notification** selected:
-- Allowed: All actions (except duplicates)
+
+**Trigger:** Only `add_warning_note` and/or `trigger_notification` selected (or no actions selected).
+
+| Action | Status |
+|--------|--------|
+| All actions | **Allowed** (except duplicates of already-added actions) |
 
 ---
 
-## Operator Reference
+## Complete Operator Reference
 
-### Comparison Operators
+### Date Operators
 
-| Operator | Label | Input Required |
-|----------|-------|----------------|
-| equals | Equals | Yes |
-| not_equals | Does Not Equal | Yes |
-| gt | Greater Than | Yes (numeric) |
-| lt | Less Than | Yes (numeric) |
-| lte | Less Than or Equal | Yes (numeric) |
-| contains | Contains | Yes (text) |
-| not_contains | Does Not Contain | Yes (text) |
-| in_list | Is In List | Yes (multi-select) |
-| not_in_list | Is Not In List | Yes (multi-select) |
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `is_older_than_days` | Is Older Than (Days) | Yes (days) |
+| `is_in_future` | Is In Future | No |
+| `is_before_field` | Is Before (Field) | Yes (field selector) |
+| `is_after_field` | Is After (Field) | Yes (field selector) |
 
-### Validation-Specific Operators
+### Format & ID Operators (Regex)
 
-| Operator | Label | Input Required |
-|----------|-------|----------------|
-| **is_empty** | Is Empty | No |
-| **is_not_empty** | Is Not Empty | No |
-| is_older_than_days | Is Older Than (Days) | Yes (days) |
-| is_in_future | Is In Future | No |
-| is_before_field | Is Before (Field) | Yes (field) |
-| is_after_field | Is After (Field) | Yes (field) |
-| matches_regex | Matches Regex Pattern | Yes (pattern) |
-| not_matches_regex | Does Not Match Regex Pattern | Yes (pattern) |
-| not_equals_sum_of_lines | Does Not Equal Sum of Lines | No |
-| exceeds_percent_of_net | Exceeds % of Net Amount | Yes (percentage) |
-| is_negative | Is Negative | No |
-| is_zero | Is Zero | No |
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `is_empty` | Is Empty | No |
+| `is_not_empty` | Is Not Empty | No |
+| `matches_regex` | Matches Regex Pattern | Yes (pattern) |
+| `not_matches_regex` | Does Not Match Regex Pattern | Yes (pattern) |
+| `contains` | Contains | Yes (text) |
+| `not_contains` | Does Not Contain | Yes (text) |
+
+### Financial Operators
+
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `not_equals_sum_of_lines` | Does Not Equal Sum of Lines | No |
+| `exceeds_percent_of_net` | Exceeds % of Net Amount | Yes (percentage) |
+| `is_negative` | Is Negative | No |
+| `is_zero` | Is Zero | No |
+| `gt_po_lines` | Greater Than PO Line Items | No |
+| `lt_po_lines` | Less Than PO Line Items | No |
+| `not_equals_po_lines` | Does Not Match PO Line Items | No |
+
+### Comparison Operators (used by Context & Vendor Compliance fields)
+
+| Operator Value | Label | Input Required |
+|----------------|-------|----------------|
+| `equals` | Equals | Yes |
+| `not_equals` | Does Not Equal | Yes |
+| `gt` | Greater Than | Yes (numeric) |
+| `lt` | Less Than | Yes (numeric) |
+| `lte` | Less Than or Equal | Yes (numeric) |
+| `contains` | Contains | Yes (text) |
+| `not_contains` | Does Not Contain | Yes (text) |
+| `in_list` | Is One Of | Yes (multi-select) |
+| `not_in_list` | Is None Of | Yes (multi-select) |
+
+---
+
+## Pre-Calculated Boolean Fields Summary
+
+The following fields are automatically evaluated by the system before rules execute. They require no operator selection - they are evaluated as true/false conditions.
+
+| Category | Field Value | Label |
+|----------|-------------|-------|
+| PO & Reference Checks | `missing_po_validation` | Missing PO Number |
+| PO & Reference Checks | `po_invalid_closed_validation` | PO Invalid / Closed |
+| Vendor & Compliance | `vendor_not_found_validation` | Supplier Not Found |
+| Vendor & Compliance | `vendor_blocked_validation` | Supplier Blocked |
+| Vendor & Compliance | `bank_details_changed_validation` | Bank Details Changed |
+| Vendor & Compliance | `contract_expired_validation` | Contract Expired |
+| Data Integrity | `duplicate_invoice_validation` | Suspected Duplicate |
+| Data Integrity | `uom_mismatch_validation` | UOM Mismatch |
+| Data Integrity | `currency_mismatch_validation` | Currency Mismatch |
+| Data Integrity | `zero_value_invoice_validation` | Zero Value Invoice |
 
 ---
 
@@ -318,7 +526,7 @@ Only **Add Warning Note** and/or **Trigger Notification** selected:
 ```
 IF: Supplier Age (Days) < 30
 THEN: Flag for Review (AP Manager)
-     + Trigger Notification (AP Specialist)
+     + Trigger Notification (AP Clerk)
 ```
 
 ### Example 2: Require Contract ID for Services
@@ -339,14 +547,14 @@ THEN: Flag for Review (Buyer)
 ### Example 4: Auto-Correct Currency Mismatch
 ```
 IF: Currency Mismatch = True
-THEN: Auto-Correct Value (Currency → USD)
+THEN: Auto-Correct Value (Currency -> USD)
      + Add Warning Note ("Currency was automatically corrected from original")
 ```
 
 ### Example 5: Validate German VAT Format
 ```
 IF: Supplier Country = Germany
-    AND Supplier Tax ID → Does Not Match Regex "DE[0-9]{9}"
+    AND Supplier Tax ID -> Does Not Match Regex "DE[0-9]{9}"
 THEN: Reject & Return to Vendor ("Invalid German VAT format. Please provide valid VAT ID.")
 ```
 
@@ -361,66 +569,34 @@ THEN: Flag for Review (CFO)
 
 ---
 
-## UI Status Indicators
-
-### Action Impact Alerts
-
-| Action | Alert Color | Icon | Message |
-|--------|-------------|------|---------|
-| Block Invoice Processing | Orange | Hand | Invoice will be moved to "On Hold". No further processing or payment will occur. |
-| Reject & Return to Vendor | Red | XCircle | Invoice will be rejected and returned to vendor with the specified message. |
-| Flag for Review | Amber | AlertTriangle | Invoice will be routed to the selected role for manual review. |
-| Trigger Notification | Blue | Bell | Notification will be sent without stopping invoice processing. |
-| Auto-Correct Value | Green | Wand | The selected field will be automatically corrected when conditions match. |
-
----
-
-## Pre-calculated Fields
-
-The following fields are automatically evaluated by the system before rules execute:
-
-| Category | Fields |
-|----------|--------|
-| PO & Reference | Missing PO Number, PO Invalid/Closed |
-| Vendor & Compliance | Supplier Not Found, Supplier Blocked, Bank Details Changed, Contract Expired |
-| Data Integrity | Suspected Duplicate, UOM Mismatch, Currency Mismatch, Zero Value Invoice |
-
-These boolean fields require no operator selection - they are evaluated as true/false conditions.
-
----
-
-## Migration Notes
-
-### Deprecated: Cross-Field Logic Block
-
-The special "Cross-Field Logic" category and its WHEN/THEN UI block has been **deprecated** in favor of using standard AND groups with the new **Is Empty** / **Is Not Empty** operators.
-
-**Before (Deprecated):**
-```
-Cross-Field Logic: WHEN Invoice Type = Services THEN Contract ID Is Required
-```
-
-**After (Current):**
-```
-IF (Invoice Type = 'Services') AND (Contract ID Is Empty)
-THEN Flag for Review
-```
-
-This approach is simpler, more flexible, and consistent with how other conditions work.
-
----
-
 ## Integration Notes
 
-- Data Quality rules run **first** in the 6-phase pipeline
+- Data Quality rules run **first** in the 6-phase pipeline (Phase 1: Validate Input)
 - Blocked invoices do not proceed to Matching or Coding phases
 - Auto-corrected values persist through subsequent processing phases
 - Exception records created by validation rules appear in the Resolution Center
 - Notification recipients are resolved from master data at rule execution time
-- **Supplier Name** field supports async lookup for vendor search
-- **Supplier Number** and **Supplier Name** with `Is In List` / `Is Not In List` operators enable allow-listing and exclusion workflows
+- **Supplier Name** field uses `supplier_lookup` inputType for async vendor search
+- **Supplier Number** and **Supplier Name** with `in_list` / `not_in_list` operators enable allow-listing and exclusion workflows
+- Default flow control is **Continue (Run All)** (`stopProcessing: false`)
 
 ---
 
-*Last Updated: January 2026*
-*Version: 2.1*
+## 9. Data-Testid Reference
+
+| Element | data-testid |
+|---------|------------|
+| Data Quality tab | `tab-validation` |
+| Category group | `validation-category-{categoryKey}` |
+| Action panel | `validation-action-panel` |
+| Block reason select | `select-block-reason-{actionId}` |
+| Block reason textarea | `textarea-block-reason-{actionId}` |
+| Rejection reason textarea | `textarea-rejection-reason-{actionId}` |
+| Rejection message textarea | `textarea-rejection-message-{actionId}` |
+| Receipt validation panel | `panel-receipt-validation` |
+| Validate header charges switch | `switch-validate-header-charges` |
+
+---
+
+*Version: 3.0*
+*Last Updated: March 2026*

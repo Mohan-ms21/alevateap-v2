@@ -1,248 +1,293 @@
-# Variance & Controls Rule Builder - Complete Field & Option Reference
+# Variance & Controls Rule Builder — Complete Field & Option Reference
+
+> **Version:** 3.0  
+> **Last Updated:** March 2026  
+> **Phase:** 4 — Variance & Controls (Exception)  
+> **Source of Truth:** `client/src/pages/BusinessRules.tsx`
+
+---
 
 ## Overview
 
 The Variance & Controls Rule Builder (Phase 4: Exception in the 6-phase invoice processing pipeline) creates exceptions for runtime discrepancies discovered during the Matching (Phase 2) and Coding (Phase 3) phases. These rules detect issues that can only be identified after matching and coding have completed — such as price variances, missing goods receipts, or incomplete cost object assignments.
 
-**Important:** Static validation checks (Missing PO, Supplier Not Found, Duplicate Detection, etc.) have been migrated to Data Quality rules (Phase 1) for earlier detection. Phase 4 focuses exclusively on **runtime discrepancies** that emerge post-processing.
+**Important:** Static validation checks (Missing PO, Supplier Not Found, Duplicate Detection, etc.) belong in Data Quality rules (Phase 1) for earlier detection. Phase 4 focuses exclusively on **runtime discrepancies** that emerge post-processing.
 
 **Default Flow Control:** Continue (Run All) — all exception checks execute to capture every discrepancy on a single invoice.
 
 ---
 
-## Rule Configuration Structure
+## TypeScript Interfaces
 
-### Basic Information
+```typescript
+type ExceptionConditionCategory =
+  | "context_fields"
+  | "matching_discrepancies"
+  | "receiving_issues"
+  | "cost_objects"
+  | "process_workflow";
 
-| Field | Type | Description |
-|-------|------|-------------|
-| Rule Name | Text | Descriptive name for the rule (e.g., "Price Variance Over 5% — Route to Cost Center Owner") |
-| Description | Text (optional) | Detailed explanation of what the rule detects and how it should be resolved |
-| Priority | Number | Execution order (1-100, lower = runs first) |
-| Active | Toggle | Whether the rule is currently enforced |
+interface ExceptionConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: ExceptionConditionCategory;
+}
 
-### Specialized Settings
-
-| Setting | Options | Default | Description |
-|---------|---------|---------|-------------|
-| **Exception Type** | `Matching Discrepancy`, `Receiving Issue`, `Cost Object`, `Workflow` | Matching Discrepancy | Category of exception this rule creates |
-| **Threshold Type** | `Percentage (%)`, `Amount ($)`, `Both` | Percentage | How variance is measured |
+// Each category entry rendered in the UI
+const exceptionConditionCategories = [
+  {
+    key: "context_fields",
+    label: "Context Fields",
+    tooltip: "Combine Context fields with Variances to create specific routing rules (e.g., 'If Price Variance > 10% AND Cost Center = IT')."
+  },
+  { key: "matching_discrepancies", label: "Matching Discrepancies" },
+  { key: "receiving_issues",      label: "Receiving Issues" },
+  { key: "cost_objects",          label: "Cost Objects" },
+  { key: "process_workflow",      label: "Process & Workflow" }
+];
+```
 
 ---
 
-## IF (Conditions) Section
+## IF (Conditions) Section — `exceptionConditionLibrary`
 
-### Condition Categories
+### Category 1: Context Fields
 
-The Variance & Controls rule builder organizes conditions into 4 specialized categories (plus the 3 universal categories available to all rule types):
+Tooltip displayed in the UI: _"Combine Context fields with Variances to create specific routing rules (e.g., 'If Price Variance > 10% AND Cost Center = IT')."_
 
-#### Universal Categories (Available for All Rule Types)
+| Field | `value` | `inputType` | Operators | Dropdown Options | `preCalculated` |
+|-------|---------|-------------|-----------|-----------------|-----------------|
+| **Total Amount** | `total_amount` | `threshold` | `gt` (> Greater Than), `lt` (< Less Than), `gte` (>= Greater or Equal), `lte` (<= Less or Equal), `between` (Between) | — | — |
+| **Supplier Name** | `supplier_name` | `text` | `equals` (Equals), `not_equals` (Does Not Equal), `contains` (Contains), `in_list` (Is In List), `not_in_list` (Is Not In List) | — | — |
+| **Supplier Category** | `supplier_category` | `dropdown` | `equals` (Equals), `not_equals` (Does Not Equal), `in_list` (Is In List) | strategic, preferred, approved, standard, new_vendor, high_risk | — |
+| **Cost Center** | `cost_center` | `text` | `equals` (Equals), `not_equals` (Does Not Equal), `starts_with` (Starts With), `in_list` (Is In List) | — | — |
+| **GL Account** | `gl_account` | `text` | `equals` (Equals), `not_equals` (Does Not Equal), `starts_with` (Starts With), `in_list` (Is In List) | — | — |
 
-##### Key Categories
+### Category 2: Matching Discrepancies
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Item Category** | Equals, Does Not Equal, Is In List, Is Not In List | Dropdown | Materials, Services, Expense, Asset |
-| **Supplier Category** | Equals, Does Not Equal, Is In List, Is Not In List | Dropdown | Strategic, Preferred, Standard, New |
-| **Total Amount** | Greater Than, Less Than, Between, Equals | Currency input | Invoice total amount |
-| **GL Account** | Equals, Does Not Equal, Is In List, Is Not In List | Account lookup | General Ledger account code |
+| Field | `value` | `inputType` | Operators | `preCalculated` |
+|-------|---------|-------------|-----------|-----------------|
+| **Price Variance** | `price_variance` | `threshold` | `gt_amount` (> Amount ($)), `gt_percent` (> Percentage (%)) | `true` |
+| **Quantity Variance** | `quantity_variance` | `threshold` | `gt_amount` (> Amount ($)), `gt_percent` (> Percentage (%)) | `true` |
+| **Tax Variance** | `tax_mismatch` | `threshold` | `gt_amount` (> Amount ($)), `gt_percent` (> Percentage (%)) | `true` |
+| **Unplanned Freight** | `unplanned_freight` | `boolean` | — (Is True) | `true` |
 
-##### Operational Scope
+### Category 3: Receiving Issues
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Company Code (Entity)** | Equals, Does Not Equal, Is In List, Is Not In List | Entity dropdown | Legal entity code |
-| **Cost Center** | Equals, Does Not Equal, Is In List, Is Not In List | Cost center lookup | Organizational cost center |
-| **Currency** | Equals, Does Not Equal, Is In List | Currency dropdown | Invoice currency |
+| Field | `value` | `inputType` | `preCalculated` |
+|-------|---------|-------------|-----------------|
+| **Missing Goods Receipt** | `missing_grn` | `boolean` | `true` |
+| **Unexpected Line** | `unexpected_line` | `boolean` | `true` |
 
-##### Specific Targets
+### Category 4: Cost Objects
 
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Supplier Name** | Equals, Does Not Equal, Contains, Is In List, Is Not In List | Text (async lookup) | Vendor name with search |
-| **Contract Exists** | Is True, Is False | Boolean | Whether a contract reference exists |
+| Field | `value` | `inputType` | `preCalculated` |
+|-------|---------|-------------|-----------------|
+| **Missing GL Account** | `missing_gl_account` | `boolean` | `true` |
+| **Missing Cost Center** | `missing_cost_center` | `boolean` | `true` |
+| **Missing Profit Center** | `missing_profit_center` | `boolean` | `true` |
+| **Missing Project/WBS** | `missing_project_wbs` | `boolean` | `true` |
+| **Missing Tax Code** | `missing_tax_code` | `boolean` | `true` |
 
----
+### Category 5: Process & Workflow
 
-#### 1. Matching Discrepancies
-
-These conditions detect variance between the invoice and its matched source documents (PO, GRN, Inspection Report, Contract).
-
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Price Variance** | Greater Than (%), Greater Than ($), Between | Percentage and/or Amount | Difference between invoice unit price and PO unit price |
-| **Quantity Variance** | Greater Than (%), Greater Than ($), Between | Percentage and/or Amount | Difference between invoiced quantity and PO/GRN quantity |
-| **Tax Variance** | Greater Than (%), Greater Than ($), Between | Percentage and/or Amount | Difference between invoice tax and expected tax |
-| **Unplanned Freight** | Is True, Greater Than ($) | Boolean / Amount | Freight charges on invoice not present on PO |
-
-**Price Variance Calculation:**
-```
-Price Variance (%) = ((Invoice Unit Price - PO Unit Price) / PO Unit Price) x 100
-Price Variance ($) = Invoice Unit Price - PO Unit Price
-```
-
-**Threshold Configuration — Dual Mode:**
-
-When Threshold Type = "Both", both percentage and dollar thresholds must be exceeded for the condition to trigger (AND logic). This prevents small-dollar invoices from triggering exceptions on high-percentage but low-dollar variances.
-
-```
-Example: Price Variance > 5% AND > $100
-  - $10 item at $12 (20% variance, $2 impact): Does NOT trigger (under $100)
-  - $1,000 item at $1,080 (8% variance, $80 impact): Does NOT trigger (under $100)
-  - $1,000 item at $1,200 (20% variance, $200 impact): TRIGGERS (both exceeded)
-```
-
-#### 2. Receiving Issues
-
-These conditions detect problems related to goods receipt and delivery.
-
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Missing Goods Receipt** | Is True | Boolean (pre-calculated) | Invoice matched to PO but no GRN posted (Smart Wait expired or not enabled) |
-| **Unexpected Line** | Is True | Boolean (pre-calculated) | Invoice contains line items not present on the matched PO |
-
-**Missing Goods Receipt — Smart Wait Interaction:**
-
-| Scenario | Behavior |
-|----------|----------|
-| Smart Wait enabled and active | No exception — invoice is parked, waiting for GRN |
-| Smart Wait enabled but expired | Exception triggered — "Missing GRN after X-day wait" |
-| Smart Wait not enabled | Exception triggered immediately — "No Goods Receipt found" |
-
-#### 3. Cost Objects
-
-These conditions validate that required accounting dimensions have been assigned during Phase 3 (Coding & Allocation).
-
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Missing GL Account** | Is True | Boolean (post-coding check) | Invoice line has no GL account after coding rules ran |
-| **Missing Cost Center** | Is True | Boolean (post-coding check) | Invoice line has no cost center assigned |
-| **Missing Profit Center** | Is True | Boolean (post-coding check) | Invoice line has no profit center assigned |
-| **Missing Project / WBS** | Is True | Boolean (post-coding check) | Invoice line has no project or WBS element |
-| **Missing Tax Code** | Is True | Boolean (post-coding check) | Invoice line has no tax code assigned |
-
-**Use Case — Catch Uncoded Lines:**
-```
-IF Missing GL Account = True
-   OR Missing Cost Center = True
-THEN Assign to Role: AP Manager
-     (with message: "Invoice line requires manual coding — no matching rule applied")
-```
-
-#### 4. Process & Workflow
-
-These conditions detect workflow-level issues.
-
-| Field | Operators | Input Type | Description |
-|-------|-----------|------------|-------------|
-| **Approval Limit Exceeded** | Is True | Boolean (pre-calculated) | Invoice amount exceeds the highest DoA tier configured in Global Settings |
+| Field | `value` | `inputType` | `preCalculated` |
+|-------|---------|-------------|-----------------|
+| **Approval Limit Exceeded** | `approval_limit_exceeded` | `boolean` | `true` |
 
 ---
 
-## THEN (Actions) Section
+## THEN (Actions) Section — `actionOptions.exception`
 
-Exception rules support three action categories:
+Actions are organized into three visual groups in the Select dropdown, separated by `<Separator />` dividers:
 
-### Resolution Assignment
+### Resolution Assignment (`category: "assignment"`)
 
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| **Assign to User** | Route exception to a specific named user | User selector (searchable) |
-| **Assign to Role** | Route exception to a role-based queue | Role dropdown (see options below) |
-| **Assign to Document Owner** | Route to a dynamic owner based on document relationships | Target role dropdown (see options below) |
+| Action | `value` | `requiresInput` | Description |
+|--------|---------|-----------------|-------------|
+| **Assign to User** | `assign_to_user` | `user` | Select a named user from a dropdown |
+| **Assign to Role** | `assign_to_role` | `role` | Select a role from `roleOptions` |
+| **Assign to Document Owner** | `assign_to_document_owner` | `document_owner` | Select a dynamic owner from `documentOwnerTargetRoles` |
 
-**Role Options (Assign to Role):**
+### Automated Resolution (`category: "resolution"`)
+
+| Action | `value` | `requiresInput` | `warning` | Description |
+|--------|---------|-----------------|-----------|-------------|
+| **Auto-Accept (Force Match)** | `auto_accept_force` | `audit_comment` | `true` | Accept variance and force-match; requires audit comment |
+| **Auto-Reject** | `auto_reject` | `rejection_reason` | — | Reject invoice; requires rejection reason text |
+| **Request Credit** | `request_credit` | `credit_request` | — | Request credit note from supplier; full credit config form |
+
+### Status Flags (`category: "status"`)
+
+| Action | `value` | `requiresInput` | Description |
+|--------|---------|-----------------|-------------|
+| **Place on Hold** | `place_on_hold` | `hold` | Select hold type from `holdTypeOptions` |
+| **Flag for Review** | `flag_fraud` | `role` | Assign reviewer role + sub-status configuration |
+
+---
+
+## Action Configuration Details
+
+### Role Options (for `assign_to_role`) — `roleOptions`
 
 | Value | Label |
 |-------|-------|
-| ap_manager | AP Manager |
-| ap_supervisor | AP Supervisor |
-| ap_specialist | AP Specialist |
-| controller | Controller |
-| buyer | Buyer |
-| procurement_manager | Procurement Manager |
+| `ap_manager` | AP Manager |
+| `ap_clerk` | AP Clerk |
+| `controller` | Controller |
+| `cfo` | CFO |
+| `buyer` | Buyer |
+| `procurement_manager` | Procurement Manager |
 
-**Document Owner Options (Assign to Document Owner):**
+### User Options (for `assign_to_user`) — `userOptions`
 
-| Value | Label | Resolution Logic |
-|-------|-------|------------------|
-| po_requester | PO Requester | Person who created the Purchase Order |
-| cost_center_owner | Cost Center Owner | Owner of the Cost Center on the invoice line |
-| project_manager | Project Manager | Manager of the Project/WBS element |
-| budget_owner | Budget Owner | Person responsible for the budget line |
-| department_head | Department Head | Head of the department associated with the cost center |
+| Value | Label |
+|-------|-------|
+| `john_doe` | John Doe |
+| `jane_smith` | Jane Smith |
+| `mike_johnson` | Mike Johnson |
+| `sarah_williams` | Sarah Williams |
 
-### Automated Resolution
-
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| **Auto-Accept (Force Match)** | Accept the variance and force-match the invoice | Reason Code / Audit Comment (Required) — logged in audit trail |
-| **Auto-Reject** | Reject the invoice and notify the vendor | Vendor Rejection Reason (Required) — multiline textarea, auto-emailed to vendor |
-| **Request Credit** | Request a credit note from the supplier | Credit configuration (see below) |
-
-**Auto-Accept Configuration:**
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| Reason Code | Dropdown | Yes | Market Price Increase, Contractual Adjustment, One-Time Approval, Volume Discount Adjustment |
-| Audit Comment | Textarea | Yes | Free-text justification logged to audit trail |
-
-**Auto-Reject Configuration:**
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| Vendor Rejection Reason | Textarea | Yes | Reason sent to vendor via email |
-
-**Request Credit Configuration:**
-
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| Credit Reason | Dropdown | Yes | — | Pricing Error, Quality Issue, Short Shipment, Billing Error, Duplicate Charge |
-| Amount Type | Dropdown | Yes | Variance | Full (entire invoice), Variance (only the variance amount), Specific (custom amount) |
-| Specific Amount | Currency input | If Amount Type = Specific | — | Custom credit amount |
-| Response Deadline | Number (days) | Yes | 7 | Days vendor has to respond (3-14 range) |
-| Message to Supplier | Textarea | No | — | Optional custom message included in credit request email |
-
-### Status Flags
-
-| Action | Description | Configuration |
-|--------|-------------|---------------|
-| **Place on Hold** | Place invoice in a hold queue pending investigation | Hold Type dropdown (see options below) |
-| **Flag for Fraud Review** | Flag for fraud investigation team | No additional configuration |
-
-**Hold Type Options:**
+### Document Owner Target Roles (for `assign_to_document_owner`) — `documentOwnerTargetRoles`
 
 | Value | Label | Description |
 |-------|-------|-------------|
-| legal_hold | Legal Hold | Legal department review required |
-| quality_hold | Quality Hold | Quality issue under investigation |
-| variance_hold | Variance Hold | Variance under review |
-| compliance_hold | Compliance Hold | Regulatory compliance check required |
+| `po_requester` | PO Requester | Best for Price Variances |
+| `buyer` | Buyer | Contract negotiator |
+| `cost_center_manager` | Cost Center Manager | Budget owner |
+
+### Hold Type Options (for `place_on_hold`) — `holdTypeOptions`
+
+| Value | Label |
+|-------|-------|
+| `awaiting_credit_note` | Awaiting Credit Note |
+| `disputed` | Disputed |
+| `payment_block` | Payment Block |
+| `vendor_investigation` | Vendor Investigation |
+| `internal_inquiry` | Internal Inquiry |
+| `legal_hold` | Legal Hold |
+| `quality_hold` | Quality Hold |
+| `variance_hold` | Variance Hold |
+| `compliance_hold` | Compliance Hold |
+
+### Auto-Accept (Force Match) Configuration
+
+| Field | Type | Required | data-testid |
+|-------|------|----------|-------------|
+| Reason Code / Audit Comment | Text input | Yes (border turns destructive when empty) | `input-audit-comment-{actionId}` |
+
+Warning banner displayed: _"Warning: This bypasses all validation checks"_
+
+### Auto-Reject Configuration
+
+| Field | Type | Required | data-testid |
+|-------|------|----------|-------------|
+| Vendor Rejection Reason | Textarea (min 80px height) | Yes (border turns destructive when empty) | `textarea-rejection-reason-{actionId}` |
+
+Helper text: _"This message will be auto-emailed to the vendor explaining why the invoice was rejected."_
+
+### Request Credit Configuration — `credit_request`
+
+| Field | Type | Options / Source | Default | data-testid |
+|-------|------|-----------------|---------|-------------|
+| Credit Reason | Dropdown | `creditReasonOptions` (see below) | — | `select-credit-reason-{actionId}` |
+| Amount Type | Dropdown | `creditAmountTypeOptions` (see below) | `variance_amount` | `select-credit-amount-type-{actionId}` |
+| Specific Amount | Currency input (shown when Amount Type = `specific_amount`) | — | — | `input-credit-amount-{actionId}` |
+| Response Deadline | Dropdown | `responseDeadlineOptions` (see below) | `5` | `select-credit-deadline-{actionId}` |
+| Message to Supplier | Textarea (optional) | — | — | `textarea-credit-message-{actionId}` |
+
+**Credit Reason Options — `creditReasonOptions`:**
+
+| Value | Label |
+|-------|-------|
+| `price_variance` | Price Variance |
+| `quantity_variance` | Quantity Discrepancy |
+| `damaged_goods` | Damaged Goods |
+| `wrong_item` | Wrong Item Received |
+| `duplicate_invoice` | Duplicate Invoice |
+| `service_not_rendered` | Service Not Rendered |
+| `billing_error` | Billing Error |
+| `other` | Other (Specify in Message) |
+
+**Credit Amount Type Options — `creditAmountTypeOptions`:**
+
+| Value | Label |
+|-------|-------|
+| `full_invoice` | Full Invoice Amount |
+| `variance_amount` | Variance Amount Only |
+| `specific_amount` | Specific Amount |
+
+**Response Deadline Options — `responseDeadlineOptions`:**
+
+| Value | Label |
+|-------|-------|
+| `3` | 3 Business Days |
+| `5` | 5 Business Days |
+| `7` | 7 Business Days |
+| `10` | 10 Business Days |
+| `14` | 14 Business Days |
+
+### Flag for Review (`flag_fraud`) Configuration
+
+This action has two input sections:
+
+**Input A: Assign Review To** (role selector)
+
+| Value | Label |
+|-------|-------|
+| `ap_manager` | AP Manager |
+| `admin` | Admin |
+| `approver` | Approver |
+| `ap_specialist` | AP Specialist |
+| `controller` | Controller |
+| `buyer` | Buyer |
+
+data-testid: `select-fraud-review-role-{actionId}`
+
+**Input B: Exception Reason / Sub-Status**
+
+The sub-status mode is determined by the condition complexity. If the rule has multiple non-context-field conditions or nested groups, the "Auto-Detect" option is disabled and "Custom Override" is forced.
+
+Context field values excluded from complexity check: `total_amount`, `supplier_name`, `supplier_category`, `cost_center`, `gl_account`.
+
+| Mode | Label | Description | data-testid |
+|------|-------|-------------|-------------|
+| `auto` | Auto-Detect (System Default) | System sets status based on the trigger (e.g., 'Price Variance' or 'Missing GR') | `radio-substatus-auto-{actionId}` |
+| `custom` | Custom Override | Force a specific status; useful when combining multiple conditions | `radio-substatus-custom-{actionId}` |
+
+**Custom Sub-Status Dropdown Options** (shown when mode = `custom`):
+
+| Value | Label |
+|-------|-------|
+| `price_variance` | Price Variance |
+| `quantity_variance` | Quantity Variance |
+| `tax_variance` | Tax Variance |
+| `missing_cost_objects` | Missing Cost Objects |
+| `missing_gr` | Missing GR |
+| `vendor_investigation` | Vendor Investigation |
+| `complex_exception` | Complex Exception |
+| `suspected_fraud` | Suspected Fraud |
+
+data-testid: `select-custom-substatus-{actionId}`
+
+Status Impact Alert: _"Invoice will be moved to 'Needs Review'. It will be routed to the Resolution Center."_
+
+### Place on Hold — Status Impact
+
+When Place on Hold is selected, a status impact alert is shown:
+
+_"Status Impact: Invoice will be moved to 'On Hold'. No further processing or payment will occur."_
 
 ---
 
-## Sequential Filtering Rules
+## Auto-Reassign after Timeout (SLA Configuration)
 
-The rule builder enforces logical action combinations to prevent conflicting actions:
+Available for all exception actions, below the action list:
 
-### Scenario A: Automated Resolution Selected
-
-If **Auto-Accept** or **Auto-Reject** is selected:
-- Allowed: Place on Hold, Flag for Fraud Review
-- Disabled: Assign to User/Role/Document Owner (contradicts automation)
-- Disabled: Request Credit (contradicts auto-accept/reject)
-
-### Scenario B: Assignment Selected
-
-If **Assign to User/Role/Document Owner** is selected:
-- Allowed: Place on Hold, Flag for Fraud Review, Request Credit
-- Disabled: Auto-Accept, Auto-Reject (contradicts manual assignment)
-
-### Scenario C: Request Credit Selected
-
-If **Request Credit** is selected:
-- Allowed: Assign to User/Role/Document Owner, Place on Hold
-- Disabled: Auto-Accept, Auto-Reject
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| SLA Enabled | Switch toggle | Off | `switch-sla-enabled` |
+| Days until reassign | Number input (1-30) | 3 | `input-sla-days` |
+| SLA Action | Dropdown: `escalate` / `reassign` | `escalate` | `select-sla-action` |
+| Escalation Role | Dropdown (role options) | `ap_manager` | `select-sla-role` |
 
 ---
 
@@ -257,191 +302,76 @@ If **Request Credit** is selected:
 
 ### Nested Groups
 
-- Groups can be nested to create complex logic
-- Each group has its own combinator
-- Maximum nesting depth: 3 levels recommended
-
-### Line-Level Evaluation
-
-Exception conditions evaluate at the **line level** for variance checks. Each invoice line is independently checked:
-
-```
-Invoice with 3 lines:
-  Line 1: Price Variance +15.6% → EXCEPTION triggered
-  Line 2: Price Variance +4.2%  → Within tolerance, no exception
-  Line 3: Price Variance +0.1%  → Within tolerance, no exception
-```
+Groups can be nested to create complex logic. Each group has its own combinator.
 
 ---
 
 ## Operator Reference
 
-### Variance Operators
+### Threshold Operators (Matching Discrepancies)
 
 | Operator | Label | Input Required |
 |----------|-------|----------------|
-| gt_percent | Greater Than (%) | Yes (percentage) |
-| gt_amount | Greater Than ($) | Yes (currency) |
-| between_percent | Between (%) | Yes (two percentages) |
-| between_amount | Between ($) | Yes (two amounts) |
+| `gt_amount` | > Amount ($) | Yes (currency) |
+| `gt_percent` | > Percentage (%) | Yes (percentage) |
 
-### Boolean Operators
+### Context Field — Total Amount Operators
 
 | Operator | Label | Input Required |
 |----------|-------|----------------|
-| is_true | Is True | No |
-| is_false | Is False | No |
+| `gt` | > Greater Than | Yes (numeric) |
+| `lt` | < Less Than | Yes (numeric) |
+| `gte` | >= Greater or Equal | Yes (numeric) |
+| `lte` | <= Less or Equal | Yes (numeric) |
+| `between` | Between | Yes (two numeric values) |
 
-### Standard Operators
+### Text / Dropdown Operators
 
 | Operator | Label | Input Required |
 |----------|-------|----------------|
-| equals | Equals | Yes |
-| not_equals | Does Not Equal | Yes |
-| gt | Greater Than | Yes (numeric) |
-| lt | Less Than | Yes (numeric) |
-| in_list | Is In List | Yes (multi-select) |
-| not_in_list | Is Not In List | Yes (multi-select) |
+| `equals` | Equals | Yes |
+| `not_equals` | Does Not Equal | Yes |
+| `contains` | Contains | Yes |
+| `starts_with` | Starts With | Yes |
+| `in_list` | Is In List | Yes (multi-select) |
+| `not_in_list` | Is Not In List | Yes (multi-select) |
+
+### Boolean Fields
+
+Boolean / pre-calculated fields have no operator selector — they evaluate as `Is True`.
 
 ---
 
-## Example Rule Configurations
+## data-testid Reference
 
-### Example 1: Price Variance Over 5% — Route to Cost Center Owner
-
-```
-Name: "Price Variance Over 5% - Route for Approval"
-Exception Type: Matching Discrepancy
-
-IF: Price Variance > 5%
-    AND Total Amount > $1,000
-THEN:
-    Assign to Document Owner: Cost Center Owner
-FLOW: Continue
-```
-
-### Example 2: Auto-Accept Small Tax Variances
-
-```
-Name: "Auto-Accept Tax Rounding Differences"
-Exception Type: Matching Discrepancy
-
-IF: Tax Variance > $0.00
-    AND Tax Variance < $2.00
-THEN:
-    Auto-Accept (Force Match)
-    Reason Code: "Contractual Adjustment"
-    Audit Comment: "Tax rounding difference under $2.00 — auto-accepted per policy"
-FLOW: Continue
-```
-
-### Example 3: Missing Goods Receipt — Hold for Warehouse
-
-```
-Name: "Missing GRN - Hold for Investigation"
-Exception Type: Receiving Issue
-
-IF: Missing Goods Receipt = True
-    AND Item Category = "Materials"
-THEN:
-    Place on Hold: Quality Hold
-    Assign to Role: Buyer
-FLOW: Continue
-```
-
-### Example 4: Request Credit for Price Overcharge
-
-```
-Name: "Request Credit for Price Overcharge >10%"
-Exception Type: Matching Discrepancy
-
-IF: Price Variance > 10%
-    AND Price Variance ($) > $500
-    AND Supplier Category Is Not In List ["Strategic"]
-THEN:
-    Request Credit
-    Credit Reason: "Pricing Error"
-    Amount Type: Variance
-    Response Deadline: 7 days
-    Message to Supplier: "Invoice pricing does not match PO. Please issue a credit note for the variance amount."
-    Assign to Role: Procurement Manager
-FLOW: Continue
-```
-
-### Example 5: Missing Cost Center After Coding
-
-```
-Name: "Uncoded Lines — Missing Cost Center"
-Exception Type: Cost Object
-
-IF: Missing Cost Center = True
-    AND Missing GL Account = False (line was partially coded)
-THEN:
-    Assign to Role: AP Specialist
-FLOW: Continue
-```
-
-### Example 6: Flag High-Value Unplanned Freight
-
-```
-Name: "Unplanned Freight Over $200"
-Exception Type: Matching Discrepancy
-
-IF: Unplanned Freight = True
-    AND Unplanned Freight > $200
-THEN:
-    Assign to Document Owner: PO Requester
-    Flag for Fraud Review
-FLOW: Continue
-```
-
-### Example 7: Auto-Reject Quantity Over-Delivery Beyond Threshold
-
-```
-Name: "Auto-Reject Severe Quantity Over-Delivery"
-Exception Type: Matching Discrepancy
-
-IF: Quantity Variance > 25%
-    AND Total Amount > $5,000
-THEN:
-    Auto-Reject
-    Vendor Rejection Reason: "Invoice quantity exceeds PO quantity by more than 25%.
-    Please resubmit with corrected quantities or contact purchasing."
-FLOW: Continue
-```
-
----
-
-## UI Status Indicators
-
-### Exception Severity Indicators
-
-| Severity | Color | Icon | Trigger |
-|----------|-------|------|---------|
-| Critical | Red | XCircle | Variance > 2x tolerance or fraud flag |
-| High | Orange | AlertTriangle | Variance > tolerance, high dollar impact |
-| Medium | Amber | AlertTriangle | Variance > tolerance, moderate dollar impact |
-| Low | Blue | Info | Missing optional fields, small variances |
-
-### Exception Resolution Status
-
-| Status | Color | Description |
-|--------|-------|-------------|
-| Open | Red | Exception created, awaiting action |
-| In Review | Amber | Assigned to reviewer, under investigation |
-| Resolved | Green | Exception resolved (accepted, rejected, or credit issued) |
-| On Hold | Blue | Placed on hold pending external input |
-| Escalated | Purple | Escalated to higher authority |
-
-### Action Impact Alerts
-
-| Action | Alert Color | Icon | Message |
-|--------|-------------|------|---------|
-| Auto-Accept (Force Match) | Green | CheckCircle | Variance will be auto-accepted and invoice will proceed to approval |
-| Auto-Reject | Red | XCircle | Invoice will be rejected and vendor will be notified via email |
-| Request Credit | Amber | Mail | Credit note request will be sent to supplier with a response deadline |
-| Place on Hold | Blue | Pause | Invoice will be placed on hold until the selected hold type is resolved |
-| Flag for Fraud Review | Red | Shield | Invoice will be flagged for fraud investigation team review |
+| Element | data-testid Pattern |
+|---------|-------------------|
+| Phase 4 tab | `tab-exception` |
+| Exception info banner | `banner-exception-info` |
+| Condition category header | `exception-category-{categoryKey}` |
+| Action selector | `select-action-{actionId}` |
+| Role selector (assign_to_role) | `select-action-role-{actionId}` |
+| User selector (assign_to_user) | `select-action-user-{actionId}` |
+| Document owner selector | `select-action-document-owner-{actionId}` |
+| Hold type selector | `select-action-hold-{actionId}` |
+| Audit comment input | `input-audit-comment-{actionId}` |
+| Rejection reason textarea | `textarea-rejection-reason-{actionId}` |
+| Credit reason selector | `select-credit-reason-{actionId}` |
+| Credit amount type selector | `select-credit-amount-type-{actionId}` |
+| Credit specific amount input | `input-credit-amount-{actionId}` |
+| Credit deadline selector | `select-credit-deadline-{actionId}` |
+| Credit message textarea | `textarea-credit-message-{actionId}` |
+| Flag for Review role selector | `select-fraud-review-role-{actionId}` |
+| Sub-status auto radio | `radio-substatus-auto-{actionId}` |
+| Sub-status custom radio | `radio-substatus-custom-{actionId}` |
+| Custom sub-status dropdown | `select-custom-substatus-{actionId}` |
+| Flag for Review reviewer selector | `select-flag-reviewer-{actionId}` |
+| Flag for Review user search input | `input-flag-user-search-{actionId}` |
+| Flag for Review user suggestion | `option-flag-user-{index}` |
+| Remove action button | `button-remove-action-{actionId}` |
+| SLA enabled switch | `switch-sla-enabled` |
+| SLA days input | `input-sla-days` |
+| SLA action selector | `select-sla-action` |
 
 ---
 
@@ -461,55 +391,116 @@ Users can change flow to **Stop Processing** to halt exception checking after th
 
 ---
 
+## Example Rule Configurations
+
+### Example 1: Price Variance Over 5% — Route to Cost Center Owner
+
+```
+Name: "Price Variance Over 5% - Route for Approval"
+
+IF: Price Variance > 5% (gt_percent)
+    AND Total Amount > $1,000 (gt)
+THEN:
+    Assign to Document Owner: Cost Center Manager
+FLOW: Continue
+```
+
+### Example 2: Auto-Accept Small Tax Variances
+
+```
+Name: "Auto-Accept Tax Rounding Differences"
+
+IF: Tax Variance > $0.00 (gt_amount)
+    AND Tax Variance < $2.00
+THEN:
+    Auto-Accept (Force Match)
+    Audit Comment: "Tax rounding difference under $2.00 — auto-accepted per policy"
+FLOW: Continue
+```
+
+### Example 3: Missing Goods Receipt — Hold for Investigation
+
+```
+Name: "Missing GRN - Hold for Investigation"
+
+IF: Missing Goods Receipt = True
+THEN:
+    Place on Hold: quality_hold
+    Assign to Role: buyer
+FLOW: Continue
+```
+
+### Example 4: Request Credit for Price Overcharge
+
+```
+Name: "Request Credit for Price Overcharge >10%"
+
+IF: Price Variance > 10% (gt_percent)
+    AND Supplier Category not_equals "strategic"
+THEN:
+    Request Credit
+      Credit Reason: price_variance
+      Amount Type: variance_amount
+      Response Deadline: 7 Business Days
+      Message: "Invoice pricing does not match PO. Please issue a credit note."
+    Assign to Role: procurement_manager
+FLOW: Continue
+```
+
+### Example 5: Missing Cost Center After Coding
+
+```
+Name: "Uncoded Lines — Missing Cost Center"
+
+IF: Missing Cost Center = True
+THEN:
+    Assign to Role: ap_clerk
+FLOW: Continue
+```
+
+### Example 6: Flag for Review with Custom Sub-Status
+
+```
+Name: "Complex Vendor Investigation"
+
+IF: Price Variance > 15% (gt_percent)
+    AND Quantity Variance > 10% (gt_percent)
+THEN:
+    Flag for Review
+      Assign Review To: ap_manager
+      Sub-Status Mode: custom
+      Custom Sub-Status: vendor_investigation
+FLOW: Continue
+```
+
+---
+
 ## Scope & Multi-Tenancy
 
 ### Scope Levels
 
-| Scope | Icon | Description |
-|-------|------|-------------|
-| **Global** | Globe | Rule applies to all company codes |
-| **Company Code** | Building | Rule applies to a specific company code |
-| **Multi-Entity** | Layers | Rule applies to selected company codes |
+| Scope | Description |
+|-------|-------------|
+| **Global** | Rule applies to all company codes |
+| **Specific** | Rule applies to selected company codes |
 
-### Scope Configuration
+### Available Company Entities — `companyEntityOptions`
 
-**Global Scope:**
-- No additional configuration required
-- Rule applies universally across all entities
+| Value | Label | Region | ERP System |
+|-------|-------|--------|------------|
+| US-100 | US Operations | North America | SAP |
+| US-200 | US West Coast | North America | SAP |
+| CA-100 | Canada Operations | North America | SAP |
+| DE-100 | Germany HQ | Europe | SAP |
+| DE-200 | Germany South | Europe | SAP |
+| UK-100 | United Kingdom | Europe | Oracle |
+| FR-100 | France Operations | Europe | Oracle |
+| JP-100 | Japan Operations | Asia Pacific | NetSuite |
+| AU-100 | Australia | Asia Pacific | NetSuite |
 
-**Company Code Scope:**
+### ID-Based Condition Warning
 
-| Field | Type | Description |
-|-------|------|-------------|
-| Company Code | Entity dropdown | Select single company code |
-| ERP System | Read-only | Associated ERP system |
-
-**Multi-Entity (Specific) Scope:**
-
-| Field | Type | Description |
-|-------|------|-------------|
-| Scope Type | Radio buttons | Global or Specific |
-| Company Codes | Multi-select checkboxes | Available when "Specific" is selected |
-| ERP Systems | Multi-select checkboxes | Filter by ERP system (SAP, Oracle, NetSuite, Dynamics) |
-| Apply Uniformly | Toggle | Same rule logic for all selected entities |
-
-### Inheritance Model
-
-```
-Global Rules (base)
-    └── Company Code Rules (override/extend)
-         └── Invoice-Specific Rules (runtime)
-```
-
-- Company code rules execute **after** global rules
-- Can override global exception thresholds for specific entities (e.g., tighter variance tolerance for high-risk entities)
-- **Inherited** badge shown when viewing from a company code context
-
-### Multi-Entity Warning
-
-When scope includes multiple entities, conditions referencing entity-specific data display a warning:
-
-> "This condition may behave differently across company codes. Consider using entity-specific values or global identifiers."
+When scope includes multiple entities, conditions referencing entity-specific data display a warning. ID-based fields that trigger this warning: `vendor_id`, `supplier_id`, `gl_account`, `cost_center`, `project_code`, `po_number`, `contract_id`, `material_number`, `asset_number`.
 
 ---
 
@@ -517,72 +508,11 @@ When scope includes multiple entities, conditions referencing entity-specific da
 
 Each exception rule can operate in one of three processing modes:
 
-| Mode | Description | Use Case |
-|------|-------------|----------|
-| **Rule-based** | Traditional if-then logic — thresholds and conditions evaluated exactly as defined | Standard exception handling with predictable thresholds |
-| **AI-assisted** | AI analyzes variances and suggests resolution actions, human confirms | Learning phase, complex variances, pattern recognition |
-| **Agentic AI** | AI agent autonomously resolves exceptions within guardrails | High-volume exception handling where resolution patterns are well-established |
-
-### Rule-based Mode
-
-- Thresholds and conditions evaluated deterministically
-- Full audit trail of exception creation
-- Best for: Compliance-critical thresholds, auditor-visible logic
-
-### AI-assisted Mode
-
-- AI analyzes variance context (supplier history, market prices, seasonal patterns) and suggests resolution
-- Human reviews and approves AI suggestion
-- Learns from human resolution decisions over time
-
-### Agentic AI Mode
-
-- AI agent resolves exceptions autonomously (e.g., auto-accepts small variances from trusted suppliers)
-- Operates within guardrails (max decision amount, required confidence level)
-- Escalates uncertain cases to the "Needs Guidance" queue in the Agent Cockpit
-
----
-
-## Create/Edit Rule Dialog
-
-The rule creation dialog follows the standard structure:
-
-1. **Rule Details** (always visible) — Name, Description, Rule Type, Processing Mode, Priority, Flow Control
-2. **Scope** (expandable) — Global, Company Code, or Multi-Entity
-3. **Conditions** (expandable) — Smart Condition Library with variance-specific categories
-4. **Actions** (expandable) — Resolution Assignment, Automated Resolution, or Status Flags
-5. **Test & Validate** (expandable) — Test against sample invoices, preview which exceptions would be created, impact analysis
-
-### AI Generation Option
-
-Toggle: **Use AI to generate rule conditions**
-
-When enabled:
-- Text input for natural language description (e.g., "Flag any price variance over 5% on invoices above $1,000")
-- AI suggests conditions and thresholds
-- Rule marked with AI badge (sparkles icon)
-
-### Validation
-
-The dialog validates:
-- Required fields are populated
-- Threshold values are within valid ranges
-- Actions are compatible (no conflicting auto-accept + manual assignment)
-- Rule name is unique within scope
-- Scope permissions are met
-
----
-
-## Exception Resolution in the Agent Cockpit
-
-Exceptions created by Phase 4 rules appear in the Agent Cockpit's resolution center:
-
-| Destination | Condition |
-|-------------|-----------|
-| **Needs Guidance** (Left Column) | Individual exceptions requiring human decision |
-| **Pattern Resolutions** (Right Column) | Multiple exceptions with the same root cause, grouped for batch resolution |
-
-The AI agent analyzes exception patterns and may suggest resolutions based on historical decisions, but all actions route through the HITL (Human-in-the-Loop) workflow.
+| Mode | Description |
+|------|-------------|
+| **Rule-based** | Traditional if-then logic — thresholds and conditions evaluated deterministically |
+| **AI-assisted** | AI analyzes variances and suggests resolution actions, human confirms |
+| **Agentic AI** | AI agent autonomously resolves exceptions within guardrails |
 
 ---
 
@@ -592,14 +522,4 @@ The AI agent analyzes exception patterns and may suggest resolutions based on hi
 - Static validation checks (Missing PO, Duplicate Detection, Supplier Not Found) belong in Phase 1 (Data Quality), not Phase 4
 - Missing Goods Receipt is the one receiving-related check that stays in Phase 4 (because it relates to matching workflows and Smart Wait)
 - Auto-Accept actions create audit trail entries that are visible to auditors
-- Auto-Reject actions trigger email notifications to the vendor contact on file
-- Request Credit actions create a credit request workflow with deadline tracking
-- Exception records created by these rules appear in the Resolution Center (Agent Cockpit)
-- The Agent Cockpit groups related exceptions into "Pattern Resolutions" for batch processing
-- Hold types align with the Block Reason options in Phase 1 Data Quality rules for consistency
-- Fraud flags are visible in a dedicated Fraud Review queue accessible to compliance roles
-
----
-
-*Last Updated: February 2026*
-*Version: 2.0*
+- All boolean/pre-calculated fields are evaluated at runtime by the system before the rule engine runs
