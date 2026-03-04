@@ -9,7 +9,7 @@ import {
   GraduationCap, History, CalendarDays, Building2, RotateCcw, CircleCheck,
   Lock, BadgeCheck, ExternalLink, Globe, Eraser, Upload, FileSpreadsheet,
   File, ChevronDown, ChevronUp, Info, Wand2, ScanLine, PlusCircle, GripVertical,
-  ShieldAlert, ShieldCheck, Pencil, TriangleAlert
+  ShieldAlert, ShieldCheck, Pencil, TriangleAlert, CircleDashed
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
@@ -827,6 +827,7 @@ function PipelineAgentRow({ agent, onViewLogs }: { agent: AgentConfig; onViewLog
 }
 
 export default function Agents() {
+  const [currentAIMode] = useState<"rules-only" | "ai-assisted" | "ai-agents">("ai-assisted");
   const [agents, setAgents] = useState<AgentConfig[]>([...preTrainedAgents, ...mockAgents]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<"select" | "configure">("select");
@@ -1040,6 +1041,26 @@ export default function Agents() {
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {currentAIMode === "rules-only" && (
+        <div className="flex items-start gap-3 px-4 py-3 rounded-lg border bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-700" data-testid="banner-agents-mode">
+          <CircleDashed className="h-4 w-4 text-slate-500 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <span className="font-medium text-slate-700 dark:text-slate-300 text-sm">
+              AI Agents are inactive — system is running in Rules Only mode.
+            </span>
+            <span className="ml-1 text-sm text-slate-600/80 dark:text-slate-400/80">
+              Agents shown here are for configuration reference only. No invoice processing is being handled by agents.
+            </span>
+            <button className="ml-2 text-xs font-medium underline underline-offset-2 text-slate-600 dark:text-slate-400" onClick={() => {}} data-testid="link-activate-agents">
+              Activate Agents in Settings →
+            </button>
+          </div>
+          <Badge variant="secondary" className="flex-shrink-0 text-[10px]">
+            Agents Paused
+          </Badge>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Card data-testid="card-metric-invoices">

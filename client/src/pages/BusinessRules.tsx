@@ -31,7 +31,8 @@ import {
   GripVertical, Lock, Edit, ArrowUpDown, ArrowUp, ArrowDown, Octagon, Workflow,
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
-  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye, Receipt
+  XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye, Receipt,
+  TriangleAlert as TriangleAlertIcon, ShieldCheck as ShieldCheckIcon
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -4081,6 +4082,7 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
 
 export default function BusinessRules() {
   const { toast } = useToast();
+  const [currentAIMode] = useState<"rules-only" | "ai-assisted" | "ai-agents">("ai-assisted");
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
@@ -5279,6 +5281,31 @@ export default function BusinessRules() {
           </Button>
         </div>
       </div>
+      {currentAIMode !== "rules-only" && (
+        <div className={`flex items-start gap-3 px-4 py-3 rounded-lg border text-sm ${currentAIMode === "ai-agents" ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800" : "bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800"}`} data-testid="banner-business-rules-mode">
+          <TriangleAlertIcon className={`h-4 w-4 flex-shrink-0 mt-0.5 ${currentAIMode === "ai-agents" ? "text-amber-600" : "text-blue-600"}`} />
+          <div className="flex-1">
+            <span className={`font-medium ${currentAIMode === "ai-agents" ? "text-amber-800 dark:text-amber-300" : "text-blue-800 dark:text-blue-300"}`}>
+              {currentAIMode === "ai-agents"
+                ? "Custom Business Rules are inactive — system is running in AI Agents mode."
+                : "Custom Business Rules are inactive — system is running in AI Assisted mode."}
+            </span>
+            <span className={`ml-1 ${currentAIMode === "ai-agents" ? "text-amber-700/80 dark:text-amber-400/80" : "text-blue-700/80 dark:text-blue-400/80"}`}>
+              {currentAIMode === "ai-agents"
+                ? "AI Agents handle all processing decisions. Rules shown here are for reference only. System Safety Nets (8 rules) remain active."
+                : "AI Agents provide recommendations and suggestions. Rules shown here are for reference only. System Safety Nets (8 rules) remain active."}
+            </span>
+            <button className={`ml-2 text-xs font-medium underline underline-offset-2 ${currentAIMode === "ai-agents" ? "text-amber-700 dark:text-amber-400" : "text-blue-700 dark:text-blue-400"}`} onClick={() => {}} data-testid="link-change-mode">
+              Change in Settings →
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <ShieldCheckIcon className="h-3.5 w-3.5 text-green-600" />
+            <span className="text-[10px] text-green-700 dark:text-green-400 font-medium whitespace-nowrap">8 Safety Nets active</span>
+          </div>
+        </div>
+      )}
+
       <div className="overflow-x-auto border-b">
         <div className="flex gap-1 min-w-max">
           <button

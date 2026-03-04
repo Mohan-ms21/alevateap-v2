@@ -13,10 +13,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Separator } from "@/components/ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { 
   Settings, DollarSign, ShieldCheck, Building2, Plus, Trash2, Save, 
-  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload, Shield, Target
+  RotateCcw, Info, ChevronRight, Globe, ExternalLink, Users, Link, Unlink, Check, ChevronsUpDown, History, Clock, User, AlertTriangle, X, Download, Upload, Shield, Target,
+  Cpu, Zap, TriangleAlert as TriangleAlertLucide, CheckCircle2, CircleDashed, Lock, Activity
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
@@ -46,6 +48,80 @@ const autonomyDescriptions: Record<string, string> = {
   "ai-assisted": "AI provides suggestions and flags exceptions. Humans approve all actions.",
   "ai-agents": "Fully autonomous processing with AI agents. Exceptions escalated to humans.",
 };
+
+type AIMode = "rules-only" | "ai-assisted" | "ai-agents";
+
+function getModeTransitionContent(from: AIMode, to: AIMode) {
+  if (to === "ai-agents") {
+    return {
+      severity: "warning" as const,
+      title: to === "ai-agents" && from === "rules-only"
+        ? "Activating AI Agents — Custom Rules Deactivating"
+        : "Switching to Fully Autonomous Mode",
+      description: from === "rules-only"
+        ? "Your 16 custom Business Rules will be deactivated. AI Agents will handle processing intelligence autonomously. Agents will act without human approval when confidence exceeds your threshold."
+        : "Agents are already active. This switches from Human-in-Loop recommendations to fully autonomous actions. Agents will act without waiting for human approval when confidence exceeds your threshold.",
+      deactivating: from === "rules-only"
+        ? ["Custom Business Rules (16 rules)"]
+        : ["Human-in-Loop approval requirement"],
+      activating: from === "rules-only"
+        ? ["All 9 specialist agents", "Processing pipeline agents (6)", "Autonomous decision-making above confidence threshold"]
+        : ["Autonomous agent actions", "Auto-resolution of exceptions above confidence threshold", "Auto-approval without human review"],
+      alwaysOn: [
+        "System Safety Nets (8 rules)",
+        "Agent Guardrails (Hard Stops)",
+        "Audit trail and compliance logging",
+      ],
+      confirmLabel: "Switch to AI Agents",
+      confirmClass: "bg-primary hover:bg-primary/90",
+    };
+  }
+  if (to === "ai-assisted") {
+    return {
+      severity: (from === "rules-only" ? "info" : "warning") as "info" | "warning",
+      title: from === "rules-only"
+        ? "Activating AI Agents — Custom Rules Deactivating"
+        : "Switching to Human-in-Loop Mode",
+      description: from === "rules-only"
+        ? "Your 16 custom Business Rules will be deactivated. AI Agents will provide recommendations, suggestions, and draft actions — but humans approve everything before execution."
+        : "Agents remain active but will no longer act autonomously. Every agent recommendation requires human approval before execution. Useful for reviewing agent behavior before granting full autonomy.",
+      deactivating: from === "rules-only"
+        ? ["Custom Business Rules (16 rules)", "Manual-only exception processing"]
+        : ["Autonomous agent actions", "Auto-approvals without human review"],
+      activating: from === "rules-only"
+        ? ["All 9 specialist agents (Human-in-Loop)", "Processing pipeline agents (6)", "AI recommendations and suggestions"]
+        : ["Human approval required for all agent actions", "Recommendations visible before execution"],
+      alwaysOn: [
+        "System Safety Nets (8 rules)",
+        "Agent Guardrails (Hard Stops)",
+        "Audit trail and compliance logging",
+      ],
+      confirmLabel: "Switch to AI Assisted",
+      confirmClass: "bg-primary hover:bg-primary/90",
+    };
+  }
+  return {
+    severity: "warning" as const,
+    title: "Deactivating AI Agents — Rules Engine Resuming",
+    description: "All AI Agents will be suspended. Your 16 custom Business Rules will resume processing invoices. Any invoices currently in agent processing will be moved to manual review queues.",
+    deactivating: [
+      "All 9 specialist agents",
+      "Processing pipeline agents (6)",
+      "Autonomous decisions and recommendations",
+    ],
+    activating: [
+      "Custom Business Rules (16 rules)",
+      "Manual exception processing",
+      "Rule-based approval routing",
+    ],
+    alwaysOn: [
+      "System Safety Nets (8 rules)",
+      "Audit trail and compliance logging",
+    ],
+    confirmLabel: "Switch to Rules Only",
+    confirmClass: "bg-destructive hover:bg-destructive/90 text-destructive-foreground",
+  };
+}
 
 interface DoaTier {
   id: string;
@@ -632,8 +708,10 @@ export default function GlobalSettings() {
   const [entityScope, setEntityScope] = useState("global");
 
   // General & AI Settings
-  const [autonomousLevel, setAutonomousLevel] = useState("ai-assisted");
   const [confidenceThreshold, setConfidenceThreshold] = useState([85]);
+  const [aiMode, setAiMode] = useState<AIMode>("ai-assisted");
+  const [pendingMode, setPendingMode] = useState<AIMode | null>(null);
+  const [showModeConfirm, setShowModeConfirm] = useState(false);
   const [baseCurrency, setBaseCurrency] = useState("USD");
   const [timezone, setTimezone] = useState("America/New_York");
   const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
@@ -1158,51 +1236,272 @@ export default function GlobalSettings() {
                   <CardTitle className="text-base">AI Processing Mode</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-4">
-                      <Label className="min-w-[140px] flex items-center">
-                        Autonomous Level
-                        <InfoTooltip content="Controls how AI interacts with invoice processing." />
-                        <InheritanceIcon isOverridden={false} entityScope={entityScope} />
-                      </Label>
-                      <Select value={autonomousLevel} onValueChange={setAutonomousLevel}>
-                        <SelectTrigger className="w-[200px]" data-testid="select-autonomous-level">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="rules-only">Rules Only</SelectItem>
-                          <SelectItem value="ai-assisted">AI Assisted</SelectItem>
-                          <SelectItem value="ai-agents">AI Agents</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <p className="text-xs text-muted-foreground ml-[156px]">
-                      {autonomyDescriptions[autonomousLevel]}
-                    </p>
-                  </div>
 
-                  {autonomousLevel === "ai-agents" && (
-                    <div className="flex items-center gap-4">
-                      <Label className="min-w-[140px] flex items-center">
-                        Confidence Threshold
-                        <InfoTooltip content="Minimum AI confidence required for autonomous actions. Lower = more automation, Higher = more human review." />
-                      </Label>
-                      <div className="flex items-center gap-3 flex-1 max-w-[300px]">
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <Label className="text-sm font-semibold">Autonomous Level</Label>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent side="right" className="max-w-[260px] text-xs">
+                            Controls whether invoice processing is handled by deterministic Business Rules, AI Agents with human oversight, or fully autonomous AI Agents. System Safety Nets remain active in all modes.
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        The most consequential system setting. Controls how invoices are processed across your entire organization.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {([
+                        {
+                          id: "rules-only" as AIMode,
+                          icon: CircleDashed,
+                          label: "Rules Only",
+                          tagline: "Deterministic automation",
+                          description: "Business Rules engine processes all invoices. No AI involvement. Maximum predictability.",
+                          active: ["Custom Business Rules", "Manual exception handling", "Rule-based routing"],
+                          inactive: ["AI Agents", "Intelligent recommendations"],
+                          borderActive: "border-slate-400 dark:border-slate-500",
+                          iconColor: "text-slate-600",
+                          bgActive: "bg-slate-50 dark:bg-slate-900/30",
+                        },
+                        {
+                          id: "ai-assisted" as AIMode,
+                          icon: Users,
+                          label: "AI Assisted",
+                          tagline: "Agents + human approval",
+                          description: "AI Agents run and recommend actions. Humans review and approve everything before execution.",
+                          active: ["All AI Agents (Human-in-Loop)", "AI recommendations", "Intelligent exception suggestions"],
+                          inactive: ["Custom Business Rules", "Autonomous agent actions"],
+                          borderActive: "border-blue-500",
+                          iconColor: "text-blue-600",
+                          bgActive: "bg-blue-50/50 dark:bg-blue-950/20",
+                        },
+                        {
+                          id: "ai-agents" as AIMode,
+                          icon: Zap,
+                          label: "AI Agents",
+                          tagline: "Fully autonomous",
+                          description: "Agents act autonomously above your confidence threshold. Humans only see what agents cannot resolve.",
+                          active: ["All AI Agents (Autonomous)", "Auto-resolution of exceptions", "Auto-approval above threshold"],
+                          inactive: ["Custom Business Rules", "Human-in-Loop requirement"],
+                          borderActive: "border-primary",
+                          iconColor: "text-primary",
+                          bgActive: "bg-primary/5",
+                        },
+                      ] as const).map((mode) => {
+                        const isActive = aiMode === mode.id;
+                        const Icon = mode.icon;
+                        return (
+                          <button
+                            key={mode.id}
+                            onClick={() => {
+                              if (mode.id !== aiMode) {
+                                setPendingMode(mode.id);
+                                setShowModeConfirm(true);
+                              }
+                            }}
+                            className={`relative text-left rounded-xl border-2 p-4 transition-all space-y-3 ${isActive ? `${mode.borderActive} ${mode.bgActive}` : "border-muted bg-background hover:border-muted-foreground/30 hover:bg-muted/20"}`}
+                            data-testid={`card-mode-${mode.id}`}
+                          >
+                            {isActive && (
+                              <div className="absolute top-3 right-3">
+                                <CheckCircle2 className={`h-4 w-4 ${mode.iconColor}`} />
+                              </div>
+                            )}
+                            <div className="flex items-start gap-3">
+                              <div className={`p-2 rounded-lg flex-shrink-0 ${isActive ? `${mode.bgActive} border border-current/20` : "bg-muted/40"}`}>
+                                <Icon className={`h-4 w-4 ${isActive ? mode.iconColor : "text-muted-foreground"}`} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold">{mode.label}</p>
+                                <p className={`text-[10px] font-medium mt-0.5 ${isActive ? mode.iconColor : "text-muted-foreground"}`}>{mode.tagline}</p>
+                              </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground leading-relaxed">{mode.description}</p>
+                            <div className="space-y-1.5 pt-1 border-t border-muted/50">
+                              {mode.active.map(item => (
+                                <div key={item} className="flex items-center gap-1.5 text-[10px]">
+                                  <CheckCircle2 className="h-2.5 w-2.5 text-green-500 flex-shrink-0" />
+                                  <span className="text-foreground/80">{item}</span>
+                                </div>
+                              ))}
+                              {mode.inactive.map(item => (
+                                <div key={item} className="flex items-center gap-1.5 text-[10px]">
+                                  <div className="h-2.5 w-2.5 rounded-full border border-muted-foreground/30 flex-shrink-0" />
+                                  <span className="text-muted-foreground line-through decoration-muted-foreground/40">{item}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {aiMode === "ai-agents" && (
+                      <div className="p-4 rounded-lg border border-primary/20 bg-primary/5 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Cpu className="h-4 w-4 text-primary" />
+                            <Label className="text-sm font-medium">Confidence Threshold</Label>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent side="right" className="max-w-[240px] text-xs">
+                                Agents act autonomously when confidence exceeds this threshold. Below it, items route to human review. Higher = more human oversight. Lower = more automation.
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <span className="text-lg font-bold text-primary font-mono">{confidenceThreshold[0]}%</span>
+                        </div>
                         <Slider
                           value={confidenceThreshold}
                           onValueChange={setConfidenceThreshold}
                           min={50}
                           max={99}
                           step={1}
-                          className="flex-1"
-                          data-testid="slider-confidence"
+                          data-testid="slider-confidence-threshold"
                         />
-                        <span className="font-mono text-sm w-12 text-right">{confidenceThreshold}%</span>
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                          <span>50% — More automation</span>
+                          <span className={`px-2 py-0.5 rounded font-medium ${confidenceThreshold[0] >= 85 ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : confidenceThreshold[0] >= 70 ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"}`}>
+                            {confidenceThreshold[0] >= 85 ? "Conservative — Recommended" : confidenceThreshold[0] >= 70 ? "Balanced" : "Aggressive — Higher risk"}
+                          </span>
+                          <span>99% — More oversight</span>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="rounded-lg border border-green-200 dark:border-green-800/60 overflow-hidden">
+                      <div className="flex items-center gap-3 px-4 py-3 bg-green-50 dark:bg-green-950/20 border-b border-green-200 dark:border-green-800/60">
+                        <ShieldCheck className="h-4 w-4 text-green-600 flex-shrink-0" />
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="text-xs font-semibold text-green-800 dark:text-green-300">System Safety Nets</p>
+                            <span className="text-[9px] px-1.5 py-0.5 rounded bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 font-medium flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse" />
+                              Active in all modes
+                            </span>
+                            <Lock className="h-3 w-3 text-green-600" />
+                          </div>
+                          <p className="text-[10px] text-green-700/80 dark:text-green-400/80 mt-0.5">
+                            These protections run regardless of which mode is selected. They cannot be disabled by a mode switch.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="p-3 bg-background">
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                          {[
+                            "Block sanctioned vendors & countries",
+                            "Block duplicate invoice payments",
+                            "Block invoices with active fraud flags",
+                            "Block unapproved bank detail changes",
+                            "Enforce segregation of duties",
+                            "Maintain full audit trail",
+                            "Enforce data retention policy",
+                            "SOX compliance controls",
+                          ].map((item) => (
+                            <div key={item} className="flex items-center gap-2 text-[10px]">
+                              <ShieldCheck className="h-2.5 w-2.5 text-green-500 flex-shrink-0" />
+                              <span className="text-muted-foreground">{item}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="text-[10px] text-muted-foreground/60 mt-3 flex items-center gap-1">
+                          <Lock className="h-2.5 w-2.5" />
+                          Managed by Alevate AP. Configured in Business Rules → System Safety Nets.
+                        </p>
                       </div>
                     </div>
-                  )}
+                  </div>
+
                 </CardContent>
               </Card>
+
+              <Dialog open={showModeConfirm} onOpenChange={(open) => { if (!open) { setShowModeConfirm(false); setPendingMode(null); } }}>
+                <DialogContent className="max-w-lg" data-testid="dialog-mode-confirm">
+                  {pendingMode && (() => {
+                    const content = getModeTransitionContent(aiMode, pendingMode);
+                    const isSevere = content.severity === "warning";
+                    return (
+                      <>
+                        <DialogHeader>
+                          <DialogTitle className="flex items-center gap-2">
+                            {isSevere
+                              ? <TriangleAlertLucide className="h-5 w-5 text-amber-500" />
+                              : <CheckCircle2 className="h-5 w-5 text-blue-500" />
+                            }
+                            {content.title}
+                          </DialogTitle>
+                          <DialogDescription className="text-sm leading-relaxed pt-1">
+                            {content.description}
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-3 py-2">
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1.5">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                <div className="w-2 h-2 rounded-full bg-red-400" />
+                                Deactivating
+                              </p>
+                              {content.deactivating.map(item => (
+                                <div key={item} className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  <div className="h-1.5 w-1.5 rounded-full border border-muted-foreground/40 flex-shrink-0" />
+                                  {item}
+                                </div>
+                              ))}
+                            </div>
+                            <div className="space-y-1.5">
+                              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1">
+                                <div className="w-2 h-2 rounded-full bg-green-400" />
+                                Activating
+                              </p>
+                              {content.activating.map(item => (
+                                <div key={item} className="flex items-center gap-2 text-xs">
+                                  <CheckCircle2 className="h-3 w-3 text-green-500 flex-shrink-0" />
+                                  {item}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                            <p className="text-[10px] font-semibold text-green-700 dark:text-green-400 flex items-center gap-1.5 mb-1.5">
+                              <ShieldCheck className="h-3 w-3" />
+                              Remains active in all modes
+                            </p>
+                            {content.alwaysOn.map(item => (
+                              <div key={item} className="flex items-center gap-1.5 text-[10px] text-green-700/80 dark:text-green-400/80">
+                                <div className="w-1 h-1 rounded-full bg-green-500" />
+                                {item}
+                              </div>
+                            ))}
+                          </div>
+                          <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/30 border text-xs text-muted-foreground">
+                            <Activity className="h-3.5 w-3.5 flex-shrink-0" />
+                            <span>
+                              <strong className="text-foreground">997 invoices/day</strong>
+                              {" "}currently processing will be affected by this change immediately.
+                            </span>
+                          </div>
+                        </div>
+                        <DialogFooter className="gap-2">
+                          <Button variant="outline" onClick={() => { setShowModeConfirm(false); setPendingMode(null); }} data-testid="button-cancel-mode-switch">
+                            Cancel
+                          </Button>
+                          <Button className={content.confirmClass} onClick={() => { if (pendingMode) { setAiMode(pendingMode); } setShowModeConfirm(false); setPendingMode(null); }} data-testid="button-confirm-mode-switch">
+                            {content.confirmLabel}
+                          </Button>
+                        </DialogFooter>
+                      </>
+                    );
+                  })()}
+                </DialogContent>
+              </Dialog>
 
               <Card>
                 <CardHeader className="pb-3">
