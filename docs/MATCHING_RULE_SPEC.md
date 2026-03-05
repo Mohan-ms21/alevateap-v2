@@ -25,19 +25,40 @@ type MatchingConditionCategory = "critical_segmentation" | "operational_scope" |
 
 type ConditionInputType = "threshold" | "percentage" | "boolean" | "dropdown" | "text" | "date" | "currency" | "validation" | "supplier_lookup";
 
-interface MatchingConditionDef {
+// Base interface shared across rule types
+interface SmartConditionDef {
   value: string;
   label: string;
   description: string;
-  category: MatchingConditionCategory;
+  category: "matching_events" | "process_flags" | "vendor_logic" | "invoice_header" | "line_item";
   inputType: ConditionInputType;
   operators?: { value: string; label: string }[];
   dropdownOptions?: { value: string; label: string }[];
   defaultOperator?: string;
   unit?: string;
   preCalculated?: boolean;
+}
+
+// Matching-specific condition definition (extends SmartConditionDef)
+interface MatchingConditionDef extends Omit<SmartConditionDef, 'category'> {
+  category: MatchingConditionCategory;
   matchingHint?: string;
 }
+
+// Resolved shape of MatchingConditionDef:
+// {
+//   value: string;
+//   label: string;
+//   description: string;
+//   category: MatchingConditionCategory;
+//   inputType: ConditionInputType;
+//   operators?: { value: string; label: string }[];
+//   dropdownOptions?: { value: string; label: string }[];
+//   defaultOperator?: string;
+//   unit?: string;
+//   preCalculated?: boolean;
+//   matchingHint?: string;
+// }
 
 interface MatchingConfig {
   model: MatchingModel;
@@ -115,7 +136,7 @@ The following defaults are applied when a new Matching rule is created (`default
 | `4_way_match` | 4-Way Match | Invoice vs. PO vs. GRN vs. Inspection |
 | `contract_compliance` | Contract Compliance | Invoice vs. Contract Terms |
 
-When `contract_compliance` is selected, a `contractSource` text field appears for contract lookup/selection.
+When `contract_compliance` is selected, a `contractSource` text field appears for contract lookup/selection (`data-testid="select-contract-source"`).
 
 ---
 
@@ -287,7 +308,7 @@ Conditions are organized into 3 categories:
 
 The Matching rule configuration uses a tabbed layout:
 
-### Strategy Tab
+### Strategy Tab (`data-testid="tab-strategy"`)
 
 Contains:
 - **Matching Model** selector (2-Way, 3-Way, 4-Way, Contract Compliance)
@@ -296,7 +317,7 @@ Contains:
 - **AI Features** section (UoM Conversion, Fuzzy Match)
 - **Smart Wait** configuration
 
-### Tolerances Tab
+### Tolerances Tab (`data-testid="tab-tolerances"`)
 
 Contains:
 - **Price Tolerance** (Amount Over/Under $, Percentage Over/Under %)
@@ -311,44 +332,44 @@ Contains:
 
 ### Price Tolerance
 
-| Field | Type | Default |
-|-------|------|---------|
-| Amount Under ($) | Currency input | `""` (not set) |
-| Amount Over ($) | Currency input | `$5.00` |
-| Percent Under (%) | Percentage input | `""` (not set) |
-| Percent Over (%) | Percentage input | `2%` |
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| Amount Under ($) | Currency input | `""` (not set) | `input-price-amount-under` |
+| Amount Over ($) | Currency input | `$5.00` | `input-price-amount-over` |
+| Percent Under (%) | Percentage input | `""` (not set) | `input-price-percent-under` |
+| Percent Over (%) | Percentage input | `2%` | `input-price-percent-over` |
 
 ### Quantity Tolerance
 
-| Field | Type | Default |
-|-------|------|---------|
-| Unit | Toggle: `percent` or `units` | `percent` |
-| Under | Numeric input | `""` (not set) |
-| Over | Numeric input | `5` (5%) |
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| Unit | Toggle: `percent` or `units` | `percent` | `btn-quantity-percent`, `btn-quantity-units` |
+| Under | Numeric input | `""` (not set) | `input-quantity-under` |
+| Over | Numeric input | `5` (5%) | `input-quantity-over` |
 
 ### Tax Tolerance
 
-| Field | Type | Default |
-|-------|------|---------|
-| Amount Under ($) | Currency input | `""` (not set) |
-| Amount Over ($) | Currency input | `$1.00` |
-| Percent Under (%) | Percentage input | `""` (not set) |
-| Percent Over (%) | Percentage input | `2%` |
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| Amount Under ($) | Currency input | `""` (not set) | `input-tax-amount-under` |
+| Amount Over ($) | Currency input | `$1.00` | `input-tax-amount-over` |
+| Percent Under (%) | Percentage input | `""` (not set) | `input-tax-percent-under` |
+| Percent Over (%) | Percentage input | `2%` | `input-tax-percent-over` |
 
 ### Validate Header Charges
 
-| Field | Type | Default |
-|-------|------|---------|
-| Validate Header Charges | Boolean toggle | `true` |
+| Field | Type | Default | data-testid |
+|-------|------|---------|-------------|
+| Validate Header Charges | Boolean toggle | `true` | `switch-validate-header-charges` |
 
 ### Freight Logic
 
-| Value | Label | Additional Config |
-|-------|-------|-------------------|
-| `strict_match` | Strict Match | No additional config |
-| `allow_variance` | Allow Variance | `freightVariance` amount input (default: $25.00) |
-| `auto_approve_small` | Auto-Approve Small | `freightSmallAmount` threshold input (default: $50.00) |
-| `po_header_buffer` | PO Header Buffer | Uses PO header-level freight allowance |
+| Value | Label | Additional Config | data-testid |
+|-------|-------|-------------------|-------------|
+| `strict_match` | Strict Match | No additional config | `radio-freight-strict` |
+| `allow_variance` | Allow Variance | `freightVariance` amount input (default: $25.00) | `radio-freight-variance`, `input-freight-variance` |
+| `auto_approve_small` | Auto-Approve Small | `freightSmallAmount` threshold input (default: $50.00) | `radio-freight-small`, `input-freight-small` |
+| `po_header_buffer` | PO Header Buffer | Uses PO header-level freight allowance | `radio-freight-po-buffer` |
 
 ---
 
@@ -361,6 +382,7 @@ Contains:
 | Type | Boolean toggle |
 | Default | `false` (Off) |
 | Description | AI converts mismatched Units of Measure (e.g., "each" vs. "EA", "dozen" vs. "12 units") |
+| data-testid | `switch-uom-conversion` |
 
 ### Fuzzy Description Match
 
@@ -371,15 +393,25 @@ Contains:
 | Default confidence | `80%` |
 | Confidence range | 50–100% |
 | Description | AI uses ML to match line descriptions even when wording differs (e.g., "Dell XPS Laptop" vs. "LAPTOP-DELL-XPS15") |
+| Toggle data-testid | `switch-fuzzy-match` |
+| Slider data-testid | `slider-fuzzy-confidence` |
 
 ---
 
 ## Smart Wait
 
-| Field | Type | Default | Description |
+| Field | Type | Default | Description | data-testid |
+|-------|------|---------|-------------|-------------|
+| Enabled | Boolean toggle | `false` | Activate wait-for-GRN behavior | `switch-smart-wait` |
+| Polling Days | Number (string), range 1–30 | `"5"` | Maximum business days to wait for GRN arrival | `input-polling-days` |
+
+---
+
+## Strategy Tab Additional Controls
+
+| Field | Type | Default | data-testid |
 |-------|------|---------|-------------|
-| Enabled | Boolean toggle | `false` | Activate wait-for-GRN behavior |
-| Polling Days | Number (string), range 1–30 | `"5"` | Maximum business days to wait for GRN arrival |
+| Allow Partial Payments | Boolean checkbox | `false` | `checkbox-allow-partial-payments` |
 
 ---
 
@@ -490,11 +522,40 @@ The following `data-testid` attributes are used for matching rule UI elements:
 
 | Element | data-testid |
 |---------|-------------|
-| Matching model selector | Context-dependent on implementation |
-| Condition field selectors | Within condition row components |
-| Tolerance inputs | Within tolerances tab components |
-| Smart Wait toggle | Within strategy tab components |
-| AI feature toggles | Within strategy tab components |
+| Matching phase tab | `tab-matching` |
+| Matching config panel | `matching-config-panel` |
+| Strategy tab | `tab-strategy` |
+| Tolerances tab | `tab-tolerances` |
+| 2-Way Match radio | `radio-2-way-match` |
+| 3-Way Match radio | `radio-3-way-match` |
+| 4-Way Match radio | `radio-4-way-match` |
+| Contract Compliance radio | `radio-contract-compliance` |
+| Contract Source selector | `select-contract-source` |
+| Allow Partial Payments checkbox | `checkbox-allow-partial-payments` |
+| Smart Wait toggle | `switch-smart-wait` |
+| Polling Days input | `input-polling-days` |
+| UoM Conversion toggle | `switch-uom-conversion` |
+| Fuzzy Match toggle | `switch-fuzzy-match` |
+| Fuzzy Confidence slider | `slider-fuzzy-confidence` |
+| Price Amount Under input | `input-price-amount-under` |
+| Price Amount Over input | `input-price-amount-over` |
+| Price Percent Under input | `input-price-percent-under` |
+| Price Percent Over input | `input-price-percent-over` |
+| Quantity Unit: Percent button | `btn-quantity-percent` |
+| Quantity Unit: Units button | `btn-quantity-units` |
+| Quantity Under input | `input-quantity-under` |
+| Quantity Over input | `input-quantity-over` |
+| Validate Header Charges toggle | `switch-validate-header-charges` |
+| Tax Amount Under input | `input-tax-amount-under` |
+| Tax Amount Over input | `input-tax-amount-over` |
+| Tax Percent Under input | `input-tax-percent-under` |
+| Tax Percent Over input | `input-tax-percent-over` |
+| Freight: Strict Match radio | `radio-freight-strict` |
+| Freight: Allow Variance radio | `radio-freight-variance` |
+| Freight Variance input | `input-freight-variance` |
+| Freight: Auto-Approve Small radio | `radio-freight-small` |
+| Freight Small Amount input | `input-freight-small` |
+| Freight: PO Header Buffer radio | `radio-freight-po-buffer` |
 
 ---
 

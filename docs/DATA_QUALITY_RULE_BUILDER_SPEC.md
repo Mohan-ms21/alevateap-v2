@@ -593,8 +593,6 @@ THEN: Flag for Review (CFO)
 | Block reason textarea | `textarea-block-reason-{actionId}` |
 | Rejection reason textarea | `textarea-rejection-reason-{actionId}` |
 | Rejection message textarea | `textarea-rejection-message-{actionId}` |
-| Receipt validation panel | `panel-receipt-validation` |
-| Validate header charges switch | `switch-validate-header-charges` |
 
 ---
 

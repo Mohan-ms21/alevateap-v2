@@ -251,7 +251,7 @@ Context field values excluded from complexity check: `total_amount`, `supplier_n
 | Mode | Label | Description | data-testid |
 |------|-------|-------------|-------------|
 | `auto` | Auto-Detect (System Default) | System sets status based on the trigger (e.g., 'Price Variance' or 'Missing GR') | `radio-substatus-auto-{actionId}` |
-| `custom` | Custom Override | Force a specific status; useful when combining multiple conditions | `radio-substatus-custom-{actionId}` |
+| `custom` | Custom Override | Force a specific status. Use this when combining multiple conditions (e.g., 'Vendor Meltdown') | `radio-substatus-custom-{actionId}` |
 
 **Custom Sub-Status Dropdown Options** (shown when mode = `custom`):
 
@@ -286,7 +286,7 @@ Available for all exception actions, below the action list:
 |-------|------|---------|-------------|
 | SLA Enabled | Switch toggle | Off | `switch-sla-enabled` |
 | Days until reassign | Number input (1-30) | 3 | `input-sla-days` |
-| SLA Action | Dropdown: `escalate` / `reassign` | `escalate` | `select-sla-action` |
+| SLA Action | Dropdown: `escalate` / `reassign` | `reassign` | `select-sla-action` |
 | Escalation Role | Dropdown (role options) | `ap_manager` | `select-sla-role` |
 
 ---
