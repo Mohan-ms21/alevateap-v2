@@ -128,7 +128,17 @@ The InvoiceDetail page (`client/src/pages/InvoiceDetail.tsx`) supports three pro
 - `PipelineProgress`: Horizontal scrollable step strip with mode-specific badge (Rules Only/AI Assisted/AI Agents), step status dots (completed/current/review/pending), and elapsed time.
 - `IntelligencePanel`: Mode-aware right-column card. Rules-only shows deterministic rule checklist (pass/fail). AI modes show confidence score, recommendation, risk assessment, and expandable agent reasoning.
 
-**Layout (v2.0 Tab Redesign):** InvoiceContent uses tab-based section switching instead of scrolling. Seven tabs: Summary, Invoice Details, Lines & Coding, Tax & Charges, Documents, Approvals, Audit Trail. Right panel is always-visible sticky column (340px) containing IntelligencePanel (top, scrollable, max 50vh) and CommunicationPanel (bottom, fills remaining space). Summary tab shows amount tiles + PipelineProgress.
+**Layout (v2.0 Tab Redesign):** InvoiceContent uses tab-based section switching instead of scrolling. Seven tabs: Summary, Invoice Details, Lines & Coding, Tax & Charges, Documents, Approvals, Audit Trail. Right panel is always-visible sticky column (340px) containing IntelligencePanel (top, scrollable, max 50vh) and CommunicationPanel (bottom, fills remaining space). Summary tab shows AI Decision Card (or simple exception notice for rules-only) + context-aware amount tiles + PipelineProgress.
+
+**Action Bar:** Persistent amber strip shown when `invoice.status === "Exception" || "Pending Approval"`. Contains pulsing dot, "Awaiting your decision", SLA timer, and 4 buttons: Delegate, Request Info, Reject (red), Approve (green). Positioned before the tab bar.
+
+**AI Decision Card:** Replaces old exception banner in Summary tab. For AI modes (ai-assisted/ai-agents): shows destructive-bordered card with exception type strip, AI recommendation (94% confident, T1 tier badge), approve/request-info/reject buttons, and "See full agent reasoning" link to Audit Trail. For rules-only mode: shows simple amber notice with "Rule VAR-001 failed · Requires manual review".
+
+**Context-Aware Amount Tiles:** Total Gross tile background changes by status: amber for Exception (shows "+$800 vs PO"), green for Approved (shows checkmark "Approved"), default primary/5 otherwise. Due Date tile shows overdue badge when applicable.
+
+**Clickable Pipeline Steps:** PipelineProgress accepts `onStepClick` prop. Completed and exception step dots show cursor-pointer with hover ring effect. Clicking navigates to Audit Trail tab.
+
+**Header Sub-line:** Shows supplier name, total gross amount, and due date. Overdue dates render in red with "Overdue" suffix.
 
 **CommunicationPanel:** Chat-style component replacing old Comments card. Has All/Internal/Supplier filter tabs with counts. Context pills for Internal ("not visible to supplier") and Supplier ("visible to supplier portal"). Message bubbles with avatars, reply/react buttons (visible on hover). Compose area with Internal/Supplier mode toggle, @mention and attach buttons, send button.
 

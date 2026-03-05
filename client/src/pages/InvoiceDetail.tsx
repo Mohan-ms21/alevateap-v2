@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, MessageCircle, AtSign, Maximize2, Reply, ThumbsUp } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, MessageCircle, AtSign, Maximize2, Reply, ThumbsUp, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -281,7 +281,7 @@ function getInvoiceMock(invoiceId: string) {
         contractReference: "CTR-0089",
         paymentTerms: "Net 30",
         currentAssignee: "Sarah Chen",
-        status: "Processing",
+        status: "Exception",
         exceptionType: "Price Variance",
         isExpress: false,
         priority: "normal" as const,
@@ -1135,8 +1135,13 @@ export default function InvoiceDetail() {
                 <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
                   <Building2 className="h-3.5 w-3.5" />
                   <span data-testid="text-supplier-name">{invoice.supplierName}</span>
-                  <span className="text-muted-foreground/50">|</span>
-                  <span data-testid="text-supplier-id">{invoice.supplierId}</span>
+                  <span className="text-muted-foreground/40">&middot;</span>
+                  <span className="font-medium text-foreground">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</span>
+                  <span className="text-muted-foreground/40">&middot;</span>
+                  <span className={isOverdue(invoice.dueDate) ? "text-destructive font-medium" : ""} data-testid="text-header-due">
+                    Due {new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                    {isOverdue(invoice.dueDate) ? " · Overdue" : ""}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1677,9 +1682,11 @@ function IntelligencePanel({
 function PipelineProgress({
   steps,
   processingMode,
+  onStepClick,
 }: {
   steps: JourneyStep[];
   processingMode: string;
+  onStepClick?: (stepId: string) => void;
 }) {
   const modeConfig = ({
     "rules-only": {
@@ -1749,7 +1756,10 @@ function PipelineProgress({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex flex-col items-center flex-shrink-0 w-[64px]">
-                    <div className={`rounded-full p-1.5 ${dotColor}`}>
+                    <div
+                      className={`rounded-full p-1.5 ${dotColor} ${(isCompleted || isException) && onStepClick ? "cursor-pointer hover:ring-2 hover:ring-offset-1 hover:ring-primary/50 transition-all" : ""}`}
+                      onClick={() => (isCompleted || isException) && onStepClick?.(step.id)}
+                    >
                       <step.icon className="h-3.5 w-3.5" />
                     </div>
                     <p className={`text-[11px] font-medium mt-1 text-center leading-tight w-full truncate px-0.5 ${labelColor}`}>
@@ -1839,28 +1849,33 @@ function InvoiceContent({
   return (
     <div className="flex flex-col h-full">
 
-            {invoice.status === "Exception" && (
-        <Card className="border-destructive bg-destructive/5" data-testid="card-exception-banner" id="section-exception">
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="rounded-full p-2 bg-destructive/10"><AlertTriangle className="h-5 w-5 text-destructive" /></div>
-                <div>
-                  <p className="font-semibold text-destructive" data-testid="text-exception-title">Price Variance Exception</p>
-                  <p className="text-sm text-muted-foreground mt-1">Line item #3 exceeds PO price by <span className="font-semibold text-destructive">$250.00 (45.45%)</span></p>
-                  <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                    <User className="h-3 w-3" /><span>Assigned: <span className="font-medium">{invoice.currentAssignee}</span></span>
-                    <span className="mx-1">|</span><Clock className="h-3 w-3" /><span>SLA: 24h</span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" data-testid="button-approve-exception"><CheckCircle className="h-4 w-4 mr-2" />Approve</Button>
-                <Button size="sm" variant="outline" data-testid="button-reject-exception">Reject</Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+      {(invoice.status === "Exception" || invoice.status === "Pending Approval") && (
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800" data-testid="bar-action">
+          <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
+            <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="font-medium">Awaiting your decision</span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="text-amber-700 dark:text-amber-400">SLA: 18h remaining</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" data-testid="button-delegate-action-bar">
+              <Users className="h-3.5 w-3.5 mr-1.5" />
+              Delegate
+            </Button>
+            <Button size="sm" variant="outline" data-testid="button-request-info-action-bar">
+              <MessageSquare className="h-3.5 w-3.5 mr-1.5" />
+              Request Info
+            </Button>
+            <Button size="sm" variant="outline" className="border-red-300 text-red-600 dark:border-red-800 dark:text-red-400" data-testid="button-reject-action-bar">
+              <XCircle className="h-3.5 w-3.5 mr-1.5" />
+              Reject
+            </Button>
+            <Button size="sm" className="bg-green-600 text-white" data-testid="button-approve-action-bar">
+              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+              Approve
+            </Button>
+          </div>
+        </div>
       )}
 
       <div className="border-b bg-background sticky top-[73px] z-10">
@@ -1906,20 +1921,125 @@ function InvoiceContent({
 
           {activeTab === "summary" && (
             <div className="space-y-4">
-              <Card>
-                <CardContent className="p-0">
-                            <div className="grid grid-cols-4 divide-x">
-            <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p><p className="text-2xl font-semibold mt-1" data-testid="text-net-amount">{formatCurrency(invoice.totalNetAmount, invoice.currency)}</p></div>
-            <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Tax</p><p className="text-2xl font-semibold mt-1" data-testid="text-tax-amount">{formatCurrency(invoice.taxAmount, invoice.currency)}</p></div>
-            <div className="p-4 text-center bg-primary/5"><p className="text-xs text-muted-foreground uppercase tracking-wide">Total Gross</p><p className="text-2xl font-bold mt-1 text-primary" data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p></div>
-            <div className="p-4 text-center"><p className="text-xs text-muted-foreground uppercase tracking-wide">Due Date</p><p className={`text-lg font-semibold mt-1 ${isOverdue(invoice.dueDate) ? 'text-destructive' : ''}`} data-testid="text-due-date">{new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>{isOverdue(invoice.dueDate) && <Badge variant="destructive" className="mt-1 text-xs">Overdue</Badge>}</div>
-          </div>
-                </CardContent>
-              </Card>
+
+              {invoice.status === "Exception" && processingMode !== "rules-only" && (
+                <div className="rounded-xl border-2 border-destructive/30 bg-gradient-to-b from-destructive/5 to-transparent overflow-hidden" data-testid="card-ai-decision">
+                  <div className="flex items-center justify-between gap-4 px-4 py-2.5 bg-destructive/10 border-b border-destructive/20 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <AlertOctagon className="h-4 w-4 text-destructive" />
+                      <span className="text-sm font-semibold text-destructive">{invoice.exceptionType}</span>
+                      <span className="text-xs text-muted-foreground">
+                        &middot; {invoice.exceptionType === "Price Variance" ? "Line 20 · Network Switch · +$800 (+20%)" : invoice.exceptionType}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        SLA: 18h remaining
+                      </span>
+                      <span className="text-xs text-muted-foreground flex items-center gap-1">
+                        <User className="h-3 w-3" />
+                        {invoice.currentAssignee}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4 items-start">
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Sparkles className="h-4 w-4 text-violet-500" />
+                        <span className="text-xs font-semibold text-violet-700 dark:text-violet-400">AI Recommendation</span>
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300 font-medium">94% confident</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-violet-50 text-violet-600 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800 flex items-center gap-1">
+                          <Layers className="h-2.5 w-2.5" />
+                          T1 &middot; Your Intelligence
+                        </span>
+                      </div>
+
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-0.5 w-6 h-6 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-foreground">Approve this invoice</p>
+                          <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">
+                            3 identical variances from Tech Solutions in the last 90 days — all approved. Pattern consistent with supply chain price adjustments. No active price agreement to reference.
+                          </p>
+                          <button
+                            onClick={() => setActiveTab("audit")}
+                            className="text-xs text-violet-600 dark:text-violet-400 hover:underline mt-1.5 flex items-center gap-1"
+                            data-testid="link-agent-reasoning"
+                          >
+                            <ScanLine className="h-3 w-3" />
+                            See full agent reasoning
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2 min-w-[160px]">
+                      <Button className="w-full bg-green-600 text-white justify-start" data-testid="button-approve-ai">
+                        <CheckCircle2 className="h-4 w-4 mr-2 flex-shrink-0" />
+                        Approve
+                      </Button>
+                      <Button variant="outline" className="w-full justify-start text-muted-foreground" data-testid="button-request-info">
+                        <MessageSquare className="h-4 w-4 mr-2 flex-shrink-0" />
+                        Request Info
+                      </Button>
+                      <Button variant="outline" className="w-full justify-start border-red-200 text-red-600 dark:border-red-800 dark:text-red-400" data-testid="button-reject-ai">
+                        <XCircle className="h-4 w-4 mr-2 flex-shrink-0" />
+                        Reject
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {invoice.status === "Exception" && processingMode === "rules-only" && (
+                <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/20 p-4" data-testid="card-exception-notice">
+                  <p className="font-medium text-amber-800 dark:text-amber-300">Price Variance Exception</p>
+                  <p className="text-sm text-muted-foreground">Rule VAR-001 failed &middot; Requires manual review</p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-4 divide-x border rounded-xl overflow-hidden bg-card" data-testid="card-amounts-summary">
+                <div className="p-4 text-center">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p>
+                  <p className="text-2xl font-semibold mt-1" data-testid="text-net-amount">{formatCurrency(invoice.totalNetAmount, invoice.currency)}</p>
+                </div>
+                <div className="p-4 text-center">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Tax</p>
+                  <p className="text-2xl font-semibold mt-1" data-testid="text-tax-amount">{formatCurrency(invoice.taxAmount, invoice.currency)}</p>
+                </div>
+                <div className={`p-4 text-center ${invoice.status === "Exception" ? "bg-amber-50 dark:bg-amber-950/20" : invoice.status === "Approved" ? "bg-green-50 dark:bg-green-950/20" : "bg-primary/5"}`}>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Gross</p>
+                  <p className={`text-2xl font-bold mt-1 ${invoice.status === "Exception" ? "text-amber-700 dark:text-amber-400" : "text-primary"}`} data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p>
+                  {invoice.status === "Exception" && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5 flex items-center justify-center gap-1">
+                      <TrendingUp className="h-3 w-3" />
+                      +$800 vs PO
+                    </p>
+                  )}
+                  {invoice.status === "Approved" && (
+                    <p className="text-xs text-green-600 mt-0.5 flex items-center justify-center gap-1">
+                      <CheckCircle2 className="h-3 w-3" />
+                      Approved
+                    </p>
+                  )}
+                </div>
+                <div className="p-4 text-center">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide">Due Date</p>
+                  <p className={`text-lg font-semibold mt-1 ${isOverdue(invoice.dueDate) ? "text-destructive" : ""}`} data-testid="text-due-date">
+                    {new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  </p>
+                  {isOverdue(invoice.dueDate) && <Badge variant="destructive" className="mt-1 text-xs">Overdue</Badge>}
+                </div>
+              </div>
 
               <PipelineProgress
                 steps={invoiceJourney}
                 processingMode={processingMode}
+                onStepClick={() => setActiveTab("audit")}
               />
             </div>
           )}
