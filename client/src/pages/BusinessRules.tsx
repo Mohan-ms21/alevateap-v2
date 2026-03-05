@@ -2416,20 +2416,21 @@ interface MatchingConditionDef extends Omit<SmartConditionDef, 'category'> {
 const matchingConditionLibrary: MatchingConditionDef[] = [
   // Group A: Critical Segmentation (Top Priority)
   {
-    value: "item_category",
-    label: "Item Category",
-    description: "Separates Materials (3-Way) from Services (2-Way)",
+    value: "line_type",
+    label: "Line Type",
+    description: "Determines matching strategy based on invoice line type",
     category: "critical_segmentation",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
     dropdownOptions: [
-      { value: "material", label: "Material" },
+      { value: "item", label: "Item" },
       { value: "service", label: "Service" },
-      { value: "asset", label: "Asset" },
-      { value: "consumable", label: "Consumable" }
+      { value: "freight", label: "Freight" },
+      { value: "discount", label: "Discount" },
+      { value: "credit", label: "Credit" }
     ],
     defaultOperator: "equals",
-    matchingHint: "IF Item Category = 'Service', THEN 2-Way Match"
+    matchingHint: "IF Line Type = 'Service', THEN 2-Way Match"
   },
   {
     value: "supplier_category",
@@ -3075,7 +3076,7 @@ const initialRules: BusinessRule[] = [
       id: "root",
       combinator: "AND",
       conditions: [
-        { id: "c1", field: "item_category", operator: "equals", value: "Materials" },
+        { id: "c1", field: "line_type", operator: "equals", value: "item" },
         { id: "c2", field: "invoice_amount", operator: "greater_than", value: "1000" }
       ],
       groups: []
@@ -3227,7 +3228,7 @@ const initialRules: BusinessRule[] = [
       id: "root",
       combinator: "AND",
       conditions: [
-        { id: "c1", field: "item_category", operator: "equals", value: "Services" },
+        { id: "c1", field: "line_type", operator: "equals", value: "service" },
         { id: "c2", field: "contract_id", operator: "exists", value: "" }
       ],
       groups: []
@@ -4270,7 +4271,7 @@ export default function BusinessRules() {
       ...matchingConditionLibrary.map(c => c.value)
     ]);
     // Also exclude fields that should not appear in Advanced Fields
-    const excludedFields = new Set(["item_category", "expense_category", "gl_account", "payment_urgency"]);
+    const excludedFields = new Set(["line_type", "item_category", "expense_category", "gl_account", "payment_urgency"]);
     const collectLegacyFields = (g: ConditionGroup): string[] => {
       const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f) && !excludedFields.has(f));
       const nestedFields = g.groups.flatMap(collectLegacyFields);

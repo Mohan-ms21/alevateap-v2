@@ -152,25 +152,26 @@ Conditions are organized into 3 categories:
 
 ### Category: Key Categories (`critical_segmentation`)
 
-#### Item Category
+#### Line Type
 
 | Property | Value |
 |----------|-------|
-| Field key | `item_category` |
-| Description | Separates Materials (3-Way) from Services (2-Way) |
+| Field key | `line_type` |
+| Description | Determines matching strategy based on invoice line type |
 | Input type | `dropdown` |
 | Operators | `equals`, `not_equals` (does not equal) |
 | Default operator | `equals` |
-| Matching hint | "IF Item Category = 'Service', THEN 2-Way Match" |
+| Matching hint | "IF Line Type = 'Service', THEN 2-Way Match" |
 
 **Dropdown options:**
 
 | Value | Label |
 |-------|-------|
-| `material` | Material |
+| `item` | Item |
 | `service` | Service |
-| `asset` | Asset |
-| `consumable` | Consumable |
+| `freight` | Freight |
+| `discount` | Discount |
+| `credit` | Credit |
 
 #### Supplier Category
 
@@ -555,7 +556,7 @@ The following `data-testid` attributes are used for matching rule UI elements:
 Name: "Standard PO Invoice - 3-Way Match"
 Matching Model: 3_way_match
 
-IF: Item Category equals "material"
+IF: Line Type equals "item"
     AND Total Amount > $10,000
     AND Supplier Category equals "standard"
 
@@ -575,7 +576,7 @@ FLOW: Stop Processing (First Match)
 Name: "Service Invoice Match"
 Matching Model: 2_way_match
 
-IF: Item Category equals "service"
+IF: Line Type equals "service"
     AND Contract Exists = true
 
 TOLERANCES:
