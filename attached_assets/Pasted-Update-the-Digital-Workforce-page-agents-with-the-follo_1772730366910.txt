@@ -1,0 +1,83 @@
+Update the Digital Workforce page (/agents) with the following changes. 
+This is a React/TypeScript prototype. Make all changes in the relevant 
+component files for this page.
+─────────────────────────────────────────
+FIX 1 — Grammar bug in pipeline summary
+─────────────────────────────────────────
+Find the text that reads: "1 custom agents"
+Change it to: "1 custom agent"
+Also make this label dynamic so it correctly pluralizes based on count:
+  - 0 or 1 → "custom agent"
+  - 2+ → "custom agents"
+─────────────────────────────────────────
+FIX 2 — Invoice Processing Pipeline: improve scroll visibility
+─────────────────────────────────────────
+The 11-step horizontal pipeline diagram is clipped on standard viewports.
+Make these improvements:
+  a) Add a right-side fade gradient (white, semi-transparent) over the 
+     last visible pipeline step so users visually understand it scrolls.
+  b) Style the existing left/right arrow buttons to be more prominent — 
+     give them a visible circular border, a white background, and a subtle 
+     drop shadow so they're clearly clickable affordances.
+  c) Add a small scrollable indicator row beneath the pipeline (e.g. 
+     a thin progress bar or dot indicators showing position within the 
+     11 steps).
+  d) On click of any pipeline step circle, open a small tooltip/popover 
+     showing: Agent name, Agent role label, and a one-line description 
+     of what that step does.
+─────────────────────────────────────────
+FIX 3 — Processing Pipeline agent cards: expandable descriptions
+─────────────────────────────────────────
+All 6 pipeline agent cards (Ingestion Quality, Master Data Enrichment, 
+Duplicate & Fraud Detection, Tax Intelligence, ERP Posting, ERP Sync 
+Monitor) truncate their description text.
+  a) Show the full description text in the card — do not truncate with 
+     ellipsis. Allow the card row height to expand naturally to fit.
+  b) The "View Logs" button already exists — keep it. Add a second 
+     button "View Details" next to it that opens a right-side slide-in 
+     drawer panel containing:
+       - Full agent name and version badge
+       - Full description paragraph
+       - Configuration settings (read-only fields: training data source, 
+         ERP connector, accuracy threshold)
+       - A mock activity log table with 5 rows: timestamp, action, 
+         record ID, result (Success / Warning / Error)
+       - One row in the activity log should show a Warning state to 
+         demonstrate self-monitoring capability
+─────────────────────────────────────────
+FIX 4 — Core Specialist Agent cards: show full descriptions
+─────────────────────────────────────────
+All 9 Core Specialist agent cards truncate their description with "...".
+  a) Expand cards to show the full description text without truncation.
+  b) Add a "View Details" icon button (info icon) in the card header 
+     row (next to the pause and settings icons) that opens the same 
+     slide-in drawer pattern described in FIX 3 above, populated with 
+     that agent's specific data.
+─────────────────────────────────────────
+FIX 5 — ERP Sync Monitor: heartbeat context label
+─────────────────────────────────────────
+The ERP Sync Monitor Agent shows "8m ago" for heartbeat. All other 
+pipeline agents show seconds. This looks like a stalled agent.
+Add a small grey italic label beneath the heartbeat timestamp that reads:
+  "Scheduled · runs every 30 min"
+Apply this same pattern for any agent whose heartbeat interval is 
+expected to be > 60 seconds — add a contextual schedule note so users 
+understand it's by design, not a fault.
+─────────────────────────────────────────
+FIX 6 — Add one agent in a Warning/Alert state
+─────────────────────────────────────────
+To demonstrate that the system monitors itself and surfaces issues 
+proactively, modify the ERP Sync Monitor Agent card to show a warning 
+state:
+  a) Change its green status dot to an amber/yellow dot.
+  b) Add a yellow warning badge next to the agent name that reads: 
+     "Sync Delayed"
+  c) Add a small amber alert box inside the card that reads:
+     "GL Accounts sync is 18 min overdue. Last successful sync: 
+     47 min ago. ERP connection healthy."
+  d) The "View Logs" button should visually highlight (amber border) 
+     to draw attention.
+─────────────────────────────────────────
+FIX 7 — Knowledge Sources bar: make chips interactive
+─────────────────────────────────────────
+The Knowledge Sou
