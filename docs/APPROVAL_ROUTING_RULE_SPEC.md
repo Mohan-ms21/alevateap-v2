@@ -30,13 +30,17 @@ Phase 6 supports two approval strategies: **Custom Workflow** (manually define a
 ### Specialized Settings — `RoutingSettings`
 
 ```typescript
+// Interface definition in BusinessRules.tsx (line 450)
 interface RoutingSettings {
   approvalStrategy: "direct" | "chain_of_command";
   routingMode: "sequential" | "parallel";
   skipIfAutoApproved: boolean;
 }
 
+// NOTE: The UI-facing ApprovalStrategy type (line 115) uses different values:
 type ApprovalStrategy = "custom" | "financial_policy";
+// The UI renders approvalStrategyOptions with "custom" / "financial_policy" values.
+// The RoutingSettings interface retains legacy "direct" / "chain_of_command" types.
 ```
 
 | Setting | UI Options | Default | Description |
@@ -228,18 +232,6 @@ Define a custom approval workflow with specific steps, routing types, and approv
 | `specific_user` | Specific User | A named individual approver | |
 | `specific_role` | Specific Role | A defined role (e.g., Procurement Lead) | |
 
-### Dynamic Owner Options — `dynamicOwnerOptions`
-
-When `routeTo` is `dynamic_owner`, the following owner targets are available:
-
-| Value | Label |
-|-------|-------|
-| `po_requester` | PO Requester |
-| `supplier_owner` | Supplier Owner |
-| `cost_center_owner` | Cost Center Owner |
-| `department_head` | Department Head |
-| `budget_owner` | Budget Owner |
-
 ### Fallback — `lineSplitFallbackOptions`
 
 | Value | Label | `data-testid` |
@@ -288,17 +280,6 @@ State managed via hooks in the rule builder dialog:
 | `slaDays` | Text input (number) | `"3"` | `input-sla-days` |
 | `slaAction` | Select: `"escalate"` or `"reassign"` | `"reassign"` | `select-sla-action` |
 | `slaEscalationRole` | Select (string) | `"ap_manager"` | `select-sla-role` |
-
-### SLA Escalation Role Options — `roleOptions`
-
-| Value | Label |
-|-------|-------|
-| `ap_manager` | AP Manager |
-| `ap_clerk` | AP Clerk |
-| `controller` | Controller |
-| `cfo` | CFO |
-| `buyer` | Buyer |
-| `procurement_manager` | Procurement Manager |
 
 ---
 

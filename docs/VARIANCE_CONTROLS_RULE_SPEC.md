@@ -365,11 +365,13 @@ Boolean / pre-calculated fields have no operator selector — they evaluate as `
 | Sub-status auto radio | `radio-substatus-auto-{actionId}` |
 | Sub-status custom radio | `radio-substatus-custom-{actionId}` |
 | Custom sub-status dropdown | `select-custom-substatus-{actionId}` |
+| Flag for Review reviewer selector | `select-flag-reviewer-{actionId}` |
+| Flag for Review user search input | `input-flag-user-search-{actionId}` |
+| Flag for Review user suggestion | `option-flag-user-{index}` |
 | Remove action button | `button-remove-action-{actionId}` |
 | SLA enabled switch | `switch-sla-enabled` |
 | SLA days input | `input-sla-days` |
 | SLA action selector | `select-sla-action` |
-| SLA escalation role selector | `select-sla-role` |
 
 ---
 
