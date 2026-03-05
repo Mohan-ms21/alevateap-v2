@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,6 +70,7 @@ interface InvoiceHeader {
   exceptionType?: string;
   isExpress: boolean;
   priority: "normal" | "high" | "urgent";
+  processingMode: "rules-only" | "ai-assisted" | "ai-agents";
 }
 
 interface TaxLine {
@@ -258,10 +259,358 @@ function isOverdue(dueDate: string): boolean {
   return new Date(dueDate) < new Date();
 }
 
+function getInvoiceMock(invoiceId: string) {
+  if (invoiceId === "INV-2024-0891") {
+    return {
+      processingMode: "rules-only" as const,
+      invoice: {
+        source: "EDI",
+        invoiceType: "Standard Invoice",
+        invoiceNumber: "INV-2024-0891",
+        supplierName: "Office Supplies Co.",
+        supplierId: "SUP-20451",
+        invoiceDate: "2024-03-15",
+        receivedDate: "2024-03-15",
+        postingDate: "2024-03-15",
+        dueDate: "2024-04-14",
+        currency: "USD",
+        totalNetAmount: 4400.00,
+        taxAmount: 450.00,
+        totalGrossAmount: 4850.00,
+        poNumber: "PO-2024-1234",
+        contractReference: "CTR-0089",
+        paymentTerms: "Net 30",
+        currentAssignee: "Sarah Chen",
+        status: "Processing",
+        exceptionType: "Price Variance",
+        isExpress: false,
+        priority: "normal" as const,
+        processingMode: "rules-only" as const,
+      },
+      lineItems: [
+        { id: "1", lineNumber: 10, lineType: "Item" as const, isPOLine: true, description: "Copy Paper A4 - Box 500 sheets", quantity: 20, uom: "BOX", unitPrice: 45.00, lineAmount: 900.00, glAccount: "6100-Office Supplies", costCenter: "CC-2000 Finance", projectWbs: "", poNumber: "PO-2024-1234", poLineRef: 10, grnReference: "GRN-2024-1100", taxCode: "VAT-US", taxRate: 10, taxAmount: 90.00 },
+        { id: "2", lineNumber: 20, lineType: "Item" as const, isPOLine: true, description: "Stapler - Heavy Duty", quantity: 15, uom: "EA", unitPrice: 28.00, lineAmount: 420.00, glAccount: "6100-Office Supplies", costCenter: "CC-2000 Finance", projectWbs: "", poNumber: "PO-2024-1234", poLineRef: 20, grnReference: "GRN-2024-1100", taxCode: "VAT-US", taxRate: 10, taxAmount: 42.00 },
+        { id: "3", lineNumber: 30, lineType: "Item" as const, isPOLine: true, description: "Whiteboard Markers - Pack of 12", quantity: 50, uom: "PACK", unitPrice: 62.00, lineAmount: 3100.00, glAccount: "6100-Office Supplies", costCenter: "CC-2000 Finance", projectWbs: "", poNumber: "PO-2024-1234", poLineRef: 30, grnReference: "GRN-2024-1100", taxCode: "VAT-US", taxRate: 10, taxAmount: 310.00, variance: { amount: 600, percent: 24.00 }, approvalStatus: "pending" as const, approver: "Sarah Chen" },
+      ],
+      auditTrail: [
+        { timestamp: "2024-03-15 09:12:00", event: "Invoice Received via EDI", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2024-03-15 09:12:05", event: "Phase 1: Data Quality Rules", user: "Business Rules Engine", icon: FileCheck, color: "text-slate-600" },
+        { timestamp: "2024-03-15 09:12:06", event: "Phase 2: Matching Rules", user: "Business Rules Engine", icon: Target, color: "text-slate-600" },
+        { timestamp: "2024-03-15 09:12:07", event: "Phase 3: Coding & Allocation Rules", user: "Business Rules Engine", icon: Calculator, color: "text-slate-600" },
+        { timestamp: "2024-03-15 09:12:08", event: "Phase 4: Variance & Controls — Exception Raised", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2024-03-15 09:12:09", event: "Phase 5: Auto-Approval — Not Eligible", user: "Business Rules Engine", icon: Shield, color: "text-slate-600" },
+        { timestamp: "2024-03-15 09:12:10", event: "Phase 6: Approval Routing — Chain Initiated", user: "Business Rules Engine", icon: Users, color: "text-blue-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-0894") {
+    return {
+      processingMode: "ai-agents" as const,
+      invoice: {
+        source: "Portal",
+        invoiceType: "Standard Invoice",
+        invoiceNumber: "INV-2024-0894",
+        supplierName: "Cloud Services Ltd.",
+        supplierId: "SUP-30122",
+        invoiceDate: "2024-03-18",
+        receivedDate: "2024-03-18",
+        postingDate: "2024-03-18",
+        dueDate: "2024-04-17",
+        currency: "USD",
+        totalNetAmount: 1180.00,
+        taxAmount: 119.00,
+        totalGrossAmount: 1299.00,
+        poNumber: "PO-2024-1201",
+        contractReference: "CTR-0112",
+        paymentTerms: "Net 30",
+        currentAssignee: "James Wilson",
+        status: "Approved",
+        isExpress: false,
+        priority: "normal" as const,
+        processingMode: "ai-agents" as const,
+      },
+      lineItems: [
+        { id: "1", lineNumber: 10, lineType: "Service" as const, isPOLine: true, description: "Cloud Infrastructure - Monthly Subscription", quantity: 1, uom: "MON", unitPrice: 980.00, lineAmount: 980.00, glAccount: "5500-Cloud Services", costCenter: "CC-1000 IT Dept", projectWbs: "PRJ-CloudMigration", poNumber: "PO-2024-1201", poLineRef: 10, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 98.00 },
+        { id: "2", lineNumber: 20, lineType: "Service" as const, isPOLine: true, description: "Support & Maintenance - Monthly", quantity: 1, uom: "MON", unitPrice: 200.00, lineAmount: 200.00, glAccount: "5500-Cloud Services", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1201", poLineRef: 20, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 20.00 },
+      ],
+      auditTrail: [
+        { timestamp: "2024-03-18 10:05:00", event: "Invoice Received via Supplier Portal", user: "System", icon: Mail, color: "text-blue-600" },
+        {
+          timestamp: "2024-03-18 10:05:01", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600",
+          agentActions: [{
+            agentName: "Document Intelligence Agent", agentType: "extraction" as const, action: "Extract invoice data from supplier portal submission",
+            timestamp: "2024-03-18 10:05:01", duration: "1.1s", status: "completed" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Received structured invoice via supplier portal API", details: "Portal submission ID: PORT-8821, Format: JSON" },
+              { phase: "analyze" as const, thought: "Validated all mandatory fields present and well-formed", details: "18 fields extracted · All above 99% confidence" },
+              { phase: "decide" as const, thought: "No manual extraction needed — portal data is pre-structured", details: "Proceeding directly to enrichment" },
+              { phase: "act" as const, thought: "Created invoice record and triggered pipeline autonomously" },
+            ],
+            decision: "Data extracted autonomously — no human review required",
+            decisionReasoning: "Portal submission pre-validates data. Agent confidence 99% — above autonomous action threshold of 95%.",
+            confidence: 99, confidenceThreshold: 95,
+            dataPointsExamined: [
+              { label: "Invoice Number", value: "INV-2024-0894", source: "Portal" },
+              { label: "Supplier", value: "Cloud Services Ltd.", source: "Portal" },
+              { label: "Amount", value: "$1,299.00", source: "Portal" },
+              { label: "PO Reference", value: "PO-2024-1201", source: "Portal" },
+            ],
+            rulesApplied: [
+              { ruleId: "EXT-001", ruleName: "Mandatory Field Validation", result: "pass" as const },
+              { ruleId: "EXT-002", ruleName: "Amount Consistency Check", result: "pass" as const },
+            ],
+            humanInterventionRequired: false,
+          }],
+        },
+        {
+          timestamp: "2024-03-18 10:05:03", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-cyan-600",
+          agentActions: [{
+            agentName: "Matching Specialist Agent", agentType: "matching" as const, action: "Perform 2-way match against PO (service invoice — no GRN required)",
+            timestamp: "2024-03-18 10:05:03", duration: "0.9s", status: "completed" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Retrieved PO-2024-1201 — service contract, 2 lines", details: "PO Total: $1,180.00 (excl. tax). Contract CTR-0112 active." },
+              { phase: "analyze" as const, thought: "Determined match type: 2-way (service invoice, no GRN expected)", details: "Agent reasoning: category=Cloud Services, no physical delivery" },
+              { phase: "analyze" as const, thought: "Compared invoice lines to PO lines", details: "Line 10: $980 vs $980 (Match). Line 20: $200 vs $200 (Match)" },
+              { phase: "decide" as const, thought: "Perfect 2-way match — no exceptions", details: "100% price match and quantity match on both lines" },
+              { phase: "act" as const, thought: "Cleared for autonomous coding and approval evaluation" },
+            ],
+            decision: "Perfect match — proceeding autonomously",
+            decisionReasoning: "All PO lines matched at 100%. Service invoice with active contract. Agent confidence 99% — autonomous action taken.",
+            confidence: 99, confidenceThreshold: 95,
+            dataPointsExamined: [
+              { label: "Match Type", value: "2-Way (Service)", source: "Agent Inference" },
+              { label: "PO Number", value: "PO-2024-1201", source: "Alevate AP" },
+              { label: "Price Match", value: "100% (2/2 lines)", source: "Calculated" },
+              { label: "Contract Status", value: "CTR-0112 Active", source: "Alevate AP" },
+            ],
+            rulesApplied: [
+              { ruleId: "MAT-001", ruleName: "Price Tolerance Check (±5%)", result: "pass" as const },
+              { ruleId: "MAT-002", ruleName: "Contract Existence Check", result: "pass" as const },
+            ],
+            humanInterventionRequired: false,
+          }],
+        },
+        {
+          timestamp: "2024-03-18 10:05:05", event: "GL Coding & Allocation", user: "Coding Agent", icon: Calculator, color: "text-violet-600",
+          agentActions: [{
+            agentName: "GL Auto-Coder Agent", agentType: "coding" as const, action: "Assign GL accounts from contract and historical patterns",
+            timestamp: "2024-03-18 10:05:05", duration: "0.7s", status: "completed" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Inherited GL coding from PO and active contract CTR-0112", details: "5500-Cloud Services confirmed for both lines" },
+              { phase: "reason" as const, thought: "Line 10 project WBS matched from 23 historical invoices from this supplier", details: "PRJ-CloudMigration assigned with 98% historical frequency" },
+              { phase: "decide" as const, thought: "All lines coded with high confidence — autonomous posting approved", details: "" },
+              { phase: "act" as const, thought: "Coding finalised. GL entries created." },
+              { phase: "learn" as const, thought: "Pattern reinforced in agent training set", details: "COD-PAT-1142 updated" },
+            ],
+            decision: "All lines coded autonomously from contract + historical patterns",
+            decisionReasoning: "Contract inheritance and historical accuracy 98% — above autonomous threshold.",
+            confidence: 98, confidenceThreshold: 95,
+            dataPointsExamined: [
+              { label: "Contract GL", value: "5500-Cloud Services", source: "CTR-0112" },
+              { label: "Historical Patterns", value: "23 invoices", source: "Your Intelligence" },
+            ],
+            rulesApplied: [
+              { ruleId: "COD-001", ruleName: "Contract GL Inheritance", result: "pass" as const },
+              { ruleId: "COD-002", ruleName: "Historical Pattern Match", result: "pass" as const },
+            ],
+            humanInterventionRequired: false,
+          }],
+        },
+        {
+          timestamp: "2024-03-18 10:05:06", event: "Auto-Approval — Approved Autonomously", user: "Approval Agent", icon: CheckCircle, color: "text-green-600",
+          agentActions: [{
+            agentName: "Auto-Approval Agent", agentType: "approval" as const, action: "Evaluate and execute autonomous approval",
+            timestamp: "2024-03-18 10:05:06", duration: "0.4s", status: "completed" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Invoice amount $1,299 vs Tier 1 Supplier auto-approve limit $2,000", details: "Cloud Services Ltd: Tier 1, Trust Score 99/100" },
+              { phase: "analyze" as const, thought: "No exceptions raised by any upstream agent", details: "All pipeline stages passed autonomously" },
+              { phase: "reason" as const, thought: "All auto-approval criteria met — agent confidence 99% exceeds 95% threshold", details: "Amount \u2713 · Exception-free \u2713 · Tier 1 Supplier \u2713 · Confidence \u2713" },
+              { phase: "decide" as const, thought: "Approved autonomously — no human review required", details: "AI Agents mode: agent acts without human confirmation when all criteria met" },
+              { phase: "act" as const, thought: "Approval recorded. ERP posting triggered. Supplier notification sent." },
+            ],
+            decision: "Autonomously approved — posted to ERP",
+            decisionReasoning: "All four auto-approval gates passed. Agent confidence 99% exceeds autonomous threshold of 95%. No human intervention needed.",
+            confidence: 99, confidenceThreshold: 95,
+            dataPointsExamined: [
+              { label: "Invoice Amount", value: "$1,299.00", source: "Invoice" },
+              { label: "Auto-Approve Limit", value: "$2,000 (Tier 1)", source: "Policy" },
+              { label: "Exception Status", value: "None", source: "Pipeline" },
+              { label: "Supplier Trust Score", value: "99/100", source: "Supplier Master" },
+            ],
+            rulesApplied: [
+              { ruleId: "AUT-001", ruleName: "Amount Threshold Check", result: "pass" as const },
+              { ruleId: "AUT-002", ruleName: "Exception-Free Check", result: "pass" as const },
+              { ruleId: "AUT-003", ruleName: "Supplier Trust Score", result: "pass" as const },
+              { ruleId: "AUT-004", ruleName: "Agent Confidence Threshold", result: "pass" as const },
+            ],
+            humanInterventionRequired: false,
+          }],
+        },
+        { timestamp: "2024-03-18 10:05:09", event: "Posted to ERP — SAP", user: "System", icon: Building2, color: "text-green-600" },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-2024-0892") {
+    return {
+      processingMode: "ai-assisted" as const,
+      invoice: {
+        source: "Email",
+        invoiceType: "Standard Invoice",
+        invoiceNumber: "INV-2024-0892",
+        supplierName: "Tech Solutions Inc.",
+        supplierId: "SUP-11087",
+        invoiceDate: "2024-03-16",
+        receivedDate: "2024-03-16",
+        postingDate: "2024-03-16",
+        dueDate: "2024-03-20",
+        currency: "USD",
+        totalNetAmount: 11200.00,
+        taxAmount: 1200.00,
+        totalGrossAmount: 12400.00,
+        poNumber: "PO-2024-1189",
+        contractReference: "",
+        paymentTerms: "Net 15",
+        currentAssignee: "Michael Torres",
+        status: "Exception",
+        exceptionType: "Price Variance",
+        isExpress: false,
+        priority: "urgent" as const,
+        processingMode: "ai-assisted" as const,
+      },
+      lineItems: [
+        { id: "1", lineNumber: 10, lineType: "Item" as const, isPOLine: true, description: "Enterprise Server Rack - 2U", quantity: 2, uom: "EA", unitPrice: 3200.00, lineAmount: 6400.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "PRJ-DataCenter", poNumber: "PO-2024-1189", poLineRef: 10, grnReference: "GRN-2024-0955", taxCode: "VAT-US", taxRate: 10, taxAmount: 640.00 },
+        { id: "2", lineNumber: 20, lineType: "Item" as const, isPOLine: true, description: "Network Switch - 48 Port", quantity: 4, uom: "EA", unitPrice: 1200.00, lineAmount: 4800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1189", poLineRef: 20, grnReference: "GRN-2024-0955", taxCode: "VAT-US", taxRate: 10, taxAmount: 480.00, variance: { amount: 800, percent: 20.00 }, approvalStatus: "pending" as const, approver: "Michael Torres" },
+      ],
+      auditTrail: [
+        { timestamp: "2024-03-16 08:30:00", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        {
+          timestamp: "2024-03-16 08:30:02", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600",
+          agentActions: [{
+            agentName: "Document Intelligence Agent", agentType: "extraction" as const, action: "Extract invoice data from PDF",
+            timestamp: "2024-03-16 08:30:02", duration: "2.1s", status: "completed" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Received PDF via email pipeline", details: "File: tech_solutions_inv_0892.pdf (0.9MB)" },
+              { phase: "analyze" as const, thought: "Applied OCR — standard invoice template detected", details: "Template confidence: 91%, OCR accuracy: 98.4%" },
+              { phase: "decide" as const, thought: "All critical fields extracted above confidence threshold", details: "" },
+              { phase: "act" as const, thought: "Invoice record created. Awaiting human confirmation before downstream actions." },
+            ],
+            decision: "Extracted — awaiting human confirmation to proceed",
+            decisionReasoning: "AI Assisted mode: agent extracted data but all downstream actions require human review before execution.",
+            confidence: 96, confidenceThreshold: 85,
+            dataPointsExamined: [
+              { label: "Invoice Number", value: "INV-2024-0892", source: "Header" },
+              { label: "Total Amount", value: "$12,400.00", source: "Footer" },
+              { label: "Line Items", value: "2 items detected", source: "Table" },
+            ],
+            rulesApplied: [
+              { ruleId: "EXT-001", ruleName: "Mandatory Field Validation", result: "pass" as const },
+              { ruleId: "EXT-002", ruleName: "Amount Consistency Check", result: "pass" as const },
+            ],
+            humanInterventionRequired: false,
+          }],
+        },
+        {
+          timestamp: "2024-03-16 08:30:05", event: "3-Way Match Validation", user: "Matching Agent", icon: Target, color: "text-cyan-600",
+          agentActions: [{
+            agentName: "Matching Specialist Agent", agentType: "matching" as const, action: "Perform 3-way match against PO and GRN",
+            timestamp: "2024-03-16 08:30:05", duration: "1.6s", status: "completed" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Retrieved PO-2024-1189 and GRN-2024-0955", details: "PO Total: $10,400 (2 lines). GRN: Complete." },
+              { phase: "analyze" as const, thought: "Line 10: $3,200/EA vs PO $3,200/EA — Match", details: "" },
+              { phase: "analyze" as const, thought: "Line 20: $1,200/EA vs PO $1,000/EA — VARIANCE +20%", details: "Variance: +$200/EA \u00d7 4 = +$800 total" },
+              { phase: "reason" as const, thought: "Variance exceeds 5% tolerance threshold", details: "Policy AP-VAR-001 requires manager approval for variances above tolerance" },
+              { phase: "decide" as const, thought: "Flagging Price Variance exception. Generating AI recommendation for approver.", details: "" },
+              { phase: "act" as const, thought: "Exception created with AI recommendation attached. Awaiting human decision." },
+            ],
+            decision: "Price Variance exception — AI recommendation generated for human approver",
+            decisionReasoning: "Line 20 price variance +20% exceeds 5% tolerance. AI Assisted mode: agent recommends action but human must confirm.",
+            confidence: 91, confidenceThreshold: 90,
+            dataPointsExamined: [
+              { label: "PO Number", value: "PO-2024-1189", source: "Alevate AP" },
+              { label: "GRN Reference", value: "GRN-2024-0955", source: "Alevate AP" },
+              { label: "Price Match", value: "50% (1/2 lines)", source: "Calculated" },
+              { label: "Variance Amount", value: "+$800.00", source: "Calculated" },
+            ],
+            rulesApplied: [
+              { ruleId: "MAT-001", ruleName: "Price Tolerance Check (\u00b15%)", result: "fail" as const },
+              { ruleId: "MAT-002", ruleName: "GRN Existence Validation", result: "pass" as const },
+            ],
+            humanInterventionRequired: false,
+          }],
+        },
+        {
+          timestamp: "2024-03-16 08:30:08", event: "Exception Resolution — Human Decision Required", user: "Exception Agent", icon: AlertTriangle, color: "text-amber-600",
+          agentActions: [{
+            agentName: "Exception Resolution Agent", agentType: "validation" as const, action: "Analyze exception and generate recommendation for human approver",
+            timestamp: "2024-03-16 08:30:08", duration: "1.3s", status: "human_required" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Received Price Variance flag — +20%, $800 total impact", details: "Severity: Medium-High · Invoice overdue in 4 days" },
+              { phase: "perceive" as const, thought: "Loaded Tech Solutions pricing history", details: "312 invoices · 8 price variances in 12 months" },
+              { phase: "analyze" as const, thought: "Historical variance pattern: 6/8 approved, 2/8 rejected (rejected = data entry errors)", details: "Approval rate for genuine price increases: 100% (6/6)" },
+              { phase: "analyze" as const, thought: "No active pricing agreement in system", details: "Last agreement expired 2023-12-31. No renewal found." },
+              { phase: "reason" as const, thought: "Pattern suggests legitimate price increase — but no contract to confirm", details: "AI Assisted mode: recommendation generated but human must decide" },
+              { phase: "decide" as const, thought: "Cannot auto-resolve in AI Assisted mode — all exception resolutions require human confirmation", details: "" },
+              { phase: "act" as const, thought: "Recommendation prepared for human approver: Approve if supplier provides updated price list" },
+            ],
+            decision: "Human decision required — AI recommendation attached",
+            decisionReasoning: "AI Assisted mode: agent never resolves exceptions autonomously. Recommendation: Approve with supplier price list confirmation, and update contract.",
+            confidence: 88, confidenceThreshold: 95,
+            dataPointsExamined: [
+              { label: "Exception Type", value: "Price Variance +20%", source: "Matching Agent" },
+              { label: "Historical Approvals", value: "6/8 (75%)", source: "Your Intelligence" },
+              { label: "Supplier Trust Score", value: "87/100", source: "Supplier Master" },
+              { label: "Contract Status", value: "Expired 2023-12-31", source: "Alevate AP" },
+            ],
+            rulesApplied: [
+              { ruleId: "EXC-001", ruleName: "Exception Classification", result: "pass" as const },
+              { ruleId: "EXC-002", ruleName: "Auto-Resolution Eligibility", result: "fail" as const },
+              { ruleId: "EXC-003", ruleName: "Historical Pattern Match", result: "pass" as const },
+            ],
+            humanInterventionRequired: true,
+            humanInterventionReason: "AI Assisted mode requires human confirmation for all exception resolutions. Additionally: no active pricing agreement to validate the variance.",
+          }],
+        },
+        {
+          timestamp: "2024-03-16 08:35:00", event: "Approval Workflow Initiated", user: "Routing Agent", icon: Users, color: "text-blue-600",
+          agentActions: [{
+            agentName: "Workflow Routing Agent", agentType: "routing" as const, action: "Determine approval chain — human confirmation required before routing",
+            timestamp: "2024-03-16 08:35:00", duration: "0.8s", status: "human_required" as const,
+            thoughtProcess: [
+              { phase: "perceive" as const, thought: "Invoice $12,400 \u2192 DoA Level 3 ($5,000\u2013$25,000)", details: "" },
+              { phase: "analyze" as const, thought: "Exception-based routing: Price Variance requires AP Manager + Finance Director", details: "" },
+              { phase: "reason" as const, thought: "Routing chain ready — awaiting human confirmation to send notifications", details: "AI Assisted mode: routing plan prepared but not executed until confirmed" },
+              { phase: "decide" as const, thought: "Proposed chain: AP Manager (Michael Torres) \u2192 Finance Director", details: "" },
+            ],
+            decision: "Routing plan prepared — awaiting human confirmation",
+            decisionReasoning: "AI Assisted mode: agent prepares the routing plan but will not send approval requests until a human reviews and confirms.",
+            confidence: 95, confidenceThreshold: 90,
+            dataPointsExamined: [
+              { label: "Invoice Amount", value: "$12,400.00", source: "Invoice" },
+              { label: "DoA Level", value: "L3: $5k-$25k", source: "Policy Matrix" },
+              { label: "Exception Type", value: "Price Variance", source: "Exception Agent" },
+            ],
+            rulesApplied: [
+              { ruleId: "RTE-001", ruleName: "DoA Level Determination", result: "pass" as const },
+              { ruleId: "RTE-002", ruleName: "Exception-Based Routing", result: "pass" as const },
+            ],
+            humanInterventionRequired: true,
+            humanInterventionReason: "AI Assisted mode: human must confirm routing chain before approval notifications are sent.",
+          }],
+        },
+      ],
+    };
+  }
+
+  return null;
+}
+
 export default function InvoiceDetail() {
   const [, params] = useRoute("/invoices/:id");
   const [, navigate] = useLocation();
   const invoiceId = params?.id || "INV-2024-0042";
+  const mockOverride = getInvoiceMock(invoiceId);
   const [showDocumentViewer, setShowDocumentViewer] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [zoomLevel, setZoomLevel] = useState(100);
@@ -323,7 +672,7 @@ export default function InvoiceDetail() {
   const prevInvoice = currentIndex > 0 ? invoiceList[currentIndex - 1] : null;
   const nextInvoice = currentIndex < invoiceList.length - 1 ? invoiceList[currentIndex + 1] : null;
 
-  const invoice: InvoiceHeader = {
+  const invoice: InvoiceHeader = mockOverride?.invoice ?? {
     source: "Email",
     invoiceType: "Standard Invoice",
     invoiceNumber: "INV-2024-0042",
@@ -345,6 +694,7 @@ export default function InvoiceDetail() {
     exceptionType: "Price Variance",
     isExpress: true,
     priority: "high",
+    processingMode: "ai-assisted",
   };
 
   const invoiceTaxSummary: TaxLine[] = [
@@ -352,7 +702,7 @@ export default function InvoiceDetail() {
     { taxCode: "STATE-TX", taxDescription: "Texas State Tax", taxRate: 1.36, baseAmount: 2200.00, taxAmount: 30.00, taxJurisdiction: "US-TX", taxType: "standard" },
   ];
 
-  const lineItems: LineItem[] = [
+  const lineItems: LineItem[] = mockOverride?.lineItems ?? [
     { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
       allocations: [
         { id: "1-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "", percentage: 50, amount: 400.00 },
@@ -399,7 +749,7 @@ export default function InvoiceDetail() {
     { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached.", isInternal: false, mentions: [] },
   ];
 
-  const auditTrail: AuditEvent[] = [
+  const auditTrail: AuditEvent[] = mockOverride?.auditTrail ?? [
     { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
     { 
       timestamp: "2024-01-15 14:35:24", 
@@ -659,15 +1009,46 @@ export default function InvoiceDetail() {
     { timestamp: "2024-01-16 09:15:00", event: "Price Justification Attached", user: "Sarah Johnson", icon: Paperclip, color: "text-gray-600" },
   ];
 
-  const invoiceJourney: JourneyStep[] = [
-    { id: "received", step: "Received", status: "completed", timestamp: "2024-01-15 14:35", description: "Invoice captured via email", icon: Mail },
-    { id: "extracted", step: "Data Extracted", status: "completed", timestamp: "2024-01-15 14:35", description: "OCR processing completed with 97% confidence", icon: FileText },
-    { id: "validated", step: "Validated", status: "completed", timestamp: "2024-01-15 14:35", description: "3-way match completed", icon: Target },
-    { id: "exception", step: "Exception Raised", status: "exception", timestamp: "2024-01-15 14:36", description: "Price variance detected: +45.45%", icon: AlertTriangle },
-    { id: "approval", step: "In Approval", status: "current", timestamp: "2024-01-15 14:40", description: "Step 2 of 4 - Awaiting AP Manager", icon: Users },
-    { id: "posted", step: "Posted to ERP", status: "pending", description: "Pending approval completion", icon: Building2 },
-    { id: "paid", step: "Payment Scheduled", status: "pending", description: "Awaiting posting", icon: CreditCard },
+  const processingMode = mockOverride?.processingMode ?? "ai-assisted";
+
+  const aiJourney: JourneyStep[] = [
+    { id: "capture", step: "Capture", agentName: "AI Capture", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.8s", description: "Invoice received via email", icon: Mail },
+    { id: "cleanse", step: "Cleanse", agentName: "Ingestion Quality", status: "completed", timestamp: "2024-01-15 14:35", duration: "2.3s", description: "OCR \u00b7 97% confidence", icon: FileText },
+    { id: "enrich", step: "Enrich", agentName: "Master Data", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.4s", description: "Vendor + PO validated", icon: Database },
+    { id: "screen", step: "Screen", agentName: "Fraud Detector", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.3s", description: "No fraud signals", icon: Shield },
+    { id: "tax", step: "Tax Check", agentName: "Tax Intelligence", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.6s", description: "2 tax lines validated", icon: Calculator },
+    { id: "match", step: "Match", agentName: "Matching Specialist", status: "completed", timestamp: "2024-01-15 14:35", duration: "1.8s", description: "3-way match \u00b7 Variance +45.45%", icon: Target },
+    { id: "code", step: "Code", agentName: "GL Auto-Coder", status: "completed", timestamp: "2024-01-15 14:35", duration: "1.2s", description: "4 lines coded", icon: FileCheck },
+    { id: "validate", step: "Validate", agentName: "Tax & Reg.", status: "completed", timestamp: "2024-01-15 14:36", duration: "0.5s", description: "Regulatory checks passed", icon: CheckCircle },
+    { id: "resolve", step: "Resolve", agentName: "Exception Resolver", status: "exception", timestamp: "2024-01-15 14:36", duration: "1.4s", description: "Variance exceeds limit \u00b7 Human required", icon: AlertTriangle },
+    { id: "approve", step: "Approve", agentName: "Approval Agent", status: "current", timestamp: "2024-01-15 14:40", duration: "\u2014", description: "Step 2 of 4 \u00b7 Awaiting AP Manager", icon: Users },
+    { id: "post", step: "Post to ERP", agentName: "ERP Posting", status: "pending", description: "Pending approval", icon: Building2 },
   ];
+
+  const rulesOnlyJourney: JourneyStep[] = [
+    { id: "dq", step: "Data Quality", status: "completed", timestamp: "2024-03-15 09:12", description: "3 rules \u00b7 All passed", icon: FileCheck },
+    { id: "match", step: "Matching", status: "completed", timestamp: "2024-03-15 09:12", description: "2 rules \u00b7 PO match validated", icon: Target },
+    { id: "coding", step: "Coding", status: "completed", timestamp: "2024-03-15 09:12", description: "3 rules \u00b7 GL coded from PO", icon: Calculator },
+    { id: "variance", step: "Variance", status: "exception", timestamp: "2024-03-15 09:12", description: "1 rule failed \u00b7 Price +24%", icon: AlertTriangle },
+    { id: "autoapproval", step: "Auto-Approval", status: "completed", timestamp: "2024-03-15 09:12", description: "3 rules \u00b7 Not eligible", icon: Shield },
+    { id: "routing", step: "Approval Routing", status: "current", timestamp: "2024-03-15 09:12", description: "Step 1 of 2 \u00b7 Awaiting AP Manager", icon: Users },
+  ];
+
+  const aiAgentsJourney: JourneyStep[] = [
+    { id: "capture", step: "Capture", agentName: "AI Capture", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.3s", description: "Portal submission received", icon: Mail },
+    { id: "cleanse", step: "Cleanse", agentName: "Ingestion Quality", status: "completed", timestamp: "2024-03-18 10:05", duration: "1.1s", description: "All fields validated \u00b7 99%", icon: FileText },
+    { id: "enrich", step: "Enrich", agentName: "Master Data", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.2s", description: "Tier 1 supplier confirmed", icon: Database },
+    { id: "screen", step: "Screen", agentName: "Fraud Detector", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.2s", description: "Clean \u00b7 No signals", icon: Shield },
+    { id: "tax", step: "Tax Check", agentName: "Tax Intelligence", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.3s", description: "Tax validated", icon: Calculator },
+    { id: "match", step: "Match", agentName: "Matching Specialist", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.9s", description: "2-way match \u00b7 100%", icon: Target },
+    { id: "code", step: "Code", agentName: "GL Auto-Coder", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.7s", description: "2 lines coded from contract", icon: FileCheck },
+    { id: "validate", step: "Validate", agentName: "Tax & Reg.", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.3s", description: "All checks passed", icon: CheckCircle },
+    { id: "resolve", step: "Resolve", agentName: "Exception Resolver", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.2s", description: "No exceptions", icon: CheckCircle },
+    { id: "approve", step: "Approve", agentName: "Approval Agent", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.4s", description: "Auto-approved \u00b7 99% confidence", icon: CheckCircle },
+    { id: "post", step: "Post to ERP", agentName: "ERP Posting", status: "completed", timestamp: "2024-03-18 10:05", duration: "0.5s", description: "Posted to SAP", icon: Building2 },
+  ];
+
+  const invoiceJourney = processingMode === "rules-only" ? rulesOnlyJourney : processingMode === "ai-agents" ? aiAgentsJourney : aiJourney;
 
   const toggleAgentAction = (timestamp: string) => {
     setExpandedAgentActions(prev => prev.includes(timestamp) ? prev.filter(t => t !== timestamp) : [...prev, timestamp]);
@@ -838,6 +1219,7 @@ export default function InvoiceDetail() {
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                     auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
                     highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
+                    processingMode={processingMode}
                   />
                 </div>
               </ScrollArea>
@@ -855,6 +1237,7 @@ export default function InvoiceDetail() {
                 selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                 auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
                 highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
+                processingMode={processingMode}
               />
             </div>
           </ScrollArea>
@@ -902,8 +1285,10 @@ function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, 
 interface JourneyStep {
   id: string;
   step: string;
+  agentName?: string;
   status: "completed" | "current" | "pending" | "exception";
   timestamp?: string;
+  duration?: string;
   description: string;
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -934,13 +1319,262 @@ interface InvoiceContentProps {
   invoiceJourney: JourneyStep[];
   highlightedLineIds: string[] | null;
   setHighlightedLineIds: (lineIds: string[] | null) => void;
+  processingMode: string;
+}
+
+function IntelligencePanel({
+  processingMode,
+  onViewReasoning,
+}: {
+  processingMode: string;
+  onViewReasoning: () => void;
+}) {
+  const isRulesOnly  = processingMode === "rules-only";
+  const isAiAgents   = processingMode === "ai-agents";
+  const isAiAssisted = processingMode === "ai-assisted";
+
+  const tierPill = (tier: 1|2|3, short?: boolean) => {
+    const cfg = {
+      1: { label: short ? "T1" : "T1 \u00b7 Your Intelligence", cls: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300" },
+      2: { label: short ? "T2" : "T2 \u00b7 AP Brain", cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300" },
+      3: { label: short ? "T3" : "T3 \u00b7 Universal", cls: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400" },
+    }[tier];
+    return (
+      <span className={`text-[9px] px-1.5 py-0.5 rounded font-medium flex items-center gap-1 ${cfg.cls}`}>
+        <Layers className="h-2.5 w-2.5" />
+        {cfg.label}
+      </span>
+    );
+  };
+
+  const HeaderIcon = isRulesOnly ? CheckSquare : Sparkles;
+  const headerColor = isRulesOnly
+    ? "text-slate-600 dark:text-slate-400"
+    : isAiAgents
+    ? "text-violet-600 dark:text-violet-400"
+    : "text-blue-600 dark:text-blue-400";
+  const modeLabel = isRulesOnly ? "Rules Only" : isAiAgents ? "AI Agents" : "AI Assisted";
+
+  return (
+    <Card data-testid="card-intelligence-panel">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <HeaderIcon className={`h-5 w-5 ${headerColor}`} />
+            <CardTitle className="text-base font-medium">
+              {isRulesOnly ? "Rules Applied" : "AI Analysis"}
+            </CardTitle>
+          </div>
+          <Badge variant="outline" className={`text-[10px] ${headerColor} border-current`}>
+            {modeLabel}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {isRulesOnly ? (
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              Invoice processed by Business Rules Engine. No AI inference applied.
+            </p>
+            <div className="space-y-1.5">
+              {[
+                { id: "DQ-001", name: "Mandatory Field Validation", result: "pass" },
+                { id: "MAT-001", name: "PO Match Check", result: "pass" },
+                { id: "VAR-001", name: "Price Tolerance (\u00b15%)", result: "fail" },
+                { id: "AUT-001", name: "Auto-Approval Eligibility", result: "fail" },
+                { id: "RTE-001", name: "Approval Chain Routing", result: "pass" },
+              ].map((r, i) => (
+                <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-muted/40 border text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-muted-foreground text-[10px]">{r.id}</span>
+                    <span>{r.name}</span>
+                  </div>
+                  <Badge variant="outline"
+                    className={`text-[10px] h-5 ${r.result === "pass"
+                      ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30"
+                      : "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30"}`}>
+                    {r.result === "pass"
+                      ? <CheckCircle className="h-2.5 w-2.5 mr-0.5" />
+                      : <AlertCircle className="h-2.5 w-2.5 mr-0.5" />}
+                    {r.result.toUpperCase()}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 p-2.5 rounded-md bg-slate-50 dark:bg-slate-900/40 border">
+              <CheckSquare className="h-3.5 w-3.5 text-slate-500 flex-shrink-0" />
+              <p className="text-[10px] text-muted-foreground">
+                Rules Only mode — deterministic evaluation. No AI inference or agent reasoning applied.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="p-3 rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800 space-y-2">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="text-xs font-semibold">Recommendation</span>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="secondary" className="text-xs">
+                    {isAiAgents ? "99%" : "94%"} Confidence
+                  </Badge>
+                  {tierPill(1)}
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {isAiAgents
+                  ? "Invoice auto-approved. Perfect 2-way match against active contract. Tier 1 supplier with 99/100 trust score. Posted to ERP."
+                  : "Approve with documented justification. Market analysis shows IT peripherals up 9\u201313% industry-wide. Supplier has consistent approval history."}
+              </p>
+              {!isAiAgents && (
+                <button
+                  onClick={onViewReasoning}
+                  className="text-[10px] text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1 mt-1"
+                  data-testid="button-view-reasoning">
+                  <ScanLine className="h-3 w-3" />
+                  View agent reasoning \u2192
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Risk Assessment</p>
+              {[
+                { label: "Fraud Risk", level: "Low", barW: "8%", barColor: "bg-green-500", color: "text-green-600", note: "No fraud signals", tier: 3 as const },
+                { label: "Duplicate Invoice", level: "None", barW: "2%", barColor: "bg-green-500", color: "text-green-600", note: "Unique across all entities", tier: 2 as const },
+                { label: "Policy Compliance", level: isAiAgents ? "Low" : "Medium", barW: isAiAgents ? "5%" : "42%", barColor: isAiAgents ? "bg-green-500" : "bg-amber-500", color: isAiAgents ? "text-green-600" : "text-amber-600", note: isAiAgents ? "All policies satisfied" : "Variance exceeds 5% tolerance", tier: 1 as const },
+              ].map((risk, i) => (
+                <Tooltip key={i}>
+                  <TooltipTrigger asChild>
+                    <div className="space-y-1 cursor-help">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">{risk.label}</span>
+                        <div className="flex items-center gap-1.5">
+                          {tierPill(risk.tier, true)}
+                          <span className={`text-xs font-semibold ${risk.color}`}>{risk.level}</span>
+                        </div>
+                      </div>
+                      <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                        <div className={`h-full rounded-full ${risk.barColor}`} style={{ width: risk.barW }} />
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent className="text-xs max-w-[180px]">{risk.note}</TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+
+            {isAiAssisted && (
+              <div className="flex items-start gap-2 p-2.5 rounded-md bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                <Users className="h-3.5 w-3.5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <p className="text-[10px] text-blue-700 dark:text-blue-400 leading-relaxed">
+                  AI Assisted — recommendations are advisory. Every action requires human confirmation before execution.
+                </p>
+              </div>
+            )}
+            {isAiAgents && (
+              <div className="flex items-start gap-2 p-2.5 rounded-md bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800">
+                <Cpu className="h-3.5 w-3.5 text-violet-600 flex-shrink-0 mt-0.5" />
+                <p className="text-[10px] text-violet-700 dark:text-violet-400 leading-relaxed">
+                  AI Agents — processed autonomously. All pipeline stages executed without human intervention. Confidence 99% exceeded 95% autonomous threshold.
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function PipelineProgress({
+  steps,
+  processingMode,
+}: {
+  steps: JourneyStep[];
+  processingMode: string;
+}) {
+  const modeConfig = {
+    "rules-only": { label: "Business Rules Engine", color: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
+    "ai-assisted": { label: "AI Assisted", color: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" },
+    "ai-agents": { label: "AI Agents \u00b7 Autonomous", color: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300" },
+  }[processingMode] ?? { label: "AI Assisted", color: "bg-blue-100 text-blue-700" };
+
+  return (
+    <div className="rounded-lg border bg-card p-4 space-y-3" data-testid="card-pipeline-progress">
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <ScanLine className="h-3.5 w-3.5" />
+          Invoice Pipeline Progress
+        </p>
+        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${modeConfig.color}`}>
+          {modeConfig.label}
+        </span>
+      </div>
+      <div className="flex items-start gap-0 overflow-x-auto pb-1">
+        {steps.map((step, idx) => {
+          const isCompleted = step.status === "completed";
+          const isCurrent   = step.status === "current";
+          const isException = step.status === "exception";
+          const isPending   = step.status === "pending";
+          const dotColor = isCompleted ? "bg-green-600 text-white"
+            : isCurrent ? "bg-primary text-primary-foreground ring-2 ring-primary/30"
+            : isException ? "bg-destructive text-white"
+            : "bg-muted text-muted-foreground";
+          const lineColor = isCompleted ? "bg-green-500" : isException ? "bg-destructive/40" : "bg-border";
+          const displayName = processingMode === "rules-only" ? "Rules Engine" : step.agentName ?? step.step;
+
+          return (
+            <div key={step.id} className="flex items-start flex-shrink-0">
+              <div className="flex flex-col items-center min-w-[80px] max-w-[80px] text-center px-1">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className={`rounded-full p-2 cursor-default ${dotColor}`}>
+                      <step.icon className="h-3 w-3" />
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent className="text-xs max-w-[160px]">
+                    <p className="font-medium">{step.step}</p>
+                    <p className="text-muted-foreground">{step.description}</p>
+                    {step.duration && step.duration !== "\u2014" && (
+                      <p className="font-mono text-muted-foreground">{step.duration}</p>
+                    )}
+                  </TooltipContent>
+                </Tooltip>
+                <p className={`text-[10px] font-semibold mt-1 leading-tight ${isCurrent ? "text-primary" : isException ? "text-destructive" : isPending ? "text-muted-foreground/50" : "text-foreground"}`}>
+                  {step.step}
+                </p>
+                {!isPending && processingMode !== "rules-only" && step.agentName && (
+                  <p className="text-[9px] text-muted-foreground leading-tight mt-0.5 truncate w-full">{displayName}</p>
+                )}
+                {step.duration && step.duration !== "\u2014" && !isPending && (
+                  <p className="text-[9px] font-mono text-muted-foreground/60 mt-0.5">{step.duration}</p>
+                )}
+                {isCurrent && (
+                  <Badge className="text-[9px] px-1 py-0 mt-1 h-4 bg-primary/10 text-primary border-primary/20">Current</Badge>
+                )}
+                {isException && (
+                  <Badge className="text-[9px] px-1 py-0 mt-1 h-4 bg-red-100 text-red-700">Review</Badge>
+                )}
+                {isCompleted && processingMode === "ai-agents" && (
+                  <Badge className="text-[9px] px-1 py-0 mt-1 h-4 bg-violet-100 text-violet-700">Auto</Badge>
+                )}
+              </div>
+              {idx < steps.length - 1 && (
+                <div className={`h-0.5 w-3 mt-4 flex-shrink-0 ${lineColor}`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 function InvoiceContent({
   invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, supplierContacts, approvalChain,
   comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
-  auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds,
+  auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds, processingMode,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -987,6 +1621,8 @@ function InvoiceContent({
           </CardContent>
         </Card>
       )}
+
+      <PipelineProgress steps={invoiceJourney} processingMode={processingMode} />
 
       <Card data-testid="card-amounts-summary" id="section-summary" style={{ scrollMarginTop: "140px" }}>
         <CardContent className="p-0">
@@ -1304,33 +1940,6 @@ function InvoiceContent({
           </Card>
 
           <ApprovalChainCard approvalChain={approvalChain} showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog} selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition} onHoverSplitGroup={(lineIds) => setHighlightedLineIds(lineIds)} onFilterLines={(lineIds) => console.log('Filter lines:', lineIds)} />
-        </div>
-
-        <div className="space-y-6">
-          <Card data-testid="card-ai-insights">
-            <CardHeader className="pb-3"><div className="flex items-center gap-2"><Brain className="h-5 w-5 text-purple-600" /><CardTitle className="text-base font-medium">AI Insights</CardTitle></div></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="p-3 rounded-md bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800"><div className="flex items-center justify-between mb-2"><span className="text-sm font-medium">Recommendation</span><Badge variant="secondary" className="text-xs">94% Confidence</Badge></div><p className="text-sm text-muted-foreground">Approve with documented justification. Market analysis shows IT peripherals up 9-13% industry-wide.</p></div>
-              <div className="space-y-2"><p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Risk Assessment</p><RiskBar label="Fraud Risk" score={8} status="low" /><RiskBar label="Duplicate Invoice" score={0} status="none" /><RiskBar label="Policy Compliance" score={42} status="medium" /></div>
-            </CardContent>
-          </Card>
-
-          <Card data-testid="card-comments" id="section-comments" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3"><div className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /><CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle></div></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3 max-h-[300px] overflow-y-auto">
-                {comments.map((comment) => (
-                  <div key={comment.id} className={`p-3 rounded-md ${comment.isInternal ? 'bg-muted/50' : 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'}`} data-testid={`comment-${comment.id}`}>
-                    <div className="flex items-center gap-2 mb-2"><Avatar className="h-6 w-6"><AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback></Avatar><span className="text-sm font-medium">{comment.user}</span><span className="text-xs text-muted-foreground">{comment.timestamp}</span>{comment.isInternal ? <Badge variant="outline" className="text-xs ml-auto"><Lock className="h-2.5 w-2.5 mr-1" />Internal</Badge> : <Badge variant="outline" className="text-xs ml-auto text-blue-600 border-blue-300"><Globe className="h-2.5 w-2.5 mr-1" />Supplier</Badge>}</div>
-                    <p className="text-sm">{comment.content}</p>
-                  </div>
-                ))}
-              </div>
-              <Separator />
-              <div className="space-y-3"><div className="flex items-center justify-between"><Label className="text-xs">New Comment</Label><div className="flex items-center gap-2"><Switch id="internal-toggle" checked={isInternalComment} onCheckedChange={setIsInternalComment} data-testid="switch-internal-comment" /><Label htmlFor="internal-toggle" className="text-xs">{isInternalComment ? <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span> : <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Visible to Supplier</span>}</Label></div></div><Textarea placeholder="Add a comment... Use @ to mention users" value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[80px] resize-none" data-testid="input-new-comment" /><Button size="sm" className="w-full" data-testid="button-post-comment"><Send className="h-3.5 w-3.5 mr-2" />Post Comment</Button></div>
-            </CardContent>
-          </Card>
-
           <Card data-testid="card-audit-trail" id="section-audit" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -1388,9 +1997,15 @@ function InvoiceContent({
                 </div>
               ) : (
                 <div className="space-y-1" data-testid="full-audit-view">
+                  {processingMode === "rules-only" && (
+                    <div className="flex items-center gap-2 p-2.5 mb-3 rounded-md bg-slate-50 dark:bg-slate-900/40 border text-xs text-muted-foreground">
+                      <CheckSquare className="h-3.5 w-3.5 flex-shrink-0" />
+                      Rules Only mode — deterministic rule evaluation. No AI inference applied to this invoice.
+                    </div>
+                  )}
                   {auditTrail.map((event, idx) => (
                     <div key={idx} data-testid={`audit-event-${idx}`}>
-                      <div className={`flex gap-3 p-2 rounded-md ${event.agentActions ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && toggleAgentAction(event.timestamp)}>
+                      <div className={`flex gap-3 p-2 rounded-md ${event.agentActions && processingMode !== "rules-only" ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && processingMode !== "rules-only" && toggleAgentAction(event.timestamp)}>
                         <div className="flex flex-col items-center">
                           <div className={`rounded-full p-1.5 bg-muted ${event.color}`}>
                             <event.icon className="h-3 w-3" />
@@ -1400,7 +2015,7 @@ function InvoiceContent({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-sm font-medium truncate">{event.event}</p>
-                            {event.agentActions && (
+                            {event.agentActions && processingMode !== "rules-only" && (
                               <div className="flex items-center gap-2">
                                 <Badge variant="secondary" className="text-xs">{event.agentActions[0].duration}</Badge>
                                 {expandedAgentActions.includes(event.timestamp) ? 
@@ -1415,7 +2030,7 @@ function InvoiceContent({
                       </div>
                       
                       {/* Explainable AI - Agent Actions Detail Panel */}
-                      {event.agentActions && expandedAgentActions.includes(event.timestamp) && (
+                      {event.agentActions && expandedAgentActions.includes(event.timestamp) && processingMode !== "rules-only" && (
                         <div className="ml-8 mt-2 mb-4 space-y-3">
                           {event.agentActions.map((action, actionIdx) => {
                             const getAgentTypeColor = () => {
@@ -1524,6 +2139,16 @@ function InvoiceContent({
                                             <Badge variant="outline" className="text-[10px] h-4 px-1.5 uppercase">
                                               {getPhaseLabel(step.phase)}
                                             </Badge>
+                                            {step.phase === "perceive" && (
+                                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+                                                T1 \u00b7 Your Data
+                                              </span>
+                                            )}
+                                            {(step.phase === "analyze" || step.phase === "reason") && (
+                                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                                                T2 \u00b7 AP Brain
+                                              </span>
+                                            )}
                                           </div>
                                           <p className="text-sm mt-1">{step.thought}</p>
                                           {step.details && (
@@ -1650,6 +2275,35 @@ function InvoiceContent({
                   ))}
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <IntelligencePanel
+            processingMode={processingMode}
+            onViewReasoning={() => {
+              const el = document.getElementById("section-audit");
+              if (el) {
+                el.scrollIntoView({ behavior: "smooth" });
+                setAuditViewMode("full");
+              }
+            }}
+          />
+
+          <Card data-testid="card-comments" id="section-comments" style={{ scrollMarginTop: "140px" }}>
+            <CardHeader className="pb-3"><div className="flex items-center gap-2"><MessageSquare className="h-5 w-5" /><CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle></div></CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3 max-h-[300px] overflow-y-auto">
+                {comments.map((comment) => (
+                  <div key={comment.id} className={`p-3 rounded-md ${comment.isInternal ? 'bg-muted/50' : 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'}`} data-testid={`comment-${comment.id}`}>
+                    <div className="flex items-center gap-2 mb-2"><Avatar className="h-6 w-6"><AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback></Avatar><span className="text-sm font-medium">{comment.user}</span><span className="text-xs text-muted-foreground">{comment.timestamp}</span>{comment.isInternal ? <Badge variant="outline" className="text-xs ml-auto"><Lock className="h-2.5 w-2.5 mr-1" />Internal</Badge> : <Badge variant="outline" className="text-xs ml-auto text-blue-600 border-blue-300"><Globe className="h-2.5 w-2.5 mr-1" />Supplier</Badge>}</div>
+                    <p className="text-sm">{comment.content}</p>
+                  </div>
+                ))}
+              </div>
+              <Separator />
+              <div className="space-y-3"><div className="flex items-center justify-between"><Label className="text-xs">New Comment</Label><div className="flex items-center gap-2"><Switch id="internal-toggle" checked={isInternalComment} onCheckedChange={setIsInternalComment} data-testid="switch-internal-comment" /><Label htmlFor="internal-toggle" className="text-xs">{isInternalComment ? <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span> : <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Visible to Supplier</span>}</Label></div></div><Textarea placeholder="Add a comment... Use @ to mention users" value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[80px] resize-none" data-testid="input-new-comment" /><Button size="sm" className="w-full" data-testid="button-post-comment"><Send className="h-3.5 w-3.5 mr-2" />Post Comment</Button></div>
             </CardContent>
           </Card>
         </div>

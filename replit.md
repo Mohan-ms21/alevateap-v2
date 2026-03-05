@@ -115,3 +115,19 @@ The InvoiceTable component (`client/src/components/InvoiceTable.tsx`) includes a
 Export utility functions (`generateCSV`, `generateXLSX`, `downloadFile`, `getInvoiceFieldValue`) are defined within InvoiceTable.tsx. The top-level Export button was removed from `Invoices.tsx` — all export functionality is consolidated in the bulk action toolbar.
 
 UI components used: `@/components/ui/tabs` (shadcn Tabs), `@/components/ui/radio-group` (shadcn RadioGroup).
+
+### InvoiceDetail Processing Modes (v2.0 Redesign)
+The InvoiceDetail page (`client/src/pages/InvoiceDetail.tsx`) supports three processing modes demonstrated via mock invoices:
+
+**Mode-Specific Invoices:**
+- **INV-2024-0891** — `rules-only`: 6-phase deterministic pipeline (Data Quality → 3-Way Match → Variance Analysis → Authority Check → Approval Routing → ERP Post). No AI inference. Audit trail hides chain-of-thought expansion. Rules-only banner shown in full audit view.
+- **INV-2024-0892** — `ai-assisted`: 11-step AI pipeline with human-in-loop. Shows AI confidence, risk assessment, agent reasoning chain-of-thought with tier badges. Blue advisory banner about human confirmation.
+- **INV-2024-0894** — `ai-agents`: 11-step autonomous pipeline, all steps completed. Shows "Auto" badges on autonomous steps, 99% confidence, violet banner about autonomous processing. All other invoice IDs default to `ai-assisted`.
+
+**New Components (inline in InvoiceDetail.tsx):**
+- `PipelineProgress`: Horizontal scrollable step strip with mode-specific badge (Rules Only/AI Assisted/AI Agents), step status dots (completed/current/review/pending), and elapsed time.
+- `IntelligencePanel`: Mode-aware right-column card. Rules-only shows deterministic rule checklist (pass/fail). AI modes show confidence score, recommendation, risk assessment, and expandable agent reasoning.
+
+**Layout Change:** Audit Trail card moved from right column to left column (after ApprovalChainCard). Right column now contains IntelligencePanel and Comments.
+
+**Tier Badges on Chain-of-Thought:** Steps with `perceive` phase show "T1 · Your Data" (violet), steps with `analyze`/`reason` phase show "T2 · AP Brain" (blue).
