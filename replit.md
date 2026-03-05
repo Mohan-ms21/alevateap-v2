@@ -128,6 +128,10 @@ The InvoiceDetail page (`client/src/pages/InvoiceDetail.tsx`) supports three pro
 - `PipelineProgress`: Horizontal scrollable step strip with mode-specific badge (Rules Only/AI Assisted/AI Agents), step status dots (completed/current/review/pending), and elapsed time.
 - `IntelligencePanel`: Mode-aware right-column card. Rules-only shows deterministic rule checklist (pass/fail). AI modes show confidence score, recommendation, risk assessment, and expandable agent reasoning.
 
-**Layout Change:** Audit Trail card moved from right column to left column (after ApprovalChainCard). Right column now contains IntelligencePanel and Comments.
+**Layout (v2.0 Tab Redesign):** InvoiceContent uses tab-based section switching instead of scrolling. Seven tabs: Summary, Invoice Details, Lines & Coding, Tax & Charges, Documents, Approvals, Audit Trail. Right panel is always-visible sticky column (340px) containing IntelligencePanel (top, scrollable, max 50vh) and CommunicationPanel (bottom, fills remaining space). Summary tab shows amount tiles + PipelineProgress.
+
+**CommunicationPanel:** Chat-style component replacing old Comments card. Has All/Internal/Supplier filter tabs with counts. Context pills for Internal ("not visible to supplier") and Supplier ("visible to supplier portal"). Message bubbles with avatars, reply/react buttons (visible on hover). Compose area with Internal/Supplier mode toggle, @mention and attach buttons, send button.
+
+**PipelineProgress (proportional):** Uses flex-1 connectors between steps so they fill full width proportionally. Last step is flex-shrink-0, all others flex-1. Connector lines use flex-1 div with h-px.
 
 **Tier Badges on Chain-of-Thought:** Steps with `perceive` phase show "T1 · Your Data" (violet), steps with `analyze`/`reason` phase show "T2 · AP Brain" (blue).

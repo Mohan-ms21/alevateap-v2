@@ -1,0 +1,463 @@
+You are redesigning src/pages/InvoiceDetail.tsx.
+This is a significant layout refactor. 
+Do not touch any other file.
+
+The changes are:
+1. Fix PipelineProgress proportional spacing
+2. Convert long-scroll sections to tab-switching
+3. Move right panel (Intelligence + Comments)
+   to always-visible sticky column
+4. Redesign Comments as a chat-style 
+   communication panel with Internal/Supplier tabs
+
+Add to lucide-react imports if not present:
+  MessageCircle, Send2, AtSign, Paperclip,
+  Maximize2, Reply, ThumbsUp
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 1 — FIX PipelineProgress spacing
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Replace the entire PipelineProgress function
+with this corrected version:
+
+function PipelineProgress({
+  steps,
+  processingMode,
+}: {
+  steps: JourneyStep[];
+  processingMode: string;
+}) {
+  const modeConfig = ({
+    "rules-only": {
+      label: "Business Rules Engine",
+      color: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+    },
+    "ai-assisted": {
+      label: "AI Assisted",
+      color: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300",
+    },
+    "ai-agents": {
+      label: "AI Agents · Autonomous",
+      color: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300",
+    },
+  } as Record<string, { label: string; color: string }>)[processingMode] ?? {
+    label: "AI Assisted",
+    color: "bg-blue-100 text-blue-700",
+  };
+
+  return (
+    <div className="rounded-lg border bg-card px-4 pt-3 pb-4">
+      <div className="flex items-center justify-between mb-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <ScanLine className="h-3.5 w-3.5" />
+          Invoice Pipeline Progress
+        </p>
+        <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium ${modeConfig.color}`}>
+          {modeConfig.label}
+        </span>
+      </div>
+
+      {/* 
+        Use CSS grid with auto columns so steps 
+        fill the full width proportionally.
+        Each step = [icon col] [connector col]
+        Last step has no connector.
+      */}
+      <div className="flex items-start w-full">
+        {steps.map((step, idx) => {
+          const isLast      = idx === steps.length - 1;
+          const isCompleted = step.status === "completed";
+          const isCurrent   = step.status === "current";
+          const isException = step.status === "exception";
+          const isPending   = step.status === "pending";
+
+          const dotColor = isCompleted
+            ? "bg-green-600 text-white"
+            : isCurrent
+            ? "bg-primary text-primary-foreground ring-2 ring-primary/20"
+            : isException
+            ? "bg-destructive text-white"
+            : "bg-muted text-muted-foreground border border-border";
+
+          const lineColor = isCompleted
+            ? "bg-green-400"
+            : isException
+            ? "bg-destructive/30"
+            : "bg-border";
+
+          const labelColor = isCurrent
+            ? "text-primary"
+            : isException
+            ? "text-destructive"
+            : isPending
+            ? "text-muted-foreground/40"
+            : "text-foreground";
+
+          return (
+            <div
+              key={step.id}
+              className={`flex items-start ${isLast ? "flex-shrink-0" : "flex-1 min-w-0"}`}
+            >
+              {/* Step column */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex flex-col items-center flex-shrink-0 w-[64px]">
+                    <div className={`rounded-full p-1.5 ${dotColor}`}>
+                      <step.icon className="h-3.5 w-3.5" />
+                    </div>
+                    <p className={`text-[11px] font-medium mt-1 text-center leading-tight w-full truncate px-0.5 ${labelColor}`}>
+                      {step.step}
+                    </p>
+                    {!isPending && processingMode !== "rules-only" && step.agentName && (
+                      <p className="text-[10px] text-muted-foreground text-center leading-tight mt-0.5 w-full truncate px-0.5">
+                        {step.agentName}
+                      </p>
+                    )}
+                    {step.duration && step.duration !== "—" && !isPending && (
+                      <p className="text-[10px] font-mono text-muted-foreground/60 mt-0.5">
+                        {step.duration}
+                      </p>
+                    )}
+                    {isCurrent && (
+                      <Badge className="text-[9px] px-1 py-0 mt-1 h-[18px] bg-primary/10 text-primary border-primary/20 rounded-full">
+                        Now
+                      </Badge>
+                    )}
+                    {isException && (
+                      <Badge className="text-[9px] px-1 py-0 mt-1 h-[18px] bg-red-100 text-red-700 rounded-full">
+                        Review
+                      </Badge>
+                    )}
+                    {isCompleted && processingMode === "ai-agents" && (
+                      <Badge className="text-[9px] px-1 py-0 mt-1 h-[18px] bg-violet-100 text-violet-700 rounded-full">
+                        Auto
+                      </Badge>
+                    )}
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="text-xs max-w-[180px]">
+                  <p className="font-semibold">{step.step}</p>
+                  {step.agentName && (
+                    <p className="text-muted-foreground">{step.agentName}</p>
+                  )}
+                  <p className="text-muted-foreground mt-0.5">{step.description}</p>
+                  {step.duration && step.duration !== "—" && (
+                    <p className="font-mono text-muted-foreground">{step.duration}</p>
+                  )}
+                </TooltipContent>
+              </Tooltip>
+
+              {/* Connector line — flex-1 fills remaining space */}
+              {!isLast && (
+                <div className="flex-1 flex items-center pt-[14px] px-0.5">
+                  <div className={`w-full h-px ${lineColor}`} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 2 — REDESIGN InvoiceContent layout:
+  - Tab-based section switching (not scroll)
+  - Sticky right panel (Intelligence + Chat)
+  - Pipeline always on Summary tab
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2a. ADD activeTab state to InvoiceContent.
+    Find the line inside InvoiceContent:
+      const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
+    Add before it:
+      const [activeTab, setActiveTab] = useState("summary");
+      const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
+      const [showChatPopout, setShowChatPopout] = useState(false);
+
+2b. REPLACE the entire InvoiceContent return JSX.
+
+    The new structure is:
+
+    return (
+      <div className="flex flex-col h-full">
+
+        {/* ── EXCEPTION BANNER ─────────────────── */}
+        {invoice.exceptionType && (
+          <div className="... existing exception banner JSX ...">
+            ... keep existing exception banner content exactly ...
+          </div>
+        )}
+
+        {/* ── SECTION TABS ─────────────────────── */}
+        <div className="border-b bg-background sticky top-[73px] z-10">
+          <div className="flex items-center gap-0 px-0 overflow-x-auto">
+            {[
+              { id:"summary",   label:"Summary",        icon:Receipt },
+              { id:"details",   label:"Invoice Details", icon:FileText },
+              { id:"lines",     label:"Lines & Coding",  icon:List },
+              { id:"tax",       label:"Tax & Charges",   icon:Calculator },
+              { id:"documents", label:"Documents",       icon:FileStack },
+              { id:"approvals", label:"Approvals",       icon:Workflow },
+              { id:"audit",     label:"Audit Trail",     icon:History },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                data-testid={`tab-${tab.id}`}
+                className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap
+                  ${activeTab === tab.id
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30"}`}
+              >
+                <tab.icon className="h-3.5 w-3.5" />
+                {tab.label}
+                {tab.id === "audit" && (
+                  <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                    {auditTrail.length}
+                  </span>
+                )}
+                {tab.id === "approvals" && (
+                  <span className="ml-1 text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5">
+                    {approvalChain.currentStep}/{approvalChain.totalSteps}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* ── TWO-COLUMN BODY ──────────────────── */}
+        <div className="flex flex-1 min-h-0 gap-0">
+
+          {/* LEFT — tab content */}
+          <div className="flex-1 min-w-0 overflow-y-auto p-6 space-y-6">
+
+            {/* SUMMARY TAB */}
+            {activeTab === "summary" && (
+              <div className="space-y-4">
+                {/* Amount tiles */}
+                <Card>
+                  <CardContent className="p-0">
+                    <div className="grid grid-cols-4 divide-x">
+                      ... existing 4 amount tiles ...
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Pipeline Progress — full width here */}
+                <PipelineProgress
+                  steps={invoiceJourney}
+                  processingMode={processingMode}
+                />
+              </div>
+            )}
+
+            {/* DETAILS TAB */}
+            {activeTab === "details" && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-medium">Invoice Details</CardTitle>
+                    <Button variant="ghost" size="sm"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  ... existing invoice details field grid ...
+                </CardContent>
+              </Card>
+            )}
+
+            {/* LINES & CODING TAB */}
+            {activeTab === "lines" && (
+              <div className="space-y-4">
+                ... existing line items card ...
+              </div>
+            )}
+
+            {/* TAX & CHARGES TAB */}
+            {activeTab === "tax" && (
+              <div className="space-y-4">
+                ... existing tax summary card ...
+                ... existing other charges card ...
+              </div>
+            )}
+
+            {/* DOCUMENTS TAB */}
+            {activeTab === "documents" && (
+              <div className="space-y-4">
+                ... existing attachments card ...
+                ... existing supplier contacts card ...
+              </div>
+            )}
+
+            {/* APPROVALS TAB */}
+            {activeTab === "approvals" && (
+              <div className="space-y-4">
+                ... existing ApprovalChainCard ...
+              </div>
+            )}
+
+            {/* AUDIT TRAIL TAB */}
+            {activeTab === "audit" && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-5 w-5" />
+                      <CardTitle className="text-base font-medium">Audit Trail</CardTitle>
+                    </div>
+                    <div className="flex items-center gap-1 border rounded-md p-0.5">
+                      <Button
+                        variant={auditViewMode === "journey" ? "default" : "ghost"}
+                        size="sm" className="h-7 px-3 text-xs"
+                        onClick={() => setAuditViewMode("journey")}
+                        data-testid="button-view-journey">
+                        <GitBranch className="h-3 w-3 mr-1" />Invoice Journey
+                      </Button>
+                      <Button
+                        variant={auditViewMode === "full" ? "default" : "ghost"}
+                        size="sm" className="h-7 px-3 text-xs"
+                        onClick={() => setAuditViewMode("full")}
+                        data-testid="button-view-full">
+                        <History className="h-3 w-3 mr-1" />Full Audit
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  ... existing audit trail content (both journey and full modes) ...
+                </CardContent>
+              </Card>
+            )}
+
+          </div>
+
+          {/* RIGHT — always-visible sticky panel */}
+          <div className="w-[340px] flex-shrink-0 border-l flex flex-col overflow-hidden">
+
+            {/* Intelligence Panel — fixed height */}
+            <div className="flex-shrink-0 border-b overflow-y-auto"
+              style={{ maxHeight: "calc(50vh - 40px)" }}>
+              <IntelligencePanel
+                processingMode={processingMode}
+                onViewReasoning={() => setActiveTab("audit")}
+              />
+            </div>
+
+            {/* Communication Panel — fills remaining space */}
+            <CommunicationPanel
+              comments={comments}
+              newComment={newComment}
+              setNewComment={setNewComment}
+              isInternalComment={isInternalComment}
+              setIsInternalComment={setIsInternalComment}
+              chatTab={chatTab}
+              setChatTab={setChatTab}
+              invoiceNumber={invoice.invoiceNumber}
+            />
+
+          </div>
+
+        </div>
+      </div>
+    );
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PART 3 — ADD CommunicationPanel component
+Add this function before IntelligencePanel
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function CommunicationPanel({
+  comments,
+  newComment,
+  setNewComment,
+  isInternalComment,
+  setIsInternalComment,
+  chatTab,
+  setChatTab,
+  invoiceNumber,
+}: {
+  comments: Comment[];
+  newComment: string;
+  setNewComment: (v: string) => void;
+  isInternalComment: boolean;
+  setIsInternalComment: (v: boolean) => void;
+  chatTab: "internal" | "supplier" | "all";
+  setChatTab: (v: "internal" | "supplier" | "all") => void;
+  invoiceNumber: string;
+}) {
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const filteredComments = comments.filter(c => {
+    if (chatTab === "internal") return c.isInternal;
+    if (chatTab === "supplier") return !c.isInternal;
+    return true;
+  });
+
+  const internalCount = comments.filter(c => c.isInternal).length;
+  const supplierCount = comments.filter(c => !c.isInternal).length;
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0"
+      data-testid="communication-panel">
+
+      {/* Panel header */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b flex-shrink-0">
+        <div className="flex items-center gap-2">
+          <MessageCircle className="h-4 w-4 text-muted-foreground" />
+          <span className="text-sm font-medium">Communication</span>
+        </div>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-7 w-7"
+              data-testid="button-popout-chat">
+              <Maximize2 className="h-3.5 w-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Pop out chat</TooltipContent>
+        </Tooltip>
+      </div>
+
+      {/* Tab bar */}
+      <div className="flex border-b flex-shrink-0">
+        {([
+          { id: "all",      label: "All",      count: comments.length },
+          { id: "internal", label: "Internal", count: internalCount },
+          { id: "supplier", label: "Supplier", count: supplierCount },
+        ] as const).map(t => (
+          <button
+            key={t.id}
+            onClick={() => setChatTab(t.id)}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium border-b-2 transition-colors
+              ${chatTab === t.id
+                ? "border-primary text-primary"
+                : "border-transparent text-muted-foreground hover:text-foreground"}`}
+            data-testid={`chat-tab-${t.id}`}
+          >
+            {t.label}
+            <span className={`text-[10px] rounded-full px-1.5 py-0.5
+              ${chatTab === t.id
+                ? "bg-primary/10 text-primary"
+                : "bg-muted text-muted-foreground"}`}>
+              {t.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Context pill */}
+      {chatTab === "supplier" && (
+        <div className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/20 border-b flex-shrink-0">
+          <p className="text-[10px] text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
+            <Globe className="h-3 w-3 flex-shrink-0" />
+            Messages visible to supplier portal.
+            Reply to external thread for {invoiceNumber}.
+          </p>
+        </div>
+      )}
+      {chatTab === "internal" && (
+        <div className="px-3 py-1.5 bg-muted/40 border-b flex-shrink-0">
+          <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
