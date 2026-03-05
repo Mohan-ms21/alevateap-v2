@@ -73,21 +73,20 @@ interface CodingConditionDef extends Omit<SmartConditionDef, 'category'> {
 | Field | Value | Input Type | Operators | Default Operator | Unit | Description |
 |-------|-------|------------|-----------|------------------|------|-------------|
 | **Item Description** | `item_description` | `text` | Contains, Starts With, Equals | `contains` | — | Description text of the line item |
-| **Item Category** | `item_category` | `dropdown` | Equals, Does Not Equal | `equals` | — | Category classification of the line item |
+| **Line Type** | `line_type` | `dropdown` | Equals, Does Not Equal | `equals` | — | Type of invoice line item |
 | **Line Amount** | `line_amount` | `currency` | >, >=, <, <=, = | `gt` | `$` | Amount value of the line item |
 | **Unit Price** | `unit_price` | `currency` | >, >=, <, <=, = | `gt` | `$` | Price per unit of the line item |
 | **SKU / Part Number** | `sku_part_number` | `text` | Equals, Starts With, Contains | `starts_with` | — | Stock keeping unit or part number |
 
-#### Item Category Dropdown Options
+#### Line Type Dropdown Options
 
 | Value | Label |
 |-------|-------|
-| `material` | Material |
+| `item` | Item |
 | `service` | Service |
-| `asset` | Asset |
-| `consumable` | Consumable |
-| `software` | Software |
-| `travel` | Travel |
+| `freight` | Freight |
+| `discount` | Discount |
+| `credit` | Credit |
 
 ### Category 2: Header & Vendor (Scope: `global`)
 
@@ -108,8 +107,9 @@ interface CodingConditionDef extends Omit<SmartConditionDef, 'category'> {
 |-------|-------|
 | `strategic` | Strategic |
 | `preferred` | Preferred |
-| `approved` | Approved |
-| `new` | New |
+| `standard` | Standard |
+| `one_time` | One-Time Vendor |
+| `high_risk` | High Risk |
 
 #### Currency Dropdown Options
 
@@ -172,7 +172,7 @@ The system automatically detects whether a coding rule operates at the header le
 The following field values trigger line-level scope:
 
 ```typescript
-const LINE_ITEM_FIELDS = ["item_description", "item_category", "line_amount", "unit_price", "sku_part_number"];
+const LINE_ITEM_FIELDS = ["item_description", "line_type", "line_amount", "unit_price", "sku_part_number"];
 ```
 
 ### detectScope() Function
@@ -334,7 +334,7 @@ Coding rules default to **Continue Processing** — multiple coding rules can ap
 ### Rationale
 
 Unlike matching (where an invoice should only match once), coding rules often need to layer. For example:
-1. Rule 1 assigns GL accounts based on item category
+1. Rule 1 assigns GL accounts based on line type
 2. Rule 2 assigns tax codes based on jurisdiction (province/state)
 3. Rule 3 applies a department split for shared services
 
@@ -374,7 +374,7 @@ Name: "IT Software Coding"
 Apply To: Non-PO Invoices
 
 IF: Item Description Contains "software"
-    AND Item Category = "Software"
+    AND Line Type = "Service"
 THEN:
     Assign GL Account = 6500-IT-SOFTWARE
     Assign Tax Code = HST13
@@ -408,13 +408,13 @@ THEN:
 FLOW: Continue
 ```
 
-### Example 4: Line-Level Coding by Category
+### Example 4: Line-Level Coding by Line Type
 
 ```
-Name: "Material vs Service Coding"
+Name: "Item vs Service Coding"
 Apply To: Non-PO Invoices
 
-IF: Item Category = "Material"
+IF: Line Type = "Item"
 THEN:
     Assign GL Account = 5000-COGS
     Assign Cost Center = CC-MFG

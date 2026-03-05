@@ -57,7 +57,7 @@ type LogicOperator = "AND" | "OR";
 type RoutingType = "sequential" | "parallel" | "line_split";
 
 // Line-Item Split configuration types
-type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "item_category";
+type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "line_type";
 type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
 type LineSplitFallback = "ap_manager" | "auto_reject";
 type LineSplitPostAction = "mark_approved" | "header_approver";
@@ -98,7 +98,7 @@ const lineSplitGroupByOptions = [
   { value: "project_code", label: "Project Code (WBS)" },
   { value: "gl_account", label: "GL Account" },
   { value: "department", label: "Department" },
-  { value: "item_category", label: "Item Category" }
+  { value: "line_type", label: "Line Type" }
 ];
 
 const lineSplitRouteToOptions = [
@@ -709,11 +709,11 @@ const smartConditionLibrary: SmartConditionDef[] = [
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
     dropdownOptions: [
-      { value: "consulting", label: "Consulting" },
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
+      { value: "standard", label: "Standard" },
       { value: "one_time", label: "One-Time Vendor" },
-      { value: "strategic", label: "Strategic Partner" },
-      { value: "preferred", label: "Preferred Supplier" },
-      { value: "standard", label: "Standard" }
+      { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
   },
@@ -1004,8 +1004,9 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     dropdownOptions: [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
-      { value: "approved", label: "Approved" },
-      { value: "new", label: "New" }
+      { value: "standard", label: "Standard" },
+      { value: "one_time", label: "One-Time Vendor" },
+      { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
   },
@@ -1090,18 +1091,18 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     defaultOperator: "equals"
   },
   {
-    value: "item_category",
-    label: "Item Category",
-    description: "Category of the line item",
+    value: "line_type",
+    label: "Line Type",
+    description: "Type of invoice line item",
     category: "line_coding",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
     dropdownOptions: [
-      { value: "raw_materials", label: "Raw Materials" },
-      { value: "finished_goods", label: "Finished Goods" },
-      { value: "services", label: "Services" },
-      { value: "mro", label: "MRO (Maintenance, Repair, Operations)" },
-      { value: "indirect", label: "Indirect" }
+      { value: "item", label: "Item" },
+      { value: "service", label: "Service" },
+      { value: "freight", label: "Freight" },
+      { value: "discount", label: "Discount" },
+      { value: "credit", label: "Credit" }
     ],
     defaultOperator: "equals"
   },
@@ -1204,9 +1205,8 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     dropdownOptions: [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
-      { value: "approved", label: "Approved" },
       { value: "standard", label: "Standard" },
-      { value: "new_vendor", label: "New Vendor" },
+      { value: "one_time", label: "One-Time Vendor" },
       { value: "high_risk", label: "High Risk" }
     ]
   },
@@ -1684,12 +1684,11 @@ const validationConditionLibrary: ValidationConditionDef[] = [
       { value: "not_in_list", label: "Is None Of" }
     ],
     dropdownOptions: [
-      { value: "Item", label: "Item" },
-      { value: "Service", label: "Service" },
-      { value: "Tax", label: "Tax" },
-      { value: "Freight", label: "Freight" },
-      { value: "Discount", label: "Discount" },
-      { value: "Credit", label: "Credit" }
+      { value: "item", label: "Item" },
+      { value: "service", label: "Service" },
+      { value: "freight", label: "Freight" },
+      { value: "discount", label: "Discount" },
+      { value: "credit", label: "Credit" }
     ],
     defaultOperator: "equals"
   },
@@ -2002,17 +2001,18 @@ const routingConditionLibrary: RoutingConditionDef[] = [
     defaultOperator: "equals"
   },
   { 
-    value: "item_category", 
-    label: "Item Category", 
-    description: "Category of items on the invoice",
+    value: "line_type", 
+    label: "Line Type", 
+    description: "Type of invoice line item",
     category: "project_classification",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
     dropdownOptions: [
-      { value: "material", label: "Material" },
+      { value: "item", label: "Item" },
       { value: "service", label: "Service" },
-      { value: "asset", label: "Asset" },
-      { value: "consumable", label: "Consumable" }
+      { value: "freight", label: "Freight" },
+      { value: "discount", label: "Discount" },
+      { value: "credit", label: "Credit" }
     ],
     defaultOperator: "equals"
   },
@@ -2050,8 +2050,8 @@ const routingConditionLibrary: RoutingConditionDef[] = [
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
     dropdownOptions: [
-      { value: "strategic", label: "Strategic Partner" },
-      { value: "preferred", label: "Preferred Supplier" },
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
       { value: "one_time", label: "One-Time Vendor" },
       { value: "high_risk", label: "High Risk" }
@@ -2173,9 +2173,9 @@ const codingConditionLibrary: CodingConditionDef[] = [
     defaultOperator: "contains"
   },
   {
-    value: "item_category",
-    label: "Item Category",
-    description: "Category classification of the line item",
+    value: "line_type",
+    label: "Line Type",
+    description: "Type of invoice line item",
     category: "line_item_details",
     scope: "line",
     inputType: "dropdown",
@@ -2184,12 +2184,11 @@ const codingConditionLibrary: CodingConditionDef[] = [
       { value: "not_equals", label: "Does Not Equal" }
     ],
     dropdownOptions: [
-      { value: "material", label: "Material" },
+      { value: "item", label: "Item" },
       { value: "service", label: "Service" },
-      { value: "asset", label: "Asset" },
-      { value: "consumable", label: "Consumable" },
-      { value: "software", label: "Software" },
-      { value: "travel", label: "Travel" }
+      { value: "freight", label: "Freight" },
+      { value: "discount", label: "Discount" },
+      { value: "credit", label: "Credit" }
     ],
     defaultOperator: "equals"
   },
@@ -2267,8 +2266,9 @@ const codingConditionLibrary: CodingConditionDef[] = [
     dropdownOptions: [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
-      { value: "approved", label: "Approved" },
-      { value: "new", label: "New" }
+      { value: "standard", label: "Standard" },
+      { value: "one_time", label: "One-Time Vendor" },
+      { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
   },
@@ -2440,8 +2440,8 @@ const matchingConditionLibrary: MatchingConditionDef[] = [
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "in", label: "is one of" }],
     dropdownOptions: [
-      { value: "strategic", label: "Strategic Partner" },
-      { value: "preferred", label: "Preferred Supplier" },
+      { value: "strategic", label: "Strategic" },
+      { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
       { value: "one_time", label: "One-Time Vendor" },
       { value: "high_risk", label: "High Risk" }
@@ -2823,7 +2823,7 @@ const taxCodeOptions = [
 
 // Line-item fields for scope detection (Coding & Allocation)
 // These correspond to fields with scope: "line" in codingConditionLibrary
-const LINE_ITEM_FIELDS = ["item_description", "item_category", "line_amount", "unit_price", "sku_part_number"];
+const LINE_ITEM_FIELDS = ["item_description", "line_type", "line_amount", "unit_price", "sku_part_number"];
 
 // Scope detection for Coding & Allocation rules
 type RuleScope = "header_level" | "line_level";
@@ -4271,7 +4271,7 @@ export default function BusinessRules() {
       ...matchingConditionLibrary.map(c => c.value)
     ]);
     // Also exclude fields that should not appear in Advanced Fields
-    const excludedFields = new Set(["line_type", "item_category", "expense_category", "gl_account", "payment_urgency"]);
+    const excludedFields = new Set(["line_type", "expense_category", "gl_account", "payment_urgency"]);
     const collectLegacyFields = (g: ConditionGroup): string[] => {
       const fields = g.conditions.map(c => c.field).filter(f => f && !knownFields.has(f) && !excludedFields.has(f));
       const nestedFields = g.groups.flatMap(collectLegacyFields);
