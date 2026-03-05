@@ -504,18 +504,6 @@ When scope includes multiple entities, conditions referencing ID-based fields di
 
 ---
 
-## Processing Modes
-
-Each matching rule can operate in one of three processing modes:
-
-| Mode | Description |
-|------|-------------|
-| **Rule-based** | Traditional if-then logic — conditions evaluated deterministically |
-| **AI-assisted** | AI suggests matches with confidence score, human reviews and confirms |
-| **Agentic AI** | AI agent makes autonomous matching decisions within guardrails |
-
----
-
 ## data-testid Attributes
 
 The following `data-testid` attributes are used for matching rule UI elements:
