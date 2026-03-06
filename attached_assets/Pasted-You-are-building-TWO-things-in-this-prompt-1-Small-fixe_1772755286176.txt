@@ -1,0 +1,1075 @@
+You are building TWO things in this prompt:
+1. Small fixes to Resolution Center (Exceptions.tsx)
+2. A complete Approvals page (new file: 
+   src/pages/Approvals.tsx + register in routing)
+
+Do not touch InvoiceDetail.tsx or any other file
+unless explicitly mentioned below.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION A — RESOLUTION CENTER FIXES
+File: src/pages/Exceptions.tsx + components
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A1. AI MODE AWARENESS
+Import useSettings from SettingsContext.
+Read aiMode from settings.
+
+In the mode toggle pill:
+- If aiMode === "rules-only":
+    Hide the Agent Mode button entirely.
+    Show only Manual button (non-toggle, 
+    just active state).
+    Add tooltip: "Agent Mode requires AI 
+    Assisted or AI Agents mode. Configure 
+    in Global Settings."
+- If aiMode === "ai-agents":
+    Default agentMode state to TRUE 
+    (Agent Mode is primary for AI Agents).
+- If aiMode === "ai-assisted":
+    Default agentMode to FALSE (Manual 
+    is primary, Agent Mode available).
+
+A2. DISCOUNT CALLOUT VISIBILITY
+The DiscountCallout banner (Early Payment 
+Discounts Available) should only render 
+when !agentMode.
+
+Find:
+  <DiscountCallout ... />
+  or the div containing "Early Payment 
+  Discounts Available"
+
+Wrap it:
+  {!agentMode && (
+    <DiscountCallout ... />
+  )}
+
+A3. DUPLICATE DETECTIVE — verify it exists
+In ResolutionDrawer.tsx or wherever the
+"duplicate" IssueCategory is handled,
+ensure DuplicateDetective renders a proper
+side-by-side comparison. If it shows a
+placeholder or is missing, implement it:
+
+  <div className="grid grid-cols-2 gap-3">
+    
+    {/* Current Invoice */}
+    <div className="rounded-lg border-2 
+      border-amber-200 bg-amber-50 
+      dark:bg-amber-950/20 p-4 space-y-2">
+      <p className="text-xs font-semibold 
+        text-amber-700 uppercase tracking-wide 
+        flex items-center gap-1">
+        <FileText className="h-3.5 w-3.5" />
+        Current Invoice
+      </p>
+      <div className="space-y-1.5 text-sm">
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Invoice #
+          </span>
+          <span className="font-mono font-medium">
+            {exception.invoice}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Vendor
+          </span>
+          <span>{exception.vendor}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Amount
+          </span>
+          <span className="font-semibold">
+            ${exception.amount.toLocaleString()}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Date
+          </span>
+          <span>{exception.invoiceDate ?? 
+            exception.dueDate}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Status
+          </span>
+          <Badge variant="outline" 
+            className="text-amber-600 
+              border-amber-300 text-[10px]">
+            Under Review
+          </Badge>
+        </div>
+      </div>
+    </div>
+
+    {/* Source of Truth */}
+    <div className="rounded-lg border-2 
+      border-green-200 bg-green-50 
+      dark:bg-green-950/20 p-4 space-y-2">
+      <p className="text-xs font-semibold 
+        text-green-700 uppercase tracking-wide 
+        flex items-center gap-1">
+        <CheckCircle className="h-3.5 w-3.5" />
+        Duplicate Found
+      </p>
+      <div className="space-y-1.5 text-sm">
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Invoice #
+          </span>
+          <span className="font-mono font-medium">
+            {exception.duplicateMatch
+              ?.invoiceNumber ?? "INV-2024-0891"}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Vendor
+          </span>
+          <span>
+            {exception.duplicateMatch?.vendor 
+              ?? exception.vendor}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Amount
+          </span>
+          <span className="font-semibold 
+            text-green-700">
+            ${(exception.duplicateMatch?.amount 
+              ?? exception.amount)
+              .toLocaleString()}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Date
+          </span>
+          <span>
+            {exception.duplicateMatch
+              ?.invoiceDate ?? "2024-01-10"}
+          </span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted-foreground">
+            Status
+          </span>
+          <Badge className="bg-green-600 
+            text-white text-[10px]">
+            {exception.duplicateMatch?.status 
+              ?? "Posted"}
+          </Badge>
+        </div>
+        {exception.duplicateMatch?.paidDate && (
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">
+              Paid
+            </span>
+            <span className="text-green-700 
+              font-medium">
+              {exception.duplicateMatch.paidDate}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+
+  {/* Match confidence */}
+  <div className="mt-3 p-2.5 rounded-md 
+    bg-red-50 dark:bg-red-950/20 border 
+    border-red-200 dark:border-red-800 
+    flex items-center gap-2">
+    <AlertTriangle className="h-4 w-4 
+      text-red-600 flex-shrink-0" />
+    <p className="text-xs text-red-700 
+      dark:text-red-400">
+      Exact match on Amount + Invoice Date. 
+      AI confidence: 97%. 
+      Payment of ${exception.amount
+        .toLocaleString()} already processed.
+    </p>
+  </div>
+
+  {/* Action buttons */}
+  <div className="mt-4 grid grid-cols-2 gap-2">
+    <Button 
+      className="bg-[#ff0d5e] hover:bg-[#e0004f] 
+        text-white"
+      onClick={() => handleResolve(
+        "mark_duplicate")}>
+      <Ban className="h-4 w-4 mr-2" />
+      Confirm Duplicate
+    </Button>
+    <Button variant="outline"
+      onClick={() => handleResolve(
+        "mark_unique")}>
+      <CheckCircle className="h-4 w-4 mr-2" />
+      Mark as Unique
+    </Button>
+  </div>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SECTION B — APPROVALS PAGE (new file)
+File: src/pages/Approvals.tsx
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Create src/pages/Approvals.tsx from scratch.
+Register it in the router at /approvals.
+Add it to the sidebar navigation with 
+a Workflow or CheckSquare icon.
+
+The Approvals page is NOT a list of invoices.
+It is a DECISION WORKSPACE — every item 
+shown requires action from the logged-in user.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B1. PAGE HEADER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+<div className="flex items-start 
+  justify-between">
+  <div>
+    <h1 className="text-2xl font-semibold">
+      Approvals
+    </h1>
+    <p className="text-sm text-muted-foreground 
+      mt-1">
+      Invoices and exceptions assigned to you 
+      for review and decision
+    </p>
+  </div>
+  <div className="flex items-center gap-2">
+    {/* Delegation button */}
+    <Button variant="outline" size="sm">
+      <UserCog className="h-4 w-4 mr-2" />
+      Manage Delegation
+    </Button>
+    {/* DoA reference */}
+    <Button variant="outline" size="sm">
+      <BookOpen className="h-4 w-4 mr-2" />
+      My DoA Limits
+    </Button>
+  </div>
+</div>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B2. SUMMARY TILES (4 cards, always visible)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+<div className="grid grid-cols-4 gap-4">
+  
+  {/* Pending My Decision */}
+  <Card className="border-primary/30">
+    <CardContent className="p-4">
+      <div className="flex items-center 
+        justify-between mb-2">
+        <p className="text-xs text-muted-foreground 
+          uppercase tracking-wide">
+          Pending My Decision
+        </p>
+        <Clock className="h-4 w-4 
+          text-primary" />
+      </div>
+      <p className="text-3xl font-bold 
+        text-primary">7</p>
+      <p className="text-xs text-muted-foreground 
+        mt-1">
+        Total value: $143,850
+      </p>
+    </CardContent>
+  </Card>
+
+  {/* Overdue SLA */}
+  <Card className="border-destructive/30 
+    bg-destructive/5">
+    <CardContent className="p-4">
+      <div className="flex items-center 
+        justify-between mb-2">
+        <p className="text-xs text-muted-foreground 
+          uppercase tracking-wide">
+          SLA Overdue
+        </p>
+        <AlertTriangle className="h-4 w-4 
+          text-destructive" />
+      </div>
+      <p className="text-3xl font-bold 
+        text-destructive">3</p>
+      <p className="text-xs text-destructive/70 
+        mt-1">
+        Exceeded 24h target
+      </p>
+    </CardContent>
+  </Card>
+
+  {/* Delegated Out */}
+  <Card>
+    <CardContent className="p-4">
+      <div className="flex items-center 
+        justify-between mb-2">
+        <p className="text-xs text-muted-foreground 
+          uppercase tracking-wide">
+          Delegated Out
+        </p>
+        <UserCog className="h-4 w-4 
+          text-muted-foreground" />
+      </div>
+      <p className="text-3xl font-bold">2</p>
+      <p className="text-xs text-muted-foreground 
+        mt-1">
+        To Sarah Chen · Lisa Patel
+      </p>
+    </CardContent>
+  </Card>
+
+  {/* Approved This Week */}
+  <Card className="border-green-200 
+    bg-green-50 dark:bg-green-950/10">
+    <CardContent className="p-4">
+      <div className="flex items-center 
+        justify-between mb-2">
+        <p className="text-xs text-muted-foreground 
+          uppercase tracking-wide">
+          Approved This Week
+        </p>
+        <CheckCircle2 className="h-4 w-4 
+          text-green-600" />
+      </div>
+      <p className="text-3xl font-bold 
+        text-green-700">24</p>
+      <p className="text-xs text-green-600 
+        mt-1">
+        $482,100 processed
+      </p>
+    </CardContent>
+  </Card>
+
+</div>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B3. QUEUE TABS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Horizontal tab bar below the summary tiles:
+
+const approvalTabs = [
+  { id: "my_queue",    label: "My Queue",     
+    count: 7,  urgent: 3 },
+  { id: "exceptions",  label: "Exceptions",   
+    count: 3,  urgent: 2 },
+  { id: "delegated",   label: "Delegated Out",
+    count: 2,  urgent: 0 },
+  { id: "completed",   label: "Completed",    
+    count: 24, urgent: 0 },
+];
+
+Active tab: border-b-2 border-primary text-primary
+Urgent count shows as red pill badge on tab.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B4. MY QUEUE TAB — the main content
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Use this mock data array for the queue:
+
+const mockApprovalQueue = [
+  {
+    id: "APR-001",
+    invoiceNumber: "INV-2024-0892",
+    vendor: "Tech Solutions Inc.",
+    supplierId: "SUP-11087",
+    amount: 12400,
+    currency: "USD",
+    dueDate: "2024-03-20",
+    submittedAt: "2024-03-16 08:35",
+    slaHours: 24,
+    slaRemainingHours: -4,  // negative = overdue
+    approvalLevel: 2,
+    totalLevels: 4,
+    exceptionType: "Price Variance",
+    exceptionAmount: 800,
+    exceptionPercent: 20,
+    doaLevel: "L3 — $5k–$25k",
+    previousApprovers: [
+      { name: "John Smith", role: "AP Clerk", 
+        action: "approved", 
+        at: "2024-03-16 09:15" }
+    ],
+    aiRecommendation: "Approve",
+    aiConfidence: 91,
+    aiReason: "3 matching approvals from this supplier in 90 days. Pattern consistent with supply chain price adjustments.",
+    priority: "urgent",
+    status: "pending",
+  },
+  {
+    id: "APR-002",
+    invoiceNumber: "INV-2024-0897",
+    vendor: "Industrial Equipment Corp",
+    supplierId: "SUP-20987",
+    amount: 45600,
+    currency: "USD",
+    dueDate: "2024-04-21",
+    submittedAt: "2024-03-22 10:00",
+    slaHours: 48,
+    slaRemainingHours: 36,
+    approvalLevel: 3,
+    totalLevels: 4,
+    exceptionType: null,
+    doaLevel: "L4 — $25k–$100k",
+    previousApprovers: [
+      { name: "Sarah Chen", role: "AP Specialist",
+        action: "approved", 
+        at: "2024-03-22 11:30" },
+      { name: "Michael Torres", role: "AP Manager",
+        action: "approved", 
+        at: "2024-03-22 14:00" }
+    ],
+    aiRecommendation: "Approve",
+    aiConfidence: 88,
+    aiReason: "Clean 3-way match. Established supplier with 98/100 trust score. Amount within normal range for this supplier.",
+    priority: "normal",
+    status: "pending",
+  },
+  {
+    id: "APR-003",
+    invoiceNumber: "CN-2024-0121",
+    vendor: "Office Supplies Co.",
+    supplierId: "SUP-20451",
+    amount: -450,
+    currency: "USD",
+    dueDate: "2024-04-20",
+    submittedAt: "2024-03-21 09:00",
+    slaHours: 72,
+    slaRemainingHours: -8,
+    approvalLevel: 2,
+    totalLevels: 2,
+    exceptionType: null,
+    docType: "Credit Note",
+    doaLevel: "CFO Required",
+    previousApprovers: [
+      { name: "Emily Rodriguez", 
+        role: "AP Specialist",
+        action: "approved",
+        at: "2024-03-21 10:15" }
+    ],
+    aiRecommendation: "Approve",
+    aiConfidence: 94,
+    aiReason: "Valid credit note linked to INV-2024-0891. GRN confirms partial return processed.",
+    priority: "urgent",
+    status: "pending",
+  },
+  {
+    id: "APR-004",
+    invoiceNumber: "INV-2024-0898",
+    vendor: "Global Freight Services",
+    supplierId: "SUP-31002",
+    amount: 18750,
+    currency: "USD",
+    dueDate: "2024-03-25",
+    submittedAt: "2024-03-24 07:00",
+    slaHours: 24,
+    slaRemainingHours: -18,
+    approvalLevel: 2,
+    totalLevels: 3,
+    exceptionType: "Quantity Variance",
+    exceptionAmount: 2300,
+    exceptionPercent: 15,
+    doaLevel: "L3 — $5k–$25k",
+    previousApprovers: [
+      { name: "Lisa Patel", role: "AP Supervisor",
+        action: "approved",
+        at: "2024-03-24 09:00" }
+    ],
+    aiRecommendation: "Request Info",
+    aiConfidence: 67,
+    aiReason: "Quantity variance of 15% exceeds tolerance. Warehouse GRN shows 85 units received vs 98 invoiced. Recommend GR confirmation before approval.",
+    priority: "urgent",
+    status: "pending",
+  },
+];
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B5. APPROVAL CARD COMPONENT
+Each item in the queue renders as a card
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+<div className="space-y-3">
+  {queue.map(item => (
+    <ApprovalCard key={item.id} item={item} />
+  ))}
+</div>
+
+function ApprovalCard({ item }) {
+  const [expanded, setExpanded] = useState(false);
+  const isOverdue = item.slaRemainingHours < 0;
+  const isUrgent = item.priority === "urgent";
+
+  return (
+    <Card className={`border transition-all
+      ${isUrgent 
+        ? "border-destructive/40 shadow-sm" 
+        : "border-border"}`}>
+      <CardContent className="p-0">
+        
+        {/* Card header row */}
+        <div className="flex items-start gap-4 p-4">
+          
+          {/* Left: invoice identity */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center 
+              gap-2 flex-wrap">
+              <span className="font-mono 
+                font-semibold text-sm">
+                {item.invoiceNumber}
+              </span>
+              {item.docType && (
+                <Badge variant="outline" 
+                  className="text-[10px]">
+                  {item.docType}
+                </Badge>
+              )}
+              {item.exceptionType && (
+                <Badge className="text-[10px] 
+                  bg-amber-100 text-amber-700 
+                  border-amber-300 border">
+                  <AlertTriangle className="h-3 
+                    w-3 mr-1" />
+                  {item.exceptionType}
+                  {item.exceptionPercent 
+                    ? ` +${item.exceptionPercent}%`
+                    : ""}
+                </Badge>
+              )}
+              {isOverdue && (
+                <Badge variant="destructive" 
+                  className="text-[10px]">
+                  <Clock className="h-3 w-3 mr-1" />
+                  {Math.abs(item.slaRemainingHours)}h overdue
+                </Badge>
+              )}
+              {!isOverdue && (
+                <span className="text-[11px] 
+                  text-muted-foreground flex 
+                  items-center gap-1">
+                  <Clock className="h-3 w-3" />
+                  {item.slaRemainingHours}h remaining
+                </span>
+              )}
+            </div>
+            
+            <div className="flex items-center 
+              gap-3 mt-1.5 text-sm 
+              text-muted-foreground">
+              <span className="flex items-center 
+                gap-1">
+                <Building2 className="h-3.5 
+                  w-3.5" />
+                {item.vendor}
+              </span>
+              <span className="text-muted-foreground/40">·</span>
+              <span className={`font-semibold 
+                ${item.amount < 0 
+                  ? "text-blue-600" 
+                  : "text-foreground"}`}>
+                {item.amount < 0 ? "-" : ""}
+                ${Math.abs(item.amount)
+                  .toLocaleString()}
+              </span>
+              <span className="text-muted-foreground/40">·</span>
+              <span>Due {new Date(item.dueDate)
+                .toLocaleDateString("en-US", {
+                  month: "short", 
+                  day: "numeric"
+                })}</span>
+            </div>
+
+            {/* Approval chain progress */}
+            <div className="flex items-center 
+              gap-2 mt-2">
+              <span className="text-[11px] 
+                text-muted-foreground whitespace-nowrap">
+                Level {item.approvalLevel} of{" "}
+                {item.totalLevels}
+              </span>
+              <div className="flex items-center 
+                gap-1 flex-1">
+                {Array.from(
+                  { length: item.totalLevels }
+                ).map((_, i) => (
+                  <div key={i} 
+                    className={`h-1.5 flex-1 
+                      rounded-full
+                      ${i < item.approvalLevel - 1 
+                        ? "bg-green-500"
+                        : i === item.approvalLevel - 1
+                        ? "bg-primary animate-pulse"
+                        : "bg-muted"}`} 
+                  />
+                ))}
+              </div>
+              <span className="text-[11px] 
+                text-muted-foreground whitespace-nowrap">
+                {item.doaLevel}
+              </span>
+            </div>
+
+            {/* Previous approvers */}
+            {item.previousApprovers.length > 0 && (
+              <div className="flex items-center 
+                gap-1.5 mt-1.5">
+                <span className="text-[10px] 
+                  text-muted-foreground">
+                  Approved by:
+                </span>
+                {item.previousApprovers.map(
+                  (prev, i) => (
+                    <span key={i} 
+                      className="flex items-center 
+                        gap-1 text-[10px] 
+                        bg-green-100 dark:bg-green-950/30 
+                        text-green-700 px-1.5 py-0.5 
+                        rounded-full">
+                      <CheckCircle2 className="h-2.5 
+                        w-2.5" />
+                      {prev.name}
+                    </span>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: AI recommendation + actions */}
+          <div className="flex-shrink-0 flex 
+            flex-col items-end gap-2">
+            
+            {/* AI Rec pill */}
+            <div className={`flex items-center 
+              gap-1.5 text-xs px-2.5 py-1 
+              rounded-full border font-medium
+              ${item.aiRecommendation === "Approve"
+                ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-950/20 dark:text-green-400"
+                : item.aiRecommendation === "Request Info"
+                ? "bg-amber-50 text-amber-700 border-amber-200"
+                : "bg-red-50 text-red-700 border-red-200"}`}>
+              <Sparkles className="h-3 w-3" />
+              AI: {item.aiRecommendation} · {item.aiConfidence}%
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex items-center 
+              gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => 
+                  setExpanded(!expanded)}>
+                {expanded 
+                  ? <ChevronUp className="h-3.5 w-3.5 mr-1" />
+                  : <ChevronDown className="h-3.5 w-3.5 mr-1" />}
+                Details
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs border-destructive/40 text-destructive hover:bg-destructive/5">
+                <XCircle className="h-3.5 
+                  w-3.5 mr-1" />
+                Reject
+              </Button>
+              <Button
+                size="sm"
+                className="h-8 text-xs 
+                  bg-green-600 hover:bg-green-700 
+                  text-white">
+                <CheckCircle2 className="h-3.5 
+                  w-3.5 mr-1" />
+                Approve
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Expanded details panel */}
+        {expanded && (
+          <div className="border-t bg-muted/20 
+            px-4 py-3 grid grid-cols-3 gap-4">
+            
+            {/* AI Reasoning */}
+            <div className="col-span-2 
+              space-y-2">
+              <div className="flex items-start 
+                gap-2 p-3 rounded-lg 
+                bg-violet-50 dark:bg-violet-950/20 
+                border border-violet-200 
+                dark:border-violet-800">
+                <Sparkles className="h-4 w-4 
+                  text-violet-500 flex-shrink-0 
+                  mt-0.5" />
+                <div>
+                  <p className="text-xs 
+                    font-semibold text-violet-700 
+                    dark:text-violet-400 mb-1">
+                    AI Reasoning
+                    <span className="ml-2 font-normal 
+                      text-violet-600/70">
+                      · {item.aiConfidence}% confidence
+                    </span>
+                  </p>
+                  <p className="text-xs 
+                    text-muted-foreground 
+                    leading-relaxed">
+                    {item.aiReason}
+                  </p>
+                </div>
+              </div>
+              
+              {/* Approval timeline */}
+              <div className="flex items-center 
+                gap-2">
+                {item.previousApprovers.map(
+                  (prev, i) => (
+                    <React.Fragment key={i}>
+                      <div className="flex items-center 
+                        gap-1.5 text-xs bg-green-50 
+                        dark:bg-green-950/20 px-2 py-1 
+                        rounded-lg border 
+                        border-green-200">
+                        <Avatar className="h-5 w-5">
+                          <AvatarFallback className="text-[10px] bg-green-600 text-white">
+                            {prev.name.split(" ")
+                              .map(n => n[0])
+                              .join("")}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="font-medium 
+                          text-green-700">
+                          {prev.name}
+                        </span>
+                        <CheckCircle2 className="h-3.5 
+                          w-3.5 text-green-600" />
+                        <span className="text-muted-foreground">
+                          {prev.at}
+                        </span>
+                      </div>
+                      <ChevronRight className="h-3.5 
+                        w-3.5 text-muted-foreground/50" />
+                    </React.Fragment>
+                  )
+                )}
+                {/* Current — you */}
+                <div className="flex items-center 
+                  gap-1.5 text-xs bg-primary/10 
+                  px-2 py-1 rounded-lg border 
+                  border-primary/30">
+                  <Avatar className="h-5 w-5">
+                    <AvatarFallback className="text-[10px] bg-primary text-primary-foreground">
+                      MS
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="font-medium 
+                    text-primary">
+                    You
+                  </span>
+                  <div className="h-2 w-2 rounded-full 
+                    bg-primary animate-pulse" />
+                </div>
+                {/* Remaining */}
+                {Array.from({ 
+                  length: item.totalLevels 
+                    - item.approvalLevel 
+                }).map((_, i) => (
+                  <React.Fragment key={i}>
+                    <ChevronRight className="h-3.5 
+                      w-3.5 text-muted-foreground/30" />
+                    <div className="flex items-center 
+                      gap-1.5 text-xs text-muted-foreground/50 
+                      px-2 py-1 rounded-lg border 
+                      border-dashed border-muted-foreground/20">
+                      <Avatar className="h-5 w-5">
+                        <AvatarFallback className="text-[10px] bg-muted">
+                          ?
+                        </AvatarFallback>
+                      </Avatar>
+                      <span>Level {item.approvalLevel + i + 1}</span>
+                    </div>
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+
+            {/* Quick actions column */}
+            <div className="space-y-2 
+              flex flex-col justify-center">
+              <Button variant="outline" 
+                size="sm" className="w-full 
+                  justify-start text-xs h-8">
+                <ExternalLink className="h-3.5 
+                  w-3.5 mr-2" />
+                Open Full Invoice
+              </Button>
+              <Button variant="outline" 
+                size="sm" className="w-full 
+                  justify-start text-xs h-8">
+                <MessageSquare className="h-3.5 
+                  w-3.5 mr-2" />
+                Request Info
+              </Button>
+              <Button variant="outline" 
+                size="sm" className="w-full 
+                  justify-start text-xs h-8">
+                <Users className="h-3.5 w-3.5 
+                  mr-2" />
+                Delegate
+              </Button>
+              <Button variant="outline" 
+                size="sm" className="w-full 
+                  justify-start text-xs h-8">
+                <PauseCircle className="h-3.5 
+                  w-3.5 mr-2" />
+                Put On Hold
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B6. EXCEPTIONS TAB (items needing approval 
+     that have exceptions attached)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Filter the mockApprovalQueue to only items
+where exceptionType !== null.
+Render the same ApprovalCard component.
+Show a notice at the top:
+
+  <div className="flex items-center gap-2 
+    p-3 rounded-lg bg-amber-50 
+    dark:bg-amber-950/20 border 
+    border-amber-200 text-sm 
+    text-amber-700 dark:text-amber-400">
+    <AlertTriangle className="h-4 w-4 
+      flex-shrink-0" />
+    These invoices have unresolved exceptions.
+    You can approve with exception override 
+    or reject. Use Resolution Center to fix 
+    the underlying issue first.
+  </div>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B7. DELEGATED OUT TAB
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show a table of invoices you have delegated,
+with these columns: Invoice, Vendor, Amount, 
+Delegated To, Delegated On, Valid Until, 
+Status, Recall
+
+Mock data for 2 delegated items:
+[
+  {
+    invoiceNumber: "INV-2024-0899",
+    vendor: "Premium Software Inc.",
+    amount: 5999,
+    delegatedTo: "Sarah Chen",
+    delegatedOn: "2024-03-26 09:00",
+    validUntil: "2024-04-02",
+    status: "Pending Decision",
+  },
+  {
+    invoiceNumber: "INV-2024-0893",
+    vendor: "Consulting Partners LLC",
+    amount: 8200,
+    delegatedTo: "Lisa Patel",
+    delegatedOn: "2024-03-25 14:00",
+    validUntil: "2024-04-01",
+    status: "Approved by Delegate",
+  }
+]
+
+Each row: Recall button (ghost/outline) that
+shows a toast: "Delegation recalled — invoice 
+returned to your queue."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B8. COMPLETED TAB
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Show a simple table of recently completed 
+approvals. Columns: Invoice, Vendor, Amount, 
+Your Decision, Date, Outcome
+
+Mock: 5 rows mixing Approved / Rejected,
+with dates in the last 7 days.
+Each row has an "Open" link to the invoice.
+
+Include a summary banner at top:
+"This week: 24 approved ($482,100) · 
+1 rejected ($3,200) · Avg decision time: 1.8h"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B9. DELEGATION MANAGEMENT DIALOG
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+When "Manage Delegation" button is clicked,
+open a Dialog with:
+
+Title: "Delegation Settings"
+
+Content:
+  {/* Out of Office / Active Delegation */}
+  <div className="space-y-4">
+    <div className="flex items-center 
+      justify-between p-3 rounded-lg 
+      bg-muted/40 border">
+      <div>
+        <p className="text-sm font-medium">
+          Out of Office
+        </p>
+        <p className="text-xs 
+          text-muted-foreground">
+          Automatically delegate all approvals 
+          while away
+        </p>
+      </div>
+      <Switch />
+    </div>
+
+    <div className="space-y-2">
+      <Label>Delegate To</Label>
+      <Select>
+        <SelectTrigger>
+          <SelectValue placeholder="Select 
+            colleague..." />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="sarah">
+            Sarah Chen — AP Manager
+          </SelectItem>
+          <SelectItem value="lisa">
+            Lisa Patel — AP Supervisor
+          </SelectItem>
+          <SelectItem value="james">
+            James Wilson — Finance Controller
+          </SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+
+    <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-2">
+        <Label>From Date</Label>
+        <Input type="date" />
+      </div>
+      <div className="space-y-2">
+        <Label>Until Date</Label>
+        <Input type="date" />
+      </div>
+    </div>
+
+    <div className="space-y-2">
+      <Label>Delegation Scope</Label>
+      <RadioGroup defaultValue="all">
+        <div className="flex items-center 
+          gap-2">
+          <RadioGroupItem value="all" />
+          <Label>All approvals</Label>
+        </div>
+        <div className="flex items-center 
+          gap-2">
+          <RadioGroupItem value="below_limit" />
+          <Label>Only below my DoA limit</Label>
+        </div>
+      </RadioGroup>
+    </div>
+  </div>
+
+Dialog footer:
+  <Button variant="outline">Cancel</Button>
+  <Button>Save Delegation</Button>
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B10. MY DOA LIMITS DIALOG
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+When "My DoA Limits" is clicked, open a Dialog:
+
+Title: "My Delegation of Authority"
+Description: "Your approval authority limits 
+by invoice type"
+
+Content: a table:
+
+| Level | Invoice Type | Limit | With Exceptions |
+|-------|-------------|-------|----------------|
+| L2 | Standard Invoice | Up to $5,000 | Up to $2,000 |
+| L3 | Standard Invoice | $5,000–$25,000 | $5,000–$15,000 |
+| L3 | Credit Note | Up to $10,000 | Up to $5,000 |
+| L3 | PO-Backed | Up to $25,000 | Up to $25,000 |
+
+Footer note:
+"Limits set by Finance Controller. 
+Last updated: Feb 2024. 
+Contact finance@company.com to request changes."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+B11. ROUTING & SIDEBAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the router (App.tsx or wherever routes 
+are defined), add:
+  <Route path="/approvals" 
+    component={Approvals} />
+
+In the Sidebar component, add Approvals to 
+the navigation with:
+  - Icon: CheckSquare or Workflow (lucide-react)
+  - Label: "Approvals"
+  - Badge: count "7" (pending) in primary color
+  - Position: between Invoices and 
+    Resolution Center
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VALIDATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Resolution Center:
+1. Global Settings aiMode === "rules-only" → 
+   Agent Mode button hidden, tooltip appears
+2. Global Settings aiMode === "ai-agents" →
+   Agent Mode is the default when navigating
+3. Discount callout hidden in Agent Mode
+4. Duplicate Detective shows side-by-side
+   comparison for Duplicate Detected items
+
+Approvals page:
+5. /approvals route renders without error
+6. 4 summary tiles show correct counts
+7. My Queue tab shows 4 approval cards
+   with level progress bars, SLA remaining/
+   overdue badge, previous approvers, 
+   AI recommendation pill
+8. Expanding a card shows AI reasoning + 
+   approval timeline + quick action buttons
+9. Approve/Reject buttons show toast 
+   notification
+10. Delegated Out tab shows 2 items with 
+    Recall functionality
+11. Completed tab shows summary banner + table
+12. "Manage Delegation" opens dialog with 
+    all controls functional
+13. "My DoA Limits" opens dialog with table
+14. Sidebar shows Approvals with badge "7"
+15. TypeScript compiles. No regressions.

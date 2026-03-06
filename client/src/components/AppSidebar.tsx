@@ -34,7 +34,7 @@ import serraLaLogoUrl from "@assets/image_1761264320691.png";
 const mainMenuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, badge: "Coming Soon" },
   { title: "Invoices", url: "/invoices", icon: FileText },
-  { title: "Approvals", url: "/approvals", icon: CheckSquare },
+  { title: "Approvals", url: "/approvals", icon: CheckSquare, count: "7" },
   { title: "Resolution Center", url: "/exceptions", icon: AlertTriangle },
   { title: "AI Insights", url: "/insights", icon: Sparkles, badge: "Coming Soon" },
   { title: "Analytics", url: "/analytics", icon: BarChart3 },
@@ -77,6 +77,11 @@ export function AppSidebar() {
                             {item.badge && (
                               <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 group-data-[collapsible=icon]:hidden">
                                 {item.badge}
+                              </Badge>
+                            )}
+                            {"count" in item && item.count && (
+                              <Badge variant="default" className="text-[10px] group-data-[collapsible=icon]:hidden">
+                                {item.count}
                               </Badge>
                             )}
                           </span>

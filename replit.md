@@ -145,3 +145,37 @@ The InvoiceDetail page (`client/src/pages/InvoiceDetail.tsx`) supports three pro
 **PipelineProgress (proportional):** Uses flex-1 connectors between steps so they fill full width proportionally. Last step is flex-shrink-0, all others flex-1. Connector lines use flex-1 div with h-px.
 
 **Tier Badges on Chain-of-Thought:** Steps with `perceive` phase show "T1 · Your Data" (violet), steps with `analyze`/`reason` phase show "T2 · AP Brain" (blue).
+
+### Exceptions (Resolution Center) — AI Mode Awareness
+The Resolution Center (`client/src/pages/Exceptions.tsx`) reads `aiMode` from `SettingsContext` to control Agent Mode availability:
+- **rules-only**: Agent Mode button hidden; only Manual button shown in active state. Tooltip explains "Agent Mode requires AI Assisted or AI Agents mode."
+- **ai-agents**: `agentMode` state defaults to `true` (agent mode active on page load).
+- **ai-assisted**: `agentMode` defaults to `false` but agent mode toggle is available.
+- DiscountCallout hidden when agent mode is active (`{!agentMode && <DiscountCallout />}`).
+
+### Approvals Page (v2.0)
+The Approvals page (`client/src/pages/Approvals.tsx`, ~730 lines) provides a complete approval queue management experience:
+
+**Page Layout:**
+1. Header with "Approvals" title, subtitle, "Manage Delegation" and "My DoA Limits" action buttons
+2. 4 summary tiles: Pending My Decision (7), SLA Overdue (3), Delegated Out (2), Approved This Week (24)
+3. 4-tab queue view: My Queue, Exceptions, Delegated Out, Completed
+
+**ApprovalCard Component:** Expandable cards showing:
+- Invoice identity, vendor, amount, SLA status (overdue badge with hours, or remaining hours)
+- Approval level progress bar (e.g., Level 2 of 4)
+- Previous approvers with avatars
+- AI recommendation pill with confidence percentage
+- Expanded: AI reasoning panel, approval timeline, quick action buttons (Open Full Invoice, Request Info, Delegate, Put On Hold, Approve, Reject)
+
+**Tabs:**
+- **My Queue**: All pending approval cards with urgent count badges
+- **Exceptions**: Filtered queue (items with exceptionType) + amber notice banner
+- **Delegated Out**: Table with delegated items and Recall button (with toast)
+- **Completed**: Summary banner + table with 5 mock completed approvals
+
+**Dialogs:**
+- **Delegation Management (B9)**: Out of Office toggle, Delegate To select, date range, delegation scope radio (All/Exception Only/Above Threshold), Save/Cancel
+- **My DoA Limits (B10)**: Authority table with 4 DoA level rows
+
+**Sidebar Badge:** AppSidebar shows "7" badge on Approvals nav item using Badge variant="default".

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import DiscountCallout from "@/components/DiscountCallout";
 import { AlertTriangle, UserX, Clock, Timer, CheckCircle, Globe, Building2, Info, Bot, Sparkles, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/context/SettingsContext";
 
 // Entity to currency mapping
 const entityCurrencies: Record<string, { code: string; symbol: string }> = {
@@ -32,8 +33,9 @@ const TARGET_RESOLUTION_TIME_DAYS = 2;
 
 export default function Exceptions() {
   const { toast } = useToast();
+  const { aiMode } = useSettings();
   const [selectedScope, setSelectedScope] = useState("global");
-  const [agentMode, setAgentMode] = useState(false);
+  const [agentMode, setAgentMode] = useState(aiMode === "ai-agents");
   
   // Mock data with receivedDate field
   // Today is Jan 27, 2026 - items with receivedDate 3+ days ago will breach the 2-day SLA
@@ -393,28 +395,50 @@ export default function Exceptions() {
         </div>
         <div className="flex items-center gap-3">
           {/* Segmented Mode Pill */}
-          <div
-            className="flex items-center rounded-full p-0.5 pr-3 border-r border-border gap-1 bg-slate-200 dark:bg-gray-800"
-            data-testid="segmented-mode-pill"
-          >
-            <button
-              onClick={() => setAgentMode(false)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer ${!agentMode ? "bg-white dark:bg-gray-700 shadow-sm text-foreground font-semibold" : "text-slate-700 dark:text-slate-300 font-medium hover:text-pink-600 dark:hover:text-pink-400"}`}
-              data-testid="button-mode-manual"
+          {aiMode === "rules-only" ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div
+                  className="flex items-center rounded-full p-0.5 pr-3 border-r border-border gap-1 bg-slate-200 dark:bg-gray-800"
+                  data-testid="segmented-mode-pill"
+                >
+                  <button
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all cursor-default bg-white dark:bg-gray-700 shadow-sm text-foreground font-semibold"
+                    data-testid="button-mode-manual"
+                  >
+                    <User className="h-3 w-3" />
+                    Manual
+                  </button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-[220px] text-xs">
+                Agent Mode requires AI Assisted or AI Agents mode. Configure in Global Settings.
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <div
+              className="flex items-center rounded-full p-0.5 pr-3 border-r border-border gap-1 bg-slate-200 dark:bg-gray-800"
+              data-testid="segmented-mode-pill"
             >
-              <User className="h-3 w-3" />
-              Manual
-            </button>
-            <button
-              onClick={() => setAgentMode(true)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${agentMode ? "text-white shadow-sm" : "text-slate-700 dark:text-slate-300 hover:text-pink-600 dark:hover:text-pink-400"}`}
-              style={agentMode ? { background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' } : {}}
-              data-testid="switch-agent-mode"
-            >
-              <Sparkles className={`h-3 w-3 ${agentMode ? "text-white" : ""}`} />
-              Agent Mode
-            </button>
-          </div>
+              <button
+                onClick={() => setAgentMode(false)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all cursor-pointer ${!agentMode ? "bg-white dark:bg-gray-700 shadow-sm text-foreground font-semibold" : "text-slate-700 dark:text-slate-300 font-medium hover:text-pink-600 dark:hover:text-pink-400"}`}
+                data-testid="button-mode-manual"
+              >
+                <User className="h-3 w-3" />
+                Manual
+              </button>
+              <button
+                onClick={() => setAgentMode(true)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${agentMode ? "text-white shadow-sm" : "text-slate-700 dark:text-slate-300 hover:text-pink-600 dark:hover:text-pink-400"}`}
+                style={agentMode ? { background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' } : {}}
+                data-testid="switch-agent-mode"
+              >
+                <Sparkles className={`h-3 w-3 ${agentMode ? "text-white" : ""}`} />
+                Agent Mode
+              </button>
+            </div>
+          )}
 
           <span className="text-sm text-muted-foreground">Scope:</span>
           <Select value={selectedScope} onValueChange={setSelectedScope}>
