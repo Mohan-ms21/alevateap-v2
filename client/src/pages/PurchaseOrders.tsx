@@ -346,7 +346,7 @@ export default function PurchaseOrders() {
     <div className="space-y-6" data-testid="page-purchase-orders">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold" data-testid="text-page-title">Purchase Orders</h1>
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-gray-100" data-testid="text-page-title">Purchase Orders</h1>
           <p className="text-muted-foreground mt-1 text-sm" data-testid="text-page-subtitle">Master data · loaded from ERP</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">

@@ -52,6 +52,7 @@ import {
   Box,
   Tag,
   HelpCircle,
+  Minus,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -64,6 +65,18 @@ interface POLineItem {
   orderUom: string;
   baseUom?: string | null;
   uomConversionFactor?: number | null;
+  grIndicator: boolean;
+  // lineMatchingPolicy normalisation:
+  // SAP: EKPO-REPOS (IR indicator) true→invoice_expected, false→receipt_only
+  // Oracle: Match Approval Level — 2-Way/3-Way→invoice_expected,
+  //   Receipt Required Only→receipt_only, Prepayment→prepayment
+  // NetSuite: no line-level equivalent → null
+  // D365: Invoice matching policy (header/vendor level) → map if available, else null
+  // Infor LN/M3: Invoice matching method → map to closest equivalent
+  // Odoo: Billing policy — ordered/received qty→invoice_expected,
+  //   no invoice billing→receipt_only
+  // Any unmapped or absent → null (defaults to invoice_expected)
+  lineMatchingPolicy: "invoice_expected" | "receipt_only" | "prepayment" | null;
   netUnitPrice: number;
   netLineValue: number;
   quantityReceived: number;
@@ -95,7 +108,6 @@ interface GRNEntry {
   plant: string;
   deliveryNote: string;
   grnStatus: string;
-  inspectionStatus: string;
 }
 
 interface MatchedInvoice {
@@ -103,8 +115,9 @@ interface MatchedInvoice {
   amount: number;
   status: string;
   date: string;
-  invoiceType?: "Invoice" | "Credit Note";
+  invoiceType?: "standard" | "credit_note" | "down_payment_request" | "prepayment_final";
   hasCredits?: boolean;
+  downPaymentRefDocNumber?: string;
 }
 
 interface ActivityEvent {
@@ -221,6 +234,8 @@ const mockPOData: Record<string, POData> = {
         orderUom: "EA",
         baseUom: null,
         uomConversionFactor: null,
+        grIndicator: false,
+        lineMatchingPolicy: "invoice_expected",
         netUnitPrice: 8000.0,
         netLineValue: 8000.0,
         quantityReceived: 1,
@@ -247,6 +262,8 @@ const mockPOData: Record<string, POData> = {
         orderUom: "HR",
         baseUom: null,
         uomConversionFactor: null,
+        grIndicator: true,
+        lineMatchingPolicy: "invoice_expected",
         netUnitPrice: 100.0,
         netLineValue: 4000.0,
         quantityReceived: 20,
@@ -270,6 +287,8 @@ const mockPOData: Record<string, POData> = {
         orderUom: "EA",
         baseUom: null,
         uomConversionFactor: null,
+        grIndicator: false,
+        lineMatchingPolicy: "prepayment",
         netUnitPrice: 800.0,
         netLineValue: 1600.0,
         quantityReceived: 0,
@@ -293,6 +312,8 @@ const mockPOData: Record<string, POData> = {
         orderUom: "EA",
         baseUom: null,
         uomConversionFactor: null,
+        grIndicator: true,
+        lineMatchingPolicy: "receipt_only",
         netUnitPrice: 1200.0,
         netLineValue: 1200.0,
         quantityReceived: 1,
@@ -316,6 +337,8 @@ const mockPOData: Record<string, POData> = {
         orderUom: "EA",
         baseUom: null,
         uomConversionFactor: null,
+        grIndicator: true,
+        lineMatchingPolicy: null,
         netUnitPrice: 800.0,
         netLineValue: 800.0,
         quantityReceived: 0,
@@ -344,7 +367,6 @@ const mockPOData: Record<string, POData> = {
         plant: "US-PLANT-01",
         deliveryNote: "DN-ACM-2024-0221",
         grnStatus: "Posted",
-        inspectionStatus: "Accepted",
       },
       {
         grnNumber: "GRN-2024-0091",
@@ -357,7 +379,6 @@ const mockPOData: Record<string, POData> = {
         plant: "US-PLANT-01",
         deliveryNote: "DN-ACM-2024-0238",
         grnStatus: "Posted",
-        inspectionStatus: "Accepted",
       },
       {
         grnNumber: "SES-2024-0045",
@@ -370,7 +391,6 @@ const mockPOData: Record<string, POData> = {
         plant: "US-PLANT-01",
         deliveryNote: "\u2014",
         grnStatus: "Accepted",
-        inspectionStatus: "",
       },
       {
         grnNumber: "SES-2024-0048",
@@ -383,7 +403,6 @@ const mockPOData: Record<string, POData> = {
         plant: "US-PLANT-01",
         deliveryNote: "\u2014",
         grnStatus: "Open",
-        inspectionStatus: "",
       },
     ],
     matchedInvoices: [
@@ -392,6 +411,7 @@ const mockPOData: Record<string, POData> = {
         amount: 9360.0,
         status: "Matched",
         date: "Mar 18, 2024",
+        invoiceType: "standard",
         hasCredits: true,
       },
       {
@@ -399,13 +419,29 @@ const mockPOData: Record<string, POData> = {
         amount: 3120.0,
         status: "Exception",
         date: "Mar 10, 2024",
+        invoiceType: "standard",
       },
       {
         invoiceNumber: "CN-2024-0089",
         amount: -1200,
         status: "Matched",
         date: "Mar 22, 2024",
-        invoiceType: "Credit Note",
+        invoiceType: "credit_note",
+      },
+      {
+        invoiceNumber: "DP-2024-0045",
+        amount: 2000.0,
+        status: "Matched",
+        date: "Mar 5, 2024",
+        invoiceType: "down_payment_request",
+      },
+      {
+        invoiceNumber: "INV-2024-0901",
+        amount: 6000.0,
+        status: "Matched",
+        date: "Mar 28, 2024",
+        invoiceType: "prepayment_final",
+        downPaymentRefDocNumber: "DP-2024-0045",
       },
     ],
     activity: [
@@ -422,9 +458,21 @@ const mockPOData: Record<string, POData> = {
         timestamp: "Mar 18, 2024",
       },
       {
+        type: "pending_gr",
+        title: "Invoice held \u2013 awaiting Goods Receipt",
+        detail: "INV-2024-0877 blocked on Line 30 \u2013 GR required before match",
+        timestamp: "Mar 16, 2024",
+      },
+      {
         type: "invoice_exception",
         title: "Exception on INV-2024-0877",
         detail: "Price variance 3.2% on Line 20",
+        timestamp: "Mar 15, 2024",
+      },
+      {
+        type: "unexpected_invoice_line",
+        title: "Invoice line flagged \u2013 policy mismatch",
+        detail: "INV-2024-0877 Line 3 references PO Line 50 with Receipt Only policy",
         timestamp: "Mar 15, 2024",
       },
       {
@@ -432,6 +480,18 @@ const mockPOData: Record<string, POData> = {
         title: "Goods receipt GRN-2024-0088 posted",
         detail: "1 item received on Line 10",
         timestamp: "Mar 15, 2024",
+      },
+      {
+        type: "uom_mismatch",
+        title: "UOM mismatch \u2013 manual review required",
+        detail: "Invoice INV-2024-0877 Line 2 uses PAL, PO Line 10 expects BOX",
+        timestamp: "Mar 15, 2024",
+      },
+      {
+        type: "down_payment_processed",
+        title: "Down payment processed",
+        detail: "DP-REQ-2024-0010 for $2,400.00 posted against Line 30",
+        timestamp: "Mar 14, 2024",
       },
       {
         type: "po_synced",
@@ -444,6 +504,18 @@ const mockPOData: Record<string, POData> = {
         title: "PO status changed: Open \u2192 Partially Matched",
         detail: "Triggered by first invoice match",
         timestamp: "Mar 14, 2024",
+      },
+      {
+        type: "down_payment_cleared",
+        title: "Down payment cleared",
+        detail: "DP-REQ-2024-0010 cleared against final invoice INV-2024-0890",
+        timestamp: "Mar 13, 2024",
+      },
+      {
+        type: "down_payment_exception",
+        title: "Down payment reference not found",
+        detail: "INV-2024-0865 references DP-REQ-2024-9999 which does not exist in SAP",
+        timestamp: "Mar 13, 2024",
       },
       {
         type: "po_synced",
@@ -494,12 +566,12 @@ const mockPOData: Record<string, POData> = {
     poHeaderCharges: [],
     poDefaultTaxCode: null,
     lineItems: [
-      { lineNumber: "10", materialDescription: "A4 Paper (Box)", materialNumber: "MAT-001", lineType: "Item", quantityOrdered: 50, orderUom: "BOX", baseUom: "EA", uomConversionFactor: 12, netUnitPrice: 24.0, netLineValue: 1200.0, quantityReceived: 50, quantityInvoiced: 50, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
-      { lineNumber: "20", materialDescription: "Printer Toner Cartridge", materialNumber: "MAT-002", lineType: "Item", quantityOrdered: 10, orderUom: "EA", baseUom: null, uomConversionFactor: null, netUnitPrice: 120.0, netLineValue: 1200.0, quantityReceived: 8, quantityInvoiced: 5, quantityOpen: 5, lineStatus: "Partially Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 20, 2024", plant: "US-PLANT-01" },
-      { lineNumber: "30", materialDescription: "Desk Organizers", materialNumber: "MAT-003", lineType: "Item", quantityOrdered: 20, orderUom: "EA", baseUom: null, uomConversionFactor: null, netUnitPrice: 45.0, netLineValue: 900.0, quantityReceived: 20, quantityInvoiced: 20, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620200", glAccountName: "Furniture & Fixtures", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
+      { lineNumber: "10", materialDescription: "A4 Paper (Box)", materialNumber: "MAT-001", lineType: "Item", quantityOrdered: 50, orderUom: "BOX", baseUom: "EA", uomConversionFactor: 12, grIndicator: true, lineMatchingPolicy: "invoice_expected", netUnitPrice: 24.0, netLineValue: 1200.0, quantityReceived: 50, quantityInvoiced: 50, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
+      { lineNumber: "20", materialDescription: "Printer Toner Cartridge", materialNumber: "MAT-002", lineType: "Item", quantityOrdered: 10, orderUom: "EA", baseUom: null, uomConversionFactor: null, grIndicator: true, lineMatchingPolicy: null, netUnitPrice: 120.0, netLineValue: 1200.0, quantityReceived: 8, quantityInvoiced: 5, quantityOpen: 5, lineStatus: "Partially Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 20, 2024", plant: "US-PLANT-01" },
+      { lineNumber: "30", materialDescription: "Desk Organizers", materialNumber: "MAT-003", lineType: "Item", quantityOrdered: 20, orderUom: "EA", baseUom: null, uomConversionFactor: null, grIndicator: false, lineMatchingPolicy: "receipt_only", netUnitPrice: 45.0, netLineValue: 900.0, quantityReceived: 20, quantityInvoiced: 20, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620200", glAccountName: "Furniture & Fixtures", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
     ],
     grns: [
-      { grnNumber: "GRN-2024-0080", type: "Goods Receipt", grnDate: "Mar 11, 2024", poLineReference: "Line 10", materialReceived: "A4 Paper (Box)", quantityReceived: 50, confirmationUom: "BOX", plant: "US-PLANT-01", deliveryNote: "DN-OFF-2024-0100", grnStatus: "Posted", inspectionStatus: "Accepted" },
+      { grnNumber: "GRN-2024-0080", type: "Goods Receipt", grnDate: "Mar 11, 2024", poLineReference: "Line 10", materialReceived: "A4 Paper (Box)", quantityReceived: 50, confirmationUom: "BOX", plant: "US-PLANT-01", deliveryNote: "DN-OFF-2024-0100", grnStatus: "Posted" },
     ],
     matchedInvoices: [
       { invoiceNumber: "INV-2024-0850", amount: 3466.67, status: "Matched", date: "Mar 12, 2024" },
@@ -595,6 +667,18 @@ function getActivityIcon(type: string) {
       return { icon: Flag, color: "#F59E0B" };
     case "status_changed":
       return { icon: Info, color: "#6B7280" };
+    case "pending_gr":
+      return { icon: AlertTriangle, color: "#F59E0B" };
+    case "unexpected_invoice_line":
+      return { icon: AlertTriangle, color: "#F59E0B" };
+    case "uom_mismatch":
+      return { icon: AlertTriangle, color: "#F59E0B" };
+    case "down_payment_processed":
+      return { icon: FileText, color: "#4338CA" };
+    case "down_payment_cleared":
+      return { icon: CheckCircle2, color: "#16A34A" };
+    case "down_payment_exception":
+      return { icon: XCircle, color: "#E53935" };
     default:
       return { icon: Clock, color: "#6B7280" };
   }
@@ -1212,7 +1296,9 @@ function OverviewTab({
             ) : (
               <div className="space-y-2">
                 {po.matchedInvoices.slice(0, 5).map((inv) => {
-                  const isCreditNote = inv.invoiceType === "Credit Note";
+                  const isCreditNote = inv.invoiceType === "credit_note";
+                  const isDownPayment = inv.invoiceType === "down_payment_request";
+                  const isPrepaymentFinal = inv.invoiceType === "prepayment_final";
                   return (
                     <div
                       key={inv.invoiceNumber}
@@ -1232,11 +1318,38 @@ function OverviewTab({
                           <Badge
                             className="text-xs no-default-hover-elevate no-default-active-elevate"
                             style={{ backgroundColor: "#FDE8EF", color: "#FA1468" }}
+                            data-testid={`badge-invoice-type-${inv.invoiceNumber}`}
                           >
                             Credit Note
                           </Badge>
                         )}
-                        {!isCreditNote && inv.hasCredits && (
+                        {isDownPayment && (
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{ backgroundColor: "#E0E7FF", color: "#4338CA" }}
+                            data-testid={`badge-invoice-type-${inv.invoiceNumber}`}
+                          >
+                            Down Payment
+                          </Badge>
+                        )}
+                        {isPrepaymentFinal && (
+                          <>
+                            <Badge
+                              className="text-xs no-default-hover-elevate no-default-active-elevate"
+                              style={{ backgroundColor: "#DBEAFE", color: "#2563EB" }}
+                              data-testid={`badge-invoice-type-${inv.invoiceNumber}`}
+                            >
+                              Invoice
+                            </Badge>
+                            <Badge
+                              variant="secondary"
+                              className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            >
+                              incl. DP clearing
+                            </Badge>
+                          </>
+                        )}
+                        {!isCreditNote && !isDownPayment && !isPrepaymentFinal && inv.hasCredits && (
                           <>
                             <Badge
                               className="text-xs no-default-hover-elevate no-default-active-elevate"
@@ -1259,7 +1372,7 @@ function OverviewTab({
                         )}
                         <span
                           className="font-mono text-xs"
-                          style={isCreditNote ? { color: "#FA1468" } : undefined}
+                          style={isCreditNote ? { color: "#FA1468" } : isDownPayment ? { color: "#4338CA" } : undefined}
                         >
                           {isCreditNote ? `\u2212${formatCurrency(Math.abs(inv.amount))}` : formatCurrency(inv.amount)}
                         </span>
@@ -1352,6 +1465,45 @@ function OverviewTab({
     </div>
   );
 }
+
+// ──────────────────────────────────────────────────────────────────────────────
+// MATCHING ENGINE — Section 12 Reference
+// ──────────────────────────────────────────────────────────────────────────────
+// The Alevate matching engine evaluates invoice lines against PO lines using
+// the following cascade:
+//
+// 1. Line-level matching (primary):
+//    a. grIndicator === true  → 3-way match (PO ↔ GR/SES ↔ Invoice)
+//    b. grIndicator === false → 2-way match (PO ↔ Invoice)
+//
+// 2. lineMatchingPolicy determines behaviour:
+//    - "invoice_expected" → standard match; invoice line must reference a PO line
+//    - "receipt_only"     → no invoice expected; flag if invoice arrives
+//    - "prepayment"       → down-payment request flow; no GR required
+//    - null               → ERP did not supply; default to "invoice_expected"
+//
+// 3. Tolerance checks applied in order:
+//    a. Quantity tolerance  (qty invoiced vs qty received ± %)
+//    b. Price tolerance     (unit price on invoice vs PO net unit price ± %)
+//    c. Tax tolerance       (tax amount vs expected tax from taxCode ± abs)
+//    d. UOM compatibility   (invoice UOM must match orderUom or baseUom)
+//
+// 4. Header-level charge allocation (Phase 2):
+//    - PO header buffer and header charges are allocated to lines pro-rata by
+//      net line value unless the ERP supplies an explicit per-line allocation
+//      via lineHeaderChargeAllocation.
+//
+// 5. Down-payment lifecycle:
+//    a. down_payment_request invoice posted → creates open DP item
+//    b. Final invoice arrives   → DP clearing line auto-generated
+//    c. If DP ref not found     → down_payment_exception raised
+//
+// 6. Credit-note handling:
+//    - Negative-amount invoices auto-classified as credit notes
+//    - Matched against original invoice (hasCredits flag set on parent)
+//
+// Spec ref: PO Module v2.0 — Section 12 "Matching Engine Rules"
+// ──────────────────────────────────────────────────────────────────────────────
 
 // TODO Phase 2: add lineHeaderChargeAllocation (currency) column showing
 // how much of the PO header freight/charges is allocated to this line.
@@ -1490,6 +1642,78 @@ function LineItemsTab({
                               <p className="text-foreground">{value}</p>
                             </div>
                           ))}
+                          <div data-testid={`field-gr-indicator-${line.lineNumber}`}>
+                            <div className="flex items-center gap-1 mb-0.5">
+                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                                GR Required
+                              </p>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[280px] text-xs">
+                                  When enabled, a Goods Receipt or Service Entry Sheet must be posted before an invoice can be matched against this line. Controls whether 3-way or 2-way matching applies.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                            {line.grIndicator ? (
+                              <div className="flex items-center gap-1">
+                                <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
+                                <span className="text-foreground">Yes</span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1">
+                                <Minus className="h-3.5 w-3.5 text-muted-foreground" />
+                                <span className="text-muted-foreground">No</span>
+                              </div>
+                            )}
+                          </div>
+                          <div data-testid={`field-invoice-policy-${line.lineNumber}`}>
+                            <div className="flex items-center gap-1 mb-0.5">
+                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                                Invoice Policy
+                              </p>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[280px] text-xs">
+                                  Defines whether an invoice is expected for this PO line. Sourced from the ERP and normalised across SAP, Oracle, NetSuite, Microsoft D365, Infor, and other integrated systems.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                            {line.lineMatchingPolicy === "invoice_expected" ? (
+                              <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: "#DCFCE7", color: "#16A34A" }}>
+                                Invoice Expected
+                              </Badge>
+                            ) : line.lineMatchingPolicy === "receipt_only" ? (
+                              <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
+                                Receipt Only
+                              </Badge>
+                            ) : line.lineMatchingPolicy === "prepayment" ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help" style={{ backgroundColor: "#DBEAFE", color: "#2563EB" }}>
+                                    Prepayment
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[300px] text-xs">
+                                  A scheduled advance payment condition on this PO line. An invoice for this line will be processed as a down payment request — no Goods Receipt or Service Entry Sheet is required. Also referred to as Down Payment in SAP and Infor, Prepayment in Oracle, NetSuite, and Microsoft D365.
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
+                                    Not Specified
+                                  </Badge>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[260px] text-xs">
+                                  This ERP did not provide a line-level invoice policy. Invoice Expected assumed by default.
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          </div>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -1641,15 +1865,19 @@ function ActivityTab({
     { value: "invoice", label: "Invoice" },
     { value: "match", label: "Match" },
     { value: "exception", label: "Exception" },
+    { value: "down_payment", label: "Down Payment" },
     { value: "system", label: "System" },
   ];
 
   const filteredActivity = po.activity.filter((event) => {
     if (typeFilter === "all") return true;
     if (typeFilter === "invoice")
-      return event.type === "invoice_matched" || event.type === "invoice_exception";
+      return event.type === "invoice_matched" || event.type === "invoice_exception" || event.type === "unexpected_invoice_line";
     if (typeFilter === "match") return event.type === "invoice_matched";
-    if (typeFilter === "exception") return event.type === "invoice_exception";
+    if (typeFilter === "exception")
+      return event.type === "invoice_exception" || event.type === "pending_gr" || event.type === "unexpected_invoice_line" || event.type === "uom_mismatch" || event.type === "down_payment_exception";
+    if (typeFilter === "down_payment")
+      return event.type === "down_payment_processed" || event.type === "down_payment_cleared" || event.type === "down_payment_exception";
     if (typeFilter === "system")
       return event.type === "po_synced" || event.type === "status_changed";
     return true;

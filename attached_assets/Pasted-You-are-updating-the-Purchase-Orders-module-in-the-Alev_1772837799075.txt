@@ -1,0 +1,435 @@
+You are updating the Purchase Orders module in the Alevate AP v2.0 React app.
+Alevate AP is an ERP-agnostic AP automation product that integrates with SAP,
+Oracle, Microsoft D365, NetSuite, Infor, Odoo, and others via OpenAPI or 
+file-based integration. ERP is always the master record — Alevate never pushes 
+data back to ERP. Apply all changes below precisely.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. PAGE HEADER & TYPOGRAPHY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- "Purchase Orders" page title: match Suppliers page title exactly —
+  24px, semibold (not bold), same color token
+- Subtitle "Master data · loaded from ERP": match Suppliers page subtitle 
+  style — smaller muted text, same font-size and color as 
+  "Master Data & Portal Management"
+- Right-side header actions (Sync from ERP, Export): right-aligned, 
+  reduce whitespace so the header feels balanced, not sparse
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. ENTITY SCOPE DROPDOWN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Replace the current "All Entities" dropdown with the exact same Scope 
+Selector component used on the Suppliers list page:
+
+- Label: "Global (All Scopes)" with globe icon left, chevron right
+- Dropdown panel: entities grouped by region — AMERICAS, EMEA, APAC
+- Each entity row: checkbox + building icon + entity code (bold) + 
+  entity name (muted) + ERP badge (SAP=blue, Oracle=red, NetSuite=cyan pill)
+- Selecting an entity filters the PO table to that company code
+- Match exact visual style, width, and behaviour of Suppliers page 
+  scope selector
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. TABLE COLUMN ORDER
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Reorder the PO list table columns to:
+1. PO Number
+2. ERP — colour-coded badge: SAP=blue, Oracle=red, NetSuite=cyan
+3. Supplier
+4. Type — colour-coded pill (see Section 7.2)
+5. Date
+6. Amount
+7. Matched (progress bar)
+8. Status
+9. Actions
+
+Ensure the table uses the full available width of the content area.
+Reduce excessive right-side padding. Table row height: 52px.
+Match table density of the Suppliers list page.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. ROW ACTION MENU — REMOVE "FLAG FOR REVIEW"
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The three-dot (...) row action menu should contain exactly:
+- View PO Detail → navigates to /purchase-orders/:poId
+- View Matched Invoices → navigates to /purchase-orders/:poId 
+  with Matched Invoices section active
+- View Supplier Profile → navigates to /suppliers/:supplierId
+
+Remove "Flag for Review" entirely. Alevate is read-only for PO data —
+ERP is the master for all PO creation, amendments, and changes.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. GOODS RECEIPTS TAB — FULL UPDATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 5.1 Column structure (in this order):
+1. GRN / SES Number
+2. Type — "Goods Receipt" (blue pill) | "Service Entry" (purple pill)
+3. Date
+4. PO Line Ref
+5. Material / Service Description
+6. Quantity — single column, format: "[number] [unit]" e.g. "1 EA", 
+   "40 HR", "2.5 DAY". Unit code displayed as muted text after number.
+   Do NOT split into two columns.
+7. Plant
+8. Delivery Note — supplier-provided delivery note number. 
+   Show "—" for Service Entry rows (SES have no delivery note).
+9. Status
+
+### 5.2 Remove the "Inspection" column entirely.
+
+### 5.3 Status column values and pill colours:
+For Goods Receipt rows:
+- Posted → green pill
+- Reversed → red pill
+- Cancelled → grey pill
+
+For Service Entry rows:
+- Open → amber pill
+- Accepted → green pill
+- Rejected → red pill
+
+### 5.4 Service Entry Sheet rows:
+SES rows display:
+- GRN / SES Number: SES-YYYY-XXXX format
+- Type: "Service Entry" purple pill
+- Date: acceptance date
+- PO Line Ref: line number
+- Material / Service Description: service description text
+- Quantity: hours or units confirmed + unit code (e.g. "40 HR", "1 EA")
+- Plant: plant code
+- Delivery Note: "—"
+- Status: Open | Accepted | Rejected
+
+### 5.5 Rename API field:
+Rename existing qtyUnit field to confirmationUom on all GRN/SES records
+for consistency with PO line UOM fields.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 6. INVOICE TYPE — CREDIT NOTES, MIXED INVOICES, DOWN PAYMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The invoiceType field on invoice records supports these normalised values.
+Display in Matched Invoices list on PO Overview tab and anywhere 
+invoices are listed:
+
+- "standard" → no special badge, default display
+- "credit_note" → "Credit Note" badge (pink #FA1468 pill), 
+  amount displayed in pink with downward arrow icon prefix
+- "down_payment_request" → "Down Payment" badge (indigo pill), 
+  amount in indigo text
+- "prepayment_final" → standard "Invoice" badge + secondary 
+  grey pill "incl. DP clearing"
+
+### Mixed invoice (standard invoice containing credit lines):
+- Invoice header badge: "Invoice" (standard)
+- Secondary indicator: small grey pill "incl. credits"
+- In line items breakdown, any negative-amount line:
+  - Amount displayed in pink/red
+  - "Credit" label on that line row
+  - Negative quantity shown explicitly (e.g. "-1 EA")
+
+### Down payment clearing line within a prepayment_final invoice:
+- Displays as a negative amount line in pink
+- Label: "Down Payment Clearing"
+- Shows reference to original down payment document number
+  (field: downPaymentRefDocNumber)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 7. PO DETAIL PAGE — FIELD UPDATES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 7.1 INCOTERMS — add tooltip
+Add (?) tooltip icon next to "INCOTERMS" label in PO Details card:
+"Defines responsibility for shipping costs and risk transfer between 
+buyer and supplier. Affects whether freight charges on an invoice 
+are expected and valid for this PO."
+No other changes to this field.
+
+### 7.2 PO TYPE — normalised values with colour-coded pills
+poType displays as a colour-coded pill badge in both the PO list 
+table and PO Detail header. Normalised taxonomy:
+
+- Standard → grey pill
+- Blanket → blue pill
+- Contract → indigo pill
+- Service → purple pill
+- Capital → amber pill
+- Consignment → teal pill
+- Return → red pill
+
+ERP field mapping comment in sync layer:
+// SAP: EKPO-BSART → mapped to Alevate normalised poType
+// Oracle: Document Type → Standard/Blanket Purchase Agreement etc.
+// NetSuite: PO Type → Standard/Blanket
+// D365: Purchase type → mapped to normalised value
+// Infor: Order type → mapped to normalised value
+// Any unmapped ERP type → defaults to "Standard", warning logged
+
+### 7.3 Default Tax Code — add to PO Details card
+Add field to PO Details card (ERP-owned · Read only):
+- Label: "Default Tax Code"
+- API field: poDefaultTaxCode (string, nullable)
+- Display: tax code + description (e.g. "S1 – Standard 8%") or "—" if null
+- Tooltip: "Default tax code applied to all PO lines unless overridden 
+  at line level. Used by the matching engine to validate invoice 
+  tax charges."
+- Position: right column, after "ERP System"
+
+### 7.4 PO Header Buffer — add to PO Details card
+Add field to PO Details card (ERP-owned · Read only):
+- Label: "PO Header Buffer"
+- API field: poHeaderBuffer (currency, nullable)
+- Display: formatted currency (e.g. "$500.00") or "—" if null/zero
+- Tooltip: "Approved over-tolerance buffer amount set on this PO. 
+  Used by matching rules configured with 'Use PO Header Buffer'."
+- Position: right column, after Default Tax Code
+
+### 7.5 Header Charges — add to Financial Summary card
+Below existing Financial Summary rows, add a "Header Charges" section
+with a thin top divider:
+
+Render as a sub-table: Charge Type | Amount | Currency
+
+Charge Type values with icons:
+- Freight → truck icon
+- Insurance → shield icon
+- Handling → box icon
+- Other → tag icon
+
+API field: poHeaderCharges[] array:
+  { chargeType: string, chargeAmount: number, currency: string }
+
+If empty/null: single muted row "No header charges on this PO"
+ERP-owned, read-only. No add/edit/delete controls.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 8. PO LINE ITEMS — UOM FIELDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add the following fields to each PO line item. All ERP-owned, read-only.
+
+### 8.1 In the line items table (visible without expanding):
+- orderUom: string — display inline with quantity: "1 EA", "40 HR"
+  Unit code as muted text after the number.
+
+### 8.2 In the expanded line detail row (same grid as GL Account, 
+Cost Center, Plant):
+- baseUom: string, nullable
+  Label: "Base UOM"
+  Display: unit code or "—" if null
+
+- uomConversionFactor: number, nullable
+  Label: "Conversion Factor"
+  Display: derived string "1 [orderUom] = [factor] [baseUom]"
+  e.g. "1 BOX = 12 EA"
+  Show "—" if null or if baseUom is null
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 9. PO LINE ITEMS — GR INDICATOR & LINE MATCHING POLICY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add the following fields to each PO line item expanded detail row.
+All ERP-owned, read-only. Display side by side in the expanded row
+detail grid alongside GL Account, Cost Center, Plant etc.
+
+### 9.1 GR Required (grIndicator: boolean)
+- Label: "GR Required"
+- Display: "Yes" (green check icon) | "No" (grey dash)
+- Tooltip: "When enabled, a Goods Receipt or Service Entry Sheet must 
+  be posted before an invoice can be matched against this line. 
+  Controls whether 3-way or 2-way matching applies."
+
+### 9.2 Invoice Policy (lineMatchingPolicy: enum | null)
+Replaces a simple IR boolean with a normalised cross-ERP field.
+Values:
+- "invoice_expected" → green pill "Invoice Expected"
+- "receipt_only" → grey pill "Receipt Only"
+- "prepayment" → blue pill "Prepayment"
+  Tooltip: "A scheduled advance payment condition on this PO line. 
+  An invoice for this line will be processed as a down payment request —
+  no Goods Receipt or Service Entry Sheet is required. Also referred to 
+  as Down Payment in SAP and Infor, Prepayment in Oracle, 
+  NetSuite, and Microsoft D365."
+- null → grey pill "Not Specified"
+  Tooltip: "This ERP did not provide a line-level invoice policy. 
+  Invoice Expected assumed by default."
+
+Label: "Invoice Policy"
+Tooltip on label: "Defines whether an invoice is expected for this 
+PO line. Sourced from the ERP and normalised across SAP, Oracle, 
+NetSuite, Microsoft D365, Infor, and other integrated systems."
+
+ERP field mapping comment in sync layer:
+// lineMatchingPolicy normalisation:
+// SAP: EKPO-REPOS (IR indicator) true→invoice_expected, false→receipt_only
+// Oracle: Match Approval Level — 2-Way/3-Way→invoice_expected,
+//   Receipt Required Only→receipt_only, Prepayment→prepayment
+// NetSuite: no line-level equivalent → null
+// D365: Invoice matching policy (header/vendor level) → map if available, else null
+// Infor LN/M3: Invoice matching method → map to closest equivalent
+// Odoo: Billing policy — ordered/received qty→invoice_expected, 
+//   no invoice billing→receipt_only
+// Any unmapped or absent → null (defaults to invoice_expected)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 10. ACTIVITY FEED — NEW EXCEPTION & EVENT TYPES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add the following event types to the Activity tab event type dropdown
+and feed. All follow existing feed entry format: 
+coloured icon + title (bold) + detail line (muted) + timestamp (right).
+
+### 10.1 Pending GR
+- Trigger: invoice received for PO line where grIndicator = true 
+  but no GRN/SES exists for that line
+- Icon: amber (var(--color-warning))
+- Title: "Invoice held – awaiting Goods Receipt"
+- Detail: "[Invoice number] cannot be matched to Line [N]: 
+  no GRN or SES posted"
+
+### 10.2 Unexpected Invoice Line
+- Trigger: invoice received for PO line where 
+  lineMatchingPolicy = "receipt_only"
+- Severity: Medium — soft exception, NOT auto-rejected
+- Icon: amber (var(--color-warning))
+- Title: "Invoice line flagged – policy mismatch"
+- Detail: "[Invoice number] Line [N] received against PO line 
+  marked Receipt Only. AP review required."
+- AP Manager actions: Approve with justification | Reject line | 
+  Request ERP correction
+- Do NOT raise this exception when lineMatchingPolicy = null
+
+### 10.3 UOM Mismatch (soft warning)
+- Trigger: invoice UOM differs from orderUom and no 
+  uomConversionFactor is available to normalise
+- Icon: amber (var(--color-warning))
+- Title: "UOM mismatch – manual review required"
+- Detail: "Invoice Line [N] uses [invoice UOM], PO Line [N] 
+  ordered in [orderUom]. No conversion factor available."
+
+### 10.4 Down Payment Processed
+- Icon: indigo
+- Title: "Down payment processed"
+- Detail: "[Invoice number] $[amount] advance payment 
+  against PO Line [N]"
+
+### 10.5 Down Payment Cleared
+- Icon: green (var(--color-success))
+- Title: "Down payment cleared"
+- Detail: "$[amount] offset applied on [Final invoice number] — 
+  original DP: [DP invoice number]"
+
+### 10.6 Down Payment Exception
+- Icon: red (var(--color-danger))
+- Title: "Down payment reference not found"
+- Detail: "[Final invoice number] references [DP ref] but no 
+  matching down payment record exists"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 11. MATCHING RULE WIZARD — PO HEADER BUFFER BEHAVIOUR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the matching rule creation wizard, under Freight Handling, 
+the "Use PO Header Buffer" radio option:
+
+- If poHeaderBuffer = null or 0 on the PO being tested:
+  Radio option visually disabled (greyed out)
+  Inline note: "No buffer configured on this PO"
+
+- If poHeaderBuffer > 0:
+  Radio option enabled
+  Inline note: "Buffer available: $[poHeaderBuffer value]"
+
+The matching rule preview/test context must have access to the 
+selected PO's poHeaderBuffer value to drive this behaviour.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 12. MATCHING ENGINE LOGIC — CODE COMMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add the following comment block in the invoice-to-PO matching 
+logic file:
+
+// ─────────────────────────────────────────────────────────────
+// ALEVATE AP — INVOICE TO PO MATCHING FLOW (per invoice line)
+// ─────────────────────────────────────────────────────────────
+//
+// Step 1: Check invoiceType
+//   → "down_payment_request":
+//        Skip GR check, skip quantity match
+//        Validate: invoice amount ≤ down payment condition value
+//        on PO line (lineMatchingPolicy = "prepayment")
+//        If no prepayment line on PO → HARD exception:
+//        "No Down Payment Condition on PO"
+//   → "prepayment_final":
+//        Process standard lines normally (steps 2–4)
+//        For each down payment clearing line:
+//          Validate paid down_payment_request exists matching
+//          downPaymentRefDocNumber
+//          Validate clearing amount ≤ original DP amount
+//          If no match → HARD exception: 
+//          "Down Payment Reference Not Found"
+//          If clearing > original → HARD exception:
+//          "Down Payment Clearing Exceeds Original Amount"
+//   → "credit_note": reverse match against original invoice
+//   → "standard" or "prepayment_final" standard lines: 
+//        continue to Step 2
+//
+// Step 2: Check lineMatchingPolicy on target PO line
+//   → "receipt_only": raise SOFT exception "Unexpected Invoice Line"
+//        Do not hard-block. Route to AP Manager for review.
+//   → null: treat as "invoice_expected", continue normally
+//   → "invoice_expected" or "prepayment": continue to Step 3
+//
+// Step 3: Check grIndicator on target PO line
+//   → true + no GRN/SES posted for this line:
+//        raise exception "Pending GR", hold invoice
+//   → true + GRN/SES exists: proceed to 3-way match
+//   → false: proceed to 2-way PO + Invoice match
+//
+// Step 4: Normalise quantities to orderUom
+//   → If invoice UOM ≠ orderUom and uomConversionFactor available:
+//        convert invoice qty to orderUom before comparison
+//   → If invoice UOM ≠ orderUom and no conversion factor:
+//        raise SOFT warning "UOM Mismatch", flag for AP review
+//        Do not hard-block.
+//
+// Step 5: Apply tolerance rules from active matching rule config
+//   → Price variance: check against rule thresholds
+//   → Quantity variance: check against rule thresholds
+//   → Tax variance: validate against poDefaultTaxCode
+//   → Header charges: validate freight/insurance against 
+//        poHeaderCharges[] and INCOTERMS
+//   → If poHeaderBuffer > 0 and rule uses "Use PO Header Buffer":
+//        apply buffer before raising price variance exception
+// ─────────────────────────────────────────────────────────────
+
+// TODO Phase 2: add lineHeaderChargeAllocation (currency) column 
+// in line items tab showing how much of PO header freight/charges 
+// is allocated to each line.
+// Requires ERP to supply this breakdown per line item.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## DESIGN CONSISTENCY RULES (apply to all changes above)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Primary pink: #FA1468
+- Font: Inter
+- Border radius: 8px on cards
+- Muted text: #6B7280
+- Success green: #16A34A
+- Warning amber: #F59E0B
+- Danger red: #E53935
+- Link blue: #1F84FF
+- Do not change navigation, sidebar, or header chrome
+- Preserve all existing filter tabs on PO list page
+- Preserve all existing KPI cards on PO list page
+- All ERP-sourced fields are read-only — lock icon shown on 
+  card headers where applicable
+- Alevate never pushes data back to ERP
