@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useRoute, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +6,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -56,6 +64,8 @@ import {
   ChevronDown,
   ChevronUp,
   StickyNote,
+  X,
+  Save,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -174,6 +184,32 @@ interface SupplierData {
   whtTaxCode?: string;
   whtType?: string;
   form1099Box?: string;
+}
+
+interface EditableSupplierFields {
+  vendorCategory: string;
+  isOneTimeSupplier: boolean;
+  isBlockedForPosting: boolean;
+  headOfficeNumber: string;
+  alternativePayee: string;
+  purchaseOrderCurrency: string;
+  accountingClerkEmail: string;
+  supplierPhoneNumber: string;
+  invoiceSubmissionMethod: string;
+}
+
+function getEditableFields(supplier: SupplierData): EditableSupplierFields {
+  return {
+    vendorCategory: supplier.vendorCategory,
+    isOneTimeSupplier: supplier.isOneTimeSupplier,
+    isBlockedForPosting: supplier.isBlockedForPosting,
+    headOfficeNumber: supplier.headOfficeNumber || "",
+    alternativePayee: supplier.alternativePayee || "",
+    purchaseOrderCurrency: supplier.purchaseOrderCurrency,
+    accountingClerkEmail: supplier.accountingClerkEmail,
+    supplierPhoneNumber: supplier.supplierPhoneNumber,
+    invoiceSubmissionMethod: supplier.invoiceSubmissionMethod,
+  };
 }
 
 const mockSuppliers: Record<string, SupplierData> = {
@@ -678,7 +714,46 @@ export default function SupplierProfile() {
   const supplier = getSupplierById(supplierId);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [revealedAccounts, setRevealedAccounts] = useState<Set<string>>(new Set());
+  const [isEditing, setIsEditing] = useState(false);
+  const [editData, setEditData] = useState<EditableSupplierFields | null>(null);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setIsEditing(false);
+    setEditData(null);
+  }, [supplierId]);
+
+  const startEditing = useCallback(() => {
+    if (!supplier) return;
+    setEditData(getEditableFields(supplier));
+    setIsEditing(true);
+    setActiveTab("identity");
+  }, [supplier]);
+
+  const cancelEditing = useCallback(() => {
+    setIsEditing(false);
+    setEditData(null);
+  }, []);
+
+  const saveEditing = useCallback(() => {
+    if (!supplier || !editData) return;
+    supplier.vendorCategory = editData.vendorCategory;
+    supplier.isOneTimeSupplier = editData.isOneTimeSupplier;
+    supplier.isBlockedForPosting = editData.isBlockedForPosting;
+    supplier.headOfficeNumber = editData.headOfficeNumber || undefined;
+    supplier.alternativePayee = editData.alternativePayee || undefined;
+    supplier.purchaseOrderCurrency = editData.purchaseOrderCurrency;
+    supplier.accountingClerkEmail = editData.accountingClerkEmail;
+    supplier.supplierPhoneNumber = editData.supplierPhoneNumber;
+    supplier.invoiceSubmissionMethod = editData.invoiceSubmissionMethod;
+    setIsEditing(false);
+    setEditData(null);
+    toast({ title: "Changes saved", description: "Supplier details have been updated successfully." });
+  }, [supplier, editData, toast]);
+
+  const updateField = useCallback(<K extends keyof EditableSupplierFields>(field: K, value: EditableSupplierFields[K]) => {
+    setEditData((prev) => prev ? { ...prev, [field]: value } : prev);
+  }, []);
 
   if (!supplier) {
     return (
@@ -762,10 +837,23 @@ export default function SupplierProfile() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="outline" data-testid="button-edit-supplier">
-              <Edit className="h-4 w-4 mr-1.5" />
-              Edit
-            </Button>
+            {isEditing ? (
+              <>
+                <Button variant="outline" onClick={cancelEditing} data-testid="button-cancel-edit">
+                  <X className="h-4 w-4 mr-1.5" />
+                  Cancel
+                </Button>
+                <Button onClick={saveEditing} data-testid="button-save-supplier">
+                  <Save className="h-4 w-4 mr-1.5" />
+                  Save Changes
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={startEditing} data-testid="button-edit-supplier">
+                <Edit className="h-4 w-4 mr-1.5" />
+                Edit
+              </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" data-testid="button-more-actions">
@@ -841,7 +929,16 @@ export default function SupplierProfile() {
 
       <div className="flex-1 p-6">
         {activeTab === "overview" && <OverviewTab supplier={supplier} />}
-        {activeTab === "identity" && <IdentityTab supplier={supplier} />}
+        {activeTab === "identity" && (
+          <IdentityTab
+            supplier={supplier}
+            isEditing={isEditing}
+            editData={editData}
+            updateField={updateField}
+            onSave={saveEditing}
+            onCancel={cancelEditing}
+          />
+        )}
         {activeTab === "banking" && (
           <BankingTab
             supplier={supplier}
@@ -1063,33 +1160,189 @@ function MiniStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function IdentityTab({ supplier }: { supplier: SupplierData }) {
+function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCancel }: {
+  supplier: SupplierData;
+  isEditing: boolean;
+  editData: EditableSupplierFields | null;
+  updateField: <K extends keyof EditableSupplierFields>(field: K, value: EditableSupplierFields[K]) => void;
+  onSave: () => void;
+  onCancel: () => void;
+}) {
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
-      <SectionCard title="General Information">
+      {isEditing && (
+        <div className="flex items-center gap-3 p-3 rounded-md bg-blue-50 border border-blue-200 dark:bg-blue-900/20 dark:border-blue-800" data-testid="banner-editing-mode">
+          <Edit className="h-4 w-4 text-[#1F84FF] flex-shrink-0" />
+          <p className="text-sm text-foreground flex-1">You are editing this supplier. Fields with a lock icon are synced from the ERP system and cannot be modified here.</p>
+        </div>
+      )}
+
+      <SectionCard title="General Information" editMode={isEditing}>
         <div className="space-y-6">
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Name & Classification</h4>
-            <FieldGrid
-              fields={[
-                { label: "Supplier Number", value: <span className="font-mono">{supplier.supplierNumber}</span>, locked: true },
-                { label: "ERP System", value: <ErpBadge erp={supplier.sourceSystem} />, locked: true },
-                { label: "Legal Name (Line 1)", value: supplier.supplierNameLine1, locked: true },
-                { label: "Name Line 2", value: supplier.supplierNameLine2 || "\u2014", locked: true },
-                { label: "Name Line 3", value: supplier.supplierNameLine3 || "\u2014", locked: true },
-                { label: "Account Group", value: supplier.supplierAccountGroup, locked: true },
-                { label: "Industry Sector", value: supplier.industry ? `${supplier.industry}` : "\u2014", locked: true },
-                { label: "Vendor Category", value: <VendorCategoryBadge category={supplier.vendorCategory} /> },
-                { label: "One-Time Supplier", value: supplier.isOneTimeSupplier ? "Yes" : "No" },
-                { label: "Blocked for Posting", value: (
-                  <span className={supplier.isBlockedForPosting ? "text-[#E53935] font-medium" : ""}>
-                    {supplier.isBlockedForPosting ? "Yes" : "No"}
-                  </span>
-                )},
-                { label: "Head Office Number", value: supplier.headOfficeNumber || "\u2014" },
-                { label: "Alternative Payee", value: supplier.alternativePayee || "\u2014" },
-              ]}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              <ReadOnlyField label="Supplier Number" value={<span className="font-mono">{supplier.supplierNumber}</span>} locked />
+              <ReadOnlyField label="ERP System" value={<ErpBadge erp={supplier.sourceSystem} />} locked />
+              <ReadOnlyField label="Legal Name (Line 1)" value={supplier.supplierNameLine1} locked />
+              <ReadOnlyField label="Name Line 2" value={supplier.supplierNameLine2 || "\u2014"} locked />
+              <ReadOnlyField label="Name Line 3" value={supplier.supplierNameLine3 || "\u2014"} locked />
+              <ReadOnlyField label="Account Group" value={supplier.supplierAccountGroup} locked />
+              <ReadOnlyField label="Industry Sector" value={supplier.industry || "\u2014"} locked />
+
+              {isEditing && editData ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Vendor Category</span>
+                    <Select
+                      value={editData.vendorCategory}
+                      onValueChange={(val) => updateField("vendorCategory", val)}
+                    >
+                      <SelectTrigger data-testid="select-vendor-category">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="strategic">Strategic</SelectItem>
+                        <SelectItem value="preferred">Preferred</SelectItem>
+                        <SelectItem value="approved">Approved</SelectItem>
+                        <SelectItem value="standard">Standard</SelectItem>
+                        <SelectItem value="provisional">Provisional</SelectItem>
+                        <SelectItem value="under_review">Under Review</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">One-Time Supplier</span>
+                    <Select
+                      value={editData.isOneTimeSupplier ? "yes" : "no"}
+                      onValueChange={(val) => updateField("isOneTimeSupplier", val === "yes")}
+                    >
+                      <SelectTrigger data-testid="select-one-time-supplier">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="yes">Yes</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Blocked for Posting</span>
+                    <Select
+                      value={editData.isBlockedForPosting ? "yes" : "no"}
+                      onValueChange={(val) => updateField("isBlockedForPosting", val === "yes")}
+                    >
+                      <SelectTrigger data-testid="select-blocked-posting">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="yes">Yes</SelectItem>
+                        <SelectItem value="no">No</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Head Office Number</span>
+                    <Input
+                      value={editData.headOfficeNumber}
+                      onChange={(e) => updateField("headOfficeNumber", e.target.value)}
+                      placeholder="Enter head office number"
+                      data-testid="input-head-office"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Alternative Payee</span>
+                    <Input
+                      value={editData.alternativePayee}
+                      onChange={(e) => updateField("alternativePayee", e.target.value)}
+                      placeholder="Enter alternative payee"
+                      data-testid="input-alternative-payee"
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <ReadOnlyField label="Vendor Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
+                  <ReadOnlyField label="One-Time Supplier" value={supplier.isOneTimeSupplier ? "Yes" : "No"} />
+                  <ReadOnlyField label="Blocked for Posting" value={
+                    <span className={supplier.isBlockedForPosting ? "text-[#E53935] font-medium" : ""}>
+                      {supplier.isBlockedForPosting ? "Yes" : "No"}
+                    </span>
+                  } />
+                  <ReadOnlyField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} />
+                  <ReadOnlyField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} />
+                </>
+              )}
+            </div>
+          </div>
+
+          <Separator />
+
+          <div>
+            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Contact & Communication</h4>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              {isEditing && editData ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Phone Number</span>
+                    <Input
+                      value={editData.supplierPhoneNumber}
+                      onChange={(e) => updateField("supplierPhoneNumber", e.target.value)}
+                      placeholder="Enter phone number"
+                      data-testid="input-phone"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Accounting Clerk Email</span>
+                    <Input
+                      value={editData.accountingClerkEmail}
+                      onChange={(e) => updateField("accountingClerkEmail", e.target.value)}
+                      placeholder="Enter email"
+                      data-testid="input-clerk-email"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Default Currency</span>
+                    <Input
+                      value={editData.purchaseOrderCurrency}
+                      onChange={(e) => updateField("purchaseOrderCurrency", e.target.value)}
+                      placeholder="e.g. USD"
+                      data-testid="input-currency"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Invoice Submission Method</span>
+                    <Select
+                      value={editData.invoiceSubmissionMethod}
+                      onValueChange={(val) => updateField("invoiceSubmissionMethod", val)}
+                    >
+                      <SelectTrigger data-testid="select-invoice-method">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Portal">Portal</SelectItem>
+                        <SelectItem value="Portal Upload">Portal Upload</SelectItem>
+                        <SelectItem value="Email">Email</SelectItem>
+                        <SelectItem value="Email (AP@)">Email (AP@)</SelectItem>
+                        <SelectItem value="EDI">EDI</SelectItem>
+                        <SelectItem value="Paper / Scan">Paper / Scan</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <ReadOnlyField label="Phone Number" value={supplier.supplierPhoneNumber} />
+                  <ReadOnlyField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} />
+                  <ReadOnlyField label="Default Currency" value={supplier.purchaseOrderCurrency} />
+                  <ReadOnlyField label="Invoice Submission Method" value={supplier.invoiceSubmissionMethod} />
+                </>
+              )}
+            </div>
           </div>
 
           <Separator />
@@ -1151,6 +1404,30 @@ function IdentityTab({ supplier }: { supplier: SupplierData }) {
           Add Entity
         </Button>
       </SectionCard>
+
+      {isEditing && (
+        <div className="flex items-center justify-end gap-3 pt-2 pb-4" data-testid="edit-actions-footer">
+          <Button variant="outline" onClick={onCancel} data-testid="button-cancel-edit-footer">
+            Cancel
+          </Button>
+          <Button onClick={onSave} data-testid="button-save-footer">
+            <Save className="h-4 w-4 mr-1.5" />
+            Save Changes
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReadOnlyField({ label, value, locked }: { label: string; value: React.ReactNode; locked?: boolean }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-xs text-muted-foreground flex items-center gap-1">
+        {locked && <Lock className="h-3 w-3" />}
+        {label}
+      </span>
+      <span className="text-sm text-foreground">{value || "\u2014"}</span>
     </div>
   );
 }
