@@ -1287,6 +1287,14 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
     inputType: "boolean",
     preCalculated: true
   },
+  { 
+    value: "missing_po_reference", 
+    label: "Missing PO Reference", 
+    description: "Invoice has no PO number and matching engine could not suggest a match — routes to human for manual PO assignment",
+    category: "matching_discrepancies",
+    inputType: "boolean",
+    preCalculated: true
+  },
 
   // Group 2: Receiving Issues (GRN and unexpected lines)
   { 
@@ -8359,6 +8367,7 @@ export default function BusinessRules() {
                                                     <SelectItem value="price_variance">Price Variance</SelectItem>
                                                     <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
                                                     <SelectItem value="tax_variance">Tax Variance</SelectItem>
+                                                    <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
                                                     <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
                                                     <SelectItem value="missing_gr">Missing GR</SelectItem>
                                                     <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
@@ -11916,6 +11925,7 @@ export default function BusinessRules() {
                                         <SelectItem value="price_variance">Price Variance</SelectItem>
                                         <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
                                         <SelectItem value="tax_variance">Tax Variance</SelectItem>
+                                        <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
                                         <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
                                         <SelectItem value="missing_gr">Missing GR</SelectItem>
                                         <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
