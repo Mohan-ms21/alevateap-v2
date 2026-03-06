@@ -1,0 +1,218 @@
+# Replit Fix Prompt — Portal Tab Layout
+## Alevate AP v2.0 | Supplier 360 Profile
+
+---
+
+## Problem
+
+The Portal tab currently renders all content in a single narrow left column (~55% of the content area), leaving a large empty white space on the right. The Activity Summary KPI tiles are buried at the very bottom, far below the fold.
+
+**Screenshots showing the issue:**
+- Portal Status card + Invoice Submission Preferences + Portal User Accounts + Communication Log all stacked vertically in a narrow left column
+- Right side: completely empty white space
+- Activity Summary (3 KPI tiles): visible only after significant scrolling past the Communication Log
+
+---
+
+## Fix: Two-Column Layout
+
+Switch the Portal tab to the same two-column layout used on the Overview tab:
+- **Left column: 60%** — primary content (Portal Status, Invoice Submission Preferences, Portal User Accounts, Communication Log)
+- **Right column: 40%** — contextual/summary content (Activity Summary KPIs, Quick Actions, Portal Health)
+
+```
+┌──────────────────────────────────────────────┬─────────────────────────────┐
+│  LEFT COLUMN (60%)                           │  RIGHT COLUMN (40%)         │
+│                                              │                             │
+│  ┌──────────────────────────────────────┐    │  ┌─────────────────────────┐│
+│  │  Portal Status Card                  │    │  │  Activity Summary       ││
+│  │  (Active / Invited / Not Invited /   │    │  │  ┌──────┐ ┌──────┐     ││
+│  │   Deactivated state)                 │    │  │  │  23  │ │  49% │     ││
+│  └──────────────────────────────────────┘    │  │  └──────┘ └──────┘     ││
+│                                              │  │  ┌──────────────────┐   ││
+│  ┌──────────────────────────────────────┐    │  │  │      4.2h        │   ││
+│  │  Invoice Submission Preferences      │    │  │  └──────────────────┘   ││
+│  └──────────────────────────────────────┘    │  └─────────────────────────┘│
+│                                              │                             │
+│  ┌──────────────────────────────────────┐    │  ┌─────────────────────────┐│
+│  │  Portal User Accounts                │    │  │  Quick Actions          ││
+│  │  (table)                             │    │  │                         ││
+│  └──────────────────────────────────────┘    │  │  📧 Resend Invitation   ││
+│                                              │  │  👤 Invite Portal User  ││
+│  ┌──────────────────────────────────────┐    │  │  🚫 Deactivate Portal   ││
+│  │  Communication Log                   │    │  └─────────────────────────┘│
+│  │  (table)                             │    │                             │
+│  └──────────────────────────────────────┘    │                             │
+│                                              │                             │
+└──────────────────────────────────────────────┴─────────────────────────────┘
+```
+
+---
+
+## Left Column — No Content Changes
+
+Keep all existing content exactly as-is, just constrained to 60% width:
+
+1. **Portal Status card** — green/amber/red/grey state card (unchanged)
+2. **Invoice Submission Preferences card** — 2×2 field grid (unchanged)
+3. **Portal User Accounts card** — table with Name / Email / Role / Last Login / Status / Actions + "Invite Portal User" button (unchanged)
+4. **Communication Log card** — table with Date / Event / Sent To / Sent By / Status (unchanged, "Bounced" row amber highlight unchanged)
+
+---
+
+## Right Column — New Content
+
+### Card 1: Activity Summary (MOVED from bottom)
+
+Remove from the bottom of the left column. Place as the **first card in the right column**, aligned to the top so it sits beside the Portal Status card.
+
+**Layout within card:**
+
+```
+┌─────────────────────────────────────┐
+│  Portal Activity Summary            │
+│─────────────────────────────────────│
+│  ┌──────────────┐  ┌──────────────┐ │
+│  │      23      │  │     49%      │ │
+│  │ Invoices via │  │  Adoption    │ │
+│  │   Portal     │  │    Rate      │ │
+│  └──────────────┘  └──────────────┘ │
+│  ┌──────────────────────────────┐   │
+│  │           4.2h               │   │
+│  │   Avg Submission Time        │   │
+│  └──────────────────────────────┘   │
+│                                     │
+│  Period: Last 90 days  ▾            │  ← small dropdown, right-aligned
+└─────────────────────────────────────┘
+```
+
+- Top two KPI tiles: equal width, side-by-side
+- Third KPI tile: full width
+- Small "Period" dropdown in bottom-right of card: Last 7d / Last 30d / Last 90d / All Time
+- KPI value: 24px bold, `var(--color-foreground)`
+- KPI label: 12px, `var(--color-muted)`
+
+---
+
+### Card 2: Quick Actions
+
+A simple action card with contextual buttons. Actions shown depend on the current portal status:
+
+**When status = Active:**
+```
+┌─────────────────────────────────────┐
+│  Quick Actions                      │
+│─────────────────────────────────────│
+│  👤  Invite Portal User             │
+│  📧  Send Notification              │
+│  🚫  Deactivate Portal Access       │
+└─────────────────────────────────────┘
+```
+
+**When status = Invited (Pending):**
+```
+┌─────────────────────────────────────┐
+│  Quick Actions                      │
+│─────────────────────────────────────│
+│  📧  Resend Invitation              │
+│  ✎   Change Invitation Email        │
+│  ✕   Cancel Invitation              │
+└─────────────────────────────────────┘
+```
+
+**When status = Not Invited:**
+```
+┌─────────────────────────────────────┐
+│  Quick Actions                      │
+│─────────────────────────────────────│
+│  ＋  Send Portal Invitation         │
+└─────────────────────────────────────┘
+```
+
+**When status = Deactivated:**
+```
+┌─────────────────────────────────────┐
+│  Quick Actions                      │
+│─────────────────────────────────────│
+│  ↺   Re-activate Portal Access      │
+└─────────────────────────────────────┘
+```
+
+**Button style within Quick Actions card:**
+- Full-width, left-aligned text
+- Icon on left, 16px, `var(--color-muted)`
+- Text 13px, `var(--color-foreground)`
+- Hover: background `var(--color-secondary)`, radius 6px
+- Destructive actions (Deactivate / Cancel Invitation): text `var(--color-danger)`, icon `var(--color-danger)`
+- No border on individual buttons — the card border is sufficient
+- Divider line between buttons: `var(--color-card-border)` 1px
+
+---
+
+## Specific CSS/Layout Changes
+
+### Current (broken):
+```css
+.portal-tab-content {
+  /* single column, roughly 55% wide */
+  max-width: 860px;  /* or similar constraint causing narrow layout */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+```
+
+### Replace with:
+```css
+.portal-tab-content {
+  display: grid;
+  grid-template-columns: 60fr 40fr;
+  gap: 20px;
+  align-items: start;   /* ← critical: prevents right column stretching */
+  width: 100%;
+}
+
+.portal-tab-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;   /* prevents grid blowout */
+}
+
+.portal-tab-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  position: sticky;   /* optional: keeps right column visible while scrolling left */
+  top: 80px;          /* height of sticky tab bar */
+}
+```
+
+---
+
+## Activity Summary — Remove from Left Column
+
+Find and delete the `<ActivitySummary>` component (or equivalent) currently rendered at the bottom of the left column / main column flow. It should now only render in the right column.
+
+---
+
+## Responsive Behaviour
+
+- **≥1280px:** Two-column layout as above (60/40 split)
+- **1024–1279px:** Two-column (65/35 split — right column slightly narrower)
+- **<1024px:** Single column — right column cards stack below left column cards, in this order:
+  1. Portal Status
+  2. Activity Summary (from right column)
+  3. Quick Actions (from right column)
+  4. Invoice Submission Preferences
+  5. Portal User Accounts
+  6. Communication Log
+
+---
+
+## No Other Changes
+
+- All card content, field values, table data, button labels, and color tokens remain exactly as currently built
+- The tab bar, header, KPI strip, and all other tabs are untouched
+- Only the Portal tab's internal layout structure changes

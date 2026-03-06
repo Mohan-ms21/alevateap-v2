@@ -70,6 +70,7 @@ import {
   Star,
   StarOff,
   ArrowRight,
+  Bell,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -1905,9 +1906,34 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
   const cfg = statusConfig[status] || statusConfig.not_invited;
   const StatusIcon = cfg.icon;
 
+  const quickActions: { icon: typeof Send; label: string; destructive?: boolean; testId: string; onClick: () => void }[] = (() => {
+    switch (status) {
+      case "registered":
+        return [
+          { icon: UserPlus, label: "Invite Portal User", testId: "qa-invite-user", onClick: () => toast({ title: "Invite Portal User", description: "User invitation dialog would open." }) },
+          { icon: Bell, label: "Send Notification", testId: "qa-send-notification", onClick: () => toast({ title: "Notification Sent" }) },
+          { icon: Ban, label: "Deactivate Portal Access", destructive: true, testId: "qa-deactivate", onClick: () => toast({ title: "Portal Deactivated" }) },
+        ];
+      case "invited":
+        return [
+          { icon: RefreshCw, label: "Resend Invitation", testId: "qa-resend-invite", onClick: () => toast({ title: "Invitation Resent" }) },
+          { icon: Pencil, label: "Change Invitation Email", testId: "qa-change-email", onClick: () => toast({ title: "Change Email", description: "Email change dialog would open." }) },
+          { icon: X, label: "Cancel Invitation", destructive: true, testId: "qa-cancel-invite", onClick: () => toast({ title: "Invitation Cancelled" }) },
+        ];
+      case "deactivated":
+        return [
+          { icon: RefreshCw, label: "Re-activate Portal Access", testId: "qa-reactivate", onClick: () => toast({ title: "Portal Reactivated" }) },
+        ];
+      default:
+        return [
+          { icon: Send, label: "Send Portal Invitation", testId: "qa-send-invite", onClick: () => toast({ title: "Invitation Sent", description: "Portal invitation email has been sent." }) },
+        ];
+    }
+  })();
+
   return (
-    <div className="flex flex-col gap-5 max-w-4xl">
-      <Card className={`${cfg.bg} ${cfg.border} border`} data-testid="card-portal-status">
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr_0.54fr] xl:grid-cols-[1fr_0.67fr] gap-5 items-start w-full">
+      <Card className={`${cfg.bg} ${cfg.border} border order-1 lg:col-start-1`} data-testid="card-portal-status">
         <CardContent className="p-5">
           <div className="flex items-start gap-4">
             <div className={`h-12 w-12 rounded-full flex items-center justify-center flex-shrink-0 ${cfg.bg}`}>
@@ -1985,152 +2011,189 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
         </CardContent>
       </Card>
 
-      <SectionCard title="Invoice Submission Preferences">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-          <ReadOnlyField label="Submission Method" value={supplier.invoiceSubmissionMethod} />
-          <ReadOnlyField label="Preferred Format" value={supplier.preferredInvoiceFormat} />
-          <ReadOnlyField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} />
-          <ReadOnlyField label="Invoice Currency" value={supplier.purchaseOrderCurrency} />
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Portal User Accounts">
-        {supplier.portalUsers.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Last Login</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-24">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {supplier.portalUsers.map((user, i) => (
-                <TableRow key={i} data-testid={`row-portal-user-${i}`}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell className="text-sm">{user.email}</TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className="text-[10px]">{user.role}</Badge>
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{formatDate(user.lastLogin)}</TableCell>
-                  <TableCell>
-                    <Badge
-                      className="no-default-hover-elevate no-default-active-elevate text-[10px]"
-                      style={{
-                        backgroundColor: user.status === "active" ? "#16A34A" : "#6B7280",
-                        color: "#fff",
-                      }}
-                    >
-                      {user.status === "active" ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={() => toast({ title: "Access Revoked", description: `Portal access revoked for ${user.name}.` })}
-                      data-testid={`button-revoke-user-${i}`}
-                    >
-                      Revoke
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <div className="text-center py-8 text-muted-foreground">
-            <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">No portal users configured.</p>
+      <div className="flex flex-col gap-5 min-w-0 order-2 lg:order-[10] lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:sticky lg:top-[80px]">
+        <SectionCard title="Portal Activity Summary">
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="p-4 text-center" data-testid="tile-invoices-submitted">
+              <p className="text-2xl font-bold text-foreground">{supplier.portalInvoicesSubmitted}</p>
+              <p className="text-xs text-muted-foreground mt-1">Invoices via Portal</p>
+            </Card>
+            <Card className="p-4 text-center" data-testid="tile-adoption-rate">
+              <p className="text-2xl font-bold text-foreground">{supplier.portalAdoptionRate}%</p>
+              <p className="text-xs text-muted-foreground mt-1">Adoption Rate</p>
+            </Card>
           </div>
-        )}
-        <Button variant="outline" className="mt-3" data-testid="button-invite-portal-user">
-          <UserPlus className="h-4 w-4 mr-1.5" />
-          Invite Portal User
-        </Button>
-      </SectionCard>
-
-      <SectionCard title="Communication Log">
-        {supplier.portalCommunicationLog.length > 0 ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Event</TableHead>
-                <TableHead>Sent To</TableHead>
-                <TableHead>Sent By</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {supplier.portalCommunicationLog.map((entry, i) => (
-                <TableRow
-                  key={i}
-                  className={entry.status === "bounced" ? "bg-amber-50 dark:bg-amber-900/10" : ""}
-                  data-testid={`row-comm-log-${i}`}
-                >
-                  <TableCell className="text-sm">{formatDate(entry.date)}</TableCell>
-                  <TableCell className="text-sm font-medium">{entry.event}</TableCell>
-                  <TableCell className="text-sm">{entry.sentTo}</TableCell>
-                  <TableCell className="text-sm">{entry.sentBy}</TableCell>
-                  <TableCell>
-                    {entry.status === "bounced" ? (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span>
-                            <Badge
-                              className="no-default-hover-elevate no-default-active-elevate text-[10px] cursor-default"
-                              style={{ backgroundColor: "#F59E0B", color: "#fff" }}
-                            >
-                              Bounced
-                            </Badge>
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent className="text-xs max-w-xs">
-                          Email delivery failed. The message could not be delivered to {entry.sentTo}. Please verify the email address and try resending.
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : (
-                      <Badge
-                        className="no-default-hover-elevate no-default-active-elevate text-[10px]"
-                        style={{
-                          backgroundColor: entry.status === "delivered" ? "#16A34A" : "#6B7280",
-                          color: "#fff",
-                        }}
-                      >
-                        {entry.status === "delivered" ? "Delivered" : "Pending"}
-                      </Badge>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        ) : (
-          <p className="text-sm text-muted-foreground py-4 text-center">No communication events recorded.</p>
-        )}
-      </SectionCard>
-
-      <SectionCard title="Activity Summary">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card className="p-4 text-center" data-testid="tile-invoices-submitted">
-            <p className="text-2xl font-bold text-foreground">{supplier.portalInvoicesSubmitted}</p>
-            <p className="text-xs text-muted-foreground mt-1">Invoices Submitted via Portal</p>
-          </Card>
-          <Card className="p-4 text-center" data-testid="tile-adoption-rate">
-            <p className="text-2xl font-bold text-foreground">{supplier.portalAdoptionRate}%</p>
-            <p className="text-xs text-muted-foreground mt-1">Portal Adoption Rate</p>
-          </Card>
-          <Card className="p-4 text-center" data-testid="tile-avg-submission-time">
+          <Card className="p-4 text-center mt-3" data-testid="tile-avg-submission-time">
             <p className="text-2xl font-bold text-foreground">{supplier.portalAvgSubmissionTime}h</p>
             <p className="text-xs text-muted-foreground mt-1">Avg Submission Time</p>
           </Card>
-        </div>
-      </SectionCard>
+          <div className="flex justify-end mt-3">
+            <select defaultValue="90d" className="text-xs text-muted-foreground bg-background border rounded-md px-2 py-1" data-testid="select-activity-period">
+              <option value="7d">Last 7d</option>
+              <option value="30d">Last 30d</option>
+              <option value="90d">Last 90d</option>
+              <option value="all">All Time</option>
+            </select>
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Quick Actions">
+          <div className="flex flex-col divide-y divide-border">
+            {quickActions.map((action, i) => {
+              const ActionIcon = action.icon;
+              return (
+                <button
+                  key={i}
+                  onClick={action.onClick}
+                  className={`flex items-center gap-3 px-3 py-2.5 text-[13px] text-left rounded-md transition-colors hover:bg-secondary ${
+                    action.destructive ? "text-destructive" : "text-foreground"
+                  }`}
+                  data-testid={`button-${action.testId}`}
+                >
+                  <ActionIcon className={`h-4 w-4 flex-shrink-0 ${action.destructive ? "text-destructive" : "text-muted-foreground"}`} />
+                  {action.label}
+                </button>
+              );
+            })}
+          </div>
+        </SectionCard>
+      </div>
+
+      <div className="order-3 lg:order-3 lg:col-start-1">
+        <SectionCard title="Invoice Submission Preferences">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+            <ReadOnlyField label="Submission Method" value={supplier.invoiceSubmissionMethod} />
+            <ReadOnlyField label="Preferred Format" value={supplier.preferredInvoiceFormat} />
+            <ReadOnlyField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} />
+            <ReadOnlyField label="Invoice Currency" value={supplier.purchaseOrderCurrency} />
+          </div>
+        </SectionCard>
+      </div>
+
+      <div className="order-4 lg:order-4 lg:col-start-1">
+        <SectionCard title="Portal User Accounts">
+          {supplier.portalUsers.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Last Login</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-24">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {supplier.portalUsers.map((user, i) => (
+                  <TableRow key={i} data-testid={`row-portal-user-${i}`}>
+                    <TableCell className="font-medium">{user.name}</TableCell>
+                    <TableCell className="text-sm">{user.email}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-[10px]">{user.role}</Badge>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{formatDate(user.lastLogin)}</TableCell>
+                    <TableCell>
+                      <Badge
+                        className="no-default-hover-elevate no-default-active-elevate text-[10px]"
+                        style={{
+                          backgroundColor: user.status === "active" ? "#16A34A" : "#6B7280",
+                          color: "#fff",
+                        }}
+                      >
+                        {user.status === "active" ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        onClick={() => toast({ title: "Access Revoked", description: `Portal access revoked for ${user.name}.` })}
+                        data-testid={`button-revoke-user-${i}`}
+                      >
+                        Revoke
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No portal users configured.</p>
+            </div>
+          )}
+          <Button variant="outline" className="mt-3" data-testid="button-invite-portal-user">
+            <UserPlus className="h-4 w-4 mr-1.5" />
+            Invite Portal User
+          </Button>
+        </SectionCard>
+      </div>
+
+      <div className="order-5 lg:order-5 lg:col-start-1">
+        <SectionCard title="Communication Log">
+          {supplier.portalCommunicationLog.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Event</TableHead>
+                  <TableHead>Sent To</TableHead>
+                  <TableHead>Sent By</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {supplier.portalCommunicationLog.map((entry, i) => (
+                  <TableRow
+                    key={i}
+                    className={entry.status === "bounced" ? "bg-amber-50 dark:bg-amber-900/10" : ""}
+                    data-testid={`row-comm-log-${i}`}
+                  >
+                    <TableCell className="text-sm">{formatDate(entry.date)}</TableCell>
+                    <TableCell className="text-sm font-medium">{entry.event}</TableCell>
+                    <TableCell className="text-sm">{entry.sentTo}</TableCell>
+                    <TableCell className="text-sm">{entry.sentBy}</TableCell>
+                    <TableCell>
+                      {entry.status === "bounced" ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span>
+                              <Badge
+                                className="no-default-hover-elevate no-default-active-elevate text-[10px] cursor-default"
+                                style={{ backgroundColor: "#F59E0B", color: "#fff" }}
+                              >
+                                Bounced
+                              </Badge>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="text-xs max-w-xs">
+                            Email delivery failed. The message could not be delivered to {entry.sentTo}. Please verify the email address and try resending.
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Badge
+                          className="no-default-hover-elevate no-default-active-elevate text-[10px]"
+                          style={{
+                            backgroundColor: entry.status === "delivered" ? "#16A34A" : "#6B7280",
+                            color: "#fff",
+                          }}
+                        >
+                          {entry.status === "delivered" ? "Delivered" : "Pending"}
+                        </Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <p className="text-sm text-muted-foreground py-4 text-center">No communication events recorded.</p>
+          )}
+        </SectionCard>
+      </div>
     </div>
   );
 }
