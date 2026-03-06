@@ -14,20 +14,19 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Search,
   Download,
@@ -39,15 +38,17 @@ import {
   Clock,
   ExternalLink,
   Eye,
-  Flag,
   FileText,
   Loader2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
   Info,
+  Globe,
+  Building2,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
@@ -79,24 +80,37 @@ interface PurchaseOrder {
 }
 
 const availableEntities = [
-  { region: "Americas", entities: [
-    { code: "US-100", name: "North America HQ" },
-    { code: "US-101", name: "US West" },
-    { code: "CA-300", name: "Canada" },
-    { code: "MX-400", name: "Mexico" },
+  { region: "AMERICAS", entities: [
+    { code: "US-100", name: "North America HQ", erp: "SAP" as ERPSystem },
+    { code: "US-101", name: "US West", erp: "SAP" as ERPSystem },
+    { code: "CA-300", name: "Canada", erp: "SAP" as ERPSystem },
+    { code: "MX-400", name: "Mexico", erp: "SAP" as ERPSystem },
   ]},
   { region: "EMEA", entities: [
-    { code: "DE-200", name: "Germany HQ" },
-    { code: "DE-201", name: "Germany South" },
-    { code: "UK-400", name: "United Kingdom" },
-    { code: "FR-500", name: "France" },
+    { code: "DE-200", name: "Germany HQ", erp: "SAP" as ERPSystem },
+    { code: "DE-201", name: "Germany South", erp: "SAP" as ERPSystem },
+    { code: "UK-400", name: "United Kingdom", erp: "Oracle" as ERPSystem },
+    { code: "FR-500", name: "France", erp: "Oracle" as ERPSystem },
   ]},
   { region: "APAC", entities: [
-    { code: "JP-500", name: "Japan" },
-    { code: "SG-501", name: "Singapore" },
-    { code: "AU-502", name: "Australia" },
+    { code: "JP-500", name: "Japan", erp: "NetSuite" as ERPSystem },
+    { code: "SG-501", name: "Singapore", erp: "NetSuite" as ERPSystem },
+    { code: "AU-502", name: "Australia", erp: "NetSuite" as ERPSystem },
   ]},
 ];
+
+const getSourceBadge = (source: string) => {
+  const colors: Record<string, string> = {
+    SAP: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
+    Oracle: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
+    NetSuite: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400",
+  };
+  return (
+    <Badge className={`${colors[source] || "bg-gray-100 text-gray-800"} border-0 text-[10px] px-1.5 py-0`}>
+      {source}
+    </Badge>
+  );
+};
 
 const mockPOs: PurchaseOrder[] = [
   { id: "PO-2024-1234", poNumber: "PO-2024-1234", supplier: "Office Supplies Co.", vendorId: "V-1001", country: "US", poType: "Standard", date: "Mar 10, 2024", dateSort: 20240310, amount: 5200, currency: "USD", matchedLines: 8, totalLines: 12, status: "Open", erpSystem: "SAP", companyCode: "US-100", validityEnd: "Dec 31, 2024", validityEndSort: 20241231, remainingOpen: 2080 },
@@ -173,7 +187,7 @@ const getErpBadge = (erp: ERPSystem) => {
   const styles: Record<ERPSystem, string> = {
     "SAP": "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
     "Oracle": "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
-    "NetSuite": "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-400",
+    "NetSuite": "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400",
   };
   return <Badge className={`${styles[erp]} border-0 text-[10px] px-1.5 py-0`}>{erp}</Badge>;
 };
@@ -184,7 +198,7 @@ export default function PurchaseOrders() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStatuses, setSelectedStatuses] = useState<Set<POStatus>>(new Set());
-  const [selectedCompanyCode, setSelectedCompanyCode] = useState<string>("all");
+  const [entityScope, setEntityScope] = useState<{ type: "global" | "specific"; companyCodes: string[] }>({ type: "global", companyCodes: [] });
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime] = useState("Today, 09:41 AM");
   const [currentPage, setCurrentPage] = useState(1);
@@ -232,10 +246,33 @@ export default function PurchaseOrders() {
     setCurrentPage(1);
   };
 
+  const toggleEntityCode = (code: string) => {
+    setEntityScope(prev => {
+      const codes = prev.companyCodes.includes(code)
+        ? prev.companyCodes.filter(c => c !== code)
+        : [...prev.companyCodes, code];
+      return codes.length === 0
+        ? { type: "global", companyCodes: [] }
+        : { type: "specific", companyCodes: codes };
+    });
+    setCurrentPage(1);
+  };
+
+  const clearEntityScope = () => {
+    setEntityScope({ type: "global", companyCodes: [] });
+    setCurrentPage(1);
+  };
+
+  const getEntityScopeLabel = () => {
+    if (entityScope.type === "global") return "Global (All Scopes)";
+    if (entityScope.companyCodes.length === 1) return entityScope.companyCodes[0];
+    return `${entityScope.companyCodes.length} Entities`;
+  };
+
   const scopedPOs = useMemo(() => {
-    if (selectedCompanyCode === "all") return mockPOs;
-    return mockPOs.filter(po => po.companyCode === selectedCompanyCode);
-  }, [selectedCompanyCode]);
+    if (entityScope.type === "global") return mockPOs;
+    return mockPOs.filter(po => entityScope.companyCodes.includes(po.companyCode));
+  }, [entityScope]);
 
   const kpiMetrics = useMemo(() => {
     const activePOs = scopedPOs.filter(po => po.status !== "Cancelled" && po.status !== "Closed");
@@ -309,7 +346,7 @@ export default function PurchaseOrders() {
     <div className="space-y-6" data-testid="page-purchase-orders">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-3xl font-semibold" data-testid="text-page-title">Purchase Orders</h1>
+          <h1 className="text-2xl font-bold" data-testid="text-page-title">Purchase Orders</h1>
           <p className="text-muted-foreground mt-1 text-sm" data-testid="text-page-subtitle">Master data · loaded from ERP</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
@@ -440,24 +477,53 @@ export default function PurchaseOrders() {
 
       <div className="space-y-3">
         <div className="flex items-center gap-3 flex-wrap">
-          <Select value={selectedCompanyCode} onValueChange={(v) => { setSelectedCompanyCode(v); setCurrentPage(1); }}>
-            <SelectTrigger className="w-[200px]" data-testid="select-company-code">
-              <SelectValue placeholder="All Entities" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Entities</SelectItem>
-              {availableEntities.map((region) => (
-                <div key={region.region}>
-                  <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">{region.region}</div>
-                  {region.entities.map((entity) => (
-                    <SelectItem key={entity.code} value={entity.code}>
-                      {entity.code} · {entity.name}
-                    </SelectItem>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="gap-2 h-9" data-testid="button-scope-selector">
+                <Globe className="h-4 w-4" />
+                {getEntityScopeLabel()}
+                <ChevronDown className="h-3 w-3" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0 z-50" align="start">
+              <div className="p-3 border-b flex items-center justify-between">
+                <h4 className="font-medium text-sm">Filter by Entity</h4>
+                {entityScope.companyCodes.length > 0 && (
+                  <Button variant="ghost" size="sm" onClick={clearEntityScope} className="h-7 text-xs" data-testid="button-clear-entity-scope">
+                    Clear
+                  </Button>
+                )}
+              </div>
+              <ScrollArea className="h-72">
+                <div className="p-2">
+                  {availableEntities.map((region) => (
+                    <div key={region.region} className="mb-3">
+                      <p className="text-xs font-medium text-muted-foreground px-2 mb-1.5 uppercase tracking-wide">{region.region}</p>
+                      {region.entities.map((entity) => (
+                        <label
+                          key={entity.code}
+                          className="flex items-center gap-2.5 px-2 py-2 rounded hover:bg-muted cursor-pointer"
+                          data-testid={`entity-option-${entity.code}`}
+                        >
+                          <Checkbox
+                            checked={entityScope.companyCodes.includes(entity.code)}
+                            onCheckedChange={() => toggleEntityCode(entity.code)}
+                          />
+                          <Building2 className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                            <span className="font-semibold text-sm">{entity.code}</span>
+                            <span className="text-sm text-muted-foreground">-</span>
+                            <span className="text-sm text-muted-foreground truncate">{entity.name}</span>
+                          </div>
+                          {getSourceBadge(entity.erp)}
+                        </label>
+                      ))}
+                    </div>
                   ))}
                 </div>
-              ))}
-            </SelectContent>
-          </Select>
+              </ScrollArea>
+            </PopoverContent>
+          </Popover>
 
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -500,7 +566,7 @@ export default function PurchaseOrders() {
         </div>
       </div>
 
-      <div className="border rounded-md overflow-hidden">
+      <div className="border rounded-md overflow-hidden w-full">
         <Table className="w-full min-w-full">
           <TableHeader>
             <TableRow className="bg-gray-50/50 dark:bg-gray-900/50">
@@ -510,6 +576,7 @@ export default function PurchaseOrders() {
                   <SortIcon field="poNumber" />
                 </button>
               </TableHead>
+              <TableHead className="w-[80px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
               <TableHead className="w-[200px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
                 <button className="flex items-center gap-1.5" onClick={() => handleSort("supplier")} data-testid="sort-supplier">
                   Supplier
@@ -536,7 +603,6 @@ export default function PurchaseOrders() {
                   <SortIcon field="status" />
                 </button>
               </TableHead>
-              <TableHead className="w-[80px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
               <TableHead className="w-[48px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right pr-4">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -561,6 +627,10 @@ export default function PurchaseOrders() {
                     <span className="font-mono text-sm font-semibold text-foreground" data-testid={`text-po-number-${po.id}`}>
                       {po.poNumber}
                     </span>
+                  </TableCell>
+
+                  <TableCell className="align-middle text-center">
+                    {getErpBadge(po.erpSystem)}
                   </TableCell>
 
                   <TableCell className="align-middle">
@@ -603,10 +673,6 @@ export default function PurchaseOrders() {
                     {getStatusBadge(po.status)}
                   </TableCell>
 
-                  <TableCell className="align-middle text-center">
-                    {getErpBadge(po.erpSystem)}
-                  </TableCell>
-
                   <TableCell className="align-middle text-right pr-2" onClick={(e) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -623,7 +689,7 @@ export default function PurchaseOrders() {
                           View PO Detail
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => setLocation(`/invoices?po=${po.poNumber}`)}
+                          onClick={() => setLocation(`/purchase-orders/${po.id}`)}
                           data-testid={`action-view-invoices-${po.id}`}
                         >
                           <FileText className="h-4 w-4 mr-2" />
@@ -635,11 +701,6 @@ export default function PurchaseOrders() {
                         >
                           <ExternalLink className="h-4 w-4 mr-2" />
                           View Supplier Profile
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem data-testid={`action-flag-${po.id}`}>
-                          <Flag className="h-4 w-4 mr-2" />
-                          Flag for Review
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

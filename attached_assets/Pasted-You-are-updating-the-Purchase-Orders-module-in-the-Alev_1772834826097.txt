@@ -1,0 +1,122 @@
+You are updating the Purchase Orders module in the Alevate AP v2.0 React app. Apply the following changes precisely:
+
+---
+
+## 1. PAGE HEADER & TYPOGRAPHY
+
+- The "Purchase Orders" page title should use the same font size and weight as the Suppliers page title (24px, semibold, not bold)
+- The subtitle "Master data · loaded from ERP" should match the Suppliers page subtitle style: smaller muted text, same font-size and color as "Master Data & Portal Management" on the Suppliers page
+- Reduce right-side whitespace in the page header area — ensure the header actions (Sync from ERP, Export) are right-aligned and the layout feels balanced, not sparse
+
+---
+
+## 2. ENTITY SCOPE DROPDOWN
+
+Replace the current "All Entities" dropdown with the exact same Scope Selector component used on the Suppliers list page:
+
+- Label: "Global (All Scopes)" with a globe icon on the left and a chevron on the right
+- Dropdown panel shows entities grouped by region: AMERICAS, EMEA, APAC
+- Each entity row: checkbox + building icon + entity code (bold) + entity name (muted) + ERP badge (SAP=blue, Oracle=red, NetSuite=cyan pill)
+- Selecting an entity filters the PO table to that company code
+- Match the exact visual style, width, and behaviour of the Suppliers page scope selector
+
+---
+
+## 3. TABLE COLUMN ORDER
+
+Reorder the PO list table columns to:
+1. PO Number
+2. ERP (move from current position to 2nd column — colour-coded badge: SAP=blue, Oracle=red, NetSuite=cyan)
+3. Supplier
+4. Type
+5. Date
+6. Amount
+7. Matched (progress bar)
+8. Status
+9. Actions
+
+---
+
+## 4. ROW ACTION MENU — REMOVE "FLAG FOR REVIEW"
+
+In the three-dot (...) row action menu, remove "Flag for Review" entirely.
+
+The menu should contain only:
+- View PO Detail → navigates to /purchase-orders/:poId
+- View Matched Invoices → navigates to /purchase-orders/:poId with Matched Invoices tab active
+- View Supplier Profile → navigates to /suppliers/:supplierId
+
+---
+
+## 5. GOODS RECEIPTS TAB — SCHEMA UPDATES
+
+Update the Goods Receipts tab table as follows:
+
+### Add a "Type" column (2nd column, after GRN/SES Number):
+- Values: "Goods Receipt" (blue pill) | "Service Entry" (purple pill)
+- For Service Entry rows, the "GRN Number" column header becomes the SES Number
+
+### Column order:
+1. GRN / SES Number
+2. Type (Goods Receipt | Service Entry)
+3. Date
+4. PO Line Ref
+5. Material / Service Description
+6. Qty Received / Hours Confirmed
+7. Plant
+8. Delivery Note (keep — this is the supplier delivery note number, distinct from GRN)
+9. Status
+
+### Remove the "Inspection" column entirely.
+
+### Status column values and styling:
+- Posted → green pill
+- Reversed → red pill  
+- Cancelled → grey pill
+
+### For Service Entry Sheet rows, show these fields instead of GRN-specific ones:
+- SES Number (format: SES-YYYY-XXXX)
+- Type: "Service Entry" (purple pill)
+- Date: acceptance date
+- PO Line Ref: line number
+- Service Description: text
+- Hours/Qty Confirmed: number + unit (HR, EA, etc.)
+- Plant: plant code
+- Delivery Note: leave blank/dash for SES rows
+- Status: Open | Accepted | Rejected (with appropriate pill colours: green/amber/red)
+
+---
+
+## 6. INVOICE LINE ITEMS — CREDIT NOTE & MIXED INVOICE SUPPORT
+
+When displaying matched invoices (in the Matched Invoices section on the Overview tab and any invoice line display):
+
+### Credit Note (standalone):
+- Show a "Credit Note" badge (pink/red background) instead of the default invoice type
+- Display the amount in pink (#FA1468) with a minus prefix
+- In the matched invoices list, show a downward arrow icon before the amount
+
+### Mixed Invoice (invoice containing credit lines):
+- The invoice header badge remains "Invoice" 
+- Add a secondary indicator: small grey pill saying "incl. credits"
+- In the line items breakdown, any line with a negative amount displays:
+  - Amount in red/pink
+  - A "Credit" label on that line row
+  - Negative quantity shown explicitly (e.g. -1 EA)
+
+---
+
+## 7. REDUCE TABLE WHITESPACE
+
+- Ensure the data table uses the full available width of the content area
+- Reduce excessive right-side padding/margin — the table should feel full-width, not floating left
+- Table row height: 52px (compact but readable)
+- Align with the same table density as the Suppliers list page
+
+---
+
+## DESIGN CONSISTENCY RULES
+- All changes must match the existing Alevate AP design system: primary pink #FA1468, font Inter, border-radius 8px on cards, muted text #6B7280
+- Do not change any navigation, sidebar, or header chrome
+- Preserve all existing filter tabs (All, Open, Partially Matched, Fully Matched, Closed, Cancelled, Blocked)
+- Preserve the KPI cards at the top of the list page

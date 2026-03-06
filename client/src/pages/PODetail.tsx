@@ -42,6 +42,7 @@ import {
   RefreshCw,
   Flag,
   ArrowRight,
+  ArrowDownRight,
   ChevronDown,
   ChevronUp,
   Truck,
@@ -79,6 +80,7 @@ interface POLineItem {
 
 interface GRNEntry {
   grnNumber: string;
+  type: "Goods Receipt" | "Service Entry";
   grnDate: string;
   poLineReference: string;
   materialReceived: string;
@@ -95,6 +97,8 @@ interface MatchedInvoice {
   amount: number;
   status: string;
   date: string;
+  invoiceType?: "Invoice" | "Credit Note";
+  hasCredits?: boolean;
 }
 
 interface ActivityEvent {
@@ -298,6 +302,7 @@ const mockPOData: Record<string, POData> = {
     grns: [
       {
         grnNumber: "GRN-2024-0088",
+        type: "Goods Receipt",
         grnDate: "Mar 15, 2024",
         poLineReference: "Line 10",
         materialReceived: "Annual Software Licence",
@@ -310,6 +315,7 @@ const mockPOData: Record<string, POData> = {
       },
       {
         grnNumber: "GRN-2024-0091",
+        type: "Goods Receipt",
         grnDate: "Mar 18, 2024",
         poLineReference: "Line 40",
         materialReceived: "Support Contract Q1",
@@ -320,6 +326,32 @@ const mockPOData: Record<string, POData> = {
         grnStatus: "Posted",
         inspectionStatus: "Accepted",
       },
+      {
+        grnNumber: "SES-2024-0045",
+        type: "Service Entry",
+        grnDate: "Mar 20, 2024",
+        poLineReference: "Line 40",
+        materialReceived: "Cloud Infrastructure Setup",
+        quantityReceived: 40,
+        uom: "HR",
+        plant: "US-PLANT-01",
+        deliveryNote: "\u2014",
+        grnStatus: "Accepted",
+        inspectionStatus: "",
+      },
+      {
+        grnNumber: "SES-2024-0048",
+        type: "Service Entry",
+        grnDate: "Mar 25, 2024",
+        poLineReference: "Line 50",
+        materialReceived: "Security Audit Services",
+        quantityReceived: 1,
+        uom: "EA",
+        plant: "US-PLANT-01",
+        deliveryNote: "\u2014",
+        grnStatus: "Open",
+        inspectionStatus: "",
+      },
     ],
     matchedInvoices: [
       {
@@ -327,12 +359,20 @@ const mockPOData: Record<string, POData> = {
         amount: 9360.0,
         status: "Matched",
         date: "Mar 18, 2024",
+        hasCredits: true,
       },
       {
         invoiceNumber: "INV-2024-0877",
         amount: 3120.0,
         status: "Exception",
         date: "Mar 10, 2024",
+      },
+      {
+        invoiceNumber: "CN-2024-0089",
+        amount: -1200,
+        status: "Matched",
+        date: "Mar 22, 2024",
+        invoiceType: "Credit Note",
       },
     ],
     activity: [
@@ -423,7 +463,7 @@ const mockPOData: Record<string, POData> = {
       { lineNumber: "30", materialDescription: "Desk Organizers", materialNumber: "MAT-003", lineType: "Item", quantityOrdered: 20, uom: "EA", netUnitPrice: 45.0, netLineValue: 900.0, quantityReceived: 20, quantityInvoiced: 20, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620200", glAccountName: "Furniture & Fixtures", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
     ],
     grns: [
-      { grnNumber: "GRN-2024-0080", grnDate: "Mar 11, 2024", poLineReference: "Line 10", materialReceived: "A4 Paper (Box)", quantityReceived: 50, uom: "BOX", plant: "US-PLANT-01", deliveryNote: "DN-OFF-2024-0100", grnStatus: "Posted", inspectionStatus: "Accepted" },
+      { grnNumber: "GRN-2024-0080", type: "Goods Receipt", grnDate: "Mar 11, 2024", poLineReference: "Line 10", materialReceived: "A4 Paper (Box)", quantityReceived: 50, uom: "BOX", plant: "US-PLANT-01", deliveryNote: "DN-OFF-2024-0100", grnStatus: "Posted", inspectionStatus: "Accepted" },
     ],
     matchedInvoices: [
       { invoiceNumber: "INV-2024-0850", amount: 3466.67, status: "Matched", date: "Mar 12, 2024" },
@@ -1024,28 +1064,63 @@ function OverviewTab({
               <p className="text-sm text-muted-foreground">No matched invoices</p>
             ) : (
               <div className="space-y-2">
-                {po.matchedInvoices.slice(0, 5).map((inv) => (
-                  <div
-                    key={inv.invoiceNumber}
-                    className="flex items-center justify-between text-sm gap-2 flex-wrap"
-                    data-testid={`row-matched-invoice-${inv.invoiceNumber}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      {inv.status === "Matched" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
-                      ) : inv.status === "Exception" ? (
-                        <AlertTriangle className="h-3.5 w-3.5" style={{ color: "#F59E0B" }} />
-                      ) : (
-                        <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                      )}
-                      <span className="font-mono text-xs font-medium">{inv.invoiceNumber}</span>
+                {po.matchedInvoices.slice(0, 5).map((inv) => {
+                  const isCreditNote = inv.invoiceType === "Credit Note";
+                  return (
+                    <div
+                      key={inv.invoiceNumber}
+                      className="flex items-center justify-between text-sm gap-2 flex-wrap"
+                      data-testid={`row-matched-invoice-${inv.invoiceNumber}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        {inv.status === "Matched" ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
+                        ) : inv.status === "Exception" ? (
+                          <AlertTriangle className="h-3.5 w-3.5" style={{ color: "#F59E0B" }} />
+                        ) : (
+                          <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                        )}
+                        <span className="font-mono text-xs font-medium">{inv.invoiceNumber}</span>
+                        {isCreditNote && (
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{ backgroundColor: "#FDE8EF", color: "#FA1468" }}
+                          >
+                            Credit Note
+                          </Badge>
+                        )}
+                        {!isCreditNote && inv.hasCredits && (
+                          <>
+                            <Badge
+                              className="text-xs no-default-hover-elevate no-default-active-elevate"
+                              style={{ backgroundColor: "#DBEAFE", color: "#2563EB" }}
+                            >
+                              Invoice
+                            </Badge>
+                            <Badge
+                              variant="secondary"
+                              className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            >
+                              incl. credits
+                            </Badge>
+                          </>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {isCreditNote && (
+                          <ArrowDownRight className="h-3.5 w-3.5" style={{ color: "#FA1468" }} />
+                        )}
+                        <span
+                          className="font-mono text-xs"
+                          style={isCreditNote ? { color: "#FA1468" } : undefined}
+                        >
+                          {isCreditNote ? `\u2212${formatCurrency(Math.abs(inv.amount))}` : formatCurrency(inv.amount)}
+                        </span>
+                        <span className="text-xs text-muted-foreground">{inv.date}</span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-xs">{formatCurrency(inv.amount)}</span>
-                      <span className="text-xs text-muted-foreground">{inv.date}</span>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
                 {po.matchedInvoices.length > 5 && (
                   <Link href="/invoices" className="text-xs font-medium hover:underline" style={{ color: "#1F84FF" }} data-testid="link-view-all-invoices">
                     View all {po.matchedInvoices.length} invoices
@@ -1071,8 +1146,23 @@ function OverviewTab({
                     data-testid={`row-grn-summary-${grn.grnNumber}`}
                   >
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
+                      {grn.grnStatus === "Posted" || grn.grnStatus === "Accepted" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
+                      ) : grn.grnStatus === "Open" ? (
+                        <Clock className="h-3.5 w-3.5" style={{ color: "#F59E0B" }} />
+                      ) : (
+                        <AlertTriangle className="h-3.5 w-3.5" style={{ color: "#E53935" }} />
+                      )}
                       <span className="font-mono text-xs font-medium">{grn.grnNumber}</span>
+                      <Badge
+                        className="text-xs no-default-hover-elevate no-default-active-elevate"
+                        style={{
+                          backgroundColor: grn.type === "Goods Receipt" ? "#DBEAFE" : "#EDE9FE",
+                          color: grn.type === "Goods Receipt" ? "#2563EB" : "#7C3AED",
+                        }}
+                      >
+                        {grn.type === "Goods Receipt" ? "GR" : "SES"}
+                      </Badge>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-muted-foreground">{grn.grnDate}</span>
@@ -1080,7 +1170,16 @@ function OverviewTab({
                       <Badge
                         variant="secondary"
                         className="text-xs no-default-hover-elevate no-default-active-elevate"
-                        style={{ backgroundColor: "#DCFCE7", color: "#16A34A" }}
+                        style={{
+                          backgroundColor: grn.grnStatus === "Posted" || grn.grnStatus === "Accepted" ? "#DCFCE7"
+                            : grn.grnStatus === "Open" ? "#FEF9C3"
+                            : grn.grnStatus === "Reversed" || grn.grnStatus === "Rejected" ? "#FEE2E2"
+                            : "#F3F4F6",
+                          color: grn.grnStatus === "Posted" || grn.grnStatus === "Accepted" ? "#16A34A"
+                            : grn.grnStatus === "Open" ? "#CA8A04"
+                            : grn.grnStatus === "Reversed" || grn.grnStatus === "Rejected" ? "#E53935"
+                            : "#6B7280",
+                        }}
                       >
                         {grn.grnStatus}
                       </Badge>
@@ -1275,75 +1374,89 @@ function GoodsReceiptsTab({ po }: { po: POData }) {
     );
   }
 
+  const getGrnStatusStyle = (grn: GRNEntry): { bg: string; text: string } => {
+    if (grn.type === "Service Entry") {
+      switch (grn.grnStatus) {
+        case "Open":
+          return { bg: "#FEF3C7", text: "#D97706" };
+        case "Accepted":
+          return { bg: "#DCFCE7", text: "#16A34A" };
+        case "Rejected":
+          return { bg: "#FEE2E2", text: "#E53935" };
+        default:
+          return { bg: "#F3F4F6", text: "#6B7280" };
+      }
+    }
+    switch (grn.grnStatus) {
+      case "Posted":
+        return { bg: "#DCFCE7", text: "#16A34A" };
+      case "Reversed":
+        return { bg: "#FEE2E2", text: "#E53935" };
+      case "Cancelled":
+        return { bg: "#F3F4F6", text: "#6B7280" };
+      default:
+        return { bg: "#F3F4F6", text: "#6B7280" };
+    }
+  };
+
   return (
     <div data-testid="tab-content-goods-receipts">
       <div className="border rounded-md overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="font-medium">GRN Number</TableHead>
+              <TableHead className="font-medium">GRN / SES Number</TableHead>
+              <TableHead className="font-medium">Type</TableHead>
               <TableHead className="font-medium">Date</TableHead>
               <TableHead className="font-medium">PO Line Ref</TableHead>
-              <TableHead className="font-medium">Material</TableHead>
-              <TableHead className="font-medium text-right">Qty Received</TableHead>
+              <TableHead className="font-medium">Material / Service Description</TableHead>
+              <TableHead className="font-medium text-right">Qty Received / Hours Confirmed</TableHead>
               <TableHead className="font-medium">Plant</TableHead>
               <TableHead className="font-medium">Delivery Note</TableHead>
               <TableHead className="font-medium">Status</TableHead>
-              <TableHead className="font-medium">Inspection</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {po.grns.map((grn) => (
-              <TableRow key={grn.grnNumber} data-testid={`row-grn-${grn.grnNumber}`}>
-                <TableCell className="font-mono text-sm font-medium">{grn.grnNumber}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{grn.grnDate}</TableCell>
-                <TableCell className="text-sm">{grn.poLineReference}</TableCell>
-                <TableCell className="text-sm">{grn.materialReceived}</TableCell>
-                <TableCell className="text-right text-sm">
-                  {grn.quantityReceived} <span className="text-muted-foreground">{grn.uom}</span>
-                </TableCell>
-                <TableCell className="text-sm text-muted-foreground">{grn.plant}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {grn.deliveryNote || "\u2014"}
-                </TableCell>
-                <TableCell>
-                  <Badge
-                    className="text-xs no-default-hover-elevate no-default-active-elevate"
-                    style={{
-                      backgroundColor: grn.grnStatus === "Posted" ? "#DCFCE7" : "#FEE2E2",
-                      color: grn.grnStatus === "Posted" ? "#16A34A" : "#E53935",
-                    }}
-                  >
-                    {grn.grnStatus}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {grn.inspectionStatus === "\u2014" || !grn.inspectionStatus ? (
-                    <span className="text-sm text-muted-foreground">{"\u2014"}</span>
-                  ) : (
+            {po.grns.map((grn) => {
+              const statusStyle = getGrnStatusStyle(grn);
+              return (
+                <TableRow key={grn.grnNumber} data-testid={`row-grn-${grn.grnNumber}`}>
+                  <TableCell className="font-mono text-sm font-medium">{grn.grnNumber}</TableCell>
+                  <TableCell>
                     <Badge
                       className="text-xs no-default-hover-elevate no-default-active-elevate"
                       style={{
-                        backgroundColor:
-                          grn.inspectionStatus === "Accepted"
-                            ? "#DCFCE7"
-                            : grn.inspectionStatus === "Rejected"
-                              ? "#FEE2E2"
-                              : "#FEF9C3",
-                        color:
-                          grn.inspectionStatus === "Accepted"
-                            ? "#16A34A"
-                            : grn.inspectionStatus === "Rejected"
-                              ? "#E53935"
-                              : "#CA8A04",
+                        backgroundColor: grn.type === "Goods Receipt" ? "#DBEAFE" : "#EDE9FE",
+                        color: grn.type === "Goods Receipt" ? "#2563EB" : "#7C3AED",
                       }}
                     >
-                      {grn.inspectionStatus}
+                      {grn.type}
                     </Badge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{grn.grnDate}</TableCell>
+                  <TableCell className="text-sm">{grn.poLineReference}</TableCell>
+                  <TableCell className="text-sm">{grn.materialReceived}</TableCell>
+                  <TableCell className="text-right text-sm">
+                    {grn.quantityReceived} <span className="text-muted-foreground">{grn.uom}</span>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{grn.plant}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {grn.deliveryNote || "\u2014"}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      className="text-xs no-default-hover-elevate no-default-active-elevate"
+                      style={{
+                        backgroundColor: statusStyle.bg,
+                        color: statusStyle.text,
+                      }}
+                    >
+                      {grn.grnStatus}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
