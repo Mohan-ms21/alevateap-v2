@@ -1683,6 +1683,15 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
   );
 }
 
+function FieldRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm text-foreground">{value || "\u2014"}</span>
+    </div>
+  );
+}
+
 function TaxComplianceTab({ supplier }: { supplier: SupplierData }) {
   return (
     <div className="space-y-6">
