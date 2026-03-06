@@ -51,19 +51,22 @@ Alevate AP features a multi-tenancy and multi-ERP architecture, ensuring isolate
 ## Key Feature Notes
 
 ### Supplier 360 Profile Page
-The Supplier 360 Profile page (`client/src/pages/SupplierProfile.tsx`, ~1600 lines) provides a comprehensive supplier detail view at route `/suppliers/:supplierId`.
+The Supplier 360 Profile page (`client/src/pages/SupplierProfile.tsx`, ~2200 lines) provides a comprehensive supplier detail view at route `/suppliers/:supplierId`.
 
-**Page Header**: Breadcrumb (Suppliers > Name), 56px gradient avatar with initials, supplier name/ID/country/ERP badge/status badge, KPI strip (5 tiles: Spend YTD, Risk Score, Match Rate, Unused Credits, Portal Status), Edit and More action buttons.
+**ERP vs Alevate Field Ownership Model**: Fields are split into ERP-owned (locked with tooltip: "Managed in [ERP]. To update, change in your ERP system — changes will appear in Alevate on the next sync.") and Alevate-owned (editable). Only 3 fields are editable: `vendorCategory`, `invoiceSubmissionMethod`, `preferredInvoiceFormat`. Edit mode shows these as dropdowns; all ERP fields remain read-only with lock icons.
 
-**6 Tabs**:
-- **Overview**: Two-column layout (65/35). Left: Identity Summary, Address (with Maps link), Entity Assignments, Payment Configuration. Right: Risk & Performance SVG gauge (0-100 arc), Portal Status, Vendor Trust (3-segment pill bar), Internal Notes.
-- **Identity**: Name & Classification fields with ERP lock icons, Address fields, Entity Assignments table. View/edit mode toggle.
-- **Banking**: Bank account cards with masked account numbers (eye toggle reveal), Primary badge, Copy button, Edit/Delete. Warning banner if bank changed. VAT Registration sub-table.
-- **Contacts**: Grid of contact cards (3/row) with avatars, contact type badges, email links, addresses. "+ Add Contact" dashed card.
+**Page Header**: Breadcrumb (Suppliers > Name), 56px gradient avatar with initials, supplier name/ID/country/ERP badge/status badge, KPI strip (5 tiles: Spend YTD, Risk Score, Match Rate, Unused Credits, Trust Score), Watchlist toggle (star icon), Edit and More action buttons.
+
+**7 Tabs**:
+- **Overview**: Two-column layout (65/35). Left: Identity Summary, Address (with Maps link), Entity Assignments, Payment Configuration. Right: Risk & Performance SVG gauge (0-100 arc), Vendor Trust with manual override dropdown (High/Medium/Low), Internal Notes.
+- **Identity**: Name & Classification fields with ERP lock icons + tooltips, Address fields (all locked), Entity Assignments table. Edit mode only shows dropdowns for Alevate-owned fields (vendorCategory, invoiceSubmissionMethod, preferredInvoiceFormat). Save button disabled until a change is made.
+- **Banking**: Bank account cards with masked account numbers (eye toggle reveal), Primary badge, Copy button. All fields show lock icons with ERP-managed tooltips. No Add/Edit/Delete buttons. Each card shows ERP-managed message and "Request ERP Change" button. VAT table rows show lock icons, no edit buttons.
+- **Contacts**: Grid of contact cards (3/row). ERP-sourced contacts show lock icon + no Edit button. Alevate-managed contacts show "Alevate" badge + Edit/Delete buttons. "Add Alevate Contact" dashed card preserved.
 - **Tax & Compliance**: Tax Identification fields, Withholding Tax (conditional amber banner), VAT Accounts table, Compliance Status (3 verification rows).
+- **Portal**: 5 sections — (1) Portal Status Card with 4 states (not_invited/grey dashed, invited/amber, registered/green, deactivated/red) with state-appropriate action buttons; (2) Invoice Submission Preferences; (3) Portal User Accounts table with Invite/Revoke actions; (4) Communication Log table (bounced rows amber-highlighted); (5) Activity Summary with 3 stat tiles (Invoices Submitted, Adoption Rate, Avg Submission Time). Portal tab has status dot indicator on tab label.
 - **Activity**: Date range filter (7d/30d/90d/Custom), event type filter, reverse-chronological feed with typed icons/colors (10 event types), "Load More" pagination.
 
-**Mock Data**: 3 suppliers (V-1001 Acme Corp, V-1003 Global Logistics, V-1008 Metro Cleaning) with full field coverage. Null-guard shows "Supplier Not Found" for unknown IDs.
+**Mock Data**: 3 suppliers (V-1001 Acme Corp = registered portal, V-1003 Global Logistics = invited, V-1008 Metro Cleaning = deactivated) with full field coverage including portal users, communication logs, and portal stats. Contacts have `source: "erp"|"alevate"` field. Null-guard shows "Supplier Not Found" for unknown IDs.
 
 **Navigation**: Triggered from Suppliers list "View 360 Profile" in row action menu. Route: `/suppliers/:supplierId` registered in App.tsx.
 *   **Identity Management**: Azure AD

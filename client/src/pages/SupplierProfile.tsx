@@ -66,6 +66,10 @@ import {
   StickyNote,
   X,
   Save,
+  Globe,
+  Star,
+  StarOff,
+  ArrowRight,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -109,6 +113,23 @@ interface Contact {
   contactRegion: string;
   contactPostalcode: string;
   contactCountryCode: string;
+  source: "erp" | "alevate";
+}
+
+interface PortalUser {
+  name: string;
+  email: string;
+  role: string;
+  lastLogin: string;
+  status: "active" | "inactive";
+}
+
+interface PortalCommEntry {
+  date: string;
+  event: string;
+  sentTo: string;
+  sentBy: string;
+  status: "delivered" | "bounced" | "pending";
 }
 
 interface ActivityEvent {
@@ -184,32 +205,42 @@ interface SupplierData {
   whtTaxCode?: string;
   whtType?: string;
   form1099Box?: string;
+  preferredInvoiceFormat: string;
+  watchlistFlag: boolean;
+  portalInvitedOn?: string;
+  portalInvitedBy?: string;
+  portalInviteEmail?: string;
+  portalLastActivity?: string;
+  portalDeactivatedOn?: string;
+  portalDeactivatedBy?: string;
+  portalDeactivationReason?: string;
+  portalUsers: PortalUser[];
+  portalCommunicationLog: PortalCommEntry[];
+  portalInvoicesSubmitted: number;
+  portalAdoptionRate: number;
+  portalAvgSubmissionTime: number;
 }
 
 interface EditableSupplierFields {
   vendorCategory: string;
-  isOneTimeSupplier: boolean;
-  isBlockedForPosting: boolean;
-  headOfficeNumber: string;
-  alternativePayee: string;
-  purchaseOrderCurrency: string;
-  accountingClerkEmail: string;
-  supplierPhoneNumber: string;
   invoiceSubmissionMethod: string;
+  preferredInvoiceFormat: string;
 }
 
 function getEditableFields(supplier: SupplierData): EditableSupplierFields {
   return {
     vendorCategory: supplier.vendorCategory,
-    isOneTimeSupplier: supplier.isOneTimeSupplier,
-    isBlockedForPosting: supplier.isBlockedForPosting,
-    headOfficeNumber: supplier.headOfficeNumber || "",
-    alternativePayee: supplier.alternativePayee || "",
-    purchaseOrderCurrency: supplier.purchaseOrderCurrency,
-    accountingClerkEmail: supplier.accountingClerkEmail,
-    supplierPhoneNumber: supplier.supplierPhoneNumber,
     invoiceSubmissionMethod: supplier.invoiceSubmissionMethod,
+    preferredInvoiceFormat: supplier.preferredInvoiceFormat,
   };
+}
+
+function hasEditChanges(original: SupplierData, editData: EditableSupplierFields): boolean {
+  return (
+    editData.vendorCategory !== original.vendorCategory ||
+    editData.invoiceSubmissionMethod !== original.invoiceSubmissionMethod ||
+    editData.preferredInvoiceFormat !== original.preferredInvoiceFormat
+  );
 }
 
 const mockSuppliers: Record<string, SupplierData> = {
@@ -290,6 +321,18 @@ const mockSuppliers: Record<string, SupplierData> = {
         contactRegion: "NY",
         contactPostalcode: "10001",
         contactCountryCode: "US",
+        source: "erp",
+      },
+      {
+        contactType: "AP",
+        contactFullName: "David Chen",
+        contactEmail: "d.chen@acme.com",
+        contactAddress: "42 Wall Street",
+        contactCity: "New York",
+        contactRegion: "NY",
+        contactPostalcode: "10001",
+        contactCountryCode: "US",
+        source: "alevate",
       }
     ],
     activity: [
@@ -308,6 +351,24 @@ const mockSuppliers: Record<string, SupplierData> = {
     status: "active",
     reconciliationAccount: "160000",
     memberSince: "Jan 2023",
+    preferredInvoiceFormat: "PDF",
+    watchlistFlag: false,
+    portalInvitedOn: "2024-02-20",
+    portalInvitedBy: "Sarah Johnson",
+    portalInviteEmail: "martha@acme.com",
+    portalLastActivity: "Today, 07:45 AM",
+    portalUsers: [
+      { name: "Martha Smith", email: "martha@acme.com", role: "Admin", lastLogin: "Today, 07:45 AM", status: "active" },
+      { name: "John Dwight", email: "john@acme.com", role: "Viewer", lastLogin: "Mar 1, 2026", status: "active" },
+    ],
+    portalCommunicationLog: [
+      { date: "Mar 14, 2024", event: "Registration Confirmed", sentTo: "martha@acme.com", sentBy: "System", status: "delivered" },
+      { date: "Mar 1, 2024", event: "Portal Invitation", sentTo: "martha@acme.com", sentBy: "Sarah Johnson", status: "delivered" },
+      { date: "Feb 28, 2024", event: "Portal Invitation", sentTo: "martha@acme.com", sentBy: "Sarah Johnson", status: "bounced" },
+    ],
+    portalInvoicesSubmitted: 23,
+    portalAdoptionRate: 49,
+    portalAvgSubmissionTime: 4.2,
   },
   "3": {
     id: "V-1003",
@@ -383,6 +444,7 @@ const mockSuppliers: Record<string, SupplierData> = {
         contactRegion: "TK",
         contactPostalcode: "100-0001",
         contactCountryCode: "JP",
+        source: "erp",
       },
       {
         contactType: "Finance",
@@ -393,6 +455,7 @@ const mockSuppliers: Record<string, SupplierData> = {
         contactRegion: "TK",
         contactPostalcode: "100-0001",
         contactCountryCode: "JP",
+        source: "erp",
       }
     ],
     activity: [
@@ -406,6 +469,18 @@ const mockSuppliers: Record<string, SupplierData> = {
     whtType: "JP WHT",
     reconciliationAccount: "210000",
     memberSince: "Jun 2023",
+    preferredInvoiceFormat: "PEPPOL",
+    watchlistFlag: true,
+    portalInvitedOn: "2026-03-01",
+    portalInvitedBy: "Sarah Johnson",
+    portalInviteEmail: "y.tanaka@globallogistics.com",
+    portalUsers: [],
+    portalCommunicationLog: [
+      { date: "Mar 1, 2026", event: "Portal Invitation", sentTo: "y.tanaka@globallogistics.com", sentBy: "Sarah Johnson", status: "delivered" },
+    ],
+    portalInvoicesSubmitted: 0,
+    portalAdoptionRate: 0,
+    portalAvgSubmissionTime: 0,
   },
   "8": {
     id: "V-1008",
@@ -431,7 +506,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     whtSubject: false,
     form1099Required: true,
     vendorCategory: "standard",
-    portalStatus: "registered",
+    portalStatus: "deactivated",
     portalRegistrationDate: "2023-11-01",
     invoiceSubmissionMethod: "Email",
     onboardingStatus: "complete",
@@ -464,6 +539,7 @@ const mockSuppliers: Record<string, SupplierData> = {
         contactRegion: "CA",
         contactPostalcode: "90001",
         contactCountryCode: "US",
+        source: "alevate",
       }
     ],
     activity: [
@@ -475,6 +551,19 @@ const mockSuppliers: Record<string, SupplierData> = {
     form1099Box: "NEC Box 1",
     reconciliationAccount: "160000",
     memberSince: "Nov 2023",
+    preferredInvoiceFormat: "CSV",
+    watchlistFlag: false,
+    portalDeactivatedOn: "2026-02-20",
+    portalDeactivatedBy: "Mohanraja Sivakumar",
+    portalDeactivationReason: "Supplier contract ended",
+    portalUsers: [],
+    portalCommunicationLog: [
+      { date: "Nov 1, 2023", event: "Registration Confirmed", sentTo: "linda@metrocleaning.com", sentBy: "System", status: "delivered" },
+      { date: "Oct 28, 2023", event: "Portal Invitation", sentTo: "linda@metrocleaning.com", sentBy: "Admin", status: "delivered" },
+    ],
+    portalInvoicesSubmitted: 5,
+    portalAdoptionRate: 42,
+    portalAvgSubmissionTime: 6.1,
   },
 };
 
@@ -586,12 +675,6 @@ function VendorCategoryBadge({ category }: { category: string }) {
   );
 }
 
-function PortalStatusBadge({ status }: { status: string }) {
-  if (status === "registered") return <Badge className="bg-[#DCFCE7] text-[#16A34A] dark:bg-green-900/30 dark:text-green-400 border-0">Registered</Badge>;
-  if (status === "invited") return <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border-0">Invited</Badge>;
-  if (status === "declined") return <Badge className="bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 border-0">Declined</Badge>;
-  return <Badge variant="secondary">Not Invited</Badge>;
-}
 
 function RiskScoreGauge({ score }: { score: number }) {
   const getColor = () => {
@@ -697,7 +780,7 @@ function FieldGrid({ fields }: { fields: { label: string; value: React.ReactNode
   );
 }
 
-type TabId = "overview" | "identity" | "banking" | "contacts" | "tax" | "activity";
+type TabId = "overview" | "identity" | "banking" | "contacts" | "tax" | "portal" | "activity";
 
 const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
@@ -705,6 +788,7 @@ const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: 
   { id: "banking", label: "Banking", icon: CreditCard },
   { id: "contacts", label: "Contacts", icon: Users },
   { id: "tax", label: "Tax & Compliance", icon: Shield },
+  { id: "portal", label: "Portal", icon: Globe },
   { id: "activity", label: "Activity", icon: Clock },
 ];
 
@@ -716,11 +800,17 @@ export default function SupplierProfile() {
   const [revealedAccounts, setRevealedAccounts] = useState<Set<string>>(new Set());
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState<EditableSupplierFields | null>(null);
+  const [watchlistFlag, setWatchlistFlag] = useState(supplier?.watchlistFlag ?? false);
+  const [trustScore, setTrustScore] = useState(supplier?.vendorTrustScore ?? "medium");
   const { toast } = useToast();
 
   useEffect(() => {
     setIsEditing(false);
     setEditData(null);
+    if (supplier) {
+      setWatchlistFlag(supplier.watchlistFlag);
+      setTrustScore(supplier.vendorTrustScore);
+    }
   }, [supplierId]);
 
   const startEditing = useCallback(() => {
@@ -737,19 +827,17 @@ export default function SupplierProfile() {
 
   const saveEditing = useCallback(() => {
     if (!supplier || !editData) return;
+    if (!hasEditChanges(supplier, editData)) {
+      cancelEditing();
+      return;
+    }
     supplier.vendorCategory = editData.vendorCategory;
-    supplier.isOneTimeSupplier = editData.isOneTimeSupplier;
-    supplier.isBlockedForPosting = editData.isBlockedForPosting;
-    supplier.headOfficeNumber = editData.headOfficeNumber || undefined;
-    supplier.alternativePayee = editData.alternativePayee || undefined;
-    supplier.purchaseOrderCurrency = editData.purchaseOrderCurrency;
-    supplier.accountingClerkEmail = editData.accountingClerkEmail;
-    supplier.supplierPhoneNumber = editData.supplierPhoneNumber;
     supplier.invoiceSubmissionMethod = editData.invoiceSubmissionMethod;
+    supplier.preferredInvoiceFormat = editData.preferredInvoiceFormat;
     setIsEditing(false);
     setEditData(null);
     toast({ title: "Changes saved", description: "Supplier details have been updated successfully." });
-  }, [supplier, editData, toast]);
+  }, [supplier, editData, toast, cancelEditing]);
 
   const updateField = useCallback(<K extends keyof EditableSupplierFields>(field: K, value: EditableSupplierFields[K]) => {
     setEditData((prev) => prev ? { ...prev, [field]: value } : prev);
@@ -837,13 +925,35 @@ export default function SupplierProfile() {
           </div>
 
           <div className="flex items-center gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className={`toggle-elevate ${watchlistFlag ? "toggle-elevated" : ""}`}
+                  onClick={() => {
+                    const next = !watchlistFlag;
+                    setWatchlistFlag(next);
+                    toast({ title: next ? "Added to Watchlist" : "Removed from Watchlist" });
+                  }}
+                  data-testid="button-watchlist-toggle"
+                >
+                  {watchlistFlag ? <Star className="h-4 w-4 text-[#F59E0B]" /> : <StarOff className="h-4 w-4" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{watchlistFlag ? "Remove from Watchlist" : "Add to Watchlist"}</TooltipContent>
+            </Tooltip>
             {isEditing ? (
               <>
                 <Button variant="outline" onClick={cancelEditing} data-testid="button-cancel-edit">
                   <X className="h-4 w-4 mr-1.5" />
                   Cancel
                 </Button>
-                <Button onClick={saveEditing} data-testid="button-save-supplier">
+                <Button
+                  onClick={saveEditing}
+                  disabled={!editData || !hasEditChanges(supplier, editData)}
+                  data-testid="button-save-supplier"
+                >
                   <Save className="h-4 w-4 mr-1.5" />
                   Save Changes
                 </Button>
@@ -889,7 +999,7 @@ export default function SupplierProfile() {
           <KpiTile label="Risk Score" value={String(supplier.riskScore)} sub={supplier.riskLevel === "low" ? "Low Risk" : supplier.riskLevel === "medium" ? "Medium Risk" : "High Risk"} valueColor={getRiskColor(supplier.riskScore)} />
           <KpiTile label="Match Rate" value={`${supplier.matchRate}%`} sub="Last 90 days" />
           <KpiTile label="Unused Credits" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across 2 invoices" : "No credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
-          <KpiTile label="Portal Status" value={supplier.portalStatus === "registered" ? "Registered" : supplier.portalStatus === "invited" ? "Invited" : "Not Invited"} sub={supplier.portalRegistrationDate ? `Since ${formatDate(supplier.portalRegistrationDate)}` : "\u2014"} badge={<PortalStatusBadge status={supplier.portalStatus} />} />
+          <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Vendor Trust" />
         </div>
       </div>
 
@@ -900,6 +1010,12 @@ export default function SupplierProfile() {
             const isActive = activeTab === tab.id;
             const showContactBadge = tab.id === "contacts" && supplier.contacts.length > 1;
             const showTaxBadge = tab.id === "tax" && (supplier.whtSubject || supplier.form1099Required);
+            const portalDotColor = tab.id === "portal" ? (
+              supplier.portalStatus === "registered" ? "bg-[#16A34A]" :
+              supplier.portalStatus === "invited" ? "bg-[#F59E0B]" :
+              supplier.portalStatus === "deactivated" ? "bg-[#E53935]" :
+              "bg-gray-400"
+            ) : null;
             return (
               <button
                 key={tab.id}
@@ -921,6 +1037,9 @@ export default function SupplierProfile() {
                 {showTaxBadge && (
                   <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                 )}
+                {portalDotColor && (
+                  <span className={`h-2 w-2 rounded-full ${portalDotColor}`} data-testid="indicator-portal-status" />
+                )}
               </button>
             );
           })}
@@ -928,7 +1047,7 @@ export default function SupplierProfile() {
       </div>
 
       <div className="flex-1 p-6">
-        {activeTab === "overview" && <OverviewTab supplier={supplier} />}
+        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} setTrustScore={setTrustScore} />}
         {activeTab === "identity" && (
           <IdentityTab
             supplier={supplier}
@@ -945,6 +1064,7 @@ export default function SupplierProfile() {
             revealedAccounts={revealedAccounts}
             toggleReveal={toggleReveal}
             copyToClipboard={copyToClipboard}
+            toast={toast}
           />
         )}
         {activeTab === "contacts" && (
@@ -952,6 +1072,9 @@ export default function SupplierProfile() {
         )}
         {activeTab === "tax" && (
           <TaxComplianceTab supplier={supplier} />
+        )}
+        {activeTab === "portal" && (
+          <PortalTab supplier={supplier} toast={toast} />
         )}
         {activeTab === "activity" && (
           <ActivityTab supplier={supplier} />
@@ -975,7 +1098,7 @@ function KpiTile({ label, value, sub, valueColor, badge }: { label: string; valu
   );
 }
 
-function OverviewTab({ supplier }: { supplier: SupplierData }) {
+function OverviewTab({ supplier, trustScore, setTrustScore }: { supplier: SupplierData; trustScore: string; setTrustScore: (v: string) => void }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_0.54fr] gap-5">
       <div className="flex flex-col gap-5">
@@ -1067,53 +1190,28 @@ function OverviewTab({ supplier }: { supplier: SupplierData }) {
           </div>
         </SectionCard>
 
-        <SectionCard title="Portal Status">
-          <div className="flex flex-col items-center text-center gap-2 py-2">
-            {supplier.portalStatus === "registered" && (
-              <>
-                <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                  <CheckCircle2 className="h-6 w-6 text-[#16A34A]" />
-                </div>
-                <span className="text-sm font-medium text-[#16A34A]">Portal Active</span>
-                <span className="text-xs text-muted-foreground">Registered {formatDate(supplier.portalRegistrationDate)}</span>
-                <Badge variant="secondary" className="mt-1">{supplier.invoiceSubmissionMethod}</Badge>
-              </>
-            )}
-            {supplier.portalStatus === "invited" && (
-              <>
-                <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-[#F59E0B]" />
-                </div>
-                <span className="text-sm font-medium text-[#F59E0B]">Invitation Sent</span>
-                <Button variant="ghost" className="text-[hsl(var(--link))] text-sm p-0 h-auto" data-testid="button-resend-invitation">
-                  Resend Invitation
-                </Button>
-              </>
-            )}
-            {supplier.portalStatus === "not_invited" && (
-              <>
-                <div className="h-12 w-12 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
-                  <Users className="h-6 w-6 text-muted-foreground" />
-                </div>
-                <span className="text-sm font-medium text-muted-foreground">Not Invited Yet</span>
-                <Button data-testid="button-send-invitation">Send Invitation</Button>
-              </>
-            )}
-          </div>
-          <Separator className="my-3" />
-          <div className="text-sm text-muted-foreground flex items-center gap-1.5">
-            Invoice Submission Method: <span className="font-medium text-foreground">{supplier.invoiceSubmissionMethod}</span>
-          </div>
-        </SectionCard>
-
         <SectionCard title="Vendor Trust">
           <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-foreground">
-                {supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"}
+                {trustScore === "high" ? "High" : trustScore === "medium" ? "Medium" : "Low"}
               </span>
+              <Select
+                value={trustScore}
+                onValueChange={setTrustScore}
+              >
+                <SelectTrigger className="w-[140px]" data-testid="select-trust-override">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="high">High</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="low">Low</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <TrustScorePill level={supplier.vendorTrustScore} />
+            <TrustScorePill level={trustScore} />
+            <p className="text-[11px] text-muted-foreground">Manual override &mdash; use dropdown to adjust trust score</p>
             <div className="mt-2 space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
@@ -1173,7 +1271,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
       {isEditing && (
         <div className="flex items-center gap-3 p-3 rounded-md bg-blue-50 border border-blue-200 dark:bg-blue-900/20 dark:border-blue-800" data-testid="banner-editing-mode">
           <Edit className="h-4 w-4 text-[#1F84FF] flex-shrink-0" />
-          <p className="text-sm text-foreground flex-1">You are editing this supplier. Fields with a lock icon are synced from the ERP system and cannot be modified here.</p>
+          <p className="text-sm text-foreground flex-1">You are editing this supplier. Fields with a lock icon are managed in {supplier.sourceSystem} and cannot be modified here.</p>
         </div>
       )}
 
@@ -1182,100 +1280,44 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Name & Classification</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-              <ReadOnlyField label="Supplier Number" value={<span className="font-mono">{supplier.supplierNumber}</span>} locked />
-              <ReadOnlyField label="ERP System" value={<ErpBadge erp={supplier.sourceSystem} />} locked />
-              <ReadOnlyField label="Legal Name (Line 1)" value={supplier.supplierNameLine1} locked />
-              <ReadOnlyField label="Name Line 2" value={supplier.supplierNameLine2 || "\u2014"} locked />
-              <ReadOnlyField label="Name Line 3" value={supplier.supplierNameLine3 || "\u2014"} locked />
-              <ReadOnlyField label="Account Group" value={supplier.supplierAccountGroup} locked />
-              <ReadOnlyField label="Industry Sector" value={supplier.industry || "\u2014"} locked />
+              <LockedField label="Supplier Number" value={<span className="font-mono">{supplier.supplierNumber}</span>} erp={supplier.sourceSystem} />
+              <LockedField label="ERP System" value={<ErpBadge erp={supplier.sourceSystem} />} erp={supplier.sourceSystem} />
+              <LockedField label="Legal Name (Line 1)" value={supplier.supplierNameLine1} erp={supplier.sourceSystem} />
+              <LockedField label="Name Line 2" value={supplier.supplierNameLine2 || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="Name Line 3" value={supplier.supplierNameLine3 || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} />
+              <LockedField label="Industry Sector" value={supplier.industry || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="One-Time Supplier" value={supplier.isOneTimeSupplier ? "Yes" : "No"} erp={supplier.sourceSystem} />
+              <LockedField label="Blocked for Posting" value={
+                <span className={supplier.isBlockedForPosting ? "text-[#E53935] font-medium" : ""}>
+                  {supplier.isBlockedForPosting ? "Yes" : "No"}
+                </span>
+              } erp={supplier.sourceSystem} />
+              <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} />
 
               {isEditing && editData ? (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Vendor Category</span>
-                    <Select
-                      value={editData.vendorCategory}
-                      onValueChange={(val) => updateField("vendorCategory", val)}
-                    >
-                      <SelectTrigger data-testid="select-vendor-category">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="strategic">Strategic</SelectItem>
-                        <SelectItem value="preferred">Preferred</SelectItem>
-                        <SelectItem value="approved">Approved</SelectItem>
-                        <SelectItem value="standard">Standard</SelectItem>
-                        <SelectItem value="provisional">Provisional</SelectItem>
-                        <SelectItem value="under_review">Under Review</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">One-Time Supplier</span>
-                    <Select
-                      value={editData.isOneTimeSupplier ? "yes" : "no"}
-                      onValueChange={(val) => updateField("isOneTimeSupplier", val === "yes")}
-                    >
-                      <SelectTrigger data-testid="select-one-time-supplier">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Blocked for Posting</span>
-                    <Select
-                      value={editData.isBlockedForPosting ? "yes" : "no"}
-                      onValueChange={(val) => updateField("isBlockedForPosting", val === "yes")}
-                    >
-                      <SelectTrigger data-testid="select-blocked-posting">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="yes">Yes</SelectItem>
-                        <SelectItem value="no">No</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Head Office Number</span>
-                    <Input
-                      value={editData.headOfficeNumber}
-                      onChange={(e) => updateField("headOfficeNumber", e.target.value)}
-                      placeholder="Enter head office number"
-                      data-testid="input-head-office"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Alternative Payee</span>
-                    <Input
-                      value={editData.alternativePayee}
-                      onChange={(e) => updateField("alternativePayee", e.target.value)}
-                      placeholder="Enter alternative payee"
-                      data-testid="input-alternative-payee"
-                    />
-                  </div>
-                </>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs text-muted-foreground">Vendor Category</span>
+                  <Select
+                    value={editData.vendorCategory}
+                    onValueChange={(val) => updateField("vendorCategory", val)}
+                  >
+                    <SelectTrigger data-testid="select-vendor-category">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="strategic">Strategic</SelectItem>
+                      <SelectItem value="preferred">Preferred</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="standard">Standard</SelectItem>
+                      <SelectItem value="one_time">One-Time</SelectItem>
+                      <SelectItem value="high_risk">High-Risk</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               ) : (
-                <>
-                  <ReadOnlyField label="Vendor Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
-                  <ReadOnlyField label="One-Time Supplier" value={supplier.isOneTimeSupplier ? "Yes" : "No"} />
-                  <ReadOnlyField label="Blocked for Posting" value={
-                    <span className={supplier.isBlockedForPosting ? "text-[#E53935] font-medium" : ""}>
-                      {supplier.isBlockedForPosting ? "Yes" : "No"}
-                    </span>
-                  } />
-                  <ReadOnlyField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} />
-                  <ReadOnlyField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} />
-                </>
+                <ReadOnlyField label="Vendor Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
               )}
             </div>
           </div>
@@ -1285,35 +1327,12 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Contact & Communication</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              <LockedField label="Phone Number" value={supplier.supplierPhoneNumber} erp={supplier.sourceSystem} />
+              <LockedField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} erp={supplier.sourceSystem} />
+              <LockedField label="Default Currency" value={supplier.purchaseOrderCurrency} erp={supplier.sourceSystem} />
+
               {isEditing && editData ? (
                 <>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Phone Number</span>
-                    <Input
-                      value={editData.supplierPhoneNumber}
-                      onChange={(e) => updateField("supplierPhoneNumber", e.target.value)}
-                      placeholder="Enter phone number"
-                      data-testid="input-phone"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Accounting Clerk Email</span>
-                    <Input
-                      value={editData.accountingClerkEmail}
-                      onChange={(e) => updateField("accountingClerkEmail", e.target.value)}
-                      placeholder="Enter email"
-                      data-testid="input-clerk-email"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Default Currency</span>
-                    <Input
-                      value={editData.purchaseOrderCurrency}
-                      onChange={(e) => updateField("purchaseOrderCurrency", e.target.value)}
-                      placeholder="e.g. USD"
-                      data-testid="input-currency"
-                    />
-                  </div>
                   <div className="flex flex-col gap-1.5">
                     <span className="text-xs text-muted-foreground">Invoice Submission Method</span>
                     <Select
@@ -1324,22 +1343,37 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Portal">Portal</SelectItem>
-                        <SelectItem value="Portal Upload">Portal Upload</SelectItem>
-                        <SelectItem value="Email">Email</SelectItem>
-                        <SelectItem value="Email (AP@)">Email (AP@)</SelectItem>
                         <SelectItem value="EDI">EDI</SelectItem>
-                        <SelectItem value="Paper / Scan">Paper / Scan</SelectItem>
+                        <SelectItem value="Portal">Portal</SelectItem>
+                        <SelectItem value="Email">Email</SelectItem>
+                        <SelectItem value="API">API</SelectItem>
+                        <SelectItem value="Paper">Paper</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-xs text-muted-foreground">Preferred Invoice Format</span>
+                    <Select
+                      value={editData.preferredInvoiceFormat}
+                      onValueChange={(val) => updateField("preferredInvoiceFormat", val)}
+                    >
+                      <SelectTrigger data-testid="select-invoice-format">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="PDF">PDF</SelectItem>
+                        <SelectItem value="PEPPOL">PEPPOL</SelectItem>
+                        <SelectItem value="X12 810">X12 810</SelectItem>
+                        <SelectItem value="UBL">UBL</SelectItem>
+                        <SelectItem value="CSV">CSV</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                 </>
               ) : (
                 <>
-                  <ReadOnlyField label="Phone Number" value={supplier.supplierPhoneNumber} />
-                  <ReadOnlyField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} />
-                  <ReadOnlyField label="Default Currency" value={supplier.purchaseOrderCurrency} />
                   <ReadOnlyField label="Invoice Submission Method" value={supplier.invoiceSubmissionMethod} />
+                  <ReadOnlyField label="Preferred Invoice Format" value={supplier.preferredInvoiceFormat} />
                 </>
               )}
             </div>
@@ -1349,19 +1383,17 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
 
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Address</h4>
-            <FieldGrid
-              fields={[
-                { label: "House Number", value: supplier.houseNumber, locked: true },
-                { label: "Street Name", value: supplier.streetName || "\u2014", locked: true },
-                { label: "District", value: supplier.district || "\u2014", locked: true },
-                { label: "City", value: supplier.supplierCityName, locked: true },
-                { label: "Region / State", value: supplier.regionCode, locked: true },
-                { label: "Postal Code", value: supplier.postalCode, locked: true },
-                { label: "PO Box", value: supplier.poBox || "\u2014", locked: true },
-                { label: "PO Box Postal Code", value: supplier.poBoxPostalCode || "\u2014", locked: true },
-                { label: "Country", value: `${supplier.supplierCountry} ${countryNames[supplier.supplierCountry] || ""}`, locked: true },
-              ]}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              <LockedField label="House Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
+              <LockedField label="Street Name" value={supplier.streetName || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="District" value={supplier.district || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="City" value={supplier.supplierCityName} erp={supplier.sourceSystem} />
+              <LockedField label="Region / State" value={supplier.regionCode} erp={supplier.sourceSystem} />
+              <LockedField label="Postal Code" value={supplier.postalCode} erp={supplier.sourceSystem} />
+              <LockedField label="PO Box" value={supplier.poBox || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="PO Box Postal Code" value={supplier.poBoxPostalCode || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="Country" value={`${supplier.supplierCountry} ${countryNames[supplier.supplierCountry] || ""}`} erp={supplier.sourceSystem} />
+            </div>
           </div>
         </div>
       </SectionCard>
@@ -1399,10 +1431,6 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
             ))}
           </TableBody>
         </Table>
-        <Button variant="outline" className="mt-3" data-testid="button-add-entity">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Add Entity
-        </Button>
       </SectionCard>
 
       {isEditing && (
@@ -1410,7 +1438,11 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
           <Button variant="outline" onClick={onCancel} data-testid="button-cancel-edit-footer">
             Cancel
           </Button>
-          <Button onClick={onSave} data-testid="button-save-footer">
+          <Button
+            onClick={onSave}
+            disabled={!editData || !hasEditChanges(supplier, editData)}
+            data-testid="button-save-footer"
+          >
             <Save className="h-4 w-4 mr-1.5" />
             Save Changes
           </Button>
@@ -1420,33 +1452,44 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
   );
 }
 
-function ReadOnlyField({ label, value, locked }: { label: string; value: React.ReactNode; locked?: boolean }) {
+function LockedField({ label, value, erp }: { label: string; value: React.ReactNode; erp: string }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-muted-foreground flex items-center gap-1">
-        {locked && <Lock className="h-3 w-3" />}
-        {label}
-      </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="text-xs text-muted-foreground flex items-center gap-1 cursor-default w-fit">
+            <Lock className="h-3 w-3" />
+            {label}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="top" className="max-w-xs text-xs">
+          Managed in {erp}. To update, change in your ERP system — changes will appear in Alevate on the next sync.
+        </TooltipContent>
+      </Tooltip>
       <span className="text-sm text-foreground">{value || "\u2014"}</span>
     </div>
   );
 }
 
-function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard }: {
+function ReadOnlyField({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm text-foreground">{value || "\u2014"}</span>
+    </div>
+  );
+}
+
+function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard, toast }: {
   supplier: SupplierData;
   revealedAccounts: Set<string>;
   toggleReveal: (id: string) => void;
   copyToClipboard: (text: string) => void;
+  toast: ReturnType<typeof useToast>["toast"];
 }) {
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="text-lg font-semibold text-foreground">Bank Accounts</h2>
-        <Button data-testid="button-add-bank-account">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Add Bank Account
-        </Button>
-      </div>
+      <h2 className="text-lg font-semibold text-foreground">Bank Accounts</h2>
 
       {supplier.bankChangedFlag && (
         <div className="flex items-start gap-3 p-3 rounded-md bg-[#FEF3C7] border border-[#F59E0B] dark:bg-amber-900/20 dark:border-amber-700" data-testid="banner-bank-changed">
@@ -1464,11 +1507,8 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard 
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <CreditCard className="h-10 w-10 text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No bank accounts found.</p>
-            <Button variant="outline" className="mt-3" data-testid="button-add-bank-empty">
-              <Plus className="h-4 w-4 mr-1.5" />
-              Add Bank Account
-            </Button>
+            <p className="text-muted-foreground">No bank accounts on file.</p>
+            <p className="text-xs text-muted-foreground mt-1">Bank accounts are managed in {supplier.sourceSystem}. Contact your ERP administrator to add banking details.</p>
           </CardContent>
         </Card>
       ) : (
@@ -1479,6 +1519,7 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard 
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
                   <div className="flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-muted-foreground" />
                     <Building2 className="h-5 w-5 text-muted-foreground" />
                     <span className="font-semibold text-foreground">{bank.bankName}</span>
                     {bank.isPrimary && (
@@ -1488,54 +1529,64 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard 
                       <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0">Changed</Badge>
                     )}
                   </div>
-                  {!bank.isPrimary && (
-                    <Button variant="outline" size="sm" data-testid="button-make-default-bank">
-                      Make Default
-                    </Button>
-                  )}
                 </div>
 
-                <FieldGrid
-                  fields={[
-                    { label: "Account Holder", value: bank.bankAccountHolderName },
-                    { label: "Account Number", value: (
-                      <span className="flex items-center gap-1.5">
-                        <span className="font-mono">{isRevealed ? "1234567" + bank.bankAccountNumber.slice(-4) : bank.bankAccountNumber}</span>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button onClick={() => copyToClipboard(bank.bankAccountNumber)} data-testid={`button-copy-account-${bank.supplierBankID}`}>
-                              <Copy className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>Copy</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button onClick={() => toggleReveal(bank.supplierBankID)} data-testid={`button-reveal-account-${bank.supplierBankID}`}>
-                              {isRevealed ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" /> : <Eye className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />}
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent>{isRevealed ? "Hide" : "Reveal"}</TooltipContent>
-                        </Tooltip>
-                      </span>
-                    )},
-                    { label: "IBAN", value: bank.IBAN || "\u2014", mono: true },
-                    { label: "SWIFT / BIC", value: bank.swiftCode, mono: true },
-                    { label: "Bank Number", value: bank.bankNumber },
-                    { label: "Control Key", value: bank.bankControlKey },
-                    { label: "Country", value: `${bank.BankCountryCode} ${countryNames[bank.BankCountryCode] || ""}` },
-                    { label: "Valid From", value: formatDate(bank.validFromDate) },
-                  ]}
-                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                  <LockedField label="Account Holder" value={bank.bankAccountHolderName} erp={supplier.sourceSystem} />
+                  <div className="flex flex-col gap-0.5">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="text-xs text-muted-foreground flex items-center gap-1 cursor-default w-fit">
+                          <Lock className="h-3 w-3" />
+                          Account Number
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs text-xs">
+                        Managed in {supplier.sourceSystem}. To update, change in your ERP system — changes will appear in Alevate on the next sync.
+                      </TooltipContent>
+                    </Tooltip>
+                    <span className="flex items-center gap-1.5">
+                      <span className="font-mono text-sm">{isRevealed ? "1234567" + bank.bankAccountNumber.slice(-4) : bank.bankAccountNumber}</span>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button onClick={() => copyToClipboard(bank.bankAccountNumber)} data-testid={`button-copy-account-${bank.supplierBankID}`}>
+                            <Copy className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>Copy</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button onClick={() => toggleReveal(bank.supplierBankID)} data-testid={`button-reveal-account-${bank.supplierBankID}`}>
+                            {isRevealed ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" /> : <Eye className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />}
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent>{isRevealed ? "Hide" : "Reveal"}</TooltipContent>
+                      </Tooltip>
+                    </span>
+                  </div>
+                  <LockedField label="IBAN" value={bank.IBAN ? <span className="font-mono">{bank.IBAN}</span> : "\u2014"} erp={supplier.sourceSystem} />
+                  <LockedField label="SWIFT / BIC" value={<span className="font-mono">{bank.swiftCode}</span>} erp={supplier.sourceSystem} />
+                  <LockedField label="Bank Number" value={bank.bankNumber} erp={supplier.sourceSystem} />
+                  <LockedField label="Control Key" value={bank.bankControlKey} erp={supplier.sourceSystem} />
+                  <LockedField label="Country" value={`${bank.BankCountryCode} ${countryNames[bank.BankCountryCode] || ""}`} erp={supplier.sourceSystem} />
+                  <LockedField label="Valid From" value={formatDate(bank.validFromDate)} erp={supplier.sourceSystem} />
+                </div>
 
-                <div className="flex items-center gap-2 mt-4 justify-end">
-                  <Button variant="outline" size="sm" data-testid={`button-edit-bank-${bank.supplierBankID}`}>
-                    <Edit className="h-3.5 w-3.5 mr-1.5" />
-                    Edit
-                  </Button>
-                  <Button variant="outline" size="sm" className="text-destructive" data-testid={`button-delete-bank-${bank.supplierBankID}`}>
-                    <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                    Delete
+                <Separator className="my-4" />
+
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <p className="text-xs text-muted-foreground">
+                    This bank account is managed in {supplier.sourceSystem}. To update banking details, please update in {supplier.sourceSystem}. Changes will sync to Alevate on the next scheduled sync.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast({ title: "ERP Change Requested", description: "A bank change request has been submitted to the ERP admin team." })}
+                    data-testid={`button-request-erp-change-${bank.supplierBankID}`}
+                  >
+                    <ArrowRight className="h-3.5 w-3.5 mr-1.5" />
+                    Request ERP Change
                   </Button>
                 </div>
               </CardContent>
@@ -1549,21 +1600,24 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard 
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-8"></TableHead>
                 <TableHead>Country</TableHead>
                 <TableHead>VAT Registration Number</TableHead>
-                <TableHead className="w-16">Edit</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {supplier.vatAccounts.map((vat, i) => (
                 <TableRow key={i}>
+                  <TableCell>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-default"><Lock className="h-3.5 w-3.5 text-muted-foreground" /></span>
+                      </TooltipTrigger>
+                      <TooltipContent className="text-xs">Managed in {supplier.sourceSystem}</TooltipContent>
+                    </Tooltip>
+                  </TableCell>
                   <TableCell>{vat.supplierCountry}</TableCell>
                   <TableCell className="font-mono">{vat.vatRegistrationNumber}</TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="icon" data-testid={`button-edit-vat-${i}`}>
-                      <Edit className="h-3.5 w-3.5" />
-                    </Button>
-                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -1585,6 +1639,8 @@ const contactTypeColors: Record<string, string> = {
 
 function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnType<typeof useToast>["toast"] }) {
   const contacts = supplier.contacts;
+  const erpContacts = contacts.filter(c => c.source === "erp");
+  const alevateContacts = contacts.filter(c => c.source === "alevate");
 
   return (
     <div className="space-y-6">
@@ -1604,6 +1660,7 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
             .join("")
             .slice(0, 2);
           const typeColor = contactTypeColors[contact.contactType] || "#374151";
+          const isErp = contact.source === "erp";
 
           return (
             <Card key={idx} className="p-5" data-testid={`card-contact-${idx}`}>
@@ -1618,18 +1675,33 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
                     </AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="text-sm font-semibold" data-testid={`text-contact-name-${idx}`}>
+                    <p className="text-sm font-semibold flex items-center gap-1.5" data-testid={`text-contact-name-${idx}`}>
+                      {isErp && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="cursor-default"><Lock className="h-3.5 w-3.5 text-muted-foreground" /></span>
+                          </TooltipTrigger>
+                          <TooltipContent className="text-xs max-w-xs">
+                            Managed in {supplier.sourceSystem}. To update, change in your ERP system.
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
                       {contact.contactFullName}
                     </p>
                     <p className="text-xs text-muted-foreground">{contact.contactType}</p>
                   </div>
                 </div>
-                <Badge
-                  className="text-[10px] no-default-hover-elevate no-default-active-elevate"
-                  style={{ backgroundColor: typeColor, color: "#fff" }}
-                >
-                  {contact.contactType}
-                </Badge>
+                <div className="flex items-center gap-1.5">
+                  {!isErp && (
+                    <Badge variant="secondary" className="text-[10px]" data-testid={`badge-alevate-${idx}`}>Alevate</Badge>
+                  )}
+                  <Badge
+                    className="text-[10px] no-default-hover-elevate no-default-active-elevate"
+                    style={{ backgroundColor: typeColor, color: "#fff" }}
+                  >
+                    {contact.contactType}
+                  </Badge>
+                </div>
               </div>
 
               <div className="space-y-2 text-sm">
@@ -1663,10 +1735,23 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
                   <Send className="h-3.5 w-3.5 mr-1.5" />
                   Send Email
                 </Button>
-                <Button variant="ghost" size="sm" data-testid={`button-edit-contact-${idx}`}>
-                  <Edit className="h-3.5 w-3.5 mr-1.5" />
-                  Edit
-                </Button>
+                {!isErp && (
+                  <>
+                    <Button variant="ghost" size="sm" data-testid={`button-edit-contact-${idx}`}>
+                      <Edit className="h-3.5 w-3.5 mr-1.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      data-testid={`button-delete-contact-${idx}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                      Delete
+                    </Button>
+                  </>
+                )}
               </div>
             </Card>
           );
@@ -1675,7 +1760,7 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
         <Card className="p-5 border-dashed flex flex-col items-center justify-center min-h-[200px] hover-elevate cursor-pointer" data-testid="card-add-contact">
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <UserPlus className="h-8 w-8" />
-            <p className="text-sm">Add Contact</p>
+            <p className="text-sm">Add Alevate Contact</p>
           </div>
         </Card>
       </div>
@@ -1773,6 +1858,277 @@ function TaxComplianceTab({ supplier }: { supplier: SupplierData }) {
               </div>
             </div>
           ))}
+        </div>
+      </SectionCard>
+    </div>
+  );
+}
+
+function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnType<typeof useToast>["toast"] }) {
+  const status = supplier.portalStatus;
+
+  const statusConfig: Record<string, { bg: string; border: string; icon: typeof Globe; iconColor: string; label: string; description: string }> = {
+    not_invited: {
+      bg: "bg-gray-50 dark:bg-gray-900/30",
+      border: "border-dashed border-gray-300 dark:border-gray-700",
+      icon: Globe,
+      iconColor: "text-muted-foreground",
+      label: "Not Invited",
+      description: "This supplier has not yet been invited to the Alevate Supplier Portal.",
+    },
+    invited: {
+      bg: "bg-amber-50 dark:bg-amber-900/10",
+      border: "border-[#F59E0B]",
+      icon: Send,
+      iconColor: "text-[#F59E0B]",
+      label: "Invitation Sent",
+      description: `Invitation sent on ${formatDate(supplier.portalInvitedOn)} by ${supplier.portalInvitedBy || "System"} to ${supplier.portalInviteEmail || supplier.accountingClerkEmail}.`,
+    },
+    registered: {
+      bg: "bg-green-50 dark:bg-green-900/10",
+      border: "border-[#16A34A]",
+      icon: CheckCircle2,
+      iconColor: "text-[#16A34A]",
+      label: "Active",
+      description: `Portal active since ${formatDate(supplier.portalRegistrationDate)}. Last activity: ${supplier.portalLastActivity ? formatDate(supplier.portalLastActivity) : "\u2014"}.`,
+    },
+    deactivated: {
+      bg: "bg-red-50 dark:bg-red-900/10",
+      border: "border-[#E53935]",
+      icon: Ban,
+      iconColor: "text-[#E53935]",
+      label: "Deactivated",
+      description: `Deactivated on ${formatDate(supplier.portalDeactivatedOn)} by ${supplier.portalDeactivatedBy || "Admin"}. Reason: ${supplier.portalDeactivationReason || "No reason provided"}.`,
+    },
+  };
+
+  const cfg = statusConfig[status] || statusConfig.not_invited;
+  const StatusIcon = cfg.icon;
+
+  return (
+    <div className="flex flex-col gap-5 max-w-4xl">
+      <Card className={`${cfg.bg} ${cfg.border} border`} data-testid="card-portal-status">
+        <CardContent className="p-5">
+          <div className="flex items-start gap-4">
+            <div className={`h-12 w-12 rounded-full flex items-center justify-center flex-shrink-0 ${cfg.bg}`}>
+              <StatusIcon className={`h-6 w-6 ${cfg.iconColor}`} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="text-lg font-semibold text-foreground">Portal Status</h3>
+                <Badge
+                  className="no-default-hover-elevate no-default-active-elevate"
+                  style={{
+                    backgroundColor: status === "registered" ? "#16A34A" : status === "invited" ? "#F59E0B" : status === "deactivated" ? "#E53935" : "#6B7280",
+                    color: "#fff",
+                  }}
+                >
+                  {cfg.label}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">{cfg.description}</p>
+
+              <div className="flex items-center gap-2 mt-4 flex-wrap">
+                {status === "not_invited" && (
+                  <Button
+                    onClick={() => toast({ title: "Invitation Sent", description: "Portal invitation email has been sent to the supplier." })}
+                    data-testid="button-send-portal-invite"
+                  >
+                    <Send className="h-4 w-4 mr-1.5" />
+                    Send Invitation
+                  </Button>
+                )}
+                {status === "invited" && (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => toast({ title: "Invitation Resent", description: "A new invitation email has been sent." })}
+                      data-testid="button-resend-portal-invite"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-1.5" />
+                      Resend Invitation
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="text-destructive"
+                      onClick={() => toast({ title: "Invitation Revoked" })}
+                      data-testid="button-revoke-portal-invite"
+                    >
+                      <X className="h-4 w-4 mr-1.5" />
+                      Revoke Invitation
+                    </Button>
+                  </>
+                )}
+                {status === "registered" && (
+                  <Button
+                    variant="outline"
+                    className="text-destructive"
+                    onClick={() => toast({ title: "Portal Deactivated" })}
+                    data-testid="button-deactivate-portal"
+                  >
+                    <Ban className="h-4 w-4 mr-1.5" />
+                    Deactivate Portal
+                  </Button>
+                )}
+                {status === "deactivated" && (
+                  <Button
+                    onClick={() => toast({ title: "Portal Reactivated", description: "The supplier's portal access has been restored." })}
+                    data-testid="button-reactivate-portal"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-1.5" />
+                    Reactivate Portal
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <SectionCard title="Invoice Submission Preferences">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+          <ReadOnlyField label="Submission Method" value={supplier.invoiceSubmissionMethod} />
+          <ReadOnlyField label="Preferred Format" value={supplier.preferredInvoiceFormat} />
+          <ReadOnlyField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} />
+          <ReadOnlyField label="Invoice Currency" value={supplier.purchaseOrderCurrency} />
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Portal User Accounts">
+        {supplier.portalUsers.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Last Login</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-24">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {supplier.portalUsers.map((user, i) => (
+                <TableRow key={i} data-testid={`row-portal-user-${i}`}>
+                  <TableCell className="font-medium">{user.name}</TableCell>
+                  <TableCell className="text-sm">{user.email}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className="text-[10px]">{user.role}</Badge>
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{formatDate(user.lastLogin)}</TableCell>
+                  <TableCell>
+                    <Badge
+                      className="no-default-hover-elevate no-default-active-elevate text-[10px]"
+                      style={{
+                        backgroundColor: user.status === "active" ? "#16A34A" : "#6B7280",
+                        color: "#fff",
+                      }}
+                    >
+                      {user.status === "active" ? "Active" : "Inactive"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive"
+                      onClick={() => toast({ title: "Access Revoked", description: `Portal access revoked for ${user.name}.` })}
+                      data-testid={`button-revoke-user-${i}`}
+                    >
+                      Revoke
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <div className="text-center py-8 text-muted-foreground">
+            <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <p className="text-sm">No portal users configured.</p>
+          </div>
+        )}
+        <Button variant="outline" className="mt-3" data-testid="button-invite-portal-user">
+          <UserPlus className="h-4 w-4 mr-1.5" />
+          Invite Portal User
+        </Button>
+      </SectionCard>
+
+      <SectionCard title="Communication Log">
+        {supplier.portalCommunicationLog.length > 0 ? (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead>Event</TableHead>
+                <TableHead>Sent To</TableHead>
+                <TableHead>Sent By</TableHead>
+                <TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {supplier.portalCommunicationLog.map((entry, i) => (
+                <TableRow
+                  key={i}
+                  className={entry.status === "bounced" ? "bg-amber-50 dark:bg-amber-900/10" : ""}
+                  data-testid={`row-comm-log-${i}`}
+                >
+                  <TableCell className="text-sm">{formatDate(entry.date)}</TableCell>
+                  <TableCell className="text-sm font-medium">{entry.event}</TableCell>
+                  <TableCell className="text-sm">{entry.sentTo}</TableCell>
+                  <TableCell className="text-sm">{entry.sentBy}</TableCell>
+                  <TableCell>
+                    {entry.status === "bounced" ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span>
+                            <Badge
+                              className="no-default-hover-elevate no-default-active-elevate text-[10px] cursor-default"
+                              style={{ backgroundColor: "#F59E0B", color: "#fff" }}
+                            >
+                              Bounced
+                            </Badge>
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="text-xs max-w-xs">
+                          Email delivery failed. The message could not be delivered to {entry.sentTo}. Please verify the email address and try resending.
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <Badge
+                        className="no-default-hover-elevate no-default-active-elevate text-[10px]"
+                        style={{
+                          backgroundColor: entry.status === "delivered" ? "#16A34A" : "#6B7280",
+                          color: "#fff",
+                        }}
+                      >
+                        {entry.status === "delivered" ? "Delivered" : "Pending"}
+                      </Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        ) : (
+          <p className="text-sm text-muted-foreground py-4 text-center">No communication events recorded.</p>
+        )}
+      </SectionCard>
+
+      <SectionCard title="Activity Summary">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card className="p-4 text-center" data-testid="tile-invoices-submitted">
+            <p className="text-2xl font-bold text-foreground">{supplier.portalInvoicesSubmitted}</p>
+            <p className="text-xs text-muted-foreground mt-1">Invoices Submitted via Portal</p>
+          </Card>
+          <Card className="p-4 text-center" data-testid="tile-adoption-rate">
+            <p className="text-2xl font-bold text-foreground">{supplier.portalAdoptionRate}%</p>
+            <p className="text-xs text-muted-foreground mt-1">Portal Adoption Rate</p>
+          </Card>
+          <Card className="p-4 text-center" data-testid="tile-avg-submission-time">
+            <p className="text-2xl font-bold text-foreground">{supplier.portalAvgSubmissionTime}h</p>
+            <p className="text-xs text-muted-foreground mt-1">Avg Submission Time</p>
+          </Card>
         </div>
       </SectionCard>
     </div>

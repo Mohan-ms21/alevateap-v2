@@ -1,0 +1,326 @@
+# Alevate AP — Supplier 360: Editable Fields Policy & Portal Tab Spec
+## Version 1.0 | March 2026
+
+---
+
+## The Core Problem: Two Sources of Truth
+
+ERP (SAP / Oracle / NetSuite) is the **master record** for supplier data. Alevate syncs from ERP on a schedule (or via OpenAPI push). This creates a fundamental conflict:
+
+> **If a user edits a field in Alevate that is also owned by ERP, the next sync will silently overwrite that change.**
+
+This is not just a UI problem — it's a data integrity risk. A user who adds a bank account in Alevate, thinking they've made a permanent change, may find it gone after the next overnight sync.
+
+The solution is a clear **ownership model**: every field belongs to exactly one system.
+
+---
+
+## Field Ownership Model
+
+### Category 1 — ERP-Owned: Read-Only in Alevate ❌
+*ERP is the master. Sync overwrites these. Never allow editing in Alevate.*
+
+Changes must be made in SAP/Oracle/NetSuite, then will appear in Alevate on the next sync.
+
+| Section | Fields |
+|---|---|
+| **Identity** | Supplier Number, ERP System, Legal Name (Lines 1–3), Account Group, Industry Sector, One-Time Supplier flag, Blocked for Posting, Head Office Number, Alternative Payee |
+| **Address** | House Number, Street Name, District, City, Region/State, Postal Code, PO Box, Country |
+| **Contact & Communication** | Phone Number, Accounting Clerk Email, Default Currency |
+| **Entity Assignments** | Company Code links, Payment Terms (per entity), Payment Method (per entity), Payment Block, Reconciliation Account |
+| **Tax & Compliance** | Tax ID Type, Tax Number 1, Tax Number 2, VAT Registration Number (main field), Tax Jurisdiction, Purchase Order Currency |
+| **Withholding Tax** | WHT Subject flag, WHT Tax Code, 1099 Required, 1099 Box |
+| **Bank Accounts** | All bank account fields synced from ERP (Account Number, IBAN, SWIFT, Bank Name, Bank Number, Account Holder, Valid From, Control Key, Bank Country) |
+| **VAT Accounts** | Country + VAT Registration Number (these come from ERP's VAT registration table) |
+
+**UI treatment:** Show a 🔒 lock icon next to field label. On hover: *"Managed in [SAP / Oracle / NetSuite]. To update, change in your ERP system — changes will appear in Alevate on the next sync."*
+
+---
+
+### Category 2 — Alevate-Owned: Fully Editable ✅
+*These fields exist only in Alevate. ERP sync never touches them. Safe to edit freely.*
+
+| Field | Where Displayed | Edit Control |
+|---|---|---|
+| **Vendor Category** | Identity tab → Name & Classification | Dropdown: Strategic / Preferred / Approved / Standard / One-Time / High-Risk |
+| **Invoice Submission Method** | Identity tab → Contact & Communication | Dropdown: EDI / Portal / Email / API / Paper |
+| **Preferred Invoice Format** | Identity tab → Contact & Communication | Dropdown: PDF / PEPPOL / X12 810 / UBL / CSV |
+| **Onboarding Status** | Overview (read-only display) / Settings | Dropdown: Pending / In Progress / Complete |
+| **Vendor Trust Score Override** | Overview → Vendor Trust card | Dropdown: High / Medium / Low — with note "Manual override" |
+| **Internal Notes** | Overview → Internal Notes panel | Rich text editor, append-only with author+date stamp |
+| **Watchlist Flag** | Header / Filter | Toggle — adds supplier to "My Watchlist" |
+| **Portal fields** (all) | Portal tab (new) | See Portal Tab section below |
+
+---
+
+### Category 3 — Alevate-Supplemental: Additive-Only ⚠️
+*ERP owns the base record, but Alevate can add supplemental records that ERP doesn't manage. The critical rule: Alevate additions are flagged clearly and are NEVER pushed back to ERP automatically.*
+
+These are cases where ERP has a concept, but Alevate AP teams legitimately need to manage additional records outside the ERP workflow (e.g., a supplier contact who is the AP liaison, not the SAP contact person).
+
+| Entity | Rule | UI Treatment |
+|---|---|---|
+| **Contacts** | ERP contacts (if synced) = read-only. AP teams can ADD new Alevate-managed contacts. | ERP-synced contacts show 🔒. New contacts added in Alevate show ✎ edit / 🗑 delete. Small "Alevate" badge on card. |
+| **Bank Accounts** | ERP bank accounts = read-only display. AP teams CANNOT add or edit bank accounts in Alevate — bank account changes are a fraud risk vector and must go through ERP. | Remove "Add Bank Account" and "Edit" buttons. Show a message: *"Bank account changes must be made in your ERP system. Contact your ERP administrator."* Keep "Delete" removed too. |
+| **VAT Registration Accounts** | ERP VAT registrations = read-only. AP teams can add supplemental VAT registrations not yet in ERP (e.g., newly registered in a new country). | ERP-synced rows show 🔒. Alevate-added rows show ✎ edit / 🗑 delete. "Alevate-managed" label. |
+
+---
+
+## Revised Edit Permissions: What Changes Now
+
+### ❌ REMOVE These Edit Capabilities (currently in the UI)
+
+| Current UI Element | Reason to Remove |
+|---|---|
+| **"Add Bank Account" button** (Banking tab) | Bank accounts are ERP-owned. Adding here creates phantom data that gets overwritten on next sync OR creates a permanent mismatch. Fraud risk: bad actors could add fraudulent bank accounts through AP portal. |
+| **"Edit" button on ERP-synced bank account cards** | Same reason — ERP owns these. |
+| **"Edit" button on ERP-synced VAT accounts** | ERP owns these. |
+| **Edit mode on all lock-icon fields** in Identity tab | These silently revert on next sync, causing user frustration and data confusion. |
+
+### ✅ KEEP These Edit Capabilities
+
+| Current UI Element | Reason to Keep |
+|---|---|
+| **Edit on Vendor Category** | Alevate-owned field. Safe. |
+| **Edit on Invoice Submission Method** | Alevate-owned field. Safe. |
+| **Edit on Internal Notes** | Alevate-only. Safe. |
+| **Add Contact / Edit Alevate-managed contacts** | Alevate-supplemental. Safe with correct labelling. |
+| **Add VAT Account (Alevate-supplemental)** | OK only if clearly labelled as Alevate-managed and not ERP-synced. |
+
+### ✅ ADD These Edit Capabilities (currently missing)
+
+| New Edit Element | Where | What it Controls |
+|---|---|---|
+| **Vendor Category dropdown** | Identity tab → Name & Classification | Strategic / Preferred / Approved / Standard / One-Time / High-Risk |
+| **Trust Score manual override** | Overview → Vendor Trust card | Allow AP Manager to override computed score with justification note |
+| **Invoice Submission Method** | Identity tab → Contact & Communication | EDI / Portal / Email / API / Paper |
+| **All Portal fields** | New Portal tab | See below |
+
+---
+
+## Bank Account Change Workflow (Replacement for Edit)
+
+Since bank accounts cannot be edited in Alevate (ERP owns them), AP teams still need a way to handle bank change requests. Replace the Edit/Add buttons with a **"Request Bank Change"** flow:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  🔒  Bank of America            Primary                      │
+│                                                             │
+│  Account Number  ••••••• 6789                               │
+│  IBAN            US64BOFA12345678901234                     │
+│  SWIFT / BIC     BOFAUS3N                                   │
+│  Valid From      Jan 1, 2024                                │
+│                                                             │
+│  This bank account is managed in SAP.                       │
+│  To update banking details, please update in SAP.           │
+│  Changes will sync to Alevate on the next scheduled sync.   │
+│                                        [ Request ERP Change ]│
+└─────────────────────────────────────────────────────────────┘
+```
+
+**"Request ERP Change" button** → Opens an internal task/notification routed to the ERP admin team to make the change in SAP. Creates an audit trail in the Activity feed: *"Bank change request submitted by [user] — pending ERP update."*
+
+---
+
+## Missing Tab: Supplier Portal Management
+
+### Why It's Missing
+The portal invitation and management actions currently live only in the `...` row action menu on the Suppliers list page. There's no dedicated space on the 360 profile for the full portal lifecycle.
+
+### New Tab: "Portal"
+
+Add as the 6th tab between "Tax & Compliance" and "Activity":
+
+```
+Overview | Identity | Banking | Contacts | Tax & Compliance | Portal | Activity
+```
+
+Tab icon: globe/world icon (matching the globe icon already used in the list page for Global scope).
+
+---
+
+## Portal Tab — Full Specification
+
+### Section 1: Portal Status Card
+
+Large status display at top. Full width.
+
+**State A — Not Invited**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│              👤  Not yet invited to Alevate Supplier Portal                  │
+│                                                                              │
+│   Invite this supplier to submit invoices, track payment status,             │
+│   and communicate directly through the Alevate portal.                       │
+│                                                                              │
+│                         [ + Send Portal Invitation ]                         │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+Background: `var(--color-secondary)`, dashed border `var(--color-card-border)`.
+Button: `var(--color-primary)` background, white text.
+
+---
+
+**State B — Invited (Pending Registration)**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  📧  Invitation Sent                                    [ Resend Invitation ] │
+│                                                                              │
+│  Invited on:    March 1, 2026                                                │
+│  Sent to:       martha@acme.com                                              │
+│  Invited by:    Sarah Johnson                                                │
+│  Status:        ⏳ Awaiting registration (5 days ago)                        │
+│                                                                              │
+│  If the supplier hasn't registered after 7 days, consider resending          │
+│  the invitation or contacting them directly.                                 │
+│                                                           [ Cancel Invite ]  │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+Background: `#FEF9C3` (amber-50), border `#F59E0B`.
+
+---
+
+**State C — Registered & Active**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  ✅  Portal Active                                                            │
+│                                                                              │
+│  Registration Date:    March 14, 2024                                        │
+│  Invited By:           Sarah Johnson                                         │
+│  Portal Email:         martha@acme.com                                       │
+│  Last Portal Activity: Today, 07:45 AM                                       │
+│                                                                              │
+│                                                  [ Deactivate Portal Access ]│
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+Background: `#DCFCE7` (green-50), border `#16A34A`.
+"Deactivate Portal Access" — destructive secondary button: red text, no background.
+
+---
+
+**State D — Deactivated**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  🚫  Portal Access Deactivated                                               │
+│                                                                              │
+│  Deactivated on:   Feb 20, 2026                                              │
+│  Deactivated by:   Mohanraja Sivakumar                                       │
+│  Reason:           Supplier contract ended                                   │
+│                                                                              │
+│  The supplier can no longer log in or submit invoices via the portal.        │
+│                                                                              │
+│                                            [ Re-activate Portal Access ]     │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+Background: `#FEE2E2` (red-50), border `var(--color-danger)`.
+
+---
+
+### Section 2: Invoice Submission Preferences
+
+Card: white, `var(--color-card-border)` border.
+
+**View mode:**
+
+| Field | Value |
+|---|---|
+| Preferred Submission Method | EDI |
+| Preferred Invoice Format | PDF / PEPPOL |
+| Submission Email (if Email method) | invoices@acme.com |
+| EDI Partner ID (if EDI method) | ACM-EDI-001 |
+| Portal Invoice Submission | Enabled |
+
+**Edit button (Alevate-owned fields — fully editable):**
+- Preferred Submission Method → Dropdown: EDI / Portal / Email / API / Paper
+- Preferred Invoice Format → Dropdown: PDF / PEPPOL / X12 810 / UBL / CSV
+- Submission Email → Text input (shown only if method = Email)
+- EDI Partner ID → Text input (shown only if method = EDI)
+
+---
+
+### Section 3: Portal User Accounts
+
+"Portal Users" heading + count badge.
+
+Table of users who have portal access for this supplier:
+
+| Name | Email | Role | Last Login | Status | Actions |
+|---|---|---|---|---|---|
+| Martha Smith | martha@acme.com | Admin | Today, 07:45 AM | Active | Revoke Access |
+| John Dwight | john@acme.com | Viewer | Mar 1, 2026 | Active | Revoke Access |
+
+- "+ Invite Portal User" button (secondary outlined) — sends invitation to a specific email address
+- "Revoke Access" — immediately removes portal access for that individual (not the whole company)
+- Status badge: Active=green pill, Inactive=grey pill
+
+*This is the granular version of "Deactivate Portal Access" — section 1 deactivates the whole company; this table manages individual user accounts.*
+
+---
+
+### Section 4: Portal Communication Log
+
+*Shows all portal-related communications sent to/from this supplier.*
+
+Displayed as a simple chronological table:
+
+| Date | Event | Sent To | Sent By | Status |
+|---|---|---|---|---|
+| Mar 14, 2024 | Registration Confirmed | martha@acme.com | System | Delivered |
+| Mar 1, 2024 | Portal Invitation | martha@acme.com | Sarah Johnson | Delivered |
+| Feb 28, 2024 | Portal Invitation | martha@acme.com | Sarah Johnson | Bounced ⚠ |
+
+"Bounced" row highlighted in amber. Tooltip: *"Email delivery failed. Check the email address and resend."*
+
+---
+
+### Section 5: Portal Activity Summary (Derived)
+
+Three stat tiles in a row:
+
+| Tile | Value | Period |
+|---|---|---|
+| Invoices Submitted via Portal | 23 | Last 90 days |
+| Portal Adoption vs Total Invoices | 49% | Last 90 days |
+| Avg Time Invoice Submitted → Received | 4.2 hours | Last 90 days |
+
+---
+
+## Revised Tab Order
+
+Final recommended tab order for the Supplier 360 profile:
+
+```
+1. Overview          (grid icon)
+2. Identity          (building icon)
+3. Banking           (credit-card icon)
+4. Contacts          (users icon)      — count badge
+5. Tax & Compliance  (shield icon)     — ⚠ badge if WHT/1099 applicable
+6. Portal            (globe icon)      — status dot: green=Active, amber=Invited, grey=Not Invited
+7. Activity          (clock icon)
+```
+
+The Portal tab gets a **live status indicator dot** on the tab label itself — this way AP teams can see portal status at a glance without clicking into the tab, consistent with the status dot pattern already used in the header.
+
+---
+
+## Summary of Changes for Replit
+
+### Remove from current build:
+- "Add Bank Account" button → replace with "Request ERP Change" flow
+- "Edit" buttons on ERP-synced bank account cards
+- "Edit" inline on ERP-synced VAT account rows
+- Ability to edit any 🔒 field (they should be visually read-only, no hover state, no cursor pointer)
+
+### Add to current build:
+- **Vendor Category** as an editable dropdown on Identity tab (currently shows as read-only "Strategic" badge, but this is an Alevate-owned field)
+- **Invoice Submission Method** as an editable dropdown on Identity tab
+- **Portal tab** with all 5 sections above
+- **Status dot on Portal tab** label
+- **"Request ERP Change"** button on bank account cards
+
+### Clarify in edit mode (Image 8):
+- The blue "You are editing this supplier" info banner is correct — keep it
+- But the lock icons on ERP fields should make those inputs non-interactive even in edit mode
+- The **Save Changes** button should only be enabled if at least one Alevate-owned field was changed (not just ERP-locked fields)
