@@ -75,7 +75,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 
 type PortalStatus = "not_invited" | "invited" | "registered" | "declined";
 type RiskLevel = "low" | "medium" | "high" | "critical";
@@ -358,6 +358,7 @@ const PORTAL_ADOPTION_TARGET = 50;
 const ONBOARDING_CRITICAL_THRESHOLD = 14;
 
 export default function Suppliers() {
+  const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -1368,7 +1369,10 @@ export default function Suppliers() {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem data-testid={`action-view-${vendor.id}`}>
+                      <DropdownMenuItem 
+                        onClick={() => setLocation(`/suppliers/${vendor.id}`)}
+                        data-testid={`action-view-${vendor.id}`}
+                      >
                         <ExternalLink className="h-4 w-4 mr-2" />
                         View 360 Profile
                       </DropdownMenuItem>

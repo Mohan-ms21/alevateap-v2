@@ -1,0 +1,776 @@
+# Replit Build Prompt — Supplier 360 Profile Page
+## Alevate AP v2.0 | Serrala
+
+---
+
+## Context
+
+The Suppliers list/table page already exists in Replit. When a user clicks **"View 360 Profile"** from the row action menu (the `...` menu on any supplier row), it should navigate to a full-page **Supplier 360 Profile** view for that supplier.
+
+This prompt covers the complete build of that detail page.
+
+---
+
+## Design System — Exact Color Tokens
+
+Use these CSS variables throughout. Do not invent new colors.
+
+```css
+:root {
+  /* Primary */
+  --color-primary:              #FA1468;
+  --color-primary-alt:          #E31B54;
+  --color-primary-action:       #FF0D5E;
+  --color-primary-action-hover: #E00B54;
+
+  /* Secondary / Neutral */
+  --color-secondary:            #EEF0F2;
+  --color-secondary-fg:         #22252A;
+
+  /* Accent */
+  --color-accent:               #EBF4FF;
+  --color-link:                 #1F84FF;
+  --color-violet:               #8B5CF6;
+  --color-pink-gradient:        #EC4899;
+  --color-gradient-start:       #4A1259;
+  --color-gradient-end:         #8C1C58;
+
+  /* Borders */
+  --color-border:               #C2C5CC;
+  --color-card-border:          #E0E2E6;
+  --color-sidebar-border:       #E9EAED;
+
+  /* Typography */
+  --color-foreground:           #22252A;
+  --color-muted:                #666F7F;
+  --color-sidebar-fg:           #676F7E;
+  --color-icon-disabled:        #99A0AD;
+  --color-near-black:           #1A1A1A;
+
+  /* Status */
+  --color-danger:               #E53935;   /* red */
+  --color-warning:              #F59E0B;   /* amber */
+  --color-success:              #16A34A;   /* green */
+  --color-info:                 #1F84FF;   /* blue */
+
+  /* Charts */
+  --color-chart-1:              #FA1468;
+  --color-chart-2:              #1F84FF;
+  --color-chart-3:              #8C28BD;
+  --color-chart-4:              #D4A411;
+  --color-chart-5:              #1FAD7E;
+
+  /* Settings Tag Colors (reuse for category badges) */
+  --color-tag-global:           #E35284;
+  --color-tag-fields:           #04999A;
+  --color-tag-entity:           #2E9B9B;
+  --color-tag-master-data:      #A7D6E1;
+  --color-tag-erp:              #8647A7;
+  --color-tag-self-service:     #1E4C4F;
+  --color-tag-users:            #948BB5;
+  --color-tag-fallback-bg:      #E5E7E8;
+  --color-tag-fallback-text:    #374151;
+
+  /* Background */
+  --color-page-bg:              #F9FAFB;
+  --color-card-bg:              #FFFFFF;
+}
+```
+
+---
+
+## Route & Navigation
+
+- **Route:** `/suppliers/:supplierId`
+- **Trigger:** Clicking "View 360 Profile" in the supplier row's `...` action menu on the list page
+- **Back:** Breadcrumb `Suppliers / [Supplier Name]` — clicking "Suppliers" returns to the list
+- **URL pattern example:** `/suppliers/V-1001`
+
+---
+
+## Page Layout
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ LEFT SIDEBAR (existing — unchanged)                             │
+│                                                                 │
+│ ┌─────────────────────────────────────────────────────────────┐ │
+│ │ TOP NAV BAR (existing — unchanged)                          │ │
+│ ├─────────────────────────────────────────────────────────────┤ │
+│ │ PAGE HEADER                                                 │ │
+│ │  Breadcrumb: Suppliers / Acme Corporation                   │ │
+│ │  Supplier name + ID + status badge + ERP badge              │ │
+│ │  Avatar initials (large) | Meta row | Action buttons        │ │
+│ ├──────────────┬──────────────────────────────────────────────┤ │
+│ │ TAB BAR      │                                              │ │
+│ │  Overview    │  CONTENT AREA (tab-dependent)                │ │
+│ │  Identity    │                                              │ │
+│ │  Banking     │                                              │ │
+│ │  Contacts    │                                              │ │
+│ │  Tax         │                                              │ │
+│ │  Activity    │                                              │ │
+│ └──────────────┴──────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Section 1 — Page Header
+
+### Layout
+Full-width header card below the breadcrumb. White background, bottom border `var(--color-card-border)`.
+
+### Breadcrumb
+```
+Suppliers  ›  Acme Corporation
+```
+- "Suppliers" is a link (`var(--color-link)`, 13px)
+- "›" divider in `var(--color-muted)`
+- Current page name in `var(--color-foreground)`, 13px, not a link
+
+### Supplier Identity Block
+Left side, horizontal layout:
+
+```
+[ AC ]  Acme Corporation                                   [ Edit ]  [ ⋯ More ]
+        V-1001   🇺🇸 US   [ SAP ]   [ Active ✓ ]
+        Last synced: Today, 09:41 AM  ·  +2 entities  ·  Member since Jan 2023
+```
+
+**Avatar:**
+- 56×56px circle
+- Background: gradient using `var(--color-gradient-start)` → `var(--color-gradient-end)`
+- Initials: 2 letters, white, 20px bold
+- Each supplier gets a consistent color derived from their ID (rotate through 6 gradient presets)
+
+**Supplier Name:** 24px, semibold, `var(--color-foreground)`
+
+**Supplier ID:** `V-1001` — 13px, `var(--color-muted)`, monospace font
+
+**Country flag + code:** Flag emoji + ISO code, 13px
+
+**ERP Badge:**
+- Pill shape, 11px uppercase
+- SAP: background `#0070F3` (SAP blue), white text
+- Oracle: background `#C74634` (Oracle red), white text
+- NetSuite: background `#009EDB` (NetSuite blue), white text
+
+**Status Badge:**
+- Active: background `#DCFCE7`, text `#16A34A`, dot indicator
+- Blocked: background `#FEE2E2`, text `#E53935`
+- Pending: background `#FEF9C3`, text `#CA8A04`
+
+**Action Buttons (top right):**
+- `Edit` — secondary outlined button: border `var(--color-border)`, text `var(--color-foreground)`
+- `⋯ More` — icon button — dropdown contains: Send Portal Invitation / Deactivate Portal Access / Block Supplier / Export Data
+
+### KPI Summary Strip
+Below the identity block, a horizontal row of 5 KPI tiles inside the header card. Separated by vertical dividers (`var(--color-card-border)`).
+
+| Tile | Value | Sub-label | Color |
+|---|---|---|---|
+| Spend YTD | $245,000 | +12% vs last year | `var(--color-foreground)` |
+| Risk Score | 85 | Low Risk | Green `#16A34A` if ≥70, Amber if 40-69, Red if <40 |
+| Match Rate | 94% | Last 90 days | `var(--color-foreground)` |
+| Unused Credits | +$1,200 | Across 2 invoices | `var(--color-primary)` |
+| Portal Status | Registered | Since Mar 2024 | Green pill badge |
+
+Each tile: label 11px `var(--color-muted)` uppercase, value 20px semibold, sub-label 12px `var(--color-muted)`.
+
+---
+
+## Section 2 — Tab Bar
+
+Sticky below the header. White background, bottom border `var(--color-card-border)`.
+
+Tabs (left-aligned, with left padding matching content):
+
+| Tab | Icon | Badge |
+|---|---|---|
+| Overview | grid icon | — |
+| Identity | building icon | — |
+| Banking | credit-card icon | — |
+| Contacts | users icon | count badge if >1 |
+| Tax & Compliance | shield icon | ⚠ badge if WHT or 1099 required |
+| Activity | clock icon | — |
+
+**Active tab style:** `var(--color-primary)` bottom border (2px), text `var(--color-primary)`, weight semibold
+**Inactive tab:** text `var(--color-muted)`, hover text `var(--color-foreground)`
+
+---
+
+## Section 3 — Tab: Overview
+
+Two-column layout. Left column 65%, right column 35%. Gap 20px.
+
+### LEFT COLUMN
+
+#### Card: Identity Summary
+Title: "Supplier Identity"
+Fields displayed as label → value pairs in a 2-column grid:
+
+| Label | Value | Notes |
+|---|---|---|
+| Legal Name | Acme Corporation | |
+| Trading Name | — | Show "—" if empty |
+| Supplier Number | V-1001 | Monospace, copy-to-clipboard icon |
+| Account Group | Z001 | |
+| Industry | Finance | |
+| One-Time Supplier | No | |
+| Head Office | — | Link to head office supplier if set |
+
+Card style: white bg, `var(--color-card-border)` border, 8px radius, 20px padding.
+Section title: 13px, semibold, `var(--color-foreground)`. Edit icon (pencil, 14px) top right of each card — opens inline edit mode.
+
+#### Card: Address
+```
+42 Wall Street
+Manhattan, New York 10001
+United States (US)
+```
+Display as formatted address block. "Open in Maps" link below in `var(--color-link)`.
+
+#### Card: Entity Assignments
+"Active in 2 entities"
+
+| Entity | ERP | Role |
+|---|---|---|
+| US-100 · North America HQ | SAP | Primary |
+| US-101 · US West | SAP | Secondary |
+
+Each row: entity code bold + name muted + ERP badge. Expand arrow if >3 entities.
+
+#### Card: Payment Configuration
+2-column grid:
+
+| Label | Value |
+|---|---|
+| Payment Terms | NET30 — Net 30 Days |
+| Payment Method | ACH |
+| Default Currency | USD |
+| Payment Block | None |
+| Reconciliation Account | 160000 |
+
+### RIGHT COLUMN
+
+#### Card: Risk & Performance
+Large risk score gauge at top — circular gauge, 0–100 arc.
+- 0–39: `var(--color-danger)` fill
+- 40–69: `var(--color-warning)` fill
+- 70–100: `var(--color-success)` fill
+
+Score: 36px bold centred inside gauge.
+"Low Risk" label below in matching colour.
+
+Below the gauge, 4 mini stats in a 2×2 grid:
+- Invoice Count YTD: 47
+- Avg Invoice Value: $5,213
+- On-Time Payment: 96%
+- Days to Approval: 2.1
+
+#### Card: Portal Status
+Large status icon centred.
+- **Registered:** Green checkmark circle, "Portal Active", registration date, submission method badge (e.g. "EDI")
+- **Invited:** Clock icon, amber, "Invitation Sent [date]", "Resend Invitation" link button
+- **Not Invited:** Grey user-plus icon, "Not Invited Yet", primary button "Send Invitation"
+
+Below: "Invoice Submission Method: EDI" with method icon.
+
+#### Card: Vendor Trust
+Trust score: High / Medium / Low
+Visual: 3-segment pill bar (Low | Medium | High) with current segment highlighted.
+- High: `var(--color-success)`
+- Medium: `var(--color-warning)`
+- Low: `var(--color-danger)`
+
+Below: 3 contributing factors as rows:
+```
+✓  Payment history      Excellent
+✓  Bank account stable  No changes
+⚠  Invoice error rate   2 exceptions (90d)
+```
+
+---
+
+## Section 4 — Tab: Identity
+
+Full-width, single column, sectioned cards.
+
+### Card: General Information
+Editable form layout (view mode by default, Edit button top-right switches to inline edit).
+
+**Section: Name & Classification**
+
+| Field | Value | Type |
+|---|---|---|
+| Supplier Number | V-1001 | Read-only, monospace |
+| ERP System | SAP | Read-only badge |
+| Legal Name (Line 1) | Acme Corporation | Text |
+| Name Line 2 | — | Text |
+| Name Line 3 | — | Text |
+| Account Group | Z001 | Text |
+| Industry Sector | Finance (FINC) | Dropdown |
+| Vendor Category | Strategic | Dropdown (Alevate-managed) — pill badge: Strategic=`var(--color-tag-global)`, Preferred=`var(--color-tag-fields)`, Approved=`var(--color-tag-entity)`, Standard=`var(--color-tag-fallback-text)`, One-Time=`var(--color-muted)`, High Risk=`var(--color-danger)` |
+| One-Time Supplier | No | Toggle |
+| Blocked for Posting | No | Toggle — red when Yes |
+| Head Office Number | — | Text |
+| Alternative Payee | — | Text |
+
+**Section: Address**
+
+| Field | Value |
+|---|---|
+| House Number | 42 |
+| Street Name | Wall Street |
+| District | Manhattan |
+| City | New York |
+| Region / State | NY |
+| Postal Code | 10001 |
+| PO Box | — |
+| PO Box Postal Code | — |
+| Country | US 🇺🇸 |
+
+**Section: Entity Assignments**
+Table showing all company codes this supplier is active in:
+
+| Company Code | Entity Name | ERP | Payment Terms | Payment Method | Payment Block | Active |
+|---|---|---|---|---|---|---|
+| US-100 | North America HQ | SAP | NET30 | ACH | None | ✅ |
+| US-101 | US West | SAP | NET30 | ACH | None | ✅ |
+
+Sortable columns. "+ Add Entity" button (secondary outlined) at bottom of table.
+
+---
+
+## Section 5 — Tab: Banking
+
+### Header Row
+"Bank Accounts" heading + "Add Bank Account" primary button (top right, `var(--color-primary)` bg).
+
+### Warning Banner (conditional)
+Show only if `bankChangedFlag = true`:
+
+```
+⚠  Bank details were changed on [date]. Please verify before processing payments.
+   [Acknowledge]
+```
+Background: `#FEF3C7`, border `#F59E0B`, text `var(--color-foreground)`.
+
+### Bank Account Cards
+One card per bank account. Horizontal card layout:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ 🏦  Bank of America          Primary          [ Make Default ]  │
+│                                                                  │
+│  Account Holder  Acme Corporation                                │
+│  Account Number  ••••••• 6789       [ Copy ] [ Reveal ]         │
+│  IBAN            US64BOFA12345678901234                          │
+│  SWIFT / BIC     BOFAUS3N                                        │
+│  Bank Number     90155                                           │
+│  Control Key     CHK                                             │
+│  Country         US 🇺🇸                                          │
+│  Valid From      2024-01-01                                      │
+│                                               [ Edit ] [ Delete ]│
+└─────────────────────────────────────────────────────────────────┘
+```
+
+- "Primary" badge: `var(--color-success)` bg, white text
+- Account number masked by default; eye icon toggles reveal
+- `bankChangedFlag` — if changed, show a small amber pill "Changed [date]" next to account number
+
+### VAT Registration Accounts (sub-section below bank accounts)
+Table: Country | VAT Registration Number | Edit
+
+---
+
+## Section 6 — Tab: Contacts
+
+### Layout
+Grid of contact cards, 3 per row.
+
+### Contact Card
+
+```
+┌──────────────────────────────────┐
+│  [ JD ]   John Dwight            │
+│           Finance                │
+│                                  │
+│  ✉  john.dwight@acmecorp.com     │
+│  📍 123 Wall Street              │
+│     New York, NY 10005           │
+│     United States                │
+│                                  │
+│  [ Send Email ]   [ Edit ]       │
+└──────────────────────────────────┘
+```
+
+- Avatar: 40px circle, same gradient system as supplier avatar
+- Contact Type badge at top right: pill using settings tag colours (Finance=`var(--color-tag-fields)`, AP=`var(--color-tag-entity)`, etc.)
+- "Send Email" opens mailto link
+- "+ Add Contact" card: dashed border `var(--color-card-border)`, centred `+` icon, `var(--color-muted)` text "Add Contact"
+
+---
+
+## Section 7 — Tab: Tax & Compliance
+
+### Card: Tax Identification
+
+| Field | Value |
+|---|---|
+| Tax ID Type | TIN |
+| Tax Number 1 | US-12-3456789 |
+| Tax Number 2 | — |
+| VAT Registration | US123456789 |
+| Tax Jurisdiction | TX01 |
+| Purchase Order Currency | USD |
+
+### Card: Withholding Tax (WHT)
+Show this card only if `whtSubject = true`.
+
+```
+⚠  This supplier is subject to Withholding Tax
+```
+Banner: light amber background.
+
+| Field | Value |
+|---|---|
+| Subject to WHT | Yes |
+| WHT Tax Code | W01 |
+| WHT Type | US 1099 |
+| 1099 Required | Yes |
+| 1099 Box | NEC Box 1 |
+
+If `whtSubject = false`, show a grey info card:
+```
+ℹ  Withholding Tax does not apply to this supplier.
+```
+
+### Card: VAT Accounts
+Table: Country | VAT Registration Number
+Row per VAT account. "+ Add VAT Account" link below table.
+
+### Card: Compliance Status
+3 status rows:
+
+| Check | Status |
+|---|---|
+| Tax ID Verified | ✅ Verified |
+| DUNS / D&B | ⚠ Not Linked |
+| Sanctions Screening | ✅ Clear |
+
+---
+
+## Section 8 — Tab: Activity
+
+### Filters row
+Date range picker (Last 7d / 30d / 90d / Custom) + Event Type dropdown (All / Invoice / Exception / Portal / System / Manual)
+
+### Activity Feed
+Reverse-chronological list. Each entry:
+
+```
+[ icon ]  [Title of event]                              Today, 09:41 AM
+           Supporting detail line in muted text
+```
+
+**Event types and icons:**
+
+| Type | Icon | Color |
+|---|---|---|
+| Invoice Received | document icon | `var(--color-link)` |
+| Invoice Matched | checkmark circle | `var(--color-success)` |
+| Exception Raised | alert triangle | `var(--color-warning)` |
+| Exception Resolved | check shield | `var(--color-success)` |
+| Portal Invitation Sent | envelope | `var(--color-link)` |
+| Portal Registered | user check | `var(--color-success)` |
+| Bank Details Changed | bank icon | `var(--color-warning)` |
+| Vendor Blocked | lock icon | `var(--color-danger)` |
+| Manual Edit | pencil | `var(--color-muted)` |
+| ERP Sync | refresh icon | `var(--color-muted)` |
+
+**Example feed entries:**
+```
+🔵 Invoice INV-2024-0892 received ($18,450)            Today, 08:23 AM
+   Matched to PO-123456 · Phase 2 complete
+
+✅ Exception resolved — Price Variance 3.2%             Yesterday, 4:17 PM
+   Resolved by Sarah Johnson (AP Clerk)
+
+⚠  Bank details updated in ERP                         Mar 4, 2026
+   SWIFT code changed · Pending verification
+
+✅ Invoice auto-approved ($3,200)                       Mar 3, 2026
+   Rule: Low-Value Non-PO Recurring · Audit sample: No
+```
+
+**Load More** button at bottom (pagination, not infinite scroll).
+
+---
+
+## Section 9 — Internal Notes
+
+Persistent across all tabs. Collapsible panel anchored to bottom of right column (on Overview tab) and bottom of page on other tabs.
+
+```
+┌─────────────────────────────────────────┐
+│  📝 Internal Notes          [ + Add ]   │
+│─────────────────────────────────────────│
+│  "Vendor under review for strategic     │
+│   agreement renewal Q2 2026"            │
+│  — Sarah J.  ·  Feb 28                  │
+└─────────────────────────────────────────┘
+```
+
+Notes are Alevate-managed only. Never synced to ERP. Displayed in `var(--color-secondary)` background, italic text.
+
+---
+
+## Inline Edit Mode
+
+When user clicks **Edit** on any card:
+
+1. Card border changes to `var(--color-primary)` 2px
+2. Text values become editable inputs (matching existing form field styles from the list page)
+3. Card footer shows `[ Cancel ]` and `[ Save Changes ]` buttons
+4. Save triggers a loading spinner inside the button, then success toast:
+   ```
+   ✅  Supplier updated successfully
+   ```
+5. ERP-synced fields (read-only): shown with a lock icon 🔒 and tooltip "This field is managed by your ERP system (SAP). Changes must be made in SAP."
+6. Alevate-managed fields (editable): no lock icon, full edit access.
+
+**Field editability rules:**
+- `erpSystemId`, `supplierNumber`: Always read-only (immutable keys)
+- `supplierNameLine1/2/3`, address fields, tax fields: Read-only (ERP-synced) — show lock
+- `vendorCategory`, `portalStatus`, `invoiceSubmissionMethod`, `internalNotes`, `onboardingStatus`: Fully editable (Alevate-managed) — no lock
+- `bankAccounts`: Editable in Alevate with warning banner if changed
+
+---
+
+## Toast Notifications
+
+Position: top-right, z-index above all content.
+
+```
+┌──────────────────────────────────────────┐
+│  ✅  Changes saved successfully           │
+└──────────────────────────────────────────┘
+```
+
+- Success: `var(--color-success)` left border, white bg
+- Error: `var(--color-danger)` left border, white bg
+- Warning: `var(--color-warning)` left border, white bg
+- Auto-dismiss: 4 seconds
+
+---
+
+## Empty & Loading States
+
+**Loading (page initial load):**
+- Skeleton shimmer for header, KPI strip, and first card
+- Shimmer color: `var(--color-secondary)` animated gradient
+
+**Empty field value:**
+- Display `—` (em dash) in `var(--color-muted)` — never "null" or "undefined"
+
+**Empty array (no bank accounts, no contacts):**
+```
+No bank accounts found.
+[ + Add Bank Account ]
+```
+Centred in card, icon above text, `var(--color-muted)` text.
+
+---
+
+## Responsive Behaviour
+
+- **≥1280px (desktop):** Two-column overview as described above
+- **1024–1279px:** Two-column with narrower right panel (40/60 split)
+- **<1024px:** Single column, stacked cards, tabs become horizontal scroll
+
+---
+
+## Mock Data to Use
+
+Use this mock data for the prototype (matching existing list page data):
+
+```javascript
+const supplier = {
+  id: "V-1001",
+  erpSystemId: "OpenAPISystem",
+  supplierNumber: "V-1001",
+  supplierNameLine1: "Acme Corporation",
+  supplierCountry: "US",
+  supplierCityName: "New York",
+  regionCode: "NY",
+  postalCode: "10001",
+  houseNumber: "42",
+  industry: "Finance",
+  isBlockedForPosting: false,
+  isOneTimeSupplier: false,
+  taxNumber1: "US-12-3456789",
+  vatRegistrationNumber: "US123456789",
+  taxJurisdiction: "TX01",
+  purchaseOrderCurrency: "USD",
+  accountingClerkEmail: "clerk@acmecorp.com",
+  supplierPhoneNumber: "+1 (212) 555-0100",
+  supplierAccountGroup: "Z001",
+  whtSubject: false,
+  form1099Required: false,
+
+  // Alevate-managed
+  vendorCategory: "strategic",
+  portalStatus: "registered",
+  portalRegistrationDate: "2024-03-15",
+  invoiceSubmissionMethod: "EDI",
+  onboardingStatus: "complete",
+  internalNotes: [
+    { text: "Vendor under review for strategic agreement renewal Q2 2026", author: "Sarah J.", date: "Feb 28, 2026" }
+  ],
+
+  // Derived
+  riskScore: 85,
+  riskLevel: "low",
+  vendorTrustScore: "high",
+  spendYtd: 245000,
+  unusedCredits: 1200,
+  matchRate: 94,
+  invoiceCountYtd: 47,
+  avgInvoiceValue: 5213,
+  onTimePaymentRate: 96,
+  avgDaysToApproval: 2.1,
+  bankChangedFlag: false,
+
+  companyCodes: [
+    { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true },
+    { companyCode: "US-101", entityName: "US West", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true }
+  ],
+
+  bankAccounts: [
+    {
+      supplierBankID: "VB-001",
+      BankCountryCode: "US",
+      BankID: "BOFAUS3N",
+      bankAccountNumber: "XXXXXX6789",
+      bankControlKey: "CHK",
+      bankName: "Bank of America",
+      bankNumber: "90155",
+      swiftCode: "BOFAUS3N",
+      bankAccountHolderName: "Acme Corporation",
+      IBAN: "US64BOFA12345678901234",
+      validFromDate: "2024-01-01",
+      isPrimary: true,
+      bankChangedFlag: false
+    }
+  ],
+
+  vatAccounts: [
+    { supplierCountry: "US", vatRegistrationNumber: "US123456789" }
+  ],
+
+  contacts: [
+    {
+      contactType: "Finance",
+      contactFullName: "Martha Smith",
+      contactEmail: "martha@acme.com",
+      contactAddress: "42 Wall Street",
+      contactCity: "New York",
+      contactRegion: "NY",
+      contactPostalcode: "10001",
+      contactCountryCode: "US"
+    }
+  ],
+
+  activity: [
+    { type: "invoice_received", title: "Invoice INV-2024-0892 received ($18,450)", detail: "Matched to PO-123456 · Phase 2 complete", timestamp: "Today, 08:23 AM" },
+    { type: "exception_resolved", title: "Exception resolved — Price Variance 3.2%", detail: "Resolved by Sarah Johnson (AP Clerk)", timestamp: "Yesterday, 4:17 PM" },
+    { type: "erp_sync", title: "ERP sync completed", detail: "47 fields updated from SAP", timestamp: "Today, 09:41 AM" }
+  ]
+};
+```
+
+---
+
+## Component Checklist
+
+Build these as reusable components matching the existing app component library:
+
+- [ ] `SupplierAvatar` — gradient circle with initials, sizes: sm (32px), md (40px), lg (56px)
+- [ ] `ErpBadge` — SAP / Oracle / NetSuite pill
+- [ ] `StatusBadge` — Active / Blocked / Pending / Registered / Invited / Not Invited
+- [ ] `VendorCategoryBadge` — Strategic / Preferred / Approved / Standard / One-Time / High Risk
+- [ ] `RiskScoreGauge` — circular arc gauge with score + label
+- [ ] `TrustScorePill` — 3-segment visual bar
+- [ ] `KpiStrip` — 5-tile horizontal strip used in header
+- [ ] `FieldGrid` — label/value grid (2-column) used in identity cards
+- [ ] `SectionCard` — card wrapper with title, optional edit button, slot for content
+- [ ] `ActivityFeedItem` — icon + title + detail + timestamp row
+- [ ] `BankAccountCard` — masked account card with reveal toggle
+- [ ] `ContactCard` — contact tile card
+- [ ] `InlineEditField` — text input for edit mode, with lock-icon read-only variant
+- [ ] `Toast` — success/error/warning notification
+
+---
+
+## Files to Create / Modify
+
+```
+src/
+  pages/
+    suppliers/
+      [supplierId]/
+        page.tsx           ← Main 360 profile page
+        
+  components/
+    supplier/
+      SupplierHeader.tsx       ← Header with avatar, name, KPI strip
+      SupplierTabs.tsx         ← Tab navigation
+      tabs/
+        OverviewTab.tsx
+        IdentityTab.tsx
+        BankingTab.tsx
+        ContactsTab.tsx
+        TaxTab.tsx
+        ActivityTab.tsx
+      shared/
+        SupplierAvatar.tsx
+        ErpBadge.tsx
+        StatusBadge.tsx
+        VendorCategoryBadge.tsx
+        RiskScoreGauge.tsx
+        TrustScorePill.tsx
+        KpiStrip.tsx
+        FieldGrid.tsx
+        SectionCard.tsx
+        ActivityFeedItem.tsx
+        BankAccountCard.tsx
+        ContactCard.tsx
+        InlineEditField.tsx
+```
+
+---
+
+## Connection to Existing List Page
+
+In the existing Suppliers list page, the `...` actions menu row should already render:
+```
+View 360 Profile    ← navigate to /suppliers/V-1001
+Send Portal Invitation
+Deactivate Portal Access
+Edit
+```
+
+Ensure the **"View 360 Profile"** option calls `router.push(`/suppliers/${supplier.id}`)` (or equivalent routing in the existing framework).
+
+---
+
+## Key Constraints
+
+1. **Match existing UI exactly:** Font, spacing, table styles, button shapes, sidebar, topbar — all must be pixel-consistent with the already-built list page.
+2. **No new color values** — use only the tokens defined above.
+3. **ERP-synced fields show lock icon** — never render them as editable inputs.
+4. **All currency values** display with `$` prefix and comma formatting (`$245,000` not `245000`).
+5. **All dates** display as `Mar 15, 2024` format (human-readable, not ISO).
+6. **Risk Score color** always computed dynamically: ≥70 green, 40–69 amber, <40 red.
+7. **"Last synced" timestamp** in header must match the global sync status shown in the list page.

@@ -47,4 +47,23 @@ Alevate AP features a multi-tenancy and multi-ERP architecture, ensuring isolate
 *   **ORM**: Drizzle ORM (development)
 *   **Cloud Services**: Azure Service Bus, Azure API Management, Azure Blob Storage, Azure Key Vault, Azure Kubernetes Service, Azure DevOps/GitHub Actions
 *   **ERP Connectors**: OpenAPI Connector, S4C Connector, SAP On-Prem Connector, Microsoft Dynamics 365 Business Central Connector
+
+## Key Feature Notes
+
+### Supplier 360 Profile Page
+The Supplier 360 Profile page (`client/src/pages/SupplierProfile.tsx`, ~1600 lines) provides a comprehensive supplier detail view at route `/suppliers/:supplierId`.
+
+**Page Header**: Breadcrumb (Suppliers > Name), 56px gradient avatar with initials, supplier name/ID/country/ERP badge/status badge, KPI strip (5 tiles: Spend YTD, Risk Score, Match Rate, Unused Credits, Portal Status), Edit and More action buttons.
+
+**6 Tabs**:
+- **Overview**: Two-column layout (65/35). Left: Identity Summary, Address (with Maps link), Entity Assignments, Payment Configuration. Right: Risk & Performance SVG gauge (0-100 arc), Portal Status, Vendor Trust (3-segment pill bar), Internal Notes.
+- **Identity**: Name & Classification fields with ERP lock icons, Address fields, Entity Assignments table. View/edit mode toggle.
+- **Banking**: Bank account cards with masked account numbers (eye toggle reveal), Primary badge, Copy button, Edit/Delete. Warning banner if bank changed. VAT Registration sub-table.
+- **Contacts**: Grid of contact cards (3/row) with avatars, contact type badges, email links, addresses. "+ Add Contact" dashed card.
+- **Tax & Compliance**: Tax Identification fields, Withholding Tax (conditional amber banner), VAT Accounts table, Compliance Status (3 verification rows).
+- **Activity**: Date range filter (7d/30d/90d/Custom), event type filter, reverse-chronological feed with typed icons/colors (10 event types), "Load More" pagination.
+
+**Mock Data**: 3 suppliers (V-1001 Acme Corp, V-1003 Global Logistics, V-1008 Metro Cleaning) with full field coverage. Null-guard shows "Supplier Not Found" for unknown IDs.
+
+**Navigation**: Triggered from Suppliers list "View 360 Profile" in row action menu. Route: `/suppliers/:supplierId` registered in App.tsx.
 *   **Identity Management**: Azure AD
