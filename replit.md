@@ -88,9 +88,9 @@ The Purchase Orders module provides a full PO list page and PO detail page.
 - KPI strip: 5 tiles (PO Value Net, Invoiced to Date, Remaining Open, Line Items, GRN Count).
 - Export button + More actions dropdown (View Matched Invoices, View Supplier Profile, Flag for Review).
 - 4-tab bar (sticky, with ARIA tablist/tab semantics):
-  - **Overview**: Two-column layout (60/40). Left: PO Details card (2-col grid, read-only with lock icons, includes PO Header Buffer field with tooltip), Supplier card (compact with avatar), Financial Summary card (progress bar + Header Charges sub-table with Freight/Insurance/Handling/Other icons). Right: Matching Status card, Matched Invoices card, Goods Receipts Summary card.
+  - **Overview**: Two-column layout (60/40). Left: PO Details card (2-col grid, read-only with lock icons, includes PO Header Buffer field with tooltip, Default Tax Code field with tooltip, INCOTERMS field with tooltip, PO TYPE rendered as color-coded badge — Standard/grey, Blanket/blue, Contract/indigo, Service/purple, Capital/amber, Consignment/teal, Return/red), Supplier card (compact with avatar), Financial Summary card (progress bar + Header Charges sub-table with Freight/Insurance/Handling/Other icons). Right: Matching Status card, Matched Invoices card, Goods Receipts Summary card.
   - **Line Items**: Full-width table with expandable rows (chevron toggle showing GL Account, Cost Center, Profit Center, WBS Element, Tax Code, etc.). Footer total row.
-  - **Goods Receipts**: Full-width GRN table with status badges. Empty state with Package icon.
+  - **Goods Receipts**: Full-width GRN table with "Quantity" column (number + muted unit code, e.g. "1 EA", "40 HR"). Status badges. Empty state with Package icon.
   - **Activity**: Date filters (7d/30d/90d/Custom) + type filters (All/Invoice/Match/Exception/System). Color-coded feed items.
 - Mock data for PO-2024-1235 (Tech Solutions Inc., Blanket, $15,600, 5 line items, 2 GRNs) and PO-2024-1234.
 - Supplier links use `vendorId` (e.g., V-1002) which maps to `supplierNumber` in SupplierProfile.

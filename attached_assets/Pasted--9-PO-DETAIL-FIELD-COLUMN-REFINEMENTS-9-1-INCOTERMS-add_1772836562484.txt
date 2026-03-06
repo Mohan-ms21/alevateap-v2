@@ -1,0 +1,71 @@
+## 9. PO DETAIL — FIELD & COLUMN REFINEMENTS
+
+### 9.1 INCOTERMS — add tooltip
+In the PO Details card, the INCOTERMS field already displays (e.g. "DAP – 
+Delivered at Place"). Add a (?) tooltip icon next to the "INCOTERMS" label:
+"Defines responsibility for shipping costs and risk transfer between buyer 
+and supplier. Affects whether freight charges on invoices are valid for 
+this PO."
+No other changes to this field.
+
+---
+
+### 9.2 PO TYPE — normalised values
+The poType field should display using Alevate's normalised PO type taxonomy.
+Render as a colour-coded pill badge (not plain text) next to the PO Type value:
+
+- Standard → grey pill
+- Blanket → blue pill
+- Contract → indigo pill
+- Service → purple pill
+- Capital → amber pill
+- Consignment → teal pill
+- Return → red pill
+
+The poType value comes from ERP via OpenAPI integration, normalised to one 
+of the above values during sync. Display the normalised label, not the 
+raw ERP-internal type code.
+
+---
+
+### 9.3 Goods Receipts Tab — rename and refine quantity column
+
+Rename the column "Qty Received / Hours Confirmed" to simply "Quantity".
+
+Display format: [number] [unit] — e.g. "1 EA", "40 HR", "2.5 DAY"
+Unit is stored in the GRN/SES record as a separate field (qtyUnit).
+Do NOT split into two columns.
+
+Supported unit values: EA (Each), HR (Hours), DAY (Days), KG, LB, M, L, 
+BOX, SET — display the unit code as muted text immediately after the number.
+
+---
+
+### 9.4 PO Details Card — add Default Tax Code field
+
+In the PO Details card (ERP-owned · Read only), add a new field:
+
+- Label: "Default Tax Code"
+- API field: poDefaultTaxCode (string, nullable)
+- Display: tax code value as plain text (e.g. "S1 – Standard 8%") or 
+  "—" if null
+- Add (?) tooltip: "Default tax code applied to all PO lines unless 
+  overridden at line level. Used by the matching engine to validate 
+  invoice tax charges."
+- ERP-owned, read-only
+- Position: place after "ERP System" in the PO Details card, 
+  in the right column alongside PO Header Buffer
+
+---
+
+### 9.5 Normalised PO Type — integration note (comment in code)
+
+In the PO data model / type definition file, add this comment:
+
+// poType is stored as Alevate's normalised taxonomy value.
+// ERP-specific type codes are mapped to this taxonomy during 
+// OpenAPI or file-based integration sync:
+// SAP: ZNBS/ZSER/ZCON etc → Standard/Service/Contract
+// Oracle: Purchase Order / Blanket Purchase Agreement → Standard/Blanket  
+// NetSuite: Standard PO / Blanket PO → Standard/Blanket
+// Any unmapped ERP type defaults to "Standard" with a warning logged.

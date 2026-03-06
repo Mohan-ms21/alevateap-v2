@@ -112,6 +112,13 @@ interface ActivityEvent {
   timestamp: string;
 }
 
+// poType is stored as Alevate's normalised taxonomy value.
+// ERP-specific type codes are mapped to this taxonomy during
+// OpenAPI or file-based integration sync:
+// SAP: ZNBS/ZSER/ZCON etc → Standard/Service/Contract
+// Oracle: Purchase Order / Blanket Purchase Agreement → Standard/Blanket
+// NetSuite: Standard PO / Blanket PO → Standard/Blanket
+// Any unmapped ERP type defaults to "Standard" with a warning logged.
 interface POData {
   poNumber: string;
   poType: string;
@@ -155,6 +162,7 @@ interface POData {
   lastGrnDate?: string;
   poHeaderBuffer?: number | null;
   poHeaderCharges?: { chargeType: string; chargeAmount: number; currency: string }[];
+  poDefaultTaxCode?: string | null;
 }
 
 const mockPOData: Record<string, POData> = {
@@ -201,6 +209,7 @@ const mockPOData: Record<string, POData> = {
       { chargeType: "Insurance", chargeAmount: 120.0, currency: "USD" },
       { chargeType: "Handling", chargeAmount: 75.0, currency: "USD" },
     ],
+    poDefaultTaxCode: "S1 – Standard 8%",
     lineItems: [
       {
         lineNumber: "10",
@@ -471,6 +480,7 @@ const mockPOData: Record<string, POData> = {
     lastGrnDate: "Mar 11, 2024",
     poHeaderBuffer: null,
     poHeaderCharges: [],
+    poDefaultTaxCode: null,
     lineItems: [
       { lineNumber: "10", materialDescription: "A4 Paper (Box)", materialNumber: "MAT-001", lineType: "Item", quantityOrdered: 50, uom: "BOX", netUnitPrice: 24.0, netLineValue: 1200.0, quantityReceived: 50, quantityInvoiced: 50, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
       { lineNumber: "20", materialDescription: "Printer Toner Cartridge", materialNumber: "MAT-002", lineType: "Item", quantityOrdered: 10, uom: "EA", netUnitPrice: 120.0, netLineValue: 1200.0, quantityReceived: 8, quantityInvoiced: 5, quantityOpen: 5, lineStatus: "Partially Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 20, 2024", plant: "US-PLANT-01" },
@@ -576,6 +586,19 @@ function getActivityIcon(type: string) {
     default:
       return { icon: Clock, color: "#6B7280" };
   }
+}
+
+function poTypeBadgeColor(poType: string): { bg: string; text: string } {
+  const map: Record<string, { bg: string; text: string }> = {
+    Standard: { bg: "#F3F4F6", text: "#4B5563" },
+    Blanket: { bg: "#DBEAFE", text: "#2563EB" },
+    Contract: { bg: "#E0E7FF", text: "#4338CA" },
+    Service: { bg: "#EDE9FE", text: "#7C3AED" },
+    Capital: { bg: "#FEF3C7", text: "#B45309" },
+    Consignment: { bg: "#CCFBF1", text: "#0F766E" },
+    Return: { bg: "#FEE2E2", text: "#DC2626" },
+  };
+  return map[poType] || map.Standard;
 }
 
 function formatCurrency(value: number, currency = "USD"): string {
@@ -903,7 +926,6 @@ function OverviewTab({
             <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
               {[
                 ["PO NUMBER", po.poNumber],
-                ["PO TYPE", `${po.poType} PO`],
                 ["PO DATE", po.poDate],
                 ["VALIDITY", `${po.validityStart} – ${po.validityEnd}`],
                 ["COMPANY CODE", po.companyCode],
@@ -911,7 +933,6 @@ function OverviewTab({
                 ["PURCHASING ORG", po.purchasingOrg],
                 ["PURCHASING GRP", po.purchasingGroup],
                 ["PAYMENT TERMS", `${po.paymentTerms} – ${po.paymentTermsDesc}`],
-                ["INCOTERMS", `${po.incoterms} – ${po.incotermsDesc}`],
                 ["CURRENCY", po.currency],
                 ["EXCHANGE RATE", po.exchangeRate],
                 ["HEADER NOTE", po.headerNote || "\u2014"],
@@ -925,6 +946,57 @@ function OverviewTab({
                   <p className="text-foreground">{value || "\u2014"}</p>
                 </div>
               ))}
+              <div data-testid="field-po-type">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+                  PO TYPE
+                </p>
+                <div className="flex items-center gap-2">
+                  <Badge
+                    className="text-xs no-default-hover-elevate no-default-active-elevate"
+                    style={{
+                      backgroundColor: poTypeBadgeColor(po.poType).bg,
+                      color: poTypeBadgeColor(po.poType).text,
+                    }}
+                    data-testid="badge-po-type"
+                  >
+                    {po.poType}
+                  </Badge>
+                </div>
+              </div>
+              <div data-testid="field-incoterms">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                    INCOTERMS
+                  </p>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" aria-label="Incoterms info" data-testid="icon-incoterms-tooltip" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[280px] text-xs">
+                      Defines responsibility for shipping costs and risk transfer between buyer and supplier. Affects whether freight charges on invoices are valid for this PO.
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <p className="text-foreground">{po.incoterms} – {po.incotermsDesc}</p>
+              </div>
+              <div data-testid="field-po-default-tax-code">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                    Default Tax Code
+                  </p>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" aria-label="Default Tax Code info" data-testid="icon-default-tax-code-tooltip" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[280px] text-xs">
+                      Default tax code applied to all PO lines unless overridden at line level. Used by the matching engine to validate invoice tax charges.
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <p className={po.poDefaultTaxCode ? "text-foreground" : "text-muted-foreground"}>
+                  {po.poDefaultTaxCode || "\u2014"}
+                </p>
+              </div>
               <div data-testid="field-po-header-buffer">
                 <div className="flex items-center gap-1 mb-0.5">
                   <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
@@ -1476,7 +1548,7 @@ function GoodsReceiptsTab({ po }: { po: POData }) {
               <TableHead className="font-medium">Date</TableHead>
               <TableHead className="font-medium">PO Line Ref</TableHead>
               <TableHead className="font-medium">Material / Service Description</TableHead>
-              <TableHead className="font-medium text-right">Qty Received / Hours Confirmed</TableHead>
+              <TableHead className="font-medium text-right">Quantity</TableHead>
               <TableHead className="font-medium">Plant</TableHead>
               <TableHead className="font-medium">Delivery Note</TableHead>
               <TableHead className="font-medium">Status</TableHead>
