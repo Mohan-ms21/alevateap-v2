@@ -1,0 +1,73 @@
+## 8. PO DETAIL PAGE — ADD HEADER CHARGES & PO BUFFER FIELDS
+
+### 8.1 PO Details Card (Overview Tab) — Add PO Header Buffer field
+
+In the existing "PO Details" card (ERP-owned · Read only), add the following field 
+at the bottom of the right column:
+
+- Label: "PO Header Buffer"
+- API field: poHeaderBuffer (currency, nullable)
+- Display: formatted currency amount (e.g. "$500.00") or "—" if null/zero
+- Add a tooltip (?) icon next to the label: "Approved over-tolerance buffer amount 
+  set on this PO. Used by matching rules configured with 'Use PO Header Buffer'."
+- If poHeaderBuffer is null or 0: display "—" in muted grey text
+- ERP-owned, read-only — lock icon shown next to card title (already present)
+
+---
+
+### 8.2 Financial Summary Card (Overview Tab) — Add Header Charges table
+
+Below the existing Financial Summary rows (Total PO Value Net / Total Tax / 
+Total PO Value Gross / Invoiced to Date / Remaining Open), add a new section:
+
+**Section title:** "Header Charges" — same label style as existing row labels, 
+with a thin top divider line separating it from the rows above.
+
+Render as a small sub-table with columns: Charge Type | Amount | Currency
+
+Charge Type values and icons:
+- Freight → truck icon
+- Insurance → shield icon  
+- Handling → box icon
+- Other → tag icon
+
+Each row: icon + charge type label (left) | formatted amount (right) | currency 
+code in muted text next to amount
+
+If poHeaderCharges[] is empty or null: show a single muted row — 
+"No header charges on this PO"
+
+API field: poHeaderCharges[] — array of objects:
+  {
+    chargeType: string (Freight | Insurance | Handling | Other),
+    chargeAmount: number,
+    currency: string (ISO 3-letter code)
+  }
+
+ERP-owned, read-only. No add/edit/delete controls.
+
+---
+
+### 8.3 Matching Rule UI — "Use PO Header Buffer" behaviour
+
+When the matching rule creation wizard displays the "Use PO Header Buffer" radio 
+option under Freight Handling:
+
+- If the PO being tested has poHeaderBuffer = null or 0:
+  - The radio option should be visually disabled (greyed out)
+  - Show an inline note beneath it: "No buffer configured on this PO"
+- If poHeaderBuffer > 0:
+  - The radio option is enabled
+  - Show an inline note beneath it: "Buffer available: $[poHeaderBuffer value]"
+
+This requires the matching rule preview/test context to have access to the 
+selected PO's poHeaderBuffer value.
+
+---
+
+### 8.4 PO Line Items Tab — Header Charge Allocation column (optional, phase 2)
+
+DO NOT implement this now. Add a TODO comment in the line items table component:
+// TODO Phase 2: add lineHeaderChargeAllocation (currency) column showing 
+// how much of the PO header freight/charges is allocated to this line.
+// Requires ERP to supply this breakdown per line item.

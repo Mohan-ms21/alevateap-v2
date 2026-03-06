@@ -48,6 +48,10 @@ import {
   Truck,
   XCircle,
   Info,
+  Shield,
+  Box,
+  Tag,
+  HelpCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -149,6 +153,8 @@ interface POData {
   lastMatchedInvoice?: string;
   lastMatchedDate?: string;
   lastGrnDate?: string;
+  poHeaderBuffer?: number | null;
+  poHeaderCharges?: { chargeType: string; chargeAmount: number; currency: string }[];
 }
 
 const mockPOData: Record<string, POData> = {
@@ -189,6 +195,12 @@ const mockPOData: Record<string, POData> = {
     lastMatchedInvoice: "INV-2024-0890",
     lastMatchedDate: "Mar 18, 2024",
     lastGrnDate: "Mar 18, 2024",
+    poHeaderBuffer: 500.0,
+    poHeaderCharges: [
+      { chargeType: "Freight", chargeAmount: 350.0, currency: "USD" },
+      { chargeType: "Insurance", chargeAmount: 120.0, currency: "USD" },
+      { chargeType: "Handling", chargeAmount: 75.0, currency: "USD" },
+    ],
     lineItems: [
       {
         lineNumber: "10",
@@ -457,6 +469,8 @@ const mockPOData: Record<string, POData> = {
     lastMatchedInvoice: "INV-2024-0850",
     lastMatchedDate: "Mar 12, 2024",
     lastGrnDate: "Mar 11, 2024",
+    poHeaderBuffer: null,
+    poHeaderCharges: [],
     lineItems: [
       { lineNumber: "10", materialDescription: "A4 Paper (Box)", materialNumber: "MAT-001", lineType: "Item", quantityOrdered: 50, uom: "BOX", netUnitPrice: 24.0, netLineValue: 1200.0, quantityReceived: 50, quantityInvoiced: 50, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
       { lineNumber: "20", materialDescription: "Printer Toner Cartridge", materialNumber: "MAT-002", lineType: "Item", quantityOrdered: 10, uom: "EA", netUnitPrice: 120.0, netLineValue: 1200.0, quantityReceived: 8, quantityInvoiced: 5, quantityOpen: 5, lineStatus: "Partially Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 20, 2024", plant: "US-PLANT-01" },
@@ -911,6 +925,24 @@ function OverviewTab({
                   <p className="text-foreground">{value || "\u2014"}</p>
                 </div>
               ))}
+              <div data-testid="field-po-header-buffer">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                    PO Header Buffer
+                  </p>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" aria-label="PO Header Buffer info" data-testid="icon-po-header-buffer-tooltip" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[260px] text-xs">
+                      Approved over-tolerance buffer amount set on this PO. Used by matching rules configured with "Use PO Header Buffer".
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                <p className={po.poHeaderBuffer ? "text-foreground" : "text-muted-foreground"}>
+                  {po.poHeaderBuffer ? formatCurrency(po.poHeaderBuffer, po.currency) : "\u2014"}
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -1001,6 +1033,37 @@ function OverviewTab({
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Remaining Open</span>
                 <span className="font-semibold">{formatCurrency(po.remainingOpenValue, po.currency)}</span>
+              </div>
+              <hr className="my-3 border-border" />
+              <div data-testid="section-header-charges">
+                <span className="text-muted-foreground font-medium">Header Charges</span>
+                {po.poHeaderCharges && po.poHeaderCharges.length > 0 ? (
+                  <div className="mt-2 space-y-1.5">
+                    {po.poHeaderCharges.map((charge) => {
+                      const chargeIcon = {
+                        Freight: Truck,
+                        Insurance: Shield,
+                        Handling: Box,
+                        Other: Tag,
+                      }[charge.chargeType] || Tag;
+                      const ChargeIcon = chargeIcon;
+                      return (
+                        <div key={charge.chargeType} className="flex items-center justify-between gap-2" data-testid={`row-header-charge-${charge.chargeType.toLowerCase()}`}>
+                          <div className="flex items-center gap-2">
+                            <ChargeIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span className="text-sm">{charge.chargeType}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-mono">{formatCurrency(charge.chargeAmount, charge.currency)}</span>
+                            <span className="text-xs text-muted-foreground">{charge.currency}</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground mt-1.5">No header charges on this PO</p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -1206,6 +1269,9 @@ function OverviewTab({
   );
 }
 
+// TODO Phase 2: add lineHeaderChargeAllocation (currency) column showing
+// how much of the PO header freight/charges is allocated to this line.
+// Requires ERP to supply this breakdown per line item.
 function LineItemsTab({
   po,
   expandedLines,
