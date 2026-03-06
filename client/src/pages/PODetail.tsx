@@ -61,7 +61,9 @@ interface POLineItem {
   materialNumber?: string;
   lineType: string;
   quantityOrdered: number;
-  uom: string;
+  orderUom: string;
+  baseUom?: string | null;
+  uomConversionFactor?: number | null;
   netUnitPrice: number;
   netLineValue: number;
   quantityReceived: number;
@@ -89,7 +91,7 @@ interface GRNEntry {
   poLineReference: string;
   materialReceived: string;
   quantityReceived: number;
-  uom: string;
+  confirmationUom: string;
   plant: string;
   deliveryNote: string;
   grnStatus: string;
@@ -216,7 +218,9 @@ const mockPOData: Record<string, POData> = {
         materialDescription: "Annual Software Licence",
         lineType: "Service",
         quantityOrdered: 1,
-        uom: "EA",
+        orderUom: "EA",
+        baseUom: null,
+        uomConversionFactor: null,
         netUnitPrice: 8000.0,
         netLineValue: 8000.0,
         quantityReceived: 1,
@@ -240,7 +244,9 @@ const mockPOData: Record<string, POData> = {
         materialDescription: "Implementation Services",
         lineType: "Service",
         quantityOrdered: 40,
-        uom: "HR",
+        orderUom: "HR",
+        baseUom: null,
+        uomConversionFactor: null,
         netUnitPrice: 100.0,
         netLineValue: 4000.0,
         quantityReceived: 20,
@@ -261,7 +267,9 @@ const mockPOData: Record<string, POData> = {
         materialDescription: "Training Package",
         lineType: "Service",
         quantityOrdered: 2,
-        uom: "EA",
+        orderUom: "EA",
+        baseUom: null,
+        uomConversionFactor: null,
         netUnitPrice: 800.0,
         netLineValue: 1600.0,
         quantityReceived: 0,
@@ -282,7 +290,9 @@ const mockPOData: Record<string, POData> = {
         materialDescription: "Support Contract Q1",
         lineType: "Service",
         quantityOrdered: 1,
-        uom: "EA",
+        orderUom: "EA",
+        baseUom: null,
+        uomConversionFactor: null,
         netUnitPrice: 1200.0,
         netLineValue: 1200.0,
         quantityReceived: 1,
@@ -303,7 +313,9 @@ const mockPOData: Record<string, POData> = {
         materialDescription: "Documentation",
         lineType: "Item",
         quantityOrdered: 1,
-        uom: "EA",
+        orderUom: "EA",
+        baseUom: null,
+        uomConversionFactor: null,
         netUnitPrice: 800.0,
         netLineValue: 800.0,
         quantityReceived: 0,
@@ -328,7 +340,7 @@ const mockPOData: Record<string, POData> = {
         poLineReference: "Line 10",
         materialReceived: "Annual Software Licence",
         quantityReceived: 1,
-        uom: "EA",
+        confirmationUom: "EA",
         plant: "US-PLANT-01",
         deliveryNote: "DN-ACM-2024-0221",
         grnStatus: "Posted",
@@ -341,7 +353,7 @@ const mockPOData: Record<string, POData> = {
         poLineReference: "Line 40",
         materialReceived: "Support Contract Q1",
         quantityReceived: 1,
-        uom: "EA",
+        confirmationUom: "EA",
         plant: "US-PLANT-01",
         deliveryNote: "DN-ACM-2024-0238",
         grnStatus: "Posted",
@@ -354,7 +366,7 @@ const mockPOData: Record<string, POData> = {
         poLineReference: "Line 40",
         materialReceived: "Cloud Infrastructure Setup",
         quantityReceived: 40,
-        uom: "HR",
+        confirmationUom: "HR",
         plant: "US-PLANT-01",
         deliveryNote: "\u2014",
         grnStatus: "Accepted",
@@ -367,7 +379,7 @@ const mockPOData: Record<string, POData> = {
         poLineReference: "Line 50",
         materialReceived: "Security Audit Services",
         quantityReceived: 1,
-        uom: "EA",
+        confirmationUom: "EA",
         plant: "US-PLANT-01",
         deliveryNote: "\u2014",
         grnStatus: "Open",
@@ -482,12 +494,12 @@ const mockPOData: Record<string, POData> = {
     poHeaderCharges: [],
     poDefaultTaxCode: null,
     lineItems: [
-      { lineNumber: "10", materialDescription: "A4 Paper (Box)", materialNumber: "MAT-001", lineType: "Item", quantityOrdered: 50, uom: "BOX", netUnitPrice: 24.0, netLineValue: 1200.0, quantityReceived: 50, quantityInvoiced: 50, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
-      { lineNumber: "20", materialDescription: "Printer Toner Cartridge", materialNumber: "MAT-002", lineType: "Item", quantityOrdered: 10, uom: "EA", netUnitPrice: 120.0, netLineValue: 1200.0, quantityReceived: 8, quantityInvoiced: 5, quantityOpen: 5, lineStatus: "Partially Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 20, 2024", plant: "US-PLANT-01" },
-      { lineNumber: "30", materialDescription: "Desk Organizers", materialNumber: "MAT-003", lineType: "Item", quantityOrdered: 20, uom: "EA", netUnitPrice: 45.0, netLineValue: 900.0, quantityReceived: 20, quantityInvoiced: 20, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620200", glAccountName: "Furniture & Fixtures", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
+      { lineNumber: "10", materialDescription: "A4 Paper (Box)", materialNumber: "MAT-001", lineType: "Item", quantityOrdered: 50, orderUom: "BOX", baseUom: "EA", uomConversionFactor: 12, netUnitPrice: 24.0, netLineValue: 1200.0, quantityReceived: 50, quantityInvoiced: 50, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
+      { lineNumber: "20", materialDescription: "Printer Toner Cartridge", materialNumber: "MAT-002", lineType: "Item", quantityOrdered: 10, orderUom: "EA", baseUom: null, uomConversionFactor: null, netUnitPrice: 120.0, netLineValue: 1200.0, quantityReceived: 8, quantityInvoiced: 5, quantityOpen: 5, lineStatus: "Partially Invoiced", glAccount: "620100", glAccountName: "Office Supplies", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 20, 2024", plant: "US-PLANT-01" },
+      { lineNumber: "30", materialDescription: "Desk Organizers", materialNumber: "MAT-003", lineType: "Item", quantityOrdered: 20, orderUom: "EA", baseUom: null, uomConversionFactor: null, netUnitPrice: 45.0, netLineValue: 900.0, quantityReceived: 20, quantityInvoiced: 20, quantityOpen: 0, lineStatus: "Fully Invoiced", glAccount: "620200", glAccountName: "Furniture & Fixtures", costCenter: "CC-US-ADMIN-01", profitCenter: "PC-US-CORP", taxCode: "S1", taxCodeName: "Standard 8%", deliveryDate: "Mar 15, 2024", plant: "US-PLANT-01" },
     ],
     grns: [
-      { grnNumber: "GRN-2024-0080", type: "Goods Receipt", grnDate: "Mar 11, 2024", poLineReference: "Line 10", materialReceived: "A4 Paper (Box)", quantityReceived: 50, uom: "BOX", plant: "US-PLANT-01", deliveryNote: "DN-OFF-2024-0100", grnStatus: "Posted", inspectionStatus: "Accepted" },
+      { grnNumber: "GRN-2024-0080", type: "Goods Receipt", grnDate: "Mar 11, 2024", poLineReference: "Line 10", materialReceived: "A4 Paper (Box)", quantityReceived: 50, confirmationUom: "BOX", plant: "US-PLANT-01", deliveryNote: "DN-OFF-2024-0100", grnStatus: "Posted", inspectionStatus: "Accepted" },
     ],
     matchedInvoices: [
       { invoiceNumber: "INV-2024-0850", amount: 3466.67, status: "Matched", date: "Mar 12, 2024" },
@@ -1301,7 +1313,7 @@ function OverviewTab({
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-muted-foreground">{grn.grnDate}</span>
-                      <span className="text-xs text-muted-foreground">{grn.quantityReceived} {grn.uom}</span>
+                      <span className="text-xs text-muted-foreground">{grn.quantityReceived} {grn.confirmationUom}</span>
                       <Badge
                         variant="secondary"
                         className="text-xs no-default-hover-elevate no-default-active-elevate"
@@ -1413,7 +1425,7 @@ function LineItemsTab({
                     </TableCell>
                     <TableCell className="text-right text-sm">
                       {line.quantityOrdered}{" "}
-                      <span className="text-muted-foreground">{line.uom}</span>
+                      <span className="text-muted-foreground">{line.orderUom}</span>
                     </TableCell>
                     <TableCell className="text-right text-sm font-mono">
                       {formatCurrency(line.netUnitPrice)}
@@ -1465,6 +1477,8 @@ function LineItemsTab({
                             ["WBS Element", line.wbsElement || "\u2014"],
                             ["Internal Order", line.internalOrder || "\u2014"],
                             ["Tax Code", line.taxCode ? `${line.taxCode} – ${line.taxCodeName}` : "\u2014"],
+                            ["Base UOM", line.baseUom || "\u2014"],
+                            ["Conversion Factor", line.uomConversionFactor && line.baseUom ? `1 ${line.orderUom} = ${line.uomConversionFactor} ${line.baseUom}` : "\u2014"],
                             ["Delivery Date", line.deliveryDate || "\u2014"],
                             ["Plant", line.plant ? `${line.plant}${line.storageLocation ? ` · Storage Loc: ${line.storageLocation}` : ""}` : "\u2014"],
                             ["Free Text", line.freeText || "\u2014"],
@@ -1575,7 +1589,7 @@ function GoodsReceiptsTab({ po }: { po: POData }) {
                   <TableCell className="text-sm">{grn.poLineReference}</TableCell>
                   <TableCell className="text-sm">{grn.materialReceived}</TableCell>
                   <TableCell className="text-right text-sm">
-                    {grn.quantityReceived} <span className="text-muted-foreground">{grn.uom}</span>
+                    {grn.quantityReceived} <span className="text-muted-foreground">{grn.confirmationUom}</span>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{grn.plant}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">

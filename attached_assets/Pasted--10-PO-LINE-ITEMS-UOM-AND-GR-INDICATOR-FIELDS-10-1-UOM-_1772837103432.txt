@@ -1,0 +1,92 @@
+## 10. PO LINE ITEMS — UOM AND GR INDICATOR FIELDS
+
+### 10.1 UOM fields on PO line items
+
+Each PO line item object should include:
+
+- orderUom: string — the UOM in which the line was ordered
+  (EA, BOX, KG, G, LB, HR, DAY, M, L, SET, etc.)
+  Display inline with quantity in the line items table: "1 EA", "40 HR"
+
+- baseUom: string, nullable — the base unit the ERP normalises to internally
+  Display only in the expanded line detail row, label "Base UOM"
+  Show "—" if null
+
+- uomConversionFactor: number, nullable — how many base units = 1 orderUom
+  Display only in expanded line detail row, label "Conversion Factor"
+  Format: "1 BOX = 12 EA" — derive this display string from 
+  orderUom + baseUom + uomConversionFactor
+  Show "—" if null
+
+- confirmationUom on GRN/SES records: string — UOM used at receipt/confirmation
+  Display inline with quantity in Goods Receipts tab: "1 EA", "40 HR"
+  This already exists as qtyUnit — rename the API field to confirmationUom 
+  for clarity
+
+All UOM fields are ERP-owned, read-only.
+
+---
+
+### 10.2 GR Indicator and IR Indicator on PO line items
+
+Add the following fields to each PO line item, displayed in the 
+expanded line detail section (the row that appears when a line is 
+expanded in the Line Items tab):
+
+- grIndicator: boolean — "GR Required"
+  Display: "Yes" (with a green check icon) or "No" (with a grey dash)
+  Label: "GR Required"
+  Tooltip: "When enabled, a Goods Receipt or Service Entry Sheet must 
+  be posted before an invoice can be matched against this line. 
+  Controls whether 3-way or 2-way matching applies."
+
+- irIndicator: boolean — "Invoice Expected"  
+  Display: "Yes" (green check) or "No" (grey dash)
+  Label: "Invoice Expected"
+  Tooltip: "When disabled, no invoice is expected for this line 
+  (e.g. consignment or receipt-only lines). Any invoice received 
+  against this line will raise an exception."
+
+Both fields are ERP-owned, read-only. Display them side by side 
+in the expanded row detail, in the same grid as GL Account, 
+Cost Center, Plant etc.
+
+---
+
+### 10.3 Matching engine exception types — add to Activity feed
+
+Add two new exception event types to the Activity tab event type 
+dropdown and feed:
+
+1. "Pending GR" exception:
+   - Triggered when: an invoice arrives for a PO line where 
+     grIndicator = true but no GRN/SES exists for that line
+   - Icon colour: var(--color-warning) amber
+   - Feed text: "Invoice held – awaiting Goods Receipt | 
+     [Invoice number] cannot be matched to Line [N]: 
+     no GRN or SES posted"
+
+2. "Unexpected Invoice" exception:
+   - Triggered when: an invoice arrives for a PO line where 
+     irIndicator = false
+   - Icon colour: var(--color-danger) red
+   - Feed text: "Unexpected invoice on receipt-only line | 
+     [Invoice number] received against Line [N] 
+     where no invoice is expected"
+
+---
+
+### 10.4 Comment in matching engine logic
+
+Add this comment in the invoice-to-PO matching logic:
+
+// Matching flow per invoice line:
+// Step 1: Check irIndicator on target PO line
+//   → false: raise "Unexpected Invoice" exception, halt matching for this line
+// Step 2: Check grIndicator on target PO line  
+//   → true + no GRN/SES posted: raise "Pending GR" exception, hold invoice
+//   → true + GRN/SES exists: proceed to 3-way quantity/value match
+//   → false: proceed to 2-way PO+Invoice match directly
+// Step 3: Normalise quantities to orderUom using uomConversionFactor if available
+//   → UOM mismatch without conversion factor: raise soft "UOM Mismatch" warning
+// Step 4: Apply tolerance rules from active matching rule configuration
