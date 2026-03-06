@@ -158,8 +158,14 @@ interface POData {
   headerNote: string;
   createdBy: string;
   createdDate: string;
-  validityStart: string;
-  validityEnd: string;
+  // poStartDate / poExpiryDate normalisation:
+  // SAP: EKKO-KDATB (start) / EKKO-KDATE (expiry)
+  // Oracle: Effective Date / Expiration Date
+  // NetSuite: Start Date / End Date
+  // D365: Effective Date / Expiration Date
+  // If ERP does not provide these fields: both null
+  poStartDate: string | null;
+  poExpiryDate: string | null;
   lastSynced: string;
   totalNetValue: number;
   totalTax: number;
@@ -205,8 +211,8 @@ const mockPOData: Record<string, POData> = {
     headerNote: "Annual software support renewal",
     createdBy: "buyer.john",
     createdDate: "Mar 12, 2024",
-    validityStart: "Mar 12, 2024",
-    validityEnd: "Dec 31, 2024",
+    poStartDate: "Mar 12, 2024",
+    poExpiryDate: "Dec 31, 2024",
     lastSynced: "Today, 09:41 AM",
     totalNetValue: 15600.0,
     totalTax: 1248.0,
@@ -518,6 +524,12 @@ const mockPOData: Record<string, POData> = {
         timestamp: "Mar 13, 2024",
       },
       {
+        type: "po_expired_invoice",
+        title: "Invoice received against expired PO",
+        detail: "INV-2024-0901 dated Jan 15, 2025 received after PO expiry date of Dec 31, 2024",
+        timestamp: "Jan 15, 2025",
+      },
+      {
         type: "po_synced",
         title: "PO created in SAP and synced",
         detail: "Initial sync \u2014 all fields loaded",
@@ -549,8 +561,8 @@ const mockPOData: Record<string, POData> = {
     headerNote: "Monthly office supplies order",
     createdBy: "buyer.sarah",
     createdDate: "Mar 10, 2024",
-    validityStart: "Mar 10, 2024",
-    validityEnd: "Jun 30, 2024",
+    poStartDate: "Mar 10, 2024",
+    poExpiryDate: null,
     lastSynced: "Today, 09:41 AM",
     totalNetValue: 5200.0,
     totalTax: 416.0,
@@ -679,6 +691,8 @@ function getActivityIcon(type: string) {
       return { icon: CheckCircle2, color: "#16A34A" };
     case "down_payment_exception":
       return { icon: XCircle, color: "#E53935" };
+    case "po_expired_invoice":
+      return { icon: AlertTriangle, color: "#F59E0B" };
     default:
       return { icon: Clock, color: "#6B7280" };
   }
@@ -695,6 +709,31 @@ function poTypeBadgeColor(poType: string): { bg: string; text: string } {
     Return: { bg: "#FEE2E2", text: "#DC2626" },
   };
   return map[poType] || map.Standard;
+}
+
+function getGrnSummaryStatusDisplay(grn: GRNEntry): { label: string; bg: string; text: string } {
+  if (grn.type === "Service Entry") {
+    switch (grn.grnStatus) {
+      case "Open":
+        return { label: "Pending Approval", bg: "#FEF3C7", text: "#D97706" };
+      case "Accepted":
+      case "Approved":
+        return { label: "Available", bg: "#DCFCE7", text: "#16A34A" };
+      case "Rejected":
+        return { label: "Rejected", bg: "#FEE2E2", text: "#E53935" };
+      default:
+        return { label: grn.grnStatus, bg: "#F3F4F6", text: "#6B7280" };
+    }
+  }
+  switch (grn.grnStatus) {
+    case "Posted":
+      return { label: "Available", bg: "#DCFCE7", text: "#16A34A" };
+    case "Reversed":
+    case "Cancelled":
+      return { label: "Reversed", bg: "#FEE2E2", text: "#E53935" };
+    default:
+      return { label: grn.grnStatus, bg: "#F3F4F6", text: "#6B7280" };
+  }
 }
 
 function formatCurrency(value: number, currency = "USD"): string {
@@ -1023,7 +1062,6 @@ function OverviewTab({
               {[
                 ["PO NUMBER", po.poNumber],
                 ["PO DATE", po.poDate],
-                ["VALIDITY", `${po.validityStart} – ${po.validityEnd}`],
                 ["COMPANY CODE", po.companyCode],
                 ["PLANT", po.plant],
                 ["PURCHASING ORG", po.purchasingOrg],
@@ -1042,6 +1080,43 @@ function OverviewTab({
                   <p className="text-foreground">{value || "\u2014"}</p>
                 </div>
               ))}
+              <div data-testid="field-po-start-date">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+                  PO Start Date
+                </p>
+                <p className="text-foreground">{po.poStartDate || "\u2014"}</p>
+              </div>
+              <div data-testid="field-po-expiry-date">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                    PO Expiry Date
+                  </p>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" aria-label="PO Expiry Date info" data-testid="icon-po-expiry-tooltip" />
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[280px] text-xs">
+                      The date after which this PO is no longer valid for invoicing. Invoices received after this date will be flagged for AP review.
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                {(() => {
+                  if (!po.poExpiryDate) {
+                    return <p className="text-muted-foreground">{"\u2014"}</p>;
+                  }
+                  const expiry = new Date(po.poExpiryDate);
+                  expiry.setHours(23, 59, 59, 999);
+                  const isExpired = expiry < new Date();
+                  return (
+                    <p className="flex items-center gap-1" style={isExpired ? { color: "#F59E0B" } : undefined}>
+                      {isExpired && (
+                        <AlertTriangle className="h-3.5 w-3.5" style={{ color: "#F59E0B" }} />
+                      )}
+                      <span className={isExpired ? "" : "text-foreground"}>{po.poExpiryDate}</span>
+                    </p>
+                  );
+                })()}
+              </div>
               <div data-testid="field-po-type">
                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
                   PO TYPE
@@ -1406,13 +1481,16 @@ function OverviewTab({
                     data-testid={`row-grn-summary-${grn.grnNumber}`}
                   >
                     <div className="flex items-center gap-2">
-                      {grn.grnStatus === "Posted" || grn.grnStatus === "Accepted" ? (
-                        <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
-                      ) : grn.grnStatus === "Open" ? (
-                        <Clock className="h-3.5 w-3.5" style={{ color: "#F59E0B" }} />
-                      ) : (
-                        <AlertTriangle className="h-3.5 w-3.5" style={{ color: "#E53935" }} />
-                      )}
+                      {(() => {
+                        const sd = getGrnSummaryStatusDisplay(grn);
+                        return sd.label === "Available" ? (
+                          <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
+                        ) : sd.label === "Pending Approval" ? (
+                          <Clock className="h-3.5 w-3.5" style={{ color: "#F59E0B" }} />
+                        ) : (
+                          <AlertTriangle className="h-3.5 w-3.5" style={{ color: "#E53935" }} />
+                        );
+                      })()}
                       <span className="font-mono text-xs font-medium">{grn.grnNumber}</span>
                       <Badge
                         className="text-xs no-default-hover-elevate no-default-active-elevate"
@@ -1426,23 +1504,22 @@ function OverviewTab({
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-muted-foreground">{grn.grnDate}</span>
-                      <span className="text-xs text-muted-foreground">{grn.quantityReceived} {grn.confirmationUom}</span>
-                      <Badge
-                        variant="secondary"
-                        className="text-xs no-default-hover-elevate no-default-active-elevate"
-                        style={{
-                          backgroundColor: grn.grnStatus === "Posted" || grn.grnStatus === "Accepted" ? "#DCFCE7"
-                            : grn.grnStatus === "Open" ? "#FEF9C3"
-                            : grn.grnStatus === "Reversed" || grn.grnStatus === "Rejected" ? "#FEE2E2"
-                            : "#F3F4F6",
-                          color: grn.grnStatus === "Posted" || grn.grnStatus === "Accepted" ? "#16A34A"
-                            : grn.grnStatus === "Open" ? "#CA8A04"
-                            : grn.grnStatus === "Reversed" || grn.grnStatus === "Rejected" ? "#E53935"
-                            : "#6B7280",
-                        }}
-                      >
-                        {grn.grnStatus}
-                      </Badge>
+                      <span className="text-xs text-muted-foreground">{grn.quantityReceived} <span className="text-muted-foreground/60">{grn.confirmationUom}</span></span>
+                      {(() => {
+                        const sd = getGrnSummaryStatusDisplay(grn);
+                        return (
+                          <Badge
+                            variant="secondary"
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{
+                              backgroundColor: sd.bg,
+                              color: sd.text,
+                            }}
+                          >
+                            {sd.label}
+                          </Badge>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}
@@ -1529,7 +1606,8 @@ function LineItemsTab({
               <TableHead className="font-medium w-[60px]">Line</TableHead>
               <TableHead className="font-medium">Description</TableHead>
               <TableHead className="font-medium w-[80px]">Type</TableHead>
-              <TableHead className="font-medium text-right w-[100px]">Qty Ordered</TableHead>
+              <TableHead className="font-medium text-right w-[80px]">Qty Ordered</TableHead>
+              <TableHead className="font-medium text-center w-[60px]">UOM</TableHead>
               <TableHead className="font-medium text-right w-[100px]">Unit Price</TableHead>
               <TableHead className="font-medium text-right w-[110px]">Net Value</TableHead>
               <TableHead className="font-medium text-right w-[90px]">Qty Rec'd</TableHead>
@@ -1576,8 +1654,10 @@ function LineItemsTab({
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right text-sm">
-                      {line.quantityOrdered}{" "}
-                      <span className="text-muted-foreground">{line.orderUom}</span>
+                      {line.quantityOrdered}
+                    </TableCell>
+                    <TableCell className="text-center text-sm text-muted-foreground">
+                      {line.orderUom}
                     </TableCell>
                     <TableCell className="text-right text-sm font-mono">
                       {formatCurrency(line.netUnitPrice)}
@@ -1616,7 +1696,7 @@ function LineItemsTab({
                   </TableRow>
                   {isExpanded && (
                     <TableRow key={`${line.lineNumber}-expanded`} data-testid={`row-line-expanded-${line.lineNumber}`}>
-                      <TableCell colSpan={11} className="bg-muted/30 px-6 py-4">
+                      <TableCell colSpan={12} className="bg-muted/30 px-6 py-4">
                         <div className="flex items-center gap-2 mb-3">
                           <Lock className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="text-xs text-muted-foreground">ERP-owned · Read only</span>
@@ -1627,13 +1707,12 @@ function LineItemsTab({
                             ["Cost Center", line.costCenter || "\u2014"],
                             ["Profit Center", line.profitCenter || "\u2014"],
                             ["WBS Element", line.wbsElement || "\u2014"],
-                            ["Internal Order", line.internalOrder || "\u2014"],
                             ["Tax Code", line.taxCode ? `${line.taxCode} – ${line.taxCodeName}` : "\u2014"],
                             ["Base UOM", line.baseUom || "\u2014"],
-                            ["Conversion Factor", line.uomConversionFactor && line.baseUom ? `1 ${line.orderUom} = ${line.uomConversionFactor} ${line.baseUom}` : "\u2014"],
+                            ...(line.uomConversionFactor && line.baseUom && line.orderUom !== line.baseUom ? [["UOM Conversion", `1 ${line.orderUom} = ${line.uomConversionFactor} ${line.baseUom}`]] : []),
                             ["Delivery Date", line.deliveryDate || "\u2014"],
                             ["Plant", line.plant ? `${line.plant}${line.storageLocation ? ` · Storage Loc: ${line.storageLocation}` : ""}` : "\u2014"],
-                            ["Free Text", line.freeText || "\u2014"],
+                            ["Line Note", line.freeText || "\u2014"],
                           ].map(([label, value]) => (
                             <div key={label}>
                               <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
@@ -1642,6 +1721,24 @@ function LineItemsTab({
                               <p className="text-foreground">{value}</p>
                             </div>
                           ))}
+                          <div data-testid={`field-internal-order-${line.lineNumber}`}>
+                            <div className="flex items-center gap-1 mb-0.5">
+                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                                Internal Order
+                              </p>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[280px] text-xs">
+                                  A cost assignment object used to capture expenditure for a specific project, campaign, or internal activity. Sourced from the ERP — referred to as Project/Task in Oracle, Job in NetSuite.
+                                </TooltipContent>
+                              </Tooltip>
+                            </div>
+                            <p className={line.internalOrder ? "text-foreground" : "text-muted-foreground"}>
+                              {line.internalOrder || "\u2014"}
+                            </p>
+                          </div>
                           <div data-testid={`field-gr-indicator-${line.lineNumber}`}>
                             <div className="flex items-center gap-1 mb-0.5">
                               <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
@@ -1722,7 +1819,7 @@ function LineItemsTab({
               );
             })}
             <TableRow className="bg-muted/50 font-semibold" data-testid="row-line-items-total">
-              <TableCell colSpan={6} className="text-right text-sm">
+              <TableCell colSpan={7} className="text-right text-sm">
                 TOTAL
               </TableCell>
               <TableCell className="text-right text-sm font-mono">
@@ -1750,28 +1847,28 @@ function GoodsReceiptsTab({ po }: { po: POData }) {
     );
   }
 
-  const getGrnStatusStyle = (grn: GRNEntry): { bg: string; text: string } => {
+  const getGrnStatusDisplay = (grn: GRNEntry): { label: string; bg: string; text: string; tooltip?: string } => {
     if (grn.type === "Service Entry") {
       switch (grn.grnStatus) {
         case "Open":
-          return { bg: "#FEF3C7", text: "#D97706" };
+          return { label: "Pending Approval", bg: "#FEF3C7", text: "#D97706", tooltip: "This Service Entry Sheet is awaiting approval from the service requester. Invoices against this line are held until the SES is approved." };
         case "Accepted":
-          return { bg: "#DCFCE7", text: "#16A34A" };
+        case "Approved":
+          return { label: "Available", bg: "#DCFCE7", text: "#16A34A" };
         case "Rejected":
-          return { bg: "#FEE2E2", text: "#E53935" };
+          return { label: "Rejected", bg: "#FEE2E2", text: "#E53935" };
         default:
-          return { bg: "#F3F4F6", text: "#6B7280" };
+          return { label: grn.grnStatus, bg: "#F3F4F6", text: "#6B7280" };
       }
     }
     switch (grn.grnStatus) {
       case "Posted":
-        return { bg: "#DCFCE7", text: "#16A34A" };
+        return { label: "Available", bg: "#DCFCE7", text: "#16A34A" };
       case "Reversed":
-        return { bg: "#FEE2E2", text: "#E53935" };
       case "Cancelled":
-        return { bg: "#F3F4F6", text: "#6B7280" };
+        return { label: "Reversed", bg: "#FEE2E2", text: "#E53935" };
       default:
-        return { bg: "#F3F4F6", text: "#6B7280" };
+        return { label: grn.grnStatus, bg: "#F3F4F6", text: "#6B7280" };
     }
   };
 
@@ -1786,15 +1883,16 @@ function GoodsReceiptsTab({ po }: { po: POData }) {
               <TableHead className="font-medium">Date</TableHead>
               <TableHead className="font-medium">PO Line Ref</TableHead>
               <TableHead className="font-medium">Material / Service Description</TableHead>
-              <TableHead className="font-medium text-right">Quantity</TableHead>
+              <TableHead className="font-medium text-right">Qty</TableHead>
+              <TableHead className="font-medium text-center">UOM</TableHead>
               <TableHead className="font-medium">Plant</TableHead>
               <TableHead className="font-medium">Delivery Note</TableHead>
-              <TableHead className="font-medium">Status</TableHead>
+              <TableHead className="font-medium">Receipt Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {po.grns.map((grn) => {
-              const statusStyle = getGrnStatusStyle(grn);
+              const statusDisplay = getGrnStatusDisplay(grn);
               return (
                 <TableRow key={grn.grnNumber} data-testid={`row-grn-${grn.grnNumber}`}>
                   <TableCell className="font-mono text-sm font-medium">{grn.grnNumber}</TableCell>
@@ -1812,23 +1910,41 @@ function GoodsReceiptsTab({ po }: { po: POData }) {
                   <TableCell className="text-sm text-muted-foreground">{grn.grnDate}</TableCell>
                   <TableCell className="text-sm">{grn.poLineReference}</TableCell>
                   <TableCell className="text-sm">{grn.materialReceived}</TableCell>
-                  <TableCell className="text-right text-sm">
-                    {grn.quantityReceived} <span className="text-muted-foreground">{grn.confirmationUom}</span>
-                  </TableCell>
+                  <TableCell className="text-right text-sm">{grn.quantityReceived}</TableCell>
+                  <TableCell className="text-center text-sm text-muted-foreground">{grn.confirmationUom}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{grn.plant}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {grn.deliveryNote || "\u2014"}
                   </TableCell>
                   <TableCell>
-                    <Badge
-                      className="text-xs no-default-hover-elevate no-default-active-elevate"
-                      style={{
-                        backgroundColor: statusStyle.bg,
-                        color: statusStyle.text,
-                      }}
-                    >
-                      {grn.grnStatus}
-                    </Badge>
+                    {statusDisplay.tooltip ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help"
+                            style={{
+                              backgroundColor: statusDisplay.bg,
+                              color: statusDisplay.text,
+                            }}
+                          >
+                            {statusDisplay.label}
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-[300px] text-xs">
+                          {statusDisplay.tooltip}
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <Badge
+                        className="text-xs no-default-hover-elevate no-default-active-elevate"
+                        style={{
+                          backgroundColor: statusDisplay.bg,
+                          color: statusDisplay.text,
+                        }}
+                      >
+                        {statusDisplay.label}
+                      </Badge>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -1875,7 +1991,7 @@ function ActivityTab({
       return event.type === "invoice_matched" || event.type === "invoice_exception" || event.type === "unexpected_invoice_line";
     if (typeFilter === "match") return event.type === "invoice_matched";
     if (typeFilter === "exception")
-      return event.type === "invoice_exception" || event.type === "pending_gr" || event.type === "unexpected_invoice_line" || event.type === "uom_mismatch" || event.type === "down_payment_exception";
+      return event.type === "invoice_exception" || event.type === "pending_gr" || event.type === "unexpected_invoice_line" || event.type === "uom_mismatch" || event.type === "down_payment_exception" || event.type === "po_expired_invoice";
     if (typeFilter === "down_payment")
       return event.type === "down_payment_processed" || event.type === "down_payment_cleared" || event.type === "down_payment_exception";
     if (typeFilter === "system")

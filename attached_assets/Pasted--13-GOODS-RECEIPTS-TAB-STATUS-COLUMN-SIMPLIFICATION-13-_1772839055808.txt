@@ -1,0 +1,129 @@
+## 13. GOODS RECEIPTS TAB — STATUS COLUMN SIMPLIFICATION
+
+### 13.1 Rename column
+Rename "Status" column to "Receipt Status" in the Goods Receipts tab.
+
+### 13.2 Normalise status values to AP-meaningful language
+
+For Goods Receipt (GRN) rows:
+- ERP status "Posted" → display "Available" (green pill)
+- ERP status "Reversed" → display "Reversed" (red pill)
+- ERP status "Cancelled" → display "Reversed" (red pill)
+  (both map to same AP-meaningful state: no longer matchable)
+
+For Service Entry (SES) rows:
+- ERP status "Open" → display "Pending Approval" (amber pill)
+  Tooltip: "This Service Entry Sheet is awaiting approval from 
+  the service requester. Invoices against this line are held 
+  until the SES is approved."
+- ERP status "Accepted" / "Approved" → display "Available" (green pill)
+- ERP status "Rejected" → display "Rejected" (red pill)
+
+### 13.3 Update Goods Receipts Summary on Overview tab
+Apply the same normalised status values and pill colours to the 
+GR/SES rows in the Goods Receipts Summary card on the Overview tab.
+Replace "Posted" green pill with "Available" green pill throughout.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 14. PO DETAILS CARD — VALIDITY FIELD SPLIT
+
+Replace the single VALIDITY date range field with two separate fields:
+
+Remove: VALIDITY — "Mar 12, 2024 – Dec 31, 2024"
+
+Add:
+- Label: "PO Start Date"
+  API field: poStartDate (date)
+  Display: formatted date e.g. "Mar 12, 2024"
+  ERP-owned, read-only
+
+- Label: "PO Expiry Date"  
+  API field: poExpiryDate (date, nullable)
+  Display: formatted date e.g. "Dec 31, 2024"
+  If poExpiryDate < today: display date in amber (#F59E0B) 
+  with a ⚠ warning icon before it
+  If null: display "—" (no expiry set — open-ended PO)
+  ERP-owned, read-only
+  Tooltip: "The date after which this PO is no longer valid 
+  for invoicing. Invoices received after this date will be 
+  flagged for AP review."
+
+Position: place PO Start Date and PO Expiry Date where 
+VALIDITY currently sits, side by side in the same row.
+
+ERP field mapping comment in sync layer:
+// poStartDate / poExpiryDate normalisation:
+// SAP: EKKO-KDATB (start) / EKKO-KDATE (expiry)
+// Oracle: Effective Date / Expiration Date  
+// NetSuite: Start Date / End Date
+// D365: Effective Date / Expiration Date
+// If ERP does not provide these fields: both null
+
+Add to Activity feed — new exception event:
+- Trigger: invoice received where invoiceDate > poExpiryDate
+- Icon: amber (var(--color-warning))
+- Title: "Invoice received against expired PO"
+- Detail: "[Invoice number] dated [date] received after 
+  PO expiry date of [poExpiryDate]"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 15. PO LINE ITEMS — FIELD LABEL & DISPLAY UPDATES
+
+### 15.1 Rename "FREE TEXT" to "Line Note"
+In the expanded line detail row, rename the field label 
+"FREE TEXT" to "Line Note".
+No other changes. Value displays as-is from ERP.
+ERP field mapping:
+// SAP: EKPO-TXZ01
+// Oracle: Note to Receiver
+// NetSuite: Memo
+// D365: Notes
+
+### 15.2 Rename "INTERNAL ORDER" — add tooltip
+Keep field label as "Internal Order" but add a (?) tooltip:
+"A cost assignment object used to capture expenditure for a 
+specific project, campaign, or internal activity. Sourced 
+from the ERP — referred to as Project/Task in Oracle, 
+Job in NetSuite."
+Display "—" when empty. No other changes.
+
+### 15.3 UOM Conversion field — conditional display only
+Rename "CONVERSION FACTOR" label to "UOM Conversion".
+Only display this field in the expanded line detail row when 
+orderUom ≠ baseUom AND uomConversionFactor is not null.
+When orderUom = baseUom or baseUom is null: hide the 
+field entirely — do not show "—".
+Format when shown: "1 [orderUom] = [factor] [baseUom]"
+e.g. "1 BOX = 12 EA"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+## 16. SPLIT QUANTITY + UOM INTO TWO COLUMNS
+
+Apply this split consistently across ALL tables that currently 
+show quantity and UOM combined (e.g. "1 EA", "40 HR").
+
+### 16.1 Line Items tab — Qty Ordered column
+Split "Qty Ordered" (currently showing "1 EA", "40 HR") into:
+- "Qty Ordered" — numeric, right-aligned, sortable
+- "UOM" — short text (EA, HR, DAY, KG, BOX, etc.), 
+  center-aligned, not sortable
+
+Position UOM column immediately after Qty Ordered.
+
+### 16.2 Goods Receipts tab — Quantity column
+Split "Quantity" (currently showing "1 EA", "40 HR") into:
+- "Qty" — numeric, right-aligned
+- "UOM" — short text, center-aligned
+
+Position UOM column immediately after Qty.
+
+### 16.3 Goods Receipts Summary on Overview tab
+Same split — show Qty and UOM as separate values.
+Current display "1 EA" → show as "1" then "EA" in 
+separate spans with the UOM muted.
+
+### 16.4 Anywhere else in the app that displays quantity + UOM 
+combined — apply the same split for consistency.
