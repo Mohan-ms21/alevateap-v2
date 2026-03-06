@@ -7,10 +7,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings, type AIMode } from "@/context/SettingsContext";
 import {
   Clock,
   AlertTriangle,
@@ -28,6 +30,11 @@ import {
   PauseCircle,
   BookOpen,
   RotateCcw,
+  ShieldCheck,
+  FileText,
+  ArrowRight,
+  Lock,
+  Info,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -62,6 +69,9 @@ interface ApprovalQueueItem {
   aiReason: string;
   priority: string;
   status: string;
+  matchedFields?: { field: string; poValue: string; invoiceValue: string; status: "match" | "mismatch" }[];
+  triggerRule?: string;
+  eInvoiceCompliant?: boolean;
 }
 
 const mockApprovalQueue: ApprovalQueueItem[] = [
@@ -90,6 +100,14 @@ const mockApprovalQueue: ApprovalQueueItem[] = [
     aiReason: "3 matching approvals from this supplier in 90 days. Pattern consistent with supply chain price adjustments.",
     priority: "urgent",
     status: "pending",
+    matchedFields: [
+      { field: "PO Number", poValue: "PO-2024-1235", invoiceValue: "PO-2024-1235", status: "match" },
+      { field: "Unit Price", poValue: "$100.00", invoiceValue: "$120.00", status: "mismatch" },
+      { field: "Quantity", poValue: "40 HR", invoiceValue: "40 HR", status: "match" },
+      { field: "Supplier", poValue: "Tech Solutions Inc.", invoiceValue: "Tech Solutions Inc.", status: "match" },
+    ],
+    triggerRule: "RULE-PV-001: Price variance exceeds 10% tolerance",
+    eInvoiceCompliant: true,
   },
   {
     id: "APR-002",
@@ -115,6 +133,14 @@ const mockApprovalQueue: ApprovalQueueItem[] = [
     aiReason: "Clean 3-way match. Established supplier with 98/100 trust score. Amount within normal range for this supplier.",
     priority: "normal",
     status: "pending",
+    matchedFields: [
+      { field: "PO Number", poValue: "PO-2024-1240", invoiceValue: "PO-2024-1240", status: "match" },
+      { field: "Unit Price", poValue: "$4,560.00", invoiceValue: "$4,560.00", status: "match" },
+      { field: "Quantity", poValue: "10 EA", invoiceValue: "10 EA", status: "match" },
+      { field: "Supplier", poValue: "Industrial Equipment Corp", invoiceValue: "Industrial Equipment Corp", status: "match" },
+    ],
+    triggerRule: "RULE-DOA-003: Amount exceeds L3 authority — escalated to L4",
+    eInvoiceCompliant: true,
   },
   {
     id: "APR-003",
@@ -140,6 +166,12 @@ const mockApprovalQueue: ApprovalQueueItem[] = [
     aiReason: "Valid credit note linked to INV-2024-0891. GRN confirms partial return processed.",
     priority: "urgent",
     status: "pending",
+    matchedFields: [
+      { field: "Credit Note Ref", poValue: "INV-2024-0891", invoiceValue: "INV-2024-0891", status: "match" },
+      { field: "Return Qty", poValue: "5 EA", invoiceValue: "5 EA", status: "match" },
+    ],
+    triggerRule: "RULE-CN-001: Credit notes require CFO sign-off",
+    eInvoiceCompliant: false,
   },
   {
     id: "APR-004",
@@ -166,6 +198,14 @@ const mockApprovalQueue: ApprovalQueueItem[] = [
     aiReason: "Quantity variance of 15% exceeds tolerance. Warehouse GRN shows 85 units received vs 98 invoiced. Recommend GR confirmation before approval.",
     priority: "urgent",
     status: "pending",
+    matchedFields: [
+      { field: "PO Number", poValue: "PO-2024-1244", invoiceValue: "PO-2024-1244", status: "match" },
+      { field: "Unit Price", poValue: "$191.33", invoiceValue: "$191.33", status: "match" },
+      { field: "Quantity", poValue: "85 EA", invoiceValue: "98 EA", status: "mismatch" },
+      { field: "Supplier", poValue: "Global Freight Services", invoiceValue: "Global Freight Services", status: "match" },
+    ],
+    triggerRule: "RULE-QV-002: Quantity variance exceeds 10% tolerance",
+    eInvoiceCompliant: true,
   },
 ];
 
@@ -205,11 +245,20 @@ const approvalTabs = [
   { id: "completed", label: "Completed", count: 24, urgent: 0 },
 ];
 
-function ApprovalCard({ item }: { item: ApprovalQueueItem }) {
+function getConfidenceTier(confidence: number): { label: string; color: string; bg: string } {
+  if (confidence >= 90) return { label: "High", color: "#16A34A", bg: "#DCFCE7" };
+  if (confidence >= 75) return { label: "Medium", color: "#CA8A04", bg: "#FEF9C3" };
+  return { label: "Low", color: "#E53935", bg: "#FEE2E2" };
+}
+
+function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMode }) {
   const [expanded, setExpanded] = useState(false);
+  const [comment, setComment] = useState("");
   const isOverdue = item.slaRemainingHours < 0;
   const isUrgent = item.priority === "urgent";
   const { toast } = useToast();
+  const tier = getConfidenceTier(item.aiConfidence);
+  const showAiConfidence = aiMode !== "rules-only";
 
   const handleApprove = () => {
     toast({ title: "Invoice Approved", description: `${item.invoiceNumber} has been approved and forwarded to the next level.` });
@@ -218,6 +267,7 @@ function ApprovalCard({ item }: { item: ApprovalQueueItem }) {
   const handleReject = () => {
     toast({ title: "Invoice Rejected", description: `${item.invoiceNumber} has been rejected and returned to AP.`, variant: "destructive" });
   };
+
 
   return (
     <Card className={`border transition-all ${isUrgent ? "border-destructive/40 shadow-sm" : "border-border"}`} data-testid={`card-approval-${item.id}`}>
@@ -234,6 +284,19 @@ function ApprovalCard({ item }: { item: ApprovalQueueItem }) {
                   <AlertTriangle className="h-3 w-3 mr-1" />
                   {item.exceptionType}
                   {item.exceptionPercent ? ` +${item.exceptionPercent}%` : ""}
+                </Badge>
+              )}
+              {item.eInvoiceCompliant !== undefined && (
+                <Badge
+                  className="text-[10px] no-default-hover-elevate no-default-active-elevate"
+                  style={{
+                    backgroundColor: item.eInvoiceCompliant ? "#DCFCE7" : "#FEF9C3",
+                    color: item.eInvoiceCompliant ? "#16A34A" : "#CA8A04",
+                  }}
+                  data-testid={`badge-einvoice-${item.id}`}
+                >
+                  <ShieldCheck className="h-3 w-3 mr-1" />
+                  {item.eInvoiceCompliant ? "e-Invoice" : "Non e-Invoice"}
                 </Badge>
               )}
               {isOverdue && (
@@ -298,16 +361,18 @@ function ApprovalCard({ item }: { item: ApprovalQueueItem }) {
           </div>
 
           <div className="flex-shrink-0 flex flex-col items-end gap-2">
-            <div className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-medium ${
-              item.aiRecommendation === "Approve"
-                ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-950/20 dark:text-green-400"
-                : item.aiRecommendation === "Request Info"
-                ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/20 dark:text-amber-400"
-                : "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/20 dark:text-red-400"
-            }`}>
-              <Sparkles className="h-3 w-3" />
-              AI: {item.aiRecommendation} &middot; {item.aiConfidence}%
-            </div>
+            {showAiConfidence && (
+              <div className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border font-medium ${
+                item.aiRecommendation === "Approve"
+                  ? "bg-green-50 text-green-700 border-green-200 dark:bg-green-950/20 dark:text-green-400"
+                  : item.aiRecommendation === "Request Info"
+                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/20 dark:text-amber-400"
+                  : "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/20 dark:text-red-400"
+              }`} data-testid={`badge-ai-recommendation-${item.id}`}>
+                <Sparkles className="h-3 w-3" />
+                AI: {item.aiRecommendation} &middot; {item.aiConfidence}%
+              </div>
+            )}
 
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setExpanded(!expanded)} data-testid={`button-details-${item.id}`}>
@@ -319,81 +384,166 @@ function ApprovalCard({ item }: { item: ApprovalQueueItem }) {
                 Reject
               </Button>
               <Button size="sm" className="bg-green-600 text-white" onClick={handleApprove} data-testid={`button-approve-${item.id}`}>
-                <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                Approve
+                {aiMode === "ai-agents" && <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                {aiMode !== "ai-agents" && <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
+                {aiMode === "rules-only" && "Approve"}
+                {aiMode === "ai-assisted" && (
+                  <>
+                    Approve
+                    <span className="mx-1 opacity-60">&middot;</span>
+                    AI Suggests
+                    <Badge
+                      className="ml-1 text-[9px] px-1 py-0 no-default-hover-elevate no-default-active-elevate"
+                      style={{ backgroundColor: tier.bg, color: tier.color }}
+                      data-testid={`badge-confidence-tier-${item.id}`}
+                    >
+                      {tier.label} ({item.aiConfidence}%)
+                    </Badge>
+                  </>
+                )}
+                {aiMode === "ai-agents" && (
+                  <>
+                    Approve
+                    <span className="mx-1 opacity-60">&middot;</span>
+                    AI Verified
+                    <Badge
+                      className="ml-1 text-[9px] px-1 py-0 no-default-hover-elevate no-default-active-elevate"
+                      style={{ backgroundColor: tier.bg, color: tier.color }}
+                      data-testid={`badge-confidence-tier-${item.id}`}
+                    >
+                      {tier.label} ({item.aiConfidence}%)
+                    </Badge>
+                  </>
+                )}
               </Button>
             </div>
           </div>
         </div>
 
         {expanded && (
-          <div className="border-t bg-muted/20 px-4 py-3 grid grid-cols-3 gap-4">
-            <div className="col-span-2 space-y-2">
-              <div className="flex items-start gap-2 p-3 rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800">
-                <Sparkles className="h-4 w-4 text-violet-500 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-xs font-semibold text-violet-700 dark:text-violet-400 mb-1">
-                    AI Reasoning
-                    <span className="ml-2 font-normal text-violet-600/70">&middot; {item.aiConfidence}% confidence</span>
-                  </p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{item.aiReason}</p>
+          <div className="border-t bg-muted/20 px-4 py-3 space-y-3">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="col-span-2 space-y-2">
+                {aiMode !== "rules-only" ? (
+                  <div className="flex items-start gap-2 p-3 rounded-lg bg-violet-50 dark:bg-violet-950/20 border border-violet-200 dark:border-violet-800" data-testid={`section-ai-reasoning-${item.id}`}>
+                    <Sparkles className="h-4 w-4 text-violet-500 flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold text-violet-700 dark:text-violet-400 mb-1">
+                        AI Reasoning
+                        <span className="ml-2 font-normal text-violet-600/70">&middot; {item.aiConfidence}% confidence</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{item.aiReason}</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-lg bg-muted/40 border" data-testid={`section-exception-details-${item.id}`}>
+                    <p className="text-xs font-semibold mb-2 flex items-center gap-1.5">
+                      <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                      Exception Details
+                    </p>
+                    {item.triggerRule && (
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-2">
+                        <AlertTriangle className="h-3 w-3 text-amber-500" />
+                        <span className="font-mono text-[11px]">{item.triggerRule}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {item.matchedFields && item.matchedFields.length > 0 && (
+                  <div className="p-3 rounded-lg border bg-background" data-testid={`section-minidiff-${item.id}`}>
+                    <p className="text-xs font-semibold mb-2 flex items-center gap-1.5">
+                      <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                      MiniDiff Evidence
+                    </p>
+                    <div className="space-y-1">
+                      {item.matchedFields.map((f) => (
+                        <div key={f.field} className="flex items-center gap-2 text-xs" data-testid={`row-minidiff-${item.id}-${f.field.toLowerCase().replace(/\s/g, "-")}`}>
+                          {f.status === "match" ? (
+                            <CheckCircle2 className="h-3 w-3 text-green-600 flex-shrink-0" />
+                          ) : (
+                            <XCircle className="h-3 w-3 text-red-500 flex-shrink-0" />
+                          )}
+                          <span className="w-24 text-muted-foreground font-medium">{f.field}</span>
+                          <span className="font-mono">{f.poValue}</span>
+                          {f.status === "mismatch" && (
+                            <>
+                              <ArrowRight className="h-3 w-3 text-red-400" />
+                              <span className="font-mono text-red-600 dark:text-red-400">{f.invoiceValue}</span>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 flex-wrap" data-testid={`section-approval-chain-${item.id}`}>
+                  {item.previousApprovers.map((prev, i) => (
+                    <div key={i} className="contents">
+                      <div className="flex items-center gap-1.5 text-xs bg-green-50 dark:bg-green-950/20 px-2 py-1 rounded-lg border border-green-200">
+                        <Avatar className="h-5 w-5">
+                          <AvatarFallback className="text-[10px] bg-green-600 text-white">
+                            {prev.name.split(" ").map((n) => n[0]).join("")}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="font-medium text-green-700">{prev.name}</span>
+                        <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                        <span className="text-muted-foreground">{prev.at}</span>
+                      </div>
+                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
+                    </div>
+                  ))}
+                  <div className="flex items-center gap-1.5 text-xs bg-primary/10 px-2 py-1 rounded-lg border border-primary/30">
+                    <Avatar className="h-5 w-5">
+                      <AvatarFallback className="text-[10px] bg-primary text-primary-foreground">MS</AvatarFallback>
+                    </Avatar>
+                    <span className="font-medium text-primary">You</span>
+                    <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                  </div>
+                  {Array.from({ length: item.totalLevels - item.approvalLevel }).map((_, i) => (
+                    <div key={i} className="contents">
+                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/30" />
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground/50 px-2 py-1 rounded-lg border border-dashed border-muted-foreground/20">
+                        <Avatar className="h-5 w-5">
+                          <AvatarFallback className="text-[10px] bg-muted">?</AvatarFallback>
+                        </Avatar>
+                        <span>Level {item.approvalLevel + i + 1}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap">
-                {item.previousApprovers.map((prev, i) => (
-                  <div key={i} className="contents">
-                    <div className="flex items-center gap-1.5 text-xs bg-green-50 dark:bg-green-950/20 px-2 py-1 rounded-lg border border-green-200">
-                      <Avatar className="h-5 w-5">
-                        <AvatarFallback className="text-[10px] bg-green-600 text-white">
-                          {prev.name.split(" ").map((n) => n[0]).join("")}
-                        </AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium text-green-700">{prev.name}</span>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
-                      <span className="text-muted-foreground">{prev.at}</span>
-                    </div>
-                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
-                  </div>
-                ))}
-                <div className="flex items-center gap-1.5 text-xs bg-primary/10 px-2 py-1 rounded-lg border border-primary/30">
-                  <Avatar className="h-5 w-5">
-                    <AvatarFallback className="text-[10px] bg-primary text-primary-foreground">MS</AvatarFallback>
-                  </Avatar>
-                  <span className="font-medium text-primary">You</span>
-                  <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-                </div>
-                {Array.from({ length: item.totalLevels - item.approvalLevel }).map((_, i) => (
-                  <div key={i} className="contents">
-                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/30" />
-                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground/50 px-2 py-1 rounded-lg border border-dashed border-muted-foreground/20">
-                      <Avatar className="h-5 w-5">
-                        <AvatarFallback className="text-[10px] bg-muted">?</AvatarFallback>
-                      </Avatar>
-                      <span>Level {item.approvalLevel + i + 1}</span>
-                    </div>
-                  </div>
-                ))}
+              <div className="space-y-2 flex flex-col justify-center">
+                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-open-invoice-${item.id}`}>
+                  <ExternalLink className="h-3.5 w-3.5 mr-2" />
+                  Open Full Invoice
+                </Button>
+                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-request-info-${item.id}`}>
+                  <MessageSquare className="h-3.5 w-3.5 mr-2" />
+                  Request Info
+                </Button>
+                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-delegate-${item.id}`}>
+                  <Users className="h-3.5 w-3.5 mr-2" />
+                  Delegate
+                </Button>
+                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-hold-${item.id}`}>
+                  <PauseCircle className="h-3.5 w-3.5 mr-2" />
+                  Put On Hold
+                </Button>
               </div>
             </div>
 
-            <div className="space-y-2 flex flex-col justify-center">
-              <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-open-invoice-${item.id}`}>
-                <ExternalLink className="h-3.5 w-3.5 mr-2" />
-                Open Full Invoice
-              </Button>
-              <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-request-info-${item.id}`}>
-                <MessageSquare className="h-3.5 w-3.5 mr-2" />
-                Request Info
-              </Button>
-              <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-delegate-${item.id}`}>
-                <Users className="h-3.5 w-3.5 mr-2" />
-                Delegate
-              </Button>
-              <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-hold-${item.id}`}>
-                <PauseCircle className="h-3.5 w-3.5 mr-2" />
-                Put On Hold
-              </Button>
+            <div data-testid={`section-approval-comment-${item.id}`}>
+              <Textarea
+                placeholder="Add an approval comment (optional)..."
+                className="resize-none text-xs"
+                rows={2}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                data-testid={`input-approval-comment-${item.id}`}
+              />
             </div>
           </div>
         )}
@@ -407,6 +557,7 @@ export default function Approvals() {
   const [delegationOpen, setDelegationOpen] = useState(false);
   const [doaOpen, setDoaOpen] = useState(false);
   const { toast } = useToast();
+  const { aiMode } = useSettings();
 
   const exceptionQueue = mockApprovalQueue.filter((item) => item.exceptionType !== null);
 
@@ -422,6 +573,15 @@ export default function Approvals() {
           <p className="text-sm text-muted-foreground mt-1">Invoices and exceptions assigned to you for review and decision</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Badge
+            variant="outline"
+            className="text-[10px] no-default-hover-elevate no-default-active-elevate"
+            data-testid="badge-ai-mode"
+          >
+            {aiMode === "rules-only" && "Rules Only"}
+            {aiMode === "ai-assisted" && "AI Assisted"}
+            {aiMode === "ai-agents" && "AI Agents"}
+          </Badge>
           <Button variant="outline" size="sm" onClick={() => setDelegationOpen(true)} data-testid="button-manage-delegation">
             <UserCog className="h-4 w-4 mr-2" />
             Manage Delegation
@@ -432,6 +592,22 @@ export default function Approvals() {
           </Button>
         </div>
       </div>
+
+      {aiMode === "ai-agents" && (
+        <div className="flex items-center gap-3 p-3 rounded-md border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/20" data-testid="banner-smart-batch">
+          <Sparkles className="h-5 w-5 text-violet-500 flex-shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-medium text-violet-700 dark:text-violet-400">Smart Batch Approvals Available</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              AI has identified 5 invoices with High confidence scores that can be batch-approved. All pass 3-way match and are within DoA limits.
+            </p>
+          </div>
+          <Button size="sm" className="bg-violet-600 text-white flex-shrink-0" data-testid="button-smart-batch-approve">
+            <Sparkles className="h-3.5 w-3.5 mr-1" />
+            Review Batch
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-primary/30" data-testid="tile-pending">
@@ -507,7 +683,7 @@ export default function Approvals() {
       {activeTab === "my_queue" && (
         <div className="space-y-3" data-testid="tab-content-my-queue">
           {mockApprovalQueue.map((item) => (
-            <ApprovalCard key={item.id} item={item} />
+            <ApprovalCard key={item.id} item={item} aiMode={aiMode} />
           ))}
         </div>
       )}
@@ -519,7 +695,7 @@ export default function Approvals() {
             These invoices have unresolved exceptions. You can approve with exception override or reject. Use Resolution Center to fix the underlying issue first.
           </div>
           {exceptionQueue.map((item) => (
-            <ApprovalCard key={item.id} item={item} />
+            <ApprovalCard key={item.id} item={item} aiMode={aiMode} />
           ))}
         </div>
       )}
@@ -720,7 +896,82 @@ export default function Approvals() {
               </TableRow>
             </TableBody>
           </Table>
-          <p className="text-xs text-muted-foreground mt-2">
+
+          {aiMode !== "rules-only" && (
+          <div className="border-t pt-4 mt-2" data-testid="section-ai-delegation">
+            <div className="flex items-center gap-2 mb-3">
+              <Sparkles className="h-4 w-4 text-violet-500" />
+              <p className="text-sm font-semibold">AI Delegation Preferences</p>
+            </div>
+
+            {aiMode === "ai-assisted" ? (
+              <div className="space-y-3" data-testid="section-ai-delegation-locked">
+                <div className="flex items-center gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-400">
+                  <Lock className="h-3.5 w-3.5 flex-shrink-0" />
+                  <div>
+                    <p className="font-medium">AI Delegation requires AI Agents mode.</p>
+                    <p className="mt-0.5">Go to Global Settings &rarr; General & AI to upgrade.</p>
+                  </div>
+                  <Link href="/settings/global">
+                    <Button variant="outline" size="sm" className="ml-auto text-xs flex-shrink-0" data-testid="button-go-to-settings">
+                      Open Settings
+                      <ArrowRight className="h-3 w-3 ml-1" />
+                    </Button>
+                  </Link>
+                </div>
+                <div className="opacity-50 pointer-events-none space-y-2">
+                  <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                    <div>
+                      <p className="text-xs font-medium">Auto-approve High Confidence</p>
+                      <p className="text-[10px] text-muted-foreground">Automatically approve invoices above confidence threshold</p>
+                    </div>
+                    <Switch disabled data-testid="switch-auto-approve-disabled" />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                    <div>
+                      <p className="text-xs font-medium">Auto-escalate Low Confidence</p>
+                      <p className="text-[10px] text-muted-foreground">Escalate invoices below threshold to next approval level</p>
+                    </div>
+                    <Switch disabled data-testid="switch-auto-escalate-disabled" />
+                  </div>
+                  <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                    <div>
+                      <p className="text-xs font-medium">Smart OOO Gatekeeper</p>
+                      <p className="text-[10px] text-muted-foreground">AI manages your queue when out of office</p>
+                    </div>
+                    <Switch disabled data-testid="switch-smart-ooo-disabled" />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2" data-testid="section-ai-delegation-active">
+                <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                  <div>
+                    <p className="text-xs font-medium">Auto-approve High Confidence</p>
+                    <p className="text-[10px] text-muted-foreground">Automatically approve invoices above confidence threshold</p>
+                  </div>
+                  <Switch data-testid="switch-auto-approve" />
+                </div>
+                <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                  <div>
+                    <p className="text-xs font-medium">Auto-escalate Low Confidence</p>
+                    <p className="text-[10px] text-muted-foreground">Escalate invoices below threshold to next approval level</p>
+                  </div>
+                  <Switch data-testid="switch-auto-escalate" />
+                </div>
+                <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                  <div>
+                    <p className="text-xs font-medium">Smart OOO Gatekeeper</p>
+                    <p className="text-[10px] text-muted-foreground">AI manages your queue intelligently when you are out of office</p>
+                  </div>
+                  <Switch data-testid="switch-smart-ooo" />
+                </div>
+              </div>
+            )}
+          </div>
+          )}
+
+          <p className="text-xs text-muted-foreground mt-2" data-testid="text-doa-footer">
             Limits set by Finance Controller. Last updated: Feb 2024. Contact finance@company.com to request changes.
           </p>
         </DialogContent>

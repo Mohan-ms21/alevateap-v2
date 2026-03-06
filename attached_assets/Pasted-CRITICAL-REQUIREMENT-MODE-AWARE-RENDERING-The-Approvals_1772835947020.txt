@@ -1,0 +1,33 @@
+CRITICAL REQUIREMENT — MODE-AWARE RENDERING:
+The Approvals page must read the current Global Setting: AI Processing Mode 
+and conditionally render features based on it. 
+Use a context value or prop: `processingMode: "rules_only" | "ai_assisted" | "ai_agents"`
+Apply the following visibility rules across ALL components built in this prompt:
+┌─────────────────────────────────────────┬─────────────┬──────────────┬────────────┐
+│ Feature                                 │ Rules Only  │ AI Assisted  │ AI Agents  │
+├─────────────────────────────────────────┼─────────────┼──────────────┼────────────┤
+│ MiniDiff Evidence Block                 │ ✅ Show      │ ✅ Show       │ ✅ Show     │
+│ Avatar Stepper (Approval Chain)         │ ✅ Show      │ ✅ Show       │ ✅ Show     │
+│ Approval Comment Field                  │ ✅ Show      │ ✅ Show       │ ✅ Show     │
+│ E-Invoicing Compliance Badge            │ ✅ Show      │ ✅ Show       │ ✅ Show     │
+│ AI Confidence Tier Badge on button      │ ❌ Hide      │ ✅ Show       │ ✅ Show     │
+│ Button label includes "AI Verified"     │ ❌ No        │ ❌ No         │ ✅ Yes      │
+│ Button label includes "AI Suggests"     │ ❌ No        │ ✅ Yes        │ ❌ No       │
+│ Smart Batch Approvals Banner            │ ❌ Hide      │ ❌ Hide       │ ✅ Show     │
+│ DoA: AI Delegation Preference Toggles  │ ❌ Hide      │ 🔒 Locked*   │ ✅ Active   │
+│ DoA: Smart OOO Gatekeeper option        │ ❌ Hide      │ ❌ Hide       │ ✅ Show     │
+└─────────────────────────────────────────┴─────────────┴──────────────┴────────────┘
+* In AI Assisted mode, show the AI Delegation section but with all toggles 
+  disabled and a banner:
+  "AI Delegation requires AI Agents mode. 
+   Go to Global Settings → General & AI to upgrade."
+  Include a link/button that navigates to that settings page.
+Button label logic (update Section 1C of the prompt):
+  - Rules Only:    "Approve" (plain, no AI reference)
+  - AI Assisted:   "Approve · AI Suggests [tier] ([score]%)" 
+                   — human is making the call, AI is advising
+  - AI Agents:     "✨ Approve · AI Verified [tier] ([score]%)" 
+                   — human is validating agent's decision
+Additionally: In Rules Only mode, hide the "AI Reasoning" section of the 
+card entirely and replace with "Exception Details" showing only the 
+structured data (MiniDiff, rule that triggered the exception).
