@@ -1,0 +1,517 @@
+# Replit Prompt — Purchase Orders Page Redesign
+## Alevate AP v2.0 | Master Data
+
+---
+
+## Context
+
+You are building the **Purchase Orders module** for Alevate AP v2.0 — an enterprise AP automation platform. The current `/purchase-orders` page is a basic flat table with 6 columns. This prompt replaces it entirely with a production-quality design.
+
+**The foundational rule: ERP is the single source of truth.**
+Purchase Orders are synced from SAP / Oracle / NetSuite into Alevate AP. They are **read-only** in Alevate — no field from ERP can be edited here. The "Create PO" button currently in the UI must be **removed**. POs are created in the ERP system. Alevate only displays them and uses them for invoice matching.
+
+Use the **exact same design system, colour tokens, and component patterns** already established in the Suppliers page and Supplier 360 Profile already built in this project.
+
+---
+
+## Colour Tokens (same as rest of app)
+
+```css
+--color-primary: #FA1468
+--color-primary-hover: #E31B54
+--color-secondary: #EEF0F2
+--color-foreground: #22252A
+--color-muted: #666F7F
+--color-border: #C2C5CC
+--color-card-border: #E0E2E6
+--color-link: #1F84FF
+--color-success: #16A34A
+--color-warning: #F59E0B
+--color-danger: #E53935
+--color-gradient-start: #4A1259
+--color-gradient-end: #8C1C58
+```
+
+**ERP badge colours (same as Suppliers page):**
+- SAP: `#0070F3` (blue)
+- Oracle: `#C74634` (red)
+- NetSuite: `#009EDB` (cyan)
+
+---
+
+## Page 1: PO List Page `/purchase-orders`
+
+### Page Header
+
+```
+Purchase Orders                          [ ↑ Sync from ERP ]  [ ↓ Export ]
+Master Data · loaded from ERP
+                                         Last synced: Today, 09:41 AM  🟢
+```
+
+- **Remove the "+ Create PO" button** — POs are ERP-owned. Replace with a muted info label: `"Purchase orders are created and managed in your ERP system"`
+- **Sync from ERP** — secondary outlined button, triggers sync, shows spinner during sync
+- **Export** — exports filtered view as CSV/XLSX
+- **Last synced** — green dot if <1h old, amber dot if stale. Clicking opens a sync log modal
+
+---
+
+### KPI Summary Cards
+
+Four cards in a horizontal strip. Each is **clickable** and applies a filter to the table below.
+
+| Card | Value | Sub-line | Click Filter |
+|---|---|---|---|
+| **Total POs** | Count of all active POs | "+N synced this week" | Clears all filters |
+| **Open Value** | Sum of Remaining Open Value across all Open POs | "Across N purchase orders" | Status = Open |
+| **Partially Matched** | Count of POs with status = Partially Matched | "N lines still open" | Status = Partially Matched |
+| **Expiring Soon** | Count of POs with Validity End Date within 30 days | "Within next 30 days" in amber | Validity End Date ≤ today+30 |
+
+Card layout: white background, `--color-card-border` border, 12px radius. Value in 28px bold `--color-foreground`. Sub-line in 12px `--color-muted`. Clickable — hover adds `--color-secondary` background tint.
+
+---
+
+### Filter & Search Bar
+
+Three controls in one row:
+
+**Left — Scope Selector**
+Company Code dropdown — "All Entities" default. Shows entity code + name. Grouped by region (AMERICAS / EMEA / APAC). Same pattern as Suppliers page scope selector.
+
+**Centre — Search**
+Full-width text search across: PO Number, Supplier Name, Vendor ID, Material Description, GL Account. Real-time, debounced 300ms. Placeholder: "Search purchase orders, suppliers, materials…"
+
+**Right — Status Filter**
+Multi-select pill filters (not a dropdown). Show all statuses as toggleable pills:
+
+```
+[ All ]  [ Open ]  [ Partially Matched ]  [ Fully Matched ]  [ Closed ]  [ Cancelled ]  [ Blocked ]
+```
+
+- Active pill: `--color-primary` background, white text
+- Inactive pill: `--color-secondary` background, `--color-foreground` text
+- Multiple can be selected simultaneously
+
+---
+
+### Table
+
+Replace the current basic table entirely.
+
+**Columns:**
+
+| Column | Source Field | Width | Notes |
+|---|---|---|---|
+| PO Number | po.poNumber | 140px | Bold monospace. Click → navigates to PO detail page `/purchase-orders/:poId` |
+| Supplier | po.vendorName, po.vendorId | 200px | Supplier name (bold) + vendor ID (muted small). Same avatar-initial pill as Suppliers page. |
+| Type | po.poType | 110px | Colour pill: Standard=grey, Blanket=blue, Service=purple, Capital=amber, Framework=teal |
+| Date | po.poDate | 100px | "Mar 10, 2024". Muted. |
+| Amount | po.totalNetValue, po.currency | 120px | Right-aligned. Bold. Currency code muted below. |
+| Matched | Derived: invoicedPct | 160px | Progress bar + "X of N lines" below. Bar fill: green if 100%, amber if partial, grey if 0%. |
+| Status | po.poStatus | 130px | Pill badge — see status colours below |
+| ERP | po.erpSystemId | 80px | Colour badge: SAP/Oracle/NetSuite |
+| Actions | — | 48px | Three-dot `...` menu |
+
+**Status pill colours:**
+
+| Status | Background | Text |
+|---|---|---|
+| Open | `#DCFCE7` | `#16A34A` |
+| Partially Matched | `#FEF9C3` | `#CA8A04` |
+| Fully Matched | `#FA1468` | `#FFFFFF` (pink filled — primary) |
+| Closed | `#F3F4F6` | `#6B7280` |
+| Cancelled | `#FEE2E2` | `#E53935` |
+| Blocked | `#FEE2E2` | `#E53935` |
+
+**Row behaviours:**
+- Hover: `--color-secondary` row background
+- Blocked or Cancelled rows: entire row rendered at 60% opacity with a subtle red-tinted left border (3px `--color-danger`)
+- Click anywhere on row (except Actions) navigates to `/purchase-orders/:poId`
+
+**Row Actions menu (`...`):**
+
+| Action | Condition |
+|---|---|
+| View PO Detail | Always shown |
+| View Matched Invoices | Always shown — navigates to Invoices filtered by this PO number |
+| View Supplier Profile | Always shown — navigates to `/suppliers/:vendorId` |
+| Flag for Review | Always shown — adds an internal Alevate flag (not synced to ERP) |
+
+**Pagination:**
+25 rows per page. Pagination controls bottom-right: `< Previous  Page 1 of 12  Next >`. Total record count shown bottom-left: "Showing 1–25 of 287 purchase orders".
+
+**Default sort:** PO Date descending (newest first). Column headers are clickable to sort.
+
+---
+
+## Page 2: PO Detail Page `/purchase-orders/:poId`
+
+A full detail view. When user clicks a PO row they land here.
+
+---
+
+### Page Header
+
+**Breadcrumb:**
+`Purchase Orders  ›  PO-2024-1235`
+
+**PO Identity Block:**
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  [PO]   PO-2024-1235                                           [ Export ]  […]│
+│         Tech Solutions Inc.  ·  V-1002  ·  🇺🇸 US  [SAP]  ● Open           │
+│         Last synced: Today, 09:41 AM  ·  US-100 · North America HQ  ·       │
+│         Created Mar 12, 2024 by buyer.john                                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Icon:** 56×56px square (not circle) with `PO` text, gradient background same as supplier avatar gradient (gradient-start → gradient-end). Rounded corners 10px.
+- **PO Number:** 24px semibold. Copy-to-clipboard icon.
+- **Supplier name:** clickable link → navigates to `/suppliers/:vendorId`
+- **Vendor ID:** monospace muted text
+- **Country:** flag emoji + ISO code
+- **ERP Badge:** SAP/Oracle/NetSuite colour pill
+- **Status Badge:** same colours as table
+- **Meta row:** "Last synced · Entity · Created date · Created by"
+- **Export button:** secondary outlined
+- **`...` More button:** View Matched Invoices · View Supplier Profile · Flag for Review
+
+**KPI Strip — 5 tiles:**
+
+| Tile | Value | Sub-line |
+|---|---|---|
+| PO Value (Net) | po.totalNetValue | Currency code |
+| Invoiced to Date | po.totalInvoicedToDate (derived) | "Of total PO value" with % |
+| Remaining Open | po.remainingOpenValue (derived) | Green if >0, pink if overrun |
+| Line Items | Count of po.lineItems[] | "N fully matched · N open" |
+| GRN Count | Count of po.grns[] | "Last receipt: [date]" |
+
+---
+
+### Tab Bar
+
+Four tabs. Sticky below header.
+
+```
+[ 📋 Overview ]  [ ≡ Line Items  (N) ]  [ 📦 Goods Receipts  (N) ]  [ 🕐 Activity ]
+```
+
+Active tab: `--color-primary` (#FA1468) 2px bottom border, pink text, semibold.
+
+---
+
+### Tab 1: Overview
+
+Two-column layout — Left 60%, Right 40%, `align-items: start`, 20px gap.
+
+**LEFT COLUMN**
+
+---
+
+**Card: PO Details**
+
+2-column label → value grid. All fields read-only (ERP-owned). Lock icon 🔒 on section header.
+
+```
+PO NUMBER           PO-2024-1235            PO TYPE         Standard PO
+PO DATE             Mar 12, 2024            VALIDITY        Mar 12 – Dec 31, 2024
+COMPANY CODE        US-100                  PLANT           US-PLANT-01
+PURCHASING ORG      PURC-US                 PURCHASING GRP  GRP-01
+PAYMENT TERMS       NET30 – Net 30 Days     INCOTERMS       DAP – Delivered at Place
+CURRENCY            USD                     EXCHANGE RATE   1.0000
+HEADER NOTE         Annual software support renewal
+CREATED BY          buyer.john              ERP SYSTEM      SAP
+```
+
+All values muted if empty (show "—").
+
+---
+
+**Card: Supplier**
+
+```
+┌────────────────────────────────────────────────────┐
+│  [TS]  Tech Solutions Inc.                   [SAP] │
+│        V-1002  ·  🇺🇸 US                           │
+│        clerk@techsolutions.com                     │
+│                              [ View Supplier → ]  │
+└────────────────────────────────────────────────────┘
+```
+
+Compact card. Avatar-initial pill (same gradient). "View Supplier →" link navigates to Supplier 360 profile.
+
+---
+
+**Card: Financial Summary**
+
+```
+Total PO Value (Net)    $15,600.00
+Total Tax               $1,248.00
+Total PO Value (Gross)  $16,848.00
+─────────────────────────────────
+Invoiced to Date        $9,360.00     60%  [████████░░░░]
+Remaining Open          $6,240.00
+```
+
+- Progress bar: pink fill (`--color-primary`) on `--color-secondary` track
+- If invoiced > PO value: bar overflows and shows in red with "⚠ Over-invoiced" label
+- Invoiced % shown as large number right of bar
+
+---
+
+**RIGHT COLUMN**
+
+---
+
+**Card: Matching Status**
+
+```
+┌─────────────────────────────────────────────────────┐
+│  Matching Status             ● Partially Matched    │
+│                                                     │
+│  3 of 5 lines fully matched                         │
+│  2 lines still open                                 │
+│                                                     │
+│  [██████████████░░░░░░░░]   60%                     │
+│                                                     │
+│  Last matched invoice:  INV-2024-0890               │
+│  Matched on:            Mar 18, 2024                │
+│                                            [View →] │
+└─────────────────────────────────────────────────────┘
+```
+
+- Bar colours: green if 100%, amber if partial, grey if 0%
+- "View →" navigates to Invoices filtered to this PO
+
+---
+
+**Card: Matched Invoices**
+
+Compact list of all invoices matched to this PO. Max 5 shown, "View all N →" link if more.
+
+Each row:
+```
+  INV-2024-0890    $9,360.00    ✅ Matched    Mar 18, 2024
+  INV-2024-0877    $3,120.00    ⚠ Exception   Mar 10, 2024
+```
+
+- Status: green check (matched) / amber warning (exception) / grey clock (pending)
+- Click → navigates to invoice detail
+
+---
+
+**Card: Goods Receipts Summary**
+
+Compact list of GRNs. Max 3 shown, "View all →" if more.
+
+```
+  GRN-2024-0088    Mar 15, 2024    5 items    ✅ Posted
+  GRN-2024-0091    Mar 18, 2024    3 items    ✅ Posted
+```
+
+---
+
+### Tab 2: Line Items
+
+Full-width table. Each line item is a row. Expandable to show GL/cost object coding per line.
+
+**Line items table columns:**
+
+| Column | Field | Notes |
+|---|---|---|
+| Line | lineItems[].lineNumber | e.g. "10", "20" — monospace |
+| Description | lineItems[].materialDescription | Bold. Material number muted below if present. |
+| Type | lineItems[].lineType | Small pill: Item / Service / Freight / Blanket |
+| Qty Ordered | lineItems[].quantityOrdered + uom | Right-aligned. UoM muted. |
+| Unit Price | lineItems[].netUnitPrice | Right-aligned. |
+| Net Value | lineItems[].netLineValue | Right-aligned. Bold. |
+| Qty Received | lineItems[].quantityReceived (derived) | GRN total. Muted if 0. |
+| Qty Invoiced | lineItems[].quantityInvoiced (derived) | Matched invoice total. |
+| Qty Open | lineItems[].quantityOpen (derived) | Highlighted amber if > 0. Green "—" if 0. |
+| Line Status | lineItems[].lineStatus (derived) | Open / Partially Invoiced / Fully Invoiced / Closed |
+
+**Expandable row** — clicking the `›` chevron on a line expands to show:
+
+```
+  GL Account      600100 – Software Licences
+  Cost Center     CC-US-TECH-01
+  Profit Center   PC-US-CORP
+  WBS Element     WBS-2024-IT-003
+  Internal Order  —
+  Tax Code        S1 – Standard 8%
+  Delivery Date   Apr 1, 2024
+  Plant           US-PLANT-01 · Storage Loc: SL-01
+  Free Text       Annual renewal - approved by IT Director
+```
+
+All fields in the expanded row are read-only (ERP-owned). Lock icon at top-right of expanded section.
+
+**Footer row (pinned):**
+```
+  TOTAL                                   $15,600.00
+```
+
+---
+
+### Tab 3: Goods Receipts
+
+Full-width table of all GRNs linked to this PO.
+
+| Column | Field | Notes |
+|---|---|---|
+| GRN Number | grns[].grnNumber | Bold monospace. |
+| Date | grns[].grnDate | Posting date. |
+| PO Line Ref | grns[].poLineReference | Which line this receipt is for. |
+| Material | grns[].materialReceived | Material number + description. |
+| Qty Received | grns[].quantityReceived + uom | |
+| Plant | grns[].plant | |
+| Delivery Note | grns[].deliveryNote | Supplier packing slip number. Muted "—" if empty. |
+| Status | grns[].grnStatus | Posted (green) · Reversed (red) |
+| Inspection | grns[].inspectionStatus | Accepted (green) · Rejected (red) · Pending (amber) · — if not applicable |
+
+All GRN fields are ERP-owned. No edit capability.
+
+**Empty state (no GRNs):**
+```
+    📦
+    No goods receipts recorded for this PO.
+    Goods receipts are posted in your ERP system.
+```
+
+---
+
+### Tab 4: Activity
+
+Same pattern as Supplier 360 Activity tab.
+
+**Filters:** Last 7d · Last 30d · Last 90d (default) · Custom | All Events · Invoice · Match · Exception · System
+
+**Feed events specific to POs:**
+
+| Event | Icon Colour | Example |
+|---|---|---|
+| Invoice Matched | Green | Invoice INV-2024-0890 matched to PO Line 10 · 3-way match complete |
+| Invoice Exception | Amber | Exception on INV-2024-0877 · Price variance 3.2% on Line 20 |
+| GRN Posted | Blue | Goods receipt GRN-2024-0088 posted · 5 items · Line 10, 20 |
+| GRN Reversed | Red | Goods receipt GRN-2024-0090 reversed by warehouse.user |
+| PO Synced | Grey | PO synced from SAP · 12 fields updated |
+| PO Flagged | Amber | PO flagged for review by mohanraja.sivakumar |
+| Status Changed | Grey | PO status changed: Open → Partially Matched |
+
+---
+
+## Mock Data
+
+Use this data to populate the list page and detail page during development:
+
+**List page (5 rows):**
+
+| PO Number | Supplier | Type | Date | Amount | Lines | Status |
+|---|---|---|---|---|---|---|
+| PO-2024-1234 | Office Supplies Co. (V-1001) | Standard | Mar 10, 2024 | $5,200.00 USD | 8/12 | Open |
+| PO-2024-1235 | Tech Solutions Inc. (V-1002) | Blanket | Mar 12, 2024 | $15,600.00 USD | 3/5 | Partially Matched |
+| PO-2024-1236 | Cloud Services Ltd. (V-1003) | Service | Mar 15, 2024 | $1,299.00 USD | 1/1 | Fully Matched |
+| PO-2024-1237 | Marketing Agency Pro (V-1004) | Standard | Mar 18, 2024 | $8,900.00 USD | 0/3 | Open |
+| PO-2024-1238 | Consulting Partners LLC (V-1005) | Standard | Mar 20, 2024 | $12,400.00 USD | 5/8 | Partially Matched |
+
+**KPI card values:** Total POs: 287 · Open Value: $2,140,500 · Partially Matched: 43 · Expiring Soon: 12
+
+**Detail page — PO-2024-1235 (Tech Solutions Inc.):**
+
+Header:
+- Type: Blanket PO · Status: Partially Matched · Company Code: US-100 · Plant: US-PLANT-01
+- Payment Terms: NET30 · Incoterms: DAP · Currency: USD · Created by: buyer.john
+- Total Net: $15,600 · Total Tax: $1,248 · Total Gross: $16,848
+- Invoiced to Date: $9,360 (60%) · Remaining Open: $6,240
+
+Line Items (5 lines):
+```
+Line 10  Annual Software Licence    Service  1 EA    $8,000.00    Fully Invoiced
+Line 20  Implementation Services   Service  40 HR   $4,000.00    Partially Invoiced
+Line 30  Training Package           Service  2 EA    $1,600.00    Open
+Line 40  Support Contract Q1        Service  1 EA    $1,200.00    Fully Invoiced
+Line 50  Documentation              Item     1 EA    $800.00      Open
+```
+
+Line 10 expanded detail:
+- GL Account: 600100 – Software Licences
+- Cost Center: CC-US-TECH-01
+- Profit Center: PC-US-CORP
+- Tax Code: S1 – Standard 8%
+- Delivery Date: Apr 1, 2024
+
+GRNs (2):
+```
+GRN-2024-0088  Mar 15, 2024  Line 10  1 EA   US-PLANT-01  DN-ACM-2024-0221  Posted    Accepted
+GRN-2024-0091  Mar 18, 2024  Line 40  1 EA   US-PLANT-01  DN-ACM-2024-0238  Posted    Accepted
+```
+
+Matched invoices (2):
+```
+INV-2024-0890  $9,360.00   Matched    Mar 18, 2024
+INV-2024-0877  $3,120.00   Exception  Mar 10, 2024
+```
+
+---
+
+## Component Reuse
+
+These components are **already built** in the Suppliers page — reuse them exactly:
+
+| Component | Usage in PO page |
+|---|---|
+| `ErpBadge` | ERP system badge in table and header |
+| `StatusBadge` | PO status pill |
+| `SupplierAvatar` | Supplier identity in table rows and Detail > Supplier card |
+| `Toast` | Sync success/error notifications |
+| `ActivityFeedItem` | Activity tab feed rows |
+| `SectionCard` | All cards on Overview tab |
+| Scope dropdown | Entity/company code filter |
+| Tab bar pattern | Detail page tabs (same active state: pink 2px border) |
+| KPI strip tiles | Same tile pattern as Supplier 360 KPI strip |
+
+---
+
+## What NOT to Build
+
+- ❌ No "Create PO" button — POs are ERP-owned
+- ❌ No edit capability on any field — all fields are read-only
+- ❌ No "Add Line Item" — line items come from ERP
+- ❌ No "Add GRN" — GRNs are posted in ERP
+- ❌ Do not show a form or modal that implies PO creation or editing
+- ✅ The only Alevate action on a PO is "Flag for Review" (internal note, not synced to ERP)
+
+---
+
+## File Structure
+
+```
+src/pages/purchase-orders/
+  page.tsx                          ← PO list page
+  [poId]/
+    page.tsx                        ← PO detail page
+
+src/components/purchase-orders/
+  POListHeader.tsx
+  POKpiStrip.tsx
+  POFilterBar.tsx
+  POTable.tsx
+  PORowActions.tsx
+  PODetailHeader.tsx
+  PODetailKpiStrip.tsx
+  PODetailTabs.tsx
+  tabs/
+    POOverviewTab.tsx
+    POLineItemsTab.tsx
+    POGoodsReceiptsTab.tsx
+    POActivityTab.tsx
+  shared/
+    POStatusBadge.tsx
+    POTypeBadge.tsx
+    LineItemRow.tsx
+    LineItemExpanded.tsx
+    GRNTable.tsx
+    MatchedInvoicesCard.tsx
+    FinancialSummaryCard.tsx
+```

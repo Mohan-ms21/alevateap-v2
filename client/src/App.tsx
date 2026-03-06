@@ -28,6 +28,7 @@ import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
 import CreateInvoice from "@/pages/CreateInvoice";
 import SupplierProfile from "@/pages/SupplierProfile";
+import PODetail from "@/pages/PODetail";
 
 import GlobalSettings from "@/pages/settings/GlobalSettings";
 import FieldSettings from "@/pages/settings/FieldSettings";
@@ -63,6 +64,7 @@ function Router() {
       <Route path="/insights" component={AIInsights} />
       <Route path="/suppliers/:supplierId" component={SupplierProfile} />
       <Route path="/suppliers" component={Suppliers} />
+      <Route path="/purchase-orders/:poId" component={PODetail} />
       <Route path="/purchase-orders" component={PurchaseOrders} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />
       <Route path="/tax-codes" component={TaxCodes} />

@@ -69,4 +69,30 @@ The Supplier 360 Profile page (`client/src/pages/SupplierProfile.tsx`, ~2200 lin
 **Mock Data**: 3 suppliers (V-1001 Acme Corp = registered portal, V-1003 Global Logistics = invited, V-1008 Metro Cleaning = deactivated) with full field coverage including portal users, communication logs, and portal stats. Contacts have `source: "erp"|"alevate"` field. Null-guard shows "Supplier Not Found" for unknown IDs.
 
 **Navigation**: Triggered from Suppliers list "View 360 Profile" in row action menu. Route: `/suppliers/:supplierId` registered in App.tsx.
+
+### Purchase Orders Module
+The Purchase Orders module provides a full PO list page and PO detail page.
+
+**PO List Page** (`client/src/pages/PurchaseOrders.tsx`): Route `/purchase-orders`.
+- KPI strip (4 clickable cards with keyboard accessibility): Total POs, Open Value, Partially Matched, Expiring Soon. Clicking a card filters the table.
+- Filter bar: Company Code dropdown (grouped by region), full-width search (PO number/supplier/vendor ID), status pill filters (All/Open/Partially Matched/Fully Matched/Closed/Cancelled/Blocked).
+- Enhanced table: PO Number (monospace, bold), Supplier (avatar+name+vendorId), Type (color pill), Date, Amount, Matched (progress bar + line count), Status (color badge), ERP badge (SAP/Oracle/NetSuite), Actions (3-dot menu: View PO Detail, View Matched Invoices, View Supplier Profile, Flag for Review).
+- Row behaviors: Click navigates to `/purchase-orders/:poId`. Blocked/Cancelled rows dimmed at 60% opacity with red left border.
+- Pagination: 25 rows/page. Sortable columns (PO Number, Supplier, Date, Amount, Status). Default sort: Date descending.
+- No "Create PO" button — POs are ERP-owned. Muted info label shown.
+- 27 mock data rows across multiple company codes, ERP systems, and statuses.
+
+**PO Detail Page** (`client/src/pages/PODetail.tsx`): Route `/purchase-orders/:poId`.
+- Breadcrumb header: Purchase Orders > PO-XXXX (clickable back link).
+- Header: 56px gradient PO icon, PO number with copy-to-clipboard, supplier link (navigates to `/suppliers/{vendorId}`), vendor ID, country code, ERP badge, status badge, meta row (last synced, entity, created date/by).
+- KPI strip: 5 tiles (PO Value Net, Invoiced to Date, Remaining Open, Line Items, GRN Count).
+- Export button + More actions dropdown (View Matched Invoices, View Supplier Profile, Flag for Review).
+- 4-tab bar (sticky, with ARIA tablist/tab semantics):
+  - **Overview**: Two-column layout (60/40). Left: PO Details card (2-col grid, read-only with lock icons), Supplier card (compact with avatar), Financial Summary card (progress bar). Right: Matching Status card, Matched Invoices card, Goods Receipts Summary card.
+  - **Line Items**: Full-width table with expandable rows (chevron toggle showing GL Account, Cost Center, Profit Center, WBS Element, Tax Code, etc.). Footer total row.
+  - **Goods Receipts**: Full-width GRN table with status badges. Empty state with Package icon.
+  - **Activity**: Date filters (7d/30d/90d/Custom) + type filters (All/Invoice/Match/Exception/System). Color-coded feed items.
+- Mock data for PO-2024-1235 (Tech Solutions Inc., Blanket, $15,600, 5 line items, 2 GRNs) and PO-2024-1234.
+- Supplier links use `vendorId` (e.g., V-1002) which maps to `supplierNumber` in SupplierProfile.
+
 *   **Identity Management**: Azure AD
