@@ -1,0 +1,729 @@
+# Replit Prompt: Alevate AP v2.0 — Invoice View Page — UI/UX Overhaul
+
+## Context
+
+This is an UPDATE prompt for the existing Invoice Detail page (`/invoices/:id`). The current implementation has significant UI/UX issues that need to be fixed. This prompt provides the complete architectural changes needed.
+
+**Current file:** `src/pages/InvoiceDetail.tsx` (single monolithic ~3,350-line component)
+
+---
+
+## CRITICAL ISSUES TO FIX
+
+### Issue 1: Duplicate Navigation Bars
+**Problem:** There are TWO navigation bars stacked on top of each other:
+1. The outer `sections` nav bar (line ~1204-1224) — a scroll-to-section nav using IntersectionObserver
+2. The inner tab bar inside `InvoiceContent` (line ~1909-1962) — the actual tab-switching nav
+
+**Fix:** REMOVE the outer `sections` navigation bar entirely. Keep ONLY the inner tab bar inside `InvoiceContent`. The outer nav was designed for a scroll-based single-page layout, but we switched to a tab-based layout. The outer nav is now redundant and creates confusion.
+
+Specifically:
+- Delete the `showSectionNav` state variable
+- Delete the IntersectionObserver `useEffect` (lines ~632-658)
+- Delete the entire `{showSectionNav && (...)}` block (lines ~1204-1224)
+- Remove the "Hide/Show Navigation" toggle button from the header actions
+- The inner tab bar (inside `InvoiceContent`) becomes the ONLY navigation. It should be sticky at the correct position below the page header.
+
+### Issue 2: Right Sidebar is Cramped and Poorly Structured
+**Problem:** The right sidebar (340px wide) tries to squeeze three sections into a narrow column:
+1. AI Analysis / Intelligence Panel (capped at 50vh)
+2. Communication Panel (flex-1, gets remaining space)
+3. Audit Trail Preview (fixed at bottom)
+
+This makes Communication barely readable, Audit Trail is cut off, and the whole sidebar feels cramped especially at smaller viewports.
+
+**Fix:** MAJOR REDESIGN of the right sidebar. The new approach:
+
+**Remove Communication and Audit Trail from the right sidebar entirely.** These are now accessed via their respective TABS (Comments tab and Audit Trail tab) in the main content area.
+
+The right sidebar becomes a **focused AI Intelligence Panel** only — collapsible with a toggle. When collapsed, the main content gets the full width.
+
+New right sidebar structure:
+```
+┌──────────────────────────┐
+│ AI Analysis    [AI Mode] │  ← Header with mode badge
+│ ─────────────────────── │
+│ Recommendation           │
+│ 94% Confidence  [T1]     │
+│ "Approve with..."        │
+│ → View agent reasoning   │
+│ ─────────────────────── │
+│ RISK ASSESSMENT          │
+│ Fraud Risk       T3 Low  │
+│ ▓░░░░░░░░░░░░░░░░░░░░░ │
+│ Duplicate        T2 None │
+│ ░░░░░░░░░░░░░░░░░░░░░░ │
+│ Policy Compl.  T1 Medium │
+│ ▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░ │
+│ ─────────────────────── │
+│ [Mode-specific notice]   │
+│                          │
+│ ─────────────────────── │
+│ QUICK ACTIONS            │ ← NEW: contextual shortcuts
+│ 💬 3 comments (2 new)    │
+│ 📎 4 attachments         │
+│ ⏱ Audit: 9 events       │
+│ ✅ Approval: Step 2/4    │
+└──────────────────────────┘
+```
+
+**Rules Only mode:** The sidebar header changes to "Rules Applied" and shows the rules pass/fail list instead of AI analysis. The Quick Actions section still appears.
+
+**Width:** Reduce from 340px to 300px. Add a collapse/expand toggle (chevron icon) that hides the sidebar completely when clicked, giving the main content area full width.
+
+### Issue 3: Communication Section Needs Complete Rethinking
+**Problem:** Communication was crammed in the right sidebar. It's not usable there — comments need full-width space for threads, @mentions, Internal/Supplier toggle, and the input area.
+
+**Fix:** Communication lives ONLY in the **Comments tab** now. The Comments tab gets the following improvements:
+
+**Comments Tab Layout (Full Width):**
+```
+┌─────────────────────────────────────────────────────────┐
+│ Comments (3)          [All] [Internal] [Supplier]       │
+│ ─────────────────────────────────────────────────────── │
+│                                                         │
+│  JS  John Smith  🔒 Internal     2024-01-15 15:30      │
+│      Price variance detected on line item #3.           │
+│      @Maria Garcia can you verify?                      │
+│      ↩ Reply  👍 React                                  │
+│                                                         │
+│  MG  Maria Garcia  🔒 Internal   2024-01-15 16:45      │
+│      Contacted supplier. Price increase confirmed       │
+│      due to supply chain issues.                        │
+│      ↩ Reply  👍 React                                  │
+│                                                         │
+│  SJ  Sarah Johnson  🌐 Supplier  2024-01-16 09:15      │
+│      Price justification letter attached.               │
+│      ↩ Reply  👍 React                                  │
+│                                                         │
+│ ─────────────────────────────────────────────────────── │
+│ ┌─────────────────────────────────────────────────────┐ │
+│ │ Add a comment... Use @ to mention users             │ │
+│ │                                                     │ │
+│ └─────────────────────────────────────────────────────┘ │
+│ 🔒 Internal  @ Mention  📎 Attach     [Post Comment]   │
+│                                                         │
+│ ⚠ Switching to "Supplier" makes this visible on the    │
+│   Supplier Portal for Acme Corporation                  │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Issue 4: Audit Trail Needs to be a Proper Tab, Not Squeezed in Sidebar
+**Problem:** Audit Trail was a tiny preview in the bottom of the right sidebar. The actual full audit trail tab with agent chain-of-thought works great but was hard to discover.
+
+**Fix:** Audit Trail remains as a full tab (already working). Remove the sidebar preview. Instead, add a **Quick Actions** section to the right sidebar that shows clickable shortcuts:
+- "Audit: 9 events" → clicks to switch to Audit Trail tab
+- "Comments: 3 (2 new)" → clicks to switch to Comments tab
+- "Attachments: 4" → clicks to switch to Attachments tab
+- "Approval: Step 2/4" → clicks to switch to Approvals tab
+
+### Issue 5: Split View (Document Viewer) Layout is Broken
+**Problem:** When "View Document" is clicked, the layout tries to use `ResizablePanelGroup` but:
+- The right sidebar (340px) + document viewer + content = too wide
+- Content area gets squeezed to unusable width
+- Tab navigation gets cut off
+- The right sidebar doesn't adapt
+
+**Fix:** When the Document Viewer is active, the layout changes to a 2-panel design:
+
+```
+┌──────────────────────────┬──────────────────────────────┐
+│  DOCUMENT VIEWER         │  MAIN CONTENT                │
+│  (Resizable, ~40%)       │  (Resizable, ~60%)           │
+│                          │                              │
+│  invoice_acme.pdf        │  [Tab Bar - full width]      │
+│  [zoom] [rotate]         │  [Action Bar if needed]      │
+│                          │  [Tab Content]               │
+│  ┌────────────────────┐  │                              │
+│  │                    │  │  AI sidebar is HIDDEN in     │
+│  │    PDF Content     │  │  split view. Instead, a     │
+│  │                    │  │  floating "AI" pill button   │
+│  │                    │  │  at bottom-right opens a     │
+│  │                    │  │  slide-over panel.           │
+│  └────────────────────┘  │                              │
+│                          │                              │
+│  Page 1 of 2  [< >]     │                              │
+└──────────────────────────┴──────────────────────────────┘
+```
+
+Key changes:
+- **Hide the right sidebar** when document viewer is open
+- Show a floating "AI" pill button (bottom-right, above the fold) that opens a slide-over/drawer panel with the AI Analysis content
+- The main content area gets the full remaining width after the document panel
+- Tab bar renders at full width of the content panel
+- ResizableHandle allows dragging between document and content
+- Minimum widths: Document: 30%, Content: 45%
+
+### Issue 6: Sticky Tab Bar Position is Wrong During Scroll
+**Problem:** The inner tab bar (`sticky top-[73px]`) conflicts with the outer nav bar that no longer exists, causing the tab bar to get stuck in the middle of the page during scrolling.
+
+**Fix:** After removing the outer nav (Issue 1), the inner tab bar's sticky position needs recalculating:
+- Page header height: ~73px (fixed)
+- Action bar (if showing): ~48px
+- Tab bar should be sticky directly below the action bar: `sticky top-[121px]` when action bar is showing, `sticky top-[73px]` when it's not
+- Use a CSS variable or dynamic calculation: `top: calc(var(--header-height) + var(--action-bar-height, 0px))`
+
+Better approach: Wrap the header + action bar in a single sticky container, and the tab bar is inside the scrollable content but uses `sticky` relative to the scroll container (not the viewport). This avoids the z-index stacking problems.
+
+**Recommended Structure:**
+```
+<div className="flex flex-col h-screen">
+  {/* FIXED ZONE - never scrolls */}
+  <ActiveUsersBar />                    {/* Conditional */}
+  <PageHeader />                        {/* Invoice identity + actions */}
+  <TopTabBar />                         {/* 10 tabs - ALWAYS visible */}
+  <ActionBar />                         {/* "Awaiting decision" - conditional */}
+  
+  {/* SCROLLABLE ZONE */}
+  <div className="flex flex-1 overflow-hidden">
+    {showDocument && <DocumentPanel />}  {/* Left: resizable */}
+    <div className="flex-1 overflow-y-auto">
+      {/* Tab Content rendered here */}
+    </div>
+    {!showDocument && <AISidebar />}     {/* Right: collapsible */}
+  </div>
+</div>
+```
+
+This makes the header, tabs, and action bar all part of a non-scrolling fixed zone. Only the tab content scrolls. No z-index fights, no stuck navigation.
+
+---
+
+## DETAILED COMPONENT CHANGES
+
+### 1. Page Shell (Top-Level Layout)
+
+Replace the current top-level render in `InvoiceDetail()` with this structure:
+
+```tsx
+return (
+  <div className="flex flex-col h-screen bg-background">
+    {/* Active Users Bar */}
+    {activeUsers.length > 1 && <ActiveUsersBar users={activeUsers} />}
+    
+    {/* Page Header - Invoice Identity */}
+    <div className="border-b bg-background px-6 py-3">
+      <div className="flex items-center justify-between">
+        {/* Left: Back + Invoice Number + Badges + Supplier */}
+        {/* Center: Invoice Navigation (0 of 5) */}
+        {/* Right: View Document, Analyze, Export */}
+      </div>
+    </div>
+    
+    {/* Top Tab Bar - 10 tabs, ALWAYS visible, never scrolls */}
+    <div className="border-b bg-background">
+      <div className="flex items-center gap-0 px-6 overflow-x-auto">
+        {tabs.map(tab => (
+          <TabButton key={tab.id} ... />
+        ))}
+      </div>
+    </div>
+    
+    {/* Action Bar - Conditional (only when awaiting decision) */}
+    {showActionBar && (
+      <div className="flex items-center justify-between px-6 py-2.5 bg-amber-50 border-b">
+        {/* Awaiting decision + SLA + Assignee ... Delegate / Request Info / Reject / Approve */}
+      </div>
+    )}
+    
+    {/* Main Content Area - SCROLLABLE */}
+    <div className="flex flex-1 overflow-hidden">
+      {/* Document Viewer Panel (conditional) */}
+      {showDocumentViewer && (
+        <>
+          <div className="flex-shrink-0" style={{ width: docPanelWidth }}>
+            <DocumentViewer />
+          </div>
+          <ResizeHandle />
+        </>
+      )}
+      
+      {/* Tab Content (always present, scrollable) */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="p-6">
+          {renderActiveTab()}
+        </div>
+      </div>
+      
+      {/* AI Sidebar (hidden when document viewer is open) */}
+      {!showDocumentViewer && showAISidebar && (
+        <div className="w-[300px] flex-shrink-0 border-l overflow-y-auto">
+          <IntelligencePanel />
+          <QuickActionsPanel />
+        </div>
+      )}
+    </div>
+    
+    {/* Floating AI Button (only when document viewer is open) */}
+    {showDocumentViewer && (
+      <FloatingAIButton onClick={() => setShowAIDrawer(true)} />
+    )}
+    
+    {/* AI Slide-over Drawer (for split view mode) */}
+    {showAIDrawer && <AISlideOverDrawer onClose={() => setShowAIDrawer(false)} />}
+  </div>
+);
+```
+
+### 2. Right Sidebar — New "Quick Actions" Section
+
+Add a new section at the bottom of the AI sidebar that provides navigational shortcuts to key tabs:
+
+```tsx
+function QuickActionsPanel({ 
+  commentsCount, 
+  newCommentsCount,
+  attachmentsCount, 
+  auditEventsCount, 
+  approvalStep, 
+  approvalTotal,
+  onNavigateToTab 
+}: QuickActionsPanelProps) {
+  const items = [
+    { 
+      icon: MessageSquare, 
+      label: `${commentsCount} comments`, 
+      badge: newCommentsCount > 0 ? `${newCommentsCount} new` : null,
+      badgeColor: "bg-primary text-white",
+      tab: "comments" 
+    },
+    { 
+      icon: Paperclip, 
+      label: `${attachmentsCount} attachments`, 
+      tab: "attachments" 
+    },
+    { 
+      icon: History, 
+      label: `${auditEventsCount} audit events`, 
+      tab: "audit" 
+    },
+    { 
+      icon: Workflow, 
+      label: `Approval: Step ${approvalStep}/${approvalTotal}`, 
+      badge: "In Progress",
+      badgeColor: "bg-amber-100 text-amber-700",
+      tab: "approvals" 
+    },
+  ];
+
+  return (
+    <div className="border-t p-3 space-y-1">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+        Quick Actions
+      </p>
+      {items.map(item => (
+        <button
+          key={item.tab}
+          onClick={() => onNavigateToTab(item.tab)}
+          className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors group"
+        >
+          <div className="flex items-center gap-2">
+            <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs">{item.label}</span>
+          </div>
+          {item.badge && (
+            <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${item.badgeColor}`}>
+              {item.badge}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+```
+
+### 3. AI Sidebar Collapse Toggle
+
+Add a collapse button to the sidebar header:
+
+```tsx
+{/* Sidebar container */}
+<div className={`flex-shrink-0 border-l flex flex-col bg-background transition-all duration-200 ${
+  showAISidebar ? 'w-[300px]' : 'w-0 overflow-hidden'
+}`}>
+  {/* ... sidebar content ... */}
+</div>
+
+{/* Collapse/Expand toggle - positioned at the border */}
+<button 
+  onClick={() => setShowAISidebar(!showAISidebar)}
+  className="absolute right-[300px] top-1/2 -translate-y-1/2 z-30 w-5 h-10 bg-background border rounded-l-md flex items-center justify-center hover:bg-muted transition-colors"
+  style={{ right: showAISidebar ? '300px' : '0px' }}
+>
+  {showAISidebar ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
+</button>
+```
+
+### 4. Floating AI Button (for Document Viewer mode)
+
+When the document viewer is showing and the sidebar is hidden, show a floating pill:
+
+```tsx
+function FloatingAIButton({ onClick, processingMode }: { onClick: () => void; processingMode: string }) {
+  const isRulesOnly = processingMode === "rules-only";
+  return (
+    <button
+      onClick={onClick}
+      className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg border bg-background hover:bg-muted transition-all hover:scale-105"
+    >
+      {isRulesOnly ? (
+        <CheckSquare className="h-4 w-4 text-slate-600" />
+      ) : (
+        <Sparkles className="h-4 w-4 text-violet-600" />
+      )}
+      <span className="text-sm font-medium">
+        {isRulesOnly ? "Rules" : "AI Analysis"}
+      </span>
+      {!isRulesOnly && (
+        <span className="text-xs px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700">
+          94%
+        </span>
+      )}
+    </button>
+  );
+}
+```
+
+### 5. AI Slide-Over Drawer
+
+Opens from the right when the floating AI button is clicked in document viewer mode:
+
+```tsx
+function AISlideOverDrawer({ onClose, processingMode, onViewReasoning, onNavigateToTab }: AISlideOverProps) {
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="fixed inset-0 bg-black/20 z-40" onClick={onClose} />
+      
+      {/* Drawer */}
+      <div className="fixed right-0 top-0 h-full w-[360px] bg-background border-l shadow-xl z-50 flex flex-col animate-slide-in-right">
+        <div className="flex items-center justify-between p-4 border-b">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-violet-600" />
+            <span className="font-medium">AI Analysis</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onClose}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto">
+          <IntelligencePanel processingMode={processingMode} onViewReasoning={onViewReasoning} />
+          <QuickActionsPanel onNavigateToTab={onNavigateToTab} ... />
+        </div>
+      </div>
+    </>
+  );
+}
+```
+
+### 6. Comments Tab — Full Width Redesign
+
+The Comments tab now gets the full main content width. Remove the dependency on `CommunicationPanel` from the sidebar:
+
+```tsx
+{activeTab === "comments" && (
+  <div className="max-w-4xl mx-auto space-y-4">
+    <div className="flex items-center justify-between">
+      <h3 className="text-lg font-semibold flex items-center gap-2">
+        Comments
+        <span className="text-sm font-normal text-muted-foreground">({comments.length})</span>
+      </h3>
+      <div className="flex items-center gap-1 bg-muted rounded-lg p-0.5">
+        {["All", "Internal", "Supplier"].map(filter => (
+          <button
+            key={filter}
+            onClick={() => setChatTab(filter.toLowerCase())}
+            className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+              chatTab === filter.toLowerCase()
+                ? "bg-background shadow-sm font-medium"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {filter}
+            <span className="ml-1.5 text-xs bg-muted-foreground/10 rounded-full px-1.5">
+              {filter === "All" ? comments.length : 
+               filter === "Internal" ? comments.filter(c => c.isInternal).length :
+               comments.filter(c => !c.isInternal).length}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+    
+    {/* Supplier portal notice */}
+    {chatTab === "supplier" && (
+      <div className="flex items-center gap-2 px-4 py-2.5 bg-blue-50 border border-blue-200 rounded-lg">
+        <Globe className="h-4 w-4 text-blue-600 flex-shrink-0" />
+        <p className="text-sm text-blue-700">
+          Messages in this view are visible to the supplier via the Supplier Portal.
+        </p>
+      </div>
+    )}
+    
+    {/* Comments Thread */}
+    <div className="space-y-4">
+      {filteredComments.map(comment => (
+        <div key={comment.id} className="flex gap-3 group">
+          <Avatar className="h-9 w-9 flex-shrink-0">
+            <AvatarFallback>{comment.userInitials}</AvatarFallback>
+          </Avatar>
+          <div className="flex-1">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">{comment.user}</span>
+              <Badge variant="outline" className="text-[10px]">
+                {comment.isInternal ? (
+                  <><Lock className="h-2.5 w-2.5 mr-1" />Internal</>
+                ) : (
+                  <><Globe className="h-2.5 w-2.5 mr-1" />Supplier</>
+                )}
+              </Badge>
+              <span className="text-xs text-muted-foreground ml-auto">{comment.timestamp}</span>
+            </div>
+            <p className="text-sm mt-1 leading-relaxed">{comment.content}</p>
+            {/* @mentions rendered as blue pills */}
+            <div className="flex items-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <Button variant="ghost" size="sm" className="h-7 text-xs">
+                <Reply className="h-3 w-3 mr-1" />Reply
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7 text-xs">
+                <ThumbsUp className="h-3 w-3 mr-1" />React
+              </Button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+    
+    {/* New Comment Input */}
+    <div className="border rounded-xl p-4 mt-6">
+      <Textarea 
+        placeholder="Add a comment... Use @ to mention users"
+        value={newComment}
+        onChange={(e) => setNewComment(e.target.value)}
+        className="min-h-[80px] border-0 focus-visible:ring-0 resize-none p-0"
+      />
+      <div className="flex items-center justify-between mt-3 pt-3 border-t">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <Switch checked={!isInternalComment} onCheckedChange={(v) => setIsInternalComment(!v)} />
+            <span className="text-xs text-muted-foreground">
+              {isInternalComment ? (
+                <span className="flex items-center gap-1"><Lock className="h-3 w-3" />Internal</span>
+              ) : (
+                <span className="flex items-center gap-1 text-blue-600"><Globe className="h-3 w-3" />Supplier</span>
+              )}
+            </span>
+          </div>
+          <Button variant="ghost" size="sm" className="h-7">
+            <AtSign className="h-3.5 w-3.5 mr-1" />Mention
+          </Button>
+          <Button variant="ghost" size="sm" className="h-7">
+            <Paperclip className="h-3.5 w-3.5 mr-1" />Attach
+          </Button>
+        </div>
+        <Button size="sm" className="bg-[#FA1468] hover:bg-[#FA1468]/90">
+          <Send className="h-3.5 w-3.5 mr-1.5" />
+          Post Comment
+        </Button>
+      </div>
+    </div>
+  </div>
+)}
+```
+
+### 7. Summary Tab — Clean Up Without Sidebar Dependency
+
+The Summary tab should render content in the main area only. On the Summary tab, show a condensed "mini sidebar" as a floating card on the right side of the content (within the scrollable area, not as a fixed sidebar):
+
+```tsx
+{activeTab === "summary" && (
+  <div className="space-y-4">
+    {/* Exception Banner (inline, not in sidebar) */}
+    {/* Financial Summary Strip */}
+    {/* Pipeline Progress */}
+    
+    {/* Two-column layout for summary content */}
+    <div className="grid grid-cols-[1fr_auto] gap-6">
+      {/* Left: Invoice Details + Line Items preview + Tax + Charges */}
+      <div className="space-y-4 min-w-0">
+        <InvoiceDetailsCard />
+        <LineItemsPreview />
+        <div className="grid grid-cols-2 gap-4">
+          <TaxSummaryPreview />
+          <OtherChargesPreview />
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+```
+
+---
+
+## COMPONENT ARCHITECTURE CHANGES
+
+### Delete These Components/Functions:
+- `CommunicationPanel` function — replaced by full-width Comments tab
+- Outer `sections` nav bar and IntersectionObserver
+- Sidebar audit trail preview section
+
+### Modify These Components:
+- `InvoiceDetail()` — new page shell layout (see Section 1)
+- `InvoiceContent()` — remove right sidebar, restructure as pure tab renderer
+- `IntelligencePanel()` — keep as-is but now rendered in collapsible sidebar
+- `PipelineProgress()` — keep as-is
+- `ApprovalChainCard()` — keep as-is
+- `DocumentViewer()` — keep as-is
+
+### Add These New Components:
+- `QuickActionsPanel` — sidebar shortcut links to tabs
+- `FloatingAIButton` — floating pill when sidebar is hidden (document view)
+- `AISlideOverDrawer` — slide-over panel for AI analysis in split view
+
+---
+
+## LAYOUT STATES REFERENCE
+
+### State 1: Normal View (No Document, Sidebar Open)
+```
+┌──────────────────────────────────────────┬───────────┐
+│ Header / Tabs / Action Bar (fixed)       │           │
+├──────────────────────────────────────────┤ AI Panel  │
+│                                          │ (300px)   │
+│              Tab Content                 │           │
+│              (scrollable)                │ Quick     │
+│                                          │ Actions   │
+└──────────────────────────────────────────┴───────────┘
+```
+
+### State 2: Normal View (No Document, Sidebar Collapsed)
+```
+┌──────────────────────────────────────────────────────┐
+│ Header / Tabs / Action Bar (fixed)                   │
+├──────────────────────────────────────────────────────┤
+│                                                      │
+│                    Tab Content                        │
+│                    (full width, scrollable)           │
+│                                                      │
+└──────────────────────────────────────────────────────┘
+  [◀ toggle button at right edge to re-open sidebar]
+```
+
+### State 3: Document Viewer Open (Sidebar Auto-Hidden)
+```
+┌─────────────────────┬────────────────────────────────┐
+│ Header / Tabs / Action Bar (fixed, full width)       │
+├─────────────────────┼────────────────────────────────┤
+│                     │                                │
+│   Document PDF      │       Tab Content              │
+│   (resizable ~40%)  │       (scrollable ~60%)        │
+│                     │                                │
+│   Page 1 of 2       │                                │
+└─────────────────────┴────────────────────────────────┘
+                                          [AI] ← floating pill
+```
+
+### State 4: Document Viewer + AI Drawer Open
+```
+┌─────────────────────┬──────────────────────┬─────────┐
+│                     │                      │ AI      │
+│   Document PDF      │   Tab Content        │ Drawer  │
+│                     │                      │ (360px) │
+│                     │                      │ overlay │
+└─────────────────────┴──────────────────────┴─────────┘
+```
+
+---
+
+## SPECIFIC CSS/STYLING FIXES
+
+### Fix 1: Tab Bar Hover State
+Current: `hover:border-muted-foreground/30` — too subtle.
+Change to: `hover:text-foreground hover:bg-muted/50` for better visual feedback.
+
+### Fix 2: Active Tab Indicator
+Current: `border-[#FA1468]` — good, keep this.
+Add: Active tab should also have a subtle background: `bg-[#FA1468]/5`.
+
+### Fix 3: Sidebar Transitions
+Add smooth width transitions:
+```css
+.sidebar-transition {
+  transition: width 200ms ease-out, opacity 150ms ease-out;
+}
+```
+
+### Fix 4: Document Viewer Minimum Widths
+Set proper constraints to prevent content from being unusable:
+```tsx
+<ResizablePanel defaultSize={40} minSize={25} maxSize={55}>
+  {/* Document */}
+</ResizablePanel>
+<ResizablePanel defaultSize={60} minSize={45}>
+  {/* Content */}
+</ResizablePanel>
+```
+
+### Fix 5: Remove Horizontal Scrollbar on Line Items
+Current: There's a visible horizontal scrollbar at the bottom of the line items table.
+Fix: Use `overflow-x-auto` on the table wrapper but hide the scrollbar unless actively scrolling:
+```css
+.table-scroll::-webkit-scrollbar { height: 6px; }
+.table-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+.table-scroll:hover::-webkit-scrollbar-thumb { background: hsl(var(--border)); }
+```
+
+---
+
+## IMPLEMENTATION ORDER
+
+1. **Phase 1 — Layout Surgery** (Critical)
+   - Remove outer navigation bar
+   - Restructure page shell (fixed header + tabs + scrollable content)
+   - Fix sticky positioning
+   
+2. **Phase 2 — Sidebar Redesign**
+   - Remove Communication and Audit Trail from sidebar
+   - Add QuickActionsPanel
+   - Add sidebar collapse toggle
+   - Reduce width to 300px
+
+3. **Phase 3 — Comments Tab Upgrade**
+   - Full-width Comments tab with thread layout
+   - Internal/Supplier toggle with portal notice
+   - Rich comment input with mention and attach
+
+4. **Phase 4 — Document Viewer Fix**
+   - Hide sidebar when document viewer opens
+   - Add FloatingAIButton
+   - Add AISlideOverDrawer
+   - Fix ResizablePanel min/max widths
+
+5. **Phase 5 — Polish**
+   - Tab hover/active states
+   - Smooth transitions
+   - Scrollbar styling
+   - Mobile responsive adjustments
+
+---
+
+## MODE-SPECIFIC BEHAVIOUR REMINDER
+
+The page dynamically adapts based on `processingMode` from `SettingsContext`:
+
+| Element | Rules Only | AI Assisted | AI Agents |
+|---------|-----------|-------------|-----------|
+| Sidebar header | "Rules Applied" | "AI Analysis" | "AI Analysis" |
+| Sidebar content | Rule pass/fail list | Recommendation + Risk | Recommendation + Risk + Agent actions |
+| Exception banner | Simple notice | AI recommendation inline | Auto-resolved indicator or AI recommendation |
+| Pipeline Progress | Business Rules labels | Agent names + durations | Agent names + durations + "Autonomous" badge |
+| Audit Trail tab | Invoice Journey only | Both views (Journey default) | Both views (Full Audit default) |
+| Floating AI button label | "Rules" | "AI Analysis" | "AI Analysis" |
+| Mode badge colour | Slate/grey | Blue | Violet/purple |
+
+---
+
+*End of Update Prompt*
+*Alevate AP v2.0 | Invoice View Page UI/UX Overhaul | March 2026*

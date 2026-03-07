@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, MessageCircle, AtSign, Maximize2, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -233,18 +233,6 @@ interface InvoiceListItem {
   status: string;
 }
 
-const sections = [
-  { id: "summary", label: "Summary", icon: Receipt },
-  { id: "details", label: "Invoice Details", icon: FileText },
-  { id: "lines", label: "Line Items", icon: List },
-  { id: "tax", label: "Tax Summary", icon: Calculator },
-  { id: "charges", label: "Other Charges", icon: DollarSign },
-  { id: "attachments", label: "Attachments", icon: FileStack },
-  { id: "contacts", label: "Supplier Contacts", icon: Contact },
-  { id: "approvals", label: "Approvals", icon: Workflow },
-  { id: "comments", label: "Comments", icon: MessageSquare },
-  { id: "audit", label: "Audit Trail", icon: History },
-];
 
 function formatCurrency(amount: number, currency: string = "USD"): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
@@ -622,40 +610,15 @@ export default function InvoiceDetail() {
   const [lineFilter, setLineFilter] = useState<"all" | "po" | "non-po">("all");
   const [showAddApproverDialog, setShowAddApproverDialog] = useState(false);
   const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
-  const [activeSection, setActiveSection] = useState("summary");
-  const [showSectionNav, setShowSectionNav] = useState(true);
+  const [showAISidebar, setShowAISidebar] = useState(true);
+  const [showAIDrawer, setShowAIDrawer] = useState(false);
+  const [activeTab, setActiveTab] = useState("summary");
+  const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const { aiMode } = useSettings();
 
-  useEffect(() => {
-    const observerOptions = {
-      root: null,
-      rootMargin: "-120px 0px -60% 0px",
-      threshold: 0,
-    };
-
-    const observerCallback = (entries: IntersectionObserverEntry[]) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const sectionId = entry.target.id.replace("section-", "");
-          setActiveSection(sectionId);
-        }
-      });
-    };
-
-    const observer = new IntersectionObserver(observerCallback, observerOptions);
-
-    sections.forEach((section) => {
-      const element = document.getElementById(`section-${section.id}`);
-      if (element) {
-        observer.observe(element);
-      }
-    });
-
-    return () => observer.disconnect();
-  }, [showSectionNav]);
 
   const activeUsers: ActiveUser[] = [
     { id: "1", name: "Maria Garcia", initials: "MG", action: "viewing", since: "2 min ago" },
@@ -1062,13 +1025,6 @@ export default function InvoiceDetail() {
     return true;
   });
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(`section-${sectionId}`);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActiveSection(sectionId);
-    }
-  };
 
   const getPriorityBadge = () => {
     if (invoice.isExpress) {
@@ -1174,11 +1130,6 @@ export default function InvoiceDetail() {
               </Tooltip>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setShowSectionNav(!showSectionNav)} data-testid="button-toggle-nav">
-                <Navigation className="h-4 w-4 mr-1" />
-                {showSectionNav ? "Hide" : "Show"} Navigation
-              </Button>
-              <Separator orientation="vertical" className="h-6" />
               <Button variant={showDocumentViewer ? "default" : "outline"} size="sm" onClick={() => setShowDocumentViewer(!showDocumentViewer)} data-testid="button-toggle-document">
                 {showDocumentViewer ? <PanelLeftClose className="h-4 w-4 mr-2" /> : <PanelLeft className="h-4 w-4 mr-2" />}
                 {showDocumentViewer ? "Hide Document" : "View Document"}
@@ -1201,38 +1152,106 @@ export default function InvoiceDetail() {
         </div>
       </div>
 
-      {showSectionNav && (
-        <div className="border-b bg-muted/30 sticky top-[73px] z-10" data-testid="section-nav">
-          <div className="container mx-auto px-6">
-            <div className="flex items-center gap-1 py-2 overflow-x-auto">
-              {sections.map((section) => (
-                <Button
-                  key={section.id}
-                  variant={activeSection === section.id ? "secondary" : "ghost"}
-                  size="sm"
-                  className="text-xs shrink-0"
-                  onClick={() => scrollToSection(section.id)}
-                  data-testid={`nav-${section.id}`}
-                >
-                  <section.icon className="h-3.5 w-3.5 mr-1.5" />
-                  {section.label}
-                </Button>
-              ))}
-            </div>
+      <div className="border-b bg-background">
+        <div className="flex items-center gap-0 px-6 overflow-x-auto">
+          {[
+            { id:"summary",     label:"Summary",           icon:Receipt },
+            { id:"details",     label:"Invoice Details",    icon:FileText },
+            { id:"lines",       label:"Line Items",         icon:List },
+            { id:"tax",         label:"Tax Summary",        icon:Calculator },
+            { id:"charges",     label:"Other Charges",      icon:DollarSign },
+            { id:"attachments", label:"Attachments",        icon:Paperclip },
+            { id:"contacts",    label:"Supplier Contacts",  icon:Contact },
+            { id:"approvals",   label:"Approvals",          icon:Workflow },
+            { id:"comments",    label:"Comments",           icon:MessageSquare },
+            { id:"audit",       label:"Audit Trail",        icon:History },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              data-testid={`tab-${tab.id}`}
+              className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap
+                ${activeTab === tab.id
+                  ? "border-[#FA1468] text-foreground bg-[#FA1468]/5"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50"}`}
+            >
+              <tab.icon className="h-3.5 w-3.5" />
+              {tab.label}
+              {tab.id === "lines" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {filteredLineItems.length}
+                </span>
+              )}
+              {tab.id === "attachments" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {attachments.length}
+                </span>
+              )}
+              {tab.id === "comments" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {comments.length}
+                </span>
+              )}
+              {tab.id === "approvals" && (
+                <span className="ml-1 text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5">
+                  {approvalChain.currentStep}/{approvalChain.totalSteps}
+                </span>
+              )}
+              {tab.id === "audit" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {auditTrail.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {(invoice.status === "Exception" || invoice.status === "Pending Approval") && (
+        <div className="flex items-center justify-between gap-4 px-6 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex-shrink-0" data-testid="bar-action">
+          <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300 flex-wrap">
+            <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
+            <span className="font-medium">Awaiting your decision</span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              SLA: 18h remaining
+            </span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="flex items-center gap-1.5">
+              <Avatar className="h-5 w-5">
+                <AvatarFallback className="text-[9px] bg-amber-200 text-amber-800">{invoice.currentAssignee.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+              </Avatar>
+              <span className="text-amber-700 dark:text-amber-400">{invoice.currentAssignee}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" data-testid="button-delegate-action-bar">
+              <Users className="h-3.5 w-3.5 mr-1.5" />Delegate
+            </Button>
+            <Button size="sm" variant="outline" data-testid="button-request-info-action-bar">
+              <MessageSquare className="h-3.5 w-3.5 mr-1.5" />Request Info
+            </Button>
+            <Button size="sm" variant="outline" className="border-red-300 text-red-600 dark:border-red-800 dark:text-red-400" data-testid="button-reject-action-bar">
+              <XCircle className="h-3.5 w-3.5 mr-1.5" />Reject
+            </Button>
+            <Button size="sm" className="bg-green-600 text-white" data-testid="button-approve-action-bar">
+              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />Approve
+            </Button>
           </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-hidden" ref={contentRef}>
+      <div className="flex flex-1 overflow-hidden relative" ref={contentRef}>
         {showDocumentViewer ? (
           <ResizablePanelGroup direction="horizontal" className="h-full">
-            <ResizablePanel defaultSize={40} minSize={30} maxSize={55}>
+            <ResizablePanel defaultSize={40} minSize={25} maxSize={55}>
               <DocumentViewer zoomLevel={zoomLevel} setZoomLevel={setZoomLevel} currentPage={currentPage} setCurrentPage={setCurrentPage} totalPages={totalPages} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel defaultSize={60} minSize={45}>
-              <ScrollArea className="h-full" type="always">
-                <div className="p-6 min-w-[800px]">
+              <div className="h-full overflow-y-auto thin-scrollbar">
+                <div className="p-6">
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
                     attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
@@ -1243,29 +1262,81 @@ export default function InvoiceDetail() {
                     auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
                     highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
                     processingMode={processingMode}
+                    activeTab={activeTab} setActiveTab={setActiveTab}
+                    chatTab={chatTab} setChatTab={setChatTab}
                   />
                 </div>
-              </ScrollArea>
+              </div>
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
-          <ScrollArea className="h-full">
-            <div className="container mx-auto p-6">
-              <InvoiceContent
-                invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
-                comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
-                auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
-                showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
-                selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
-                auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
-                highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
-                processingMode={processingMode}
-              />
+          <>
+            <div className="flex-1 overflow-y-auto thin-scrollbar">
+              <div className="p-6">
+                <InvoiceContent
+                  invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
+                  attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                  comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                  auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
+                  showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
+                  selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
+                  auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
+                  highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
+                  processingMode={processingMode}
+                  activeTab={activeTab} setActiveTab={setActiveTab}
+                  chatTab={chatTab} setChatTab={setChatTab}
+                />
+              </div>
             </div>
-          </ScrollArea>
+
+            <div className={`flex-shrink-0 border-l flex flex-col bg-background transition-all duration-200 overflow-hidden ${showAISidebar ? 'w-[300px]' : 'w-0'}`}>
+              <div className="w-[300px] h-full overflow-y-auto thin-scrollbar flex flex-col">
+                <IntelligencePanel
+                  processingMode={processingMode}
+                  onViewReasoning={() => setActiveTab("audit")}
+                />
+                <QuickActionsPanel
+                  commentsCount={comments.length}
+                  newCommentsCount={comments.filter(c => c.isInternal).length}
+                  attachmentsCount={attachments.length}
+                  auditEventsCount={auditTrail.length}
+                  approvalStep={approvalChain.currentStep}
+                  approvalTotal={approvalChain.totalSteps}
+                  onNavigateToTab={setActiveTab}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {!showDocumentViewer && (
+          <button
+            onClick={() => setShowAISidebar(!showAISidebar)}
+            className="absolute top-1/2 -translate-y-1/2 z-30 w-5 h-10 bg-background border rounded-l-md flex items-center justify-center hover-elevate transition-colors"
+            style={{ right: showAISidebar ? '300px' : '0px' }}
+            data-testid="button-toggle-sidebar"
+          >
+            {showAISidebar ? <ChevronRight className="h-3 w-3" /> : <ChevronLeft className="h-3 w-3" />}
+          </button>
+        )}
+
+        {showDocumentViewer && (
+          <FloatingAIButton onClick={() => setShowAIDrawer(true)} processingMode={processingMode} />
         )}
       </div>
+
+      {showAIDrawer && (
+        <AISlideOverDrawer
+          onClose={() => setShowAIDrawer(false)}
+          processingMode={processingMode}
+          onViewReasoning={() => { setActiveTab("audit"); setShowAIDrawer(false); }}
+          onNavigateToTab={(tab) => { setActiveTab(tab); setShowAIDrawer(false); }}
+          comments={comments}
+          attachments={attachments}
+          auditTrail={auditTrail}
+          approvalChain={approvalChain}
+        />
+      )}
     </div>
   );
 }
@@ -1343,194 +1414,10 @@ interface InvoiceContentProps {
   highlightedLineIds: string[] | null;
   setHighlightedLineIds: (lineIds: string[] | null) => void;
   processingMode: string;
-}
-
-function CommunicationPanel({
-  comments,
-  newComment,
-  setNewComment,
-  isInternalComment,
-  setIsInternalComment,
-  chatTab,
-  setChatTab,
-  invoiceNumber,
-}: {
-  comments: Comment[];
-  newComment: string;
-  setNewComment: (v: string) => void;
-  isInternalComment: boolean;
-  setIsInternalComment: (v: boolean) => void;
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
   chatTab: "internal" | "supplier" | "all";
-  setChatTab: (v: "internal" | "supplier" | "all") => void;
-  invoiceNumber: string;
-}) {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const filteredComments = comments.filter(c => {
-    if (chatTab === "internal") return c.isInternal;
-    if (chatTab === "supplier") return !c.isInternal;
-    return true;
-  });
-
-  const internalCount = comments.filter(c => c.isInternal).length;
-  const supplierCount = comments.filter(c => !c.isInternal).length;
-
-  return (
-    <div className="flex flex-col flex-1 min-h-0"
-      data-testid="communication-panel">
-
-      <div className="flex items-center justify-between px-4 py-2.5 border-b flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <MessageCircle className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium">Communication</span>
-        </div>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon"
-              data-testid="button-popout-chat">
-              <Maximize2 className="h-3.5 w-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Pop out chat</TooltipContent>
-        </Tooltip>
-      </div>
-
-      <div className="flex border-b flex-shrink-0">
-        {([
-          { id: "all",      label: "All",      count: comments.length },
-          { id: "internal", label: "Internal", count: internalCount },
-          { id: "supplier", label: "Supplier", count: supplierCount },
-        ] as const).map(t => (
-          <button
-            key={t.id}
-            onClick={() => setChatTab(t.id)}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-medium border-b-2 transition-colors
-              ${chatTab === t.id
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"}`}
-            data-testid={`chat-tab-${t.id}`}
-          >
-            {t.label}
-            <span className={`text-[10px] rounded-full px-1.5 py-0.5
-              ${chatTab === t.id
-                ? "bg-primary/10 text-primary"
-                : "bg-muted text-muted-foreground"}`}>
-              {t.count}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {chatTab === "supplier" && (
-        <div className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/20 border-b flex-shrink-0">
-          <p className="text-[10px] text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-            <Globe className="h-3 w-3 flex-shrink-0" />
-            Messages visible to supplier portal.
-            Reply to external thread for {invoiceNumber}.
-          </p>
-        </div>
-      )}
-      {chatTab === "internal" && (
-        <div className="px-3 py-1.5 bg-muted/40 border-b flex-shrink-0">
-          <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
-            <Lock className="h-3 w-3 flex-shrink-0" />
-            Internal only. Not visible to supplier.
-          </p>
-        </div>
-      )}
-
-      <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-        {filteredComments.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-            <MessageCircle className="h-8 w-8 mb-2 opacity-30" />
-            <p className="text-xs">No messages yet</p>
-          </div>
-        ) : (
-          filteredComments.map((comment) => (
-            <div key={comment.id} className="group" data-testid={`chat-msg-${comment.id}`}>
-              <div className="flex items-start gap-2">
-                <Avatar className="h-6 w-6 flex-shrink-0 mt-0.5">
-                  <AvatarFallback className="text-[10px]">{comment.userInitials}</AvatarFallback>
-                </Avatar>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-medium truncate">{comment.user}</span>
-                    {comment.isInternal ? (
-                      <Lock className="h-2.5 w-2.5 text-muted-foreground flex-shrink-0" />
-                    ) : (
-                      <Globe className="h-2.5 w-2.5 text-blue-500 flex-shrink-0" />
-                    )}
-                    <span className="text-[10px] text-muted-foreground ml-auto flex-shrink-0">{comment.timestamp}</span>
-                  </div>
-                  <p className="text-sm mt-0.5 leading-relaxed">{comment.content}</p>
-                  <div className="flex items-center gap-1 mt-1 invisible group-hover:visible">
-                    <Button variant="ghost" size="icon" data-testid={`button-reply-${comment.id}`}>
-                      <Reply className="h-3 w-3" />
-                    </Button>
-                    <Button variant="ghost" size="icon" data-testid={`button-react-${comment.id}`}>
-                      <ThumbsUp className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      <div className="border-t p-3 flex-shrink-0">
-        <div className="flex items-center gap-1.5 mb-2">
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setIsInternalComment(true)}
-              className={`text-[10px] px-2 py-0.5 rounded-full transition-colors ${
-                isInternalComment
-                  ? "bg-muted text-foreground font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              data-testid="button-mode-internal"
-            >
-              <Lock className="h-2.5 w-2.5 inline mr-0.5" />Internal
-            </button>
-            <button
-              onClick={() => setIsInternalComment(false)}
-              className={`text-[10px] px-2 py-0.5 rounded-full transition-colors ${
-                !isInternalComment
-                  ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              data-testid="button-mode-supplier"
-            >
-              <Globe className="h-2.5 w-2.5 inline mr-0.5" />Supplier
-            </button>
-          </div>
-        </div>
-        <div className="flex items-end gap-2">
-          <div className="flex-1 relative">
-            <Textarea
-              placeholder={isInternalComment ? "Internal note..." : "Message supplier..."}
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              className="min-h-[36px] max-h-[100px] resize-none text-sm pr-16"
-              data-testid="input-chat-message"
-            />
-            <div className="absolute right-1 bottom-1 flex items-center gap-0.5">
-              <Button variant="ghost" size="icon" data-testid="button-mention">
-                <AtSign className="h-3.5 w-3.5" />
-              </Button>
-              <Button variant="ghost" size="icon" data-testid="button-attach">
-                <Paperclip className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </div>
-          <Button size="icon" data-testid="button-send-message">
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
+  setChatTab: (tab: "internal" | "supplier" | "all") => void;
 }
 
 function IntelligencePanel({
@@ -1840,13 +1727,11 @@ function InvoiceContent({
   comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
   auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds, processingMode,
+  activeTab, setActiveTab, chatTab, setChatTab,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
   
-  const [activeTab, setActiveTab] = useState("summary");
-  const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
-  const [showChatPopout, setShowChatPopout] = useState(false);
   const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
   
   const toggleLineExpansion = (lineId: string) => {
@@ -1865,105 +1750,7 @@ function InvoiceContent({
   };
 
   return (
-    <div className="flex flex-col h-full">
-
-      {(invoice.status === "Exception" || invoice.status === "Pending Approval") && (
-        <div className="flex items-center justify-between gap-4 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800" data-testid="bar-action">
-          <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
-            <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
-            <span className="font-medium">Awaiting your decision</span>
-            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
-            <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1">
-              <Clock className="h-3 w-3" />
-              SLA: 18h remaining
-            </span>
-            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
-            <span className="flex items-center gap-1.5">
-              <Avatar className="h-5 w-5">
-                <AvatarFallback className="text-[9px] bg-amber-200 text-amber-800">{invoice.currentAssignee.split(' ').map(n => n[0]).join('')}</AvatarFallback>
-              </Avatar>
-              <span className="text-amber-700 dark:text-amber-400">{invoice.currentAssignee}</span>
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" data-testid="button-delegate-action-bar">
-              <Users className="h-3.5 w-3.5 mr-1.5" />
-              Delegate
-            </Button>
-            <Button size="sm" variant="outline" data-testid="button-request-info-action-bar">
-              <MessageSquare className="h-3.5 w-3.5 mr-1.5" />
-              Request Info
-            </Button>
-            <Button size="sm" variant="outline" className="border-red-300 text-red-600 dark:border-red-800 dark:text-red-400" data-testid="button-reject-action-bar">
-              <XCircle className="h-3.5 w-3.5 mr-1.5" />
-              Reject
-            </Button>
-            <Button size="sm" className="bg-green-600 text-white" data-testid="button-approve-action-bar">
-              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-              Approve
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="border-b bg-background sticky top-[73px] z-10">
-        <div className="flex items-center gap-0 px-0 overflow-x-auto">
-          {[
-            { id:"summary",     label:"Summary",           icon:Receipt },
-            { id:"details",     label:"Invoice Details",    icon:FileText },
-            { id:"lines",       label:"Line Items",         icon:List },
-            { id:"tax",         label:"Tax Summary",        icon:Calculator },
-            { id:"charges",     label:"Other Charges",      icon:DollarSign },
-            { id:"attachments", label:"Attachments",        icon:Paperclip },
-            { id:"contacts",    label:"Supplier Contacts",  icon:Contact },
-            { id:"approvals",   label:"Approvals",          icon:Workflow },
-            { id:"comments",    label:"Comments",           icon:MessageSquare },
-            { id:"audit",       label:"Audit Trail",        icon:History },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              data-testid={`tab-${tab.id}`}
-              className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap
-                ${activeTab === tab.id
-                  ? "border-[#FA1468] text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30"}`}
-            >
-              <tab.icon className="h-3.5 w-3.5" />
-              {tab.label}
-              {tab.id === "lines" && (
-                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
-                  {lineItems.length}
-                </span>
-              )}
-              {tab.id === "attachments" && (
-                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
-                  {attachments.length}
-                </span>
-              )}
-              {tab.id === "comments" && (
-                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
-                  {comments.length}
-                </span>
-              )}
-              {tab.id === "approvals" && (
-                <span className="ml-1 text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5">
-                  {approvalChain.currentStep}/{approvalChain.totalSteps}
-                </span>
-              )}
-              {tab.id === "audit" && (
-                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
-                  {auditTrail.length}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-1 min-h-0 gap-0">
-
-        <div className="flex-1 min-w-0 overflow-y-auto p-6 space-y-6">
+    <div className="space-y-6">
 
           {activeTab === "summary" && (
             <div className="space-y-4">
@@ -2313,7 +2100,7 @@ function InvoiceContent({
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto thin-scrollbar">
                 <Table>
                   <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[30px]"></TableHead><TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead></TableRow></TableHeader>
                   <TableBody>
@@ -2594,84 +2381,88 @@ function InvoiceContent({
           )}
 
           {activeTab === "comments" && (
-            <div className="space-y-4">
-              <Card data-testid="card-comments-full" id="section-comments" style={{ scrollMarginTop: "140px" }}>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle>
-                    <div className="flex items-center gap-1 border rounded-md p-0.5">
-                      <Button variant={chatTab === "all" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setChatTab("all")} data-testid="button-comments-all">All</Button>
-                      <Button variant={chatTab === "internal" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setChatTab("internal")} data-testid="button-comments-internal">
-                        <Lock className="h-3 w-3 mr-1" />Internal
-                      </Button>
-                      <Button variant={chatTab === "supplier" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setChatTab("supplier")} data-testid="button-comments-supplier">
-                        <Globe className="h-3 w-3 mr-1" />Supplier
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4 mb-6">
-                    {comments
-                      .filter(c => chatTab === "all" || (chatTab === "internal" && c.isInternal) || (chatTab === "supplier" && !c.isInternal))
-                      .map((comment) => (
-                      <div key={comment.id} className="flex gap-3" data-testid={`comment-full-${comment.id}`}>
-                        <Avatar className="h-8 w-8 flex-shrink-0">
-                          <AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium">{comment.user}</span>
-                            <Badge variant={comment.isInternal ? "secondary" : "outline"} className="text-[10px]">
-                              {comment.isInternal ? <><Lock className="h-2.5 w-2.5 mr-0.5" />Internal</> : <><Globe className="h-2.5 w-2.5 mr-0.5" />Supplier</>}
-                            </Badge>
-                            <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
-                          </div>
-                          <p className="text-sm mt-1 leading-relaxed">{comment.content}</p>
-                          {comment.mentions.length > 0 && (
-                            <div className="flex items-center gap-1 mt-1.5">
-                              {comment.mentions.map((mention, idx) => (
-                                <Badge key={idx} variant="outline" className="text-[10px] text-primary">
-                                  <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-                          <div className="flex items-center gap-2 mt-2">
-                            <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" data-testid={`button-reply-${comment.id}`}>
-                              <Reply className="h-3 w-3 mr-1" />Reply
-                            </Button>
-                            <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" data-testid={`button-react-${comment.id}`}>
-                              <ThumbsUp className="h-3 w-3 mr-1" />React
-                            </Button>
-                          </div>
-                        </div>
+            <div className="max-w-4xl mx-auto space-y-4" data-testid="card-comments-full" id="section-comments">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-base font-medium">Comments ({comments.length})</h2>
+                <div className="flex items-center gap-1 border rounded-md p-0.5">
+                  <Button variant={chatTab === "all" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("all")} data-testid="button-comments-all">
+                    All <span className="ml-1 text-[10px] opacity-60">{comments.length}</span>
+                  </Button>
+                  <Button variant={chatTab === "internal" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("internal")} data-testid="button-comments-internal">
+                    <Lock className="h-3 w-3 mr-1" />Internal <span className="ml-1 text-[10px] opacity-60">{comments.filter(c => c.isInternal).length}</span>
+                  </Button>
+                  <Button variant={chatTab === "supplier" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("supplier")} data-testid="button-comments-supplier">
+                    <Globe className="h-3 w-3 mr-1" />Supplier <span className="ml-1 text-[10px] opacity-60">{comments.filter(c => !c.isInternal).length}</span>
+                  </Button>
+                </div>
+              </div>
+
+              {chatTab === "supplier" && (
+                <div className="flex items-center gap-2 p-2.5 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
+                  <Globe className="h-3.5 w-3.5 flex-shrink-0" />
+                  Showing messages visible to the supplier via their portal.
+                </div>
+              )}
+
+              <div className="space-y-1">
+                {comments
+                  .filter(c => chatTab === "all" || (chatTab === "internal" && c.isInternal) || (chatTab === "supplier" && !c.isInternal))
+                  .map((comment) => (
+                  <div key={comment.id} className="group flex gap-3 p-3 rounded-md hover:bg-muted/30 transition-colors" data-testid={`comment-full-${comment.id}`}>
+                    <Avatar className="h-8 w-8 flex-shrink-0 mt-0.5">
+                      <AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-medium">{comment.user}</span>
+                        <Badge variant={comment.isInternal ? "secondary" : "outline"} className="text-[10px]">
+                          {comment.isInternal ? <><Lock className="h-2.5 w-2.5 mr-0.5" />Internal</> : <><Globe className="h-2.5 w-2.5 mr-0.5" />Supplier</>}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground ml-auto">{comment.timestamp}</span>
                       </div>
-                    ))}
-                  </div>
-
-                  <Separator className="mb-4" />
-
-                  {!isInternalComment && (
-                    <div className="flex items-center gap-2 p-2.5 mb-3 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
-                      <Globe className="h-3.5 w-3.5 flex-shrink-0" />
-                      This comment will be visible to the supplier via their portal.
-                    </div>
-                  )}
-
-                  <div className="flex gap-2">
-                    <div className="flex-1">
-                      <Textarea
-                        placeholder={isInternalComment ? "Add an internal comment..." : "Reply to supplier..."}
-                        value={newComment}
-                        onChange={(e) => setNewComment(e.target.value)}
-                        className="resize-none text-sm min-h-[80px]"
-                        data-testid="input-new-comment-full"
-                      />
+                      <p className="text-sm mt-1 leading-relaxed">{comment.content}</p>
+                      {comment.mentions.length > 0 && (
+                        <div className="flex items-center gap-1 mt-1.5">
+                          {comment.mentions.map((mention, idx) => (
+                            <Badge key={idx} variant="outline" className="text-[10px] text-primary">
+                              <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" data-testid={`button-reply-${comment.id}`}>
+                          <Reply className="h-3 w-3 mr-1" />Reply
+                        </Button>
+                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" data-testid={`button-react-${comment.id}`}>
+                          <ThumbsUp className="h-3 w-3 mr-1" />React
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between mt-3">
-                    <div className="flex items-center gap-3">
+                ))}
+              </div>
+
+              <Separator />
+
+              {!isInternalComment && (
+                <div className="flex items-center gap-2 p-2.5 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
+                  <Globe className="h-3.5 w-3.5 flex-shrink-0" />
+                  This comment will be visible to the supplier via their portal.
+                </div>
+              )}
+
+              <Card>
+                <CardContent className="pt-4">
+                  <Textarea
+                    placeholder={isInternalComment ? "Add an internal comment..." : "Reply to supplier..."}
+                    value={newComment}
+                    onChange={(e) => setNewComment(e.target.value)}
+                    className="resize-none text-sm min-h-[80px]"
+                    data-testid="input-new-comment-full"
+                  />
+                  <div className="flex items-center justify-between mt-3 gap-2">
+                    <div className="flex items-center gap-3 flex-wrap">
                       <div className="flex items-center gap-2">
                         <Switch
                           id="comment-type-full"
@@ -2683,11 +2474,14 @@ function InvoiceContent({
                           {isInternalComment ? <><Lock className="h-3 w-3" />Internal</> : <><Globe className="h-3 w-3" />Supplier</>}
                         </Label>
                       </div>
-                      <Button variant="ghost" size="sm" className="h-7 text-xs" data-testid="button-mention">
+                      <Button variant="ghost" size="sm" className="text-xs" data-testid="button-mention">
                         <AtSign className="h-3.5 w-3.5 mr-1" />Mention
                       </Button>
+                      <Button variant="ghost" size="sm" className="text-xs" data-testid="button-attach-comment">
+                        <Paperclip className="h-3.5 w-3.5 mr-1" />Attach
+                      </Button>
                     </div>
-                    <Button size="sm" disabled={!newComment.trim()} data-testid="button-post-comment-full">
+                    <Button size="sm" className="bg-[#FA1468] text-white" disabled={!newComment.trim()} data-testid="button-post-comment-full">
                       <Send className="h-3.5 w-3.5 mr-1.5" />Post Comment
                     </Button>
                   </div>
@@ -3042,62 +2836,112 @@ function InvoiceContent({
           </Card>
           )}
 
-        </div>
-
-        <div className="w-[340px] flex-shrink-0 border-l flex flex-col sticky top-[73px] h-[calc(100vh-73px)] z-20 bg-background overflow-hidden">
-
-          <div className="flex-shrink-0 border-b overflow-y-auto"
-            style={{ maxHeight: "calc(50vh - 40px)" }}>
-            <IntelligencePanel
-              processingMode={processingMode}
-              onViewReasoning={() => setActiveTab("audit")}
-            />
-          </div>
-
-          <CommunicationPanel
-            comments={comments}
-            newComment={newComment}
-            setNewComment={setNewComment}
-            isInternalComment={isInternalComment}
-            setIsInternalComment={setIsInternalComment}
-            chatTab={chatTab}
-            setChatTab={setChatTab}
-            invoiceNumber={invoice.invoiceNumber}
-          />
-
-          <div className="flex-shrink-0 border-t p-3" data-testid="sidebar-audit-preview">
-            <div className="flex items-center justify-between mb-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <History className="h-3.5 w-3.5" />
-                Audit Trail
-              </p>
-              <button
-                onClick={() => setActiveTab("audit")}
-                className="text-[11px] text-primary hover:underline"
-                data-testid="link-view-full-audit"
-              >
-                View all
-              </button>
-            </div>
-            <div className="space-y-1.5">
-              {auditTrail.slice(-5).reverse().map((event, idx) => (
-                <div key={idx} className="flex items-start gap-2 py-1" data-testid={`sidebar-audit-${idx}`}>
-                  <div className={`rounded-full p-1 bg-muted flex-shrink-0 mt-0.5 ${event.color}`}>
-                    <event.icon className="h-2.5 w-2.5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs truncate">{event.event}</p>
-                    <p className="text-[10px] text-muted-foreground">{event.timestamp}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-
-      </div>
     </div>
+  );
+}
+
+function QuickActionsPanel({
+  commentsCount, newCommentsCount, attachmentsCount, auditEventsCount, approvalStep, approvalTotal, onNavigateToTab
+}: {
+  commentsCount: number; newCommentsCount: number; attachmentsCount: number; auditEventsCount: number;
+  approvalStep: number; approvalTotal: number; onNavigateToTab: (tab: string) => void;
+}) {
+  const items = [
+    { icon: MessageSquare, label: `${commentsCount} comments`, badge: newCommentsCount > 0 ? `${newCommentsCount} new` : null, badgeColor: "bg-primary text-white", tab: "comments" },
+    { icon: Paperclip, label: `${attachmentsCount} attachments`, badge: null, badgeColor: "", tab: "attachments" },
+    { icon: History, label: `${auditEventsCount} audit events`, badge: null, badgeColor: "", tab: "audit" },
+    { icon: Workflow, label: `Approval: Step ${approvalStep}/${approvalTotal}`, badge: "In Progress", badgeColor: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300", tab: "approvals" },
+  ];
+
+  return (
+    <div className="border-t p-3 space-y-1" data-testid="sidebar-quick-actions">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+        Quick Actions
+      </p>
+      {items.map(item => (
+        <button
+          key={item.tab}
+          onClick={() => onNavigateToTab(item.tab)}
+          className="w-full flex items-center justify-between px-2 py-1.5 rounded-md hover-elevate transition-colors group"
+          data-testid={`quick-action-${item.tab}`}
+        >
+          <div className="flex items-center gap-2">
+            <item.icon className="h-3.5 w-3.5 text-muted-foreground" />
+            <span className="text-xs">{item.label}</span>
+          </div>
+          {item.badge && (
+            <span className={`text-[9px] px-1.5 py-0.5 rounded-full ${item.badgeColor}`}>
+              {item.badge}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FloatingAIButton({ onClick, processingMode }: { onClick: () => void; processingMode: string }) {
+  const isRulesOnly = processingMode === "rules-only";
+  return (
+    <button
+      onClick={onClick}
+      className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 rounded-full shadow-lg border bg-background hover-elevate transition-all"
+      data-testid="button-floating-ai"
+    >
+      {isRulesOnly ? (
+        <CheckSquare className="h-4 w-4 text-slate-600" />
+      ) : (
+        <Sparkles className="h-4 w-4 text-violet-600" />
+      )}
+      <span className="text-sm font-medium">
+        {isRulesOnly ? "Rules" : "AI Analysis"}
+      </span>
+      {!isRulesOnly && (
+        <span className="text-xs px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
+          94%
+        </span>
+      )}
+    </button>
+  );
+}
+
+function AISlideOverDrawer({ onClose, processingMode, onViewReasoning, onNavigateToTab, comments, attachments, auditTrail, approvalChain }: {
+  onClose: () => void; processingMode: string; onViewReasoning: () => void;
+  onNavigateToTab: (tab: string) => void;
+  comments: Comment[]; attachments: Attachment[]; auditTrail: AuditEvent[]; approvalChain: ApprovalChain;
+}) {
+  const isRulesOnly = processingMode === "rules-only";
+  return (
+    <>
+      <div className="fixed inset-0 bg-black/20 z-40" onClick={onClose} data-testid="drawer-backdrop" />
+      <div className="fixed right-0 top-0 h-full w-[360px] bg-background border-l shadow-xl z-50 flex flex-col" data-testid="drawer-ai-analysis">
+        <div className="flex items-center justify-between p-4 border-b">
+          <div className="flex items-center gap-2">
+            {isRulesOnly ? (
+              <CheckSquare className="h-5 w-5 text-slate-600" />
+            ) : (
+              <Sparkles className="h-5 w-5 text-violet-600" />
+            )}
+            <span className="font-medium">{isRulesOnly ? "Rules Applied" : "AI Analysis"}</span>
+          </div>
+          <Button variant="ghost" size="icon" onClick={onClose} data-testid="button-close-drawer">
+            <XCircle className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <IntelligencePanel processingMode={processingMode} onViewReasoning={onViewReasoning} />
+          <QuickActionsPanel
+            commentsCount={comments.length}
+            newCommentsCount={comments.filter(c => c.isInternal).length}
+            attachmentsCount={attachments.length}
+            auditEventsCount={auditTrail.length}
+            approvalStep={approvalChain.currentStep}
+            approvalTotal={approvalChain.totalSteps}
+            onNavigateToTab={onNavigateToTab}
+          />
+        </div>
+      </div>
+    </>
   );
 }
 
