@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, MessageCircle, AtSign, Maximize2, Reply, ThumbsUp, XCircle } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, Navigation, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, MessageCircle, AtSign, Maximize2, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet } from "lucide-react";
+import { useSettings } from "@/context/SettingsContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -626,6 +627,7 @@ export default function InvoiceDetail() {
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const { aiMode } = useSettings();
 
   useEffect(() => {
     const observerOptions = {
@@ -1009,7 +1011,7 @@ export default function InvoiceDetail() {
     { timestamp: "2024-01-16 09:15:00", event: "Price Justification Attached", user: "Sarah Johnson", icon: Paperclip, color: "text-gray-600" },
   ];
 
-  const processingMode = mockOverride?.processingMode ?? "ai-assisted";
+  const processingMode = aiMode;
 
   const aiJourney: JourneyStep[] = [
     { id: "capture", step: "Capture", agentName: "AI Capture", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.8s", description: "Invoice received via email", icon: Mail },
@@ -1132,9 +1134,16 @@ export default function InvoiceDetail() {
                   {invoice.exceptionType && <Badge variant="outline" className="text-destructive border-destructive" data-testid="badge-exception-type">{invoice.exceptionType}</Badge>}
                   {getPriorityBadge()}
                 </div>
-                <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground flex-wrap">
                   <Building2 className="h-3.5 w-3.5" />
                   <span data-testid="text-supplier-name">{invoice.supplierName}</span>
+                  <span className="text-muted-foreground/40">|</span>
+                  <span className="font-mono text-xs flex items-center gap-1" data-testid="text-supplier-id-header">
+                    {invoice.supplierId}
+                    <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(invoice.supplierId)} data-testid="button-copy-supplier-id">
+                      <Copy className="h-3 w-3" />
+                    </Button>
+                  </span>
                   <span className="text-muted-foreground/40">&middot;</span>
                   <span className="font-medium text-foreground">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</span>
                   <span className="text-muted-foreground/40">&middot;</span>
@@ -1177,7 +1186,16 @@ export default function InvoiceDetail() {
               <Link href={`/invoices/${invoiceId}/analyze`}>
                 <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze</Button>
               </Link>
-              <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export</Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export <ChevronDown className="h-3 w-3 ml-1" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem data-testid="menu-export-pdf"><FileText className="h-4 w-4 mr-2" />Export as PDF</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-csv"><FileSpreadsheet className="h-4 w-4 mr-2" />Export as CSV</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-excel"><FileSpreadsheet className="h-4 w-4 mr-2" />Export as Excel</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -1855,7 +1873,17 @@ function InvoiceContent({
             <div className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
             <span className="font-medium">Awaiting your decision</span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
-            <span className="text-amber-700 dark:text-amber-400">SLA: 18h remaining</span>
+            <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              SLA: 18h remaining
+            </span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="flex items-center gap-1.5">
+              <Avatar className="h-5 w-5">
+                <AvatarFallback className="text-[9px] bg-amber-200 text-amber-800">{invoice.currentAssignee.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+              </Avatar>
+              <span className="text-amber-700 dark:text-amber-400">{invoice.currentAssignee}</span>
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" data-testid="button-delegate-action-bar">
@@ -1881,13 +1909,16 @@ function InvoiceContent({
       <div className="border-b bg-background sticky top-[73px] z-10">
         <div className="flex items-center gap-0 px-0 overflow-x-auto">
           {[
-            { id:"summary",   label:"Summary",        icon:Receipt },
-            { id:"details",   label:"Invoice Details", icon:FileText },
-            { id:"lines",     label:"Lines & Coding",  icon:List },
-            { id:"tax",       label:"Tax & Charges",   icon:Calculator },
-            { id:"documents", label:"Documents",       icon:FileStack },
-            { id:"approvals", label:"Approvals",       icon:Workflow },
-            { id:"audit",     label:"Audit Trail",     icon:History },
+            { id:"summary",     label:"Summary",           icon:Receipt },
+            { id:"details",     label:"Invoice Details",    icon:FileText },
+            { id:"lines",       label:"Line Items",         icon:List },
+            { id:"tax",         label:"Tax Summary",        icon:Calculator },
+            { id:"charges",     label:"Other Charges",      icon:DollarSign },
+            { id:"attachments", label:"Attachments",        icon:Paperclip },
+            { id:"contacts",    label:"Supplier Contacts",  icon:Contact },
+            { id:"approvals",   label:"Approvals",          icon:Workflow },
+            { id:"comments",    label:"Comments",           icon:MessageSquare },
+            { id:"audit",       label:"Audit Trail",        icon:History },
           ].map(tab => (
             <button
               key={tab.id}
@@ -1895,19 +1926,34 @@ function InvoiceContent({
               data-testid={`tab-${tab.id}`}
               className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap
                 ${activeTab === tab.id
-                  ? "border-primary text-primary"
+                  ? "border-[#FA1468] text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/30"}`}
             >
               <tab.icon className="h-3.5 w-3.5" />
               {tab.label}
-              {tab.id === "audit" && (
+              {tab.id === "lines" && (
                 <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
-                  {auditTrail.length}
+                  {lineItems.length}
+                </span>
+              )}
+              {tab.id === "attachments" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {attachments.length}
+                </span>
+              )}
+              {tab.id === "comments" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {comments.length}
                 </span>
               )}
               {tab.id === "approvals" && (
                 <span className="ml-1 text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5">
                   {approvalChain.currentStep}/{approvalChain.totalSteps}
+                </span>
+              )}
+              {tab.id === "audit" && (
+                <span className="ml-1 text-[10px] bg-muted text-muted-foreground rounded-full px-1.5 py-0.5">
+                  {auditTrail.length}
                 </span>
               )}
             </button>
@@ -2011,11 +2057,11 @@ function InvoiceContent({
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Tax</p>
                   <p className="text-2xl font-semibold mt-1" data-testid="text-tax-amount">{formatCurrency(invoice.taxAmount, invoice.currency)}</p>
                 </div>
-                <div className={`p-4 text-center ${invoice.status === "Exception" ? "bg-amber-50 dark:bg-amber-950/20" : invoice.status === "Approved" ? "bg-green-50 dark:bg-green-950/20" : "bg-primary/5"}`}>
+                <div className={`p-4 text-center ${invoice.status === "Exception" ? "bg-[#FA1468]/5" : invoice.status === "Approved" ? "bg-green-50 dark:bg-green-950/20" : "bg-primary/5"}`}>
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Gross</p>
-                  <p className={`text-2xl font-bold mt-1 ${invoice.status === "Exception" ? "text-amber-700 dark:text-amber-400" : "text-primary"}`} data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p>
+                  <p className={`text-2xl font-bold mt-1 ${invoice.status === "Exception" ? "text-[#FA1468]" : invoice.status === "Approved" ? "text-green-600" : "text-primary"}`} data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p>
                   {invoice.status === "Exception" && (
-                    <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5 flex items-center justify-center gap-1">
+                    <p className="text-xs text-[#FA1468] mt-0.5 flex items-center justify-center gap-1">
                       <TrendingUp className="h-3 w-3" />
                       +$800 vs PO
                     </p>
@@ -2032,7 +2078,14 @@ function InvoiceContent({
                   <p className={`text-lg font-semibold mt-1 ${isOverdue(invoice.dueDate) ? "text-destructive" : ""}`} data-testid="text-due-date">
                     {new Date(invoice.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </p>
-                  {isOverdue(invoice.dueDate) && <Badge variant="destructive" className="mt-1 text-xs">Overdue</Badge>}
+                  {(() => {
+                    const dueDate = new Date(invoice.dueDate);
+                    const now = new Date();
+                    const daysUntilDue = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+                    if (daysUntilDue < 0) return <Badge variant="destructive" className="mt-1 text-xs" data-testid="badge-due-status">Overdue</Badge>;
+                    if (daysUntilDue <= 7) return <Badge className="mt-1 text-xs bg-amber-500 text-white" data-testid="badge-due-status">Due Soon</Badge>;
+                    return <Badge variant="outline" className="mt-1 text-xs text-green-600 border-green-300" data-testid="badge-due-status">On Track</Badge>;
+                  })()}
                 </div>
               </div>
 
@@ -2041,34 +2094,206 @@ function InvoiceContent({
                 processingMode={processingMode}
                 onStepClick={() => setActiveTab("audit")}
               />
+
+              <Card data-testid="card-summary-details">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-medium">Invoice Details</CardTitle>
+                    <Button variant="ghost" size="sm" onClick={() => setActiveTab("details")} data-testid="button-view-all-details">
+                      View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-3">
+                    <FieldDisplay label="Invoice Number" value={invoice.invoiceNumber} testId="field-summary-inv-num" copyable />
+                    <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-summary-inv-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Source" value={invoice.source} testId="field-summary-source" />
+                    <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-summary-po" icon={<Package className="h-3.5 w-3.5" />} linkable />
+                    <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-summary-terms" />
+                    <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-summary-assignee" icon={<User className="h-3.5 w-3.5" />} />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card data-testid="card-summary-lines">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <CardTitle className="text-base font-medium">Line Items</CardTitle>
+                      <Badge variant="secondary" className="text-xs">{lineItems.length} lines</Badge>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={() => setActiveTab("lines")} data-testid="button-view-all-lines">
+                      View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[50px]">#</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="w-[80px]">Status</TableHead></TableRow></TableHeader>
+                    <TableBody>
+                      {lineItems.slice(0, 5).map((line) => (
+                        <TableRow key={line.id} className={line.variance ? 'bg-destructive/5' : ''} data-testid={`summary-line-${line.id}`}>
+                          <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm">{line.description}</span>
+                              {line.variance && <Badge variant="destructive" className="text-[10px]">+{line.variance.percent.toFixed(1)}%</Badge>}
+                              {!line.isPOLine && <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-300">Non-PO</Badge>}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-sm">{line.quantity}</TableCell>
+                          <TableCell className="text-right font-mono text-sm font-medium">{formatCurrency(line.lineAmount)}</TableCell>
+                          <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-[10px]">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  {lineItems.length > 5 && (
+                    <div className="p-3 text-center border-t">
+                      <button onClick={() => setActiveTab("lines")} className="text-xs text-primary hover:underline" data-testid="link-more-lines">
+                        +{lineItems.length - 5} more line items
+                      </button>
+                    </div>
+                  )}
+                  <div className="flex justify-end p-3 border-t bg-muted/20">
+                    <div className="text-right">
+                      <div className="text-xs text-muted-foreground">Lines Total</div>
+                      <div className="text-base font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Card data-testid="card-summary-tax">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base font-medium">Tax Summary</CardTitle>
+                      <Button variant="ghost" size="sm" onClick={() => setActiveTab("tax")} data-testid="button-view-all-tax">
+                        View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader><TableRow className="bg-muted/30"><TableHead>Tax Code</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        {invoiceTaxSummary.map((tax, idx) => (
+                          <TableRow key={idx} data-testid={`summary-tax-${idx}`}>
+                            <TableCell className="text-sm">{tax.taxDescription}</TableCell>
+                            <TableCell className="text-right font-mono text-sm">{tax.taxRate}%</TableCell>
+                            <TableCell className="text-right font-mono text-sm font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    <div className="flex justify-end p-3 border-t bg-muted/20">
+                      <div className="text-right">
+                        <div className="text-xs text-muted-foreground">Total Tax</div>
+                        <div className="text-base font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card data-testid="card-summary-charges">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-base font-medium">Other Charges</CardTitle>
+                      <Button variant="ghost" size="sm" onClick={() => setActiveTab("charges")} data-testid="button-view-all-charges">
+                        View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                      <TableBody>
+                        <TableRow data-testid="summary-charge-shipping"><TableCell className="text-sm"><div className="flex items-center gap-2"><Truck className="h-3.5 w-3.5 text-muted-foreground" />Shipping</div></TableCell><TableCell className="text-right font-mono text-sm font-medium">{formatCurrency(45.00)}</TableCell></TableRow>
+                        <TableRow data-testid="summary-charge-handling"><TableCell className="text-sm"><div className="flex items-center gap-2"><Package className="h-3.5 w-3.5 text-muted-foreground" />Handling</div></TableCell><TableCell className="text-right font-mono text-sm font-medium">{formatCurrency(15.00)}</TableCell></TableRow>
+                        <TableRow data-testid="summary-charge-misc"><TableCell className="text-sm"><div className="flex items-center gap-2"><DollarSign className="h-3.5 w-3.5 text-muted-foreground" />Miscellaneous</div></TableCell><TableCell className="text-right font-mono text-sm font-medium">{formatCurrency(5.00)}</TableCell></TableRow>
+                      </TableBody>
+                    </Table>
+                    <div className="flex justify-end p-3 border-t bg-muted/20">
+                      <div className="text-right">
+                        <div className="text-xs text-muted-foreground">Total Charges</div>
+                        <div className="text-base font-semibold">{formatCurrency(65.00)}</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           )}
 
           {activeTab === "details" && (
-                      <Card data-testid="card-invoice-details" id="section-details" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                <FieldDisplay label="Invoice Type" value={invoice.invoiceType} testId="field-invoice-type" />
-                <FieldDisplay label="Source" value={invoice.source} testId="field-source" />
-                <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
-                <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} />
-                <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
-                <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" />
-                <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-payment-terms" icon={<CreditCard className="h-3.5 w-3.5" />} />
-                <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
-              </div>
-              <Separator className="my-4" />
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable />
-                <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
-                <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable />
-                <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" />
-              </div>
-            </CardContent>
-          </Card>
+            <div className="space-y-4">
+              <Card data-testid="card-invoice-details" id="section-details" style={{ scrollMarginTop: "140px" }}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+                    <FieldDisplay label="Invoice Type" value={invoice.invoiceType} testId="field-invoice-type" />
+                    <FieldDisplay label="Source" value={invoice.source} testId="field-source" />
+                    <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" />
+                    <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-payment-terms" icon={<CreditCard className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
+                  </div>
+                  <Separator className="my-4" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+                    <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable />
+                    <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
+                    <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable />
+                    <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" />
+                  </div>
+                  <Separator className="my-4" />
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+                    <FieldDisplay label="Fiscal Year" value="2024" testId="field-fiscal-year" />
+                    <FieldDisplay label="Fiscal Period" value="03" testId="field-fiscal-period" />
+                    <FieldDisplay label="Baseline Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-baseline-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-doc-type" />
+                    <FieldDisplay label="Company Code" value="1000" testId="field-company-code" icon={<Building2 className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Entity Name" value="Alevate Corp - US" testId="field-entity-name" />
+                    <FieldDisplay label="Internal Reference" value={`INT-${invoice.invoiceNumber.replace("INV-", "")}`} testId="field-internal-ref" copyable />
+                    <FieldDisplay label="Supplier Invoice Num" value={`SI-${invoice.invoiceNumber.split("-").pop()}`} testId="field-supplier-inv-num" />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card data-testid="card-erp-posting-preview" id="section-erp-preview">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Server className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-base font-medium">ERP Posting Preview</CardTitle>
+                    </div>
+                    <Badge variant="outline" className="text-xs">
+                      <Database className="h-3 w-3 mr-1" />Read Only
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
+                    <div className="space-y-1" data-testid="field-erp-system">
+                      <p className="text-xs text-muted-foreground">ERP System</p>
+                      <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">SAP S/4HANA</Badge>
+                    </div>
+                    <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-erp-doc-type" />
+                    <FieldDisplay label="Company Code" value="1000" testId="field-erp-company" icon={<Building2 className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-erp-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Reference" value={invoice.invoiceNumber} testId="field-erp-reference" />
+                    <FieldDisplay label="Currency" value={invoice.currency} testId="field-erp-currency" />
+                    <FieldDisplay label="Vendor Account" value={invoice.supplierId} testId="field-erp-vendor" />
+                    <FieldDisplay label="Payment Method" value="Bank Transfer" testId="field-erp-payment-method" icon={<CreditCard className="h-3.5 w-3.5" />} />
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {activeTab === "lines" && (
@@ -2262,7 +2487,11 @@ function InvoiceContent({
               <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div></div>
             </CardContent>
           </Card>
+            </div>
+          )}
 
+          {activeTab === "charges" && (
+            <div className="space-y-4">
                         <Card data-testid="card-other-charges" id="section-charges" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
@@ -2327,7 +2556,7 @@ function InvoiceContent({
             </div>
           )}
 
-          {activeTab === "documents" && (
+          {activeTab === "attachments" && (
             <div className="space-y-4">
                         <Card data-testid="card-attachments" id="section-attachments" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle><div className="flex gap-2"><Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button><Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button></div></div></CardHeader>
@@ -2340,7 +2569,11 @@ function InvoiceContent({
               ))}
             </CardContent>
           </Card>
+            </div>
+          )}
 
+          {activeTab === "contacts" && (
+            <div className="space-y-4">
                         <Card data-testid="card-supplier-contact" id="section-contacts" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Supplier Contacts</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" data-testid="button-email-supplier"><Mail className="h-4 w-4 mr-1" />Email Supplier</Button><Button variant="ghost" size="sm" data-testid="button-add-contact"><Plus className="h-4 w-4 mr-1" />Add Contact</Button></div></div></CardHeader>
             <CardContent>
@@ -2357,6 +2590,109 @@ function InvoiceContent({
               </div>
             </CardContent>
           </Card>
+            </div>
+          )}
+
+          {activeTab === "comments" && (
+            <div className="space-y-4">
+              <Card data-testid="card-comments-full" id="section-comments" style={{ scrollMarginTop: "140px" }}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-base font-medium">Comments ({comments.length})</CardTitle>
+                    <div className="flex items-center gap-1 border rounded-md p-0.5">
+                      <Button variant={chatTab === "all" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setChatTab("all")} data-testid="button-comments-all">All</Button>
+                      <Button variant={chatTab === "internal" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setChatTab("internal")} data-testid="button-comments-internal">
+                        <Lock className="h-3 w-3 mr-1" />Internal
+                      </Button>
+                      <Button variant={chatTab === "supplier" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setChatTab("supplier")} data-testid="button-comments-supplier">
+                        <Globe className="h-3 w-3 mr-1" />Supplier
+                      </Button>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4 mb-6">
+                    {comments
+                      .filter(c => chatTab === "all" || (chatTab === "internal" && c.isInternal) || (chatTab === "supplier" && !c.isInternal))
+                      .map((comment) => (
+                      <div key={comment.id} className="flex gap-3" data-testid={`comment-full-${comment.id}`}>
+                        <Avatar className="h-8 w-8 flex-shrink-0">
+                          <AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-sm font-medium">{comment.user}</span>
+                            <Badge variant={comment.isInternal ? "secondary" : "outline"} className="text-[10px]">
+                              {comment.isInternal ? <><Lock className="h-2.5 w-2.5 mr-0.5" />Internal</> : <><Globe className="h-2.5 w-2.5 mr-0.5" />Supplier</>}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
+                          </div>
+                          <p className="text-sm mt-1 leading-relaxed">{comment.content}</p>
+                          {comment.mentions.length > 0 && (
+                            <div className="flex items-center gap-1 mt-1.5">
+                              {comment.mentions.map((mention, idx) => (
+                                <Badge key={idx} variant="outline" className="text-[10px] text-primary">
+                                  <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
+                                </Badge>
+                              ))}
+                            </div>
+                          )}
+                          <div className="flex items-center gap-2 mt-2">
+                            <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" data-testid={`button-reply-${comment.id}`}>
+                              <Reply className="h-3 w-3 mr-1" />Reply
+                            </Button>
+                            <Button variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground" data-testid={`button-react-${comment.id}`}>
+                              <ThumbsUp className="h-3 w-3 mr-1" />React
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <Separator className="mb-4" />
+
+                  {!isInternalComment && (
+                    <div className="flex items-center gap-2 p-2.5 mb-3 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
+                      <Globe className="h-3.5 w-3.5 flex-shrink-0" />
+                      This comment will be visible to the supplier via their portal.
+                    </div>
+                  )}
+
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <Textarea
+                        placeholder={isInternalComment ? "Add an internal comment..." : "Reply to supplier..."}
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        className="resize-none text-sm min-h-[80px]"
+                        data-testid="input-new-comment-full"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          id="comment-type-full"
+                          checked={isInternalComment}
+                          onCheckedChange={setIsInternalComment}
+                          data-testid="switch-comment-type-full"
+                        />
+                        <Label htmlFor="comment-type-full" className="text-xs text-muted-foreground flex items-center gap-1">
+                          {isInternalComment ? <><Lock className="h-3 w-3" />Internal</> : <><Globe className="h-3 w-3" />Supplier</>}
+                        </Label>
+                      </div>
+                      <Button variant="ghost" size="sm" className="h-7 text-xs" data-testid="button-mention">
+                        <AtSign className="h-3.5 w-3.5 mr-1" />Mention
+                      </Button>
+                    </div>
+                    <Button size="sm" disabled={!newComment.trim()} data-testid="button-post-comment-full">
+                      <Send className="h-3.5 w-3.5 mr-1.5" />Post Comment
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
@@ -2728,6 +3064,35 @@ function InvoiceContent({
             setChatTab={setChatTab}
             invoiceNumber={invoice.invoiceNumber}
           />
+
+          <div className="flex-shrink-0 border-t p-3" data-testid="sidebar-audit-preview">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                <History className="h-3.5 w-3.5" />
+                Audit Trail
+              </p>
+              <button
+                onClick={() => setActiveTab("audit")}
+                className="text-[11px] text-primary hover:underline"
+                data-testid="link-view-full-audit"
+              >
+                View all
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              {auditTrail.slice(-5).reverse().map((event, idx) => (
+                <div key={idx} className="flex items-start gap-2 py-1" data-testid={`sidebar-audit-${idx}`}>
+                  <div className={`rounded-full p-1 bg-muted flex-shrink-0 mt-0.5 ${event.color}`}>
+                    <event.icon className="h-2.5 w-2.5" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs truncate">{event.event}</p>
+                    <p className="text-[10px] text-muted-foreground">{event.timestamp}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
         </div>
 

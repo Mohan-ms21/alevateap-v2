@@ -1,0 +1,950 @@
+# Replit Prompt: Alevate AP v2.0 — Invoice View Page (/invoices/:invoiceId)
+
+## Complete Redesign of the Invoice Detail / 360 View Page
+
+---
+
+## Context & Product Vision
+
+Alevate AP v2.0 is a market-disrupting, enterprise-grade Accounts Payable automation product built for global enterprises across all sizes, regions, verticals, and ERPs (SAP S/4HANA, SAP ECC, Oracle Fusion, Microsoft D365, NetSuite, Infor LN/M3, Odoo). It transitions AP teams from "transactional data entry clerks" to "strategic AI supervisors."
+
+The **Invoice View Page** is the single most critical page in the entire product — this is where AP clerks, managers, and approvers spend 80%+ of their time. It must be **world-class, best-in-class, modern, futuristic, intuitive, and adaptive** based on the AI Processing Mode configured in Global Settings.
+
+### Three AI Processing Modes (Global Settings → General & AI → Autonomous Level)
+
+The Invoice View Page **must dynamically adapt its UI, features, and behaviour** based on which mode is active:
+
+| Mode | Label | Core Behaviour | UI Adaptation |
+|------|-------|----------------|---------------|
+| **Rules Only** | Deterministic automation | Business Rules engine processes all invoices. No AI involvement. Maximum predictability. | No AI panels. No recommendations. No confidence scores. Traditional exception handling. Manual coding, matching, approvals. Audit trail shows "Invoice Journey" only (linear pipeline). |
+| **AI Assisted** | Agents + human approval | AI Agents run and recommend actions. Humans review and approve everything before execution. | AI Insights panel visible. Recommendations shown with confidence %. AI suggestions shown but require human click to apply. Audit trail shows both "Invoice Journey" (linear) AND "Full Audit" with agent chain-of-thought. |
+| **AI Agents** | Fully autonomous | Agents act autonomously above confidence threshold. Humans only see what agents cannot resolve. | Full AI panels. Auto-resolution indicators. Confidence gauges prominent. Agent actions logged with chain-of-thought. Audit trail emphasises "Full Audit" by default. Agents show "Perceiving → Analyzing → Acting → Deciding" chain. |
+
+**CRITICAL:** The page must feel cohesive in all 3 modes — not like 3 different pages. The structure stays the same; AI-specific panels gracefully show/hide or expand/collapse. When switching modes in Global Settings, the invoice page adapts without requiring a page reload (use a global context/provider).
+
+---
+
+## Page Architecture
+
+### Route
+`/invoices/:invoiceId`
+
+### Overall Layout
+The page has **3 main zones** arranged in a flexible layout:
+
+1. **Document Viewer (Left panel)** — toggleable, shows the original invoice PDF/image. Has a "View Document" / "Hide Document" toggle button in the header.
+2. **Main Content (Centre)** — the primary invoice data area with tab navigation.
+3. **AI Insights + Audit Trail (Right sidebar)** — contextual intelligence panel. In "Rules Only" mode, this collapses to show only Audit Trail.
+
+**When Document Viewer is HIDDEN** (default compact view):
+- Main Content takes ~70% width
+- Right Sidebar takes ~30% width
+
+**When Document Viewer is SHOWN** (split view):
+- Document Viewer takes ~35% width (with page navigation, zoom, rotate controls)
+- Main Content takes ~40% width (compressed but functional)
+- Right Sidebar takes ~25% width
+
+---
+
+## 1. Page Header (Sticky)
+
+### 1.1 Active Users Bar (Top-most, full-width)
+Shown when multiple users are viewing the same invoice (real-time collaboration).
+- Green dot + "Active Users:" label
+- Avatar pills for each user: `[Avatar] [Name] [Status Badge]`
+- Status badges: `viewing` (blue outline), `approving` (green filled), `editing` (amber filled)
+- Right-aligned: "Changes made by others will be synced automatically" in teal/blue text
+- Background: subtle light blue (#F0F7FF)
+
+### 1.2 Invoice Identity Row
+- **Back arrow** (←) — returns to Invoices list
+- **Invoice Number** — 20px semibold, e.g. "INV-2024-0042"
+- **Status Badges** (horizontal row of pills):
+  - Processing Status: `Exception` (red filled), `In Progress` (blue), `Approved` (green), `Rejected` (red outline), `Posted` (grey), `Draft` (grey outline)
+  - Exception Type: `Price Variance` (amber), `Quantity Variance` (amber), `Pending GR` (amber), `Duplicate` (red), `Tax Mismatch` (amber), `UOM Mismatch` (amber)
+  - Priority: `Express` (pink/red with lightning icon), `Normal` (hidden — don't show), `Low` (grey)
+- **Invoice Navigation** — "0 of 5" with ← → arrows for cycling through invoice queue
+- **Action Buttons** (right-aligned):
+  - `Hide Navigation` / `Show Navigation` — toggles the left sidebar nav
+  - `View Document` / `Hide Document` — toggles the PDF viewer panel
+  - `Analyze` — opens the Document Comparison & Analysis view (see Section 11)
+  - `Export` — dropdown: Export as PDF, Export as CSV, Export as Excel
+
+### 1.3 Supplier Identity Line (below invoice number)
+- Building icon + Supplier Name (linked — navigates to Supplier 360 Profile)
+- Pipe separator "|"
+- Supplier ID (e.g. SUP-10234) with copy-to-clipboard icon
+
+---
+
+## 2. Exception Banner (Conditional)
+
+Shown only when the invoice has one or more active exceptions. Full-width card below the header, above tabs.
+
+### Layout
+- **Left**: Warning triangle icon (amber/red) + Exception title (bold, e.g. "Price Variance Exception") + Detail line (e.g. "Line item #3 exceeds PO price by $250.00 (45.45%)")
+- **Below title**: Assigned to avatar + name | Clock icon + SLA countdown (e.g. "SLA: 24h")
+- **Right**: Action buttons:
+  - `Approve` (primary pink/red filled button with checkmark icon) — only for users with approval permission
+  - `Reject` (secondary outlined button)
+
+### Multiple Exceptions
+If more than one exception exists, show as a stacked/accordion list. Each exception is collapsible. Badge count on the section header: "3 Exceptions".
+
+### Mode-Specific Behaviour
+- **Rules Only**: Banner shows exception details. Manual resolution only. No AI suggestion.
+- **AI Assisted**: Banner includes an AI recommendation inline: "AI recommends: Approve — Market analysis shows IT peripherals up 9-13% industry-wide" with confidence badge (e.g. "94% Confidence").
+- **AI Agents**: If agent confidence is above threshold, the banner shows "Auto-resolved by AI Agent" with a green check. If below threshold, shows same as AI Assisted but with more detailed agent reasoning expandable.
+
+---
+
+## 3. Financial Summary Strip
+
+Four KPI tiles in a horizontal strip below the exception banner (or below tabs if no exception). Separated by vertical dividers.
+
+| Tile | Value | Sub-label | Colour Logic |
+|------|-------|-----------|-------------|
+| NET AMOUNT | Invoice net total (e.g. $2,200.00) | — | Black |
+| TAX | Tax total (e.g. $250.00) | — | Black |
+| TOTAL GROSS | Net + Tax (e.g. $2,450.00) | — | Pink (#FA1468) when exception, green when approved |
+| DUE DATE | Payment due date (e.g. Feb 8, 2024) | Status pill: `Overdue` (red), `Due Soon` (amber, within 7 days), `On Track` (green) | Red if overdue |
+
+---
+
+## 4. Tab Navigation (Sticky below header)
+
+Horizontal scrollable tab bar. Active tab: pink (#FA1468) bottom border 2px + pink text. Inactive: muted grey.
+
+Each tab has an icon (from lucide-react or similar) + label:
+
+| # | Tab | Icon | Badge/Indicator | Notes |
+|---|-----|------|-----------------|-------|
+| 1 | Summary | Grid/Layout | — | Overview of all key data |
+| 2 | Invoice Details | FileText | — | Full invoice header fields |
+| 3 | Line Items | List | Count badge (e.g. "4") | PO and Non-PO line breakdown |
+| 4 | Tax Summary | Receipt | — | Tax codes, jurisdictions, amounts |
+| 5 | Other Charges | DollarSign | — | Freight, handling, misc charges |
+| 6 | Attachments | Paperclip | Count badge (e.g. "4") | Invoice PDF, delivery receipts, etc. |
+| 7 | Supplier Contacts | Users | — | Contact cards from Supplier 360 |
+| 8 | Approvals | GitBranch | Status indicator | Approval chain visualisation |
+| 9 | Comments | MessageSquare | Count badge (e.g. "3") | Internal + Supplier portal comments |
+| 10 | Audit Trail | Clock | — | Invoice Journey + Full Audit |
+
+---
+
+## 5. Tab: Summary
+
+This is the default landing tab. Two-column layout when document viewer is hidden. Compresses to single column when document viewer is open.
+
+### 5.1 Invoice Details Card (Left column, top)
+Label → value grid, 3 columns. Edit icon (pencil) at card top-right for Alevate-editable fields.
+
+| Label | Field | Editable? | Notes |
+|-------|-------|-----------|-------|
+| Invoice Type | invoiceType | No (derived) | Standard Invoice, Credit Note, Down Payment, Prepayment Final. Displayed as badge. |
+| Source | invoiceSource | No (system) | Email, Portal, EDI, API, Paper. Badge with icon. |
+| Invoice Date | invoiceDate | Yes (AP Manager+) | Calendar format |
+| Received Date | receivedDate | No (system) | Auto-set on ingestion |
+| Posting Date | postingDate | Yes (AP Manager+) | Defaults to received date |
+| Currency | currency | No (from invoice) | 3-letter ISO code |
+| Payment Terms | paymentTerms | Yes (AP Manager+) | Dropdown: NET30, NET45, NET60, 2/10NET30, etc. |
+| Current Assignee | currentAssignee | Yes (AP Manager+) | User avatar + name. Reassign dropdown. |
+| PO Number | poNumber | Yes (AP Clerk+) | Link to PO Detail page. Can be set/changed for Non-PO invoices. |
+| Contract Reference | contractRef | Yes (AP Clerk+) | Free text or link |
+| Supplier ID | supplierId | No (from invoice) | Copy-to-clipboard icon |
+| Supplier Name | supplierName | No (from invoice) | Link to Supplier 360 Profile |
+
+### 5.2 AI Insights Card (Right sidebar — top)
+
+**Rules Only mode:** This card is **completely hidden**. The right sidebar shows only the Audit Trail.
+
+**AI Assisted mode:**
+- Header: Sparkle icon + "AI Insights"
+- **Recommendation Box**: Light purple/blue background. "Recommendation" label + Confidence badge (e.g. "94% Confidence" in green pill). Below: recommendation text (e.g. "Approve with documented justification. Market analysis shows IT peripherals up 9-13% industry-wide.")
+- **Risk Assessment Section**: 
+  - Fraud Risk: horizontal bar (green = low, red = high) + numeric score (0-10)
+  - Duplicate Invoice: horizontal bar + score
+  - Policy Compliance: horizontal bar + score (green = compliant)
+
+**AI Agents mode:**
+- Same as AI Assisted, plus:
+- **Agent Actions Panel**: Shows what the agent did/plans to do
+  - "Agent auto-matched to PO-2024-1523" ✓
+  - "Agent coded GL: 5100-IT Equipment" ✓
+  - "Agent detected price variance — escalated to human" ⚠
+- **Confidence Gauge**: Circular gauge showing overall agent confidence (e.g. 94%)
+- **Override Button**: "Override Agent Decision" — allows human to reverse any agent action
+
+### 5.3 Line Items Preview (Below Invoice Details)
+Shows a compact version of the Line Items tab inline in the Summary. Full-width table.
+
+- Tab toggles above table: `All (N)` | `PO Lines (N)` | `Non-PO (N)` — where N is count
+- `+ Add Line` button (right-aligned, only for AP Manager+)
+- Table columns: #, Type (badge), Description, Qty, UOM, Unit Price, Amount, Tax, GL Account, Cost Center, PO Ref, Status
+
+**Expandable rows**: Clicking the expand arrow (▶) on a line reveals:
+- **Allocation Breakdown** section showing GL Account, Cost Center, Project, %, Amount
+- Split allocations shown as multiple rows with editable fields
+- Validation badge: "Valid (100%)" in green or "Invalid" in red if allocations don't sum to 100%
+
+**Line-level indicators**:
+- Price variance: Pink badge showing "+45.5%" or similar
+- Non-PO lines: "Non-PO Line" label in pink below description
+- Service type lines: Purple "Service" badge in Type column
+- Item/Goods lines: Blue "Item" badge
+- Text lines: Grey "Text" badge (non-valuated)
+
+### 5.4 Tax Summary Preview (Below Line Items)
+Compact table: Tax Code | Description | Jurisdiction | Rate | Base Amount | Tax Amount
+Total Tax row at bottom.
+
+### 5.5 Other Charges Preview (Below Tax Summary)
+Table: Charge Type (with icon) | Description | GL Account | Cost Center | Amount
+- Charge types: Shipping (truck icon), Handling (box icon), Miscellaneous (dollar icon)
+- "Prorated" badge shown when charge is automatically split across lines
+- "Unallocated" shown in red when cost center is not assigned
+- Total Charges row at bottom
+- Edit icon (pencil) for AP Manager+
+
+### 5.6 Comments Section (Right sidebar — below AI Insights)
+Shows latest 3 comments with "View all N comments" link to Comments tab.
+
+Each comment card:
+- Avatar + Name + Date/Time (right-aligned)
+- Badge: `Internal` (grey, lock icon) or `Supplier` (green, globe icon)
+- Comment text
+- @mentions highlighted in blue
+
+**New Comment Box**:
+- Toggle: `Internal` ↔ `Supplier` (toggle switch, defaults to Internal)
+  - Internal: visible only to Alevate AP users
+  - Supplier: visible on Supplier Portal (synced)
+- Text area with placeholder "Add a comment... Use @ to mention users"
+- `Post Comment` button (pink)
+
+### 5.7 Audit Trail Preview (Right sidebar — bottom)
+Shows the latest 5 events from the audit trail. "View full audit trail" link to Audit Trail tab.
+
+**Mode-Adaptive Display:**
+
+**Rules Only & AI Assisted:**
+- Default view: "Invoice Journey" — a vertical timeline showing the linear processing pipeline:
+  - Received (green check) — "Invoice captured via email" + timestamp
+  - Data Extracted (green check) — "OCR processing completed with 97% confidence" + timestamp
+  - Validated (green check) — "3-way match completed" + timestamp
+  - Exception Raised (red triangle + "Action Required" badge) — "Price variance detected: +45.45%" + timestamp
+  - In Approval (red dot + "Current" badge) — "Step 2 of 4 - Awaiting AP Manager" + timestamp
+  - Posted to ERP (grey, future) — "Pending approval completion"
+  - Payment Scheduled (grey, future) — "Awaiting posting"
+
+**AI Agents mode:**
+- Default view: "Full Audit" — shows agent chain-of-thought:
+  - Same timeline events but with expandable agent details
+  - Each AI-touched step shows: Agent name (e.g. "Matching Specialist Agent") + task description + processing time badge (e.g. "1.8s")
+  - **Agent Confidence** bar: green bar with percentage + threshold label
+  - **CHAIN OF THOUGHT** expandable section:
+    - PERCEIVING: "Retrieved Purchase Order PO-2024-1523 from synced master data" → detail
+    - PERCEIVING: "Retrieved Goods Receipt GRN-2024-0832 from synced master data" → detail
+    - ANALYZING: "Comparing invoice quantities against PO" → detail
+    - DECIDING: "Price variance detected at 45.45% — exceeds threshold" → detail
+    - ACTING: "Routing to human for approval — confidence 94%"
+
+---
+
+## 6. Tab: Invoice Details
+
+Full-width form layout. All fields from the Invoice Details card (Section 5.1) shown in full, plus additional fields:
+
+### 6.1 Header Information Card
+All fields from Section 5.1, plus:
+
+| Label | Field | Editable? | Notes |
+|-------|-------|-----------|-------|
+| Invoice Number (Supplier) | supplierInvoiceNumber | No | The supplier's own reference number |
+| Internal Reference | internalRef | Yes (AP Clerk+) | Alevate internal tracking reference |
+| Fiscal Year | fiscalYear | No (derived) | From posting date |
+| Fiscal Period | fiscalPeriod | No (derived) | From posting date |
+| Baseline Date | baselineDate | Yes (AP Manager+) | For payment term calculation |
+| Document Type | documentType | No (from ERP) | SAP: RE, KR, etc. |
+| Company Code | companyCode | No (from PO/assignment) | Entity this invoice is posted against |
+| Entity Name | entityName | No (derived) | Human-readable company code name |
+
+### 6.2 ERP Posting Preview Card
+Shows what will be posted to ERP when approved. Read-only preview.
+
+| Field | Value |
+|-------|-------|
+| ERP System | SAP (blue badge) / Oracle (red) / NetSuite (cyan) |
+| Document Type | RE — Incoming Invoice |
+| Company Code | US-100 — North America HQ |
+| Posting Date | 1/14/2024 |
+| Reference | INV-2024-0042 |
+| Currency | USD |
+| Vendor Account | SUP-10234 |
+
+---
+
+## 7. Tab: Line Items
+
+Full-width table with the same structure as the Summary preview (Section 5.3) but with additional functionality.
+
+### 7.1 Line Items Table
+Full table with all columns visible. Each row expandable.
+
+**Table header row toggles:**
+- `All (N)` — shows all lines
+- `PO Lines (N)` — filters to lines matched to a PO
+- `Non-PO (N)` — filters to lines without PO reference
+
+**+ Add Line** button (right-aligned)
+
+**Columns:**
+| Column | Notes |
+|--------|-------|
+| # | Line number (10, 20, 30, 40...) |
+| Type | Badge: Item (blue), Service (purple), Text (grey) |
+| Description | Product/service description. May include variant text below. |
+| Qty | Numeric, right-aligned |
+| UOM | Unit of measure: EA, HR, DAY, KG, BOX, etc. |
+| Unit Price | Per-unit price |
+| Amount | Line total (Qty × Unit Price) |
+| Tax | Tax amount + rate in parentheses, e.g. "$50.00 (10%)" |
+| GL Account | GL code + name. Shows "Split (N)" link if split allocation. |
+| Cost Center | CC code + name. Shows "Split (N)" link if split. |
+| PO Ref | PO number + line number (e.g. "PO-2024-1523:10"). Link to PO Detail. Dash for Non-PO lines. |
+| Status | Pending (amber), Matched (green), Exception (red) |
+
+### 7.2 Expanded Line Detail (on row click)
+Reveals below the row:
+
+**ALLOCATION BREAKDOWN** section:
+- Header: "ALLOCATION BREAKDOWN" + Validation badge ("Valid (100%)" green or error)
+- Table: GL Account (editable dropdown) | Cost Center (editable dropdown) | Project (editable dropdown) | % (editable) | Amount (calculated)
+- Multiple rows for split allocations
+- + Add Split Row link
+- Total must equal 100% — real-time validation
+
+**PO Match Details** (if PO line):
+- PO Line: PO number + line reference
+- PO Qty Ordered / PO Unit Price / PO Amount
+- GRN Reference + GRN Qty Received
+- Variance indicators (price %, quantity difference)
+
+### 7.3 Lines Total Row
+Bottom of table: "N line items" label (left) + "Lines Total: $X,XXX.XX" (right-aligned, bold)
+
+---
+
+## 8. Tab: Tax Summary
+
+### 8.1 Tax Summary Table
+| Column | Notes |
+|--------|-------|
+| Tax Code | Code identifier (e.g. VAT-US, STATE-TX) |
+| Description | Human-readable name (e.g. "US Value Added Tax") |
+| Jurisdiction | Tax jurisdiction (e.g. US-Federal, US-TX) |
+| Rate | Percentage rate (e.g. 10%, 1.36%) |
+| Base Amount | Taxable base amount |
+| Tax Amount | Calculated tax |
+
+Total Tax row at bottom.
+
+### 8.2 Tax Validation
+- If tax on invoice matches expected tax from PO/tax rules: Green check "Tax Validated"
+- If mismatch: Amber warning "Tax variance detected" with details
+
+---
+
+## 9. Tab: Other Charges
+
+### 9.1 Other Charges Table
+Edit icon (pencil) at card header for AP Manager+.
+
+| Column | Notes |
+|--------|-------|
+| Charge Type | Icon + label: Shipping (truck), Handling (box), Miscellaneous ($), Insurance (shield), Customs (globe) |
+| Description | Free text description |
+| GL Account | GL code + name (editable dropdown in edit mode) |
+| Cost Center | CC code + name, or "Prorated" badge (auto-split across lines), or "Unallocated" in red |
+| Amount | Currency amount |
+
+Total Charges row at bottom.
+
+### 9.2 Proration Logic
+- "Prorated" indicator shown with info tooltip: "This charge is automatically distributed across line items proportional to line amounts"
+- "Unallocated" shown in red when a charge has no cost center assigned — this requires action
+
+---
+
+## 10. Tab: Attachments
+
+### 10.1 Attachments List
+Drag-and-drop sortable list. Each attachment is a card:
+- Drag handle (⋮⋮) | Document icon (colour by type: red=PDF, blue=DOCX, green=XLSX) | Filename | `Primary` badge (pink, on first/main document) | File size + uploader + timestamp
+- Action icons: View/open (external link) | Download | Three-dot menu (...) with: Rename, Set as Primary, Delete
+
+**Header actions:**
+- `Reorder` (↕ icon) — enables drag-and-drop reordering
+- `+ Add` — file upload dialog
+
+### 10.2 Attachment Types
+- invoice_acme_jan2024.pdf — Primary invoice document
+- delivery_receipt.pdf — GRN/delivery documentation
+- price_justification.docx — Supporting documentation for exceptions
+- packing_list.pdf — Physical goods documentation
+
+---
+
+## 11. Tab: Supplier Contacts
+
+### 11.1 Contact Cards
+Grid layout: 2 cards per row. Pulled from Supplier 360 Profile contacts.
+
+Each card:
+- Avatar (initials, gradient background) + Name (bold) + `Primary` badge (pink, if applicable)
+- Role/Title below name (muted text)
+- Email icon + email address (mailto link)
+- Phone icon + phone number
+- Location icon + address
+
+**Header actions:**
+- `Email Supplier` button — opens mailto with primary contact pre-filled
+- `+ Add Contact` — adds an Alevate-managed contact (synced to Supplier 360)
+
+### 11.2 Supplier Portal Integration
+If supplier has an active portal account:
+- "Portal Active" green badge on the card section header
+- Comments posted with "Supplier" toggle are synced to the portal
+- Supplier contacts can view invoice status and post responses via the portal
+
+---
+
+## 12. Tab: Approvals
+
+### 12.1 Approval Chain Visualisation
+
+**Header:**
+- "Approval Chain" title + `In Progress` badge (or `Completed` / `Rejected`)
+- "Step N of N" + Started timestamp
+- `... Actions` dropdown: Reassign, Add Level, Skip Level, Recall
+
+**Multi-Level Approval Chain:**
+The approval chain is visualised as a vertical flow with numbered levels, connected by vertical lines.
+
+**Level Structure:**
+Each level is a numbered section (Level 1, Level 2, Level 3, Level 4, etc.) with `+ Insert` button to add a new approver at that level.
+
+**Approver Cards (within each level):**
+Each approver is a card with:
+- Avatar (initials) + Name (bold) + Status badge: `Approved` (green), `Pending` (pink border, current), `Queued` (grey outline), `Rejected` (red)
+- Role title below name (muted)
+- SLA indicator: Clock icon + "SLA: 4h" / "SLA: 24h" / "SLA: 48h" / "SLA: 72h"
+- For approved: Approval timestamp + quoted approval comment (italic)
+- Three-dot menu (...) per approver: Reassign, Remove, Send Reminder
+
+**Level 3 — Split / Line-Level Approval:**
+Level 3 demonstrates a critical feature: **line-level split approvals**. This is where the approval chain branches:
+
+- Toggle pills at level header: `Split` | `Line-Level`
+- Visual split indicator (branching diagram icon)
+- **Branch 1**: "Cost Center: IT-Ops ($1,400)" — card with Lisa Wang (IT Budget Owner), Queued, SLA: 48h, Lines: #1, #2 (pink badges linking to line items)
+- **Branch 2**: "Project: Alpha-Redesign ($800)" — card with Robert Brown (Project Lead), Queued, SLA: 48h, Lines: #3 (pink badge)
+
+Both branches converge at a **Sync Gate** (dashed line with lock icon + "Sync Gate" label) before proceeding to Level 4. The Sync Gate ensures all parallel approvals complete before the next level.
+
+**Level 4 — Conditional/Triggered:**
+- Approver card with a trigger condition badge: `Trigger: Amount > $2,000` (amber badge with sparkle icon)
+- This level only activates if the invoice meets the condition
+- Jennifer Lee (Finance Director), Queued, SLA: 72h
+
+**Status Legend (bottom of card):**
+- Green dot: Approved
+- Red dot: Current (waiting for action)
+- Grey dot: Pending
+- Light grey dot: Queued
+- Dark dot: Split
+
+### 12.2 Mode-Specific Approval Behaviour
+
+**Rules Only:**
+- Standard approval chain. All routing based on business rules (amount thresholds, cost centers, vendor categories).
+- No AI involvement in approval decisions.
+
+**AI Assisted:**
+- AI may suggest an approval recommendation inline on the approver card: "AI recommends approval — 94% confidence"
+- Approvers still must manually approve/reject.
+
+**AI Agents:**
+- If agent confidence exceeds threshold AND the approval rule permits auto-approval:
+  - The agent auto-approves the level
+  - Card shows: "Auto-approved by AI Agent" with green check + confidence score
+  - "Override" button available for human to reverse
+- If below threshold: routes to human approver normally
+
+---
+
+## 13. Tab: Comments
+
+### 13.1 Comments Thread
+Full-height scrollable thread. Each comment is a card:
+
+- Avatar + Name + Timestamp (right-aligned)
+- Badge: `Internal` (grey, lock icon — visible only to Alevate users) | `Supplier` (green, globe icon — synced to Supplier Portal)
+- Comment body text
+- @mentions rendered as blue pills
+- Attachments inline if any
+
+### 13.2 Comment Types & Portal Integration
+- **Internal comments**: Only visible within Alevate AP. Used for team discussion, exception notes, approval justifications.
+- **Supplier comments**: Synced bi-directionally with the Supplier Portal. When a supplier responds via the portal, their comment appears here with a "Supplier" badge and their name.
+- **System comments**: Auto-generated by the system (e.g. "Invoice assigned to David Chen", "Exception raised: Price Variance 45.45%"). Grey text, system avatar.
+
+### 13.3 New Comment Input
+- Toggle: `Internal` ↔ `Supplier` (pink toggle switch)
+  - When "Supplier" is selected, show info banner: "This comment will be visible to the supplier via the Supplier Portal"
+- Rich text area: "Add a comment... Use @ to mention users"
+- `Post Comment` button (pink with send icon)
+
+---
+
+## 14. Tab: Audit Trail
+
+This is the most mode-sensitive tab. It has **two sub-views** toggled by pills:
+
+### 14.1 Sub-view Toggle
+Two pill buttons: `Invoice Journey` | `Full Audit`
+
+**Default selection by mode:**
+- Rules Only → defaults to `Invoice Journey`, `Full Audit` button is hidden
+- AI Assisted → defaults to `Invoice Journey`, `Full Audit` available
+- AI Agents → defaults to `Full Audit`, `Invoice Journey` available
+
+### 14.2 Invoice Journey (Linear Pipeline View)
+A vertical timeline showing the invoice processing stages as a clean pipeline:
+
+| Stage | Icon | Colour | Description |
+|-------|------|--------|-------------|
+| Received | Envelope | Green | "Invoice captured via [source]" + timestamp |
+| Data Extracted | Document + sparkle | Green | "OCR processing completed with N% confidence" + timestamp + processing time badge |
+| Validated | Shield check | Green | "3-way match completed" / "2-way match completed" + timestamp |
+| Exception Raised | Triangle alert | Red/Amber | "Price variance detected: +45.45%" + "Action Required" badge + timestamp |
+| In Approval | Circle arrow | Pink | "Step N of N - Awaiting [Role]" + "Current" badge + timestamp |
+| Posted to ERP | Cloud upload | Grey (future) / Green (done) | "Pending approval completion" or "Posted to SAP — Document #500001234" |
+| Payment Scheduled | Calendar check | Grey (future) / Green (done) | "Awaiting posting" or "Payment scheduled for [date]" |
+
+Each completed stage: green filled circle with white check. Current stage: pink/red circle with pulse animation. Future stages: grey circle, muted text.
+
+### 14.3 Full Audit (Agent Chain-of-Thought View)
+**Only available in AI Assisted and AI Agents modes.**
+
+Same timeline structure as Invoice Journey, but each AI-touched stage is expandable to reveal the agent's chain-of-thought:
+
+**Expanded Agent Detail Block:**
+- Background: subtle gradient (light purple → white)
+- **Agent Identity**: Sparkle icon + Agent name (e.g. "Matching Specialist Agent") + task description + processing time badge (e.g. "1.8s")
+- **Agent Confidence**: Horizontal bar — green fill to threshold marker + percentage + "(threshold: 90%)" label
+- **CHAIN OF THOUGHT** (expandable accordion):
+  - **PERCEIVING** (green dot): 
+    - "Retrieved Purchase Order PO-2024-1523 from synced master data"
+    - Sub-detail: "PO Status: Open. 3 line items. Total: $1,950.00 (Last sync: 2 hours ago)"
+  - **PERCEIVING** (green dot):
+    - "Retrieved Goods Receipt GRN-2024-0832 from synced master data"
+    - Sub-detail: "GRN Status: Complete. All items received (Synced via SAP ERP Connector)"
+  - **ANALYZING** (blue dot):
+    - "Comparing invoice quantities against PO"
+    - Sub-detail: calculation details
+  - **DECIDING** (amber dot):
+    - "Price variance detected at 45.45% — exceeds threshold"
+  - **ACTING** (pink dot):
+    - "Routing to human for approval — confidence 94%"
+
+---
+
+## 15. Document Comparison & Analysis (Analyze View)
+
+Accessed by clicking the "Analyze" button in the page header. Opens as a full-page overlay / separate route.
+
+### 15.1 Header
+- Back arrow + "Document Comparison & Analysis"
+- Sub-title: "Three-way match: PO · GR · Invoice" (or "Two-way match: PO · Invoice")
+- `Export Analysis` button (pink, right-aligned)
+
+### 15.2 AI Analysis Summary Card
+**Rules Only:** This card shows only factual comparison data (no AI language).
+**AI Assisted / AI Agents:** Full AI analysis with sparkle icon.
+
+Summary items with icons:
+- ⚠ **Price Variance Detected**: "2 line items have price increases: SKU-001 (+11.8%) and SKU-002 (+11.1%). Total variance: $250 (+11.4%)"
+- ✓ **Quantity Match Confirmed**: "All quantities match perfectly across PO, GR, and Invoice. No discrepancies found."
+- ✦ **Historical Context**: "Similar price increases approved 3 times in past 6 months from this vendor. Average increase: 9.2%"
+- ✦ **Market Analysis**: "Office supplies category shows 8.5% average price increase industry-wide in Q1 2024"
+
+### 15.3 Three-Column Document Cards
+Side-by-side cards for each document in the match:
+
+**Purchase Order Card:**
+- Document icon + "Purchase Order" + "Approved" status badge
+- PO Number, Date, Total Amount
+- Line Items list: Description + Qty + Price
+
+**Goods Receipt Card:**
+- GR icon + "Goods Receipt" + "Completed" green badge
+- GR Number, Date, Received By
+- Receipt Confirmation: each item with Ordered qty + Received qty + green check
+
+**Invoice Card:**
+- Invoice icon + "Invoice" + "Exception" red badge
+- Invoice Number, Date, Total Amount (in red if variance)
+- Line Items: each with Qty + Price + Delta indicator (e.g. "Δ +$10" in pink for price variances)
+
+### 15.4 Detailed Line-by-Line Comparison Table
+Full-width table below the three cards:
+
+| Item | PO Qty | PO Price | GR Qty | Inv Qty | Inv Price | Variance | Status |
+|------|--------|----------|--------|---------|-----------|----------|--------|
+| Printer Cartridges HP 950XL | 10 | $85.00 | 10 | 10 | $95.00 | +$10 | ⚠ Price Var |
+| Copy Paper A4 (Box of 10) | 15 | $45.00 | 15 | 15 | $50.00 | +$5 | ⚠ Price Var |
+| Stapler Heavy Duty | 5 | $35.00 | 5 | 5 | $35.00 | $0 | ✓ Match |
+| USB Flash Drives 32GB | 20 | $25.00 | 20 | 20 | $28.75 | +$3.75 | ⚠ Price Var |
+
+Variance column: green $0 for matches, pink/red +$ for price variances, amber for quantity variances.
+Status column: green "Match" badge or amber "Price Var" / "Qty Var" badge with triangle icon.
+
+---
+
+## 16. Right Sidebar — AI Insights & Audit Trail Panel
+
+This is the persistent right sidebar visible across all tabs (when not in document viewer mode).
+
+### 16.1 Structure (top to bottom)
+
+**Section 1: AI Insights (mode-dependent)**
+- **Rules Only**: Hidden entirely. Sidebar starts with Audit Trail.
+- **AI Assisted**: 
+  - Recommendation box with confidence percentage
+  - Risk Assessment (Fraud Risk, Duplicate Invoice, Policy Compliance)
+- **AI Agents**: 
+  - Same as AI Assisted, plus Agent Actions panel and Override controls
+
+**Section 2: Comments Preview**
+- Latest 3 comments (see Section 5.6)
+- New Comment input
+
+**Section 3: Audit Trail Preview**
+- Latest 5 events (see Section 5.7)
+- Mode-adaptive: Invoice Journey or Full Audit
+
+---
+
+## 17. Invoice Field Specifications
+
+### 17.1 Core Invoice Fields (Always Present)
+
+| Field | API Path | Type | Owner | Edit? | Notes |
+|-------|----------|------|-------|-------|-------|
+| Invoice Number | invoice.invoiceNumber | string | System | No | Alevate internal reference |
+| Supplier Invoice Number | invoice.supplierInvoiceNumber | string | OCR/Manual | Yes (Clerk+) | Supplier's own reference |
+| Invoice Type | invoice.invoiceType | enum | Derived | No | standard, credit_note, down_payment_request, prepayment_final |
+| Invoice Source | invoice.invoiceSource | enum | System | No | email, portal, edi, api, paper |
+| Invoice Date | invoice.invoiceDate | date | OCR/Manual | Yes (Manager+) | Date on the invoice document |
+| Received Date | invoice.receivedDate | datetime | System | No | When Alevate received the invoice |
+| Posting Date | invoice.postingDate | date | System/Manual | Yes (Manager+) | Date for ERP posting |
+| Due Date | invoice.dueDate | date | Derived | No | Calculated from invoice date + payment terms |
+| Currency | invoice.currency | string | OCR/ERP | No | ISO 4217 code |
+| Net Amount | invoice.netAmount | currency | OCR/Derived | No | Sum of line item amounts |
+| Tax Amount | invoice.taxAmount | currency | OCR/Derived | No | Sum of tax amounts |
+| Gross Amount | invoice.grossAmount | currency | Derived | No | Net + Tax |
+| Payment Terms | invoice.paymentTerms | string | ERP/Manual | Yes (Manager+) | From PO or manually assigned |
+| Company Code | invoice.companyCode | string | ERP | No | Entity this invoice belongs to |
+| PO Number | invoice.poNumber | string | OCR/Manual | Yes (Clerk+) | Primary PO reference |
+| Contract Reference | invoice.contractRef | string | Manual | Yes (Clerk+) | Framework agreement reference |
+| Supplier ID | invoice.supplierId | string | System | No | Vendor master reference |
+| Supplier Name | invoice.supplierName | string | ERP | No | From vendor master |
+| Processing Status | invoice.processingStatus | enum | System | No | draft, in_progress, exception, in_approval, approved, rejected, posted, cancelled |
+| Current Assignee | invoice.currentAssignee | string | System/Manual | Yes (Manager+) | Current responsible user |
+| Priority | invoice.priority | enum | System/Manual | Yes (Manager+) | normal, express, low |
+| ERP System | invoice.erpSystemId | enum | System | No | Target ERP for posting |
+
+### 17.2 Context-Triggered Fields (Trigger-Based Visibility)
+
+These fields are hidden by default and only shown when their trigger condition is met (configured in Field Settings):
+
+| Field | Trigger Condition | Region/Vertical |
+|-------|-------------------|-----------------|
+| IRN (Invoice Reference Number) | Country = India | India GST |
+| SDI Code | Country = Italy | Italy e-invoicing |
+| CFDI UUID | Country = Mexico | Mexico SAT |
+| ABN | Country = Australia | Australia |
+| GST Registration | Country = India/Australia/NZ/Canada/Singapore | GST jurisdictions |
+| WHT Applicable | Supplier.whtSubject = true | Global (where WHT applies) |
+| WHT Amount | WHT Applicable = true | Global |
+| WHT Tax Code | WHT Applicable = true | Global |
+| Discount Available | Payment terms include discount (e.g. 2/10NET30) | Global |
+| Discount Amount | Discount Available = true | Global |
+| Discount Due Date | Discount Available = true | Global |
+| Down Payment Reference | invoiceType = prepayment_final | Global |
+| Original Invoice Reference | invoiceType = credit_note | Global |
+| Customs Declaration Number | Industry = Import/Export | Import/Trade |
+| Project/WBS Element | Line has project assignment | Project-based industries |
+| Asset Number | Line is capital expenditure | Capital/Fixed Asset accounting |
+
+### 17.3 Custom Fields
+Users can create custom fields via Field Settings. Custom fields appear in a dedicated "Custom Fields" section on the Invoice Details tab. Supports: text, number, date, dropdown (with custom values), checkbox, multi-select.
+
+---
+
+## 18. System Safety Nets (Always Active)
+
+These protections run regardless of which AI mode is selected. They cannot be disabled by a mode switch. They appear as immutable guardrails on the invoice page:
+
+- Block sanctioned vendors & countries — invoice from sanctioned vendor shows red block banner
+- Block invoices with active fraud flags — fraud-flagged invoices are locked
+- Enforce segregation of duties — user who created cannot approve
+- Enforce data retention policy — expired invoices marked accordingly
+- Block duplicate invoice payments — duplicate detection banner
+- Block unapproved bank detail changes — if supplier bank changed recently, warning banner shown
+- Maintain full audit trail — every action logged
+- SOX compliance controls — approval chain enforced
+
+---
+
+## 19. UX States & Behaviours
+
+### 19.1 Loading
+Skeleton shimmer animation on all cards and the financial summary strip. Progressive loading — header loads first, then KPIs, then tab content.
+
+### 19.2 Toast Notifications
+Position: top-right. Auto-dismiss: 4 seconds. Left border coloured by type.
+
+| Type | Trigger | Border Colour |
+|------|---------|---------------|
+| Success | Save, Approve, Post, Comment added | #16A34A (green) |
+| Error | Save failed, API error, Validation error | #E53935 (red) |
+| Warning | Bank change flag, SLA approaching, Sync stale | #F59E0B (amber) |
+| Info | Assignment changed, New comment, Sync complete | #1F84FF (blue) |
+
+### 19.3 Confirmation Dialogs
+Required for:
+- Reject Invoice: "Are you sure you want to reject INV-2024-0042? A rejection notification will be sent to [Supplier Name]." — Cancel + Reject (red)
+- Override Agent Decision: "Override the AI Agent's decision? Please provide justification." — Cancel + Override (amber)
+- Delete Line Item: "Remove line item #30? This action cannot be undone." — Cancel + Delete (red)
+- Post to ERP: "Post INV-2024-0042 to [ERP System]? Amount: $2,450.00 to entity [Company Code]." — Cancel + Post (green)
+
+### 19.4 Keyboard Shortcuts
+| Shortcut | Action |
+|----------|--------|
+| Cmd/Ctrl + S | Save changes |
+| Cmd/Ctrl + Enter | Approve (when approval banner is shown) |
+| Cmd/Ctrl + D | Toggle document viewer |
+| ← / → | Navigate to previous/next invoice |
+| Tab | Move between fields in edit mode |
+
+### 19.5 Responsive Behaviour
+- At viewport < 1200px: Right sidebar collapses into a bottom sheet / drawer
+- At viewport < 768px: Document viewer becomes full-screen overlay only
+- Tab bar becomes horizontally scrollable at any viewport width
+
+---
+
+## 20. Permissions Matrix
+
+| Feature | AP Clerk | AP Manager | AP Admin | Read Only/Auditor |
+|---------|----------|------------|----------|-------------------|
+| View Invoice | All tabs | All tabs | All tabs | All tabs |
+| Edit Alevate fields | Limited (PO ref, line coding) | Full | Full | No |
+| Approve/Reject | View only | Yes | Yes | No |
+| Override AI Agent | No | Yes | Yes | No |
+| Add/Delete lines | No | Yes | Yes | No |
+| Post to ERP | No | No | Yes | No |
+| Export | No | Yes | Yes | Yes |
+| Add comments (Internal) | Yes | Yes | Yes | No |
+| Add comments (Supplier) | No | Yes | Yes | No |
+| Manage attachments | Upload only | Full | Full | No |
+| Reassign invoice | No | Yes | Yes | No |
+
+---
+
+## 21. Design System Tokens
+
+### Colours (from existing Alevate design system)
+| Token | Value | Usage |
+|-------|-------|-------|
+| --color-primary | #FA1468 | Primary actions, active tabs, CTA buttons |
+| --color-link | #1F84FF | Links, info events |
+| --color-success | #16A34A | Approved, matched, completed |
+| --color-warning | #F59E0B | Amber warnings, pending, SLA |
+| --color-danger | #E53935 | Red errors, rejected, blocked |
+| --color-muted | #6B7280 | Secondary text, inactive elements |
+| --color-secondary | #F3F4F6 | Card backgrounds, skeleton shimmer |
+| --color-surface | #FFFFFF | Card surfaces |
+| --color-border | #E5E7EB | Card borders, dividers |
+| --erp-sap | #0070F3 | SAP badge |
+| --erp-oracle | #C74634 | Oracle badge |
+| --erp-netsuite | #009EDB | NetSuite badge |
+| --erp-d365 | #0078D4 | D365 badge |
+| --gradient-start | #4A1259 | Avatar gradients |
+| --gradient-end | #8C1C58 | Avatar gradients |
+
+### Typography
+| Element | Size | Weight | Font |
+|---------|------|--------|------|
+| Page title | 24px | Semibold | System (Inter/SF Pro) |
+| Section header | 16px | Semibold | System |
+| Body text | 14px | Regular | System |
+| Label | 13px | Medium | System |
+| Caption/muted | 12px | Regular | System |
+| Monospace (IDs, codes) | 13px | Regular | Monospace |
+| KPI value | 28px | Bold | System |
+| KPI label | 11px | Medium, uppercase | System |
+
+### Spacing
+- Card padding: 20px
+- Card gap: 16px
+- Section gap: 24px
+- Tab bar height: 48px
+- Header height: ~140px (including active users bar)
+
+---
+
+## 22. File Structure
+
+```
+src/pages/invoices/
+  page.tsx                              ← Invoice list page (existing)
+  [invoiceId]/
+    page.tsx                            ← Invoice detail page (THIS PROMPT)
+    analyze/
+      page.tsx                          ← Document Comparison & Analysis
+
+src/components/invoices/
+  InvoiceDetailHeader.tsx               ← Header + active users + identity
+  ExceptionBanner.tsx                   ← Conditional exception banner
+  FinancialSummaryStrip.tsx             ← 4-tile KPI strip
+  InvoiceDetailTabs.tsx                 ← Tab navigation
+  DocumentViewer.tsx                    ← PDF/image viewer panel
+  AIInsightsPanel.tsx                   ← Right sidebar AI section
+  tabs/
+    SummaryTab.tsx                      ← Summary tab (default)
+    InvoiceDetailsTab.tsx               ← Full invoice header fields
+    LineItemsTab.tsx                    ← Line items table
+    TaxSummaryTab.tsx                   ← Tax breakdown
+    OtherChargesTab.tsx                 ← Freight, handling, misc
+    AttachmentsTab.tsx                  ← File management
+    SupplierContactsTab.tsx             ← Contact cards
+    ApprovalsTab.tsx                    ← Approval chain visualisation
+    CommentsTab.tsx                     ← Threaded comments
+    AuditTrailTab.tsx                   ← Invoice Journey + Full Audit
+  line-items/
+    LineItemRow.tsx
+    LineItemExpanded.tsx
+    AllocationBreakdown.tsx
+    AddLineModal.tsx
+  approvals/
+    ApprovalChain.tsx
+    ApprovalLevel.tsx
+    ApproverCard.tsx
+    SplitApproval.tsx
+    SyncGate.tsx
+    TriggerBadge.tsx
+  comments/
+    CommentThread.tsx
+    CommentCard.tsx
+    NewCommentInput.tsx
+    SupplierPortalBadge.tsx
+  audit-trail/
+    InvoiceJourney.tsx
+    FullAudit.tsx
+    AgentChainOfThought.tsx
+    TimelineEvent.tsx
+  analyze/
+    DocumentComparisonHeader.tsx
+    AIAnalysisSummary.tsx
+    ThreeColumnDocCards.tsx
+    LineByLineComparison.tsx
+  shared/
+    StatusBadge.tsx                     ← Reuse from existing
+    ERPBadge.tsx                        ← Reuse from Suppliers/PO pages
+    InvoiceTypeBadge.tsx
+    PriorityBadge.tsx
+    ConfidenceGauge.tsx
+    AgentIdentityCard.tsx
+    ChainOfThoughtAccordion.tsx
+    ModeAwareWrapper.tsx                ← HOC that reads global AI mode
+
+src/context/
+  AIProcessingModeContext.tsx            ← Global context for AI mode
+```
+
+---
+
+## 23. Implementation Priorities
+
+### Phase 1 — Core Page Structure
+1. Page header with active users bar, invoice identity, navigation
+2. Tab navigation (all 10 tabs)
+3. Financial summary strip
+4. Exception banner (static)
+
+### Phase 2 — Main Tabs
+5. Summary tab with Invoice Details card + Line Items preview
+6. Line Items tab with expandable allocation breakdowns
+7. Tax Summary + Other Charges tabs
+8. Invoice Details tab (full fields)
+
+### Phase 3 — Collaboration & Workflow
+9. Attachments tab
+10. Supplier Contacts tab
+11. Comments tab with Internal/Supplier toggle
+12. Approvals tab with multi-level chain + split approvals
+
+### Phase 4 — AI Integration
+13. AI Insights panel (right sidebar)
+14. Audit Trail tab with Invoice Journey + Full Audit toggle
+15. AIProcessingModeContext — wire up mode switching
+16. Agent Chain-of-Thought visualisation
+
+### Phase 5 — Advanced Features
+17. Document Viewer (PDF panel)
+18. Document Comparison & Analysis (Analyze page)
+19. Keyboard shortcuts
+20. Real-time collaboration indicators
+
+---
+
+## 24. Critical Design Rules
+
+1. **ERP fields are read-only** — show lock icon. Same principle as Suppliers and PO pages.
+2. **AI panels gracefully hide/show** — never break layout when switching modes.
+3. **No "Create Invoice" button** — invoices come from OCR/Capture or Supplier Portal, never created in Alevate AP.
+4. **Supplier Portal integration is real** — comments with "Supplier" toggle are synced. Show clear visual differentiation.
+5. **Approval chain is dynamic** — levels, splits, conditions, and sync gates are all configurable. The UI must handle 1-10 levels, 1-5 parallel branches per split, and conditional triggers.
+6. **The page must feel fast** — progressive loading, skeleton states, no full-page spinners.
+7. **Consistent with Suppliers and PO pages** — reuse ERPBadge, StatusBadge, avatar styles, colour tokens, card styling, header patterns.
+8. **System Safety Nets are always visible** — fraud blocks, duplicate detection, bank change warnings are shown regardless of AI mode.
+9. **Down Payment and Credit Note flows** — invoiceType drives different behaviours. Credit notes show amounts in pink. Down payment requests skip GR checks. Prepayment finals show clearing line references.
+10. **Global customers** — support multi-currency display, locale-aware date formatting, RTL-ready spacing, timezone-aware timestamps.
+
+---
+
+## 25. Reuse from Existing Pages
+
+From **Suppliers page** components:
+- ERPBadge (SAP/Oracle/NetSuite colour pills)
+- StatusBadge (green/amber/red/grey pills)
+- Avatar with gradient initials
+- Card styling and spacing
+- "Last synced" timestamp with status dot
+- Toast notification system
+
+From **Purchase Orders page** components:
+- Financial summary strip pattern
+- Line items table with expandable rows
+- Activity feed / timeline event rendering
+- Status progression pills
+- Tab navigation styling
+
+---
+
+*End of Replit Prompt*
+*Alevate AP v2.0 | Invoice View Page | Version 1.0 | March 2026 | Serrala Product Team*
