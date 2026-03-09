@@ -1,0 +1,943 @@
+# Replit Prompt: Alevate AP v2.0 — Supplier Page — Fix All Broken Action Buttons
+
+## Context
+Multiple action buttons across the Supplier 360 Profile page are non-functional — clicking them does nothing. This prompt fixes every broken interaction by adding the required confirmation dialogs, modals, forms, toast notifications, and state updates. Each fix follows the same pattern: click → dialog/modal → confirm → state update → toast → activity log entry.
+
+---
+
+## PORTAL TAB FIXES
+
+### Fix 1: "Deactivate Portal" Button
+
+**Location:** Portal tab → Portal Status card (when status = Active/Registered)
+
+**Current behaviour:** Button does nothing on click.
+
+**Required behaviour:** Opens a confirmation dialog requiring a reason, then updates portal status to "Deactivated."
+
+```tsx
+// State in parent component
+const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
+
+// Button (already exists, wire the onClick)
+<Button 
+  variant="outline" 
+  className="text-destructive border-destructive hover:bg-destructive/10"
+  onClick={() => setShowDeactivateDialog(true)}
+>
+  <Ban className="h-4 w-4 mr-2" />
+  Deactivate Portal
+</Button>
+
+// Dialog component
+function DeactivatePortalDialog({ 
+  isOpen, 
+  onClose, 
+  supplierName, 
+  onConfirm 
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  supplierName: string;
+  onConfirm: (reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+
+  const handleConfirm = () => {
+    onConfirm(reason);
+    setReason("");
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { onClose(); setReason(""); } }}>
+      <DialogContent className="sm:max-w-[450px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-destructive">
+            <AlertTriangle className="h-5 w-5" />
+            Deactivate Portal Access
+          </DialogTitle>
+          <DialogDescription>
+            Are you sure you want to deactivate portal access for <strong>{supplierName}</strong>? 
+            They will no longer be able to log in or submit invoices via the Supplier Portal.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-3 py-4">
+          <div className="p-3 rounded-lg bg-destructive/5 border border-destructive/20">
+            <p className="text-sm text-destructive font-medium mb-1">This will:</p>
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li className="flex items-center gap-2">
+                <XCircle className="h-3.5 w-3.5 text-destructive flex-shrink-0" />
+                Block all portal user accounts for this supplier
+              </li>
+              <li className="flex items-center gap-2">
+                <XCircle className="h-3.5 w-3.5 text-destructive flex-shrink-0" />
+                Prevent new invoice submissions via portal
+              </li>
+              <li className="flex items-center gap-2">
+                <XCircle className="h-3.5 w-3.5 text-destructive flex-shrink-0" />
+                Send a deactivation notice to the supplier's registered email
+              </li>
+            </ul>
+          </div>
+          
+          <div className="space-y-2">
+            <Label>Reason for deactivation <span className="text-destructive">*</span></Label>
+            <Select value={reason} onValueChange={setReason}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a reason..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="vendor_request">Supplier requested deactivation</SelectItem>
+                <SelectItem value="contract_ended">Contract/agreement ended</SelectItem>
+                <SelectItem value="compliance_issue">Compliance or risk issue</SelectItem>
+                <SelectItem value="duplicate_account">Duplicate supplier account</SelectItem>
+                <SelectItem value="fraud_suspected">Suspected fraud or misuse</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={() => { onClose(); setReason(""); }}>
+            Cancel
+          </Button>
+          <Button 
+            variant="destructive" 
+            onClick={handleConfirm}
+            disabled={!reason}
+          >
+            Deactivate Portal Access
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Update `portalStatus` to `"deactivated"` in local state
+2. Portal Status card changes to red/deactivated state with "Portal Access Deactivated on [date] by [user]. Reason: [reason]."
+3. Show "Re-activate Portal Access" button instead of "Deactivate Portal"
+4. Toast: "Portal access deactivated for [Supplier Name]"
+5. Activity log entry: "Portal access deactivated — Reason: [reason] — By: [user name]"
+
+---
+
+### Fix 2: "Re-activate Portal Access" Button
+
+**Location:** Portal tab → Portal Status card (when status = Deactivated)
+
+**Required behaviour:** Confirmation dialog, then re-activates portal.
+
+```tsx
+function ReactivatePortalDialog({ 
+  isOpen, 
+  onClose, 
+  supplierName, 
+  deactivatedDate,
+  deactivatedBy,
+  deactivationReason,
+  onConfirm 
+}: ReactivatePortalDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>Re-activate Portal Access</DialogTitle>
+          <DialogDescription>
+            Re-activate portal access for <strong>{supplierName}</strong>? 
+            All previously registered portal users will regain access.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="py-3">
+          <div className="p-3 rounded-lg bg-muted text-sm space-y-1">
+            <p><span className="text-muted-foreground">Deactivated:</span> {deactivatedDate}</p>
+            <p><span className="text-muted-foreground">By:</span> {deactivatedBy}</p>
+            <p><span className="text-muted-foreground">Reason:</span> {deactivationReason}</p>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => { onConfirm(); onClose(); }} className="bg-green-600 hover:bg-green-700">
+            Re-activate Portal
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Update `portalStatus` back to `"active"`
+2. Portal Status card returns to green/active state
+3. Toast: "Portal access re-activated for [Supplier Name]"
+4. Activity log: "Portal access re-activated — By: [user name]"
+
+---
+
+### Fix 3: "Invite Portal User" Button
+
+**Location:** Portal tab → below Portal User Accounts table
+
+**Current behaviour:** Button does nothing.
+
+**Required behaviour:** Opens a modal to enter name, email, and role for the new portal user.
+
+```tsx
+function InvitePortalUserModal({ 
+  isOpen, 
+  onClose, 
+  supplierName,
+  onInvite 
+}: InvitePortalUserModalProps) {
+  const [form, setForm] = useState({
+    fullName: "",
+    email: "",
+    role: "Viewer" as "Admin" | "Viewer",
+  });
+
+  const handleSubmit = () => {
+    onInvite(form);
+    setForm({ fullName: "", email: "", role: "Viewer" });
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { 
+      if (!open) { onClose(); setForm({ fullName: "", email: "", role: "Viewer" }); }
+    }}>
+      <DialogContent className="sm:max-w-[450px]">
+        <DialogHeader>
+          <DialogTitle>Invite Portal User</DialogTitle>
+          <DialogDescription>
+            Send a portal invitation to a contact at {supplierName}. 
+            They will receive an email with registration instructions.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Full Name <span className="text-destructive">*</span></Label>
+            <Input 
+              placeholder="e.g. Sarah Johnson"
+              value={form.fullName}
+              onChange={(e) => setForm({...form, fullName: e.target.value})}
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label>Email Address <span className="text-destructive">*</span></Label>
+            <Input 
+              type="email"
+              placeholder="e.g. sarah@acmecorp.com"
+              value={form.email}
+              onChange={(e) => setForm({...form, email: e.target.value})}
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label>Portal Role <span className="text-destructive">*</span></Label>
+            <Select value={form.role} onValueChange={(v: "Admin" | "Viewer") => setForm({...form, role: v})}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Admin">
+                  <div>
+                    <p className="font-medium">Admin</p>
+                    <p className="text-xs text-muted-foreground">Can submit invoices and view status</p>
+                  </div>
+                </SelectItem>
+                <SelectItem value="Viewer">
+                  <div>
+                    <p className="font-medium">Viewer</p>
+                    <p className="text-xs text-muted-foreground">Can only view invoice status</p>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 border border-blue-200">
+            <Mail className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-blue-700">
+              An invitation email will be sent to {form.email || "the provided address"} with 
+              a link to register on the Alevate Supplier Portal.
+            </p>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button 
+            onClick={handleSubmit}
+            disabled={!form.fullName.trim() || !form.email.trim() || !form.email.includes("@")}
+          >
+            <Mail className="h-4 w-4 mr-2" />
+            Send Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Add new row to Portal User Accounts table: Name, Email, Role badge, Last Login = "—", Status = "Invited" (blue pill), Actions = "Cancel Invite"
+2. Toast: "Portal invitation sent to [email]"
+3. Activity log: "Portal invitation sent to [name] ([email]) — Role: [role] — By: [user]"
+4. Communication Log entry: event = "Portal Invitation", sentTo = email, sentBy = user, status = "Delivered"
+
+---
+
+### Fix 4: "Revoke" Button (Portal User Accounts Table)
+
+**Location:** Portal tab → Portal User Accounts table → Actions column
+
+**Current behaviour:** Red "Revoke" text does nothing.
+
+**Required behaviour:** Confirmation dialog, then removes that user's portal access.
+
+```tsx
+function RevokePortalUserDialog({ 
+  isOpen, 
+  onClose, 
+  userName, 
+  userEmail,
+  onConfirm 
+}: RevokePortalUserDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle className="text-destructive">Revoke Portal Access</DialogTitle>
+          <DialogDescription>
+            Remove portal access for <strong>{userName}</strong> ({userEmail})? 
+            This cannot be undone without re-inviting them.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="py-3">
+          <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm">
+            <p className="text-amber-800 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+              This only revokes access for this individual user. 
+              Other portal users for this supplier are not affected. 
+              To block all portal access, use "Deactivate Portal" instead.
+            </p>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="destructive" onClick={() => { onConfirm(); onClose(); }}>
+            Revoke Access
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Update the user's status in the table from "Active" (green) to "Revoked" (red pill)
+2. Remove the "Revoke" action, replace with "Re-invite" link
+3. Toast: "Portal access revoked for [name]"
+4. Activity log: "Portal access revoked for [name] ([email]) — By: [user]"
+
+---
+
+### Fix 5: "Send Portal Invitation" Button (Portal Status = Not Invited)
+
+**Location:** Portal tab → Portal Status card (when status = Not Invited)
+
+**Current behaviour:** If the supplier has never been invited, the card shows a grey state with a "Send Portal Invitation" button that may not work.
+
+**Required behaviour:** Opens a modal with the pre-filled email from `accountingClerkEmail` (or allows override).
+
+```tsx
+function SendPortalInvitationModal({ 
+  isOpen, 
+  onClose, 
+  supplierName,
+  defaultEmail, // from accountingClerkEmail
+  onSend 
+}: SendPortalInvitationModalProps) {
+  const [email, setEmail] = useState(defaultEmail || "");
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) { onClose(); setEmail(defaultEmail || ""); }
+    }}>
+      <DialogContent className="sm:max-w-[450px]">
+        <DialogHeader>
+          <DialogTitle>Send Portal Invitation</DialogTitle>
+          <DialogDescription>
+            Invite {supplierName} to the Alevate Supplier Portal. 
+            They will receive an email with registration instructions.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Invitation Email <span className="text-destructive">*</span></Label>
+            <Input 
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="supplier@example.com"
+            />
+            {defaultEmail && email !== defaultEmail && (
+              <button 
+                className="text-xs text-primary hover:underline"
+                onClick={() => setEmail(defaultEmail)}
+              >
+                Reset to accounting clerk email ({defaultEmail})
+              </button>
+            )}
+          </div>
+          
+          <div className="p-3 rounded-lg bg-muted text-xs space-y-1.5">
+            <p className="font-medium text-sm">What happens next:</p>
+            <p className="text-muted-foreground">1. An invitation email is sent to the address above</p>
+            <p className="text-muted-foreground">2. The supplier registers and creates their portal account</p>
+            <p className="text-muted-foreground">3. Portal status changes to "Registered" once they complete setup</p>
+            <p className="text-muted-foreground">4. They can then submit invoices and view status via the portal</p>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button 
+            onClick={() => { onSend(email); onClose(); }}
+            disabled={!email.trim() || !email.includes("@")}
+          >
+            <Mail className="h-4 w-4 mr-2" />
+            Send Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Update `portalStatus` to `"invited"`
+2. Portal Status card changes to amber/invited state: "Invitation Sent [date]. Awaiting registration (0 days ago)."
+3. Show "Resend Invitation" + "Cancel Invite" buttons
+4. Toast: "Portal invitation sent to [email]"
+5. Activity log: "Portal invitation sent to [email] — By: [user]"
+
+---
+
+### Fix 6: "Resend Invitation" Button (Portal Status = Invited)
+
+**Location:** Portal tab → Portal Status card (when status = Invited)
+
+```tsx
+function ResendInvitationDialog({ 
+  isOpen, 
+  onClose, 
+  email, 
+  originalDate,
+  onConfirm 
+}: ResendInvitationDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Resend Portal Invitation</DialogTitle>
+          <DialogDescription>
+            Resend the portal invitation to <strong>{email}</strong>? 
+            The original invitation was sent on {originalDate}.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={() => { onConfirm(); onClose(); }}>
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Resend Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Toast: "Invitation resent to [email]"
+2. Update invitation date to current timestamp
+3. Activity log: "Portal invitation resent to [email] — By: [user]"
+
+---
+
+### Fix 7: "Cancel Invitation" Button (Portal Status = Invited)
+
+**Location:** Portal tab → Portal Status card (when status = Invited)
+
+```tsx
+function CancelInvitationDialog({ 
+  isOpen, 
+  onClose, 
+  email,
+  onConfirm 
+}: CancelInvitationDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Cancel Portal Invitation</DialogTitle>
+          <DialogDescription>
+            Cancel the portal invitation sent to <strong>{email}</strong>? 
+            The invitation link will be invalidated.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="destructive" onClick={() => { onConfirm(); onClose(); }}>
+            Yes, Cancel Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Update `portalStatus` back to `"not_invited"`
+2. Portal Status card returns to grey/not invited state with "Send Portal Invitation" button
+3. Toast: "Portal invitation to [email] has been cancelled"
+4. Activity log: "Portal invitation cancelled for [email] — By: [user]"
+
+---
+
+### Fix 8: "Send Portal Message" (Quick Actions)
+
+**Location:** Portal tab → right column → Quick Actions card
+
+```tsx
+function SendPortalMessageModal({ 
+  isOpen, 
+  onClose, 
+  supplierName,
+  onSend 
+}: SendPortalMessageModalProps) {
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) { onClose(); setSubject(""); setMessage(""); }
+    }}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Send Portal Message</DialogTitle>
+          <DialogDescription>
+            Send a message to {supplierName}'s portal users. 
+            All active portal users will see this notification when they log in.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Subject <span className="text-destructive">*</span></Label>
+            <Input 
+              placeholder="e.g. Reminder: Q1 invoice submission deadline"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Message <span className="text-destructive">*</span></Label>
+            <Textarea 
+              placeholder="Type your message here..."
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="min-h-[100px]"
+            />
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button 
+            onClick={() => { onSend(subject, message); setSubject(""); setMessage(""); onClose(); }}
+            disabled={!subject.trim() || !message.trim()}
+          >
+            <Send className="h-4 w-4 mr-2" />
+            Send Message
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Toast: "Message sent to [Supplier Name]'s portal"
+2. Activity log: "Portal message sent — Subject: [subject] — By: [user]"
+3. Communication Log entry: event = "Portal Message", sentTo = "All portal users", sentBy = user
+
+---
+
+## NON-PORTAL FIXES (Other Broken Buttons)
+
+### Fix 9: "Sync Now" Button (Page Header)
+
+**Location:** Supplier list page header or Supplier 360 page header → "Sync Now" or the sync timestamp area
+
+**Current behaviour:** May not provide feedback on click.
+
+**Required behaviour:**
+1. On click: Replace button with a spinner + "Syncing..." text
+2. After 2-3 seconds (simulated): Restore button, update "Last synced" timestamp to "Just now"
+3. Toast: "ERP sync completed — [N] fields updated from [ERP]"
+4. If the sync reveals changes (e.g. bank details changed), show the appropriate warning banner
+
+```tsx
+const [isSyncing, setIsSyncing] = useState(false);
+
+<Button 
+  variant="outline" 
+  size="sm" 
+  onClick={handleSync} 
+  disabled={isSyncing}
+>
+  {isSyncing ? (
+    <>
+      <RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+      Syncing...
+    </>
+  ) : (
+    <>
+      <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+      Sync Now
+    </>
+  )}
+</Button>
+
+const handleSync = async () => {
+  setIsSyncing(true);
+  // Simulate sync delay
+  await new Promise(resolve => setTimeout(resolve, 2500));
+  setIsSyncing(false);
+  setLastSyncTime("Just now");
+  // Show toast
+};
+```
+
+---
+
+### Fix 10: "Request ERP Change" Button (Banking Tab)
+
+**Location:** Banking tab → bank account cards (if present)
+
+**Current behaviour:** Per the PRD, a "Request ERP Change" button should exist on bank account cards to create an internal task routed to ERP administrators. May be missing or non-functional.
+
+```tsx
+function RequestERPChangeModal({ 
+  isOpen, 
+  onClose, 
+  supplierName,
+  fieldContext, // e.g. "Bank Account - Bank of America (****6789)"
+  onSubmit 
+}: RequestERPChangeModalProps) {
+  const [changeType, setChangeType] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState("normal");
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) { onClose(); setChangeType(""); setDescription(""); }
+    }}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Request ERP Change</DialogTitle>
+          <DialogDescription>
+            Submit a change request for {supplierName}. This will create a task 
+            routed to the ERP administrator team.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          <div className="p-3 rounded-lg bg-muted text-sm">
+            <p className="text-muted-foreground">Field:</p>
+            <p className="font-medium">{fieldContext}</p>
+          </div>
+          
+          <div className="space-y-2">
+            <Label>Change Type <span className="text-destructive">*</span></Label>
+            <Select value={changeType} onValueChange={setChangeType}>
+              <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="update">Update existing details</SelectItem>
+                <SelectItem value="add">Add new record</SelectItem>
+                <SelectItem value="remove">Remove/deactivate record</SelectItem>
+                <SelectItem value="verify">Verify/confirm details</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="space-y-2">
+            <Label>Description <span className="text-destructive">*</span></Label>
+            <Textarea 
+              placeholder="Describe what needs to be changed in the ERP system..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-h-[80px]"
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label>Priority</Label>
+            <Select value={priority} onValueChange={setPriority}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="low">Low — No urgency</SelectItem>
+                <SelectItem value="normal">Normal — Standard SLA</SelectItem>
+                <SelectItem value="high">High — Blocking payments</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button 
+            onClick={() => { onSubmit({ changeType, description, priority }); onClose(); }}
+            disabled={!changeType || !description.trim()}
+          >
+            Submit Request
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**On confirm:**
+1. Toast: "ERP change request submitted — Task #[ID] created"
+2. Activity log: "ERP change request submitted — [change type]: [description] — Priority: [priority] — By: [user]"
+
+---
+
+### Fix 11: "Acknowledge" Button (Bank Changed Warning Banner)
+
+**Location:** Banking tab → amber warning banner (when bankChangedFlag = true)
+
+**Current behaviour:** Banner may show but "Acknowledge" button does nothing.
+
+**Required behaviour:**
+1. On click: Banner dismisses with a fade-out animation
+2. Toast: "Bank change acknowledged"
+3. Activity log: "Bank change acknowledged — By: [user] — [timestamp]"
+4. The banner should not reappear for the current session (use session state, not permanent — the flag remains true until the next ERP sync clears it)
+
+```tsx
+const [bankChangeAcknowledged, setBankChangeAcknowledged] = useState(false);
+
+{supplier.bankChangedFlag && !bankChangeAcknowledged && (
+  <div className="p-4 bg-amber-50 border border-amber-200 border-l-4 border-l-amber-500 rounded-lg flex items-center justify-between">
+    <div className="flex items-center gap-3">
+      <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0" />
+      <div>
+        <p className="text-sm font-medium text-amber-800">
+          Bank details for this supplier were updated on {supplier.bankChangedDate}.
+        </p>
+        <p className="text-sm text-amber-700">
+          Please verify banking information before processing any payments.
+        </p>
+      </div>
+    </div>
+    <Button 
+      variant="outline" 
+      size="sm"
+      className="border-amber-300 text-amber-700 hover:bg-amber-100"
+      onClick={() => {
+        setBankChangeAcknowledged(true);
+        // Log to activity
+        // Show toast
+      }}
+    >
+      Acknowledge
+    </Button>
+  </div>
+)}
+```
+
+---
+
+### Fix 12: Header "Edit" Button
+
+**Location:** Supplier 360 page header → "Edit" button (top-right)
+
+**Current behaviour:** May not trigger edit mode properly.
+
+**Required behaviour:** 
+1. Clicking "Edit" switches to edit mode on the Identity tab (navigates to Identity tab if not already there)
+2. Button changes to two buttons: "✕ Cancel" (secondary) + "✓ Save Changes" (primary pink)
+3. Info banner appears: "You are editing this supplier. Fields with a lock icon are synced from the ERP system and cannot be modified here."
+4. Alevate-owned fields become editable input controls (Vendor Category dropdown, Invoice Submission Method dropdown, Preferred Invoice Format dropdown)
+5. ERP-owned fields remain as plain text with lock icon — no input rendered
+6. "Save Changes" is disabled until at least one Alevate-owned field value has changed
+7. On Save: Toast "Supplier updated successfully" + activity log entry listing which fields changed
+
+---
+
+### Fix 13: Header "More (...)" Menu Actions
+
+**Location:** Supplier 360 page header → three-dot menu
+
+**Ensure these menu items work:**
+- **Invite to Portal** → Opens SendPortalInvitationModal (same as Fix 5)
+- **Deactivate Portal** → Opens DeactivatePortalDialog (same as Fix 1)
+- **Export** → Downloads supplier data as PDF/CSV
+- **Block Vendor** → Informational dialog: "Vendor blocking must be performed in the ERP system. This action cannot be done in Alevate." (because `isBlockedForPosting` is ERP-owned)
+
+---
+
+## STATE MANAGEMENT PATTERN
+
+All Portal tab state changes follow this pattern to keep the UI in sync:
+
+```tsx
+// In the parent Supplier Detail component
+const [portalStatus, setPortalStatus] = useState(supplier.portalStatus); // "not_invited" | "invited" | "registered" | "active" | "deactivated"
+const [portalUsers, setPortalUsers] = useState(supplier.portalUsers);
+const [activityLog, setActivityLog] = useState(supplier.activityLog);
+
+// Helper to add activity entry
+const addActivityEntry = (event: string, details: string) => {
+  setActivityLog(prev => [{
+    timestamp: new Date().toISOString(),
+    event,
+    details,
+    user: currentUser.name,
+    type: "portal"
+  }, ...prev]);
+};
+
+// Portal status transitions
+const handleDeactivatePortal = (reason: string) => {
+  setPortalStatus("deactivated");
+  addActivityEntry("Portal access deactivated", `Reason: ${reason}`);
+  toast.success(`Portal access deactivated for ${supplier.supplierNameLine1}`);
+};
+
+const handleReactivatePortal = () => {
+  setPortalStatus("active");
+  addActivityEntry("Portal access re-activated", "");
+  toast.success(`Portal access re-activated for ${supplier.supplierNameLine1}`);
+};
+
+const handleSendInvitation = (email: string) => {
+  setPortalStatus("invited");
+  addActivityEntry("Portal invitation sent", `Sent to: ${email}`);
+  toast.success(`Portal invitation sent to ${email}`);
+};
+
+const handleCancelInvitation = (email: string) => {
+  setPortalStatus("not_invited");
+  addActivityEntry("Portal invitation cancelled", `Cancelled for: ${email}`);
+  toast.success(`Portal invitation cancelled`);
+};
+
+const handleInviteUser = (user: PortalUserForm) => {
+  setPortalUsers(prev => [...prev, {
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    status: "Invited",
+    lastLogin: null,
+  }]);
+  addActivityEntry("Portal user invited", `${user.fullName} (${user.email}) — Role: ${user.role}`);
+  toast.success(`Portal invitation sent to ${user.email}`);
+};
+
+const handleRevokeUser = (userId: string, userName: string) => {
+  setPortalUsers(prev => prev.map(u => 
+    u.id === userId ? { ...u, status: "Revoked" } : u
+  ));
+  addActivityEntry("Portal user access revoked", `${userName}`);
+  toast.success(`Portal access revoked for ${userName}`);
+};
+```
+
+---
+
+## PORTAL STATUS CARD — DYNAMIC RENDERING
+
+The Portal Status card should render differently based on the current `portalStatus`:
+
+```tsx
+function PortalStatusCard({ status, ... }) {
+  switch (status) {
+    case "not_invited":
+      return (
+        // Grey dashed border, user-plus icon
+        // "Not yet invited to Alevate Supplier Portal."
+        // Button: "Send Portal Invitation" (primary pink)
+      );
+    case "invited":
+      return (
+        // Amber border, clock icon
+        // "Invitation Sent [date]. Sent to [email]. Invited by [user]."
+        // "Awaiting registration (N days ago)."
+        // Buttons: "Resend Invitation" + "Cancel Invite"
+      );
+    case "registered":
+    case "active":
+      return (
+        // Green border, check-circle icon
+        // "Portal Active since [date]. Last activity: [timestamp]."
+        // Registration date + EDI/method badge
+        // Button: "Deactivate Portal" (destructive outline)
+      );
+    case "deactivated":
+      return (
+        // Red border, no-entry icon
+        // "Portal Access Deactivated on [date] by [user]. Reason: [text]."
+        // Button: "Re-activate Portal Access"
+      );
+  }
+}
+```
+
+---
+
+## COMPLETE FIX CHECKLIST
+
+| # | Button/Action | Location | Dialog Type | Status Update |
+|---|---------------|----------|-------------|---------------|
+| 1 | Deactivate Portal | Portal tab, Status card | Confirmation + reason dropdown | status → deactivated |
+| 2 | Re-activate Portal | Portal tab, Status card | Simple confirmation | status → active |
+| 3 | Invite Portal User | Portal tab, below user table | Form modal (name, email, role) | Add user row (Invited) |
+| 4 | Revoke (user) | Portal tab, user table row | Confirmation | User status → Revoked |
+| 5 | Send Portal Invitation | Portal tab, Status card (not invited) | Form modal (email) | status → invited |
+| 6 | Resend Invitation | Portal tab, Status card (invited) | Simple confirmation | Update invitation date |
+| 7 | Cancel Invitation | Portal tab, Status card (invited) | Simple confirmation | status → not_invited |
+| 8 | Send Portal Message | Portal tab, Quick Actions | Form modal (subject, message) | Comm log entry |
+| 9 | Sync Now | Page header | No dialog, spinner feedback | Update sync timestamp |
+| 10 | Request ERP Change | Banking tab | Form modal (type, description) | Activity log entry |
+| 11 | Acknowledge (bank) | Banking tab, warning banner | No dialog, dismiss banner | Activity log entry |
+| 12 | Edit (header) | Page header | Mode switch, not a dialog | Toggle edit mode |
+| 13 | More (...) menu | Page header | Various (delegates to above) | Various |
+
+---
+
+*End of Prompt*
+*Alevate AP v2.0 | Supplier Page — Fix Broken Actions | March 2026*

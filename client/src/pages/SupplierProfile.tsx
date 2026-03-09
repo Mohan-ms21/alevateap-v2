@@ -86,6 +86,7 @@ import {
   StarOff,
   ArrowRight,
   Bell,
+  XCircle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -138,7 +139,7 @@ interface PortalUser {
   email: string;
   role: string;
   lastLogin: string;
-  status: "active" | "inactive";
+  status: "active" | "inactive" | "invited" | "revoked";
 }
 
 interface PortalCommEntry {
@@ -2059,6 +2060,25 @@ export default function SupplierProfile() {
   const [deletingContactIndex, setDeletingContactIndex] = useState<number | null>(null);
   const [showAddVATModal, setShowAddVATModal] = useState(false);
   const [vatAccounts, setVatAccounts] = useState(supplier?.vatAccounts ?? []);
+  const [portalStatus, setPortalStatus] = useState(supplier?.portalStatus ?? "not_invited");
+  const [portalUsers, setPortalUsers] = useState<PortalUser[]>(supplier?.portalUsers ?? []);
+  const [portalCommLog, setPortalCommLog] = useState<PortalCommEntry[]>(supplier?.portalCommunicationLog ?? []);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncTime, setLastSyncTime] = useState("2 hours ago");
+  const [bankChangeAcknowledged, setBankChangeAcknowledged] = useState(false);
+  const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
+  const [showReactivateDialog, setShowReactivateDialog] = useState(false);
+  const [showInviteUserModal, setShowInviteUserModal] = useState(false);
+  const [showRevokeUserDialog, setShowRevokeUserDialog] = useState(false);
+  const [revokingUserIndex, setRevokingUserIndex] = useState<number | null>(null);
+  const [showSendInvitationModal, setShowSendInvitationModal] = useState(false);
+  const [showResendDialog, setShowResendDialog] = useState(false);
+  const [showCancelInviteDialog, setShowCancelInviteDialog] = useState(false);
+  const [showSendMessageModal, setShowSendMessageModal] = useState(false);
+  const [showERPChangeModal, setShowERPChangeModal] = useState(false);
+  const [erpChangeContext, setErpChangeContext] = useState("");
+  const [showBlockDialog, setShowBlockDialog] = useState(false);
+  const [deactivationInfo, setDeactivationInfo] = useState({ date: "", by: "", reason: "" });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -2070,6 +2090,11 @@ export default function SupplierProfile() {
       setInternalNotes(supplier.internalNotes);
       setContacts(supplier.contacts);
       setVatAccounts(supplier.vatAccounts);
+      setPortalStatus(supplier.portalStatus);
+      setPortalUsers(supplier.portalUsers);
+      setPortalCommLog(supplier.portalCommunicationLog);
+      setBankChangeAcknowledged(false);
+      setDeactivationInfo({ date: "", by: "", reason: "" });
     }
   }, [supplierId]);
 
@@ -2155,6 +2180,90 @@ export default function SupplierProfile() {
     toast({ title: "VAT account added" });
   };
 
+  const addCommLogEntry = (event: string, sentTo: string) => {
+    setPortalCommLog(prev => [{
+      date: new Date().toISOString(),
+      event,
+      sentTo,
+      sentBy: "Mohanraja Sivakumar",
+      status: "delivered" as const,
+    }, ...prev]);
+  };
+
+  const handleDeactivatePortal = (reason: string) => {
+    const now = new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+    setPortalStatus("deactivated");
+    setDeactivationInfo({ date: now, by: "Mohanraja Sivakumar", reason });
+    addCommLogEntry("Portal Deactivated", supplier.accountingClerkEmail);
+    toast({ title: `Portal access deactivated for ${supplier.supplierNameLine1}` });
+  };
+
+  const handleReactivatePortal = () => {
+    setPortalStatus("registered");
+    addCommLogEntry("Portal Re-activated", supplier.accountingClerkEmail);
+    toast({ title: `Portal access re-activated for ${supplier.supplierNameLine1}` });
+  };
+
+  const handleSendInvitation = (email: string) => {
+    setPortalStatus("invited");
+    addCommLogEntry("Portal Invitation", email);
+    toast({ title: `Portal invitation sent to ${email}` });
+  };
+
+  const handleResendInvitation = () => {
+    addCommLogEntry("Portal Invitation Resent", supplier.portalInviteEmail || supplier.accountingClerkEmail);
+    toast({ title: `Invitation resent to ${supplier.portalInviteEmail || supplier.accountingClerkEmail}` });
+  };
+
+  const handleCancelInvitation = () => {
+    setPortalStatus("not_invited");
+    toast({ title: "Portal invitation cancelled" });
+  };
+
+  const handleInviteUser = (form: { fullName: string; email: string; role: string }) => {
+    setPortalUsers(prev => [...prev, {
+      name: form.fullName,
+      email: form.email,
+      role: form.role,
+      lastLogin: "\u2014",
+      status: "invited" as const,
+    }]);
+    addCommLogEntry("Portal Invitation", form.email);
+    toast({ title: `Portal invitation sent to ${form.email}` });
+  };
+
+  const handleRevokeUser = () => {
+    if (revokingUserIndex !== null) {
+      const user = portalUsers[revokingUserIndex];
+      setPortalUsers(prev => prev.map((u, i) => i === revokingUserIndex ? { ...u, status: "revoked" as const } : u));
+      toast({ title: `Portal access revoked for ${user.name}` });
+    }
+    setShowRevokeUserDialog(false);
+    setRevokingUserIndex(null);
+  };
+
+  const handleSendPortalMessage = (subject: string, _message: string) => {
+    addCommLogEntry("Portal Message", "All portal users");
+    toast({ title: `Message sent to ${supplier.supplierNameLine1}'s portal`, description: `Subject: ${subject}` });
+  };
+
+  const handleSync = async () => {
+    setIsSyncing(true);
+    await new Promise(resolve => setTimeout(resolve, 2500));
+    setIsSyncing(false);
+    setLastSyncTime("Just now");
+    toast({ title: "ERP sync completed", description: `3 fields updated from ${supplier.sourceSystem}` });
+  };
+
+  const handleAcknowledgeBankChange = () => {
+    setBankChangeAcknowledged(true);
+    toast({ title: "Bank change acknowledged" });
+  };
+
+  const handleRequestERPChange = (data: { changeType: string; description: string; priority: string }) => {
+    toast({ title: "ERP change request submitted", description: `Task #${Math.floor(1000 + Math.random() * 9000)} created — Priority: ${data.priority}` });
+  };
+
   if (!supplier) {
     return (
       <div className="flex items-center justify-center h-full p-8">
@@ -2224,7 +2333,7 @@ export default function SupplierProfile() {
                 <StatusBadge status={supplier.status} />
               </div>
               <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground flex-wrap">
-                <span>Last synced: Today, 09:41 AM</span>
+                <span>Last synced: {lastSyncTime}</span>
                 <span>&middot;</span>
                 <span>+{supplier.companyCodes.length} entities</span>
                 {supplier.memberSince && (
@@ -2256,6 +2365,10 @@ export default function SupplierProfile() {
               </TooltipTrigger>
               <TooltipContent>{watchlistFlag ? "Remove from My Watchlist" : "Add to My Watchlist"}</TooltipContent>
             </Tooltip>
+            <Button variant="outline" size="sm" onClick={handleSync} disabled={isSyncing} data-testid="button-sync-now">
+              <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
+              {isSyncing ? "Syncing..." : "Sync Now"}
+            </Button>
             {isEditing ? (
               <>
                 <Button variant="outline" onClick={cancelEditing} data-testid="button-cancel-edit">
@@ -2284,21 +2397,21 @@ export default function SupplierProfile() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem data-testid="menu-send-invitation">
+                <DropdownMenuItem onClick={() => setShowSendInvitationModal(true)} data-testid="menu-send-invitation">
                   <Mail className="h-4 w-4 mr-2" />
                   Send Portal Invitation
                 </DropdownMenuItem>
-                <DropdownMenuItem data-testid="menu-deactivate-portal">
+                <DropdownMenuItem onClick={() => setShowDeactivateDialog(true)} data-testid="menu-deactivate-portal">
                   <Ban className="h-4 w-4 mr-2" />
                   Deactivate Portal Access
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="menu-block-supplier" className="text-destructive">
+                <DropdownMenuItem onClick={() => setShowBlockDialog(true)} data-testid="menu-block-supplier" className="text-destructive">
                   <Ban className="h-4 w-4 mr-2" />
                   Block Supplier
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem data-testid="menu-export-data">
+                <DropdownMenuItem onClick={() => toast({ title: "Export started", description: "Supplier data is being prepared for download." })} data-testid="menu-export-data">
                   <Download className="h-4 w-4 mr-2" />
                   Export Data
                 </DropdownMenuItem>
@@ -2324,9 +2437,9 @@ export default function SupplierProfile() {
             const showContactBadge = tab.id === "contacts" && supplier.contacts.length > 1;
             const showTaxBadge = tab.id === "tax" && (supplier.whtSubject || supplier.form1099Required);
             const portalDotColor = tab.id === "portal" ? (
-              supplier.portalStatus === "registered" ? "bg-[#16A34A]" :
-              supplier.portalStatus === "invited" ? "bg-[#F59E0B]" :
-              supplier.portalStatus === "deactivated" ? "bg-[#E53935]" :
+              portalStatus === "registered" || portalStatus === "active" ? "bg-[#16A34A]" :
+              portalStatus === "invited" ? "bg-[#F59E0B]" :
+              portalStatus === "deactivated" ? "bg-[#E53935]" :
               "bg-gray-400"
             ) : null;
             return (
@@ -2378,6 +2491,9 @@ export default function SupplierProfile() {
             toggleReveal={toggleReveal}
             copyToClipboard={copyToClipboard}
             toast={toast}
+            bankChangeAcknowledged={bankChangeAcknowledged}
+            onAcknowledge={handleAcknowledgeBankChange}
+            onRequestERPChange={(ctx) => { setErpChangeContext(ctx); setShowERPChangeModal(true); }}
           />
         )}
         {activeTab === "contacts" && (
@@ -2394,7 +2510,22 @@ export default function SupplierProfile() {
           <TaxComplianceTab supplier={supplier} vatAccounts={vatAccounts} onAddVAT={() => setShowAddVATModal(true)} onDeleteVAT={(idx) => { setVatAccounts(prev => prev.filter((_, i) => i !== idx)); toast({ title: "VAT account removed" }); }} />
         )}
         {activeTab === "portal" && (
-          <PortalTab supplier={supplier} toast={toast} />
+          <PortalTab
+            supplier={supplier}
+            toast={toast}
+            portalStatus={portalStatus}
+            portalUsers={portalUsers}
+            portalCommLog={portalCommLog}
+            onDeactivate={() => setShowDeactivateDialog(true)}
+            onReactivate={() => setShowReactivateDialog(true)}
+            onSendInvitation={() => setShowSendInvitationModal(true)}
+            onResendInvitation={() => setShowResendDialog(true)}
+            onCancelInvitation={() => setShowCancelInviteDialog(true)}
+            onInviteUser={() => setShowInviteUserModal(true)}
+            onRevokeUser={(idx) => { setRevokingUserIndex(idx); setShowRevokeUserDialog(true); }}
+            onSendMessage={() => setShowSendMessageModal(true)}
+            deactivationInfo={deactivationInfo}
+          />
         )}
         {activeTab === "activity" && (
           <ActivityTab supplier={supplier} />
@@ -2457,6 +2588,65 @@ export default function SupplierProfile() {
       isOpen={showAddVATModal}
       onClose={() => setShowAddVATModal(false)}
       onSave={handleAddVAT}
+    />
+
+    <DeactivatePortalDialog
+      isOpen={showDeactivateDialog}
+      onClose={() => setShowDeactivateDialog(false)}
+      onConfirm={handleDeactivatePortal}
+      supplierName={supplier.supplierNameLine1}
+    />
+    <ReactivatePortalDialog
+      isOpen={showReactivateDialog}
+      onClose={() => setShowReactivateDialog(false)}
+      onConfirm={handleReactivatePortal}
+      supplierName={supplier.supplierNameLine1}
+    />
+    <SendPortalInvitationModal
+      isOpen={showSendInvitationModal}
+      onClose={() => setShowSendInvitationModal(false)}
+      onSend={handleSendInvitation}
+      defaultEmail={supplier.portalInviteEmail || supplier.accountingClerkEmail}
+    />
+    <ResendInvitationDialog
+      isOpen={showResendDialog}
+      onClose={() => setShowResendDialog(false)}
+      onConfirm={handleResendInvitation}
+      email={supplier.portalInviteEmail || supplier.accountingClerkEmail}
+    />
+    <CancelInvitationDialog
+      isOpen={showCancelInviteDialog}
+      onClose={() => setShowCancelInviteDialog(false)}
+      onConfirm={handleCancelInvitation}
+    />
+    <InvitePortalUserModal
+      isOpen={showInviteUserModal}
+      onClose={() => setShowInviteUserModal(false)}
+      onInvite={handleInviteUser}
+    />
+    <RevokePortalUserDialog
+      isOpen={showRevokeUserDialog}
+      onClose={() => { setShowRevokeUserDialog(false); setRevokingUserIndex(null); }}
+      onConfirm={handleRevokeUser}
+      userName={revokingUserIndex !== null && portalUsers[revokingUserIndex] ? portalUsers[revokingUserIndex].name : ""}
+    />
+    <SendPortalMessageModal
+      isOpen={showSendMessageModal}
+      onClose={() => setShowSendMessageModal(false)}
+      onSend={handleSendPortalMessage}
+      supplierName={supplier.supplierNameLine1}
+    />
+    <RequestERPChangeModal
+      isOpen={showERPChangeModal}
+      onClose={() => setShowERPChangeModal(false)}
+      onSubmit={handleRequestERPChange}
+      context={erpChangeContext}
+      erp={supplier.sourceSystem}
+    />
+    <BlockVendorDialog
+      isOpen={showBlockDialog}
+      onClose={() => setShowBlockDialog(false)}
+      supplierName={supplier.supplierNameLine1}
     />
     </>
   );
@@ -2703,6 +2893,315 @@ function AddVATAccountModal({ isOpen, onClose, onSave }: {
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={handleSubmit} disabled={!country.trim() || !vatNumber.trim()} data-testid="button-save-vat">Add VAT Account</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeactivatePortalDialog({ isOpen, onClose, onConfirm, supplierName }: { isOpen: boolean; onClose: () => void; onConfirm: (reason: string) => void; supplierName: string }) {
+  const [reason, setReason] = useState("");
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Deactivate Portal Access</DialogTitle>
+          <DialogDescription>
+            This will immediately revoke portal access for all users at {supplierName}. They will no longer be able to submit invoices or view payment status through the portal.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <Label>Reason for deactivation</Label>
+          <Textarea placeholder="Enter reason..." value={reason} onChange={(e) => setReason(e.target.value)} data-testid="input-deactivation-reason" />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-deactivate">Cancel</Button>
+          <Button variant="destructive" onClick={() => { onConfirm(reason || "No reason provided"); setReason(""); onClose(); }} data-testid="button-confirm-deactivate">
+            <Ban className="h-4 w-4 mr-1.5" />
+            Deactivate Portal
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ReactivatePortalDialog({ isOpen, onClose, onConfirm, supplierName }: { isOpen: boolean; onClose: () => void; onConfirm: () => void; supplierName: string }) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Re-activate Portal Access</DialogTitle>
+          <DialogDescription>
+            This will restore portal access for {supplierName}. All previously active portal users will regain access. A notification email will be sent.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-reactivate">Cancel</Button>
+          <Button onClick={() => { onConfirm(); onClose(); }} data-testid="button-confirm-reactivate">
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Re-activate Portal
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SendPortalInvitationModal({ isOpen, onClose, onSend, defaultEmail }: { isOpen: boolean; onClose: () => void; onSend: (email: string) => void; defaultEmail: string }) {
+  const [email, setEmail] = useState(defaultEmail);
+  useEffect(() => { if (isOpen) setEmail(defaultEmail); }, [isOpen, defaultEmail]);
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Send Portal Invitation</DialogTitle>
+          <DialogDescription>
+            An invitation email will be sent to the supplier contact allowing them to register for the Alevate Supplier Portal.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 py-2">
+          <Label>Email Address</Label>
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="supplier@example.com" data-testid="input-invite-email" />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-send-invite">Cancel</Button>
+          <Button disabled={!email.includes("@")} onClick={() => { onSend(email); onClose(); }} data-testid="button-confirm-send-invite">
+            <Send className="h-4 w-4 mr-1.5" />
+            Send Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ResendInvitationDialog({ isOpen, onClose, onConfirm, email }: { isOpen: boolean; onClose: () => void; onConfirm: () => void; email: string }) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Resend Portal Invitation</DialogTitle>
+          <DialogDescription>
+            A new invitation email will be sent to <span className="font-medium text-foreground">{email}</span>. The previous invitation link will be invalidated.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-resend">Cancel</Button>
+          <Button onClick={() => { onConfirm(); onClose(); }} data-testid="button-confirm-resend">
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Resend Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CancelInvitationDialog({ isOpen, onClose, onConfirm }: { isOpen: boolean; onClose: () => void; onConfirm: () => void }) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Cancel Portal Invitation</DialogTitle>
+          <DialogDescription>
+            The pending invitation will be cancelled and the invitation link will no longer be valid. You can send a new invitation at any time.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-cancel-invite">Keep Invitation</Button>
+          <Button variant="destructive" onClick={() => { onConfirm(); onClose(); }} data-testid="button-confirm-cancel-invite">
+            <XCircle className="h-4 w-4 mr-1.5" />
+            Cancel Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function InvitePortalUserModal({ isOpen, onClose, onInvite }: { isOpen: boolean; onClose: () => void; onInvite: (form: { fullName: string; email: string; role: string }) => void }) {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("Viewer");
+  const resetAndClose = () => { setFullName(""); setEmail(""); setRole("Viewer"); onClose(); };
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Invite Portal User</DialogTitle>
+          <DialogDescription>
+            Send an invitation to a new user to access this supplier's portal account.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <Label>Full Name</Label>
+            <Input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Full name" data-testid="input-user-fullname" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Email Address</Label>
+            <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="user@supplier.com" data-testid="input-user-email" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Role</Label>
+            <Select value={role} onValueChange={setRole}>
+              <SelectTrigger data-testid="select-user-role">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Admin">Admin</SelectItem>
+                <SelectItem value="Submitter">Submitter</SelectItem>
+                <SelectItem value="Viewer">Viewer</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={resetAndClose} data-testid="button-cancel-invite-user">Cancel</Button>
+          <Button disabled={!fullName.trim() || !email.includes("@")} onClick={() => { onInvite({ fullName: fullName.trim(), email, role }); resetAndClose(); }} data-testid="button-confirm-invite-user">
+            <UserPlus className="h-4 w-4 mr-1.5" />
+            Send Invitation
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RevokePortalUserDialog({ isOpen, onClose, onConfirm, userName }: { isOpen: boolean; onClose: () => void; onConfirm: () => void; userName: string }) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Revoke Portal Access</DialogTitle>
+          <DialogDescription>
+            This will immediately revoke portal access for <span className="font-medium text-foreground">{userName}</span>. They will no longer be able to log in to the Alevate Supplier Portal.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-revoke">Cancel</Button>
+          <Button variant="destructive" onClick={() => { onConfirm(); onClose(); }} data-testid="button-confirm-revoke">
+            Revoke Access
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SendPortalMessageModal({ isOpen, onClose, onSend, supplierName }: { isOpen: boolean; onClose: () => void; onSend: (subject: string, message: string) => void; supplierName: string }) {
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const resetAndClose = () => { setSubject(""); setMessage(""); onClose(); };
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Send Portal Message</DialogTitle>
+          <DialogDescription>
+            Send a message to all portal users at {supplierName}. The message will appear in their portal inbox.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <Label>Subject</Label>
+            <Input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Message subject" data-testid="input-message-subject" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Message</Label>
+            <Textarea value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Type your message..." className="min-h-[120px]" data-testid="input-message-body" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={resetAndClose} data-testid="button-cancel-message">Cancel</Button>
+          <Button disabled={!subject.trim() || !message.trim()} onClick={() => { onSend(subject.trim(), message.trim()); resetAndClose(); }} data-testid="button-confirm-message">
+            <Send className="h-4 w-4 mr-1.5" />
+            Send Message
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RequestERPChangeModal({ isOpen, onClose, onSubmit, context, erp }: { isOpen: boolean; onClose: () => void; onSubmit: (data: { changeType: string; description: string; priority: string }) => void; context: string; erp: string }) {
+  const [changeType, setChangeType] = useState("bank_details");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState("Medium");
+  const resetAndClose = () => { setChangeType("bank_details"); setDescription(""); setPriority("Medium"); onClose(); };
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) resetAndClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Request ERP Change</DialogTitle>
+          <DialogDescription>
+            Submit a change request to the {erp} administration team. {context && `Context: ${context}`}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="space-y-1.5">
+            <Label>Change Type</Label>
+            <Select value={changeType} onValueChange={setChangeType}>
+              <SelectTrigger data-testid="select-change-type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bank_details">Bank Details Update</SelectItem>
+                <SelectItem value="payment_terms">Payment Terms Change</SelectItem>
+                <SelectItem value="address">Address Update</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label>Description</Label>
+            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe the change needed..." className="min-h-[100px]" data-testid="input-change-description" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Priority</Label>
+            <Select value={priority} onValueChange={setPriority}>
+              <SelectTrigger data-testid="select-change-priority">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Low">Low</SelectItem>
+                <SelectItem value="Medium">Medium</SelectItem>
+                <SelectItem value="High">High</SelectItem>
+                <SelectItem value="Critical">Critical</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={resetAndClose} data-testid="button-cancel-erp-change">Cancel</Button>
+          <Button disabled={!description.trim()} onClick={() => { onSubmit({ changeType, description: description.trim(), priority }); resetAndClose(); }} data-testid="button-confirm-erp-change">
+            Submit Request
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function BlockVendorDialog({ isOpen, onClose, supplierName }: { isOpen: boolean; onClose: () => void; supplierName: string }) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Block Supplier</DialogTitle>
+          <DialogDescription>
+            Blocking {supplierName} must be done in the ERP system. This action cannot be performed from Alevate.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex items-start gap-3 p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
+          <Info className="h-4 w-4 flex-shrink-0 mt-0.5" />
+          <span>
+            To block this supplier, navigate to your ERP system and update the vendor master record. The block status will be reflected in Alevate on the next sync.
+          </span>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-close-block-info">Understood</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -3094,24 +3593,27 @@ function ReadOnlyField({ label, value }: { label: string; value: React.ReactNode
   );
 }
 
-function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard, toast }: {
+function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard, toast, bankChangeAcknowledged, onAcknowledge, onRequestERPChange }: {
   supplier: SupplierData;
   revealedAccounts: Set<string>;
   toggleReveal: (id: string) => void;
   copyToClipboard: (text: string) => void;
   toast: ReturnType<typeof useToast>["toast"];
+  bankChangeAcknowledged: boolean;
+  onAcknowledge: () => void;
+  onRequestERPChange: (context: string) => void;
 }) {
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
       <h2 className="text-lg font-semibold text-foreground">Bank Accounts</h2>
 
-      {supplier.bankChangedFlag && (
+      {supplier.bankChangedFlag && !bankChangeAcknowledged && (
         <div className="flex items-start gap-3 p-3 rounded-md bg-[#FEF3C7] border border-[#F59E0B] dark:bg-amber-900/20 dark:border-amber-700" data-testid="banner-bank-changed">
           <AlertTriangle className="h-5 w-5 text-[#F59E0B] flex-shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-sm text-foreground">Bank details were changed recently. Please verify before processing payments.</p>
           </div>
-          <Button variant="outline" size="sm" data-testid="button-acknowledge-bank-change">
+          <Button variant="outline" size="sm" onClick={onAcknowledge} data-testid="button-acknowledge-bank-change">
             Acknowledge
           </Button>
         </div>
@@ -3196,7 +3698,7 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => toast({ title: "ERP Change Requested", description: "A bank change request has been submitted to the ERP admin team." })}
+                    onClick={() => onRequestERPChange(`Bank account: ${bank.bankName} (${bank.supplierBankID})`)}
                     data-testid={`button-request-erp-change-${bank.supplierBankID}`}
                   >
                     <ArrowRight className="h-3.5 w-3.5 mr-1.5" />
@@ -3512,8 +4014,23 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
   );
 }
 
-function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnType<typeof useToast>["toast"] }) {
-  const status = supplier.portalStatus;
+function PortalTab({ supplier, toast, portalStatus, portalUsers, portalCommLog, onDeactivate, onReactivate, onSendInvitation, onResendInvitation, onCancelInvitation, onInviteUser, onRevokeUser, onSendMessage, deactivationInfo }: {
+  supplier: SupplierData;
+  toast: ReturnType<typeof useToast>["toast"];
+  portalStatus: string;
+  portalUsers: PortalUser[];
+  portalCommLog: PortalCommEntry[];
+  onDeactivate: () => void;
+  onReactivate: () => void;
+  onSendInvitation: () => void;
+  onResendInvitation: () => void;
+  onCancelInvitation: () => void;
+  onInviteUser: () => void;
+  onRevokeUser: (idx: number) => void;
+  onSendMessage: () => void;
+  deactivationInfo: { date: string; by: string; reason: string };
+}) {
+  const status = portalStatus;
 
   const statusConfig: Record<string, { bg: string; border: string; icon: typeof Globe; iconColor: string; label: string; description: string }> = {
     not_invited: {
@@ -3546,33 +4063,36 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
       icon: Ban,
       iconColor: "text-[#E53935]",
       label: "Deactivated",
-      description: `Deactivated on ${formatDate(supplier.portalDeactivatedOn)} by ${supplier.portalDeactivatedBy || "Admin"}. Reason: ${supplier.portalDeactivationReason || "No reason provided"}.`,
+      description: deactivationInfo.date
+        ? `Deactivated on ${deactivationInfo.date} by ${deactivationInfo.by}. Reason: ${deactivationInfo.reason}.`
+        : `Deactivated on ${formatDate(supplier.portalDeactivatedOn)} by ${supplier.portalDeactivatedBy || "Admin"}. Reason: ${supplier.portalDeactivationReason || "No reason provided"}.`,
     },
   };
 
-  const cfg = statusConfig[status] || statusConfig.not_invited;
+  const normalizedStatus = status === "active" ? "registered" : status;
+  const cfg = statusConfig[normalizedStatus] || statusConfig.not_invited;
   const StatusIcon = cfg.icon;
 
   const quickActions: { icon: typeof Send; label: string; destructive?: boolean; testId: string; onClick: () => void; tooltip?: string }[] = (() => {
-    switch (status) {
+    switch (normalizedStatus) {
       case "registered":
         return [
-          { icon: UserPlus, label: "Invite Portal User", testId: "qa-invite-user", onClick: () => toast({ title: "Invite Portal User", description: "User invitation dialog would open." }) },
-          { icon: Ban, label: "Deactivate Portal Access", destructive: true, testId: "qa-deactivate", onClick: () => toast({ title: "Portal Deactivated" }) },
+          { icon: UserPlus, label: "Invite Portal User", testId: "qa-invite-user", onClick: onInviteUser },
+          { icon: Mail, label: "Send Portal Message", testId: "qa-send-message", onClick: onSendMessage },
+          { icon: Ban, label: "Deactivate Portal Access", destructive: true, testId: "qa-deactivate", onClick: onDeactivate },
         ];
       case "invited":
         return [
-          { icon: RefreshCw, label: "Resend Invitation", testId: "qa-resend-invite", onClick: () => toast({ title: "Invitation Resent" }) },
-          { icon: Pencil, label: "Change Invitation Email", testId: "qa-change-email", onClick: () => toast({ title: "Change Email", description: "Email change dialog would open." }) },
-          { icon: X, label: "Cancel Invitation", destructive: true, testId: "qa-cancel-invite", onClick: () => toast({ title: "Invitation Cancelled" }) },
+          { icon: RefreshCw, label: "Resend Invitation", testId: "qa-resend-invite", onClick: onResendInvitation },
+          { icon: X, label: "Cancel Invitation", destructive: true, testId: "qa-cancel-invite", onClick: onCancelInvitation },
         ];
       case "deactivated":
         return [
-          { icon: RefreshCw, label: "Re-activate Portal Access", testId: "qa-reactivate", onClick: () => toast({ title: "Portal Reactivated" }) },
+          { icon: RefreshCw, label: "Re-activate Portal Access", testId: "qa-reactivate", onClick: onReactivate },
         ];
       default:
         return [
-          { icon: Send, label: "Send Portal Invitation", testId: "qa-send-invite", onClick: () => toast({ title: "Invitation Sent", description: "Portal invitation email has been sent." }) },
+          { icon: Send, label: "Send Portal Invitation", testId: "qa-send-invite", onClick: onSendInvitation },
         ];
     }
   })();
@@ -3591,7 +4111,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
                 <Badge
                   className="no-default-hover-elevate no-default-active-elevate"
                   style={{
-                    backgroundColor: status === "registered" ? "#16A34A" : status === "invited" ? "#F59E0B" : status === "deactivated" ? "#E53935" : "#6B7280",
+                    backgroundColor: normalizedStatus === "registered" ? "#16A34A" : normalizedStatus === "invited" ? "#F59E0B" : normalizedStatus === "deactivated" ? "#E53935" : "#6B7280",
                     color: "#fff",
                   }}
                 >
@@ -3601,52 +4121,32 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
               <p className="text-sm text-muted-foreground">{cfg.description}</p>
 
               <div className="flex items-center gap-2 mt-4 flex-wrap">
-                {status === "not_invited" && (
-                  <Button
-                    onClick={() => toast({ title: "Invitation Sent", description: "Portal invitation email has been sent to the supplier." })}
-                    data-testid="button-send-portal-invite"
-                  >
+                {normalizedStatus === "not_invited" && (
+                  <Button onClick={onSendInvitation} data-testid="button-send-portal-invite">
                     <Send className="h-4 w-4 mr-1.5" />
                     Send Invitation
                   </Button>
                 )}
-                {status === "invited" && (
+                {normalizedStatus === "invited" && (
                   <>
-                    <Button
-                      variant="outline"
-                      onClick={() => toast({ title: "Invitation Resent", description: "A new invitation email has been sent." })}
-                      data-testid="button-resend-portal-invite"
-                    >
+                    <Button variant="outline" onClick={onResendInvitation} data-testid="button-resend-portal-invite">
                       <RefreshCw className="h-4 w-4 mr-1.5" />
                       Resend Invitation
                     </Button>
-                    <Button
-                      variant="outline"
-                      className="text-destructive"
-                      onClick={() => toast({ title: "Invitation Revoked" })}
-                      data-testid="button-revoke-portal-invite"
-                    >
-                      <X className="h-4 w-4 mr-1.5" />
-                      Revoke Invitation
+                    <Button variant="outline" className="text-destructive" onClick={onCancelInvitation} data-testid="button-cancel-portal-invite">
+                      <XCircle className="h-4 w-4 mr-1.5" />
+                      Cancel Invitation
                     </Button>
                   </>
                 )}
-                {status === "registered" && (
-                  <Button
-                    variant="outline"
-                    className="text-destructive"
-                    onClick={() => toast({ title: "Portal Deactivated" })}
-                    data-testid="button-deactivate-portal"
-                  >
+                {normalizedStatus === "registered" && (
+                  <Button variant="outline" className="text-destructive" onClick={onDeactivate} data-testid="button-deactivate-portal">
                     <Ban className="h-4 w-4 mr-1.5" />
                     Deactivate Portal
                   </Button>
                 )}
-                {status === "deactivated" && (
-                  <Button
-                    onClick={() => toast({ title: "Portal Reactivated", description: "The supplier's portal access has been restored." })}
-                    data-testid="button-reactivate-portal"
-                  >
+                {normalizedStatus === "deactivated" && (
+                  <Button onClick={onReactivate} data-testid="button-reactivate-portal">
                     <RefreshCw className="h-4 w-4 mr-1.5" />
                     Reactivate Portal
                   </Button>
@@ -3727,7 +4227,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
 
       <div className="order-4 lg:order-4 lg:col-start-1">
         <SectionCard title="Portal User Accounts">
-          {supplier.portalUsers.length > 0 ? (
+          {portalUsers.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -3740,7 +4240,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {supplier.portalUsers.map((user, i) => (
+                {portalUsers.map((user, i) => (
                   <TableRow key={i} data-testid={`row-portal-user-${i}`}>
                     <TableCell className="font-medium">{user.name}</TableCell>
                     <TableCell className="text-sm">{user.email}</TableCell>
@@ -3752,23 +4252,25 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
                       <Badge
                         className="no-default-hover-elevate no-default-active-elevate text-[10px]"
                         style={{
-                          backgroundColor: user.status === "active" ? "#16A34A" : "#6B7280",
+                          backgroundColor: user.status === "active" ? "#16A34A" : user.status === "invited" ? "#F59E0B" : user.status === "revoked" ? "#E53935" : "#6B7280",
                           color: "#fff",
                         }}
                       >
-                        {user.status === "active" ? "Active" : "Inactive"}
+                        {user.status === "active" ? "Active" : user.status === "invited" ? "Invited" : user.status === "revoked" ? "Revoked" : "Inactive"}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive"
-                        onClick={() => toast({ title: "Access Revoked", description: `Portal access revoked for ${user.name}.` })}
-                        data-testid={`button-revoke-user-${i}`}
-                      >
-                        Revoke
-                      </Button>
+                      {user.status !== "revoked" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive"
+                          onClick={() => onRevokeUser(i)}
+                          data-testid={`button-revoke-user-${i}`}
+                        >
+                          Revoke
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -3780,7 +4282,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
               <p className="text-sm">No portal users configured.</p>
             </div>
           )}
-          <Button variant="outline" className="mt-3" data-testid="button-invite-portal-user">
+          <Button variant="outline" className="mt-3" onClick={onInviteUser} data-testid="button-invite-portal-user">
             <UserPlus className="h-4 w-4 mr-1.5" />
             Invite Portal User
           </Button>
@@ -3789,7 +4291,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
 
       <div className="order-5 lg:order-5 lg:col-start-1">
         <SectionCard title="Communication Log">
-          {supplier.portalCommunicationLog.length > 0 ? (
+          {portalCommLog.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -3801,7 +4303,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {supplier.portalCommunicationLog.map((entry, i) => (
+                {portalCommLog.map((entry, i) => (
                   <TableRow
                     key={i}
                     className={entry.status === "bounced" ? "bg-amber-50 dark:bg-amber-900/10" : ""}
