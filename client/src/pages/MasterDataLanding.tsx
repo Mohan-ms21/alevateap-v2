@@ -21,7 +21,7 @@ import {
 import { entitySummaries, companyCodeScopes, formatNumber, glAccountsData } from "@/data/masterDataMockData";
 import type { EntitySummary } from "@/data/masterDataMockData";
 
-const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "order-numbers", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms"]);
+const enabledEntities = new Set(["gl-accounts", "order-numbers", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms"]);
 
 function StatusPill({ status }: { status: EntitySummary["status"] }) {
   const config: Record<EntitySummary["status"], { label: string; color: string; icon: typeof CheckCircle2 }> = {
