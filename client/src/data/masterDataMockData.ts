@@ -562,6 +562,73 @@ export const wbsElementsData: WBSElementRecord[] = [
   { id: "WBS-008", wbsCode: "P-2026-001.3", description: "Data Migration & Integration", hierarchyLevel: 2, parentWBS: "P-2026-001", responsiblePM: "David Kim", budget: 2500000, budgetConsumed: 600000, status: "on_hold", validFrom: "2026-06-01", validTo: "2027-06-30", erp: "SAP", companyCode: "US01", companyCodes: ["US01", "UK01"], usageYTD: 12, totalSpendYTD: 600000, milestones: ["Data Assessment", "Migration Plan", "Execution", "Validation"], entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-01T14:00:00Z", action: "Put On Hold", user: "L. Park", details: "Waiting for Phase 1 completion before starting data migration" }, { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
 ];
 
+export interface CostCenterRecord {
+  id: string;
+  costCenterCode: string;
+  description: string;
+  responsiblePerson: string;
+  department: string;
+  companyCode: string;
+  companyCodes: string[];
+  controllingArea: string;
+  status: "active" | "inactive" | "blocked";
+  validFrom: string;
+  validTo: string | null;
+  erp: string;
+  usageYTD: number;
+  totalSpendYTD: number;
+  avgTransactionValue: number;
+  lastUsedDate: string;
+  entityAssignments: EntityAssignment[];
+  activity: ActivityEntry[];
+}
+
+export const costCentersData: CostCenterRecord[] = [
+  { id: "CC-001", costCenterCode: "CC-1100", description: "Finance & Accounting", responsiblePerson: "John Smith", department: "Finance", companyCode: "US01", companyCodes: ["US01", "US02"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 1456, totalSpendYTD: 12500000, avgTransactionValue: 8585, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-002", costCenterCode: "CC-1200", description: "Information Technology", responsiblePerson: "Sarah Johnson", department: "IT", companyCode: "US01", companyCodes: ["US01", "US02", "CA01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 2341, totalSpendYTD: 28000000, avgTransactionValue: 11961, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-003", costCenterCode: "CC-1300", description: "Research & Development", responsiblePerson: "Lisa Park", department: "R&D", companyCode: "US01", companyCodes: ["US01", "UK01", "DE01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 892, totalSpendYTD: 18500000, avgTransactionValue: 20740, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }, { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-004", costCenterCode: "CC-1400", description: "Human Resources", responsiblePerson: "Emma Wilson", department: "HR", companyCode: "US01", companyCodes: ["US01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 345, totalSpendYTD: 4200000, avgTransactionValue: 12174, lastUsedDate: "2026-03-07", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-005", costCenterCode: "CC-1500", description: "Marketing & Communications", responsiblePerson: "Mike Chen", department: "Marketing", companyCode: "US01", companyCodes: ["US01", "CA01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 567, totalSpendYTD: 8900000, avgTransactionValue: 15697, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-006", costCenterCode: "CC-1600", description: "Legal & Compliance", responsiblePerson: "Anna Lee", department: "Legal", companyCode: "US01", companyCodes: ["US01", "UK01", "SG01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 234, totalSpendYTD: 3400000, avgTransactionValue: 14530, lastUsedDate: "2026-03-06", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }, { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-007", costCenterCode: "CC-2100", description: "Manufacturing - Germany", responsiblePerson: "Hans Mueller", department: "Manufacturing", companyCode: "DE01", companyCodes: ["DE01"], controllingArea: "2000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 1234, totalSpendYTD: 22000000, avgTransactionValue: 17828, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-008", costCenterCode: "CC-2200", description: "Sales - Europe", responsiblePerson: "Robert Kim", department: "Sales", companyCode: "DE01", companyCodes: ["DE01", "FR01"], controllingArea: "2000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 678, totalSpendYTD: 9800000, avgTransactionValue: 14454, lastUsedDate: "2026-03-07", entityAssignments: [{ code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }, { code: "FR01", name: "Acme France SAS", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-009", costCenterCode: "CC-3100", description: "Operations - UK", responsiblePerson: "David Lee", department: "Operations", companyCode: "UK01", companyCodes: ["UK01"], controllingArea: "3000", status: "active", validFrom: "2021-01-01", validTo: null, erp: "SAP", usageYTD: 456, totalSpendYTD: 6500000, avgTransactionValue: 14254, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CC-010", costCenterCode: "CC-9999", description: "Legacy Cost Center", responsiblePerson: "N/A", department: "Legacy", companyCode: "US01", companyCodes: ["US01"], controllingArea: "1000", status: "inactive", validFrom: "2018-01-01", validTo: "2025-12-31", erp: "SAP", usageYTD: 0, totalSpendYTD: 0, avgTransactionValue: 0, lastUsedDate: "2025-06-15", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2025-12-31T00:00:00Z", action: "Deactivated", user: "System", details: "Cost center deactivated - legacy cleanup" }] },
+];
+
+export interface ProfitCenterRecord {
+  id: string;
+  profitCenterCode: string;
+  description: string;
+  controllingArea: string;
+  segment: string;
+  responsiblePerson: string;
+  companyCode: string;
+  companyCodes: string[];
+  status: "active" | "inactive" | "blocked";
+  validFrom: string;
+  validTo: string | null;
+  erp: string;
+  usageYTD: number;
+  totalRevenueYTD: number;
+  totalCostYTD: number;
+  profitMargin: number;
+  lastUsedDate: string;
+  entityAssignments: EntityAssignment[];
+  activity: ActivityEntry[];
+}
+
+export const profitCentersData: ProfitCenterRecord[] = [
+  { id: "PC-001", profitCenterCode: "PC-NA-001", description: "North America Region", controllingArea: "1000", segment: "Americas", responsiblePerson: "John Smith", companyCode: "US01", companyCodes: ["US01", "US02", "CA01"], status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 3421, totalRevenueYTD: 125000000, totalCostYTD: 98000000, profitMargin: 21.6, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "PC-002", profitCenterCode: "PC-EU-001", description: "Europe Region", controllingArea: "2000", segment: "EMEA", responsiblePerson: "Hans Mueller", companyCode: "DE01", companyCodes: ["DE01", "FR01", "UK01"], status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 2156, totalRevenueYTD: 89000000, totalCostYTD: 72000000, profitMargin: 19.1, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }, { code: "FR01", name: "Acme France SAS", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "PC-003", profitCenterCode: "PC-APAC-001", description: "Asia Pacific Region", controllingArea: "3000", segment: "APAC", responsiblePerson: "Raj Patel", companyCode: "SG01", companyCodes: ["SG01", "IN01", "JP01", "AU01"], status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 1245, totalRevenueYTD: 56000000, totalCostYTD: 48000000, profitMargin: 14.3, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" }, { code: "IN01", name: "Acme India Pvt Ltd", erp: "Oracle", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "PC-004", profitCenterCode: "PC-PROD-001", description: "Product Division", controllingArea: "1000", segment: "Products", responsiblePerson: "Lisa Park", companyCode: "US01", companyCodes: ["US01", "DE01"], status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 1890, totalRevenueYTD: 78000000, totalCostYTD: 58000000, profitMargin: 25.6, lastUsedDate: "2026-03-08", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "PC-005", profitCenterCode: "PC-SVC-001", description: "Services Division", controllingArea: "1000", segment: "Services", responsiblePerson: "Emma Wilson", companyCode: "US01", companyCodes: ["US01", "UK01", "SG01"], status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 967, totalRevenueYTD: 45000000, totalCostYTD: 38000000, profitMargin: 15.6, lastUsedDate: "2026-03-07", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }, { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "PC-006", profitCenterCode: "PC-DIG-001", description: "Digital Solutions", controllingArea: "1000", segment: "Digital", responsiblePerson: "Sarah Johnson", companyCode: "US01", companyCodes: ["US01", "CA01"], status: "active", validFrom: "2023-01-01", validTo: null, erp: "SAP", usageYTD: 456, totalRevenueYTD: 22000000, totalCostYTD: 15000000, profitMargin: 31.8, lastUsedDate: "2026-03-06", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "PC-007", profitCenterCode: "PC-MEA-001", description: "Middle East & Africa", controllingArea: "4000", segment: "MEA", responsiblePerson: "David Kim", companyCode: "AE01", companyCodes: ["AE01"], status: "active", validFrom: "2022-01-01", validTo: null, erp: "Oracle", usageYTD: 189, totalRevenueYTD: 12000000, totalCostYTD: 10500000, profitMargin: 12.5, lastUsedDate: "2026-03-05", entityAssignments: [{ code: "AE01", name: "Acme MEA FZE", erp: "Oracle", status: "active" }], activity: [{ date: "2026-03-08T07:00:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle EBS" }] },
+  { id: "PC-008", profitCenterCode: "PC-LEGACY", description: "Legacy Profit Center", controllingArea: "1000", segment: "Legacy", responsiblePerson: "N/A", companyCode: "US01", companyCodes: ["US01"], status: "inactive", validFrom: "2018-01-01", validTo: "2025-12-31", erp: "SAP", usageYTD: 0, totalRevenueYTD: 0, totalCostYTD: 0, profitMargin: 0, lastUsedDate: "2025-03-15", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2025-12-31T00:00:00Z", action: "Deactivated", user: "System", details: "Legacy profit center deactivated" }] },
+];
+
 export const masterDataSummaryKPIs = {
   totalRecords: entitySummaries.reduce((sum, e) => sum + e.recordCount, 0),
   entityCoverage: Math.round((entitySummaries.filter(e => e.recordCount > 0).length / entitySummaries.length) * 100),

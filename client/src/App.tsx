@@ -38,6 +38,10 @@ import OrderNumbersList from "@/pages/master-data/OrderNumbersList";
 import OrderNumberDetail from "@/pages/master-data/OrderNumberDetail";
 import WBSElementsList from "@/pages/master-data/WBSElementsList";
 import WBSElementDetail from "@/pages/master-data/WBSElementDetail";
+import CostCentersList from "@/pages/master-data/CostCentersList";
+import CostCenterDetail from "@/pages/master-data/CostCenterDetail";
+import ProfitCentersList from "@/pages/master-data/ProfitCentersList";
+import ProfitCenterDetail from "@/pages/master-data/ProfitCenterDetail";
 import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
@@ -95,6 +99,10 @@ function Router() {
       <Route path="/master-data/order-numbers" component={OrderNumbersList} />
       <Route path="/master-data/wbs-elements/:wbsId" component={WBSElementDetail} />
       <Route path="/master-data/wbs-elements" component={WBSElementsList} />
+      <Route path="/master-data/cost-centers/:centerId" component={CostCenterDetail} />
+      <Route path="/master-data/cost-centers" component={CostCentersList} />
+      <Route path="/master-data/profit-centers/:centerId" component={ProfitCenterDetail} />
+      <Route path="/master-data/profit-centers" component={ProfitCentersList} />
       <Route path="/master-data" component={MasterDataLanding} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />
       <Route path="/tax-codes" component={TaxCodes} />
