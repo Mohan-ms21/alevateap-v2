@@ -3558,7 +3558,6 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
       case "registered":
         return [
           { icon: UserPlus, label: "Invite Portal User", testId: "qa-invite-user", onClick: () => toast({ title: "Invite Portal User", description: "User invitation dialog would open." }) },
-          { icon: Bell, label: "Send Portal Message", testId: "qa-send-notification", tooltip: "Send a message to this supplier's portal account (e.g. reminders, requests for information).", onClick: () => toast({ title: "Portal Message Sent", description: "Message sent to supplier's portal account." }) },
           { icon: Ban, label: "Deactivate Portal Access", destructive: true, testId: "qa-deactivate", onClick: () => toast({ title: "Portal Deactivated" }) },
         ];
       case "invited":

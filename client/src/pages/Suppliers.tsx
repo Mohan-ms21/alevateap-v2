@@ -688,17 +688,6 @@ export default function Suppliers() {
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button size="sm" className="bg-[#ff0d5e] hover:bg-[#e00b54] text-white" data-testid="button-request-supplier">
-                <Plus className="h-4 w-4 mr-2" />
-                Request New Supplier
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">
-              Master data is managed in ERP. Use this to initiate a new Supplier request workflow.
-            </TooltipContent>
-          </Tooltip>
         </div>
       </div>
 
