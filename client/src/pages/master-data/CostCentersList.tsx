@@ -43,9 +43,9 @@ type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
+  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
 
 export default function CostCentersList() {
@@ -180,10 +180,10 @@ export default function CostCentersList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Entity Codes" />
+              <SelectValue placeholder="All Company Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Entity Codes</SelectItem>
+              <SelectItem value="all">All Company Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}
@@ -218,7 +218,7 @@ export default function CostCentersList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("responsiblePerson")} data-testid="th-responsible-person">
                 <span className="flex items-center gap-1">Responsible Person <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
-              <TableHead>Entity Codes</TableHead>
+              <TableHead>Company Codes</TableHead>
               <TableHead data-testid="th-budget">Budget</TableHead>
               <TableHead data-testid="th-consumed">Consumed</TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("status")} data-testid="th-status">

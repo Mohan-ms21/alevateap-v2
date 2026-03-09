@@ -17,7 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ChevronLeft,
   Copy,
@@ -36,18 +35,16 @@ import {
   FileText,
   Zap,
   AlertTriangle,
-  Info,
-  Settings,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { costCentersData, formatCurrencyValue, formatNumber, formatDate, entityCurrencyMap } from "@/data/masterDataMockData";
+import { costCentersData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
 import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
 
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b last:border-b-0">
+    <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
       <span className="text-sm text-muted-foreground flex items-center gap-1.5">
         <Lock className="h-3 w-3" />
         {label}
@@ -55,74 +52,6 @@ function LockedField({ label, value }: { label: string; value: string }) {
       <span className="text-sm font-medium">{value}</span>
     </div>
   );
-}
-
-function FieldSourceBadge({ source }: { source: "erp" | "insights" | "config" }) {
-  if (source === "erp") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-            <Lock className="h-3 w-3" />
-            ERP-Managed
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-[260px]">
-          <p className="text-xs">This data is synced from your ERP system and cannot be edited in Alevate. To change these values, update them in your ERP and sync again.</p>
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-  if (source === "insights") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-            <Info className="h-3 w-3" />
-            Alevate Insights
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-[260px]">
-          <p className="text-xs">This value is calculated by Alevate based on your invoice processing data. Updates automatically as new invoices are processed.</p>
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-          <Settings className="h-3 w-3" />
-          Alevate Config
-        </Badge>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-[260px]">
-        <p className="text-xs">This field can be edited in Alevate and is used for insights and recommendations. Changes here do not sync back to your ERP.</p>
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-function ErpBadge({ erp }: { erp: string }) {
-  const config: Record<string, { bg: string; text: string }> = {
-    SAP: { bg: "bg-[#DBEAFE]", text: "text-[#0070F3]" },
-    Oracle: { bg: "bg-[#FEE2E2]", text: "text-[#C74634]" },
-    NetSuite: { bg: "bg-[#CFFAFE]", text: "text-[#009EDB]" },
-    D365: { bg: "bg-[#F3F4F6]", text: "text-[#000000]" },
-  };
-  const c = config[erp] || { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]" };
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`}>{erp}</Badge>;
-}
-
-function StatusPill({ status }: { status: string }) {
-  const config: Record<string, { bg: string; text: string; label: string }> = {
-    active: { bg: "bg-[#DCFCE7]", text: "text-[#16A34A]", label: "Active" },
-    inactive: { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: "Inactive" },
-    blocked: { bg: "bg-[#FEE2E2]", text: "text-[#E53935]", label: "Blocked" },
-    expired: { bg: "bg-[#FEF3C7]", text: "text-[#F59E0B]", label: "Expired" },
-  };
-  const c = config[status] || config.inactive;
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`}>{c.label}</Badge>;
 }
 
 export default function CostCenterDetail() {
@@ -136,7 +65,7 @@ export default function CostCenterDetail() {
 
   if (!center) {
     return (
-      <div className="space-y-4" data-testid="page-cost-center-not-found">
+      <div className="space-y-6" data-testid="page-cost-center-not-found">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link href="/master-data/cost-centers" className="transition-colors flex items-center gap-1">
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -169,20 +98,26 @@ export default function CostCenterDetail() {
 
   const kpis = [
     { label: "Usage YTD", value: formatNumber(center.usageYTD), sub: "postings", icon: TrendingUp },
-    { label: "Total Spend YTD", value: formatCurrencyValue(center.totalSpendYTD, "USD"), sub: "", icon: DollarSign },
-    { label: "Avg Transaction", value: formatCurrencyValue(center.avgTransactionValue, "USD"), sub: "", icon: Activity },
+    { label: "Total Spend YTD", value: formatCurrencyValue(center.totalSpendYTD), sub: "", icon: DollarSign },
+    { label: "Avg Transaction", value: formatCurrencyValue(center.avgTransactionValue), sub: "", icon: Activity },
     { label: "Entity Assignments", value: `${center.entityAssignments.length}`, sub: "entities", icon: Building },
-    { label: "Management Area", value: center.controllingArea, sub: "", icon: ShieldCheck },
+    { label: "Controlling Area", value: center.controllingArea, sub: "", icon: ShieldCheck },
   ];
+
+  const statusColor = center.status === "active"
+    ? "bg-[#16A34A]/10 text-[#16A34A]"
+    : center.status === "blocked"
+      ? "bg-[#E53935]/10 text-[#E53935]"
+      : "bg-[#6B7280]/10 text-[#6B7280]";
 
   const validationChecks = [
     { label: "Cost center code format valid", passed: true },
-    { label: "Assigned to management area", passed: !!center.controllingArea },
+    { label: "Assigned to controlling area", passed: !!center.controllingArea },
     { label: "Active in at least one entity", passed: center.entityAssignments.some(e => e.status === "active") },
   ];
 
   return (
-    <div className="space-y-4" data-testid="page-cost-center-detail">
+    <div className="space-y-6" data-testid="page-cost-center-detail">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
         <span>/</span>
@@ -207,13 +142,15 @@ export default function CostCenterDetail() {
               >
                 {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <ErpBadge erp={center.erp} />
-              <StatusPill status={center.status} />
+              <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{center.erp}</Badge>
+              <Badge className={`${statusColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">
+                {center.status === "active" ? "Active" : center.status === "blocked" ? "Blocked" : "Inactive"}
+              </Badge>
             </div>
             <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-description">{center.description}</p>
             <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
               <span>{center.department}</span>
-              <span>Management Area: {center.controllingArea}</span>
+              <span>Controlling Area: {center.controllingArea}</span>
               <span>Valid from {formatDate(center.validFrom)}</span>
             </div>
           </div>
@@ -242,14 +179,6 @@ export default function CostCenterDetail() {
                 <Copy className="h-4 w-4 mr-2" />
                 Duplicate Cost Center
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <ShieldCheck className="h-4 w-4 mr-2" />
-                Run Validation
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <FileText className="h-4 w-4 mr-2" />
-                View All Postings
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -262,17 +191,17 @@ export default function CostCenterDetail() {
         entityId={center.costCenterCode}
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
-          <Card key={kpi.label} className="p-3" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
+          <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
             <div className="flex items-center gap-2 mb-1">
-              <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
-              <p className="text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
+              <kpi.icon className="h-4 w-4 text-muted-foreground" />
+              <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
-            <p className="text-base font-bold text-foreground">
+            <p className="text-lg font-bold text-foreground">
               {kpi.value}
             </p>
-            {kpi.sub && <p className="text-[11px] text-muted-foreground">{kpi.sub}</p>}
+            {kpi.sub && <p className="text-xs text-muted-foreground">{kpi.sub}</p>}
           </Card>
         ))}
       </div>
@@ -300,155 +229,177 @@ export default function CostCenterDetail() {
       </div>
 
       {activeTab === "overview" && (
-        <div className="space-y-4 max-w-4xl" data-testid="tab-content-overview">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Cost Center Identity</CardTitle>
-              <FieldSourceBadge source="erp" />
-            </CardHeader>
-            <CardContent>
-              <LockedField label="Cost Center Code" value={center.costCenterCode} />
-              <LockedField label="Description" value={center.description} />
-              <LockedField label="Department" value={center.department} />
-              <LockedField label="Responsible Person" value={center.responsiblePerson} />
-              <LockedField label="Management Area" value={center.controllingArea} />
-              <LockedField label="Valid From" value={formatDate(center.validFrom)} />
-              <LockedField label="Valid To" value={center.validTo ? formatDate(center.validTo) : "No expiry"} />
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="tab-content-overview">
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">Cost Center Identity</CardTitle>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+              </CardHeader>
+              <CardContent>
+                <LockedField label="Cost Center Code" value={center.costCenterCode} />
+                <LockedField label="Description" value={center.description} />
+                <LockedField label="Department" value={center.department} />
+                <LockedField label="Responsible Person" value={center.responsiblePerson} />
+                <LockedField label="Controlling Area" value={center.controllingArea} />
+                <LockedField label="Valid From" value={formatDate(center.validFrom)} />
+                <LockedField label="Valid To" value={center.validTo ? formatDate(center.validTo) : "No expiry"} />
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Entity Assignments</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Entity Code</TableHead>
-                    <TableHead>Entity Name</TableHead>
-                    <TableHead>ERP</TableHead>
-                    <TableHead>Currency</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {center.entityAssignments.map((entity) => (
-                    <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
-                      <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
-                      <TableCell className="text-sm">{entity.name}</TableCell>
-                      <TableCell><ErpBadge erp={entity.erp} /></TableCell>
-                      <TableCell className="text-sm">{entityCurrencyMap[entity.code] || "USD"}</TableCell>
-                      <TableCell>
-                        <StatusPill status={entity.status} />
-                      </TableCell>
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Entity Assignments</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Entity Code</TableHead>
+                      <TableHead>Entity Name</TableHead>
+                      <TableHead>ERP</TableHead>
+                      <TableHead>Status</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {center.entityAssignments.map((entity) => (
+                      <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
+                        <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
+                        <TableCell className="text-sm">{entity.name}</TableCell>
+                        <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                            {entity.status === "active" ? "Active" : "Blocked"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Usage Summary</CardTitle>
-              <FieldSourceBadge source="insights" />
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Postings YTD</span>
-                <span className="text-sm font-semibold">{formatNumber(center.usageYTD)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Total Spend YTD</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(center.totalSpendYTD, "USD")}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Avg Transaction</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(center.avgTransactionValue, "USD")}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Last Used</span>
-                <span className="text-sm font-semibold">{formatDate(center.lastUsedDate)}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {center.budgetAmount !== null && center.budgetConsumed !== null && (
-            <Card data-testid="card-budget-configuration">
-              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-                <CardTitle className="text-base">Budget Configuration</CardTitle>
-                <FieldSourceBadge source="erp" />
+          <div className="space-y-6">
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Usage Summary</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground flex items-center gap-1.5">
-                    <Lock className="h-3 w-3" />
-                    Budget Amount
-                  </span>
-                  <span className="text-sm font-semibold">{formatCurrencyValue(center.budgetAmount, "USD")}</span>
+                  <span className="text-sm text-muted-foreground">Postings YTD</span>
+                  <span className="text-sm font-semibold">{formatNumber(center.usageYTD)}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground flex items-center gap-1.5">
-                    <Lock className="h-3 w-3" />
-                    Consumed Amount
-                  </span>
-                  <span className="text-sm font-semibold">{formatCurrencyValue(center.budgetConsumed, "USD")}</span>
+                  <span className="text-sm text-muted-foreground">Total Spend YTD</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(center.totalSpendYTD)}</span>
                 </div>
-                {(() => {
-                  const pct = Math.round((center.budgetConsumed! / center.budgetAmount!) * 100);
-                  const remaining = center.budgetAmount! - center.budgetConsumed!;
-                  const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
-                  const progressColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
-                  return (
-                    <>
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-sm text-muted-foreground">Consumed %</span>
-                          <span className={`text-sm font-semibold ${colorClass}`}>{pct}%</span>
-                        </div>
-                        <Progress value={Math.min(pct, 100)} className={`h-2 ${progressColor}`} />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">Remaining Budget</span>
-                        <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : ""}`}>
-                          {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining), "USD")}` : formatCurrencyValue(remaining, "USD")}
-                        </span>
-                      </div>
-                    </>
-                  );
-                })()}
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Avg Transaction</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(center.avgTransactionValue)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Last Used</span>
+                  <span className="text-sm font-semibold">{formatDate(center.lastUsedDate)}</span>
+                </div>
               </CardContent>
             </Card>
-          )}
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Validation Status</CardTitle>
-              <FieldSourceBadge source="insights" />
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {validationChecks.map((check) => (
-                <div key={check.label} className="flex items-center gap-2" data-testid={`validation-${check.label.toLowerCase().replace(/\s+/g, '-')}`}>
-                  {check.passed ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-                  ) : (
-                    <XCircle className="h-4 w-4 text-[#E53935]" />
-                  )}
-                  <span className="text-sm">{check.label}</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+            {center.budgetAmount !== null && center.budgetConsumed !== null && (
+              <Card data-testid="card-budget-configuration">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                  <CardTitle className="text-base">Budget Configuration</CardTitle>
+                  <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Budget Amount
+                    </span>
+                    <span className="text-sm font-semibold">{formatCurrencyValue(center.budgetAmount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Consumed Amount
+                    </span>
+                    <span className="text-sm font-semibold">{formatCurrencyValue(center.budgetConsumed)}</span>
+                  </div>
+                  {(() => {
+                    const pct = Math.round((center.budgetConsumed! / center.budgetAmount!) * 100);
+                    const remaining = center.budgetAmount! - center.budgetConsumed!;
+                    const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
+                    const progressColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
+                    return (
+                      <>
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-sm text-muted-foreground">Consumed %</span>
+                            <span className={`text-sm font-semibold ${colorClass}`}>{pct}%</span>
+                          </div>
+                          <Progress value={Math.min(pct, 100)} className={`h-2 ${progressColor}`} />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground">Remaining Budget</span>
+                          <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : ""}`}>
+                            {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining))}` : formatCurrencyValue(remaining)}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            )}
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Validation Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {validationChecks.map((check) => (
+                  <div key={check.label} className="flex items-center gap-2" data-testid={`validation-${check.label.toLowerCase().replace(/\s+/g, '-')}`}>
+                    {check.passed ? (
+                      <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-[#E53935]" />
+                    )}
+                    <span className="text-sm">{check.label}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View in ERP
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-run-validation">
+                  <ShieldCheck className="h-4 w-4 mr-2" />
+                  Run Validation
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-postings">
+                  <FileText className="h-4 w-4 mr-2" />
+                  View All Postings
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
 
       {activeTab === "configuration" && (
-        <div className="space-y-4 max-w-4xl" data-testid="tab-content-configuration">
+        <div className="space-y-6" data-testid="tab-content-configuration">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
               <CardTitle className="text-base">ERP Configuration</CardTitle>
-              <FieldSourceBadge source="erp" />
+              <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">Read Only</Badge>
             </CardHeader>
             <CardContent>
               <LockedField label="ERP System" value={center.erp} />
@@ -456,28 +407,27 @@ export default function CostCenterDetail() {
               <LockedField label="Description" value={center.description} />
               <LockedField label="Department" value={center.department} />
               <LockedField label="Responsible Person" value={center.responsiblePerson} />
-              <LockedField label="Management Area" value={center.controllingArea} />
-              <LockedField label="Entity Code" value={center.companyCode} />
+              <LockedField label="Controlling Area" value={center.controllingArea} />
+              <LockedField label="Company Code" value={center.companyCode} />
               <LockedField label="Valid From" value={formatDate(center.validFrom)} />
               <LockedField label="Valid To" value={center.validTo ? formatDate(center.validTo) : "No expiry"} />
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Alevate Mapping</CardTitle>
-              <FieldSourceBadge source="config" />
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between py-2.5">
                 <span className="text-sm text-muted-foreground">Department Category</span>
                 <span className="text-sm font-medium">{center.department}</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-t">
-                <span className="text-sm text-muted-foreground">Management Area</span>
+              <div className="flex items-center justify-between py-2.5 border-t">
+                <span className="text-sm text-muted-foreground">Controlling Area</span>
                 <span className="text-sm font-medium">{center.controllingArea}</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-t">
+              <div className="flex items-center justify-between py-2.5 border-t">
                 <span className="text-sm text-muted-foreground">Valid From</span>
                 <span className="text-sm font-medium">{formatDate(center.validFrom)}</span>
               </div>
@@ -487,36 +437,35 @@ export default function CostCenterDetail() {
       )}
 
       {activeTab === "usage" && (
-        <div className="space-y-4 max-w-4xl" data-testid="tab-content-usage">
+        <div className="space-y-6" data-testid="tab-content-usage">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Posting Statistics</CardTitle>
-              <FieldSourceBadge source="insights" />
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
                 <div>
-                  <p className="text-[11px] text-muted-foreground mb-1">Postings YTD</p>
-                  <p className="text-base font-bold">{formatNumber(center.usageYTD)}</p>
+                  <p className="text-xs text-muted-foreground mb-1">Postings YTD</p>
+                  <p className="text-lg font-bold">{formatNumber(center.usageYTD)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground mb-1">Total Spend YTD</p>
-                  <p className="text-base font-bold">{formatCurrencyValue(center.totalSpendYTD, "USD")}</p>
+                  <p className="text-xs text-muted-foreground mb-1">Total Spend YTD</p>
+                  <p className="text-lg font-bold">{formatCurrencyValue(center.totalSpendYTD)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground mb-1">Avg Transaction Value</p>
-                  <p className="text-base font-bold">{formatCurrencyValue(center.avgTransactionValue, "USD")}</p>
+                  <p className="text-xs text-muted-foreground mb-1">Avg Transaction Value</p>
+                  <p className="text-lg font-bold">{formatCurrencyValue(center.avgTransactionValue)}</p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground mb-1">Last Used</p>
-                  <p className="text-base font-bold">{formatDate(center.lastUsedDate)}</p>
+                  <p className="text-xs text-muted-foreground mb-1">Last Used</p>
+                  <p className="text-lg font-bold">{formatDate(center.lastUsedDate)}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Entity Usage Breakdown</CardTitle>
             </CardHeader>
             <CardContent>
@@ -526,7 +475,6 @@ export default function CostCenterDetail() {
                     <TableHead>Entity Code</TableHead>
                     <TableHead>Entity Name</TableHead>
                     <TableHead>ERP</TableHead>
-                    <TableHead>Currency</TableHead>
                     <TableHead>Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -535,10 +483,11 @@ export default function CostCenterDetail() {
                     <TableRow key={entity.code} data-testid={`row-usage-entity-${entity.code}`}>
                       <TableCell className="font-mono text-sm">{entity.code}</TableCell>
                       <TableCell className="text-sm">{entity.name}</TableCell>
-                      <TableCell><ErpBadge erp={entity.erp} /></TableCell>
-                      <TableCell className="text-sm">{entityCurrencyMap[entity.code] || "USD"}</TableCell>
+                      <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
                       <TableCell>
-                        <StatusPill status={entity.status} />
+                        <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                          {entity.status === "active" ? "Active" : "Blocked"}
+                        </Badge>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -550,9 +499,9 @@ export default function CostCenterDetail() {
       )}
 
       {activeTab === "activity" && (
-        <div className="space-y-4 max-w-4xl" data-testid="tab-content-activity">
+        <div className="space-y-6" data-testid="tab-content-activity">
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Audit Trail</CardTitle>
             </CardHeader>
             <CardContent>

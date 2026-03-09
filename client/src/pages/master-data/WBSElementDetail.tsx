@@ -17,7 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ChevronLeft,
   Copy,
@@ -38,17 +37,15 @@ import {
   AlertTriangle,
   Users,
   Target,
-  Info,
-  Settings,
 } from "lucide-react";
-import { wbsElementsData, formatCurrencyValue, formatNumber, formatDate, entityCurrencyMap } from "@/data/masterDataMockData";
+import { wbsElementsData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
 import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
 
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b last:border-b-0">
+    <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
       <span className="text-sm text-muted-foreground flex items-center gap-1.5">
         <Lock className="h-3 w-3" />
         {label}
@@ -58,83 +55,20 @@ function LockedField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function FieldSourceBadge({ source }: { source: "erp" | "insights" | "config" }) {
-  if (source === "erp") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-            <Lock className="h-3 w-3" />
-            ERP-Managed
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-[260px]">
-          <p className="text-xs">This data is synced from your ERP system and cannot be edited in Alevate. To change these values, update them in your ERP and sync again.</p>
-        </TooltipContent>
-      </Tooltip>
-    );
+function StatusBadge({ status }: { status: string }) {
+  if (status === "active") {
+    return <Badge className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate" data-testid="badge-status">Active</Badge>;
   }
-  if (source === "insights") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-            <Info className="h-3 w-3" />
-            Alevate Insights
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-[260px]">
-          <p className="text-xs">This value is calculated by Alevate based on your invoice processing data. Updates automatically as new invoices are processed.</p>
-        </TooltipContent>
-      </Tooltip>
-    );
+  if (status === "completed") {
+    return <Badge className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate" data-testid="badge-status">Completed</Badge>;
   }
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-          <Settings className="h-3 w-3" />
-          Alevate Config
-        </Badge>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-[260px]">
-        <p className="text-xs">This field can be edited in Alevate and is used for insights and recommendations. Changes here do not sync back to your ERP.</p>
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-function ErpBadge({ erp }: { erp: string }) {
-  const config: Record<string, { bg: string; text: string }> = {
-    SAP: { bg: "bg-[#DBEAFE]", text: "text-[#0070F3]" },
-    Oracle: { bg: "bg-[#FEE2E2]", text: "text-[#C74634]" },
-    NetSuite: { bg: "bg-[#CFFAFE]", text: "text-[#009EDB]" },
-    D365: { bg: "bg-[#F3F4F6]", text: "text-[#000000]" },
-  };
-  const c = config[erp] || { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]" };
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`}>{erp}</Badge>;
-}
-
-function StatusPill({ status }: { status: string }) {
-  const config: Record<string, { bg: string; text: string; label: string }> = {
-    active: { bg: "bg-[#DCFCE7]", text: "text-[#16A34A]", label: "Active" },
-    inactive: { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: "Inactive" },
-    blocked: { bg: "bg-[#FEE2E2]", text: "text-[#E53935]", label: "Blocked" },
-    expired: { bg: "bg-[#FEF3C7]", text: "text-[#F59E0B]", label: "Expired" },
-  };
-  const c = config[status] || config.inactive;
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`}>{c.label}</Badge>;
-}
-
-function WBSStatusBadge({ status }: { status: string }) {
-  const config: Record<string, { bg: string; text: string; label: string }> = {
-    active: { bg: "bg-[#DCFCE7]", text: "text-[#16A34A]", label: "Active" },
-    completed: { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: "Completed" },
-    on_hold: { bg: "bg-[#FEF3C7]", text: "text-[#F59E0B]", label: "On Hold" },
-    critical: { bg: "bg-[#FEE2E2]", text: "text-[#E53935]", label: "Critical" },
-  };
-  const c = config[status] || { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: status };
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">{c.label}</Badge>;
+  if (status === "on_hold") {
+    return <Badge className="bg-[#F59E0B]/10 text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate" data-testid="badge-status">On Hold</Badge>;
+  }
+  if (status === "critical") {
+    return <Badge className="bg-[#E53935]/10 text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate" data-testid="badge-status">Critical</Badge>;
+  }
+  return <Badge className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate" data-testid="badge-status">{status}</Badge>;
 }
 
 export default function WBSElementDetail() {
@@ -148,7 +82,7 @@ export default function WBSElementDetail() {
 
   if (!element) {
     return (
-      <div className="space-y-4" data-testid="page-wbs-element-not-found">
+      <div className="space-y-6" data-testid="page-wbs-element-not-found">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link href="/master-data/wbs-elements" className="hover:text-foreground transition-colors flex items-center gap-1">
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -185,15 +119,15 @@ export default function WBSElementDetail() {
   ];
 
   const kpis = [
-    { label: "Budget", value: formatCurrencyValue(element.budget, "USD"), sub: "total allocated", icon: DollarSign },
-    { label: "Consumed", value: `${consumedPct}%`, sub: formatCurrencyValue(element.budgetConsumed, "USD"), icon: TrendingUp },
+    { label: "Budget", value: formatCurrencyValue(element.budget), sub: "total allocated", icon: DollarSign },
+    { label: "Consumed", value: `${consumedPct}%`, sub: formatCurrencyValue(element.budgetConsumed), icon: TrendingUp },
     { label: "Usage YTD", value: formatNumber(element.usageYTD), sub: "postings", icon: Activity },
     { label: "Entity Coverage", value: `${element.entityAssignments.length}`, sub: "entities", icon: Building },
     { label: "Milestones", value: `${element.milestones.length}`, sub: "defined", icon: Target },
   ];
 
   return (
-    <div className="space-y-4" data-testid="page-wbs-element-detail">
+    <div className="space-y-6" data-testid="page-wbs-element-detail">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
         <span>/</span>
@@ -218,8 +152,8 @@ export default function WBSElementDetail() {
               >
                 {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <ErpBadge erp={element.erp} />
-              <WBSStatusBadge status={element.status} />
+              <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{element.erp}</Badge>
+              <StatusBadge status={element.status} />
             </div>
             <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-description">{element.description}</p>
             <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
@@ -254,14 +188,6 @@ export default function WBSElementDetail() {
                 <Copy className="h-4 w-4 mr-2" />
                 Duplicate WBS Element
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <ShieldCheck className="h-4 w-4 mr-2" />
-                Run Validation
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <FileText className="h-4 w-4 mr-2" />
-                View All Postings
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -274,17 +200,17 @@ export default function WBSElementDetail() {
         entityId={element.wbsCode}
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
-          <Card key={kpi.label} className="p-3" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
+          <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
             <div className="flex items-center gap-2 mb-1">
-              <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
-              <p className="text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
+              <kpi.icon className="h-4 w-4 text-muted-foreground" />
+              <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
-            <p className={`text-base font-bold ${kpi.label === "Consumed" && consumedPct > 90 ? "text-[#E53935]" : kpi.label === "Consumed" && consumedPct > 75 ? "text-[#F59E0B]" : "text-foreground"}`}>
+            <p className={`text-lg font-bold ${kpi.label === "Consumed" && consumedPct > 90 ? "text-[#E53935]" : kpi.label === "Consumed" && consumedPct > 75 ? "text-[#F59E0B]" : "text-foreground"}`}>
               {kpi.value}
             </p>
-            {kpi.sub && <p className="text-[11px] text-muted-foreground">{kpi.sub}</p>}
+            {kpi.sub && <p className="text-xs text-muted-foreground">{kpi.sub}</p>}
           </Card>
         ))}
       </div>
@@ -312,83 +238,49 @@ export default function WBSElementDetail() {
       </div>
 
       {activeTab === "overview" && (
-        <div className="space-y-4 max-w-4xl" data-testid="tab-content-overview">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Project Code Identity</CardTitle>
-              <FieldSourceBadge source="erp" />
-            </CardHeader>
-            <CardContent>
-              <LockedField label="Project Code" value={element.wbsCode} />
-              <LockedField label="Description" value={element.description} />
-              <LockedField label="Hierarchy Level" value={`Level ${element.hierarchyLevel}`} />
-              <LockedField label="Parent WBS" value={element.parentWBS || "None (Top-level)"} />
-              <LockedField label="Responsible PM" value={element.responsiblePM} />
-              <LockedField label="Primary Entity Code" value={element.companyCode} />
-              <LockedField label="Valid From" value={formatDate(element.validFrom)} />
-              <LockedField label="Valid To" value={element.validTo ? formatDate(element.validTo) : "No expiry"} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Entity Assignments</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Entity Code</TableHead>
-                    <TableHead>Entity Name</TableHead>
-                    <TableHead>Currency</TableHead>
-                    <TableHead>ERP</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {element.entityAssignments.map((entity) => (
-                    <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
-                      <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
-                      <TableCell className="text-sm">{entity.name}</TableCell>
-                      <TableCell className="text-sm">{entityCurrencyMap[entity.code] || "USD"}</TableCell>
-                      <TableCell><ErpBadge erp={entity.erp} /></TableCell>
-                      <TableCell>
-                        <StatusPill status={entity.status} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-
-          {childElements.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="tab-content-overview">
+          <div className="lg:col-span-2 space-y-6">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Child WBS Elements</CardTitle>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">WBS Identity</CardTitle>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+              </CardHeader>
+              <CardContent>
+                <LockedField label="WBS Code" value={element.wbsCode} />
+                <LockedField label="Description" value={element.description} />
+                <LockedField label="Hierarchy Level" value={`Level ${element.hierarchyLevel}`} />
+                <LockedField label="Parent WBS" value={element.parentWBS || "None (Top-level)"} />
+                <LockedField label="Responsible PM" value={element.responsiblePM} />
+                <LockedField label="Primary Company Code" value={element.companyCode} />
+                <LockedField label="Valid From" value={formatDate(element.validFrom)} />
+                <LockedField label="Valid To" value={element.validTo ? formatDate(element.validTo) : "No expiry"} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Entity Assignments</CardTitle>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Project Code</TableHead>
-                      <TableHead>Description</TableHead>
-                      <TableHead>PM</TableHead>
-                      <TableHead>Budget</TableHead>
+                      <TableHead>Entity Code</TableHead>
+                      <TableHead>Entity Name</TableHead>
+                      <TableHead>ERP</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {childElements.map((child) => (
-                      <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
-                        <TableCell className="font-mono text-sm font-medium">
-                          <Link href={`/master-data/wbs-elements/${child.id}`} data-testid={`link-child-wbs-${child.id}`}>{child.wbsCode}</Link>
-                        </TableCell>
-                        <TableCell className="text-sm">{child.description}</TableCell>
-                        <TableCell className="text-sm">{child.responsiblePM}</TableCell>
-                        <TableCell className="text-sm font-medium">{formatCurrencyValue(child.budget, "USD")}</TableCell>
+                    {element.entityAssignments.map((entity) => (
+                      <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
+                        <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
+                        <TableCell className="text-sm">{entity.name}</TableCell>
+                        <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
                         <TableCell>
-                          <WBSStatusBadge status={child.status} />
+                          <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                            {entity.status === "active" ? "Active" : "Blocked"}
+                          </Badge>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -396,107 +288,171 @@ export default function WBSElementDetail() {
                 </Table>
               </CardContent>
             </Card>
-          )}
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Budget Configuration</CardTitle>
-              <FieldSourceBadge source="erp" />
-            </CardHeader>
-            <CardContent>
-              <LockedField label="Total Budget" value={formatCurrencyValue(element.budget, "USD")} />
-              <LockedField label="Budget Consumed" value={`${formatCurrencyValue(element.budgetConsumed, "USD")} (${consumedPct}%)`} />
-              <LockedField label="Remaining Budget" value={formatCurrencyValue(remainingBudget, "USD")} />
-              <LockedField label="ERP System" value={element.erp} />
-            </CardContent>
-          </Card>
+            {childElements.length > 0 && (
+              <Card>
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-base">Child WBS Elements</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>WBS Code</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>PM</TableHead>
+                        <TableHead>Budget</TableHead>
+                        <TableHead>Status</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {childElements.map((child) => (
+                        <TableRow key={child.id} data-testid={`row-child-${child.id}`}>
+                          <TableCell className="font-mono text-sm font-medium">
+                            <Link href={`/master-data/wbs-elements/${child.id}`} data-testid={`link-child-wbs-${child.id}`}>{child.wbsCode}</Link>
+                          </TableCell>
+                          <TableCell className="text-sm">{child.description}</TableCell>
+                          <TableCell className="text-sm">{child.responsiblePM}</TableCell>
+                          <TableCell className="text-sm font-medium">{formatCurrencyValue(child.budget)}</TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${
+                              child.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" :
+                              child.status === "critical" ? "bg-[#E53935]/10 text-[#E53935]" :
+                              child.status === "on_hold" ? "bg-[#F59E0B]/10 text-[#F59E0B]" :
+                              "bg-[#6B7280]/10 text-[#6B7280]"
+                            }`}>
+                              {child.status === "active" ? "Active" : child.status === "critical" ? "Critical" : child.status === "on_hold" ? "On Hold" : "Completed"}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            )}
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Budget Summary</CardTitle>
-              <FieldSourceBadge source="insights" />
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Total Budget</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(element.budget, "USD")}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Consumed</span>
-                <span className={`text-sm font-semibold ${consumedPct > 90 ? "text-[#E53935]" : consumedPct > 75 ? "text-[#F59E0B]" : ""}`}>
-                  {formatCurrencyValue(element.budgetConsumed, "USD")} ({consumedPct}%)
-                </span>
-              </div>
-              <div className="w-full bg-muted rounded-full h-2">
-                <div
-                  className={`h-2 rounded-full ${consumedPct > 90 ? "bg-[#E53935]" : consumedPct > 75 ? "bg-[#F59E0B]" : "bg-[#16A34A]"}`}
-                  style={{ width: `${Math.min(consumedPct, 100)}%` }}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Remaining</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(remainingBudget, "USD")}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Spend YTD</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(element.totalSpendYTD, "USD")}</span>
-              </div>
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">Budget Configuration</CardTitle>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+              </CardHeader>
+              <CardContent>
+                <LockedField label="Total Budget" value={formatCurrencyValue(element.budget)} />
+                <LockedField label="Budget Consumed" value={`${formatCurrencyValue(element.budgetConsumed)} (${consumedPct}%)`} />
+                <LockedField label="Remaining Budget" value={formatCurrencyValue(remainingBudget)} />
+                <LockedField label="ERP System" value={element.erp} />
+              </CardContent>
+            </Card>
+          </div>
 
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Milestones</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {element.milestones.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No milestones defined</p>
-              ) : (
-                element.milestones.map((milestone, i) => (
-                  <div key={i} className="flex items-center gap-2" data-testid={`milestone-${i}`}>
-                    <Target className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-sm">{milestone}</span>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Budget Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Total Budget</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(element.budget)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Consumed</span>
+                  <span className={`text-sm font-semibold ${consumedPct > 90 ? "text-[#E53935]" : consumedPct > 75 ? "text-[#F59E0B]" : ""}`}>
+                    {formatCurrencyValue(element.budgetConsumed)} ({consumedPct}%)
+                  </span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-2">
+                  <div
+                    className={`h-2 rounded-full ${consumedPct > 90 ? "bg-[#E53935]" : consumedPct > 75 ? "bg-[#F59E0B]" : "bg-[#16A34A]"}`}
+                    style={{ width: `${Math.min(consumedPct, 100)}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Remaining</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(remainingBudget)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Spend YTD</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(element.totalSpendYTD)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Milestones</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {element.milestones.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No milestones defined</p>
+                ) : (
+                  element.milestones.map((milestone, i) => (
+                    <div key={i} className="flex items-center gap-2" data-testid={`milestone-${i}`}>
+                      <Target className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span className="text-sm">{milestone}</span>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View in ERP
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-run-validation">
+                  <ShieldCheck className="h-4 w-4 mr-2" />
+                  Run Validation
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-postings">
+                  <FileText className="h-4 w-4 mr-2" />
+                  View All Postings
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
 
       {activeTab === "configuration" && (
-        <div className="space-y-4" data-testid="tab-content-configuration">
+        <div className="space-y-6" data-testid="tab-content-configuration">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
               <CardTitle className="text-base">ERP Configuration</CardTitle>
-              <FieldSourceBadge source="erp" />
+              <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">Read Only</Badge>
             </CardHeader>
             <CardContent>
               <LockedField label="ERP System" value={element.erp} />
-              <LockedField label="Project Code" value={element.wbsCode} />
+              <LockedField label="WBS Code" value={element.wbsCode} />
               <LockedField label="Hierarchy Level" value={`Level ${element.hierarchyLevel}`} />
               <LockedField label="Parent WBS" value={element.parentWBS || "None"} />
               <LockedField label="Responsible PM" value={element.responsiblePM} />
-              <LockedField label="Primary Entity Code" value={element.companyCode} />
-              <LockedField label="Total Budget" value={formatCurrencyValue(element.budget, "USD")} />
-              <LockedField label="Budget Consumed" value={`${formatCurrencyValue(element.budgetConsumed, "USD")} (${consumedPct}%)`} />
+              <LockedField label="Primary Company Code" value={element.companyCode} />
+              <LockedField label="Total Budget" value={formatCurrencyValue(element.budget)} />
+              <LockedField label="Budget Consumed" value={`${formatCurrencyValue(element.budgetConsumed)} (${consumedPct}%)`} />
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Project Timeline</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between py-2">
+              <div className="flex items-center justify-between py-2.5">
                 <span className="text-sm text-muted-foreground">Valid From</span>
                 <span className="text-sm font-medium">{formatDate(element.validFrom)}</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-t">
+              <div className="flex items-center justify-between py-2.5 border-t">
                 <span className="text-sm text-muted-foreground">Valid To</span>
                 <span className="text-sm font-medium">{element.validTo ? formatDate(element.validTo) : "No expiry"}</span>
               </div>
-              <div className="flex items-center justify-between py-2 border-t">
+              <div className="flex items-center justify-between py-2.5 border-t">
                 <span className="text-sm text-muted-foreground">Milestones</span>
                 <span className="text-sm font-medium">{element.milestones.join(", ")}</span>
               </div>
@@ -506,11 +462,10 @@ export default function WBSElementDetail() {
       )}
 
       {activeTab === "usage" && (
-        <div className="space-y-4" data-testid="tab-content-usage">
+        <div className="space-y-6" data-testid="tab-content-usage">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Usage Summary</CardTitle>
-              <FieldSourceBadge source="insights" />
             </CardHeader>
             <CardContent>
               <Table>
@@ -527,7 +482,7 @@ export default function WBSElementDetail() {
                   </TableRow>
                   <TableRow>
                     <TableCell className="text-sm">Total Spend YTD</TableCell>
-                    <TableCell className="text-sm font-semibold">{formatCurrencyValue(element.totalSpendYTD, "USD")}</TableCell>
+                    <TableCell className="text-sm font-semibold">{formatCurrencyValue(element.totalSpendYTD)}</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="text-sm">Budget Utilization</TableCell>
@@ -535,14 +490,14 @@ export default function WBSElementDetail() {
                   </TableRow>
                   <TableRow>
                     <TableCell className="text-sm">Remaining Budget</TableCell>
-                    <TableCell className="text-sm font-semibold">{formatCurrencyValue(remainingBudget, "USD")}</TableCell>
+                    <TableCell className="text-sm font-semibold">{formatCurrencyValue(remainingBudget)}</TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell className="text-sm">Entity Assignments</TableCell>
                     <TableCell className="text-sm font-semibold">{element.entityAssignments.length} entities</TableCell>
                   </TableRow>
                   <TableRow>
-                    <TableCell className="text-sm">Entity Codes</TableCell>
+                    <TableCell className="text-sm">Company Codes</TableCell>
                     <TableCell className="text-sm font-semibold">{element.companyCodes.join(", ")}</TableCell>
                   </TableRow>
                 </TableBody>
@@ -553,9 +508,9 @@ export default function WBSElementDetail() {
       )}
 
       {activeTab === "activity" && (
-        <div className="space-y-4" data-testid="tab-content-activity">
+        <div className="space-y-6" data-testid="tab-content-activity">
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Audit Trail</CardTitle>
             </CardHeader>
             <CardContent>

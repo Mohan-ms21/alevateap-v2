@@ -17,7 +17,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ChevronLeft,
   Copy,
@@ -35,85 +34,15 @@ import {
   BarChart3,
   ArrowUpRight,
   ArrowDownRight,
-  Info,
-  Settings,
 } from "lucide-react";
-import { currenciesData, entityCurrencyMap, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { currenciesData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
 import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "rate-history" | "usage" | "activity";
 
-function FieldSourceBadge({ source }: { source: "erp" | "insights" | "config" }) {
-  if (source === "erp") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-            <Lock className="h-3 w-3" />
-            ERP-Managed
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-[260px]">
-          <p className="text-xs">This data is synced from your ERP system and cannot be edited in Alevate. To change these values, update them in your ERP and sync again.</p>
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-  if (source === "insights") {
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-            <Info className="h-3 w-3" />
-            Alevate Insights
-          </Badge>
-        </TooltipTrigger>
-        <TooltipContent side="left" className="max-w-[260px]">
-          <p className="text-xs">This value is calculated by Alevate based on your invoice processing data. Updates automatically as new invoices are processed.</p>
-        </TooltipContent>
-      </Tooltip>
-    );
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Badge variant="secondary" className="text-[10px] gap-1 no-default-hover-elevate no-default-active-elevate cursor-help">
-          <Settings className="h-3 w-3" />
-          Alevate Config
-        </Badge>
-      </TooltipTrigger>
-      <TooltipContent side="left" className="max-w-[260px]">
-        <p className="text-xs">This field can be edited in Alevate and is used for insights and recommendations. Changes here do not sync back to your ERP.</p>
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
-function ErpBadge({ erp }: { erp: string }) {
-  const config: Record<string, { bg: string; text: string }> = {
-    SAP: { bg: "bg-[#DBEAFE]", text: "text-[#0070F3]" },
-    Oracle: { bg: "bg-[#FEE2E2]", text: "text-[#C74634]" },
-    NetSuite: { bg: "bg-[#CFFAFE]", text: "text-[#009EDB]" },
-    D365: { bg: "bg-[#F3F4F6]", text: "text-[#000000]" },
-  };
-  const c = config[erp] || { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]" };
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`}>{erp}</Badge>;
-}
-
-function StatusPill({ status }: { status: string }) {
-  const config: Record<string, { bg: string; text: string; label: string }> = {
-    active: { bg: "bg-[#DCFCE7]", text: "text-[#16A34A]", label: "Active" },
-    inactive: { bg: "bg-[#F3F4F6]", text: "text-[#6B7280]", label: "Inactive" },
-    blocked: { bg: "bg-[#FEE2E2]", text: "text-[#E53935]", label: "Blocked" },
-    expired: { bg: "bg-[#FEF3C7]", text: "text-[#F59E0B]", label: "Expired" },
-  };
-  const c = config[status] || config.inactive;
-  return <Badge className={`${c.bg} ${c.text} border-0 no-default-hover-elevate no-default-active-elevate`}>{c.label}</Badge>;
-}
-
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between py-2 border-b last:border-b-0">
+    <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
       <span className="text-sm text-muted-foreground flex items-center gap-1.5">
         <Lock className="h-3 w-3" />
         {label}
@@ -134,7 +63,7 @@ export default function CurrencyDetail() {
 
   if (!currency) {
     return (
-      <div className="space-y-4" data-testid="page-currency-not-found">
+      <div className="space-y-6" data-testid="page-currency-not-found">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Link href="/master-data/currencies" className="transition-colors flex items-center gap-1">
             <ChevronLeft className="h-3.5 w-3.5" />
@@ -165,6 +94,12 @@ export default function CurrencyDetail() {
     { id: "activity", label: "Activity" },
   ];
 
+  const statusColor = currency.status === "active"
+    ? "bg-[#16A34A]/10 text-[#16A34A]"
+    : currency.status === "stale"
+      ? "bg-[#F59E0B]/10 text-[#F59E0B]"
+      : "bg-[#6B7280]/10 text-[#6B7280]";
+
   const kpis = [
     { label: "Current Rate", value: currency.exchangeRate.toFixed(4), sub: `vs USD`, icon: DollarSign },
     { label: "30-Day Volatility", value: `${currency.volatility30d}%`, sub: `${currency.rateMin30d.toFixed(4)} - ${currency.rateMax30d.toFixed(4)}`, icon: BarChart3 },
@@ -174,7 +109,7 @@ export default function CurrencyDetail() {
   ];
 
   return (
-    <div className="space-y-4" data-testid="page-currency-detail">
+    <div className="space-y-6" data-testid="page-currency-detail">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
         <span>/</span>
@@ -199,8 +134,13 @@ export default function CurrencyDetail() {
               >
                 {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <FieldSourceBadge source="erp" />
-              <StatusPill status={currency.status === "stale" ? "expired" : currency.status} />
+              <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 no-default-hover-elevate no-default-active-elevate">
+                <Lock className="h-3 w-3 mr-1" />
+                ERP Managed
+              </Badge>
+              <Badge className={`${statusColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">
+                {currency.status === "active" ? "Active" : currency.status === "stale" ? "Stale" : "Inactive"}
+              </Badge>
             </div>
             <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-name">{currency.name}</p>
             <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
@@ -230,14 +170,6 @@ export default function CurrencyDetail() {
                 <Copy className="h-4 w-4 mr-2" />
                 Copy Currency Code
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Refresh Rate
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <FileText className="h-4 w-4 mr-2" />
-                View Transactions
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -250,17 +182,17 @@ export default function CurrencyDetail() {
         entityId={currency.code}
       />
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
-          <Card key={kpi.label} className="p-3" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
+          <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
             <div className="flex items-center gap-2 mb-1">
-              <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
-              <p className="text-[11px] font-medium text-muted-foreground">{kpi.label}</p>
+              <kpi.icon className="h-4 w-4 text-muted-foreground" />
+              <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
-            <p className={`text-base font-bold ${kpi.label === "30-Day Volatility" && currency.volatility30d > 3 ? "text-[#F59E0B]" : "text-foreground"}`}>
+            <p className={`text-lg font-bold ${kpi.label === "30-Day Volatility" && currency.volatility30d > 3 ? "text-[#F59E0B]" : "text-foreground"}`}>
               {kpi.value}
             </p>
-            {kpi.sub && <p className="text-[11px] text-muted-foreground">{kpi.sub}</p>}
+            {kpi.sub && <p className="text-xs text-muted-foreground">{kpi.sub}</p>}
           </Card>
         ))}
       </div>
@@ -288,128 +220,152 @@ export default function CurrencyDetail() {
       </div>
 
       {activeTab === "overview" && (
-        <div className="space-y-4 max-w-4xl" data-testid="tab-content-overview">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Currency Identity</CardTitle>
-              <FieldSourceBadge source="erp" />
-            </CardHeader>
-            <CardContent>
-              <LockedField label="Currency Code" value={currency.code} />
-              <LockedField label="Currency Name" value={currency.name} />
-              <LockedField label="ISO Numeric Code" value={currency.numericCode} />
-              <LockedField label="Minor Units" value={String(currency.minorUnits)} />
-              <LockedField label="Symbol" value={currency.symbol || "N/A"} />
-              <LockedField label="Countries" value={currency.countries} />
-              <LockedField label="Valid From" value={formatDate(currency.validFrom)} />
-              <LockedField label="Valid To" value={currency.validTo ? formatDate(currency.validTo) : "No expiry"} />
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="tab-content-overview">
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">Currency Identity</CardTitle>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+              </CardHeader>
+              <CardContent>
+                <LockedField label="Currency Code" value={currency.code} />
+                <LockedField label="Currency Name" value={currency.name} />
+                <LockedField label="ISO Numeric Code" value={currency.numericCode} />
+                <LockedField label="Minor Units" value={String(currency.minorUnits)} />
+                <LockedField label="Symbol" value={currency.symbol || "N/A"} />
+                <LockedField label="Countries" value={currency.countries} />
+                <LockedField label="Valid From" value={formatDate(currency.validFrom)} />
+                <LockedField label="Valid To" value={currency.validTo ? formatDate(currency.validTo) : "No expiry"} />
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Exchange Rate Configuration</CardTitle>
-              <FieldSourceBadge source="erp" />
-            </CardHeader>
-            <CardContent>
-              <LockedField label="Current Rate" value={currency.exchangeRate.toFixed(4)} />
-              <LockedField label="Rate Type" value={currency.rateType} />
-              <LockedField label="Rate Source" value={currency.rateSource} />
-              <LockedField label="Update Frequency" value={currency.updateFrequency} />
-              <LockedField label="Last Updated" value={currency.lastUpdated} />
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">Exchange Rate Configuration</CardTitle>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+              </CardHeader>
+              <CardContent>
+                <LockedField label="Current Rate" value={currency.exchangeRate.toFixed(4)} />
+                <LockedField label="Rate Type" value={currency.rateType} />
+                <LockedField label="Rate Source" value={currency.rateSource} />
+                <LockedField label="Update Frequency" value={currency.updateFrequency} />
+                <LockedField label="Last Updated" value={currency.lastUpdated} />
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Volatility</CardTitle>
-              <FieldSourceBadge source="insights" />
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">30-Day Volatility</span>
-                <span className={`text-sm font-semibold ${currency.volatility30d > 3 ? "text-[#F59E0B]" : "text-foreground"}`}>{currency.volatility30d}%</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">30-Day Low</span>
-                <span className="text-sm font-mono font-semibold">{currency.rateMin30d.toFixed(4)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">30-Day High</span>
-                <span className="text-sm font-mono font-semibold">{currency.rateMax30d.toFixed(4)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Range Spread</span>
-                <span className="text-sm font-mono font-semibold">{(currency.rateMax30d - currency.rateMin30d).toFixed(4)}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
-              <CardTitle className="text-base">Usage Summary</CardTitle>
-              <FieldSourceBadge source="insights" />
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Transactions YTD</span>
-                <span className="text-sm font-semibold">{formatNumber(currency.usageYTD)}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Total Value YTD</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(currency.totalValueYTD, "USD")}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Avg Invoice Value</span>
-                <span className="text-sm font-semibold">{formatCurrencyValue(currency.avgInvoiceValue, "USD")}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base">Entity Assignments</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {currency.entityAssignments.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">No entities assigned</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Entity Code</TableHead>
-                      <TableHead>Entity Name</TableHead>
-                      <TableHead>ERP</TableHead>
-                      <TableHead>Currency</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Default</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {currency.entityAssignments.map((entity) => (
-                      <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
-                        <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
-                        <TableCell className="text-sm">{entity.name}</TableCell>
-                        <TableCell><ErpBadge erp={entity.erp} /></TableCell>
-                        <TableCell className="font-mono text-sm">{entityCurrencyMap[entity.code] || "USD"}</TableCell>
-                        <TableCell><StatusPill status={entity.status} /></TableCell>
-                        <TableCell>
-                          {entity.isDefault && <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">Default</Badge>}
-                        </TableCell>
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Entity Assignments</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {currency.entityAssignments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground text-center py-4">No entities assigned</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Entity Code</TableHead>
+                        <TableHead>Entity Name</TableHead>
+                        <TableHead>ERP</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Default</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+                    </TableHeader>
+                    <TableBody>
+                      {currency.entityAssignments.map((entity) => (
+                        <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
+                          <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
+                          <TableCell className="text-sm">{entity.name}</TableCell>
+                          <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                              {entity.status === "active" ? "Active" : "Blocked"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            {entity.isDefault && <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">Default</Badge>}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-6">
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Volatility</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">30-Day Volatility</span>
+                  <span className={`text-sm font-semibold ${currency.volatility30d > 3 ? "text-[#F59E0B]" : "text-foreground"}`}>{currency.volatility30d}%</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">30-Day Low</span>
+                  <span className="text-sm font-mono font-semibold">{currency.rateMin30d.toFixed(4)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">30-Day High</span>
+                  <span className="text-sm font-mono font-semibold">{currency.rateMax30d.toFixed(4)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Range Spread</span>
+                  <span className="text-sm font-mono font-semibold">{(currency.rateMax30d - currency.rateMin30d).toFixed(4)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Usage Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Transactions YTD</span>
+                  <span className="text-sm font-semibold">{formatNumber(currency.usageYTD)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Total Value YTD</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(currency.totalValueYTD)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Avg Invoice Value</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(currency.avgInvoiceValue)}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View in ERP
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-refresh-rate">
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Refresh Rate
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-transactions">
+                  <FileText className="h-4 w-4 mr-2" />
+                  View Transactions
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
 
       {activeTab === "rate-history" && (
-        <div className="space-y-4" data-testid="tab-content-rate-history">
+        <div className="space-y-6" data-testid="tab-content-rate-history">
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Rate Change History</CardTitle>
             </CardHeader>
             <CardContent>
@@ -451,14 +407,13 @@ export default function CurrencyDetail() {
       )}
 
       {activeTab === "usage" && (
-        <div className="space-y-4" data-testid="tab-content-usage">
+        <div className="space-y-6" data-testid="tab-content-usage">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Usage Statistics</CardTitle>
-              <FieldSourceBadge source="insights" />
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-3">
                   <h4 className="text-sm font-medium">Transaction Volume</h4>
                   <div className="flex items-center justify-between">
@@ -474,11 +429,11 @@ export default function CurrencyDetail() {
                   <h4 className="text-sm font-medium">Value Metrics</h4>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Total Value YTD</span>
-                    <span className="text-sm font-semibold">{formatCurrencyValue(currency.totalValueYTD, "USD")}</span>
+                    <span className="text-sm font-semibold">{formatCurrencyValue(currency.totalValueYTD)}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Avg Invoice</span>
-                    <span className="text-sm font-semibold">{formatCurrencyValue(currency.avgInvoiceValue, "USD")}</span>
+                    <span className="text-sm font-semibold">{formatCurrencyValue(currency.avgInvoiceValue)}</span>
                   </div>
                 </div>
                 <div className="space-y-3">
@@ -499,9 +454,9 @@ export default function CurrencyDetail() {
       )}
 
       {activeTab === "activity" && (
-        <div className="space-y-4" data-testid="tab-content-activity">
+        <div className="space-y-6" data-testid="tab-content-activity">
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-4">
               <CardTitle className="text-base">Audit Trail</CardTitle>
             </CardHeader>
             <CardContent>

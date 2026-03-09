@@ -45,22 +45,22 @@ type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   if (status === "blocked") {
-    return <Badge variant="secondary" className="bg-[#FEE2E2] text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Blocked</Badge>;
+    return <Badge variant="secondary" className="bg-[#E53935]/10 text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Blocked</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
+  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
 
 function AccountTypeBadge({ type }: { type: string }) {
   if (type === "P&L") {
-    return <Badge variant="secondary" className="bg-[#DBEAFE] text-[#1D4ED8] border-0 no-default-hover-elevate no-default-active-elevate">P&L</Badge>;
+    return <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">P&L</Badge>;
   }
   if (type === "Balance Sheet") {
-    return <Badge variant="secondary" className="bg-[#D1FAE5] text-[#059669] border-0 no-default-hover-elevate no-default-active-elevate">Balance Sheet</Badge>;
+    return <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">Balance Sheet</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">{type}</Badge>;
+  return <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{type}</Badge>;
 }
 
 export default function GLAccountsList() {
@@ -198,10 +198,10 @@ export default function GLAccountsList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Entity Codes" />
+              <SelectValue placeholder="All Company Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Entity Codes</SelectItem>
+              <SelectItem value="all">All Company Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}
@@ -235,7 +235,7 @@ export default function GLAccountsList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("accountType")} data-testid="th-account-type">
                 <span className="flex items-center gap-1">Type <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
-              <TableHead>Entity Codes</TableHead>
+              <TableHead>Company Codes</TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("status")} data-testid="th-status">
                 <span className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>

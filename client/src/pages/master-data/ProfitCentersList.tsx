@@ -42,12 +42,12 @@ type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   if (status === "blocked") {
-    return <Badge variant="secondary" className="bg-[#FEE2E2] text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Blocked</Badge>;
+    return <Badge variant="secondary" className="bg-[#E53935]/10 text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Blocked</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
+  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
 
 export default function ProfitCentersList() {
@@ -185,10 +185,10 @@ export default function ProfitCentersList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Entity Codes" />
+              <SelectValue placeholder="All Company Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Entity Codes</SelectItem>
+              <SelectItem value="all">All Company Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}
@@ -221,7 +221,7 @@ export default function ProfitCentersList() {
                 <span className="flex items-center gap-1">Segment <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("controllingArea")} data-testid="th-controlling-area">
-                <span className="flex items-center gap-1">Management Area <ArrowUpDown className="h-3 w-3" /></span>
+                <span className="flex items-center gap-1">Controlling Area <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("responsiblePerson")} data-testid="th-responsible-person">
                 <span className="flex items-center gap-1">Responsible Person <ArrowUpDown className="h-3 w-3" /></span>

@@ -45,12 +45,12 @@ type QuickView = "all" | "stale" | "active" | "multi";
 
 function RateStatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   if (status === "stale") {
-    return <Badge variant="secondary" className="bg-[#FEF3C7] text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">Stale</Badge>;
+    return <Badge variant="secondary" className="bg-[#F59E0B]/10 text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">Stale</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
+  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
 
 export default function CurrenciesList() {
@@ -191,10 +191,10 @@ export default function CurrenciesList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Entity Codes" />
+              <SelectValue placeholder="All Company Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Entity Codes</SelectItem>
+              <SelectItem value="all">All Company Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}
