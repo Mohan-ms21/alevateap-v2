@@ -14,11 +14,24 @@ import {
   AlertTriangle,
   Clock,
   XCircle,
-  Layers,
   ShieldAlert,
   Link2Off,
+  CircleAlert,
+  BarChart3,
+  Briefcase,
+  Activity,
 } from "lucide-react";
-import { entitySummaries, companyCodeScopes, formatNumber, glAccountsData } from "@/data/masterDataMockData";
+import {
+  entitySummaries,
+  companyCodeScopes,
+  formatNumber,
+  glAccountsData,
+  taxCodesData,
+  costCentersData,
+  profitCentersData,
+  paymentTermsData,
+  currenciesData,
+} from "@/data/masterDataMockData";
 import type { EntitySummary } from "@/data/masterDataMockData";
 
 const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "order-numbers", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms"]);
@@ -105,29 +118,68 @@ function EntityCard({ entity }: { entity: EntitySummary }) {
 export default function MasterDataLanding() {
   const [scope, setScope] = useState("all");
 
-  const filteredGLAccounts = useMemo(() => {
-    if (scope === "all") return glAccountsData;
-    return glAccountsData.filter(a => a.companyCodes.includes(scope));
-  }, [scope]);
-
   const scopeLabel = scope === "all" ? "all entities" : scope;
 
-  const totalRecords = useMemo(() => {
-    if (scope === "all") return entitySummaries.reduce((sum, e) => sum + e.recordCount, 0);
-    return filteredGLAccounts.length + entitySummaries.filter(e => e.id !== "gl-accounts").reduce((sum, e) => sum + e.recordCount, 0);
-  }, [scope, filteredGLAccounts]);
+  const actionRequired = useMemo(() => {
+    const unmapped = entitySummaries.reduce((s, e) => s + e.unmappedCodes, 0);
+    const valErrors = entitySummaries.reduce((s, e) => s + e.validationErrors, 0);
+    const expiredTax = taxCodesData.filter(t => t.status === "expired").length;
+    const blockedGL = glAccountsData.filter(a => a.status === "blocked").length;
+    const inactiveCCs = costCentersData.filter(c => c.status === "inactive").length;
+    const inactivePCs = profitCentersData.filter(p => p.status === "inactive").length;
+    return unmapped + valErrors + expiredTax + blockedGL + inactiveCCs + inactivePCs;
+  }, []);
 
-  const validationErrors = entitySummaries.reduce((sum, e) => sum + e.validationErrors, 0);
-  const unmappedCodes = entitySummaries.reduce((sum, e) => sum + e.unmappedCodes, 0);
-  const staleDataCount = entitySummaries.filter(e => e.lastSyncMinutesAgo > 360).length;
-  const activeEntityCount = entitySummaries.filter(e => e.recordCount > 0).length;
+  const dataCompleteness = useMemo(() => {
+    const totalRecords = entitySummaries.reduce((s, e) => s + e.recordCount, 0);
+    const issueRecords = entitySummaries.reduce((s, e) => s + e.validationErrors + e.unmappedCodes, 0);
+    return Math.round(((totalRecords - issueRecords) / totalRecords) * 100);
+  }, []);
+
+  const activeUsage = useMemo(() => {
+    const totalEntities = entitySummaries.length;
+    const activeEntities = entitySummaries.filter(e => e.recordCount > 0 && e.lastSyncMinutesAgo < 360).length;
+    return { active: activeEntities, total: totalEntities, rate: Math.round((activeEntities / totalEntities) * 100) };
+  }, []);
+
+  const syncHealth = useMemo(() => {
+    const total = entitySummaries.length;
+    const fresh = entitySummaries.filter(e => e.lastSyncMinutesAgo < 360).length;
+    return { fresh, total };
+  }, []);
+
+  const riskIndicators = useMemo(() => {
+    const blockedAccounts = glAccountsData.filter(a => a.status === "blocked").length;
+    const expiredTax = taxCodesData.filter(t => t.status === "expired").length;
+    const volatileCurrencies = currenciesData.filter(c => c.status === "stale").length;
+    const inactiveTerms = paymentTermsData.filter(t => t.status === "inactive").length;
+    return blockedAccounts + expiredTax + volatileCurrencies + inactiveTerms;
+  }, []);
+
+  function actionRequiredColor(val: number) {
+    if (val < 10) return "text-[#16A34A]";
+    if (val < 50) return "text-[#F59E0B]";
+    return "text-[#E53935]";
+  }
+
+  function syncHealthColor(fresh: number, total: number) {
+    if (fresh === total) return "text-[#16A34A]";
+    if (fresh >= total - 2) return "text-[#F59E0B]";
+    return "text-[#E53935]";
+  }
+
+  function riskColor(val: number) {
+    if (val === 0) return "text-[#16A34A]";
+    if (val <= 5) return "text-[#F59E0B]";
+    return "text-[#E53935]";
+  }
 
   const kpiCards = [
-    { label: "Total Records", value: formatNumber(totalRecords), icon: Database, color: "text-foreground" },
-    { label: "Entity Coverage", value: `${activeEntityCount} / ${entitySummaries.length}`, icon: Layers, color: "text-foreground" },
-    { label: "Stale Data", value: `${staleDataCount} entities`, icon: Clock, color: staleDataCount > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
-    { label: "Validation Errors", value: `${validationErrors}`, icon: ShieldAlert, color: validationErrors > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
-    { label: "Unmapped Codes", value: `${unmappedCodes}`, icon: Link2Off, color: unmappedCodes > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
+    { label: "Action Required", value: `${actionRequired}`, sublabel: "Require attention", icon: CircleAlert, color: actionRequiredColor(actionRequired) },
+    { label: "Data Completeness", value: `${dataCompleteness}%`, sublabel: "Target: 95%", icon: BarChart3, color: dataCompleteness >= 95 ? "text-[#16A34A]" : dataCompleteness >= 85 ? "text-[#F59E0B]" : "text-[#E53935]" },
+    { label: "Active Usage", value: `${activeUsage.active} / ${activeUsage.total}`, sublabel: "Used in last 30d", icon: Briefcase, color: "text-foreground" },
+    { label: "Sync Health", value: `${syncHealth.fresh} / ${syncHealth.total}`, sublabel: "Entities synced", icon: Activity, color: syncHealthColor(syncHealth.fresh, syncHealth.total) },
+    { label: "Risk Indicators", value: riskIndicators === 0 ? "None" : `${riskIndicators} issues`, sublabel: riskIndicators === 0 ? "No risks detected" : "Require review", icon: AlertTriangle, color: riskColor(riskIndicators) },
   ];
 
   const regionGroups = {
@@ -196,6 +248,7 @@ export default function MasterDataLanding() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`} data-testid={`text-kpi-value-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>{kpi.value}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5" data-testid={`text-kpi-sublabel-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>{kpi.sublabel}</p>
           </Card>
         ))}
       </div>

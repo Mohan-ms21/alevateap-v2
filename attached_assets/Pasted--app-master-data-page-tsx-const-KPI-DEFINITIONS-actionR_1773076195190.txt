@@ -1,0 +1,84 @@
+// /app/master-data/page.tsx
+
+const KPI_DEFINITIONS = {
+  actionRequired: {
+    label: 'Action Required',
+    icon: '🚨',
+    calculation: () => {
+      return (
+        unmappedCodes.length +
+        validationErrors.length +
+        missingMandatoryFields.length +
+        duplicateRecords.length +
+        expiredRecords.length +
+        conflictingRecords.length
+      );
+    },
+    colorLogic: (value) => {
+      if (value < 10) return 'green';
+      if (value < 50) return 'amber';
+      return 'red';
+    },
+    clickAction: () => openActionRequiredQueue(),
+    sublabel: 'Require attention',
+  },
+  
+  dataCompleteness: {
+    label: 'Data Completeness',
+    icon: '📊',
+    calculation: () => {
+      const completeRecords = records.filter(isComplete);
+      return Math.round((completeRecords.length / records.length) * 100);
+    },
+    target: 95,
+    format: 'percentage',
+    trend: 'vs last week',
+    sublabel: 'Target: 95%',
+  },
+  
+  activeUsage: {
+    label: 'Active Usage',
+    icon: '💼',
+    calculation: () => {
+      const active = records.filter(r => r.lastUsedInInvoice > thirtyDaysAgo);
+      return `${active.length} / ${records.length}`;
+    },
+    utilizationRate: () => (activeRecords / totalRecords) * 100,
+    sublabel: 'Used in last 30d',
+  },
+  
+  syncHealth: {
+    label: 'Sync Health',
+    icon: '🔄',
+    calculation: () => {
+      const fresh = entities.filter(e => isFresh(e, syncThresholds[e.type]));
+      return `${fresh.length} / ${entities.length} entities`;
+    },
+    colorLogic: (freshCount, totalCount) => {
+      if (freshCount === totalCount) return 'green';
+      if (freshCount >= totalCount - 2) return 'amber';
+      return 'red';
+    },
+    clickAction: () => openSyncStatusModal(),
+  },
+  
+  riskIndicators: {
+    label: 'Risk Indicators',
+    icon: '⚠️',
+    calculation: () => {
+      return (
+        blockedAccounts.length +
+        expiredPaymentTerms.length +
+        volatileCurrencies.length +
+        missingTaxJurisdictions.length +
+        conflictingDuplicates.length
+      );
+    },
+    severity: (value) => {
+      if (value === 0) return { label: 'None', color: 'green' };
+      if (value <= 5) return { label: `${value} issues`, color: 'amber' };
+      return { label: `${value} critical`, color: 'red' };
+    },
+    clickAction: () => openRiskDashboard(),
+  },
+};
