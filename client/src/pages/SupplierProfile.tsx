@@ -7,6 +7,21 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -103,6 +118,7 @@ interface BankAccount {
 interface VatAccount {
   supplierCountry: string;
   vatRegistrationNumber: string;
+  source?: "erp" | "alevate";
 }
 
 interface Contact {
@@ -2031,6 +2047,18 @@ export default function SupplierProfile() {
   const [editData, setEditData] = useState<EditableSupplierFields | null>(null);
   const [watchlistFlag, setWatchlistFlag] = useState(supplier?.watchlistFlag ?? false);
   const [trustScore, setTrustScore] = useState(supplier?.vendorTrustScore ?? "medium");
+  const [pendingTrustValue, setPendingTrustValue] = useState<string | null>(null);
+  const [trustJustification, setTrustJustification] = useState("");
+  const [showTrustDialog, setShowTrustDialog] = useState(false);
+  const [internalNotes, setInternalNotes] = useState(supplier?.internalNotes ?? []);
+  const [contacts, setContacts] = useState(supplier?.contacts ?? []);
+  const [showAddContactModal, setShowAddContactModal] = useState(false);
+  const [editingContact, setEditingContact] = useState<Contact | null>(null);
+  const [editingContactIndex, setEditingContactIndex] = useState<number | null>(null);
+  const [showDeleteContactDialog, setShowDeleteContactDialog] = useState(false);
+  const [deletingContactIndex, setDeletingContactIndex] = useState<number | null>(null);
+  const [showAddVATModal, setShowAddVATModal] = useState(false);
+  const [vatAccounts, setVatAccounts] = useState(supplier?.vatAccounts ?? []);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -2039,6 +2067,9 @@ export default function SupplierProfile() {
     if (supplier) {
       setWatchlistFlag(supplier.watchlistFlag);
       setTrustScore(supplier.vendorTrustScore);
+      setInternalNotes(supplier.internalNotes);
+      setContacts(supplier.contacts);
+      setVatAccounts(supplier.vatAccounts);
     }
   }, [supplierId]);
 
@@ -2071,6 +2102,58 @@ export default function SupplierProfile() {
   const updateField = useCallback(<K extends keyof EditableSupplierFields>(field: K, value: EditableSupplierFields[K]) => {
     setEditData((prev) => prev ? { ...prev, [field]: value } : prev);
   }, []);
+
+  const handleTrustDropdownChange = (newValue: string) => {
+    if (newValue !== trustScore) {
+      setPendingTrustValue(newValue);
+      setTrustJustification("");
+      setShowTrustDialog(true);
+    }
+  };
+
+  const handleTrustConfirm = () => {
+    if (pendingTrustValue && trustJustification.trim().length >= 10) {
+      setTrustScore(pendingTrustValue);
+      setShowTrustDialog(false);
+      setPendingTrustValue(null);
+      setTrustJustification("");
+      toast({ title: `Vendor Trust updated to ${pendingTrustValue === "high" ? "High" : pendingTrustValue === "medium" ? "Medium" : "Low"}`, description: "Change logged to Activity." });
+    }
+  };
+
+  const handleAddNote = (text: string) => {
+    const newNote = { text, author: "Mohanraja Sivakumar", date: new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) };
+    setInternalNotes(prev => [newNote, ...prev]);
+    toast({ title: "Note added" });
+  };
+
+  const handleSaveContact = (form: Omit<Contact, "source">) => {
+    const contact: Contact = { ...form, source: "alevate" as const };
+    if (editingContactIndex !== null) {
+      setContacts(prev => prev.map((c, i) => i === editingContactIndex ? contact : c));
+      toast({ title: "Contact updated" });
+    } else {
+      setContacts(prev => [...prev, contact]);
+      toast({ title: "Contact added" });
+    }
+    setShowAddContactModal(false);
+    setEditingContact(null);
+    setEditingContactIndex(null);
+  };
+
+  const handleDeleteContact = () => {
+    if (deletingContactIndex !== null) {
+      setContacts(prev => prev.filter((_, i) => i !== deletingContactIndex));
+      toast({ title: "Contact deleted" });
+    }
+    setShowDeleteContactDialog(false);
+    setDeletingContactIndex(null);
+  };
+
+  const handleAddVAT = (country: string, vatNumber: string) => {
+    setVatAccounts(prev => [...prev, { supplierCountry: country, vatRegistrationNumber: vatNumber, source: "alevate" as const }]);
+    toast({ title: "VAT account added" });
+  };
 
   if (!supplier) {
     return (
@@ -2107,6 +2190,7 @@ export default function SupplierProfile() {
   };
 
   return (
+    <>
     <div className="flex flex-col h-full overflow-auto bg-background" data-testid="page-supplier-profile">
       <div className="px-6 pt-4 pb-2">
         <nav className="flex items-center gap-1 text-[13px]" data-testid="breadcrumb">
@@ -2163,14 +2247,14 @@ export default function SupplierProfile() {
                   onClick={() => {
                     const next = !watchlistFlag;
                     setWatchlistFlag(next);
-                    toast({ title: next ? "Added to Watchlist" : "Removed from Watchlist" });
+                    toast({ title: next ? "Added to your Watchlist" : "Removed from your Watchlist" });
                   }}
                   data-testid="button-watchlist-toggle"
                 >
                   {watchlistFlag ? <Star className="h-4 w-4 text-[#F59E0B]" /> : <StarOff className="h-4 w-4" />}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{watchlistFlag ? "Remove from Watchlist" : "Add to Watchlist"}</TooltipContent>
+              <TooltipContent>{watchlistFlag ? "Remove from My Watchlist" : "Add to My Watchlist"}</TooltipContent>
             </Tooltip>
             {isEditing ? (
               <>
@@ -2276,7 +2360,7 @@ export default function SupplierProfile() {
       </div>
 
       <div className="flex-1 p-6">
-        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} setTrustScore={setTrustScore} />}
+        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} onTrustChange={handleTrustDropdownChange} internalNotes={internalNotes} onAddNote={handleAddNote} />}
         {activeTab === "identity" && (
           <IdentityTab
             supplier={supplier}
@@ -2297,10 +2381,17 @@ export default function SupplierProfile() {
           />
         )}
         {activeTab === "contacts" && (
-          <ContactsTab supplier={supplier} toast={toast} />
+          <ContactsTab
+            supplier={supplier}
+            contacts={contacts}
+            toast={toast}
+            onAddContact={() => { setEditingContact(null); setEditingContactIndex(null); setShowAddContactModal(true); }}
+            onEditContact={(contact, idx) => { setEditingContact(contact); setEditingContactIndex(idx); setShowAddContactModal(true); }}
+            onDeleteContact={(idx) => { setDeletingContactIndex(idx); setShowDeleteContactDialog(true); }}
+          />
         )}
         {activeTab === "tax" && (
-          <TaxComplianceTab supplier={supplier} />
+          <TaxComplianceTab supplier={supplier} vatAccounts={vatAccounts} onAddVAT={() => setShowAddVATModal(true)} onDeleteVAT={(idx) => { setVatAccounts(prev => prev.filter((_, i) => i !== idx)); toast({ title: "VAT account removed" }); }} />
         )}
         {activeTab === "portal" && (
           <PortalTab supplier={supplier} toast={toast} />
@@ -2310,6 +2401,311 @@ export default function SupplierProfile() {
         )}
       </div>
     </div>
+
+    <Dialog open={showTrustDialog} onOpenChange={(open) => { if (!open) { setShowTrustDialog(false); setPendingTrustValue(null); } }}>
+      <DialogContent className="sm:max-w-[450px]">
+        <DialogHeader>
+          <DialogTitle>Override Vendor Trust Score</DialogTitle>
+          <DialogDescription>
+            You are changing the trust score from <strong>{trustScore === "high" ? "High" : trustScore === "medium" ? "Medium" : "Low"}</strong> to{" "}
+            <strong>{pendingTrustValue === "high" ? "High" : pendingTrustValue === "medium" ? "Medium" : "Low"}</strong>. A justification is required and will be logged to the Activity feed.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3 py-4">
+          <div className="flex items-center justify-center gap-3 py-2">
+            <Badge variant="outline" className="text-sm">{trustScore === "high" ? "High" : trustScore === "medium" ? "Medium" : "Low"}</Badge>
+            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            <Badge className={`text-sm ${pendingTrustValue === "high" ? "bg-green-600" : pendingTrustValue === "medium" ? "bg-amber-500" : "bg-red-500"}`}>
+              {pendingTrustValue === "high" ? "High" : pendingTrustValue === "medium" ? "Medium" : "Low"}
+            </Badge>
+          </div>
+          <div className="space-y-2">
+            <Label>Justification <span className="text-destructive">*</span></Label>
+            <Textarea
+              placeholder="Explain why this trust score is being changed (minimum 10 characters)..."
+              value={trustJustification}
+              onChange={(e) => setTrustJustification(e.target.value)}
+              className="min-h-[80px]"
+              autoFocus
+              data-testid="input-trust-justification"
+            />
+            <p className="text-xs text-muted-foreground">{trustJustification.length}/10 minimum characters</p>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => { setShowTrustDialog(false); setPendingTrustValue(null); }}>Cancel</Button>
+          <Button onClick={handleTrustConfirm} disabled={trustJustification.trim().length < 10} data-testid="button-confirm-trust-override">Confirm Override</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <AddContactModal
+      isOpen={showAddContactModal}
+      onClose={() => { setShowAddContactModal(false); setEditingContact(null); setEditingContactIndex(null); }}
+      onSave={handleSaveContact}
+      editingContact={editingContact}
+    />
+
+    <DeleteContactDialog
+      isOpen={showDeleteContactDialog}
+      onClose={() => { setShowDeleteContactDialog(false); setDeletingContactIndex(null); }}
+      onConfirm={handleDeleteContact}
+      contactName={deletingContactIndex !== null ? contacts[deletingContactIndex]?.contactFullName || "" : ""}
+    />
+
+    <AddVATAccountModal
+      isOpen={showAddVATModal}
+      onClose={() => setShowAddVATModal(false)}
+      onSave={handleAddVAT}
+    />
+    </>
+  );
+}
+
+function InternalNotesCard({ notes, onAddNote }: { notes: { text: string; author: string; date: string }[]; onAddNote: (text: string) => void }) {
+  const [isAdding, setIsAdding] = useState(false);
+  const [noteText, setNoteText] = useState("");
+
+  const handleSave = () => {
+    if (noteText.trim()) {
+      onAddNote(noteText.trim());
+      setNoteText("");
+      setIsAdding(false);
+    }
+  };
+
+  return (
+    <SectionCard title="Internal Notes">
+      <div className="space-y-3">
+        {!isAdding ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsAdding(true)}
+            data-testid="button-add-note"
+          >
+            <Plus className="h-4 w-4 mr-1.5" />
+            Add Note
+          </Button>
+        ) : (
+          <div className="space-y-2">
+            <Textarea
+              placeholder="Type your note here..."
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              className="min-h-[80px]"
+              autoFocus
+              data-testid="input-note-text"
+            />
+            <div className="flex items-center gap-2">
+              <Button size="sm" onClick={handleSave} disabled={!noteText.trim()} data-testid="button-save-note">
+                <Save className="h-3.5 w-3.5 mr-1.5" />
+                Save
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => { setIsAdding(false); setNoteText(""); }} data-testid="button-cancel-note">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {notes.length > 0 ? (
+          notes.map((note, i) => (
+            <div key={i} className="bg-secondary/50 rounded-md p-3" data-testid={`note-item-${i}`}>
+              <p className="text-sm italic text-foreground">&ldquo;{note.text}&rdquo;</p>
+              <p className="text-xs text-muted-foreground mt-1">&mdash; {note.author} &middot; {note.date}</p>
+            </div>
+          ))
+        ) : !isAdding ? (
+          <p className="text-sm text-muted-foreground py-2">No internal notes yet.</p>
+        ) : null}
+      </div>
+    </SectionCard>
+  );
+}
+
+function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (form: Omit<Contact, "source">) => void;
+  editingContact: Contact | null;
+}) {
+  const [formData, setFormData] = useState({
+    contactType: "",
+    contactFullName: "",
+    contactEmail: "",
+    contactAddress: "",
+    contactCity: "",
+    contactRegion: "",
+    contactPostalcode: "",
+    contactCountryCode: "",
+  });
+
+  useEffect(() => {
+    if (isOpen) {
+      if (editingContact) {
+        setFormData({
+          contactType: editingContact.contactType,
+          contactFullName: editingContact.contactFullName,
+          contactEmail: editingContact.contactEmail,
+          contactAddress: editingContact.contactAddress,
+          contactCity: editingContact.contactCity,
+          contactRegion: editingContact.contactRegion,
+          contactPostalcode: editingContact.contactPostalcode,
+          contactCountryCode: editingContact.contactCountryCode,
+        });
+      } else {
+        setFormData({ contactType: "", contactFullName: "", contactEmail: "", contactAddress: "", contactCity: "", contactRegion: "", contactPostalcode: "", contactCountryCode: "" });
+      }
+    }
+  }, [isOpen, editingContact]);
+
+  const handleSubmit = () => {
+    if (formData.contactFullName.trim() && formData.contactEmail.trim()) {
+      onSave(formData);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>{editingContact ? "Edit Contact" : "Add Contact"}</DialogTitle>
+          <DialogDescription>
+            {editingContact ? "Update the contact details below." : "Fill in the contact details below. This contact will be managed by Alevate."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Full Name <span className="text-destructive">*</span></Label>
+              <Input value={formData.contactFullName} onChange={(e) => setFormData(p => ({ ...p, contactFullName: e.target.value }))} placeholder="Jane Doe" data-testid="input-contact-name" />
+            </div>
+            <div className="space-y-2">
+              <Label>Contact Type</Label>
+              <Select value={formData.contactType} onValueChange={(v) => setFormData(p => ({ ...p, contactType: v }))}>
+                <SelectTrigger data-testid="select-contact-type"><SelectValue placeholder="Select type" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="AP Contact">AP Contact</SelectItem>
+                  <SelectItem value="Sales Contact">Sales Contact</SelectItem>
+                  <SelectItem value="Primary Contact">Primary Contact</SelectItem>
+                  <SelectItem value="Tax Contact">Tax Contact</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Email <span className="text-destructive">*</span></Label>
+            <Input type="email" value={formData.contactEmail} onChange={(e) => setFormData(p => ({ ...p, contactEmail: e.target.value }))} placeholder="jane@example.com" data-testid="input-contact-email" />
+          </div>
+          <div className="space-y-2">
+            <Label>Address</Label>
+            <Input value={formData.contactAddress} onChange={(e) => setFormData(p => ({ ...p, contactAddress: e.target.value }))} placeholder="123 Main St" data-testid="input-contact-address" />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>City</Label>
+              <Input value={formData.contactCity} onChange={(e) => setFormData(p => ({ ...p, contactCity: e.target.value }))} data-testid="input-contact-city" />
+            </div>
+            <div className="space-y-2">
+              <Label>Region / State</Label>
+              <Input value={formData.contactRegion} onChange={(e) => setFormData(p => ({ ...p, contactRegion: e.target.value }))} data-testid="input-contact-region" />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Postal Code</Label>
+              <Input value={formData.contactPostalcode} onChange={(e) => setFormData(p => ({ ...p, contactPostalcode: e.target.value }))} data-testid="input-contact-postal" />
+            </div>
+            <div className="space-y-2">
+              <Label>Country Code</Label>
+              <Input value={formData.contactCountryCode} onChange={(e) => setFormData(p => ({ ...p, contactCountryCode: e.target.value }))} placeholder="US" data-testid="input-contact-country" />
+            </div>
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={!formData.contactFullName.trim() || !formData.contactEmail.trim()} data-testid="button-save-contact">
+            {editingContact ? "Save Changes" : "Add Contact"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DeleteContactDialog({ isOpen, onClose, onConfirm, contactName }: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  contactName: string;
+}) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Delete Contact</DialogTitle>
+          <DialogDescription>
+            Are you sure you want to delete <strong>{contactName}</strong>? This action cannot be undone.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="destructive" onClick={onConfirm} data-testid="button-confirm-delete-contact">Delete</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddVATAccountModal({ isOpen, onClose, onSave }: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (country: string, vatNumber: string) => void;
+}) {
+  const [country, setCountry] = useState("");
+  const [vatNumber, setVatNumber] = useState("");
+
+  useEffect(() => {
+    if (isOpen) {
+      setCountry("");
+      setVatNumber("");
+    }
+  }, [isOpen]);
+
+  const handleSubmit = () => {
+    if (country.trim() && vatNumber.trim()) {
+      onSave(country.trim(), vatNumber.trim());
+      onClose();
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>Add VAT Account</DialogTitle>
+          <DialogDescription>
+            Add a supplemental VAT registration. This entry will be managed by Alevate and will not sync back to your ERP.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="space-y-2">
+            <Label>Country <span className="text-destructive">*</span></Label>
+            <Input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Germany" data-testid="input-vat-country" />
+          </div>
+          <div className="space-y-2">
+            <Label>VAT Registration Number <span className="text-destructive">*</span></Label>
+            <Input value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="e.g. DE123456789" data-testid="input-vat-number" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={!country.trim() || !vatNumber.trim()} data-testid="button-save-vat">Add VAT Account</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -2327,7 +2723,7 @@ function KpiTile({ label, value, sub, valueColor, badge }: { label: string; valu
   );
 }
 
-function OverviewTab({ supplier, trustScore, setTrustScore }: { supplier: SupplierData; trustScore: string; setTrustScore: (v: string) => void }) {
+function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAddNote }: { supplier: SupplierData; trustScore: string; onTrustChange: (v: string) => void; internalNotes: { text: string; author: string; date: string }[]; onAddNote: (text: string) => void }) {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_0.54fr] gap-5">
       <div className="flex flex-col gap-5">
@@ -2427,7 +2823,7 @@ function OverviewTab({ supplier, trustScore, setTrustScore }: { supplier: Suppli
               </span>
               <Select
                 value={trustScore}
-                onValueChange={setTrustScore}
+                onValueChange={onTrustChange}
               >
                 <SelectTrigger className="w-[140px]" data-testid="select-trust-override">
                   <SelectValue />
@@ -2461,18 +2857,7 @@ function OverviewTab({ supplier, trustScore, setTrustScore }: { supplier: Suppli
           </div>
         </SectionCard>
 
-        {supplier.internalNotes.length > 0 && (
-          <SectionCard title="Internal Notes">
-            <div className="space-y-3">
-              {supplier.internalNotes.map((note, i) => (
-                <div key={i} className="bg-secondary/50 rounded-md p-3">
-                  <p className="text-sm italic text-foreground">&ldquo;{note.text}&rdquo;</p>
-                  <p className="text-xs text-muted-foreground mt-1">&mdash; {note.author} &middot; {note.date}</p>
-                </div>
-              ))}
-            </div>
-          </SectionCard>
-        )}
+        <InternalNotesCard notes={internalNotes} onAddNote={onAddNote} />
       </div>
     </div>
   );
@@ -2613,7 +2998,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
           <div>
             <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Address</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-              <LockedField label="House Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
+              <LockedField label="Building / Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
               <LockedField label="Street Name" value={supplier.streetName || "\u2014"} erp={supplier.sourceSystem} />
               <LockedField label="District" value={supplier.district || "\u2014"} erp={supplier.sourceSystem} />
               <LockedField label="City" value={supplier.supplierCityName} erp={supplier.sourceSystem} />
@@ -2866,16 +3251,19 @@ const contactTypeColors: Record<string, string> = {
   IT: "#948BB5",
 };
 
-function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnType<typeof useToast>["toast"] }) {
-  const contacts = supplier.contacts;
-  const erpContacts = contacts.filter(c => c.source === "erp");
-  const alevateContacts = contacts.filter(c => c.source === "alevate");
-
+function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, onDeleteContact }: {
+  supplier: SupplierData;
+  contacts: Contact[];
+  toast: ReturnType<typeof useToast>["toast"];
+  onAddContact: () => void;
+  onEditContact: (contact: Contact, idx: number) => void;
+  onDeleteContact: (idx: number) => void;
+}) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h3 className="text-lg font-semibold" data-testid="text-contacts-heading">Contacts ({contacts.length})</h3>
-        <Button variant="outline" size="sm" data-testid="button-add-contact">
+        <Button variant="outline" size="sm" onClick={onAddContact} data-testid="button-add-contact">
           <Plus className="h-4 w-4 mr-1.5" />
           Add Contact
         </Button>
@@ -2966,7 +3354,7 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
                 </Button>
                 {!isErp && (
                   <>
-                    <Button variant="ghost" size="sm" data-testid={`button-edit-contact-${idx}`}>
+                    <Button variant="ghost" size="sm" onClick={() => onEditContact(contact, idx)} data-testid={`button-edit-contact-${idx}`}>
                       <Edit className="h-3.5 w-3.5 mr-1.5" />
                       Edit
                     </Button>
@@ -2974,6 +3362,7 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
                       variant="ghost"
                       size="sm"
                       className="text-destructive"
+                      onClick={() => onDeleteContact(idx)}
                       data-testid={`button-delete-contact-${idx}`}
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-1.5" />
@@ -2986,10 +3375,14 @@ function ContactsTab({ supplier, toast }: { supplier: SupplierData; toast: Retur
           );
         })}
 
-        <Card className="p-5 border-dashed flex flex-col items-center justify-center min-h-[200px] hover-elevate cursor-pointer" data-testid="card-add-contact">
+        <Card
+          className="p-5 border-dashed flex flex-col items-center justify-center min-h-[200px] hover-elevate cursor-pointer"
+          onClick={onAddContact}
+          data-testid="card-add-contact"
+        >
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <UserPlus className="h-8 w-8" />
-            <p className="text-sm">Add Alevate Contact</p>
+            <p className="text-sm">Add Contact</p>
           </div>
         </Card>
       </div>
@@ -3006,7 +3399,7 @@ function FieldRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function TaxComplianceTab({ supplier }: { supplier: SupplierData }) {
+function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { supplier: SupplierData; vatAccounts: VatAccount[]; onAddVAT: () => void; onDeleteVAT: (idx: number) => void }) {
   return (
     <div className="space-y-6">
       <SectionCard title="Tax Identification">
@@ -3044,19 +3437,35 @@ function TaxComplianceTab({ supplier }: { supplier: SupplierData }) {
       </SectionCard>
 
       <SectionCard title="VAT Accounts">
-        {supplier.vatAccounts.length > 0 ? (
+        {vatAccounts.length > 0 ? (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Country</TableHead>
                 <TableHead>VAT Registration Number</TableHead>
+                <TableHead className="w-[100px]">Source</TableHead>
+                <TableHead className="w-[60px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {supplier.vatAccounts.map((vat, idx) => (
-                <TableRow key={idx}>
+              {vatAccounts.map((vat, idx) => (
+                <TableRow key={idx} data-testid={`row-vat-${idx}`}>
                   <TableCell className="font-medium">{vat.supplierCountry}</TableCell>
                   <TableCell className="font-mono text-sm">{vat.vatRegistrationNumber}</TableCell>
+                  <TableCell>
+                    {vat.source === "alevate" ? (
+                      <Badge variant="secondary" className="text-[10px]">Alevate</Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">ERP</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {vat.source === "alevate" && (
+                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => onDeleteVAT(idx)} data-testid={`button-delete-vat-${idx}`}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -3064,10 +3473,20 @@ function TaxComplianceTab({ supplier }: { supplier: SupplierData }) {
         ) : (
           <p className="text-sm text-muted-foreground">No VAT accounts configured.</p>
         )}
-        <Button variant="link" size="sm" className="mt-2 px-0 text-[#1F84FF]" data-testid="button-add-vat">
-          <Plus className="h-3.5 w-3.5 mr-1" />
-          Add VAT Account
-        </Button>
+        <div className="flex items-center gap-2 mt-2">
+          <Button variant="ghost" size="sm" className="px-0 text-[#1F84FF]" onClick={onAddVAT} data-testid="button-add-vat">
+            <Plus className="h-3.5 w-3.5 mr-1" />
+            Add VAT Account
+          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="cursor-default"><Info className="h-3.5 w-3.5 text-muted-foreground" /></span>
+            </TooltipTrigger>
+            <TooltipContent className="text-xs max-w-[240px]">
+              Supplemental VAT accounts added here are managed by Alevate and will not sync back to your ERP.
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </SectionCard>
 
       <SectionCard title="Compliance Status">
@@ -3134,12 +3553,12 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
   const cfg = statusConfig[status] || statusConfig.not_invited;
   const StatusIcon = cfg.icon;
 
-  const quickActions: { icon: typeof Send; label: string; destructive?: boolean; testId: string; onClick: () => void }[] = (() => {
+  const quickActions: { icon: typeof Send; label: string; destructive?: boolean; testId: string; onClick: () => void; tooltip?: string }[] = (() => {
     switch (status) {
       case "registered":
         return [
           { icon: UserPlus, label: "Invite Portal User", testId: "qa-invite-user", onClick: () => toast({ title: "Invite Portal User", description: "User invitation dialog would open." }) },
-          { icon: Bell, label: "Send Notification", testId: "qa-send-notification", onClick: () => toast({ title: "Notification Sent" }) },
+          { icon: Bell, label: "Send Portal Message", testId: "qa-send-notification", tooltip: "Send a message to this supplier's portal account (e.g. reminders, requests for information).", onClick: () => toast({ title: "Portal Message Sent", description: "Message sent to supplier's portal account." }) },
           { icon: Ban, label: "Deactivate Portal Access", destructive: true, testId: "qa-deactivate", onClick: () => toast({ title: "Portal Deactivated" }) },
         ];
       case "invited":
@@ -3269,7 +3688,7 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
           <div className="flex flex-col divide-y divide-border">
             {quickActions.map((action, i) => {
               const ActionIcon = action.icon;
-              return (
+              const btn = (
                 <button
                   key={i}
                   onClick={action.onClick}
@@ -3282,6 +3701,15 @@ function PortalTab({ supplier, toast }: { supplier: SupplierData; toast: ReturnT
                   {action.label}
                 </button>
               );
+              if (action.tooltip) {
+                return (
+                  <Tooltip key={i}>
+                    <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                    <TooltipContent className="max-w-[240px] text-xs">{action.tooltip}</TooltipContent>
+                  </Tooltip>
+                );
+              }
+              return btn;
             })}
           </div>
         </SectionCard>
@@ -3443,6 +3871,9 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
   const [dateRange, setDateRange] = useState("90d");
   const [eventType, setEventType] = useState("all");
   const [visibleCount, setVisibleCount] = useState(5);
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const [customOpen, setCustomOpen] = useState(false);
 
   const filteredActivity = supplier.activity.filter((event) => {
     if (eventType === "all") return true;
@@ -3455,7 +3886,7 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
     <div className="space-y-6">
       <div className="flex items-center gap-3 flex-wrap">
         <div className="flex items-center gap-1.5 rounded-md border p-0.5">
-          {["7d", "30d", "90d", "Custom"].map((range) => (
+          {["7d", "30d", "90d"].map((range) => (
             <button
               key={range}
               onClick={() => setDateRange(range)}
@@ -3466,9 +3897,44 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
               }`}
               data-testid={`button-range-${range}`}
             >
-              {range === "Custom" ? "Custom" : `Last ${range}`}
+              Last {range}
             </button>
           ))}
+          <Popover open={customOpen} onOpenChange={setCustomOpen}>
+            <PopoverTrigger asChild>
+              <button
+                className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+                  dateRange === "custom"
+                    ? "bg-primary text-white"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                data-testid="button-range-Custom"
+              >
+                {dateRange === "custom" && customFrom && customTo
+                  ? `${customFrom} – ${customTo}`
+                  : "Custom"}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-4" align="start">
+              <div className="space-y-3">
+                <p className="text-sm font-medium">Custom Date Range</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">From</Label>
+                    <Input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)} className="text-xs" data-testid="input-custom-from" />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">To</Label>
+                    <Input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)} className="text-xs" data-testid="input-custom-to" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 justify-end">
+                  <Button variant="ghost" size="sm" onClick={() => setCustomOpen(false)}>Cancel</Button>
+                  <Button size="sm" disabled={!customFrom || !customTo} onClick={() => { setDateRange("custom"); setCustomOpen(false); }} data-testid="button-apply-custom-range">Apply</Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
 
         <select

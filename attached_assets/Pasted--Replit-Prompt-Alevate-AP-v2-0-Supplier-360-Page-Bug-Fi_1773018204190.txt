@@ -1,0 +1,745 @@
+# Replit Prompt: Alevate AP v2.0 — Supplier 360 Page — Bug Fixes & UX Improvements
+
+## Context
+This is a patch/update prompt for the existing Supplier 360 Profile page (`/suppliers/:supplierId`). The current prototype has several broken interactions, missing modals, and label issues that need to be fixed. These are all changes to the existing Supplier Detail component.
+
+---
+
+## Fix 1: Rename "House Number" to "Building / Number"
+
+**Location:** Identity tab → Address card, and Overview tab → Address card
+
+**Current:** Label reads "House Number"
+**Change to:** "Building / Number"
+
+This is a display label change only. The API field path remains `supplier.houseNumber`. The label "House Number" is SAP-specific terminology that sounds odd for corporate supplier addresses. "Building / Number" is neutral and works for offices, warehouses, and any address type.
+
+```tsx
+// Find all instances of "House Number" label and replace:
+// Before:
+<p className="text-xs text-muted-foreground">House Number</p>
+// After:
+<p className="text-xs text-muted-foreground">Building / Number</p>
+```
+
+---
+
+## Fix 2: Internal Notes — Add "Add Note" Functionality
+
+**Location:** Overview tab → right column → Internal Notes card
+
+**Problem:** The card shows existing notes but has no way to add new notes. The PRD requires a "+ Add Note" button that opens an inline text input.
+
+**Implementation:**
+
+```tsx
+function InternalNotesCard({ notes, onAddNote }: { notes: InternalNote[]; onAddNote: (text: string) => void }) {
+  const [isAdding, setIsAdding] = useState(false);
+  const [noteText, setNoteText] = useState("");
+
+  const handleSubmit = () => {
+    if (noteText.trim().length === 0) return;
+    onAddNote(noteText.trim());
+    setNoteText("");
+    setIsAdding(false);
+  };
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base">Internal Notes</CardTitle>
+          {!isAdding && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={() => setIsAdding(true)}
+              data-testid="button-add-note"
+            >
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              Add Note
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {/* Add Note Input (inline, shown when isAdding=true) */}
+        {isAdding && (
+          <div className="space-y-2 p-3 rounded-lg border-2 border-primary/20 bg-primary/5">
+            <Textarea
+              placeholder="Type your note here..."
+              value={noteText}
+              onChange={(e) => setNoteText(e.target.value)}
+              className="min-h-[60px] text-sm resize-none"
+              autoFocus
+              data-testid="input-new-note"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => { setIsAdding(false); setNoteText(""); }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                size="sm" 
+                disabled={noteText.trim().length === 0}
+                onClick={handleSubmit}
+                data-testid="button-save-note"
+              >
+                Save Note
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Existing Notes (append-only log) */}
+        {notes.length === 0 && !isAdding ? (
+          <div className="text-center py-6 text-muted-foreground">
+            <FileText className="h-8 w-8 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">No internal notes yet</p>
+            <Button 
+              variant="link" 
+              size="sm" 
+              className="mt-1"
+              onClick={() => setIsAdding(true)}
+            >
+              Add the first note
+            </Button>
+          </div>
+        ) : (
+          notes.map((note, idx) => (
+            <div 
+              key={idx} 
+              className="p-3 rounded-lg bg-secondary/50 border-l-2 border-muted-foreground/20"
+              data-testid={`note-${idx}`}
+            >
+              <p className="text-sm italic leading-relaxed">"{note.text}"</p>
+              <p className="text-xs text-muted-foreground mt-1.5">
+                — {note.authorName} · {formatDate(note.createdAt)}
+              </p>
+            </div>
+          ))
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+**Note format:** Each note is stored as `{ text: string, authorName: string, authorId: string, createdAt: string }`. Notes are append-only — there is no edit or delete. The logged-in user's name and current timestamp are automatically attached.
+
+---
+
+## Fix 3: Add Contact Modal — Complete Implementation
+
+**Location:** Contacts tab
+
+**Problems to fix:**
+1. "+ Add Contact" button on top-right does nothing — needs to open a modal
+2. "Add Alevate Contact" dashed placeholder card does nothing — needs to open the same modal
+3. Rename "Add Alevate Contact" to just "Add Contact" on the dashed card
+4. "Edit" button on Alevate-managed contact cards does nothing — needs to open the modal pre-filled
+5. "Delete" button on Alevate-managed contacts should show a confirmation dialog
+
+**Add Contact Modal:**
+
+```tsx
+function AddContactModal({ 
+  isOpen, 
+  onClose, 
+  onSave, 
+  editingContact  // null for new, populated for edit
+}: AddContactModalProps) {
+  const isEditing = editingContact !== null;
+  
+  const [form, setForm] = useState({
+    contactType: editingContact?.contactType || "Finance",
+    contactFullName: editingContact?.contactFullName || "",
+    contactEmail: editingContact?.contactEmail || "",
+    contactPhone: editingContact?.contactPhone || "",
+    contactAddress: editingContact?.contactAddress || "",
+    contactCity: editingContact?.contactCity || "",
+    contactRegion: editingContact?.contactRegion || "",
+    contactPostalcode: editingContact?.contactPostalcode || "",
+    contactCountryCode: editingContact?.contactCountryCode || "",
+  });
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>{isEditing ? "Edit Contact" : "Add Contact"}</DialogTitle>
+          <DialogDescription>
+            {isEditing 
+              ? "Update the contact details below. This contact is managed in Alevate."
+              : "Add a new contact for this supplier. Contacts added here are managed in Alevate and will not sync to ERP."}
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="space-y-4 py-4">
+          {/* Contact Type */}
+          <div className="space-y-2">
+            <Label htmlFor="contactType">Contact Type <span className="text-destructive">*</span></Label>
+            <Select 
+              value={form.contactType} 
+              onValueChange={(v) => setForm({...form, contactType: v})}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Finance">Finance</SelectItem>
+                <SelectItem value="AP">AP</SelectItem>
+                <SelectItem value="Sales">Sales</SelectItem>
+                <SelectItem value="Operations">Operations</SelectItem>
+                <SelectItem value="Legal">Legal</SelectItem>
+                <SelectItem value="Other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {/* Full Name */}
+          <div className="space-y-2">
+            <Label htmlFor="fullName">Full Name <span className="text-destructive">*</span></Label>
+            <Input 
+              id="fullName"
+              value={form.contactFullName}
+              onChange={(e) => setForm({...form, contactFullName: e.target.value})}
+              placeholder="e.g. Sarah Johnson"
+            />
+          </div>
+          
+          {/* Email */}
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input 
+              id="email"
+              type="email"
+              value={form.contactEmail}
+              onChange={(e) => setForm({...form, contactEmail: e.target.value})}
+              placeholder="e.g. sarah@acmecorp.com"
+            />
+          </div>
+          
+          {/* Phone */}
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone</Label>
+            <Input 
+              id="phone"
+              value={form.contactPhone}
+              onChange={(e) => setForm({...form, contactPhone: e.target.value})}
+              placeholder="e.g. +1 (555) 123-4567"
+            />
+          </div>
+          
+          {/* Address */}
+          <div className="space-y-2">
+            <Label htmlFor="address">Street Address</Label>
+            <Input 
+              id="address"
+              value={form.contactAddress}
+              onChange={(e) => setForm({...form, contactAddress: e.target.value})}
+            />
+          </div>
+          
+          {/* City + Region row */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="city">City</Label>
+              <Input 
+                id="city"
+                value={form.contactCity}
+                onChange={(e) => setForm({...form, contactCity: e.target.value})}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="region">Region / State</Label>
+              <Input 
+                id="region"
+                value={form.contactRegion}
+                onChange={(e) => setForm({...form, contactRegion: e.target.value})}
+              />
+            </div>
+          </div>
+          
+          {/* Postal Code + Country row */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="postalCode">Postal Code</Label>
+              <Input 
+                id="postalCode"
+                value={form.contactPostalcode}
+                onChange={(e) => setForm({...form, contactPostalcode: e.target.value})}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="country">Country</Label>
+              <Input 
+                id="country"
+                value={form.contactCountryCode}
+                onChange={(e) => setForm({...form, contactCountryCode: e.target.value})}
+                placeholder="e.g. US"
+              />
+            </div>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button 
+            onClick={() => onSave(form)} 
+            disabled={!form.contactFullName.trim() || !form.contactType}
+          >
+            {isEditing ? "Save Changes" : "Add Contact"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**Delete Contact Confirmation:**
+
+```tsx
+function DeleteContactDialog({ 
+  isOpen, 
+  onClose, 
+  onConfirm, 
+  contactName 
+}: DeleteContactDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Delete Contact</DialogTitle>
+          <DialogDescription>
+            Are you sure you want to remove {contactName} from this supplier's contacts? 
+            This action cannot be undone.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button variant="destructive" onClick={onConfirm}>Delete Contact</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+**Wiring:** Both the top-right "+ Add Contact" button AND the dashed placeholder card should call `setShowAddContactModal(true)` with `editingContact = null`. The "Edit" button on a contact card should call `setShowAddContactModal(true)` with `editingContact = <the contact data>`. The "Delete" button should call `setShowDeleteContactDialog(true)` with the contact name.
+
+**Label change:** The dashed placeholder card label changes from "Add Alevate Contact" to just **"Add Contact"** with the person-plus icon.
+
+---
+
+## Fix 4: Vendor Trust Override — Justification Dialog
+
+**Location:** Overview tab → right column → Vendor Trust card
+
+**Problem:** When changing the Trust Score dropdown (e.g. High → Medium), the change happens silently with no justification prompt.
+
+**Implementation:**
+
+```tsx
+function VendorTrustCard({ 
+  currentScore, 
+  onOverride 
+}: VendorTrustCardProps) {
+  const [pendingValue, setPendingValue] = useState<string | null>(null);
+  const [justification, setJustification] = useState("");
+  const [showDialog, setShowDialog] = useState(false);
+
+  const handleDropdownChange = (newValue: string) => {
+    if (newValue !== currentScore) {
+      setPendingValue(newValue);
+      setJustification("");
+      setShowDialog(true);
+    }
+  };
+
+  const handleConfirm = () => {
+    if (pendingValue && justification.trim().length >= 10) {
+      onOverride(pendingValue, justification.trim());
+      setShowDialog(false);
+      setPendingValue(null);
+      setJustification("");
+      // Show success toast: "Vendor Trust updated to [value]. Change logged to Activity."
+    }
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Vendor Trust</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {/* Current score + dropdown */}
+          <div className="flex items-center justify-between">
+            <span className="text-lg font-semibold">{currentScore}</span>
+            <Select value={currentScore} onValueChange={handleDropdownChange}>
+              <SelectTrigger className="w-[120px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="High">High</SelectItem>
+                <SelectItem value="Medium">Medium</SelectItem>
+                <SelectItem value="Low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          {/* 3-segment bar */}
+          {/* ... existing bar implementation ... */}
+          
+          <p className="text-xs text-muted-foreground">
+            Manual override — use dropdown to adjust trust score
+          </p>
+          
+          {/* Contributing factors */}
+          {/* ... existing factors display ... */}
+        </CardContent>
+      </Card>
+
+      {/* Justification Dialog */}
+      <Dialog open={showDialog} onOpenChange={(open) => { 
+        if (!open) { setShowDialog(false); setPendingValue(null); } 
+      }}>
+        <DialogContent className="sm:max-w-[450px]">
+          <DialogHeader>
+            <DialogTitle>Override Vendor Trust Score</DialogTitle>
+            <DialogDescription>
+              You are changing the trust score from <strong>{currentScore}</strong> to{" "}
+              <strong>{pendingValue}</strong>. A justification is required and will be 
+              logged to the Activity feed.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-3 py-4">
+            {/* Visual change indicator */}
+            <div className="flex items-center justify-center gap-3 py-2">
+              <Badge variant="outline" className="text-sm">{currentScore}</Badge>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+              <Badge className={`text-sm ${
+                pendingValue === "High" ? "bg-green-600" : 
+                pendingValue === "Medium" ? "bg-amber-500" : "bg-red-500"
+              }`}>
+                {pendingValue}
+              </Badge>
+            </div>
+            
+            <div className="space-y-2">
+              <Label>
+                Justification <span className="text-destructive">*</span>
+              </Label>
+              <Textarea
+                placeholder="Explain why this trust score is being changed (minimum 10 characters)..."
+                value={justification}
+                onChange={(e) => setJustification(e.target.value)}
+                className="min-h-[80px]"
+                autoFocus
+              />
+              <p className="text-xs text-muted-foreground">
+                {justification.length}/10 minimum characters
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowDialog(false); setPendingValue(null); }}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleConfirm}
+              disabled={justification.trim().length < 10}
+            >
+              Confirm Override
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+```
+
+**Activity log entry format:**
+```
+Vendor Trust overridden: High → Medium
+By: Mohanraja Sivakumar
+Justification: "Supplier showed 3 invoice exceptions in 30 days, downgrading until resolved"
+Timestamp: Mar 8, 2026 10:35 AM
+```
+
+---
+
+## Fix 5: Watchlist Tooltip Improvement
+
+**Location:** Page header → pin/star icon button
+
+**Current:** Tooltip may say something unclear or generic.
+**Change to:** Clear tooltip text based on state:
+
+- When NOT on watchlist: Tooltip = "Add to My Watchlist"
+- When ON watchlist: Tooltip = "Remove from My Watchlist"
+- Icon should toggle between outline star (not watched) and filled star with primary colour (watched)
+- Clicking should show a brief toast: "Added to your Watchlist" or "Removed from your Watchlist"
+
+---
+
+## Fix 6: Add VAT Account — Info Tooltip
+
+**Location:** Tax & Compliance tab → VAT Accounts card → "+ Add VAT Account" link
+
+**Add tooltip or helper text:**
+
+```tsx
+<div className="flex items-center gap-2">
+  <Button variant="link" size="sm" onClick={openAddVATModal}>
+    <Plus className="h-3.5 w-3.5 mr-1" />
+    Add VAT Account
+  </Button>
+  <Tooltip>
+    <TooltipTrigger>
+      <Info className="h-3.5 w-3.5 text-muted-foreground" />
+    </TooltipTrigger>
+    <TooltipContent className="max-w-[240px]">
+      <p className="text-xs">
+        Add a supplemental VAT registration managed in Alevate. 
+        This will not sync to ERP. Use for countries newly registered 
+        that haven't been updated in your ERP system yet.
+      </p>
+    </TooltipContent>
+  </Tooltip>
+</div>
+```
+
+Also implement the Add VAT Account modal:
+
+```tsx
+function AddVATAccountModal({ isOpen, onClose, onSave }: AddVATModalProps) {
+  const [country, setCountry] = useState("");
+  const [vatNumber, setVatNumber] = useState("");
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[400px]">
+        <DialogHeader>
+          <DialogTitle>Add VAT Account</DialogTitle>
+          <DialogDescription>
+            This is a supplemental VAT registration managed in Alevate only. 
+            It will not be synced to your ERP system.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label>Country Code <span className="text-destructive">*</span></Label>
+            <Input 
+              placeholder="e.g. DE, FR, GB" 
+              value={country} 
+              onChange={(e) => setCountry(e.target.value.toUpperCase())}
+              maxLength={2}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>VAT Registration Number <span className="text-destructive">*</span></Label>
+            <Input 
+              placeholder="e.g. DE123456789" 
+              value={vatNumber} 
+              onChange={(e) => setVatNumber(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2 px-1 py-2 bg-blue-50 rounded-md border border-blue-200 mb-4">
+          <Info className="h-3.5 w-3.5 text-blue-600 flex-shrink-0" />
+          <p className="text-[11px] text-blue-700">
+            Supplemental records are tagged "Alevate-managed" and can be deleted. 
+            ERP-synced records remain read-only.
+          </p>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button 
+            onClick={() => { onSave(country, vatNumber); onClose(); }}
+            disabled={!country.trim() || !vatNumber.trim()}
+          >
+            Add VAT Account
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+Supplemental VAT rows in the table should show an "Alevate" badge and a Delete (trash) icon button that ERP-synced rows do not have.
+
+---
+
+## Fix 7: Portal Quick Actions — Rename "Send Notification"
+
+**Location:** Portal tab → right column → Quick Actions card
+
+**Current:** "Send Notification" — ambiguous, could be confused with portal invitation.
+**Change to:** "Send Portal Message"
+
+Add a tooltip: "Send a message to this supplier's portal account (e.g. reminders, requests for information)."
+
+---
+
+## Fix 8: Activity Tab — Custom Date Range Picker
+
+**Location:** Activity tab → date range filter buttons
+
+**Problem:** The "Custom" button is styled as active (pink) but clicking it does nothing.
+
+**Implementation:**
+
+```tsx
+function ActivityDateFilter({ 
+  selectedRange, 
+  onRangeChange, 
+  customRange, 
+  onCustomRangeChange 
+}: ActivityDateFilterProps) {
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  
+  const presets = [
+    { id: "7d", label: "Last 7d" },
+    { id: "30d", label: "Last 30d" },
+    { id: "90d", label: "Last 90d" },
+  ];
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className="flex items-center bg-muted rounded-lg p-0.5">
+        {presets.map(preset => (
+          <button
+            key={preset.id}
+            onClick={() => { onRangeChange(preset.id); setShowDatePicker(false); }}
+            className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+              selectedRange === preset.id && !showDatePicker
+                ? "bg-background shadow-sm font-medium"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {preset.label}
+          </button>
+        ))}
+        
+        <Popover open={showDatePicker} onOpenChange={setShowDatePicker}>
+          <PopoverTrigger asChild>
+            <button
+              className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+                showDatePicker || selectedRange === "custom"
+                  ? "bg-primary text-white font-medium"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Custom
+            </button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-4" align="start">
+            <div className="space-y-3">
+              <p className="text-sm font-medium">Select date range</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">From</Label>
+                  <Input 
+                    type="date" 
+                    value={customRange?.from || ""} 
+                    onChange={(e) => onCustomRangeChange({ 
+                      ...customRange, 
+                      from: e.target.value 
+                    })}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">To</Label>
+                  <Input 
+                    type="date" 
+                    value={customRange?.to || ""} 
+                    onChange={(e) => onCustomRangeChange({ 
+                      ...customRange, 
+                      to: e.target.value 
+                    })}
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={() => setShowDatePicker(false)}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  size="sm" 
+                  onClick={() => { 
+                    onRangeChange("custom"); 
+                    setShowDatePicker(false); 
+                  }}
+                  disabled={!customRange?.from || !customRange?.to}
+                >
+                  Apply
+                </Button>
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+      </div>
+      
+      {/* Event type filter dropdown stays as-is */}
+      <Select>
+        <SelectTrigger className="w-[140px]">
+          <SelectValue placeholder="All Events" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Events</SelectItem>
+          <SelectItem value="invoice">Invoice</SelectItem>
+          <SelectItem value="exception">Exception</SelectItem>
+          <SelectItem value="portal">Portal</SelectItem>
+          <SelectItem value="system">System</SelectItem>
+          <SelectItem value="edit">Manual Edit</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+```
+
+---
+
+## Fix Summary Checklist
+
+| # | Issue | Fix | Priority |
+|---|-------|-----|----------|
+| 1 | "House Number" label | Rename to "Building / Number" | Low |
+| 2 | Internal Notes — no add functionality | Add "+ Add Note" button with inline text input | High |
+| 3 | Add Contact — modal doesn't open | Implement AddContactModal for add/edit; wire both buttons and placeholder card | High |
+| 4 | Edit Contact — does nothing | Wire Edit button to open AddContactModal in edit mode | High |
+| 5 | Delete Contact — no confirmation | Add DeleteContactDialog confirmation | Medium |
+| 6 | "Add Alevate Contact" label | Rename to "Add Contact" | Low |
+| 7 | Vendor Trust override — no justification | Add justification dialog with required note (min 10 chars) + Activity log | High |
+| 8 | Watchlist tooltip | Improve tooltip text: "Add to My Watchlist" / "Remove from My Watchlist" | Low |
+| 9 | Add VAT Account — no context | Add info tooltip explaining supplemental records; implement AddVATAccountModal | Medium |
+| 10 | "Send Notification" label | Rename to "Send Portal Message" | Low |
+| 11 | Custom date range — does nothing | Implement date picker popover for custom range selection | Medium |
+
+---
+
+## Implementation Notes
+
+- All modals use the existing shadcn/ui `Dialog` component for consistency
+- Toast notifications use the existing toast system for success/error feedback
+- All changes are logged to the Activity feed where specified (Trust override, Contact add/edit/delete, Notes added)
+- The logged-in user context should be used for author name in notes and activity entries
+- No changes to ERP-owned fields or their read-only status
+
+---
+
+*End of Patch Prompt*
+*Alevate AP v2.0 | Supplier 360 Page Fixes | March 2026*
