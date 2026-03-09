@@ -4,8 +4,6 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
@@ -22,20 +20,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Search,
   Download,
   RefreshCw,
   ChevronLeft,
-  Plus,
   MoreHorizontal,
   ArrowUpDown,
   CreditCard,
@@ -43,27 +31,15 @@ import {
   Eye,
   Copy,
   ExternalLink,
-  Trash2,
-  Edit,
   Globe,
-  Zap,
   Clock,
+  Send,
+  TrendingUp,
 } from "lucide-react";
-import { paymentMethodsData, companyCodeScopes, formatNumber, formatCurrencyValue } from "@/data/masterDataMockData";
-import type { DataSource } from "@/data/masterDataMockData";
+import { paymentMethodsData, companyCodeScopes, formatNumber } from "@/data/masterDataMockData";
 
-type SortField = "code" | "name" | "source" | "region" | "processingDays" | "usageYTD";
+type SortField = "code" | "name" | "region" | "processingDays" | "usageYTD";
 type SortDir = "asc" | "desc";
-
-function SourceBadge({ source }: { source: DataSource }) {
-  if (source === "erp") {
-    return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 no-default-hover-elevate no-default-active-elevate">ERP</Badge>;
-  }
-  if (source === "alevate_catalog") {
-    return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Catalog</Badge>;
-  }
-  return <Badge variant="secondary" className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-0 no-default-hover-elevate no-default-active-elevate">Custom</Badge>;
-}
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
@@ -82,8 +58,6 @@ export default function PaymentMethodsList() {
   const [quickView, setQuickView] = useState("all");
   const [sortField, setSortField] = useState<SortField>("code");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
-  const [addOpen, setAddOpen] = useState(false);
-  const [addMode, setAddMode] = useState<"catalog" | "custom">("catalog");
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -108,13 +82,7 @@ export default function PaymentMethodsList() {
       methods = methods.filter(m => m.companyCodes.includes(scope));
     }
 
-    if (quickView === "erp") {
-      methods = methods.filter(m => m.source === "erp");
-    } else if (quickView === "catalog") {
-      methods = methods.filter(m => m.source === "alevate_catalog");
-    } else if (quickView === "custom") {
-      methods = methods.filter(m => m.source === "user_defined");
-    } else if (quickView === "active") {
+    if (quickView === "active") {
       methods = methods.filter(m => m.status === "active");
     }
 
@@ -122,7 +90,6 @@ export default function PaymentMethodsList() {
       let cmp = 0;
       if (sortField === "code") cmp = a.code.localeCompare(b.code);
       else if (sortField === "name") cmp = a.name.localeCompare(b.name);
-      else if (sortField === "source") cmp = a.source.localeCompare(b.source);
       else if (sortField === "region") cmp = a.region.localeCompare(b.region);
       else if (sortField === "processingDays") cmp = a.processingDays - b.processingDays;
       else if (sortField === "usageYTD") cmp = a.usageYTD - b.usageYTD;
@@ -133,17 +100,17 @@ export default function PaymentMethodsList() {
   }, [searchTerm, scope, quickView, sortField, sortDir]);
 
   const totalMethods = paymentMethodsData.length;
-  const erpSynced = paymentMethodsData.filter(m => m.source === "erp").length;
   const activeMethods = paymentMethodsData.filter(m => m.status === "active").length;
-  const avgProcessTime = paymentMethodsData.filter(m => m.status === "active").length > 0
+  const avgProcessTime = activeMethods > 0
     ? (paymentMethodsData.filter(m => m.status === "active").reduce((sum, m) => sum + m.processingDays, 0) / activeMethods).toFixed(1)
     : "0";
+  const usageYTD = paymentMethodsData.reduce((sum, m) => sum + m.usageYTD, 0);
 
   const kpis = [
-    { label: "Total Methods", value: formatNumber(totalMethods), icon: CreditCard, color: "text-foreground", filter: "all" },
-    { label: "ERP-Synced", value: formatNumber(erpSynced), icon: RefreshCw, color: "text-foreground", filter: "erp" },
-    { label: "Active", value: formatNumber(activeMethods), icon: CheckCircle2, color: "text-[#16A34A]", filter: "active" },
-    { label: "Avg Process Time", value: `${avgProcessTime}d`, icon: Clock, color: "text-foreground", filter: null },
+    { label: "Total Methods", sublabel: "From ERP", value: formatNumber(totalMethods), icon: CreditCard, color: "text-foreground", filter: "all" },
+    { label: "Active Methods", sublabel: "In use", value: formatNumber(activeMethods), icon: CheckCircle2, color: "text-[#16A34A]", filter: "active" },
+    { label: "Avg Process Time", sublabel: "To clear", value: `${avgProcessTime}d`, icon: Clock, color: "text-foreground", filter: null },
+    { label: "Usage YTD", sublabel: "This year", value: formatNumber(usageYTD), icon: TrendingUp, color: "text-foreground", filter: null },
   ];
 
   return (
@@ -180,84 +147,10 @@ export default function PaymentMethodsList() {
             <Download className="h-4 w-4 mr-1.5" />
             Export
           </Button>
-          <Dialog open={addOpen} onOpenChange={setAddOpen}>
-            <DialogTrigger asChild>
-              <Button data-testid="button-add-method">
-                <Plus className="h-4 w-4 mr-1.5" />
-                Add Payment Method
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
-              <DialogHeader>
-                <DialogTitle>Add Payment Method</DialogTitle>
-                <DialogDescription>Add a new payment method from the catalog or create a custom one.</DialogDescription>
-              </DialogHeader>
-              <div className="flex gap-2 mb-4">
-                <Button
-                  variant={addMode === "catalog" ? "default" : "outline"}
-                  className="flex-1"
-                  onClick={() => setAddMode("catalog")}
-                  data-testid="button-mode-catalog"
-                >
-                  Catalog Template
-                </Button>
-                <Button
-                  variant={addMode === "custom" ? "default" : "outline"}
-                  className="flex-1"
-                  onClick={() => setAddMode("custom")}
-                  data-testid="button-mode-custom"
-                >
-                  Custom
-                </Button>
-              </div>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="pm-code">Method Code</Label>
-                  <Input id="pm-code" placeholder="e.g. SWIFT_INT" data-testid="input-method-code" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pm-name">Method Name</Label>
-                  <Input id="pm-name" placeholder="e.g. International SWIFT Transfer" data-testid="input-method-name" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pm-region">Region</Label>
-                  <Select>
-                    <SelectTrigger data-testid="select-method-region">
-                      <SelectValue placeholder="Select region" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="US">US</SelectItem>
-                      <SelectItem value="EU">EU</SelectItem>
-                      <SelectItem value="UK">UK</SelectItem>
-                      <SelectItem value="Global">Global</SelectItem>
-                      <SelectItem value="India">India</SelectItem>
-                      <SelectItem value="Canada">Canada</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="pm-days">Processing Days</Label>
-                    <Input id="pm-days" type="number" placeholder="0" data-testid="input-processing-days" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="pm-fee">Fee ($)</Label>
-                    <Input id="pm-fee" type="number" placeholder="0.00" step="0.01" data-testid="input-fee" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pm-desc">Description</Label>
-                  <Textarea id="pm-desc" placeholder="Brief description of this payment method..." data-testid="input-description" />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setAddOpen(false)} data-testid="button-cancel-add">Cancel</Button>
-                <Button onClick={() => setAddOpen(false)} data-testid="button-save-method">
-                  {addMode === "catalog" ? "Add from Catalog" : "Create Custom"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button variant="outline" data-testid="button-request-new-method">
+            <Send className="h-4 w-4 mr-1.5" />
+            Request New Method
+          </Button>
         </div>
       </div>
 
@@ -274,6 +167,7 @@ export default function PaymentMethodsList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>
@@ -309,9 +203,6 @@ export default function PaymentMethodsList() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Methods</SelectItem>
-            <SelectItem value="erp">ERP-Synced</SelectItem>
-            <SelectItem value="catalog">Catalog</SelectItem>
-            <SelectItem value="custom">Custom</SelectItem>
             <SelectItem value="active">Active Only</SelectItem>
           </SelectContent>
         </Select>
@@ -326,9 +217,6 @@ export default function PaymentMethodsList() {
               </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("name")} data-testid="th-name">
                 <span className="flex items-center gap-1">Name <ArrowUpDown className="h-3 w-3" /></span>
-              </TableHead>
-              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("source")} data-testid="th-source">
-                <span className="flex items-center gap-1">Source <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("region")} data-testid="th-region">
                 <span className="flex items-center gap-1">Region <ArrowUpDown className="h-3 w-3" /></span>
@@ -345,7 +233,7 @@ export default function PaymentMethodsList() {
           <TableBody>
             {filteredMethods.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                   No payment methods found matching your filters.
                 </TableCell>
               </TableRow>
@@ -362,9 +250,6 @@ export default function PaymentMethodsList() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm">{method.name}</span>
-                  </TableCell>
-                  <TableCell>
-                    <SourceBadge source={method.source} />
                   </TableCell>
                   <TableCell>
                     <span className="text-sm text-muted-foreground">{method.region}</span>
@@ -391,24 +276,10 @@ export default function PaymentMethodsList() {
                           <Copy className="h-4 w-4 mr-2" />
                           Copy Method Code
                         </DropdownMenuItem>
-                        {method.source === "erp" && (
-                          <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
-                            <ExternalLink className="h-4 w-4 mr-2" />
-                            View in ERP
-                          </DropdownMenuItem>
-                        )}
-                        {method.source === "user_defined" && (
-                          <>
-                            <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={(e) => e.stopPropagation()} className="text-[#E53935]">
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </>
-                        )}
+                        <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
+                          <ExternalLink className="h-4 w-4 mr-2" />
+                          View in ERP
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>

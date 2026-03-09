@@ -106,10 +106,10 @@ export default function PaymentTermsList() {
   const avgNetDays = Math.round(paymentTermsData.filter(t => t.status === "active").reduce((sum, t) => sum + t.netDays, 0) / activeTerms);
 
   const kpis = [
-    { label: "Total Terms", value: formatNumber(totalTerms), icon: Clock, color: "text-foreground" },
-    { label: "Active Terms", value: formatNumber(activeTerms), icon: CheckCircle2, color: "text-foreground" },
-    { label: "With Discounts", value: formatNumber(withDiscounts), icon: Percent, color: withDiscounts > 0 ? "text-[#7C3AED]" : "text-foreground" },
-    { label: "Avg Net Days", value: `${avgNetDays}`, icon: CalendarDays, color: "text-foreground" },
+    { label: "Total Terms", value: formatNumber(totalTerms), sublabel: "From ERP", icon: Clock, color: "text-foreground" },
+    { label: "Active Terms", value: formatNumber(activeTerms), sublabel: "In use", icon: CheckCircle2, color: "text-foreground" },
+    { label: "With Discounts", value: formatNumber(withDiscounts), sublabel: "Early payment", icon: Percent, color: withDiscounts > 0 ? "text-[#7C3AED]" : "text-foreground" },
+    { label: "Avg Net Days", value: `${avgNetDays}`, sublabel: "Weighted average", icon: CalendarDays, color: "text-foreground" },
   ];
 
   return (
@@ -157,6 +157,7 @@ export default function PaymentTermsList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>

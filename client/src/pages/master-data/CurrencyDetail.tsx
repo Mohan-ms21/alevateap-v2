@@ -20,27 +20,23 @@ import {
 import {
   ChevronLeft,
   Copy,
-  Edit,
   MoreHorizontal,
   Lock,
   ExternalLink,
   CheckCircle2,
-  Coins,
   TrendingUp,
   DollarSign,
   Building,
-  ShieldCheck,
   Activity,
   Clock,
   FileText,
   Zap,
-  AlertTriangle,
   BarChart3,
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
 import { currenciesData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
-import type { DataSource } from "@/data/masterDataMockData";
+import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "rate-history" | "usage" | "activity";
 
@@ -56,21 +52,12 @@ function LockedField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SourceBadge({ source }: { source: DataSource }) {
-  if (source === "erp") {
-    return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 no-default-hover-elevate no-default-active-elevate">ERP</Badge>;
-  }
-  if (source === "alevate_catalog") {
-    return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Catalog</Badge>;
-  }
-  return <Badge variant="secondary" className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-0 no-default-hover-elevate no-default-active-elevate">Custom</Badge>;
-}
-
 export default function CurrencyDetail() {
   const [, params] = useRoute("/master-data/currencies/:currencyId");
   const currencyId = params?.currencyId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
+  const [erpChangeOpen, setErpChangeOpen] = useState(false);
 
   const currency = currenciesData.find(c => c.id === currencyId);
 
@@ -121,8 +108,6 @@ export default function CurrencyDetail() {
     { label: "Last Rate Update", value: currency.lastUpdated, sub: "", icon: Clock },
   ];
 
-  const sourceLabel = currency.source === "erp" ? "ERP Managed" : currency.source === "alevate_catalog" ? "Catalog" : "User-Defined";
-
   return (
     <div className="space-y-6" data-testid="page-currency-detail">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -149,7 +134,10 @@ export default function CurrencyDetail() {
               >
                 {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <SourceBadge source={currency.source} />
+              <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 no-default-hover-elevate no-default-active-elevate">
+                <Lock className="h-3 w-3 mr-1" />
+                ERP Managed
+              </Badge>
               <Badge className={`${statusColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">
                 {currency.status === "active" ? "Active" : currency.status === "stale" ? "Stale" : "Inactive"}
               </Badge>
@@ -163,12 +151,10 @@ export default function CurrencyDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {currency.source === "user_defined" && (
-            <Button variant="outline" data-testid="button-edit">
-              <Edit className="h-4 w-4 mr-1.5" />
-              Edit
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Request ERP Change
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="outline" data-testid="button-more-actions">
@@ -176,12 +162,10 @@ export default function CurrencyDetail() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {currency.source === "erp" && (
-                <DropdownMenuItem>
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  View in ERP
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem>
+                <ExternalLink className="h-4 w-4 mr-2" />
+                View in ERP
+              </DropdownMenuItem>
               <DropdownMenuItem>
                 <Copy className="h-4 w-4 mr-2" />
                 Copy Currency Code
@@ -190,6 +174,13 @@ export default function CurrencyDetail() {
           </DropdownMenu>
         </div>
       </div>
+
+      <RequestERPChangeModal
+        open={erpChangeOpen}
+        onOpenChange={setErpChangeOpen}
+        entityType="Currency"
+        entityId={currency.code}
+      />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
@@ -206,7 +197,7 @@ export default function CurrencyDetail() {
         ))}
       </div>
 
-      <div className="border-b sticky top-0 bg-background z-10">
+      <div className="border-b sticky top-0 bg-background z-50">
         <nav className="flex gap-0" data-testid="tab-bar">
           {tabs.map((tab) => (
             <button
@@ -234,7 +225,7 @@ export default function CurrencyDetail() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
                 <CardTitle className="text-base">Currency Identity</CardTitle>
-                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">{sourceLabel}</Badge>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
               </CardHeader>
               <CardContent>
                 <LockedField label="Currency Code" value={currency.code} />
@@ -251,7 +242,7 @@ export default function CurrencyDetail() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
                 <CardTitle className="text-base">Exchange Rate Configuration</CardTitle>
-                {currency.source === "erp" && <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>}
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
               </CardHeader>
               <CardContent>
                 <LockedField label="Current Rate" value={currency.exchangeRate.toFixed(4)} />
@@ -353,12 +344,10 @@ export default function CurrencyDetail() {
                 <CardTitle className="text-base">Quick Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {currency.source === "erp" && (
-                  <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    View in ERP
-                  </Button>
-                )}
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View in ERP
+                </Button>
                 <Button variant="outline" className="w-full justify-start" data-testid="button-refresh-rate">
                   <TrendingUp className="h-4 w-4 mr-2" />
                   Refresh Rate

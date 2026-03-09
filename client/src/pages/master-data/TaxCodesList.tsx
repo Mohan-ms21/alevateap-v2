@@ -125,10 +125,10 @@ export default function TaxCodesList() {
   const expiredCodes = taxCodesData.filter(c => c.status === "expired").length;
 
   const kpis = [
-    { label: "Total Tax Codes", value: formatNumber(totalCodes), icon: Receipt, color: "text-foreground" },
-    { label: "Standard Rate Codes", value: formatNumber(standardRateCodes), icon: Receipt, color: "text-foreground" },
-    { label: "WHT Codes", value: formatNumber(whtCodes), icon: Receipt, color: whtCodes > 0 ? "text-[#7C3AED]" : "text-foreground" },
-    { label: "Expired Codes", value: formatNumber(expiredCodes), icon: XCircle, color: expiredCodes > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
+    { label: "Total Tax Codes", value: formatNumber(totalCodes), sublabel: "From ERP", icon: Receipt, color: "text-foreground" },
+    { label: "Standard Rates", value: formatNumber(standardRateCodes), sublabel: "Input + Output", icon: Receipt, color: "text-foreground" },
+    { label: "WHT Codes", value: formatNumber(whtCodes), sublabel: "Withholding tax", icon: Receipt, color: whtCodes > 0 ? "text-[#7C3AED]" : "text-foreground" },
+    { label: "Expired Codes", value: formatNumber(expiredCodes), sublabel: "Require cleanup", icon: XCircle, color: expiredCodes > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
   ];
 
   return (
@@ -180,6 +180,7 @@ export default function TaxCodesList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>
@@ -240,6 +241,9 @@ export default function TaxCodesList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("taxType")} data-testid="th-type">
                 <span className="flex items-center gap-1">Tax Type <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
+              <TableHead data-testid="th-wht-type">
+                <span className="flex items-center gap-1">WHT Type</span>
+              </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("jurisdiction")} data-testid="th-jurisdiction">
                 <span className="flex items-center gap-1">Jurisdiction <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
@@ -253,7 +257,7 @@ export default function TaxCodesList() {
           <TableBody>
             {filteredCodes.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No tax codes found matching your filters.
                 </TableCell>
               </TableRow>
@@ -276,6 +280,9 @@ export default function TaxCodesList() {
                   </TableCell>
                   <TableCell>
                     <TaxTypeBadge type={tc.taxType} />
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-muted-foreground">{tc.taxType === "WHT" && tc.whtType ? tc.whtType : "—"}</span>
                   </TableCell>
                   <TableCell>
                     <span className="text-sm text-muted-foreground">{tc.jurisdiction}</span>

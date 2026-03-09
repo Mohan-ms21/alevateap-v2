@@ -20,7 +20,6 @@ import {
 import {
   ChevronLeft,
   Copy,
-  Edit,
   MoreHorizontal,
   Lock,
   ExternalLink,
@@ -37,23 +36,12 @@ import {
   Zap,
   AlertTriangle,
   Globe,
-  Trash2,
   Plus,
 } from "lucide-react";
 import { paymentMethodsData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
-import type { DataSource } from "@/data/masterDataMockData";
+import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
-
-function SourceBadge({ source }: { source: DataSource }) {
-  if (source === "erp") {
-    return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-0 no-default-hover-elevate no-default-active-elevate">ERP</Badge>;
-  }
-  if (source === "alevate_catalog") {
-    return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Catalog</Badge>;
-  }
-  return <Badge variant="secondary" className="bg-purple-500/10 text-purple-600 dark:text-purple-400 border-0 no-default-hover-elevate no-default-active-elevate">Custom</Badge>;
-}
 
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
@@ -67,20 +55,12 @@ function LockedField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ReadOnlyField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="text-sm font-medium">{value}</span>
-    </div>
-  );
-}
-
 export default function PaymentMethodDetail() {
   const [, params] = useRoute("/master-data/payment-methods/:methodId");
   const methodId = params?.methodId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
+  const [erpChangeOpen, setErpChangeOpen] = useState(false);
 
   const method = paymentMethodsData.find(m => m.id === methodId);
 
@@ -133,9 +113,6 @@ export default function PaymentMethodDetail() {
 
   const statusLabel = method.status === "active" ? "Active" : method.status === "deprecated" ? "Deprecated" : "Inactive";
 
-  const isEditable = method.source === "user_defined";
-  const managedLabel = method.source === "erp" ? "ERP Managed" : method.source === "alevate_catalog" ? "Catalog" : "Custom";
-
   const validationChecks = [
     { label: "Method code format valid", passed: true },
     { label: "Active in at least one entity", passed: method.entityAssignments.some(e => e.status === "active") },
@@ -169,13 +146,13 @@ export default function PaymentMethodDetail() {
               >
                 {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <SourceBadge source={method.source} />
               <Badge className={`${statusColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">
                 {statusLabel}
               </Badge>
             </div>
             <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-method-name">{method.name}</p>
             <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
+              <span className="flex items-center gap-1"><Lock className="h-3 w-3" /> ERP Managed</span>
               <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> {method.region}</span>
               <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {method.processingDays === 0 ? "Same day" : `${method.processingDays} day${method.processingDays > 1 ? "s" : ""}`}</span>
               <span>Fee: ${method.processingFee.toFixed(2)}</span>
@@ -183,12 +160,10 @@ export default function PaymentMethodDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {isEditable && (
-            <Button variant="outline" data-testid="button-edit">
-              <Edit className="h-4 w-4 mr-1.5" />
-              Edit
-            </Button>
-          )}
+          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
+            <Lock className="h-4 w-4 mr-2" />
+            Request ERP Change
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="icon" variant="outline" data-testid="button-more-actions">
@@ -196,26 +171,25 @@ export default function PaymentMethodDetail() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {method.source === "erp" && (
-                <DropdownMenuItem>
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  View in ERP
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem>
+                <ExternalLink className="h-4 w-4 mr-2" />
+                View in ERP
+              </DropdownMenuItem>
               <DropdownMenuItem>
                 <Copy className="h-4 w-4 mr-2" />
                 Duplicate Method
               </DropdownMenuItem>
-              {isEditable && (
-                <DropdownMenuItem className="text-[#E53935]">
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
-                </DropdownMenuItem>
-              )}
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
+
+      <RequestERPChangeModal
+        open={erpChangeOpen}
+        onOpenChange={setErpChangeOpen}
+        entityType="Payment Method"
+        entityId={method.code}
+      />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
@@ -230,7 +204,7 @@ export default function PaymentMethodDetail() {
         ))}
       </div>
 
-      <div className="border-b sticky top-0 bg-background z-10">
+      <div className="border-b sticky top-0 bg-background z-50">
         <nav className="flex gap-0" data-testid="tab-bar">
           {tabs.map((tab) => (
             <button
@@ -258,52 +232,27 @@ export default function PaymentMethodDetail() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
                 <CardTitle className="text-base">Method Identity</CardTitle>
-                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">{managedLabel}</Badge>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
               </CardHeader>
               <CardContent>
-                {method.source === "erp" ? (
-                  <>
-                    <LockedField label="Method Code" value={method.code} />
-                    <LockedField label="Name" value={method.name} />
-                    <LockedField label="Description" value={method.description} />
-                    <LockedField label="Source ERP" value={method.sourceErp || "N/A"} />
-                    <LockedField label="Region" value={method.region} />
-                    <LockedField label="Status" value={statusLabel} />
-                  </>
-                ) : (
-                  <>
-                    <ReadOnlyField label="Method Code" value={method.code} />
-                    <ReadOnlyField label="Name" value={method.name} />
-                    <ReadOnlyField label="Description" value={method.description} />
-                    <ReadOnlyField label="Source" value={method.source === "alevate_catalog" ? "Alevate Catalog" : "Custom"} />
-                    <ReadOnlyField label="Region" value={method.region} />
-                    <ReadOnlyField label="Status" value={statusLabel} />
-                  </>
-                )}
+                <LockedField label="Method Code" value={method.code} />
+                <LockedField label="Name" value={method.name} />
+                <LockedField label="Description" value={method.description} />
+                <LockedField label="Source ERP" value={method.sourceErp || "N/A"} />
+                <LockedField label="Region" value={method.region} />
+                <LockedField label="Status" value={statusLabel} />
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
                 <CardTitle className="text-base">Processing Configuration</CardTitle>
-                {method.source === "erp" && (
-                  <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
-                )}
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
               </CardHeader>
               <CardContent>
-                {method.source === "erp" ? (
-                  <>
-                    <LockedField label="Processing Time" value={method.processingDays === 0 ? "Same day" : `${method.processingDays} business day${method.processingDays > 1 ? "s" : ""}`} />
-                    <LockedField label="Processing Fee" value={`$${method.processingFee.toFixed(2)}`} />
-                    <LockedField label="Region" value={method.region} />
-                  </>
-                ) : (
-                  <>
-                    <ReadOnlyField label="Processing Time" value={method.processingDays === 0 ? "Same day" : `${method.processingDays} business day${method.processingDays > 1 ? "s" : ""}`} />
-                    <ReadOnlyField label="Processing Fee" value={`$${method.processingFee.toFixed(2)}`} />
-                    <ReadOnlyField label="Region" value={method.region} />
-                  </>
-                )}
+                <LockedField label="Processing Time" value={method.processingDays === 0 ? "Same day" : `${method.processingDays} business day${method.processingDays > 1 ? "s" : ""}`} />
+                <LockedField label="Processing Fee" value={`$${method.processingFee.toFixed(2)}`} />
+                <LockedField label="Region" value={method.region} />
               </CardContent>
             </Card>
 
@@ -398,12 +347,10 @@ export default function PaymentMethodDetail() {
                 <CardTitle className="text-base">Quick Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
-                {method.source === "erp" && (
-                  <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    View in ERP
-                  </Button>
-                )}
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View in ERP
+                </Button>
                 <Button variant="outline" className="w-full justify-start" data-testid="button-run-validation">
                   <ShieldCheck className="h-4 w-4 mr-2" />
                   Run Validation
@@ -428,31 +375,17 @@ export default function PaymentMethodDetail() {
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
               <CardTitle className="text-base">Payment Method Configuration</CardTitle>
               <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">
-                {method.source === "erp" ? "Read Only" : "Editable"}
+                Read Only
               </Badge>
             </CardHeader>
             <CardContent>
-              {method.source === "erp" ? (
-                <>
-                  <LockedField label="Method Code" value={method.code} />
-                  <LockedField label="Method Name" value={method.name} />
-                  <LockedField label="Source ERP" value={method.sourceErp || "N/A"} />
-                  <LockedField label="Region" value={method.region} />
-                  <LockedField label="Processing Days" value={method.processingDays === 0 ? "Same day" : `${method.processingDays}`} />
-                  <LockedField label="Processing Fee" value={`$${method.processingFee.toFixed(2)}`} />
-                  <LockedField label="Company Codes" value={method.companyCodes.join(", ")} />
-                </>
-              ) : (
-                <>
-                  <ReadOnlyField label="Method Code" value={method.code} />
-                  <ReadOnlyField label="Method Name" value={method.name} />
-                  <ReadOnlyField label="Source" value={method.source === "alevate_catalog" ? "Alevate Catalog" : "Custom"} />
-                  <ReadOnlyField label="Region" value={method.region} />
-                  <ReadOnlyField label="Processing Days" value={method.processingDays === 0 ? "Same day" : `${method.processingDays}`} />
-                  <ReadOnlyField label="Processing Fee" value={`$${method.processingFee.toFixed(2)}`} />
-                  <ReadOnlyField label="Company Codes" value={method.companyCodes.join(", ")} />
-                </>
-              )}
+              <LockedField label="Method Code" value={method.code} />
+              <LockedField label="Method Name" value={method.name} />
+              <LockedField label="Source ERP" value={method.sourceErp || "N/A"} />
+              <LockedField label="Region" value={method.region} />
+              <LockedField label="Processing Days" value={method.processingDays === 0 ? "Same day" : `${method.processingDays}`} />
+              <LockedField label="Processing Fee" value={`$${method.processingFee.toFixed(2)}`} />
+              <LockedField label="Company Codes" value={method.companyCodes.join(", ")} />
             </CardContent>
           </Card>
 
@@ -560,4 +493,3 @@ export default function PaymentMethodDetail() {
     </div>
   );
 }
-

@@ -12,14 +12,11 @@ import {
   ChevronRight,
   CheckCircle2,
   AlertTriangle,
+  AlertCircle,
   Clock,
   XCircle,
   ShieldAlert,
   Link2Off,
-  CircleAlert,
-  BarChart3,
-  Briefcase,
-  Activity,
 } from "lucide-react";
 import {
   entitySummaries,
@@ -115,72 +112,189 @@ function EntityCard({ entity }: { entity: EntitySummary }) {
   return cardContent;
 }
 
+interface HealthIssue {
+  severity: "critical" | "warning" | "info";
+  entityType: string;
+  description: string;
+  impact: string;
+  actionLabel: string;
+  actionPath: string;
+}
+
+function severityConfig(severity: HealthIssue["severity"]) {
+  switch (severity) {
+    case "critical":
+      return { color: "text-[#E53935]", bg: "bg-[#E53935]/10", border: "border-[#E53935]/20", icon: AlertCircle };
+    case "warning":
+      return { color: "text-[#F59E0B]", bg: "bg-[#F59E0B]/10", border: "border-[#F59E0B]/20", icon: AlertTriangle };
+    case "info":
+      return { color: "text-[#3B82F6]", bg: "bg-[#3B82F6]/10", border: "border-[#3B82F6]/20", icon: AlertCircle };
+  }
+}
+
+function HealthDisplay({ issues, totalRecords, lastSyncTime }: { issues: HealthIssue[]; totalRecords: number; lastSyncTime: string }) {
+  if (issues.length === 0) {
+    return (
+      <Card className="p-6" data-testid="card-health-ok">
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-md bg-[#16A34A]/10">
+            <CheckCircle2 className="h-6 w-6 text-[#16A34A]" />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-lg font-semibold" data-testid="text-health-title">Master Data Health</h2>
+            <p className="text-sm text-muted-foreground" data-testid="text-health-status">All systems operational</p>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center gap-6 flex-wrap">
+          <div>
+            <p className="text-2xl font-bold" data-testid="text-total-records">{formatNumber(totalRecords)}</p>
+            <p className="text-xs text-muted-foreground">Total records</p>
+          </div>
+          <div>
+            <p className="text-sm font-medium" data-testid="text-last-sync-time">{lastSyncTime}</p>
+            <p className="text-xs text-muted-foreground">Last sync</p>
+          </div>
+          <div className="flex items-center gap-1 text-[#16A34A]">
+            <CheckCircle2 className="h-4 w-4" />
+            <span className="text-sm font-medium" data-testid="text-no-issues">No critical issues detected</span>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center gap-2 flex-wrap">
+          <Link href="/master-data/gl-accounts">
+            <Button variant="outline" data-testid="button-view-details">View Details</Button>
+          </Link>
+          <Button variant="outline" data-testid="button-sync-all-health">
+            <RefreshCw className="h-4 w-4 mr-1.5" />
+            Sync All
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-5" data-testid="card-health-issues">
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-md bg-[#E53935]/10">
+          <AlertCircle className="h-5 w-5 text-[#E53935]" />
+        </div>
+        <div>
+          <h2 className="text-base font-semibold" data-testid="text-issues-title">Master Data Issues Detected</h2>
+          <p className="text-xs text-muted-foreground">{issues.length} issue{issues.length !== 1 ? "s" : ""} require attention</p>
+        </div>
+      </div>
+      <div className="space-y-2">
+        {issues.map((issue, idx) => {
+          const cfg = severityConfig(issue.severity);
+          const Icon = cfg.icon;
+          return (
+            <div
+              key={idx}
+              className={`flex items-center justify-between gap-3 p-3 rounded-md ${cfg.bg} border ${cfg.border}`}
+              data-testid={`issue-row-${idx}`}
+            >
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                <Icon className={`h-4 w-4 shrink-0 ${cfg.color}`} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className={`text-xs font-semibold uppercase ${cfg.color}`} data-testid={`text-issue-entity-${idx}`}>{issue.entityType}</span>
+                    <span className="text-sm font-medium" data-testid={`text-issue-desc-${idx}`}>{issue.description}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-issue-impact-${idx}`}>{issue.impact}</p>
+                </div>
+              </div>
+              <Link href={issue.actionPath}>
+                <Button variant="outline" size="sm" data-testid={`button-issue-action-${idx}`}>
+                  {issue.actionLabel}
+                </Button>
+              </Link>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 export default function MasterDataLanding() {
   const [scope, setScope] = useState("all");
 
   const scopeLabel = scope === "all" ? "all entities" : scope;
 
-  const actionRequired = useMemo(() => {
-    const unmapped = entitySummaries.reduce((s, e) => s + e.unmappedCodes, 0);
-    const valErrors = entitySummaries.reduce((s, e) => s + e.validationErrors, 0);
-    const expiredTax = taxCodesData.filter(t => t.status === "expired").length;
-    const blockedGL = glAccountsData.filter(a => a.status === "blocked").length;
-    const inactiveCCs = costCentersData.filter(c => c.status === "inactive").length;
-    const inactivePCs = profitCentersData.filter(p => p.status === "inactive").length;
-    return unmapped + valErrors + expiredTax + blockedGL + inactiveCCs + inactivePCs;
+  const totalRecords = useMemo(() => entitySummaries.reduce((s, e) => s + e.recordCount, 0), []);
+
+  const healthIssues = useMemo(() => {
+    const issues: HealthIssue[] = [];
+
+    const staleEntities = entitySummaries.filter(e => e.lastSyncMinutesAgo > 360);
+    staleEntities.forEach(e => {
+      issues.push({
+        severity: "warning",
+        entityType: e.title,
+        description: `Sync is stale (${e.lastSyncTime})`,
+        impact: `${formatNumber(e.recordCount)} records may be outdated`,
+        actionLabel: "Sync Now",
+        actionPath: `/master-data/${e.slug}`,
+      });
+    });
+
+    const expiredTaxCodes = taxCodesData.filter(t => t.status === "expired");
+    if (expiredTaxCodes.length > 0) {
+      issues.push({
+        severity: "critical",
+        entityType: "Tax Codes",
+        description: `${expiredTaxCodes.length} expired tax code${expiredTaxCodes.length !== 1 ? "s" : ""} still in data`,
+        impact: "Expired codes may cause invoice processing errors",
+        actionLabel: "Review",
+        actionPath: "/master-data/tax-codes",
+      });
+    }
+
+    const staleCurrencies = currenciesData.filter(c => c.lastUpdatedMinutesAgo > 10080);
+    if (staleCurrencies.length > 0) {
+      issues.push({
+        severity: "warning",
+        entityType: "Currencies",
+        description: `${staleCurrencies.length} stale exchange rate${staleCurrencies.length !== 1 ? "s" : ""} (>7 days old)`,
+        impact: "Outdated rates may cause incorrect FX conversions",
+        actionLabel: "Update Rates",
+        actionPath: "/master-data/currencies",
+      });
+    }
+
+    const blockedGLAccounts = glAccountsData.filter(a => a.status === "blocked");
+    if (blockedGLAccounts.length > 0) {
+      issues.push({
+        severity: "critical",
+        entityType: "GL Accounts",
+        description: `${blockedGLAccounts.length} blocked GL account${blockedGLAccounts.length !== 1 ? "s" : ""}`,
+        impact: "Invoices cannot be posted to blocked accounts",
+        actionLabel: "Review",
+        actionPath: "/master-data/gl-accounts",
+      });
+    }
+
+    const glOverruns = glAccountsData.filter(a => a.budgetAmount !== null && a.budgetConsumed !== null && a.budgetConsumed > a.budgetAmount);
+    const ccOverruns = costCentersData.filter(c => c.budgetAmount !== null && c.budgetConsumed !== null && c.budgetConsumed > c.budgetAmount);
+    const totalOverruns = glOverruns.length + ccOverruns.length;
+    if (totalOverruns > 0) {
+      issues.push({
+        severity: "warning",
+        entityType: "Budgets",
+        description: `${totalOverruns} budget overrun${totalOverruns !== 1 ? "s" : ""} detected`,
+        impact: "Spending exceeds allocated budget",
+        actionLabel: "Review",
+        actionPath: "/master-data/gl-accounts",
+      });
+    }
+
+    issues.sort((a, b) => {
+      const order = { critical: 0, warning: 1, info: 2 };
+      return order[a.severity] - order[b.severity];
+    });
+
+    return issues;
   }, []);
-
-  const dataCompleteness = useMemo(() => {
-    const totalRecords = entitySummaries.reduce((s, e) => s + e.recordCount, 0);
-    const issueRecords = entitySummaries.reduce((s, e) => s + e.validationErrors + e.unmappedCodes, 0);
-    return Math.round(((totalRecords - issueRecords) / totalRecords) * 100);
-  }, []);
-
-  const activeUsage = useMemo(() => {
-    const totalEntities = entitySummaries.length;
-    const activeEntities = entitySummaries.filter(e => e.recordCount > 0 && e.lastSyncMinutesAgo < 360).length;
-    return { active: activeEntities, total: totalEntities, rate: Math.round((activeEntities / totalEntities) * 100) };
-  }, []);
-
-  const syncHealth = useMemo(() => {
-    const total = entitySummaries.length;
-    const fresh = entitySummaries.filter(e => e.lastSyncMinutesAgo < 360).length;
-    return { fresh, total };
-  }, []);
-
-  const riskIndicators = useMemo(() => {
-    const blockedAccounts = glAccountsData.filter(a => a.status === "blocked").length;
-    const expiredTax = taxCodesData.filter(t => t.status === "expired").length;
-    const volatileCurrencies = currenciesData.filter(c => c.status === "stale").length;
-    const inactiveTerms = paymentTermsData.filter(t => t.status === "inactive").length;
-    return blockedAccounts + expiredTax + volatileCurrencies + inactiveTerms;
-  }, []);
-
-  function actionRequiredColor(val: number) {
-    if (val < 10) return "text-[#16A34A]";
-    if (val < 50) return "text-[#F59E0B]";
-    return "text-[#E53935]";
-  }
-
-  function syncHealthColor(fresh: number, total: number) {
-    if (fresh === total) return "text-[#16A34A]";
-    if (fresh >= total - 2) return "text-[#F59E0B]";
-    return "text-[#E53935]";
-  }
-
-  function riskColor(val: number) {
-    if (val === 0) return "text-[#16A34A]";
-    if (val <= 5) return "text-[#F59E0B]";
-    return "text-[#E53935]";
-  }
-
-  const kpiCards = [
-    { label: "Action Required", value: `${actionRequired}`, sublabel: "Require attention", icon: CircleAlert, color: actionRequiredColor(actionRequired) },
-    { label: "Data Completeness", value: `${dataCompleteness}%`, sublabel: "Target: 95%", icon: BarChart3, color: dataCompleteness >= 95 ? "text-[#16A34A]" : dataCompleteness >= 85 ? "text-[#F59E0B]" : "text-[#E53935]" },
-    { label: "Active Usage", value: `${activeUsage.active} / ${activeUsage.total}`, sublabel: "Used in last 30d", icon: Briefcase, color: "text-foreground" },
-    { label: "Sync Health", value: `${syncHealth.fresh} / ${syncHealth.total}`, sublabel: "Entities synced", icon: Activity, color: syncHealthColor(syncHealth.fresh, syncHealth.total) },
-    { label: "Risk Indicators", value: riskIndicators === 0 ? "None" : `${riskIndicators} issues`, sublabel: riskIndicators === 0 ? "No risks detected" : "Require review", icon: AlertTriangle, color: riskColor(riskIndicators) },
-  ];
 
   const regionGroups = {
     AMERICAS: companyCodeScopes.filter(c => c.region === "AMERICAS"),
@@ -240,18 +354,7 @@ export default function MasterDataLanding() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {kpiCards.map((kpi) => (
-          <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
-            <div className="flex items-center gap-2 mb-1">
-              <kpi.icon className="h-4 w-4 text-muted-foreground" />
-              <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
-            </div>
-            <p className={`text-xl font-bold ${kpi.color}`} data-testid={`text-kpi-value-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>{kpi.value}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5" data-testid={`text-kpi-sublabel-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>{kpi.sublabel}</p>
-          </Card>
-        ))}
-      </div>
+      <HealthDisplay issues={healthIssues} totalRecords={totalRecords} lastSyncTime="Today, 09:12 AM" />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {entitySummaries.map((entity) => (

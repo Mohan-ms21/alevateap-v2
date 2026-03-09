@@ -110,10 +110,10 @@ export default function ProfitCentersList() {
     : "0";
 
   const kpis = [
-    { label: "Total Centers", value: formatNumber(totalCenters), icon: TrendingUp, color: "text-foreground" },
-    { label: "Active Centers", value: formatNumber(activeCenters), icon: CheckCircle2, color: "text-foreground" },
-    { label: "Avg Profit Margin", value: `${avgProfitMargin}%`, icon: TrendingUp, color: "text-foreground" },
-    { label: "Inactive Centers", value: formatNumber(inactiveCenters), icon: Ban, color: inactiveCenters > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
+    { label: "Total Centers", value: formatNumber(totalCenters), sublabel: "From ERP", icon: TrendingUp, color: "text-foreground" },
+    { label: "Active Centers", value: formatNumber(activeCenters), sublabel: "In use", icon: CheckCircle2, color: "text-foreground" },
+    { label: "Avg Profit Margin", value: `${avgProfitMargin}%`, sublabel: "Across active", icon: TrendingUp, color: "text-foreground" },
+    { label: "Inactive Centers", value: formatNumber(inactiveCenters), sublabel: "Legacy/Archived", icon: Ban, color: inactiveCenters > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
   ];
 
   return (
@@ -165,6 +165,7 @@ export default function ProfitCentersList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>
@@ -225,6 +226,9 @@ export default function ProfitCentersList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("responsiblePerson")} data-testid="th-responsible-person">
                 <span className="flex items-center gap-1">Responsible Person <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
+              <TableHead data-testid="th-budget">
+                <span className="flex items-center gap-1">Budget</span>
+              </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("profitMargin")} data-testid="th-profit-margin">
                 <span className="flex items-center gap-1">Profit Margin % <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
@@ -237,7 +241,7 @@ export default function ProfitCentersList() {
           <TableBody>
             {filteredCenters.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No profit centers found matching your filters.
                 </TableCell>
               </TableRow>
@@ -263,6 +267,11 @@ export default function ProfitCentersList() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm text-muted-foreground">{center.responsiblePerson}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-muted-foreground">
+                      {center.budgetAmount != null ? formatCurrencyValue(center.budgetAmount) : "—"}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <span className={`text-sm font-semibold ${center.profitMargin > 0 ? "text-[#16A34A]" : center.profitMargin === 0 ? "text-muted-foreground" : "text-[#E53935]"}`}>

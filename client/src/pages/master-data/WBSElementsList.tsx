@@ -122,10 +122,10 @@ export default function WBSElementsList() {
   const criticalItems = wbsElementsData.filter(e => e.status === "critical").length;
 
   const kpis = [
-    { label: "Total WBS", value: formatNumber(totalElements), icon: Network, color: "text-foreground" },
-    { label: "Active Projects", value: formatNumber(activeProjects), icon: FolderTree, color: "text-foreground" },
-    { label: "Budget Consumed", value: `${budgetConsumedPct}%`, icon: TrendingUp, color: budgetConsumedPct > 80 ? "text-[#F59E0B]" : "text-foreground" },
-    { label: "Critical Path Items", value: formatNumber(criticalItems), icon: AlertTriangle, color: criticalItems > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
+    { label: "Total WBS", value: formatNumber(totalElements), sublabel: "From ERP", icon: Network, color: "text-foreground" },
+    { label: "Active Projects", value: formatNumber(activeProjects), sublabel: "In progress", icon: FolderTree, color: "text-foreground" },
+    { label: "Budget Consumed", value: `${budgetConsumedPct}%`, sublabel: "Across active", icon: TrendingUp, color: budgetConsumedPct > 80 ? "text-[#F59E0B]" : "text-foreground" },
+    { label: "Critical Path", value: formatNumber(criticalItems), sublabel: "On critical path", icon: AlertTriangle, color: criticalItems > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
   ];
 
   return (
@@ -173,6 +173,7 @@ export default function WBSElementsList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>

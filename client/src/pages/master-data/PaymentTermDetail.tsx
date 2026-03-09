@@ -37,6 +37,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { paymentTermsData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
 
@@ -57,6 +58,7 @@ export default function PaymentTermDetail() {
   const termId = params?.termId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
+  const [erpChangeOpen, setErpChangeOpen] = useState(false);
 
   const term = paymentTermsData.find(t => t.id === termId);
 
@@ -146,6 +148,10 @@ export default function PaymentTermDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Request ERP Change
+          </Button>
           <Button variant="outline" data-testid="button-edit">
             <Edit className="h-4 w-4 mr-1.5" />
             Edit
@@ -170,6 +176,13 @@ export default function PaymentTermDetail() {
         </div>
       </div>
 
+      <RequestERPChangeModal
+        open={erpChangeOpen}
+        onOpenChange={setErpChangeOpen}
+        entityType="Payment Term"
+        entityId={term.code}
+      />
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
           <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -183,7 +196,7 @@ export default function PaymentTermDetail() {
         ))}
       </div>
 
-      <div className="border-b sticky top-0 bg-background z-10">
+      <div className="border-b sticky top-0 bg-background z-50">
         <nav className="flex gap-0" data-testid="tab-bar">
           {tabs.map((tab) => (
             <button

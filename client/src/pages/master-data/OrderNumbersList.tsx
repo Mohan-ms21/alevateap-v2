@@ -116,10 +116,10 @@ export default function OrderNumbersList() {
   const overBudgetOrders = orderNumbersData.filter(o => o.status === "over_budget").length;
 
   const kpis = [
-    { label: "Total Orders", value: formatNumber(totalOrders), icon: Hash, color: "text-foreground", filter: "all" },
-    { label: "Active Projects", value: formatNumber(activeProjects), icon: TrendingUp, color: "text-foreground", filter: "active" },
-    { label: "Budget Utilization", value: `${budgetUtilization}%`, icon: TrendingUp, color: budgetUtilization > 80 ? "text-[#F59E0B]" : "text-foreground", filter: "all" },
-    { label: "Over-Budget Orders", value: formatNumber(overBudgetOrders), icon: AlertTriangle, color: overBudgetOrders > 0 ? "text-[#E53935]" : "text-[#16A34A]", filter: "over_budget" },
+    { label: "Total Orders", value: formatNumber(totalOrders), sublabel: "From ERP", icon: Hash, color: "text-foreground", filter: "all" },
+    { label: "Active Projects", value: formatNumber(activeProjects), sublabel: "In progress", icon: TrendingUp, color: "text-foreground", filter: "active" },
+    { label: "Budget Utilization", value: `${budgetUtilization}%`, sublabel: "Across all", icon: TrendingUp, color: budgetUtilization > 80 ? "text-[#F59E0B]" : "text-foreground", filter: "all" },
+    { label: "Over-Budget", value: formatNumber(overBudgetOrders), sublabel: `${budgetUtilization}% consumed`, icon: AlertTriangle, color: overBudgetOrders > 0 ? "text-[#E53935]" : "text-[#16A34A]", filter: "over_budget" },
   ];
 
   return (
@@ -172,6 +172,7 @@ export default function OrderNumbersList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>

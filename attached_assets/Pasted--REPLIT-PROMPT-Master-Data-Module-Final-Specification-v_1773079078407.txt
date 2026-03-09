@@ -1,0 +1,711 @@
+# REPLIT PROMPT: Master Data Module — Final Specification v2.0
+
+## CONTEXT & CRITICAL DECISIONS
+
+You are refining the Master Data module for Alevate AP v2.0. The current implementation shows all 9 entities with basic list + detail pages. Based on stakeholder feedback and real-world AP workflows, we need to make the following **critical architectural changes**:
+
+### ✅ CONFIRMED DECISIONS
+
+1. **ERP is the ONLY source of truth** for all master data (except user preferences in Business Rules)
+2. **NO hybrid ownership model** — Remove the 3-tier (ERP/Catalog/Custom) approach for Currencies and Payment Methods
+3. **WHT (Withholding Tax) codes** must be first-class citizens in Tax Codes entity
+4. **Budget tracking** should be consistent across GL Accounts, Cost Centers, and WBS Elements
+5. **KPIs must be exception-driven** — calm when healthy, loud when broken
+6. **Master Data is passive infrastructure** — optimize for "find what I need when something breaks" not "daily monitoring"
+
+---
+
+## PHASE 1: REMOVE HYBRID OWNERSHIP MODEL
+
+### Problem Statement
+The current implementation shows:
+- Currencies with "Source" badges (ERP, Catalog, Custom)
+- Payment Methods with "Source" badges (ERP, Catalog, Custom)
+- "Add Custom Currency" and "Add Payment Method" buttons
+
+**This is WRONG. Remove it entirely.**
+
+### Why This Is Wrong
+1. **Data conflicts:** If Alevate maintains its own USD rate AND SAP syncs USD, which one wins?
+2. **Sync complexity:** How do we prevent ERP sync from overwriting user-added currencies?
+3. **User confusion:** "Should I add EUR here or ask ERP admin to sync it?"
+4. **Audit trail breaks:** Payment made with Alevate-custom method won't reconcile in ERP
+
+### Correct Architecture
+
+**All master data comes from ERP. Period.**
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  SINGLE SOURCE OF TRUTH: ERP                                    │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Currencies:                                                     │
+│  • If EUR is needed → Request ERP admin to activate EUR in ERP  │
+│  • Alevate syncs it on next sync cycle                          │
+│  • NO manual "Add Currency" in Alevate                          │
+│                                                                  │
+│  Payment Methods:                                                │
+│  • If SEPA is needed → Request ERP admin to configure SEPA      │
+│  • Alevate syncs it on next sync cycle                          │
+│  • NO manual "Add Payment Method" in Alevate                    │
+│                                                                  │
+│  Exchange Rates:                                                 │
+│  • ERP maintains exchange rate tables                           │
+│  • Alevate syncs rates from ERP (SAP: TCURR, Oracle: GL_RATES)  │
+│  • NO manual rate entry in Alevate                              │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Implementation Changes Required
+
+#### Currencies Page (`/master-data/currencies`)
+**REMOVE:**
+- ❌ "Add Custom Currency" button
+- ❌ "Source" column with ERP/Catalog/Custom badges
+- ❌ Any ability to edit exchange rates in Alevate UI
+
+**KEEP:**
+- ✅ "Sync from ERP" button
+- ✅ "Request New Currency" button → opens form that creates a ticket/email to ERP admin
+- ✅ Read-only display of all ERP-synced currencies
+- ✅ "Last Updated" showing when ERP last updated the rate
+
+**New KPI Strip:**
+```
+┌───────────────────┬──────────────────┬─────────────────┬─────────────────┐
+│ Total Currencies  │ Stale Rates      │ Usage YTD       │ Multi-Currency  │
+│ 15                │ 2 (>7 days old)  │ 247 invoices    │ 8 active        │
+│ From ERP          │ Need ERP update  │ In foreign FX   │ Used this year  │
+└───────────────────┴──────────────────┴─────────────────┴─────────────────┘
+```
+
+#### Payment Methods Page (`/master-data/payment-methods`)
+**REMOVE:**
+- ❌ "Add Payment Method" button
+- ❌ "Source" column with ERP/Catalog/Custom badges
+- ❌ Payment method catalog templates
+
+**KEEP:**
+- ✅ "Sync from ERP" button
+- ✅ "Request New Method" button → creates ERP admin ticket
+- ✅ Read-only display of all ERP-synced methods
+
+**New KPI Strip:**
+```
+┌──────────────────┬─────────────────┬──────────────────┬─────────────────┐
+│ Total Methods    │ Active Methods  │ Avg Process Time │ Usage YTD       │
+│ 12               │ 12              │ 1.4 days         │ 1,247 payments  │
+│ From ERP         │ In use          │ To clear         │ This year       │
+└──────────────────┴─────────────────┴──────────────────┴─────────────────┘
+```
+
+---
+
+## PHASE 2: STANDARDIZE BUDGET TRACKING ACROSS ENTITIES
+
+### Current State Analysis
+
+Looking at your screenshots:
+
+| Entity | Budget Field? | Valid To Date? | Notes |
+|--------|--------------|----------------|-------|
+| GL Accounts | ❌ No | ❌ No | Missing |
+| Cost Centers | ❌ No | ❌ No | Missing |
+| Profit Centers | ✅ Yes (Profit Margin %) | ❌ No | Partial |
+| Order Numbers | ✅ Yes (Budget + Consumed) | ❌ No | Good |
+| WBS Elements | ✅ Yes (Budget + Consumed) | ❌ No | Good |
+
+### Standardized Budget Model
+
+**Apply this to GL Accounts, Cost Centers, Profit Centers, Order Numbers, WBS Elements:**
+```typescript
+interface BudgetTracking {
+  // Budget Configuration (ERP-synced)
+  budgetAmount: number | null;           // Total approved budget
+  budgetPeriod: 'annual' | 'quarterly' | 'monthly' | 'project' | null;
+  budgetStartDate: Date | null;
+  budgetEndDate: Date | null;
+  
+  // Budget Consumption (Alevate-derived)
+  consumedAmount: number;                // Sum of invoice amounts posted to this code
+  consumedPercentage: number;            // (consumed / budget) * 100
+  remainingBudget: number;               // budget - consumed
+  
+  // Alerts
+  budgetStatus: 'within_budget' | 'approaching_limit' | 'over_budget';
+  budgetThreshold: number | null;        // % threshold for warning (default 90%)
+}
+```
+
+### Updated Table Columns
+
+#### GL Accounts
+```
+Account Number | Description | Type | Company Codes | Budget | Consumed | Status | Last Used
+110000        | Cash         | BS   | US01, UK01    | -      | -        | Active | Mar 7
+600100        | SW Licenses  | P&L  | US01, UK01    | $250K  | 67%      | Active | Mar 7
+```
+
+#### Cost Centers
+```
+Cost Center Code | Description  | Department | Responsible | Budget | Consumed | Status | Last Used
+CC-1100         | Finance & Accounting | Finance | John Smith | $450K | 75% | Active | Mar 7
+```
+
+#### Profit Centers (Keep existing + add budget if ERP provides it)
+```
+Profit Center | Description | Segment | Controlling Area | Budget | Margin % | Status
+PC-APAC-001  | Asia Pacific| APAC    | 3000            | $8.5M  | 14.3%   | Active
+```
+
+---
+
+## PHASE 3: TAX CODES — ADD WHT (WITHHOLDING TAX) SUPPORT
+
+### Current State
+Tax Codes page shows:
+- Tax Code | Description | Rate % | Tax Type | Jurisdiction | GL Account | Status
+
+**Missing: No differentiation between standard tax codes and WHT codes.**
+
+### Enhanced Tax Codes Model
+```typescript
+interface TaxCode {
+  // Existing fields
+  taxCode: string;                       // E.g., "S1", "V0", "WHT_US_30"
+  description: string;
+  taxRate: number;                       // 19%, 8%, 30% etc.
+  jurisdiction: string;                  // "Germany", "United States - CA"
+  glAccount: string;                     // GL account for tax posting
+  status: 'active' | 'expired' | 'blocked';
+  
+  // Enhanced: Tax Type Classification
+  taxType: 'input' | 'output' | 'wht';   // NEW: Separate WHT from standard
+  
+  // WHT-Specific Fields (populated only when taxType = 'wht')
+  whtType?: '1099_NEC' | '1099_MISC' | 'treaty_rate' | 'statutory_rate' | 'other';
+  whtCountry?: string;                   // Country where WHT applies
+  whtRecipientType?: 'individual' | 'company' | 'non_resident';
+  whtCertificateRequired?: boolean;      // Does supplier need to provide WHT cert?
+  whtMinimumThreshold?: number;          // Minimum invoice amount to trigger WHT
+}
+```
+
+### Updated Tax Codes KPI Strip
+```
+┌─────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│ Total Tax Codes │ Standard Rates  │ WHT Codes       │ Expired Codes   │
+│ 10              │ 7               │ 2               │ 1               │
+│ From ERP        │ Input + Output  │ Withholding tax │ Require cleanup │
+└─────────────────┴─────────────────┴─────────────────┴─────────────────┘
+```
+
+### Updated Tax Codes Table
+```
+Tax Code | Description              | Rate % | Tax Type | WHT Type    | Jurisdiction      | GL Account | Status
+─────────┼──────────────────────────┼────────┼──────────┼─────────────┼───────────────────┼────────────┼────────
+E0       | Tax Exempt               | 0%     | Input    | —           | Global            | N/A        | Active
+I1       | Input Tax Standard Rate  | 19%    | Input    | —           | Germany           | 154000     | Active
+O1       | Output Tax Standard Rate | 19%    | Output   | —           | Germany           | 175000     | Active
+V0       | US Sales Tax - Standard  | 8.25%  | Input    | —           | United States-TX  | 210100     | Active
+WHT_30   | US WHT - Services        | 30%    | WHT      | 1099-NEC    | United States     | 280100     | Active
+WHT_TRTY | Treaty Rate WHT          | 15%    | WHT      | Treaty Rate | United States     | 280200     | Active
+I3       | Input Tax - Expired 2025 | 16%    | Input    | —           | Germany           | 154020     | Expired
+```
+
+### Tax Code Detail Page — WHT Section
+
+When taxType = 'wht', add a dedicated card:
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ Withholding Tax Configuration                    [ERP-owned]    │
+├─────────────────────────────────────────────────────────────────┤
+│ WHT Type                1099-NEC (Non-Employee Compensation)    │
+│ Country                 United States                           │
+│ Recipient Type          Individual + Company                    │
+│ Certificate Required    Yes — Form W-8BEN or W-9                │
+│ Minimum Threshold       $600 per calendar year                  │
+│ Statutory Rate          30% (non-resident aliens)               │
+│ Treaty Reduction        Available for treaty countries          │
+│ GL Posting Account      280100 — WHT Payable                    │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## PHASE 4: EXCEPTION-DRIVEN KPI REDESIGN — APPLY TO ALL ENTITIES
+
+### Current Problem
+Looking at your Master Data landing page KPIs:
+```
+Action Required: 53    ← What actions? Where?
+Data Completeness: 99% ← What's incomplete? Does it matter?
+Active Usage: 7/9      ← What does "active usage" mean?
+Sync Health: 7/9       ← Which 2 entities are unhealthy?
+Risk Indicators: 5     ← What risks? How critical?
+```
+
+**Problems:**
+1. Numbers without context — user doesn't know if "53 actions" is good or bad
+2. No drill-down — clicking opens generic views, not actionable queues
+3. Not exception-driven — shows data even when everything is fine
+
+### Solution: Conditional KPI Display
+
+**When Everything Is OK (95% of the time):**
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ Master Data Health                                               │
+│ ✓ All systems operational                                        │
+│                                                                  │
+│ • 3,275 records active across 9 entities                         │
+│ • Last sync: 2 hours ago                                         │
+│ • No critical issues detected                                    │
+│                                                                  │
+│ [View Details] [Sync All Entities]                               │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**When There ARE Issues (5% of the time):**
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ 🚨 Master Data Alerts — 3 issues require attention               │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│ 🔴 GL Accounts sync failed (2 hours ago)                         │
+│    SAP connection timeout — 247 invoices on hold                │
+│    [Retry Sync] [View Error Log] [Contact Support]              │
+│                                                                  │
+│ 🟠 Tax Code I3 expired but still in use                          │
+│    45 purchase orders reference expired tax code                │
+│    [View Affected POs] [Request Replacement Code]               │
+│                                                                  │
+│ 🟡 Currency BRL exchange rate stale (10 days old)                │
+│    12 invoices in BRL may have incorrect conversion             │
+│    [Request ERP Rate Update] [View Affected Invoices]           │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Entity-Level KPI Standard
+
+**Apply this pattern to EVERY entity detail page:**
+
+#### GL Accounts KPIs
+```
+┌──────────────────┬─────────────────┬──────────────────┬─────────────────┐
+│ Total Accounts   │ P&L Accounts    │ Blocked Accounts │ Budget Overruns │
+│ 12               │ 9               │ 1                │ 0               │
+│ From ERP         │ Expense tracking│ Require review   │ None detected   │
+└──────────────────┴─────────────────┴──────────────────┴─────────────────┘
+```
+
+#### Cost Centers KPIs
+```
+┌──────────────┬────────────────┬──────────────────┬─────────────────────┐
+│ Total Centers│ Active Centers │ Budget Overruns  │ Inactive Centers    │
+│ 10           │ 9              │ 2 (>100%)        │ 1                   │
+│ From ERP     │ In use         │ Over budget      │ Not used in 180d    │
+└──────────────┴────────────────┴──────────────────┴─────────────────────┘
+```
+
+#### Profit Centers KPIs
+```
+┌──────────────┬────────────────┬──────────────────┬─────────────────────┐
+│ Total Centers│ Active Centers │ Avg Profit Margin│ Inactive Centers    │
+│ 8            │ 7              │ 17.6%            │ 1                   │
+│ From ERP     │ In use         │ Across active    │ Legacy/Archived     │
+└──────────────┴────────────────┴──────────────────┴─────────────────────┘
+```
+
+#### Order Numbers KPIs
+```
+┌─────────────┬────────────────┬──────────────────┬──────────────────────┐
+│ Total Orders│ Active Projects│ Budget Utilization│ Over-Budget Orders   │
+│ 8           │ 6              │ 71%              │ 1                    │
+│ From ERP    │ In progress    │ Across all       │ 105% consumed        │
+└─────────────┴────────────────┴──────────────────┴──────────────────────┘
+```
+
+#### WBS Elements KPIs
+```
+┌────────────┬────────────────┬──────────────────┬──────────────────────┐
+│ Total WBS  │ Active Projects│ Budget Consumed  │ Critical Path Items  │
+│ 8          │ 5              │ 40%              │ 1                    │
+│ From ERP   │ In progress    │ Across active    │ On critical path     │
+└────────────┴────────────────┴──────────────────┴──────────────────────┘
+```
+
+#### Tax Codes KPIs
+```
+┌─────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│ Total Tax Codes │ Standard Rates  │ WHT Codes       │ Expired Codes   │
+│ 10              │ 7               │ 2               │ 1               │
+│ From ERP        │ Input + Output  │ Withholding tax │ I3 needs cleanup│
+└─────────────────┴─────────────────┴─────────────────┴─────────────────┘
+```
+
+#### Currencies KPIs
+```
+┌──────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│ Total Currencies │ Active Rates    │ Stale Rates     │ Usage YTD       │
+│ 15               │ 13              │ 2 (>7 days old) │ 247 invoices    │
+│ From ERP         │ Updated <7d     │ Need update     │ In foreign FX   │
+└──────────────────┴─────────────────┴─────────────────┴─────────────────┘
+```
+
+#### Payment Methods KPIs
+```
+┌──────────────────┬─────────────────┬──────────────────┬─────────────────┐
+│ Total Methods    │ Active Methods  │ Avg Process Time │ Usage YTD       │
+│ 12               │ 12              │ 1.4 days         │ 1,247 payments  │
+│ From ERP         │ In use          │ To clear         │ This year       │
+└──────────────────┴─────────────────┴──────────────────┴─────────────────┘
+```
+
+#### Payment Terms KPIs
+```
+┌─────────────┬────────────────┬──────────────────┬─────────────────────┐
+│ Total Terms │ Active Terms   │ With Discounts   │ Avg Net Days        │
+│ 10          │ 9              │ 2 (20%)          │ 38 days             │
+│ From ERP    │ In use         │ Early payment    │ Weighted average    │
+└─────────────┴────────────────┴──────────────────┴─────────────────────┘
+```
+
+---
+
+## PHASE 5: COMPLETE FIELD SPECIFICATIONS
+
+### GL Accounts — Final Field List
+
+**Table Columns:**
+```
+Account Number | Description | Type | Company Codes | Budget | Consumed | Status | Last Used | Actions
+```
+
+**Detail Page — Overview Tab Fields:**
+```
+Card: Account Identity (ERP-owned · Read only)
+├─ Account Number (accountNumber) 🔒
+├─ Description (accountDescription) 🔒
+├─ Account Type (accountType) 🔒 — Pill: P&L | Balance Sheet | Statistical
+├─ Account Group (accountGroup) 🔒
+├─ Control Account (isControlAccount) 🔒 — Yes/No
+├─ Reconciliation Account (reconciliationAccount) 🔒
+├─ Status (status) 🔒 — Pill: Active | Blocked | Inactive
+├─ Valid From (validFromDate) 🔒
+└─ Valid To (validToDate) 🔒 — or "No expiry"
+
+Card: Budget Configuration (ERP-owned · Read only)
+├─ Budget Amount (budgetAmount) 🔒 — or "No budget set"
+├─ Budget Period (budgetPeriod) 🔒 — Annual | Quarterly | Monthly
+├─ Budget Start Date (budgetStartDate) 🔒
+├─ Budget End Date (budgetEndDate) 🔒
+├─ Consumed Amount (consumedAmount) — Alevate-derived
+├─ Consumed % (consumedPercentage) — Alevate-derived, color: green <90%, amber 90-100%, red >100%
+└─ Remaining Budget (remainingBudget) — Alevate-derived
+
+Card: Entity Assignments (ERP-owned · Read only)
+└─ Table: Entity Code | Entity Name | ERP Badge | Status
+```
+
+### Cost Centers — Final Field List
+
+**Table Columns:**
+```
+Cost Center Code | Description | Department | Responsible Person | Budget | Consumed | Status | Last Used
+```
+
+**Detail Page Fields:**
+```
+Card: Cost Center Identity (ERP-owned · Read only)
+├─ Cost Center Code 🔒
+├─ Description 🔒
+├─ Department 🔒
+├─ Responsible Person 🔒
+├─ Controlling Area 🔒
+├─ Cost Center Type 🔒
+├─ Valid From 🔒
+├─ Valid To 🔒
+└─ Status 🔒
+
+Card: Budget Configuration (same as GL Accounts)
+Card: Entity Assignments (same as GL Accounts)
+```
+
+### Profit Centers — Final Field List
+
+**Table Columns:**
+```
+Profit Center Code | Description | Segment | Controlling Area | Responsible Person | Budget | Profit Margin % | Status
+```
+
+**Detail Page Fields:**
+```
+Card: Profit Center Identity (ERP-owned · Read only)
+├─ Profit Center Code 🔒
+├─ Description 🔒
+├─ Segment 🔒
+├─ Controlling Area 🔒
+├─ Responsible Person 🔒
+├─ Valid From 🔒
+├─ Valid To 🔒
+└─ Status 🔒
+
+Card: Budget & Performance (Hybrid: ERP budget + Alevate-derived actuals)
+├─ Budget Amount 🔒
+├─ Revenue YTD (Alevate-derived)
+├─ Costs YTD (Alevate-derived)
+├─ Profit YTD (Alevate-derived)
+├─ Profit Margin % (Alevate-derived) — color-coded
+└─ vs Budget % (Alevate-derived)
+```
+
+### Order Numbers — Keep As-Is (Already Good)
+
+### WBS Elements — Keep As-Is (Already Good)
+
+### Tax Codes — Enhanced for WHT
+
+**Table Columns:**
+```
+Tax Code | Description | Rate % | Tax Type | WHT Type | Jurisdiction | GL Account | Status
+```
+
+**Detail Page Fields:**
+```
+Card: Tax Code Identity (ERP-owned · Read only)
+├─ Tax Code 🔒
+├─ Description 🔒
+├─ Tax Rate % 🔒
+├─ Tax Type 🔒 — Pill: Input | Output | WHT
+├─ Jurisdiction 🔒
+├─ GL Account 🔒
+├─ Valid From 🔒
+├─ Valid To 🔒
+└─ Status 🔒
+
+Card: WHT Configuration (shown only when taxType = 'wht')
+├─ WHT Type 🔒 — 1099-NEC | 1099-MISC | Treaty Rate | Statutory Rate
+├─ WHT Country 🔒
+├─ Recipient Type 🔒 — Individual | Company | Non-Resident
+├─ Certificate Required 🔒 — Yes/No + certificate type
+├─ Minimum Threshold 🔒
+└─ Treaty Reduction Available 🔒 — Yes/No
+```
+
+### Currencies — Simplified (ERP-Only)
+
+**Table Columns:**
+```
+Currency Code | Description | Exchange Rate | Rate Type | Last Updated | Status | Actions
+```
+
+**Detail Page Fields:**
+```
+Card: Currency Identity (ERP-owned · Read only)
+├─ Currency Code 🔒 — with flag emoji
+├─ Currency Name 🔒
+├─ ISO Numeric Code 🔒
+├─ Minor Units 🔒
+├─ Symbol 🔒
+└─ Countries Using 🔒
+
+Card: Exchange Rate Configuration (ERP-owned · Read only)
+├─ Current Rate (vs USD) 🔒
+├─ Rate Type 🔒 — Company Code Default | Market Standard
+├─ Last Updated 🔒 — with stale warning if >7 days
+├─ Update Frequency 🔒 — Daily | Weekly | Manual
+├─ Valid From 🔒
+└─ Valid To 🔒
+```
+
+### Payment Methods — Simplified (ERP-Only)
+
+**Table Columns:**
+```
+Method Code | Name | Region | Processing Time | Usage YTD | Actions
+```
+
+**Detail Page Fields:**
+```
+Card: Payment Method Identity (ERP-owned · Read only)
+├─ Method Code 🔒
+├─ Method Name 🔒
+├─ Region 🔒
+├─ Processing Time (days) 🔒
+├─ Processing Fee % 🔒
+├─ Bank Details Required 🔒 — Yes/No
+├─ Valid From 🔒
+├─ Valid To 🔒
+└─ Status 🔒
+```
+
+### Payment Terms — Keep As-Is (Already Good)
+
+---
+
+## PHASE 6: "REQUEST ERP CHANGE" WORKFLOW
+
+Since all master data is ERP-owned and read-only in Alevate, we need a **standardized workflow** for users to request changes.
+
+### Implementation
+
+**Every entity detail page gets a "Request ERP Change" button in the header.**
+
+Clicking opens a modal:
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Request ERP Change — GL Account 600100               [ X ]  │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│ You are requesting a change to GL Account 600100            │
+│ (Software Licenses - SaaS Subscriptions)                    │
+│                                                              │
+│ Change Type *                                                │
+│ ○ Update existing account details                           │
+│ ● Request new account creation                              │
+│ ○ Deactivate / block this account                           │
+│ ○ Other                                                      │
+│                                                              │
+│ Description of Change Needed *                               │
+│ ┌──────────────────────────────────────────────────────┐   │
+│ │ Please create a new GL account for "AI/ML Services" │   │
+│ │ Account number: 650200                               │   │
+│ │ Account type: P&L Expense                            │   │
+│ │ Needed for: Invoice processing starting April 1      │   │
+│ │                                                      │   │
+│ │                                                      │   │
+│ └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│ Urgency                                                      │
+│ ○ Low — can wait 2+ weeks                                   │
+│ ● Medium — needed within 1 week                             │
+│ ○ High — blocking invoice processing now                    │
+│                                                              │
+│ Invoices Affected (if blocking)                             │
+│ ┌──────────────────────────────────────────────────────┐   │
+│ │ INV-2024-0950, INV-2024-0951                         │   │
+│ └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│ ☐ Email me when this request is completed                   │
+│                                                              │
+│                          [ Cancel ]  [ Submit Request ]      │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Backend Action:**
+1. Creates a record in `erp_change_requests` table
+2. Sends email to ERP admin team with details
+3. Logs to Activity feed: "ERP change requested by [user] — [description]"
+4. Status: Pending → In Progress → Completed → Rejected
+5. User can track request status in a "My ERP Requests" page
+
+---
+
+## IMPLEMENTATION CHECKLIST
+
+### Week 1: Remove Hybrid Ownership
+- [ ] Remove "Add Custom Currency" button from Currencies page
+- [ ] Remove "Add Payment Method" button from Payment Methods page
+- [ ] Remove "Source" column from Currencies table
+- [ ] Remove "Source" column from Payment Methods table
+- [ ] Update Currencies detail page: remove edit capabilities
+- [ ] Update Payment Methods detail page: remove edit capabilities
+- [ ] Add "Request New Currency" → ERP change request flow
+- [ ] Add "Request New Payment Method" → ERP change request flow
+
+### Week 2: Budget Tracking Standardization
+- [ ] Add budget fields to GL Accounts (table + detail page)
+- [ ] Add budget fields to Cost Centers (table + detail page)
+- [ ] Update Profit Centers to include budget alongside margin %
+- [ ] Add "Budget Configuration" card to all relevant detail pages
+- [ ] Implement budget consumption calculation (Alevate-derived)
+- [ ] Add budget overrun alerts (red pill when >100%)
+
+### Week 3: WHT Tax Code Support
+- [ ] Add `taxType` field to Tax Codes (input | output | wht)
+- [ ] Add WHT-specific fields (whtType, whtCountry, etc.)
+- [ ] Update Tax Codes table to show WHT Type column
+- [ ] Add "WHT Configuration" card to Tax Code detail page (conditional)
+- [ ] Update KPI strip: Total | Standard | WHT | Expired
+- [ ] Add WHT filter to Quick Views dropdown
+
+### Week 4: Exception-Driven KPI Redesign
+- [ ] Master Data landing page: conditional health display
+- [ ] GL Accounts: update KPI strip (Total | P&L | Blocked | Budget Overruns)
+- [ ] Cost Centers: update KPI strip (Total | Active | Budget Overruns | Inactive)
+- [ ] Profit Centers: update KPI strip (Total | Active | Avg Margin | Inactive)
+- [ ] Order Numbers: update KPI strip (Total | Active Projects | Budget Util | Over-Budget)
+- [ ] WBS Elements: update KPI strip (Total | Active | Budget Consumed | Critical Path)
+- [ ] Tax Codes: update KPI strip (Total | Standard | WHT | Expired)
+- [ ] Currencies: update KPI strip (Total | Active | Stale | Usage YTD)
+- [ ] Payment Methods: update KPI strip (Total | Active | Avg Process | Usage YTD)
+- [ ] Payment Terms: update KPI strip (Total | Active | With Discounts | Avg Net Days)
+
+### Week 5: ERP Change Request Workflow
+- [ ] Create `erp_change_requests` table schema
+- [ ] Build "Request ERP Change" modal component
+- [ ] Add "Request ERP Change" button to all entity detail page headers
+- [ ] Implement email notification to ERP admin team
+- [ ] Add Activity feed logging for ERP requests
+- [ ] Build "My ERP Requests" tracking page
+- [ ] Add status tracking: Pending | In Progress | Completed | Rejected
+
+### Week 6: Polish & Mode-Specific Behaviors
+- [ ] AI Assisted: Suggest budget threshold alerts
+- [ ] AI Assisted: Flag expired codes still in use
+- [ ] AI Assisted: Recommend budget reallocation when overruns detected
+- [ ] AI Agents: Auto-create ERP change requests for missing codes
+- [ ] AI Agents: Auto-flag stale exchange rates >7 days
+- [ ] Empty states for all entity list pages
+- [ ] Loading skeletons for all pages
+- [ ] Permission checks (AP Clerk vs Manager vs Admin)
+- [ ] Export functionality (CSV/XLSX) for all list pages
+
+---
+
+## CRITICAL REMINDERS
+
+1. **ERP is the ONLY source of truth** — no exceptions, no hybrid models
+2. **All master data fields are read-only** — lock icons everywhere
+3. **"Request ERP Change" is the ONLY way** to modify master data
+4. **Budget tracking is standard** across GL Accounts, Cost Centers, Profit Centers, Order Numbers, WBS
+5. **WHT codes are first-class** — separate from standard tax codes
+6. **KPIs are exception-driven** — calm when healthy, loud when broken
+7. **Master Data is passive** — optimize for "find what broke" not "daily monitoring"
+
+---
+
+## API ENDPOINT SPECIFICATIONS
+```
+GET    /api/master-data/gl-accounts
+GET    /api/master-data/gl-accounts/:id
+GET    /api/master-data/cost-centers
+GET    /api/master-data/cost-centers/:id
+GET    /api/master-data/profit-centers
+GET    /api/master-data/profit-centers/:id
+GET    /api/master-data/order-numbers
+GET    /api/master-data/order-numbers/:id
+GET    /api/master-data/wbs-elements
+GET    /api/master-data/wbs-elements/:id
+GET    /api/master-data/tax-codes
+GET    /api/master-data/tax-codes/:id
+GET    /api/master-data/currencies
+GET    /api/master-data/currencies/:id
+GET    /api/master-data/payment-methods
+GET    /api/master-data/payment-methods/:id
+GET    /api/master-data/payment-terms
+GET    /api/master-data/payment-terms/:id
+
+POST   /api/master-data/sync-all
+POST   /api/master-data/{entity-type}/sync
+POST   /api/master-data/erp-change-request
+GET    /api/master-data/erp-change-requests (user's requests)
+PATCH  /api/master-data/erp-change-requests/:id/status (admin only)
+```
+
+---
+
+**This is the final, production-ready specification. Implement exactly as specified — no deviations from ERP-only ownership model.**

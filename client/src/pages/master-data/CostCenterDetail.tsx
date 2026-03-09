@@ -36,7 +36,9 @@ import {
   Zap,
   AlertTriangle,
 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { costCentersData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
 
@@ -57,6 +59,7 @@ export default function CostCenterDetail() {
   const centerId = params?.centerId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
+  const [erpChangeOpen, setErpChangeOpen] = useState(false);
 
   const center = costCentersData.find(c => c.id === centerId);
 
@@ -153,6 +156,10 @@ export default function CostCenterDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Request ERP Change
+          </Button>
           <Button variant="outline" data-testid="button-edit">
             <Edit className="h-4 w-4 mr-1.5" />
             Edit
@@ -177,6 +184,13 @@ export default function CostCenterDetail() {
         </div>
       </div>
 
+      <RequestERPChangeModal
+        open={erpChangeOpen}
+        onOpenChange={setErpChangeOpen}
+        entityType="Cost Center"
+        entityId={center.costCenterCode}
+      />
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
           <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -192,7 +206,7 @@ export default function CostCenterDetail() {
         ))}
       </div>
 
-      <div className="border-b sticky top-0 bg-background z-10">
+      <div className="border-b sticky top-0 bg-background z-50">
         <nav className="flex gap-0" data-testid="tab-bar">
           {tabs.map((tab) => (
             <button
@@ -290,6 +304,54 @@ export default function CostCenterDetail() {
                 </div>
               </CardContent>
             </Card>
+
+            {center.budgetAmount !== null && center.budgetConsumed !== null && (
+              <Card data-testid="card-budget-configuration">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                  <CardTitle className="text-base">Budget Configuration</CardTitle>
+                  <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Budget Amount
+                    </span>
+                    <span className="text-sm font-semibold">{formatCurrencyValue(center.budgetAmount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Consumed Amount
+                    </span>
+                    <span className="text-sm font-semibold">{formatCurrencyValue(center.budgetConsumed)}</span>
+                  </div>
+                  {(() => {
+                    const pct = Math.round((center.budgetConsumed! / center.budgetAmount!) * 100);
+                    const remaining = center.budgetAmount! - center.budgetConsumed!;
+                    const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
+                    const progressColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
+                    return (
+                      <>
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-sm text-muted-foreground">Consumed %</span>
+                            <span className={`text-sm font-semibold ${colorClass}`}>{pct}%</span>
+                          </div>
+                          <Progress value={Math.min(pct, 100)} className={`h-2 ${progressColor}`} />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground">Remaining Budget</span>
+                          <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : ""}`}>
+                            {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining))}` : formatCurrencyValue(remaining)}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader className="pb-4">

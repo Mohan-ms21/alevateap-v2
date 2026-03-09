@@ -37,6 +37,7 @@ import {
   Zap,
 } from "lucide-react";
 import { profitCentersData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
 
@@ -57,6 +58,7 @@ export default function ProfitCenterDetail() {
   const centerId = params?.centerId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
+  const [erpChangeOpen, setErpChangeOpen] = useState(false);
 
   const center = profitCentersData.find(c => c.id === centerId);
 
@@ -153,6 +155,10 @@ export default function ProfitCenterDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Request ERP Change
+          </Button>
           <Button variant="outline" data-testid="button-edit">
             <Edit className="h-4 w-4 mr-1.5" />
             Edit
@@ -177,6 +183,13 @@ export default function ProfitCenterDetail() {
         </div>
       </div>
 
+      <RequestERPChangeModal
+        open={erpChangeOpen}
+        onOpenChange={setErpChangeOpen}
+        entityType="Profit Center"
+        entityId={center.profitCenterCode}
+      />
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
           <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -192,7 +205,7 @@ export default function ProfitCenterDetail() {
         ))}
       </div>
 
-      <div className="border-b sticky top-0 bg-background z-10">
+      <div className="border-b sticky top-0 bg-background z-50">
         <nav className="flex gap-0" data-testid="tab-bar">
           {tabs.map((tab) => (
             <button
@@ -267,11 +280,15 @@ export default function ProfitCenterDetail() {
           </div>
 
           <div className="space-y-6">
-            <Card>
+            <Card data-testid="card-budget-performance">
               <CardHeader className="pb-4">
-                <CardTitle className="text-base">Financial Summary</CardTitle>
+                <CardTitle className="text-base">Budget & Performance</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Budget Amount</span>
+                  <span className="text-sm font-semibold">{center.budgetAmount != null ? formatCurrencyValue(center.budgetAmount) : "—"}</span>
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Revenue YTD</span>
                   <span className="text-sm font-semibold">{formatCurrencyValue(center.totalRevenueYTD)}</span>
@@ -284,6 +301,22 @@ export default function ProfitCenterDetail() {
                   <span className="text-sm text-muted-foreground">Profit Margin</span>
                   <span className={`text-sm font-semibold ${center.profitMargin > 0 ? "text-[#16A34A]" : "text-[#E53935]"}`}>{center.profitMargin.toFixed(1)}%</span>
                 </div>
+                {center.budgetAmount != null && center.budgetAmount > 0 && (() => {
+                  const totalSpend = center.totalCostYTD;
+                  const utilPct = Math.round((totalSpend / center.budgetAmount) * 100);
+                  const barColor = utilPct > 100 ? "bg-[#E53935]" : utilPct >= 80 ? "bg-[#F59E0B]" : "bg-[#16A34A]";
+                  return (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">Budget Utilization</span>
+                        <span className={`text-sm font-semibold ${utilPct > 100 ? "text-[#E53935]" : utilPct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]"}`}>{utilPct}%</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-muted overflow-hidden">
+                        <div className={`h-full rounded-full ${barColor}`} style={{ width: `${Math.min(utilPct, 100)}%` }} />
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Last Used</span>
                   <span className="text-sm font-semibold">{formatDate(center.lastUsedDate)}</span>

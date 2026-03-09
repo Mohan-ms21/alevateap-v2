@@ -37,7 +37,9 @@ import {
   FileText,
   Zap,
 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { glAccountsData, formatCurrencyValue, formatNumber, formatDate, companyCodeScopes } from "@/data/masterDataMockData";
+import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
 
 type TabId = "overview" | "configuration" | "usage" | "activity";
 
@@ -58,6 +60,7 @@ export default function GLAccountDetail() {
   const accountId = params?.accountId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
+  const [erpChangeOpen, setErpChangeOpen] = useState(false);
 
   const account = glAccountsData.find(a => a.id === accountId);
 
@@ -155,6 +158,10 @@ export default function GLAccountDetail() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
+            <Lock className="h-4 w-4 mr-1.5" />
+            Request ERP Change
+          </Button>
           <Button variant="outline" data-testid="button-edit">
             <Edit className="h-4 w-4 mr-1.5" />
             Edit
@@ -179,6 +186,13 @@ export default function GLAccountDetail() {
         </div>
       </div>
 
+      <RequestERPChangeModal
+        open={erpChangeOpen}
+        onOpenChange={setErpChangeOpen}
+        entityType="GL Account"
+        entityId={account.accountNumber}
+      />
+
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
           <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
@@ -194,7 +208,7 @@ export default function GLAccountDetail() {
         ))}
       </div>
 
-      <div className="border-b sticky top-0 bg-background z-10">
+      <div className="border-b sticky top-0 bg-background z-50">
         <nav className="flex gap-0" data-testid="tab-bar">
           {tabs.map((tab) => (
             <button
@@ -283,6 +297,61 @@ export default function GLAccountDetail() {
           </div>
 
           <div className="space-y-6">
+            {account.accountType === "P&L" && account.budgetAmount !== null && account.budgetConsumed !== null && (
+              <Card data-testid="card-budget-configuration">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                  <CardTitle className="text-base">Budget Configuration</CardTitle>
+                  <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Budget Amount
+                    </span>
+                    <span className="text-sm font-semibold" data-testid="text-budget-amount">{formatCurrencyValue(account.budgetAmount)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Budget Period
+                    </span>
+                    <span className="text-sm font-semibold" data-testid="text-budget-period">{account.budgetPeriod ? account.budgetPeriod.charAt(0).toUpperCase() + account.budgetPeriod.slice(1) : "\u2014"}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" />
+                      Consumed Amount
+                    </span>
+                    <span className="text-sm font-semibold" data-testid="text-budget-consumed">{formatCurrencyValue(account.budgetConsumed)}</span>
+                  </div>
+                  {(() => {
+                    const pct = Math.round((account.budgetConsumed! / account.budgetAmount!) * 100);
+                    const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
+                    const barColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
+                    const remaining = account.budgetAmount! - account.budgetConsumed!;
+                    return (
+                      <>
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-muted-foreground">Consumed %</span>
+                            <span className={`text-sm font-semibold ${colorClass}`} data-testid="text-budget-pct">{pct}%</span>
+                          </div>
+                          <Progress value={Math.min(pct, 100)} className={`h-2 ${barColor}`} data-testid="progress-budget" />
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground">Remaining Budget</span>
+                          <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : "text-foreground"}`} data-testid="text-budget-remaining">
+                            {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining))}` : formatCurrencyValue(remaining)}
+                          </span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </CardContent>
+              </Card>
+            )}
+
             <Card>
               <CardHeader className="pb-4">
                 <CardTitle className="text-base">Usage Summary</CardTitle>

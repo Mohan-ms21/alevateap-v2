@@ -34,8 +34,9 @@ import {
   Copy,
   ExternalLink,
   Ban,
+  AlertTriangle,
 } from "lucide-react";
-import { costCentersData, companyCodeScopes, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { costCentersData, companyCodeScopes, formatNumber, formatDate, formatCurrencyValue } from "@/data/masterDataMockData";
 
 type SortField = "costCenterCode" | "description" | "department" | "responsiblePerson" | "status" | "lastUsedDate";
 type SortDir = "asc" | "desc";
@@ -100,14 +101,14 @@ export default function CostCentersList() {
 
   const totalCenters = costCentersData.length;
   const activeCenters = costCentersData.filter(c => c.status === "active").length;
-  const departments = new Set(costCentersData.map(c => c.department)).size;
+  const budgetOverruns = costCentersData.filter(c => c.budgetAmount !== null && c.budgetConsumed !== null && c.budgetConsumed > c.budgetAmount).length;
   const inactiveCenters = costCentersData.filter(c => c.status === "inactive").length;
 
   const kpis = [
-    { label: "Total Centers", value: formatNumber(totalCenters), icon: Building, color: "text-foreground" },
-    { label: "Active Centers", value: formatNumber(activeCenters), icon: CheckCircle2, color: "text-foreground" },
-    { label: "Departments", value: formatNumber(departments), icon: Building, color: "text-foreground" },
-    { label: "Inactive Centers", value: formatNumber(inactiveCenters), icon: Ban, color: inactiveCenters > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
+    { label: "Total Centers", value: formatNumber(totalCenters), sublabel: "From ERP", icon: Building, color: "text-foreground" },
+    { label: "Active Centers", value: formatNumber(activeCenters), sublabel: "In use", icon: CheckCircle2, color: "text-foreground" },
+    { label: "Budget Overruns", value: budgetOverruns > 0 ? formatNumber(budgetOverruns) : "0", sublabel: "Over budget", icon: AlertTriangle, color: budgetOverruns > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
+    { label: "Inactive Centers", value: formatNumber(inactiveCenters), sublabel: "Not used in 180d", icon: Ban, color: inactiveCenters > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
   ];
 
   return (
@@ -159,6 +160,7 @@ export default function CostCentersList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>
@@ -217,6 +219,8 @@ export default function CostCentersList() {
                 <span className="flex items-center gap-1">Responsible Person <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead>Company Codes</TableHead>
+              <TableHead data-testid="th-budget">Budget</TableHead>
+              <TableHead data-testid="th-consumed">Consumed</TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("status")} data-testid="th-status">
                 <span className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
@@ -229,7 +233,7 @@ export default function CostCentersList() {
           <TableBody>
             {filteredCenters.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                   No cost centers found matching your filters.
                 </TableCell>
               </TableRow>
@@ -255,6 +259,21 @@ export default function CostCentersList() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm text-muted-foreground">{center.companyCodes.join(", ")}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm">{center.budgetAmount !== null ? formatCurrencyValue(center.budgetAmount) : "—"}</span>
+                  </TableCell>
+                  <TableCell>
+                    {center.budgetAmount !== null && center.budgetConsumed !== null ? (
+                      <span className={`text-sm font-medium ${center.budgetConsumed > center.budgetAmount ? "text-[#E53935]" : ""}`}>
+                        {formatCurrencyValue(center.budgetConsumed)}
+                        {center.budgetConsumed > center.budgetAmount && (
+                          <AlertTriangle className="h-3 w-3 inline ml-1 text-[#E53935]" />
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-sm">—</span>
+                    )}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={center.status} />

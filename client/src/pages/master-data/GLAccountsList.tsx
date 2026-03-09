@@ -38,7 +38,7 @@ import {
   Copy,
   ExternalLink,
 } from "lucide-react";
-import { glAccountsData, companyCodeScopes, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { glAccountsData, companyCodeScopes, formatNumber, formatDate, formatCurrencyValue } from "@/data/masterDataMockData";
 
 type SortField = "accountNumber" | "description" | "accountType" | "status" | "lastUsedDate";
 type SortDir = "asc" | "desc";
@@ -120,13 +120,13 @@ export default function GLAccountsList() {
   const totalAccounts = glAccountsData.length;
   const plAccounts = glAccountsData.filter(a => a.accountType === "P&L").length;
   const blockedAccounts = glAccountsData.filter(a => a.status === "blocked").length;
-  const unmappedAccounts = glAccountsData.filter(a => !a.alevateMapping).length;
+  const budgetOverruns = glAccountsData.filter(a => a.budgetAmount !== null && a.budgetConsumed !== null && a.budgetConsumed > a.budgetAmount).length;
 
   const kpis = [
-    { label: "Total Accounts", value: formatNumber(totalAccounts), icon: Wallet, color: "text-foreground" },
-    { label: "P&L Accounts", value: formatNumber(plAccounts), icon: Wallet, color: "text-foreground" },
-    { label: "Blocked Accounts", value: formatNumber(blockedAccounts), icon: Ban, color: blockedAccounts > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
-    { label: "Unmapped Accounts", value: formatNumber(unmappedAccounts), icon: Link2Off, color: unmappedAccounts > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
+    { label: "Total Accounts", value: formatNumber(totalAccounts), sublabel: "From ERP", icon: Wallet, color: "text-foreground" },
+    { label: "P&L Accounts", value: formatNumber(plAccounts), sublabel: "Expense tracking", icon: Wallet, color: "text-foreground" },
+    { label: "Blocked Accounts", value: formatNumber(blockedAccounts), sublabel: "Require review", icon: Ban, color: blockedAccounts > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
+    { label: "Budget Overruns", value: budgetOverruns > 0 ? formatNumber(budgetOverruns) : "0", sublabel: budgetOverruns > 0 ? `${budgetOverruns} over budget` : "None detected", icon: AlertTriangle, color: budgetOverruns > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
   ];
 
   return (
@@ -178,6 +178,7 @@ export default function GLAccountsList() {
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
             <p className={`text-xl font-bold ${kpi.color}`}>{kpi.value}</p>
+            <p className="text-xs text-muted-foreground">{kpi.sublabel}</p>
           </Card>
         ))}
       </div>
@@ -238,6 +239,8 @@ export default function GLAccountsList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("status")} data-testid="th-status">
                 <span className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
+              <TableHead data-testid="th-budget">Budget</TableHead>
+              <TableHead data-testid="th-consumed">Consumed</TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("lastUsedDate")} data-testid="th-last-used">
                 <span className="flex items-center gap-1">Last Used <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
@@ -247,7 +250,7 @@ export default function GLAccountsList() {
           <TableBody>
             {filteredAccounts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                   No accounts found matching your filters.
                 </TableCell>
               </TableRow>
@@ -273,6 +276,16 @@ export default function GLAccountsList() {
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={account.status} />
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-muted-foreground">
+                      {account.budgetAmount !== null ? formatCurrencyValue(account.budgetAmount) : "\u2014"}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-muted-foreground">
+                      {account.budgetConsumed !== null ? formatCurrencyValue(account.budgetConsumed) : "\u2014"}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <span className="text-sm text-muted-foreground">{formatDate(account.lastUsedDate)}</span>
