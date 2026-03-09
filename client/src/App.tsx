@@ -23,6 +23,9 @@ import Suppliers from "@/pages/Suppliers";
 import PurchaseOrders from "@/pages/PurchaseOrders";
 import ChartOfAccounts from "@/pages/ChartOfAccounts";
 import TaxCodes from "@/pages/TaxCodes";
+import MasterDataLanding from "@/pages/MasterDataLanding";
+import GLAccountsList from "@/pages/master-data/GLAccountsList";
+import GLAccountDetail from "@/pages/master-data/GLAccountDetail";
 import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
@@ -66,6 +69,9 @@ function Router() {
       <Route path="/suppliers" component={Suppliers} />
       <Route path="/purchase-orders/:poId" component={PODetail} />
       <Route path="/purchase-orders" component={PurchaseOrders} />
+      <Route path="/master-data/gl-accounts/:accountId" component={GLAccountDetail} />
+      <Route path="/master-data/gl-accounts" component={GLAccountsList} />
+      <Route path="/master-data" component={MasterDataLanding} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />
       <Route path="/tax-codes" component={TaxCodes} />
       <Route path="/users" component={Users} />

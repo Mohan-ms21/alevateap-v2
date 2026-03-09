@@ -1,0 +1,590 @@
+# REPLIT PROMPT: Master Data Module Redesign — Alevate AP v2.0
+
+## CONTEXT
+You are refactoring the Master Data section of Alevate AP v2.0. The current implementation (see screenshots) shows 9 master data entity types in a card grid layout under `/settings/master-data`. This needs to be redesigned following the same architectural patterns established for the Suppliers and Purchase Orders modules.
+
+**Current State Problems:**
+- Generic "Settings" context — Master Data entities are buried under Settings instead of being first-class navigation items
+- No KPI summary cards showing health/status of master data across entities
+- No scope selector (Global/Entity filtering)
+- No last-sync indicators or sync controls
+- Inconsistent with Supplier and PO page patterns (which have KPI strips, search, filters, action buttons)
+- Individual entity detail pages (e.g., GL Accounts) lack tab-based organization
+
+**Target State:**
+- Master Data becomes a **top-level navigation section** (not under Settings)
+- Unified Master Data landing page at `/master-data` with KPI strip, scope selector, sync controls
+- Each entity type gets a **List + Detail page pair** following the Supplier/PO pattern
+- All pages support three processing modes: Rules Only, AI Assisted, AI Agents
+
+---
+
+## PHASE 1: MASTER DATA LANDING PAGE (`/master-data`)
+
+### 1.1 Page Header
+```
+Title: "Master Data"
+Subtitle: "Foundation data synced from ERP systems"
+
+Top-right actions:
+- **Last synced:** [timestamp] with status dot (green = live within 1h, amber = stale >1h)
+  - Clicking opens "Sync Log" modal showing per-entity sync status
+- **Sync All Entities** — triggers full sync across all 9 entity types (spinner during sync)
+- **Export Summary** — exports master data health report as CSV/XLSX
+```
+
+### 1.2 KPI Summary Cards (Horizontal Strip)
+Five cards, each clickable to filter or navigate:
+
+| KPI | Value Calculation | Click Action | Sub-label |
+|-----|------------------|--------------|-----------|
+| **Total Records** | SUM of all records across 9 entities | None | "+N synced this week" |
+| **Entity Coverage** | % of required entities with data | Filters to entities with <100% coverage | "N of 9 entities active" |
+| **Stale Data** | COUNT of entities where last sync >24h | Filters to stale entities | "Action required" in amber |
+| **Validation Errors** | COUNT of records with validation failures | Navigates to validation error report | "Across N entities" |
+| **Unmapped Codes** | COUNT of ERP codes without Alevate mapping | Navigates to unmapped codes queue | "Requiring mapping" |
+
+### 1.3 Scope Selector (Top-Left)
+```
+"Global (All Scopes)" dropdown with globe icon
+- Grouped by region: AMERICAS, EMEA, APAC
+- Each row: checkbox + entity code (bold) + entity name (muted) + ERP badge
+- Selecting scope filters all entity cards to show records for that company code only
+```
+
+### 1.4 Entity Cards Grid (3 columns)
+Nine cards in 3×3 grid. Each card shows:
+
+**Card Structure:**
+```
+┌─────────────────────────────────────┐
+│ [Icon] Entity Name        N records │
+│ Description line                    │
+│ ─────────────────────────────────   │
+│ Last synced: [timestamp]            │
+│ [Status pill] • [Action button →]  │
+└─────────────────────────────────────┘
+```
+
+**Card Specifications:**
+
+| Entity | Icon | Description | Status Logic | Primary Action |
+|--------|------|-------------|--------------|----------------|
+| **GL Accounts** | 📊 Stacked layers | General Ledger accounts for invoice posting | Active: green if last sync <6h | View Accounts → |
+| **Cost Centers** | 🏢 Building grid | Cost center allocations for expense tracking | Active: green if last sync <6h | View Cost Centers → |
+| **Profit Centers** | 📈 Trend up | Profit center assignments for revenue tracking | Active: green if last sync <6h | View Profit Centers → |
+| **Order Numbers** | # Hash symbol | Internal order numbers for project tracking | Active: green if last sync <6h | View Orders → |
+| **WBS Elements** | 🗂️ Hierarchy tree | Work Breakdown Structure elements for projects | Active: green if last sync <6h | View WBS → |
+| **Tax Codes** | 🛡️ Shield check | Standard and withholding tax codes for invoices | Active: green if last sync <6h | View Tax Codes → |
+| **Currencies** | 💱 Currency exchange | Currency codes and exchange rate configurations | Active: green if last sync <6h | View Currencies → |
+| **Payment Methods** | 💳 Credit card | Available payment methods for vendor payments | Active: green if last sync <6h | View Methods → |
+| **Payment Terms** | ⏱️ Clock | Payment term configurations and discount conditions | Active: green if last sync <6h | View Terms → |
+
+**Status Pill Colors:**
+- **Active** (green): last sync <6h, validation pass
+- **Stale** (amber): last sync >6h
+- **Validation Errors** (red): active validation failures present
+- **No Data** (grey): entity has 0 records synced
+
+---
+
+## PHASE 2: ENTITY LIST PAGES (Example: `/master-data/gl-accounts`)
+
+Following the Supplier List pattern. Apply this template to all 9 entities.
+
+### 2.1 Page Header
+```
+Title: "GL Accounts"
+Subtitle: "General Ledger accounts for invoice posting"
+
+Breadcrumb: "Master Data › GL Accounts"
+
+Top-right actions:
+- Last synced: [timestamp] with status dot
+- Sync from ERP (triggers sync for this entity only)
+- Export (CSV/XLSX of current filtered view)
+- **+ Request New Account** — opens form to submit GL account creation request to ERP admin
+```
+
+### 2.2 KPI Summary Cards (Horizontal Strip)
+Four cards specific to GL Accounts:
+
+| KPI | Calculation | Click Action |
+|-----|-------------|--------------|
+| **Total Accounts** | COUNT of all active GL accounts | Clears filters |
+| **P&L Accounts** | COUNT where accountType = P&L | Filters to P&L |
+| **Blocked Accounts** | COUNT where status = Blocked | Filters to Blocked |
+| **Unmapped Accounts** | COUNT where Alevate mapping = null | Filters to unmapped |
+
+### 2.3 Filter & Search
+```
+Scope Selector (left): Same as landing page
+Search Bar (center): Full-width search across Account Number, Description
+Quick-View Selector (right): Dropdown with saved views
+  - All Accounts (default)
+  - P&L Only
+  - Balance Sheet Only
+  - Blocked Accounts
+  - Unmapped Codes
+  - Save Current View...
+```
+
+### 2.4 Table Columns
+| Column | Source Field | Notes |
+|--------|-------------|-------|
+| **Account Number** | accountNumber | Sortable, bold, monospace font |
+| **Description** | accountDescription | Truncate at 50 chars with tooltip |
+| **Account Type** | accountType | Pill badge: P&L=blue, BS=green, Statistical=grey |
+| **Company Code** | companyCode | Shows first entity code. "+N more" if multi-entity |
+| **Status** | status | Active=green, Blocked=red, Inactive=grey |
+| **Last Used** | lastUsedDate (derived) | Date of most recent invoice posting |
+| **Actions** | — | Three-dot menu: View Detail \| View Usage Report \| Request Change |
+
+Default sort: Account Number ascending
+
+---
+
+## PHASE 3: ENTITY DETAIL PAGES (Example: `/master-data/gl-accounts/:accountId`)
+
+### 3.1 Page Header Identity Block
+```
+Breadcrumb: "Master Data › GL Accounts › [Account Number]"
+
+Avatar: 56×56px circle, gradient background, white initials (first 2 chars of account number)
+
+Account Number: 24px semibold, copy-to-clipboard icon
+Description: accountDescription — 16px regular
+ERP Badge: SAP/Oracle/NetSuite colour-coded pill
+Status Badge: Active/Blocked/Inactive with appropriate color
+
+Meta row: "Last synced: [timestamp] · Used in N invoices (YTD) · Created [date]"
+
+Edit Button: Secondary outlined button (triggers edit mode on Identity tab)
+More (...) Button: Export Usage Report | Request ERP Change | Block Account
+```
+
+### 3.2 KPI Strip (Five Tiles)
+| Tile | Field | Color Logic |
+|------|-------|-------------|
+| **Usage YTD** | COUNT of invoice lines posted to this account | Black value |
+| **Posted Value YTD** | SUM of amounts posted YTD | Black value, currency sub-label |
+| **Avg Transaction** | avgTransactionValue (derived) | Black value |
+| **Entity Assignments** | COUNT of company codes this account is active in | Black value |
+| **Validation Status** | validationStatus (derived) | Valid=green, Warnings=amber, Errors=red |
+
+### 3.3 Tab Bar (Sticky)
+Four tabs:
+1. **Overview** (Grid icon) — Key fields + entity assignments
+2. **Configuration** (Settings icon) — ERP-specific config (control accounts, tax categories, reconciliation accounts)
+3. **Usage Analytics** (Chart icon) — Invoice posting history, trend charts
+4. **Activity** (Clock icon) — Audit trail of changes
+
+Active tab: primary pink (#FA1468) bottom border 2px
+
+---
+
+## PHASE 4: OVERVIEW TAB LAYOUT (GL Accounts Example)
+
+### Two-Column Layout (Left 65%, Right 35%)
+
+#### Left Column Cards:
+
+**Card: Account Identity (ERP-owned · Read only)**
+```
+Fields in 2-column label→value grid:
+- Account Number (accountNumber) — ERP, lock icon, copy button
+- Account Description (accountDescription) — ERP, lock icon
+- Account Type (accountType) — ERP, pill badge (P&L | Balance Sheet | Statistical)
+- Account Group (accountGroup) — ERP, e.g. "Revenue Accounts"
+- Control Account (isControlAccount) — ERP, Yes/No
+- Status (status) — ERP, pill badge
+- Valid From (validFromDate) — ERP, date
+- Valid To (validToDate) — ERP, date or "No expiry"
+```
+
+**Card: Entity Assignments (ERP-owned · Read only)**
+```
+"Active in N entities" sub-heading
+Table: Entity code (bold) | Entity name (muted) | ERP badge | Status (Active/Blocked)
+Expand arrow if >3 entities
+```
+
+**Card: Posting Configuration (ERP-owned · Read only)**
+```
+- Reconciliation Account (reconciliationAccount) — lock icon
+- Tax Category (taxCategory) — e.g. "Input Tax Deductible"
+- Posting Restrictions (postingRestrictions) — e.g. "Posting blocked for manual entries"
+- Currency Restrictions (currencyRestrictions) — e.g. "USD, EUR only"
+```
+
+#### Right Column Cards:
+
+**Card: Usage Summary**
+```
+Circular arc gauge showing usage intensity (0-100 scale based on invoice count percentile)
+Fill color: High usage (>70th percentile)=green, Medium=amber, Low=grey
+
+Below gauge: 2×2 mini stats grid
+- Invoices YTD
+- Avg Amount
+- Last Posted
+- Entity Count
+```
+
+**Card: Validation Status**
+```
+Three validation checks displayed as table:
+- Account Active: ✓ Pass (green) | ✗ Fail (red)
+- Entity Mapping: ✓ Complete | ⚠ Incomplete (amber)
+- Posting Rules: ✓ Valid | ✗ Conflicts (red)
+
+If validation errors: "View Details" link opens modal with error breakdown
+```
+
+**Card: Recent Postings (Preview)**
+```
+Shows last 5 invoice postings to this GL account
+Each row: Invoice number (link) | Date | Amount | Posted by
+"View All Postings" link → navigates to Usage Analytics tab
+```
+
+---
+
+## PHASE 5: MODE-SPECIFIC BEHAVIOR MATRIX
+
+All master data pages must adapt to the global Autonomous Level setting.
+
+| Feature | Rules Only | AI Assisted | AI Agents |
+|---------|-----------|-------------|-----------|
+| **Sync behavior** | Manual sync only via button | Manual sync + AI suggests optimal sync schedule | Auto-sync on detected ERP changes (OpenAPI push) |
+| **Unmapped code handling** | Hard error, blocks processing | AI suggests mapping, human approves | AI auto-maps with confidence >85%, logs to Activity |
+| **Validation errors** | Display errors, require manual fix | AI suggests correction, human approves | AI auto-corrects if confidence >90% |
+| **New account requests** | Form submission to ERP admin queue | AI pre-fills request form based on context | AI drafts request + routes to appropriate approver |
+| **Status pills** | Standard color coding | + AI confidence indicator | + AI action taken badge |
+
+---
+
+## PHASE 6: APPLY PATTERN TO ALL 9 ENTITIES
+
+Use the GL Accounts template above and adapt field-specific logic:
+
+### Cost Centers (`/master-data/cost-centers`)
+**Unique Fields:**
+- Cost Center Code, Description, Responsible Manager, Budget Allocation, Active Period
+**KPI Strip:**
+- Total Cost Centers | Active Budget | Unused Budget | Over-Budget Count
+
+### Profit Centers (`/master-data/profit-centers`)
+**Unique Fields:**
+- Profit Center Code, Description, Segment, Region, P&L Responsibility
+**KPI Strip:**
+- Total Profit Centers | Revenue YTD | Margin % | Active Segments
+
+### Order Numbers (`/master-data/order-numbers`)
+**Unique Fields:**
+- Order Number, Order Type, Project Code, Responsible Person, Budget, Status
+**KPI Strip:**
+- Total Orders | Active Projects | Budget Utilization % | Over-Budget Orders
+
+### WBS Elements (`/master-data/wbs-elements`)
+**Unique Fields:**
+- WBS Code, Description, Project Hierarchy Level, Responsible PM, Budget, Status
+**KPI Strip:**
+- Total WBS Elements | Active Projects | Budget Consumed % | Critical Path Items
+
+### Tax Codes (`/master-data/tax-codes`)
+**Unique Fields:**
+- Tax Code, Description, Tax Rate %, Tax Type (Input/Output/WHT), Jurisdiction, Valid From/To
+**KPI Strip:**
+- Total Tax Codes | Standard Rate Codes | WHT Codes | Expired Codes
+
+### Currencies (`/master-data/currencies`)
+**Unique Fields:**
+- Currency Code, Description, Exchange Rate, Rate Type, Valid From, Last Updated
+**KPI Strip:**
+- Total Currencies | Active Rates | Stale Rates (>7d) | Volatile Pairs (>5% change)
+
+### Payment Methods (`/master-data/payment-methods`)
+**Unique Fields:**
+- Payment Method Code, Description, Type (ACH/Wire/Check/Card), Processing Days, Fee %
+**KPI Strip:**
+- Total Methods | Active Methods | Default Method Usage % | Avg Processing Time
+
+### Payment Terms (`/master-data/payment-terms`)
+**Unique Fields:**
+- Payment Term Code, Description, Net Days, Discount %, Discount Days, Baseline Date
+**KPI Strip:**
+- Total Terms | Net 30 Usage % | Early Payment Discount Terms | Avg Net Days
+
+---
+
+## PHASE 7: IMPLEMENTATION ORDER
+
+**Week 1:** Master Data landing page + GL Accounts (full list + detail)
+**Week 2:** Cost Centers + Profit Centers (list + detail)
+**Week 3:** Order Numbers + WBS Elements (list + detail)
+**Week 4:** Tax Codes + Currencies (list + detail)
+**Week 5:** Payment Methods + Payment Terms (list + detail)
+**Week 6:** Polish, mode-specific behaviors, validation error handling
+
+---
+
+## TECHNICAL REQUIREMENTS
+
+### File Structure
+```
+/app
+  /master-data
+    /page.tsx                    # Landing page
+    /gl-accounts
+      /page.tsx                  # GL Accounts list
+      /[accountId]
+        /page.tsx                # GL Account detail
+    /cost-centers
+      /page.tsx
+      /[centerId]/page.tsx
+    # ... repeat for all 9 entities
+  /components
+    /master-data
+      /MasterDataKPIStrip.tsx
+      /EntityCard.tsx
+      /EntityListTable.tsx
+      /EntityDetailHeader.tsx
+      /UsageSummaryCard.tsx
+      /ValidationStatusCard.tsx
+```
+
+### API Endpoints Pattern
+```
+GET /api/master-data/summary              # Landing page KPIs
+GET /api/master-data/{entityType}         # List page (paginated, filtered)
+GET /api/master-data/{entityType}/:id     # Detail page
+POST /api/master-data/{entityType}/sync   # Trigger sync
+GET /api/master-data/{entityType}/:id/usage  # Usage analytics
+POST /api/master-data/{entityType}/request-change  # ERP change request
+```
+
+### Shared Components to Build
+1. `MasterDataLayout.tsx` — Wraps all master data pages with scope selector + sync controls
+2. `EntityKPICard.tsx` — Reusable KPI card component for landing page grid
+3. `EntityListTable.tsx` — Generic table component with sort/filter/pagination
+4. `EntityDetailTabs.tsx` — Tab navigation wrapper
+5. `ERPFieldDisplay.tsx` — Displays ERP-owned fields with lock icon
+6. `SyncStatusIndicator.tsx` — Last synced timestamp with status dot
+7. `ValidationBadge.tsx` — Pass/Fail/Warning pill for validation checks
+
+### Styling Constants
+```typescript
+// Match Supplier and PO page patterns
+const COLORS = {
+  primary: '#FA1468',           // Pink for active states
+  success: '#16A34A',           // Green for active/valid
+  warning: '#F59E0B',           // Amber for stale/pending
+  danger: '#E53935',            // Red for blocked/errors
+  muted: '#6B7280',             // Grey for inactive
+  erpSAP: '#0070F3',
+  erpOracle: '#C74634',
+  erpNetSuite: '#009EDB',
+};
+
+const GRADIENTS = {
+  avatarStart: '#4A1259',
+  avatarEnd: '#8C1C58',
+};
+```
+
+---
+
+## CRITICAL DESIGN PRINCIPLES
+
+1. **ERP Read-Only Rule:** Every field synced from ERP shows a lock icon and is non-editable. "Request ERP Change" button creates a task for ERP admin.
+
+2. **Scope Context:** Scope selector filters ALL data across all pages — list views, detail views, KPI cards. Selected scope persists in user session.
+
+3. **Sync Transparency:** Every page shows "Last synced" timestamp. Stale data (>6h for master data) triggers amber warning. Sync button is always visible.
+
+4. **Mode Awareness:** UI adapts to Rules Only / AI Assisted / AI Agents mode. AI suggestions appear only in AI Assisted/Agents modes.
+
+5. **Consistent Tab Structure:** All entity detail pages use Overview / Configuration / Usage Analytics / Activity tab pattern.
+
+6. **Empty States:** When no records exist: "No [entity type] synced yet. Click 'Sync from ERP' to import data." with centered sync button.
+
+7. **Validation First:** Validation status is a first-class KPI. Invalid records are surfaced prominently.
+
+8. **Usage Tracking:** For GL Accounts, Cost Centers, Profit Centers, WBS, Order Numbers — track and display usage (which invoices posted to this code). Unused codes surface as warnings.
+
+---
+
+## ACCEPTANCE CRITERIA
+
+- [ ] Master Data landing page shows 9 entity cards with live sync status
+- [ ] Each entity has a List page with KPI strip, scope selector, search, filters
+- [ ] Each entity has a Detail page with Identity block, KPI strip, 4 tabs
+- [ ] Scope selector filters data globally across all pages
+- [ ] Sync controls work (manual sync, sync log modal)
+- [ ] Validation errors surface on both List and Detail pages
+- [ ] "Request ERP Change" workflow creates logged tasks
+- [ ] Mode-specific behavior (Rules Only vs AI Assisted vs AI Agents) implemented
+- [ ] All ERP-owned fields show lock icons and are non-editable
+- [ ] Empty states and loading skeletons implemented for all views
+- [ ] Usage analytics tab shows invoice posting history with charts
+- [ ] Activity tab shows full audit trail of changes
+- [ ] Export functionality works for List pages (CSV/XLSX)
+
+---
+
+## EXAMPLE: Complete GL Accounts Detail Page (Overview Tab) — Futuristic AI-First Design
+```typescript
+// /app/master-data/gl-accounts/[accountId]/page.tsx
+
+export default function GLAccountDetail({ params }) {
+  const { autonomousLevel } = useSettings(); // 'rules_only' | 'ai_assisted' | 'ai_agents'
+  
+  return (
+    <MasterDataLayout>
+      {/* Header Identity Block */}
+      <EntityDetailHeader 
+        entityType="GL Account"
+        primaryId="600100"
+        description="Software Licenses - SaaS Subscriptions"
+        erpSystem="SAP"
+        status="active"
+        metaInfo="Last synced: 2 min ago · Used in 847 invoices (YTD) · Created Jan 2020"
+      />
+      
+      {/* KPI Strip */}
+      <KPIStrip tiles={[
+        { label: 'Usage YTD', value: '847', sublabel: 'invoices' },
+        { label: 'Posted Value YTD', value: '$2.4M', sublabel: 'USD' },
+        { label: 'Avg Transaction', value: '$2,834', sublabel: '' },
+        { label: 'Entity Assignments', value: '12', sublabel: 'company codes' },
+        { label: 'Validation Status', value: 'Valid', color: 'success' },
+      ]} />
+      
+      {/* Tab Bar */}
+      <TabBar tabs={['Overview', 'Configuration', 'Usage Analytics', 'Activity']} active="Overview" />
+      
+      {/* Two-Column Layout */}
+      <div className="grid grid-cols-3 gap-5 mt-6">
+        {/* Left Column (2 cols) */}
+        <div className="col-span-2 space-y-5">
+          
+          {/* Account Identity Card */}
+          <Card title="Account Identity" badge="ERP-owned · Read only">
+            <FieldGrid fields={[
+              { label: 'Account Number', value: '600100', locked: true, copyable: true },
+              { label: 'Description', value: 'Software Licenses - SaaS Subscriptions', locked: true },
+              { label: 'Account Type', value: <Pill color="blue">P&L - Expense</Pill>, locked: true },
+              { label: 'Account Group', value: 'Operating Expenses', locked: true },
+              { label: 'Control Account', value: 'No', locked: true },
+              { label: 'Status', value: <Pill color="green">Active</Pill>, locked: true },
+              { label: 'Valid From', value: 'Jan 1, 2020', locked: true },
+              { label: 'Valid To', value: 'No expiry', locked: true },
+            ]} />
+          </Card>
+          
+          {/* Entity Assignments Card */}
+          <Card title="Entity Assignments" badge="Active in 12 entities">
+            <Table columns={['Entity Code', 'Entity Name', 'ERP', 'Status']} rows={[
+              ['US-100', 'Acme Corp US HQ', <Badge color="blue">SAP</Badge>, <Pill color="green">Active</Pill>],
+              ['UK-200', 'Acme Corp UK Ltd', <Badge color="blue">SAP</Badge>, <Pill color="green">Active</Pill>],
+              ['DE-300', 'Acme GmbH', <Badge color="blue">SAP</Badge>, <Pill color="green">Active</Pill>],
+              // ... +9 more, collapsible
+            ]} expandable />
+          </Card>
+          
+          {/* Posting Configuration Card */}
+          <Card title="Posting Configuration" badge="ERP-owned · Read only">
+            <FieldGrid fields={[
+              { label: 'Reconciliation Account', value: '—', locked: true },
+              { label: 'Tax Category', value: 'Input Tax Deductible', locked: true },
+              { label: 'Posting Restrictions', value: 'None', locked: true },
+              { label: 'Currency Restrictions', value: 'USD, EUR, GBP only', locked: true },
+            ]} />
+          </Card>
+          
+          {/* AI Assisted Mode: Show AI Suggestions */}
+          {autonomousLevel === 'ai_assisted' && (
+            <Card title="AI Suggestions" badge="AI Assisted" icon={<SparklesIcon />} color="purple">
+              <Alert color="info">
+                <strong>Optimization Detected:</strong> This account has high usage but no reconciliation account set. 
+                AI suggests linking to reconciliation account <code>199100</code> to enable automated month-end reconciliation.
+                <Button size="sm" variant="outline">Apply Suggestion</Button>
+                <Button size="sm" variant="ghost">Dismiss</Button>
+              </Alert>
+            </Card>
+          )}
+          
+          {/* AI Agents Mode: Show Auto-Actions Taken */}
+          {autonomousLevel === 'ai_agents' && (
+            <Card title="AI Actions Taken" badge="AI Agents" icon={<BoltIcon />} color="green">
+              <Timeline events={[
+                { time: '2 hours ago', action: 'AI auto-corrected account description typo: "Sofware" → "Software"', confidence: '98%' },
+                { time: '1 day ago', action: 'AI suggested and applied reconciliation account 199100 link', confidence: '92%' },
+              ]} />
+            </Card>
+          )}
+        </div>
+        
+        {/* Right Column (1 col) */}
+        <div className="space-y-5">
+          
+          {/* Usage Summary Card */}
+          <Card title="Usage Summary">
+            <CircularGauge value={78} label="High Usage" color="green" />
+            <MiniStatsGrid stats={[
+              { label: 'Invoices YTD', value: '847' },
+              { label: 'Avg Amount', value: '$2,834' },
+              { label: 'Last Posted', value: '2 hours ago' },
+              { label: 'Entity Count', value: '12' },
+            ]} />
+          </Card>
+          
+          {/* Validation Status Card */}
+          <Card title="Validation Status">
+            <ValidationTable checks={[
+              { check: 'Account Active', status: 'pass', color: 'green' },
+              { check: 'Entity Mapping', status: 'pass', color: 'green' },
+              { check: 'Posting Rules', status: 'pass', color: 'green' },
+            ]} />
+            <p className="text-sm text-muted mt-3">All validation checks passed. Account is ready for posting.</p>
+          </Card>
+          
+          {/* Recent Postings Preview */}
+          <Card title="Recent Postings">
+            <Table columns={['Invoice', 'Date', 'Amount']} rows={[
+              [<Link href="/invoices/INV-2024-0892">INV-2024-0892</Link>, 'Mar 7, 2024', '$8,450'],
+              [<Link href="/invoices/INV-2024-0880">INV-2024-0880</Link>, 'Mar 6, 2024', '$1,200'],
+              [<Link href="/invoices/INV-2024-0875">INV-2024-0875</Link>, 'Mar 5, 2024', '$4,000'],
+              // ... +2 more
+            ]} compact />
+            <Link href="#usage-analytics" className="text-sm text-link">View All Postings →</Link>
+          </Card>
+          
+          {/* Quick Actions */}
+          <Card title="Quick Actions">
+            <ButtonGroup vertical>
+              <Button icon={<DownloadIcon />}>Export Usage Report</Button>
+              <Button icon={<EditIcon />}>Request ERP Change</Button>
+              <Button icon={<BlockIcon />} variant="danger">Block Account</Button>
+            </ButtonGroup>
+          </Card>
+        </div>
+      </div>
+    </MasterDataLayout>
+  );
+}
+```
+
+---
+
+## FINAL NOTES
+
+- This prompt is designed to be **copy-pasted directly into Replit** for implementation.
+- The pattern established here (landing page → list page → detail page with 4 tabs) applies to **all 9 master data entities**.
+- **Mode-specific behavior** (Rules Only / AI Assisted / AI Agents) must be woven throughout — it's not an afterthought.
+- **Validation and sync status** are first-class concerns — surface them prominently.
+- **ERP read-only principle** is non-negotiable — lock icons everywhere for ERP fields.
+- Use the **Supplier and PO pages** as reference architecture — this is a direct extension of that pattern.
+
+**Ready to implement in Replit. Begin with Phase 1 (Master Data landing page) and Phase 2 (GL Accounts list + detail), then replicate the pattern across the remaining 8 entities.**
