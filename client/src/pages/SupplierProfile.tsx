@@ -2142,7 +2142,7 @@ export default function SupplierProfile() {
       setShowTrustDialog(false);
       setPendingTrustValue(null);
       setTrustJustification("");
-      toast({ title: `Vendor Trust updated to ${pendingTrustValue === "high" ? "High" : pendingTrustValue === "medium" ? "Medium" : "Low"}`, description: "Change logged to Activity." });
+      toast({ title: `Supplier Trust updated to ${pendingTrustValue === "high" ? "High" : pendingTrustValue === "medium" ? "Medium" : "Low"}`, description: "Change logged to Activity." });
     }
   };
 
@@ -2425,7 +2425,7 @@ export default function SupplierProfile() {
           <KpiTile label="Risk Score" value={String(supplier.riskScore)} sub={supplier.riskLevel === "low" ? "Low Risk" : supplier.riskLevel === "medium" ? "Medium Risk" : "High Risk"} valueColor={getRiskColor(supplier.riskScore)} />
           <KpiTile label="Match Rate" value={`${supplier.matchRate}%`} sub="Last 90 days" />
           <KpiTile label="Unused Credits" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across 2 invoices" : "No credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
-          <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Vendor Trust" />
+          <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Supplier Trust" />
         </div>
       </div>
 
@@ -2536,7 +2536,7 @@ export default function SupplierProfile() {
     <Dialog open={showTrustDialog} onOpenChange={(open) => { if (!open) { setShowTrustDialog(false); setPendingTrustValue(null); } }}>
       <DialogContent className="sm:max-w-[450px]">
         <DialogHeader>
-          <DialogTitle>Override Vendor Trust Score</DialogTitle>
+          <DialogTitle>Override Supplier Trust Score</DialogTitle>
           <DialogDescription>
             You are changing the trust score from <strong>{trustScore === "high" ? "High" : trustScore === "medium" ? "Medium" : "Low"}</strong> to{" "}
             <strong>{pendingTrustValue === "high" ? "High" : pendingTrustValue === "medium" ? "Medium" : "Low"}</strong>. A justification is required and will be logged to the Activity feed.
@@ -3314,7 +3314,7 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
           </div>
         </SectionCard>
 
-        <SectionCard title="Vendor Trust">
+        <SectionCard title="Supplier Trust">
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium text-foreground">
@@ -3411,7 +3411,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
 
               {isEditing && editData ? (
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-muted-foreground">Vendor Category</span>
+                  <span className="text-xs text-muted-foreground">Supplier Category</span>
                   <Select
                     value={editData.vendorCategory}
                     onValueChange={(val) => updateField("vendorCategory", val)}
@@ -3430,7 +3430,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
                   </Select>
                 </div>
               ) : (
-                <ReadOnlyField label="Vendor Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
+                <ReadOnlyField label="Supplier Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
               )}
             </div>
           </div>
