@@ -19,7 +19,7 @@ export interface EntitySummary {
   recordCount: number;
   lastSyncTime: string;
   lastSyncMinutesAgo: number;
-  status: "active" | "stale" | "validation_errors" | "no_data";
+  status: "active" | "stale" | "failed" | "no_data";
   validationErrors: number;
   unmappedCodes: number;
 }
@@ -387,7 +387,7 @@ export interface CurrencyRecord {
 }
 
 export const currenciesData: CurrencyRecord[] = [
-  { id: "CUR-001", code: "USD", name: "United States Dollar", numericCode: "840", minorUnits: 2, symbol: "$", countries: "United States", source: "erp", sourceErp: "SAP", exchangeRate: 1.0000, rateType: "Company Code Default", lastUpdated: "2 hours ago", lastUpdatedMinutesAgo: 120, updateFrequency: "Daily (automated)", rateSource: "SAP S/4HANA", validFrom: "2020-01-01", validTo: null, status: "active", usageYTD: 3420, totalValueYTD: 78000000, avgInvoiceValue: 22807, volatility30d: 0, rateMin30d: 1.0, rateMax30d: 1.0, entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active", isDefault: true }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], rateHistory: [{ date: "2026-03-08", rate: 1.0, change: 0, source: "SAP (auto)", by: "System" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
+  { id: "CUR-001", code: "USD", name: "United States Dollar", numericCode: "840", minorUnits: 2, symbol: "$", countries: "United States", source: "erp", sourceErp: "SAP", exchangeRate: 1.0000, rateType: "Entity Default", lastUpdated: "2 hours ago", lastUpdatedMinutesAgo: 120, updateFrequency: "Daily (automated)", rateSource: "SAP S/4HANA", validFrom: "2020-01-01", validTo: null, status: "active", usageYTD: 3420, totalValueYTD: 78000000, avgInvoiceValue: 22807, volatility30d: 0, rateMin30d: 1.0, rateMax30d: 1.0, entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active", isDefault: true }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], rateHistory: [{ date: "2026-03-08", rate: 1.0, change: 0, source: "SAP (auto)", by: "System" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
   { id: "CUR-002", code: "EUR", name: "Euro", numericCode: "978", minorUnits: 2, symbol: "\u20AC", countries: "Austria, Belgium, Cyprus, Estonia, Finland, France, Germany...", source: "erp", sourceErp: "SAP", exchangeRate: 0.9234, rateType: "Market Standard", lastUpdated: "1 day ago", lastUpdatedMinutesAgo: 1440, updateFrequency: "Daily (automated)", rateSource: "SAP S/4HANA", validFrom: "2020-01-01", validTo: null, status: "active", usageYTD: 1892, totalValueYTD: 42000000, avgInvoiceValue: 22196, volatility30d: 1.8, rateMin30d: 0.9120, rateMax30d: 0.9340, entityAssignments: [{ code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active", isDefault: true }, { code: "FR01", name: "Acme France SAS", erp: "SAP", status: "active", isDefault: true }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }], rateHistory: [{ date: "2026-03-07", rate: 0.9234, change: -0.0012, source: "SAP (auto)", by: "System" }, { date: "2026-03-06", rate: 0.9246, change: 0.0018, source: "SAP (auto)", by: "System" }, { date: "2026-03-05", rate: 0.9228, change: -0.0005, source: "SAP (auto)", by: "System" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
   { id: "CUR-003", code: "GBP", name: "British Pound Sterling", numericCode: "826", minorUnits: 2, symbol: "\u00A3", countries: "United Kingdom, Jersey, Guernsey, Isle of Man", source: "alevate_catalog", exchangeRate: 0.7891, rateType: "Market Standard", lastUpdated: "3 days ago", lastUpdatedMinutesAgo: 4320, updateFrequency: "Daily (automated)", rateSource: "European Central Bank API", validFrom: "2020-01-01", validTo: null, status: "stale", usageYTD: 247, totalValueYTD: 1200000, avgInvoiceValue: 4858, volatility30d: 2.3, rateMin30d: 0.7654, rateMax30d: 0.8012, entityAssignments: [{ code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active", isDefault: true }], rateHistory: [{ date: "2026-03-06", rate: 0.7891, change: -0.0012, source: "ECB API (auto)", by: "System" }, { date: "2026-03-05", rate: 0.7903, change: 0.0034, source: "ECB API (auto)", by: "System" }, { date: "2026-03-04", rate: 0.7869, change: -0.0023, source: "ECB API (auto)", by: "System" }, { date: "2026-03-03", rate: 0.7892, change: 0.0015, source: "Manual update", by: "John S" }], activity: [{ date: "2026-03-06T10:45:00Z", action: "Rate Updated", user: "System", details: "ECB API auto-update" }, { date: "2026-01-15T10:00:00Z", action: "Activated", user: "Admin", details: "Activated for UK01 entity" }] },
   { id: "CUR-004", code: "JPY", name: "Japanese Yen", numericCode: "392", minorUnits: 0, symbol: "\u00A5", countries: "Japan", source: "alevate_catalog", exchangeRate: 149.23, rateType: "Market Standard", lastUpdated: "5 hours ago", lastUpdatedMinutesAgo: 300, updateFrequency: "Daily (automated)", rateSource: "European Central Bank API", validFrom: "2020-01-01", validTo: null, status: "active", usageYTD: 89, totalValueYTD: 450000, avgInvoiceValue: 5056, volatility30d: 3.1, rateMin30d: 145.80, rateMax30d: 152.40, entityAssignments: [{ code: "JP01", name: "Acme Japan KK", erp: "SAP", status: "active", isDefault: true }, { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" }], rateHistory: [{ date: "2026-03-08", rate: 149.23, change: 0.45, source: "ECB API (auto)", by: "System" }], activity: [{ date: "2026-03-08T05:00:00Z", action: "Rate Updated", user: "System", details: "ECB API auto-update" }] },
@@ -663,11 +663,19 @@ export const masterDataSummaryKPIs = {
   syncedThisWeek: 847,
 };
 
-export function formatCurrencyValue(value: number): string {
-  if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`;
-  if (value >= 1000) return `$${(value / 1000).toFixed(0)}K`;
-  return `$${value.toLocaleString()}`;
+export function formatCurrencyValue(value: number, currencyCode?: string): string {
+  const code = currencyCode || "USD";
+  const symbol = code === "EUR" ? "€" : code === "GBP" ? "£" : code === "JPY" ? "¥" : code === "INR" ? "₹" : code === "BRL" ? "R$" : code === "CAD" ? "C$" : code === "AUD" ? "A$" : code === "SGD" ? "S$" : code === "CHF" ? "CHF " : "$";
+  if (value >= 1000000) return `${symbol}${(value / 1000000).toFixed(1)}M ${code}`;
+  if (value >= 1000) return `${symbol}${(value / 1000).toFixed(0)}K ${code}`;
+  return `${symbol}${value.toLocaleString()} ${code}`;
 }
+
+export const entityCurrencyMap: Record<string, string> = {
+  US01: "USD", US02: "USD", CA01: "CAD", BR01: "BRL",
+  UK01: "GBP", DE01: "EUR", FR01: "EUR", AE01: "AED",
+  SG01: "SGD", AU01: "AUD", JP01: "JPY", IN01: "INR",
+};
 
 export function formatNumber(value: number): string {
   return value.toLocaleString();

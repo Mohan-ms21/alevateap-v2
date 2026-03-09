@@ -43,18 +43,18 @@ type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   if (status === "completed") {
-    return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Completed</Badge>;
+    return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Completed</Badge>;
   }
   if (status === "on_hold") {
-    return <Badge variant="secondary" className="bg-[#F59E0B]/10 text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">On Hold</Badge>;
+    return <Badge variant="secondary" className="bg-[#FEF3C7] text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">On Hold</Badge>;
   }
   if (status === "critical") {
-    return <Badge variant="secondary" className="bg-[#E53935]/10 text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Critical</Badge>;
+    return <Badge variant="secondary" className="bg-[#FEE2E2] text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Critical</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">{status}</Badge>;
+  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">{status}</Badge>;
 }
 
 export default function WBSElementsList() {
@@ -193,10 +193,10 @@ export default function WBSElementsList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Company Codes" />
+              <SelectValue placeholder="All Entity Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Company Codes</SelectItem>
+              <SelectItem value="all">All Entity Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}
@@ -223,7 +223,7 @@ export default function WBSElementsList() {
           <TableHeader>
             <TableRow>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("wbsCode")} data-testid="th-wbs-code">
-                <span className="flex items-center gap-1">WBS Code <ArrowUpDown className="h-3 w-3" /></span>
+                <span className="flex items-center gap-1">Project Code <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("description")} data-testid="th-description">
                 <span className="flex items-center gap-1">Description <ArrowUpDown className="h-3 w-3" /></span>
@@ -302,7 +302,7 @@ export default function WBSElementsList() {
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
                             <Copy className="h-4 w-4 mr-2" />
-                            Copy WBS Code
+                            Copy Project Code
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
                             <ExternalLink className="h-4 w-4 mr-2" />

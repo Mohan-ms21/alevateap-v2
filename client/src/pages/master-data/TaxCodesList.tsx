@@ -44,22 +44,22 @@ type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   if (status === "expired") {
-    return <Badge variant="secondary" className="bg-[#E53935]/10 text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Expired</Badge>;
+    return <Badge variant="secondary" className="bg-[#FEF3C7] text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">Expired</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
+  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
 
 function TaxTypeBadge({ type }: { type: string }) {
   if (type === "WHT") {
-    return <Badge variant="outline" className="bg-[#7C3AED]/10 text-[#7C3AED] border-0 no-default-hover-elevate no-default-active-elevate">WHT</Badge>;
+    return <Badge variant="secondary" className="bg-[#FCE7F3] text-[#BE185D] border-0 no-default-hover-elevate no-default-active-elevate">WHT</Badge>;
   }
   if (type === "Output") {
-    return <Badge variant="outline" className="bg-[#2563EB]/10 text-[#2563EB] border-0 no-default-hover-elevate no-default-active-elevate">Output</Badge>;
+    return <Badge variant="secondary" className="bg-[#E0E7FF] text-[#4F46E5] border-0 no-default-hover-elevate no-default-active-elevate">Output</Badge>;
   }
-  return <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">Input</Badge>;
+  return <Badge variant="secondary" className="bg-[#DBEAFE] text-[#1D4ED8] border-0 no-default-hover-elevate no-default-active-elevate">Input</Badge>;
 }
 
 export default function TaxCodesList() {
@@ -200,10 +200,10 @@ export default function TaxCodesList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Company Codes" />
+              <SelectValue placeholder="All Entity Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Company Codes</SelectItem>
+              <SelectItem value="all">All Entity Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}

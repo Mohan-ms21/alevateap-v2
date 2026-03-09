@@ -1,0 +1,671 @@
+# REPLIT PROMPT: Master Data Module — Complete UX Overhaul (Final Spec)
+
+## CRITICAL CONTEXT FROM STAKEHOLDER FEEDBACK
+
+**You are NOT satisfied with the current Master Data UX.** The following must be completely redesigned:
+
+### ❌ What's Wrong With Current Implementation
+
+1. **"Sync is Stale" is confusing** — What does this mean to an AP user? Unclear.
+2. **"Errors" and "Unmapped" tags on every card** — Clutters the UI. Should only show when actionable.
+3. **Excessive whitespace** — Detail pages feel empty and unprofessional.
+4. **Missing currency context** — Financial data shown without currency codes.
+5. **No visual hierarchy** — Lack of color-coded pills/tags that exist in Invoices/PO pages.
+6. **"Master Data Issues Detected" section** — Should this even be on the landing page?
+7. **WHT Tax Code confusion** — WHT Type column in table but not on detail page. Should WHT be a separate top-level Type?
+8. **ERP-specific field names** — Uses SAP terminology (e.g., "Controlling Area") instead of generic AP terms.
+
+### ✅ Stakeholder Requirements (YOU - AP/Finance Expert, CFO, Product Leader)
+
+**Your Background:**
+- AP Process Expert who has run AP teams for Fortune 500 companies
+- CFO/Finance Controller with deep understanding of cash flow, budgeting, forecasting
+- Product Manager/Leader building an ERP-agnostic AP automation platform
+
+**Your Product Vision:**
+- **Alevate AP is ERP-agnostic** — supports SAP, Oracle, D365, NetSuite, Infor, Odoo simultaneously
+- **Multi-ERP, Multi-Entity View** — users can view data from multiple ERPs + multiple company codes in one unified interface
+- **OpenAPI-First Integration** — clean, normalized field names (not SAP EKKO-BSART style)
+- **iPaaS-Ready** — architecture designed to add new ERP connectors easily
+- **ERP is Source of Truth** — Alevate users do NOT edit master data; it's managed in customer's ERP
+- **Alevate-Only Fields Allowed** — for insights, analytics, recommendations (must be visually differentiated with tooltip/icon)
+
+**Primary Use Cases for Master Data:**
+1. **Invoice Processing Validation** — validate GL accounts, cost centers, tax codes during OCR/AI extraction
+2. **Coding & Matching** — auto-assign GL/CC/PC based on supplier, amount, description
+3. **Financial Insights** — cash forecasting, budget tracking, early payment discount analysis
+4. **Budget Monitoring** — track spend vs budget for GL accounts, cost centers, projects (WBS/Orders)
+
+---
+
+## PHASE 1: MASTER DATA LANDING PAGE — COMPLETE REDESIGN
+
+### Remove "Master Data Issues Detected" Section
+
+**Decision: REMOVE IT ENTIRELY from the landing page.**
+
+**Why:**
+- Master Data issues should be surfaced **contextually** (when they block invoice processing), not proactively on a passive infrastructure page
+- AP Managers don't visit Master Data daily to "check for issues" — they visit when an invoice is stuck
+- If there ARE critical issues blocking invoices, they should appear in:
+  - **Resolution Center** (where stuck invoices live)
+  - **Dashboard alerts** (top-level system health)
+  - **Invoice detail page** (as exception detail: "GL Account 650200 not found in Alevate")
+
+**New Rule:** Master Data landing page should be **calm, informational, and organized** — not alarming.
+
+### New Landing Page Layout
+```
+┌──────────────────────────────────────────────────────────────────────────────────────┐
+│  Master Data                                      🟢 Last synced: 2 hours ago (SAP)   │
+│  Foundation data synced from ERP systems          🟢 Last synced: 3 hours ago (Oracle)│
+│                                                                                       │
+│  [All Company Codes ▼]                                  [Sync All] [Export] [Settings]│
+├──────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                       │
+│  📊 Quick Stats                                                                       │
+│  ┌────────────────┬────────────────┬────────────────┬────────────────┐              │
+│  │ Total Records  │ Active Entities│ ERP Systems    │ Multi-Currency │              │
+│  │ 3,275          │ 12 of 15       │ SAP + Oracle   │ 13 active      │              │
+│  │ Across 9 types │ In use         │ 2 connected    │ USD, EUR, GBP..│              │
+│  └────────────────┴────────────────┴────────────────┴────────────────┘              │
+│                                                                                       │
+├──────────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                       │
+│  [Entity Cards Grid - 3×3 layout]                                                    │
+│                                                                                       │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Key Changes:**
+- ❌ Removed "Master Data Issues Detected" banner
+- ✅ Multi-ERP sync status shown in header (one line per connected ERP)
+- ✅ Simple, informational stats (no red/amber warnings)
+- ✅ Currency awareness front and center
+
+### Entity Cards — Redesigned with Conditional Status
+
+**Normal State (No Issues):**
+```
+┌─────────────────────────────────────────────┐
+│ 📊 GL Accounts                              │
+│ General Ledger accounts for posting         │
+│ ───────────────────────────────────────────  │
+│ 1,247 records                               │
+│ Last synced: 2 hours ago                    │
+│ Entities: 12 | Multi-currency: USD, EUR +3  │
+│                            [View Accounts →]│
+└─────────────────────────────────────────────┘
+```
+
+**Problem State (Sync Failed):**
+```
+┌─────────────────────────────────────────────┐
+│ 📊 GL Accounts                      🔴 Sync Failed
+│ General Ledger accounts for posting         │
+│ ───────────────────────────────────────────  │
+│ 🔴 Sync failed 3 hours ago                  │
+│ SAP connection timeout — 247 invoices blocked
+│                   [Retry Sync] [View Error] │
+└─────────────────────────────────────────────┘
+```
+
+**Stale State (Data >12h old):**
+```
+┌─────────────────────────────────────────────┐
+│ 💱 Currencies                       ⚠ Stale Data
+│ Exchange rates for forex conversion         │
+│ ───────────────────────────────────────────  │
+│ ⚠ Last synced: 15 hours ago                 │
+│ Exchange rates may be outdated              │
+│                         [Sync Now] [View →] │
+└─────────────────────────────────────────────┘
+```
+
+**Status Rules:**
+- **Normal:** Last sync <6 hours ago → No status badge, just show timestamp
+- **Stale:** Last sync 6-24 hours ago → Amber "⚠ Stale Data" badge
+- **Failed:** Last sync failed → Red "🔴 Sync Failed" badge with error message
+- **Never show "3 errors, 12 unmapped" on cards** — these are internal data quality issues, not sync issues
+
+---
+
+## PHASE 2: FIELD NAMING — ERP-AGNOSTIC TERMINOLOGY
+
+### Current vs. Correct Field Names
+
+| ❌ Current (SAP-Specific) | ✅ Correct (ERP-Agnostic) | Notes |
+|--------------------------|--------------------------|-------|
+| Controlling Area | Management Area | SAP: Controlling Area; Oracle: Operating Unit; NetSuite: Subsidiary |
+| Company Code | Entity Code | Universal term across all ERPs |
+| Purchasing Group | Buyer Group | Oracle: Buyer; NetSuite: Purchasing Group; D365: Buyer Group |
+| Purchasing Org | Procurement Org | Generic AP term |
+| WBS Element | Project Code | SAP: WBS; Oracle: Project Task; NetSuite: Project; D365: Project ID |
+| INCOTERMS | Shipping Terms | Universal trade term |
+| Reconciliation Account | Offset Account | Generic GL term |
+
+### Standard Field Label Template
+```typescript
+interface FieldLabelMapping {
+  // Format: Alevate Display Label → ERP-Specific Mapping
+  displayLabel: string;           // What users see in Alevate UI
+  erpMappings: {
+    SAP: string;
+    Oracle: string;
+    NetSuite: string;
+    D365: string;
+    Infor: string;
+    Odoo: string;
+  };
+  dataType: 'string' | 'number' | 'date' | 'currency' | 'enum';
+  source: 'erp' | 'alevate' | 'derived';
+}
+
+// Example
+const managementAreaField: FieldLabelMapping = {
+  displayLabel: 'Management Area',
+  erpMappings: {
+    SAP: 'KOKRS (Controlling Area)',
+    Oracle: 'ORG_ID (Operating Unit)',
+    NetSuite: 'subsidiary',
+    D365: 'OperatingUnitId',
+    Infor: 'CompanyId',
+    Odoo: 'company_id'
+  },
+  dataType: 'string',
+  source: 'erp'
+};
+```
+
+---
+
+## PHASE 3: DETAIL PAGE REDESIGN — ELIMINATE WHITESPACE
+
+### Current Problem
+Looking at your screenshots — GL Account detail page has:
+- Huge KPI tiles with mostly empty space
+- Two-column layout (60/40) with right column barely used
+- Cards with 2-3 fields spread across entire width
+- No visual density
+
+### New Compact Layout
+
+**Header KPI Strip (Reduced Height):**
+```
+┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┐
+│ Usage YTD    │ Posted Value │ Avg Trans    │ Entities     │ Validation   │
+│ 1,247        │ $8.4M USD    │ $7K          │ 4            │ ✓ Passed     │
+│ postings     │ Posted YTD   │ Average      │ entities     │              │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┘
+```
+*Height: 80px (vs current 120px)*
+
+**Overview Tab — Single Column, Compact Cards:**
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Account Identity                                     ERP-Managed 🔒   │
+├───────────────────────────────────────────────────────────────────────┤
+│ Account Number           400000                      [Copy]           │
+│ Description              Revenue - Products                           │
+│ Account Type             P&L Expense                                  │
+│ Account Group            Revenue Accounts                             │
+│ Primary Entity           US01 (Acme Corp US HQ)                       │
+│ Status                   🟢 Active                                     │
+│ Valid From → To          Dec 31, 2019 → No expiry                     │
+└───────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Budget Configuration                                 ERP-Managed 🔒   │
+├───────────────────────────────────────────────────────────────────────┤
+│ Budget Amount            $10.0M USD                  Annual            │
+│ Consumed                 $8.4M (84%)                                  │
+│ [████████████████████████████░░░░░]  84%                              │
+│ Remaining                $1.6M USD                                    │
+│ Budget Period            Jan 1 - Dec 31, 2026                         │
+└───────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Entity Assignments                                   (4 entities)     │
+├───────────────────────────────────────────────────────────────────────┤
+│ Entity      │ Name                    │ ERP     │ Status   │ Currency│
+│ ────────────┼─────────────────────────┼─────────┼──────────┼─────────│
+│ US01        │ Acme Corp US HQ         │ SAP     │ ✓ Active │ USD     │
+│ US02        │ Acme Corp US West       │ SAP     │ ✓ Active │ USD     │
+│ CA01        │ Acme Canada Ltd         │ SAP     │ ✓ Active │ CAD     │
+│ UK01        │ Acme UK Ltd             │ Oracle  │ ✓ Active │ GBP     │
+└───────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Usage Summary                                        Alevate Insights │
+├───────────────────────────────────────────────────────────────────────┤
+│ Postings YTD             1,247                                        │
+│ Posted Value YTD         $8.4M USD                                    │
+│ Avg Transaction          $7K USD                                      │
+│ Last Used                Mar 7, 2026                                  │
+└───────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Validation Status                                    Alevate Insights │
+├───────────────────────────────────────────────────────────────────────┤
+│ ✓ Account number format valid                                        │
+│ ✓ Mapped to Alevate category                                         │
+│ ✓ Active in at least one entity                                      │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+**Key Changes:**
+- Single-column layout (no 60/40 split)
+- Compact field labels (left-aligned label, value on same line)
+- Tables instead of individual cards for multi-record data
+- Currency codes shown inline: "$8.4M USD" not just "$8.4M"
+- Visual badges (🔒 for ERP-Managed, ℹ️ for Alevate Insights)
+- Budget bar visualization (inline, not separate card)
+
+---
+
+## PHASE 4: CURRENCY AWARENESS — SHOW EVERYWHERE
+
+### Rule: Every Monetary Amount MUST Show Currency
+
+**❌ Wrong:**
+```
+Budget Amount: $10.0M
+Consumed: $8.4M
+Remaining: $1.6M
+```
+
+**✅ Correct:**
+```
+Budget Amount: $10.0M USD
+Consumed: $8.4M USD
+Remaining: $1.6M USD
+```
+
+**Multi-Currency Scenario:**
+```
+Entity Assignments:
+┌──────────┬────────────────────┬─────────┬────────────┬──────────┐
+│ Entity   │ Name               │ ERP     │ Budget     │ Consumed │
+├──────────┼────────────────────┼─────────┼────────────┼──────────┤
+│ US01     │ Acme Corp US HQ    │ SAP     │ $5.0M USD  │ $4.2M    │
+│ UK01     │ Acme UK Ltd        │ Oracle  │ £3.0M GBP  │ £2.8M    │
+│ DE01     │ Acme GmbH          │ SAP     │ €4.0M EUR  │ €3.9M    │
+│ SG01     │ Acme Singapore     │ Oracle  │ $2.0M SGD  │ $1.5M    │
+└──────────┴────────────────────┴─────────┴────────────┴──────────┘
+
+Totals (USD equivalent):  $15.2M USD (consolidated)
+```
+
+---
+
+## PHASE 5: COLOR-CODED PILLS & VISUAL HIERARCHY
+
+### Apply Color System from Invoices/PO Pages
+
+**Status Pills:**
+```typescript
+const statusColors = {
+  active: { bg: '#DCFCE7', text: '#16A34A', icon: '✓' },      // Green
+  inactive: { bg: '#F3F4F6', text: '#6B7280', icon: '○' },    // Grey
+  blocked: { bg: '#FEE2E2', text: '#E53935', icon: '✕' },     // Red
+  expired: { bg: '#FEF3C7', text: '#F59E0B', icon: '⚠' },     // Amber
+  overBudget: { bg: '#FEE2E2', text: '#E53935', icon: '▲' },  // Red
+  approaching: { bg: '#FEF3C7', text: '#F59E0B', icon: '△' }, // Amber
+};
+```
+
+**Account Type Pills:**
+```typescript
+const accountTypeColors = {
+  'P&L': { bg: '#DBEAFE', text: '#1D4ED8' },        // Blue
+  'Balance Sheet': { bg: '#D1FAE5', text: '#059669' }, // Green
+  'Statistical': { bg: '#F3F4F6', text: '#6B7280' },   // Grey
+};
+```
+
+**Tax Type Pills:**
+```typescript
+const taxTypeColors = {
+  'Input': { bg: '#DBEAFE', text: '#1D4ED8' },      // Blue
+  'Output': { bg: '#E0E7FF', text: '#4F46E5' },     // Indigo
+  'WHT': { bg: '#FCE7F3', text: '#BE185D' },        // Pink
+};
+```
+
+**ERP Source Badges:**
+```typescript
+const erpBadgeColors = {
+  SAP: { bg: '#DBEAFE', text: '#0070F3' },          // Blue
+  Oracle: { bg: '#FEE2E2', text: '#C74634' },       // Red
+  NetSuite: { bg: '#CFFAFE', text: '#009EDB' },     // Cyan
+  D365: { bg: '#F3F4F6', text: '#000000' },         // Black/Grey
+  Infor: { bg: '#FEF3C7', text: '#F59E0B' },        // Amber
+  Odoo: { bg: '#E0E7FF', text: '#4F46E5' },         // Indigo
+};
+```
+
+### Apply Pills to Tables
+
+**GL Accounts Table:**
+```
+Account Number | Description        | Type        | Budget     | Consumed | Status    | Last Used
+110000        | Cash               | Balance Sheet| —         | —        | ✓ Active  | Mar 7
+400000        | Revenue-Products   | P&L         | $10.0M USD | 84%      | ✓ Active  | Mar 7
+600100        | SW Licenses        | P&L         | $250K USD  | 105%     | ▲ Over    | Mar 7
+```
+
+**Tax Codes Table:**
+```
+Tax Code | Description           | Rate | Type   | WHT Type   | Jurisdiction | Status    |
+E0       | Tax Exempt            | 0%   | Input  | —          | Global       | ✓ Active  |
+I1       | Input Tax Standard    | 19%  | Input  | —          | Germany      | ✓ Active  |
+WHT_30   | US WHT - Services     | 30%  | WHT    | 1099-NEC   | United States| ✓ Active  |
+I3       | Input Tax - Expired   | 16%  | Input  | —          | Germany      | ⚠ Expired |
+```
+
+---
+
+## PHASE 6: TAX CODES — WHT AS SEPARATE TYPE
+
+### Current Confusion
+Looking at your screenshot:
+- Tax Codes table has "Tax Type" column (Input/Output) AND "WHT Type" column (1099-NEC, etc.)
+- But WHT codes (like WHT_30) show Tax Type = "WHT" in some places, "Input" in others
+- On detail page, no WHT section visible
+
+### Correct Architecture
+
+**Tax Type should be THREE top-level types:**
+```typescript
+enum TaxType {
+  INPUT = 'input',       // Input VAT, Sales Tax Payable, Purchase Tax
+  OUTPUT = 'output',     // Output VAT, Sales Tax Collected
+  WHT = 'wht'           // Withholding Tax (separate type)
+}
+```
+
+**Table Display:**
+```
+Tax Code | Description           | Rate  | Type   | Jurisdiction      | GL Account | Status
+E0       | Tax Exempt            | 0%    | Input  | Global            | N/A        | ✓ Active
+I1       | Input Tax Standard    | 19%   | Input  | Germany           | 154000     | ✓ Active
+O1       | Output Tax Standard   | 19%   | Output | Germany           | 175000     | ✓ Active
+V0       | US Sales Tax          | 8.25% | Input  | United States-TX  | 210100     | ✓ Active
+WHT_30   | US WHT - Services     | 30%   | WHT    | United States     | 280100     | ✓ Active
+WHT_TRTY | Treaty Rate WHT       | 15%   | WHT    | United States     | 280200     | ✓ Active
+I3       | Input Tax - Expired   | 16%   | Input  | Germany           | 154020     | ⚠ Expired
+```
+
+**Detail Page for WHT Tax Code:**
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Tax Code Identity                                    ERP-Managed 🔒   │
+├───────────────────────────────────────────────────────────────────────┤
+│ Tax Code                 WHT_30                                       │
+│ Description              US Withholding Tax - Services                │
+│ Tax Rate                 30%                                          │
+│ Tax Type                 WHT Withholding Tax                          │
+│ Jurisdiction             United States                                │
+│ GL Account               280100 - WHT Payable                         │
+│ Status                   ✓ Active                                     │
+│ Valid From → To          Dec 31, 2019 → No expiry                     │
+└───────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Withholding Tax Configuration                        ERP-Managed 🔒   │
+├───────────────────────────────────────────────────────────────────────┤
+│ WHT Type                 1099-NEC (Non-Employee Compensation)         │
+│ Country                  United States                                │
+│ Recipient Type           Individual + Company                         │
+│ Certificate Required     Yes — Form W-8BEN or W-9                     │
+│ Minimum Threshold        $600 per calendar year                       │
+│ Statutory Rate           30% (non-resident aliens)                    │
+│ Treaty Reduction         Available for treaty countries               │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+**KPI Strip for Tax Codes Page:**
+```
+┌─────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│ Total Tax Codes │ Standard Rates  │ WHT Codes       │ Expired Codes   │
+│ 10              │ 7               │ 2               │ 1               │
+│ From ERP        │ Input + Output  │ Withholding tax │ I3 needs cleanup│
+└─────────────────┴─────────────────┴─────────────────┴─────────────────┘
+```
+
+---
+
+## PHASE 7: ALEVATE-ONLY FIELDS — VISUAL DIFFERENTIATION
+
+### Identifying Alevate Fields
+
+**Three field sources:**
+1. **ERP-Managed 🔒** — Synced from ERP, read-only, lock icon
+2. **Alevate Insights ℹ️** — Computed by Alevate (usage stats, validation), info icon
+3. **Alevate Config 🔧** — User-editable in Alevate (future: custom categories, notes), settings icon
+
+### Visual Treatment
+
+**Card Header Badges:**
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Account Identity                                     ERP-Managed 🔒   │
+│                                                                        │
+│ [All fields shown with lock icons]                                    │
+└────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Usage Summary                                        Alevate Insights ℹ│
+│                                                                        │
+│ [Computed fields: postings YTD, posted value, avg transaction]        │
+└────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ Custom Categories                                    Alevate Config 🔧 │
+│                                                                        │
+│ [Editable fields with Edit button]                                    │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+**Tooltip on Hover:**
+```
+🔒 ERP-Managed
+This field is synced from your ERP system and cannot be edited in Alevate.
+To change this value, update it in [SAP] and sync again.
+
+ℹ️ Alevate Insights
+This value is calculated by Alevate based on your invoice processing data.
+Updates automatically as new invoices are processed.
+
+🔧 Alevate Configuration
+This field can be edited in Alevate and is used for insights and recommendations.
+Changes here do not sync back to your ERP.
+```
+
+---
+
+## COMPLETE REPLIT IMPLEMENTATION SPEC
+
+### Step 1: Master Data Landing Page
+```typescript
+// /app/master-data/page.tsx
+
+interface MasterDataLandingPageProps {
+  erpConnections: Array<{
+    erpSystem: 'SAP' | 'Oracle' | 'NetSuite' | 'D365' | 'Infor' | 'Odoo';
+    lastSyncTime: Date;
+    syncStatus: 'success' | 'failed' | 'in_progress';
+  }>;
+  entityCards: Array<{
+    type: 'gl_accounts' | 'cost_centers' | 'profit_centers' | ... ;
+    recordCount: number;
+    lastSyncTime: Date;
+    syncStatus: 'normal' | 'stale' | 'failed';
+    entities: number;
+    currencies: string[];
+  }>;
+}
+
+// Render logic
+<div className="master-data-landing">
+  {/* Header */}
+  <Header 
+    title="Master Data"
+    subtitle="Foundation data synced from ERP systems"
+    erpSyncStatus={erpConnections}
+  />
+  
+  {/* Quick Stats - Simple, Informational */}
+  <QuickStats 
+    totalRecords={3275}
+    activeEntities={12}
+    totalEntities={15}
+    erpSystems={['SAP', 'Oracle']}
+    activeCurrencies={13}
+  />
+  
+  {/* Entity Cards Grid (3×3) */}
+  <EntityCardsGrid 
+    cards={entityCards}
+    renderCard={(card) => (
+      <EntityCard
+        {...card}
+        showStatusBadge={card.syncStatus !== 'normal'}
+      />
+    )}
+  />
+</div>
+```
+
+### Step 2: Entity List Pages (e.g., GL Accounts)
+```typescript
+// /app/master-data/gl-accounts/page.tsx
+
+<div className="entity-list-page">
+  {/* Compact KPIs */}
+  <KPIStrip tiles={[
+    { label: 'Total Accounts', value: '12', sublabel: 'From ERP' },
+    { label: 'P&L Accounts', value: '9', sublabel: 'Expense tracking' },
+    { label: 'Blocked Accounts', value: '1', sublabel: 'Require review', color: 'red' },
+    { label: 'Budget Overruns', value: '0', sublabel: 'None detected', color: 'green' },
+  ]} />
+  
+  {/* Table with Color Pills */}
+  <DataTable 
+    columns={[
+      { id: 'accountNumber', label: 'Account Number', sortable: true },
+      { id: 'description', label: 'Description' },
+      { id: 'type', label: 'Type', render: (val) => <TypePill value={val} /> },
+      { id: 'companyCodes', label: 'Entities', render: (val) => <EntityBadges values={val} /> },
+      { id: 'budget', label: 'Budget', render: (val) => formatCurrency(val) },
+      { id: 'consumed', label: 'Consumed', render: (val) => <BudgetBar percentage={val} /> },
+      { id: 'status', label: 'Status', render: (val) => <StatusPill value={val} /> },
+      { id: 'lastUsed', label: 'Last Used' },
+    ]}
+    data={glAccounts}
+  />
+</div>
+```
+
+### Step 3: Detail Pages — Compact Layout
+```typescript
+// /app/master-data/gl-accounts/[accountId]/page.tsx
+
+<div className="entity-detail-page">
+  {/* Compact Header KPIs (80px height) */}
+  <CompactKPIStrip tiles={[...]} />
+  
+  {/* Single Column Layout */}
+  <div className="single-column-layout">
+    
+    {/* Card: Account Identity */}
+    <Card badge="ERP-Managed 🔒">
+      <FieldGrid fields={[
+        { label: 'Account Number', value: '400000', copyable: true },
+        { label: 'Description', value: 'Revenue - Products' },
+        { label: 'Account Type', value: <TypePill value="P&L" /> },
+        { label: 'Account Group', value: 'Revenue Accounts' },
+        { label: 'Primary Entity', value: 'US01 (Acme Corp US HQ)' },
+        { label: 'Status', value: <StatusPill value="Active" /> },
+        { label: 'Valid From → To', value: 'Dec 31, 2019 → No expiry' },
+      ]} />
+    </Card>
+    
+    {/* Card: Budget Configuration */}
+    <Card badge="ERP-Managed 🔒">
+      <div className="budget-summary">
+        <div className="budget-row">
+          <span>Budget Amount</span>
+          <span className="amount">$10.0M USD</span>
+          <span className="period">Annual</span>
+        </div>
+        <div className="budget-row">
+          <span>Consumed</span>
+          <span className="amount">$8.4M USD (84%)</span>
+        </div>
+        <BudgetProgressBar percentage={84} />
+        <div className="budget-row">
+          <span>Remaining</span>
+          <span className="amount">$1.6M USD</span>
+        </div>
+        <div className="budget-period">
+          Budget Period: Jan 1 - Dec 31, 2026
+        </div>
+      </div>
+    </Card>
+    
+    {/* Card: Entity Assignments (Table) */}
+    <Card title="Entity Assignments" subtitle="(4 entities)">
+      <Table 
+        columns={['Entity', 'Name', 'ERP', 'Status', 'Currency']}
+        data={entityAssignments}
+        compact
+      />
+    </Card>
+    
+    {/* Card: Usage Summary */}
+    <Card badge="Alevate Insights ℹ️">
+      <FieldGrid fields={[
+        { label: 'Postings YTD', value: '1,247' },
+        { label: 'Posted Value YTD', value: '$8.4M USD' },
+        { label: 'Avg Transaction', value: '$7K USD' },
+        { label: 'Last Used', value: 'Mar 7, 2026' },
+      ]} />
+    </Card>
+    
+    {/* Card: Validation Status */}
+    <Card badge="Alevate Insights ℹ️">
+      <ValidationChecklist checks={[
+        { label: 'Account number format valid', status: 'pass' },
+        { label: 'Mapped to Alevate category', status: 'pass' },
+        { label: 'Active in at least one entity', status: 'pass' },
+      ]} />
+    </Card>
+  </div>
+</div>
+```
+
+---
+
+## FINAL ACCEPTANCE CRITERIA
+
+- [ ] Master Data landing page has NO "Issues Detected" banner
+- [ ] Multi-ERP sync status shown in header (one line per ERP)
+- [ ] Entity cards show status conditionally (normal/stale/failed only)
+- [ ] NO "3 errors, 12 unmapped" tags on entity cards
+- [ ] All field labels use ERP-agnostic terminology
+- [ ] Every monetary amount shows currency code inline
+- [ ] Entity Assignments table includes Currency column
+- [ ] Color-coded pills applied to: Status, Type, ERP Source
+- [ ] Tax Codes: WHT is a separate top-level Type (Input/Output/WHT)
+- [ ] WHT detail page has dedicated "Withholding Tax Configuration" card
+- [ ] Detail pages use single-column compact layout (no excessive whitespace)
+- [ ] Budget visualization uses inline progress bar (not separate card)
+- [ ] Field source badges: 🔒 ERP-Managed, ℹ️ Alevate Insights, 🔧 Alevate Config
+- [ ] Tooltips explain field source on hover
+- [ ] KPI tiles reduced to 80px height
+- [ ] Tables use compact row height with inline pills
+
+---
+
+**This specification completely redesigns Master Data UX based on your expert stakeholder feedback. Implement exactly as specified — no deviations.**

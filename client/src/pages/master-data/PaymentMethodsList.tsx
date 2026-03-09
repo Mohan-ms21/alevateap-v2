@@ -43,12 +43,12 @@ type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
   if (status === "active") {
-    return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
+    return <Badge variant="secondary" className="bg-[#DCFCE7] text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   if (status === "deprecated") {
-    return <Badge variant="secondary" className="bg-[#F59E0B]/10 text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">Deprecated</Badge>;
+    return <Badge variant="secondary" className="bg-[#FEF3C7] text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">Deprecated</Badge>;
   }
-  return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
+  return <Badge variant="secondary" className="bg-[#F3F4F6] text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
 
 export default function PaymentMethodsList() {
@@ -187,10 +187,10 @@ export default function PaymentMethodsList() {
           <Globe className="h-4 w-4 text-muted-foreground" />
           <Select value={scope} onValueChange={setScope}>
             <SelectTrigger className="w-[200px]" data-testid="select-scope">
-              <SelectValue placeholder="All Company Codes" />
+              <SelectValue placeholder="All Entity Codes" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Company Codes</SelectItem>
+              <SelectItem value="all">All Entity Codes</SelectItem>
               {companyCodeScopes.map(c => (
                 <SelectItem key={c.code} value={c.code}>{c.code} - {c.name}</SelectItem>
               ))}
@@ -227,13 +227,14 @@ export default function PaymentMethodsList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("usageYTD")} data-testid="th-usage">
                 <span className="flex items-center gap-1">Usage YTD <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
+              <TableHead data-testid="th-status">Status</TableHead>
               <TableHead className="w-[50px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filteredMethods.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   No payment methods found matching your filters.
                 </TableCell>
               </TableRow>
@@ -259,6 +260,9 @@ export default function PaymentMethodsList() {
                   </TableCell>
                   <TableCell>
                     <span className="text-sm">{formatNumber(method.usageYTD)}</span>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={method.status} />
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
