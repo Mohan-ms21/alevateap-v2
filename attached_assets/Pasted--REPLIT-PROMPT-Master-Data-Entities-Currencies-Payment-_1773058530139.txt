@@ -1,0 +1,779 @@
+# REPLIT PROMPT: Master Data Entities (Currencies, Payment Methods, Payment Terms) — Hybrid Ownership Model
+
+## CONTEXT
+Building on the GL Accounts, Cost Centers, and Profit Centers patterns already implemented, we now need to complete the remaining 6 Master Data entities. Two of these entities — **Currencies** and **Payment Methods** — require a **hybrid ownership model** where both ERP and Alevate can maintain records.
+
+**Current Implementation Status:**
+✅ Master Data landing page (`/master-data`) — built
+✅ GL Accounts (list + detail) — built  
+✅ Cost Centers (list + detail) — built
+✅ Profit Centers (list + detail) — built
+
+**Now Building:**
+🔨 Order Numbers
+🔨 WBS Elements
+🔨 Tax Codes
+🔨 **Currencies** (hybrid: ERP + Alevate global catalog)
+🔨 **Payment Methods** (hybrid: ERP + Alevate predefined + user-defined)
+🔨 Payment Terms
+
+---
+
+## ARCHITECTURAL DECISION: HYBRID OWNERSHIP MODEL
+
+### Problem Statement
+**Currencies** and **Payment Methods** exist in a grey area:
+- ERP systems only sync currencies/methods they actively use
+- AP teams need access to **all global currencies** (180+ ISO codes) for forex scenarios
+- AP teams need **standardized payment method taxonomy** that may not exist in ERP
+- Manual addition of currencies/methods should be possible without ERP admin intervention
+
+### Solution: Three-Tier Ownership Model
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                      DATA OWNERSHIP TIERS                        │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Tier 1: ERP-Synced (source = 'erp')                           │
+│  • Synced from connected ERP systems                            │
+│  • Read-only in Alevate UI                                      │
+│  • Lock icon displayed                                          │
+│  • Example: USD rate from SAP, EUR rate from Oracle             │
+│                                                                  │
+│  Tier 2: Alevate Global Catalog (source = 'alevate_catalog')   │
+│  • Pre-populated reference data (all 180 ISO currencies)        │
+│  • Read-only, cannot be deleted                                 │
+│  • Can be "activated" for use in invoice processing             │
+│  • Example: All ISO 4217 currency codes with names              │
+│                                                                  │
+│  Tier 3: User-Defined (source = 'user_defined')                │
+│  • Manually added by AP Manager/Admin                           │
+│  • Fully editable in Alevate                                    │
+│  • Can be deleted if not in use                                 │
+│  • Example: Custom payment method "Instant Bank Transfer"      │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Entities Using Hybrid Model
+
+| Entity | Tier 1 (ERP) | Tier 2 (Catalog) | Tier 3 (User) | UI Behavior |
+|--------|--------------|------------------|---------------|-------------|
+| **Currencies** | ✅ Yes | ✅ Yes (ISO 4217 catalog) | ✅ Yes (custom crypto, commodities) | List shows all 3 tiers with source badges |
+| **Payment Methods** | ✅ Yes | ✅ Yes (ACH, Wire, Check, Card, SEPA, etc.) | ✅ Yes (custom methods) | List shows all 3 tiers with source badges |
+| Payment Terms | ✅ Yes only | ❌ No | ❌ No | Standard ERP-only model |
+| Tax Codes | ✅ Yes only | ❌ No | ❌ No | Standard ERP-only model |
+| Order Numbers | ✅ Yes only | ❌ No | ❌ No | Standard ERP-only model |
+| WBS Elements | ✅ Yes only | ❌ No | ❌ No | Standard ERP-only model |
+
+---
+
+## PHASE 1: CURRENCIES (`/master-data/currencies`)
+
+### 1.1 List Page Header
+```
+Title: "Currencies"
+Subtitle: "Currency codes and exchange rate configurations"
+Breadcrumb: "Master Data › Currencies"
+
+Top-right actions:
+- Last synced: [timestamp] with status dot (only shows ERP sync status)
+- Sync from ERP — syncs Tier 1 (ERP) currencies only
+- Export — CSV/XLSX of current filtered view
+- + Add Custom Currency — opens modal to create Tier 3 user-defined currency
+```
+
+### 1.2 KPI Summary Cards
+```
+┌─────────────────┬──────────────────┬─────────────────┬──────────────────┐
+│ Total Currencies│ ERP-Synced       │ Active Rates    │ Stale Rates      │
+│ 187             │ 24               │ 178             │ 9 (>7 days old)  │
+│ All sources     │ From ERP systems │ Updated <7d     │ Require update   │
+└─────────────────┴──────────────────┴─────────────────┴──────────────────┘
+```
+
+**Click Actions:**
+- Total Currencies → Clears all filters
+- ERP-Synced → Filters to source = 'erp'
+- Active Rates → Filters to last_rate_update < 7 days ago
+- Stale Rates → Filters to last_rate_update > 7 days ago (amber warning)
+
+### 1.3 Filter & Search
+```
+[Scope Selector: All Company Codes ▼] [Search: by currency code or name...    🔍] [View: All Currencies ▼]
+
+Quick Views:
+- All Currencies (default)
+- ERP-Synced Only (source = 'erp')
+- Active in Scope (used in selected company code)
+- Stale Exchange Rates (>7 days)
+- Custom Currencies (source = 'user_defined')
+- Catalog (source = 'alevate_catalog')
+```
+
+### 1.4 Table Columns
+```
+╔══════════════╦═══════════════════════════╦════════════╦══════════════╦═══════════════╦═════════════╦═════════╗
+║ Currency     ║ Description               ║ Source     ║ Exchange     ║ Rate Type    ║ Last        ║ Actions ║
+║ Code         ║                           ║            ║ Rate         ║              ║ Updated     ║         ║
+╠══════════════╬═══════════════════════════╬════════════╬══════════════╬═══════════════╬═════════════╬═════════╣
+║ USD 🇺🇸       ║ United States Dollar      ║ [ERP] SAP  ║ 1.0000       ║ Company Code ║ 2 hours ago ║ ⋮       ║
+║              ║                           ║ 🔒         ║              ║ Default      ║ ✓ Active    ║         ║
+╠══════════════╬═══════════════════════════╬════════════╬══════════════╬═══════════════╬═════════════╬═════════╣
+║ EUR 🇪🇺       ║ Euro                      ║ [ERP] SAP  ║ 0.9234       ║ Market       ║ 1 day ago   ║ ⋮       ║
+║              ║                           ║ 🔒         ║              ║ Standard     ║ ✓ Active    ║         ║
+╠══════════════╬═══════════════════════════╬════════════╬══════════════╬═══════════════╬═════════════╬═════════╣
+║ GBP 🇬🇧       ║ British Pound Sterling    ║ [Catalog]  ║ 0.7891       ║ Market       ║ 3 days ago  ║ ⋮       ║
+║              ║                           ║ Alevate    ║              ║ Standard     ║ ⚠ Stale     ║         ║
+╠══════════════╬═══════════════════════════╬════════════╬══════════════╬═══════════════╬═════════════╬═════════╣
+║ JPY 🇯🇵       ║ Japanese Yen              ║ [Catalog]  ║ 149.23       ║ Market       ║ 5 hours ago ║ ⋮       ║
+║              ║                           ║ Alevate    ║              ║ Standard     ║ ✓ Active    ║         ║
+╠══════════════╬═══════════════════════════╬════════════╬══════════════╬═══════════════╬═════════════╬═════════╣
+║ BTC          ║ Bitcoin (Custom)          ║ [Custom]   ║ 68,420.00    ║ User-Defined ║ 12 hours    ║ ⋮       ║
+║              ║                           ║ User       ║              ║ USD basis    ║ ago         ║         ║
+╚══════════════╩═══════════════════════════╩════════════╩══════════════╩═══════════════╩═════════════╩═════════╝
+```
+
+**Column Notes:**
+- **Currency Code:** ISO 4217 code + flag emoji. Sortable.
+- **Source Badge:** 
+  - `[ERP] SAP` = Tier 1, blue badge, lock icon
+  - `[Catalog] Alevate` = Tier 2, grey badge
+  - `[Custom] User` = Tier 3, purple badge, no lock
+- **Exchange Rate:** Displayed to 4 decimal places. Click to see rate history chart.
+- **Rate Type:** 
+  - "Company Code Default" (ERP-defined local currency)
+  - "Market Standard" (Catalog: updated daily from ECB/Fed)
+  - "User-Defined" (Custom: manually entered)
+- **Last Updated:** Time-ago format. Status indicator:
+  - ✓ Active (green) = updated <7 days
+  - ⚠ Stale (amber) = updated >7 days
+  - ✗ Inactive (grey) = no recent update
+- **Actions:** Three-dot menu varies by source:
+  - **ERP:** View Details | View in ERP | Usage Report
+  - **Catalog:** View Details | Activate for Entity | Update Rate | Usage Report
+  - **Custom:** View Details | Edit | Update Rate | Delete | Usage Report
+
+### 1.5 Add Custom Currency Modal
+```
+┌─────────────────────────────────────────────────────────────┐
+│  ✨ Add Custom Currency                               [ X ]  │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│  Currency Code *                                             │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ BTC                                           3 char │   │
+│  └──────────────────────────────────────────────────────┘   │
+│  💡 Use ISO-style code (e.g., XAU for gold, BTC for Bitcoin)│
+│                                                              │
+│  Currency Name *                                             │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ Bitcoin                                              │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  Exchange Rate (vs USD) *                                    │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ 68420.00                                             │   │
+│  └──────────────────────────────────────────────────────┘   │
+│  💡 Enter the amount of this currency equal to 1 USD         │
+│                                                              │
+│  Rate Type                                                   │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ User-Defined (Manual)                         ▼     │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  ☐ Auto-update rate from external API (if available)        │
+│                                                              │
+│  Description                                                 │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ Cryptocurrency used for supplier payments            │   │
+│  │                                                      │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│                             [ Cancel ]  [ Add Currency ]     │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## PHASE 2: CURRENCIES DETAIL PAGE (`/master-data/currencies/:currencyCode`)
+
+### 2.1 Header Identity Block
+```
+Breadcrumb: "Master Data › Currencies › GBP"
+
+Avatar: 56×56px circle with flag emoji (🇬🇧) centered, gradient background
+
+Currency Code: GBP — 24px semibold, copy-to-clipboard icon
+Currency Name: British Pound Sterling — 16px regular
+Source Badge: [Catalog] Alevate — grey pill (or [ERP] SAP blue, or [Custom] User purple)
+Status: Active — green pill (or Stale amber, or Inactive grey)
+
+Meta row: "Last updated: 3 days ago · Used in 247 invoices (YTD) · Active in 8 entities"
+
+Edit Button: 
+  - If source = 'erp' → "Request ERP Change" (secondary button)
+  - If source = 'alevate_catalog' → "Update Exchange Rate" (secondary button)
+  - If source = 'user_defined' → "Edit Currency" (secondary button, opens edit mode)
+
+More (...) Button: 
+  - Export Rate History
+  - View Usage Report
+  - [If user_defined:] Delete Currency
+```
+
+### 2.2 KPI Strip (Five Tiles)
+```
+┌─────────────────┬──────────────────┬─────────────────┬──────────────────┬─────────────────┐
+│ Current Rate    │ 30-Day Volatility│ Usage YTD       │ Entity Coverage  │ Last Rate Update│
+│ 0.7891          │ 2.3%             │ 247 invoices    │ 8 / 12 entities  │ 3 days ago      │
+│ vs USD          │ Low volatility   │ $1.2M total     │ 67% coverage     │ ⚠ Stale         │
+└─────────────────┴──────────────────┴─────────────────┴──────────────────┴─────────────────┘
+```
+
+### 2.3 Tab Bar (Sticky)
+```
+[Overview]  [Rate History]  [Usage Analytics]  [Activity]
+   ━━━━━━
+```
+
+### 2.4 Overview Tab — Two-Column Layout
+
+#### Left Column (65%):
+
+**Card: Currency Identity**
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  Currency Identity              [Source Badge: Catalog] Alevate     │
+├─────────────────────────────────────────────────────────────────────┤
+│  Currency Code        GBP 🇬🇧                                   🔒  │
+│  Currency Name        British Pound Sterling                    🔒  │
+│  ISO Numeric Code     826                                       🔒  │
+│  Minor Units          2 (pence)                                 🔒  │
+│  Symbol               £                                         🔒  │
+│  Countries Using      United Kingdom, Jersey, Guernsey, Isle... 🔒  │
+└─────────────────────────────────────────────────────────────────────┘
+💡 This is a global catalog currency. Alevate maintains exchange rates.
+```
+
+**Card: Exchange Rate Configuration**
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  Exchange Rate Configuration                               [Edit]   │
+├─────────────────────────────────────────────────────────────────────┤
+│  Current Rate (vs USD)     0.7891                                   │
+│  Rate Type                 Market Standard (ECB feed)               │
+│  Last Updated              Mar 6, 2026 10:45 AM                     │
+│  Update Frequency          Daily (automated)                        │
+│  Rate Source               European Central Bank API                │
+│  Valid From                Jan 1, 2026                              │
+│  Valid To                  No expiry                                │
+└─────────────────────────────────────────────────────────────────────┘
+[Update Rate Manually]  — opens modal to enter new rate + effective date
+```
+
+**Card: Entity Assignments**
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  Entity Assignments                            Active in 8 entities │
+├─────────────────────────────────────────────────────────────────────┤
+│  Entity Code  │  Entity Name            │  ERP     │  Default?    │
+│  ─────────────┼─────────────────────────┼──────────┼──────────────│
+│  UK-200       │  Acme Corp UK Ltd       │  [SAP]   │  ✓ Yes       │
+│  IE-300       │  Acme Ireland Ltd       │  [SAP]   │  No          │
+│  SG-400       │  Acme Singapore Pte Ltd │  [Oracle]│  No          │
+│  ...          │  +5 more                │          │              │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+#### Right Column (35%):
+
+**Card: Volatility Gauge**
+```
+┌──────────────────────────────────────┐
+│  30-Day Volatility                   │
+│                                      │
+│       ╭─────────────╮               │
+│      ╱       2.3%    ╲              │
+│     │                 │             │
+│      ╲     Low       ╱              │
+│       ╰─────────────╯               │
+│                                      │
+│  Min: 0.7654  Max: 0.8012           │
+│  Avg: 0.7891  Std Dev: ±0.0182      │
+└──────────────────────────────────────┘
+```
+
+**Card: Usage Summary**
+```
+┌──────────────────────────────────────┐
+│  Usage Summary (YTD)                 │
+├──────────────────────────────────────┤
+│  Invoices Posted        247          │
+│  Total Value            $1.2M        │
+│  Avg Invoice Value      $4,858       │
+│  Last Used              2 hours ago  │
+└──────────────────────────────────────┘
+```
+
+**Card: Rate Update Actions**
+```
+┌──────────────────────────────────────┐
+│  Quick Actions                       │
+├──────────────────────────────────────┤
+│  [💱 Update Exchange Rate]           │
+│  [📊 View Rate History Chart]        │
+│  [📈 Export Rate History CSV]        │
+│  [🔔 Set Volatility Alert]           │
+└──────────────────────────────────────┘
+```
+
+### 2.5 Rate History Tab
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  Exchange Rate History                          [Period: 90 days ▼]│
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  📈 Line Chart: GBP/USD Exchange Rate (Last 90 Days)                │
+│                                                                      │
+│  0.8100 ┤                                    ╭─╮                    │
+│  0.8000 ┤                         ╭─────╮  ╱   ╲                   │
+│  0.7900 ┤              ╭──────╮  ╱       ╲╱      ╲                  │
+│  0.7800 ┤         ╭───╯       ╲╱               ╲╭───╮             │
+│  0.7700 ┤    ╭───╯                                   ╰─╮           │
+│  0.7600 ┼────╯                                          ╰───       │
+│         └────┬────┬────┬────┬────┬────┬────┬────┬────┬───        │
+│            Dec   Jan   Jan   Feb   Feb   Mar   Mar   Mar          │
+│             15    1    15    1    15    1    15   Today           │
+│                                                                      │
+├─────────────────────────────────────────────────────────────────────┤
+│  Rate Change Table (Last 30 entries)                                │
+│                                                                      │
+│  Date          │  Rate    │  Change     │  Source         │  By     │
+│  ──────────────┼──────────┼─────────────┼─────────────────┼────────│
+│  Mar 6, 2026   │  0.7891  │  -0.0012    │  ECB API (auto) │  System│
+│  Mar 5, 2026   │  0.7903  │  +0.0034    │  ECB API (auto) │  System│
+│  Mar 4, 2026   │  0.7869  │  -0.0023    │  ECB API (auto) │  System│
+│  Mar 3, 2026   │  0.7892  │  +0.0015    │  Manual update  │  John S│
+│  ...           │          │             │                 │        │
+└─────────────────────────────────────────────────────────────────────┘
+[Export as CSV]  [Set Rate Alert (e.g. notify if >±5% change)]
+```
+
+---
+
+## PHASE 3: PAYMENT METHODS (`/master-data/payment-methods`)
+
+### 3.1 List Page Header
+```
+Title: "Payment Methods"
+Subtitle: "Available payment methods for vendor payments"
+Breadcrumb: "Master Data › Payment Methods"
+
+Top-right actions:
+- Last synced: [timestamp] (ERP sync status)
+- Sync from ERP — syncs Tier 1 (ERP) payment methods
+- Export
+- + Add Payment Method — opens modal to create custom method (Tier 3)
+```
+
+### 3.2 KPI Summary Cards
+```
+┌────────────────┬─────────────────┬────────────────┬─────────────────┐
+│ Total Methods  │ ERP-Synced      │ Active Methods │ Avg Process Time│
+│ 18             │ 6               │ 14             │ 2.3 days        │
+│ All sources    │ From ERP        │ In use         │ To vendor       │
+└────────────────┴─────────────────┴────────────────┴─────────────────┘
+```
+
+### 3.3 Payment Methods Taxonomy (Tier 2 Catalog)
+
+Alevate pre-populates a **global payment methods catalog** with 25+ standardized methods:
+```typescript
+const PAYMENT_METHODS_CATALOG = [
+  { code: 'ACH', name: 'ACH (Automated Clearing House)', region: 'US', processingDays: 2 },
+  { code: 'WIRE', name: 'Wire Transfer', region: 'Global', processingDays: 1 },
+  { code: 'CHECK', name: 'Check / Cheque', region: 'Global', processingDays: 7 },
+  { code: 'SEPA', name: 'SEPA Credit Transfer', region: 'EU', processingDays: 1 },
+  { code: 'BACS', name: 'BACS (UK)', region: 'UK', processingDays: 3 },
+  { code: 'CHAPS', name: 'CHAPS (UK)', region: 'UK', processingDays: 0 },
+  { code: 'RTGS', name: 'RTGS (Real-Time Gross Settlement)', region: 'India', processingDays: 0 },
+  { code: 'FPS', name: 'Faster Payments (UK)', region: 'UK', processingDays: 0 },
+  { code: 'EFT', name: 'EFT (Electronic Funds Transfer)', region: 'Canada', processingDays: 2 },
+  { code: 'GIRO', name: 'GIRO (Singapore)', region: 'APAC', processingDays: 1 },
+  { code: 'CARD_CORP', name: 'Corporate Card', region: 'Global', processingDays: 1 },
+  { code: 'CARD_VIRT', name: 'Virtual Card', region: 'Global', processingDays: 0 },
+  { code: 'PAYPAL', name: 'PayPal Business', region: 'Global', processingDays: 0 },
+  { code: 'STRIPE', name: 'Stripe Connect', region: 'Global', processingDays: 2 },
+  { code: 'CRYPTO_BTC', name: 'Bitcoin (BTC)', region: 'Global', processingDays: 0 },
+  { code: 'CRYPTO_ETH', name: 'Ethereum (ETH)', region: 'Global', processingDays: 0 },
+  { code: 'CASH', name: 'Cash', region: 'Global', processingDays: 0 },
+  { code: 'OFFSET', name: 'Offset / Clearing', region: 'Global', processingDays: 0 },
+  // ... +7 more
+];
+```
+
+### 3.4 Table Columns
+```
+╔═══════════╦════════════════════════════╦═════════════╦═══════════════╦═══════════════╦══════════╦═════════╗
+║ Method    ║ Name                       ║ Source      ║ Region        ║ Process Time  ║ Usage    ║ Actions ║
+║ Code      ║                            ║             ║               ║               ║ (YTD)    ║         ║
+╠═══════════╬════════════════════════════╬═════════════╬═══════════════╬═══════════════╬══════════╬═════════╣
+║ ACH       ║ ACH (Automated Clearing    ║ [ERP] SAP   ║ 🇺🇸 US         ║ 2 days        ║ 1,247    ║ ⋮       ║
+║           ║ House)                     ║ 🔒          ║               ║               ║ payments ║         ║
+╠═══════════╬════════════════════════════╬═════════════╬═══════════════╬═══════════════╬══════════╬═════════╣
+║ WIRE      ║ Wire Transfer              ║ [Catalog]   ║ 🌐 Global     ║ 1 day         ║ 324      ║ ⋮       ║
+║           ║                            ║ Alevate     ║               ║               ║ payments ║         ║
+╠═══════════╬════════════════════════════╬═════════════╬═══════════════╬═══════════════╬══════════╬═════════╣
+║ SEPA      ║ SEPA Credit Transfer       ║ [ERP] SAP   ║ 🇪🇺 EU         ║ 1 day         ║ 892      ║ ⋮       ║
+║           ║                            ║ 🔒          ║               ║               ║ payments ║         ║
+╠═══════════╬════════════════════════════╬═════════════╬═══════════════╬═══════════════╬══════════╬═════════╣
+║ CRYPTO_BTC║ Bitcoin Payment            ║ [Custom]    ║ 🌐 Global     ║ <1 hour       ║ 12       ║ ⋮       ║
+║           ║                            ║ User        ║               ║               ║ payments ║         ║
+╚═══════════╩════════════════════════════╩═════════════╩═══════════════╩═══════════════╩══════════╩═════════╝
+```
+
+### 3.5 Add Payment Method Modal
+```
+┌─────────────────────────────────────────────────────────────┐
+│  💳 Add Payment Method                                [ X ]  │
+├─────────────────────────────────────────────────────────────┤
+│                                                              │
+│  Start From                                                  │
+│  ○ Catalog Template (recommended)                            │
+│  ● Custom Method (start from scratch)                        │
+│                                                              │
+│  [If Catalog selected:]                                      │
+│  Select Template                                             │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ SEPA Credit Transfer                          ▼     │   │
+│  └──────────────────────────────────────────────────────┘   │
+│  💡 Pre-filled with standard SEPA configuration              │
+│                                                              │
+│  Method Code *                                               │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ SEPA_INSTANT                                         │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  Method Name *                                               │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ SEPA Instant Credit Transfer                         │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  Region                                                      │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ EU - European Union                           ▼     │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  Processing Time (days)                                      │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ 0 (same day)                                         │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  Processing Fee (%)                                          │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ 0.5                                                  │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  Description                                                 │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ Real-time SEPA payments for urgent vendor payments  │   │
+│  │                                                      │   │
+│  └──────────────────────────────────────────────────────┘   │
+│                                                              │
+│  ☑ Active for invoice processing                            │
+│  ☐ Require approval for >$10,000 transactions               │
+│                                                              │
+│                           [ Cancel ]  [ Add Payment Method ] │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## PHASE 4: PAYMENT TERMS (`/master-data/payment-terms`) — ERP-Only Model
+
+### 4.1 List Page (Standard Pattern)
+```
+Title: "Payment Terms"
+Subtitle: "Payment term configurations and discount conditions"
+
+KPI Cards:
+┌─────────────┬──────────────┬─────────────────┬──────────────────┐
+│ Total Terms │ Active Terms │ With Discounts  │ Avg Net Days     │
+│ 24          │ 18           │ 8 (33%)         │ 37 days          │
+└─────────────┴──────────────┴─────────────────┴──────────────────┘
+
+Table Columns:
+- Payment Term Code (e.g., NET30, 2/10NET30)
+- Description (e.g., "Net 30 Days", "2% 10 Days, Net 30")
+- Net Days (30, 45, 60, etc.)
+- Discount % (0%, 2%, 5%)
+- Discount Days (0, 10, 15)
+- Baseline Date (Invoice Date, Delivery Date, EOM)
+- Usage YTD (count of invoices)
+- Source: [ERP] badge with lock icon
+```
+
+### 4.2 Detail Page — Overview Tab
+**Left Column:**
+- Card: Payment Term Identity (ERP-owned, all fields locked)
+  - Payment Term Code
+  - Description
+  - Net Days
+  - Discount Percentage
+  - Discount Days
+  - Baseline Date Calculation
+  - Grace Period Days
+  - Valid From / Valid To
+
+- Card: Discount Configuration (if applicable)
+  - Discount Type (Early Payment, Volume, Other)
+  - Calculation Method
+  - Maximum Discount Amount Cap
+  - Currency
+
+- Card: Usage by Entity
+  - Table showing which company codes use this term
+  - Default term indicator
+
+**Right Column:**
+- Card: Usage Statistics
+  - Invoices Using This Term (YTD)
+  - Total Value
+  - Discount Taken Rate (% of eligible invoices that took discount)
+  - Avg Days to Payment
+
+- Card: Discount Realization
+  - Potential Discount (if all invoices paid early): $X
+  - Discount Realized: $Y
+  - Realization Rate: Z%
+  - Savings Opportunity: $[Potential - Realized]
+
+---
+
+## PHASE 5: TAX CODES, ORDER NUMBERS, WBS ELEMENTS — Standard ERP-Only Pattern
+
+Apply the **same template** as GL Accounts (ERP-only, read-only, lock icons):
+
+### Tax Codes (`/master-data/tax-codes`)
+**Unique Fields:**
+- Tax Code, Description, Tax Rate %, Tax Type (Input/Output/WHT), Jurisdiction, GL Account, Valid From/To
+
+**KPI Strip:**
+- Total Tax Codes | Standard Rate Codes | WHT Codes | Expired Codes
+
+**Detail Page Tabs:**
+- Overview (tax code identity, rate config, jurisdiction)
+- Configuration (GL posting accounts, tax calculation rules)
+- Usage Analytics (invoices using this code, tax amounts collected)
+- Activity (rate changes, activation/deactivation events)
+
+---
+
+### Order Numbers (`/master-data/order-numbers`)
+**Unique Fields:**
+- Order Number, Order Type, Project Code, Responsible Person, Budget, Budget Consumed, Status, Valid From/To
+
+**KPI Strip:**
+- Total Orders | Active Projects | Budget Utilization % | Over-Budget Orders
+
+**Detail Page Tabs:**
+- Overview (order identity, project details, responsible person)
+- Configuration (budget allocation, cost centers, profit centers)
+- Usage Analytics (invoices posted to this order, spend vs budget)
+- Activity (budget adjustments, status changes)
+
+---
+
+### WBS Elements (`/master-data/wbs-elements`)
+**Unique Fields:**
+- WBS Code, Description, Project Hierarchy Level, Parent WBS, Responsible PM, Budget, Budget Consumed, Status
+
+**KPI Strip:**
+- Total WBS Elements | Active Projects | Budget Consumed % | Critical Path Items
+
+**Detail Page Tabs:**
+- Overview (WBS identity, project hierarchy, PM details)
+- Configuration (budget breakdown, milestones, dependencies)
+- Usage Analytics (invoices posted, spend trend, forecast vs actual)
+- Activity (milestone completions, budget reallocations)
+
+---
+
+## PHASE 6: MODE-SPECIFIC BEHAVIOR — AI Integration
+
+### Rules Only Mode
+- **Currencies:** Manual sync only. Manual rate updates. No suggestions.
+- **Payment Methods:** Manual add/edit. No auto-activation suggestions.
+- **All Entities:** Standard error display. No AI involvement.
+
+### AI Assisted Mode
+- **Currencies:**
+  - AI suggests when to update stale rates (>7 days old)
+  - AI detects unusual volatility and suggests rate alerts
+  - AI recommends activating catalog currencies based on invoice patterns
+- **Payment Methods:**
+  - AI suggests catalog templates when user tries to add custom method
+  - AI recommends optimal payment method per supplier based on cost/speed
+  - AI flags outdated processing time estimates
+- **All Entities:**
+  - AI suggests unmapped code resolutions
+  - AI recommends consolidating duplicate user-defined entries
+
+### AI Agents Mode
+- **Currencies:**
+  - Auto-update rates from ECB/Fed APIs daily (catalog currencies)
+  - Auto-activate catalog currencies when first invoice received in that currency
+  - Auto-create rate volatility alerts when >5% change detected
+- **Payment Methods:**
+  - Auto-suggest payment method on invoice based on supplier profile + amount
+  - Auto-flag invoices using deprecated payment methods
+  - Auto-archive unused user-defined methods after 180 days
+- **All Entities:**
+  - Auto-resolve unmapped codes with >90% confidence
+  - Auto-archive inactive master data records
+  - Auto-generate usage analytics reports weekly
+
+---
+
+## PHASE 7: GLOBAL CURRENCY CATALOG SEEDING
+
+On first deployment, Alevate pre-populates the `currencies` table with all 180 ISO 4217 currency codes:
+```sql
+-- Seed script (executed once on deployment)
+INSERT INTO currencies (code, name, numeric_code, minor_units, symbol, countries, source, status, created_at) 
+VALUES 
+  ('USD', 'United States Dollar', '840', 2, '$', 'United States', 'alevate_catalog', 'active', NOW()),
+  ('EUR', 'Euro', '978', 2, '€', 'Austria, Belgium, Cyprus, ...', 'alevate_catalog', 'active', NOW()),
+  ('GBP', 'British Pound Sterling', '826', 2, '£', 'United Kingdom', 'alevate_catalog', 'active', NOW()),
+  ('JPY', 'Japanese Yen', '392', 0, '¥', 'Japan', 'alevate_catalog', 'active', NOW()),
+  -- ... +176 more currencies
+  ('XAU', 'Gold (troy ounce)', '959', 0, '', 'Commodity', 'alevate_catalog', 'active', NOW()),
+  ('XAG', 'Silver (troy ounce)', '961', 0, '', 'Commodity', 'alevate_catalog', 'active', NOW());
+
+-- Nightly job: update exchange rates for all catalog currencies
+-- Uses API: European Central Bank (EUR base) + US Federal Reserve (USD base)
+```
+
+---
+
+## IMPLEMENTATION CHECKLIST
+
+### Week 1: Currencies (Full Implementation)
+- [ ] Currencies list page with 3-tier source badges
+- [ ] Currencies detail page (overview + rate history tabs)
+- [ ] Add custom currency modal
+- [ ] Update exchange rate modal
+- [ ] Rate history chart (line chart, 30/90/365 day views)
+- [ ] Seed script for ISO 4217 catalog (180 currencies)
+- [ ] Nightly job: auto-update catalog currency rates from ECB/Fed API
+
+### Week 2: Payment Methods (Full Implementation)
+- [ ] Payment methods list page with 3-tier source badges
+- [ ] Payment methods detail page (overview + usage analytics tabs)
+- [ ] Add payment method modal (catalog template vs custom)
+- [ ] Edit payment method (user-defined only)
+- [ ] Seed script for global payment methods catalog (25 methods)
+- [ ] Delete confirmation dialog (check for active usage first)
+
+### Week 3: Payment Terms (ERP-Only)
+- [ ] Payment terms list page
+- [ ] Payment terms detail page (overview + discount analytics tabs)
+- [ ] Discount realization calculations (potential vs realized)
+- [ ] Usage by entity breakdown
+
+### Week 4: Tax Codes (ERP-Only)
+- [ ] Tax codes list page
+- [ ] Tax codes detail page
+- [ ] Tax calculation rule display
+- [ ] Jurisdiction mapping
+
+### Week 5: Order Numbers + WBS Elements (ERP-Only)
+- [ ] Order numbers list + detail pages
+- [ ] Budget utilization tracking
+- [ ] WBS elements list + detail pages
+- [ ] Project hierarchy visualization
+
+### Week 6: Mode-Specific Behaviors + Polish
+- [ ] AI Assisted suggestions for stale rates, unmapped codes
+- [ ] AI Agents auto-actions (rate updates, method suggestions)
+- [ ] Validation error surfacing across all entities
+- [ ] Empty states for all list views
+- [ ] Loading skeletons for all pages
+- [ ] Export functionality (CSV/XLSX) for all list views
+- [ ] Toast notifications for CRUD operations
+- [ ] Permission checks (AP Clerk vs Manager vs Admin)
+
+---
+
+## API ENDPOINT SPECIFICATIONS
+
+### Currencies
+```
+GET    /api/master-data/currencies
+       Query params: ?scope=US-100&source=erp|alevate_catalog|user_defined&stale=true
+       
+GET    /api/master-data/currencies/:code
+       Returns: full currency record + rate history
+
+POST   /api/master-data/currencies
+       Body: { code, name, symbol, exchangeRate, rateType, description, source: 'user_defined' }
+       
+PATCH  /api/master-data/currencies/:code
+       Body: { exchangeRate, rateType, validFrom } — only for user_defined or catalog rate updates
+       
+DELETE /api/master-data/currencies/:code
+       Only allowed if source = 'user_defined' AND usage_count = 0
+
+GET    /api/master-data/currencies/:code/rate-history
+       Query params: ?period=30d|90d|1y
+```
+
+### Payment Methods
+```
+GET    /api/master-data/payment-methods
+       Query params: ?scope=US-100&source=erp|alevate_catalog|user_defined
+       
+GET    /api/master-data/payment-methods/:code
+
+POST   /api/master-data/payment-methods
+       Body: { code, name, region, processingDays, fee, description, source: 'user_defined' }
+       
+PATCH  /api/master-data/payment-methods/:code
+       Only allowed if source = 'user_defined'
+       
+DELETE /api/master-data/payment-methods/:code
+       Only allowed if source = 'user_defined' AND usage_count = 0
+```
+
+### Payment Terms, Tax Codes, Order Numbers, WBS Elements
+```
+GET    /api/master-data/{entity-type}
+GET    /api/master-data/{entity-type}/:id
+POST   /api/master-data/{entity-type}/sync  — triggers ERP sync
+GET    /api/master-data/{entity-type}/:id/usage  — usage analytics
+```
+
+---
+
+## FINAL ACCEPTANCE CRITERIA
+
+- [ ] All 6 remaining master data entities (Currencies, Payment Methods, Payment Terms, Tax Codes, Order Numbers, WBS) implemented
+- [ ] Hybrid ownership model works correctly (3-tier: ERP / Catalog / User-Defined)
+- [ ] Currencies: ISO 4217 catalog seeded, rate history tracking works, auto-update job runs nightly
+- [ ] Payment Methods: Global catalog seeded, custom methods can be added/edited/deleted
+- [ ] Source badges ([ERP], [Catalog], [Custom]) displayed correctly with lock icons
+- [ ] "Add Custom" modals work for Currencies and Payment Methods
+- [ ] Rate history chart renders correctly (Currencies detail page)
+- [ ] Usage analytics show invoice counts and amounts for all entities
+- [ ] Mode-specific behaviors implemented (Rules Only / AI Assisted / AI Agents)
+- [ ] Empty states and loading skeletons for all views
+- [ ] Export functionality works (CSV/XLSX)
+- [ ] Permission checks enforced (AP Clerk cannot add/edit, Manager/Admin can)
+- [ ] Delete protection (cannot delete if in use)
+- [ ] Activity tab shows full audit trail for all entities
+- [ ] Scope selector filters data globally
+
+---
+
+**Ready to implement. Start with Currencies (full 3-tier model), then Payment Methods (full 3-tier model), then remaining 4 entities (standard ERP-only model).**

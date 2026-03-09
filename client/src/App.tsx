@@ -26,6 +26,18 @@ import TaxCodes from "@/pages/TaxCodes";
 import MasterDataLanding from "@/pages/MasterDataLanding";
 import GLAccountsList from "@/pages/master-data/GLAccountsList";
 import GLAccountDetail from "@/pages/master-data/GLAccountDetail";
+import CurrenciesList from "@/pages/master-data/CurrenciesList";
+import CurrencyDetail from "@/pages/master-data/CurrencyDetail";
+import PaymentMethodsList from "@/pages/master-data/PaymentMethodsList";
+import PaymentMethodDetail from "@/pages/master-data/PaymentMethodDetail";
+import PaymentTermsList from "@/pages/master-data/PaymentTermsList";
+import PaymentTermDetail from "@/pages/master-data/PaymentTermDetail";
+import TaxCodesList from "@/pages/master-data/TaxCodesList";
+import TaxCodeDetail from "@/pages/master-data/TaxCodeDetail";
+import OrderNumbersList from "@/pages/master-data/OrderNumbersList";
+import OrderNumberDetail from "@/pages/master-data/OrderNumberDetail";
+import WBSElementsList from "@/pages/master-data/WBSElementsList";
+import WBSElementDetail from "@/pages/master-data/WBSElementDetail";
 import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
@@ -71,6 +83,18 @@ function Router() {
       <Route path="/purchase-orders" component={PurchaseOrders} />
       <Route path="/master-data/gl-accounts/:accountId" component={GLAccountDetail} />
       <Route path="/master-data/gl-accounts" component={GLAccountsList} />
+      <Route path="/master-data/currencies/:currencyId" component={CurrencyDetail} />
+      <Route path="/master-data/currencies" component={CurrenciesList} />
+      <Route path="/master-data/payment-methods/:methodId" component={PaymentMethodDetail} />
+      <Route path="/master-data/payment-methods" component={PaymentMethodsList} />
+      <Route path="/master-data/payment-terms/:termId" component={PaymentTermDetail} />
+      <Route path="/master-data/payment-terms" component={PaymentTermsList} />
+      <Route path="/master-data/tax-codes/:taxCodeId" component={TaxCodeDetail} />
+      <Route path="/master-data/tax-codes" component={TaxCodesList} />
+      <Route path="/master-data/order-numbers/:orderId" component={OrderNumberDetail} />
+      <Route path="/master-data/order-numbers" component={OrderNumbersList} />
+      <Route path="/master-data/wbs-elements/:wbsId" component={WBSElementDetail} />
+      <Route path="/master-data/wbs-elements" component={WBSElementsList} />
       <Route path="/master-data" component={MasterDataLanding} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />
       <Route path="/tax-codes" component={TaxCodes} />

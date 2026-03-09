@@ -1,0 +1,494 @@
+import { useState } from "react";
+import { Link, useRoute } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  ChevronLeft,
+  Copy,
+  Edit,
+  MoreHorizontal,
+  Lock,
+  ExternalLink,
+  CheckCircle2,
+  XCircle,
+  Receipt,
+  TrendingUp,
+  DollarSign,
+  Building,
+  ShieldCheck,
+  Activity,
+  Clock,
+  FileText,
+  Zap,
+  AlertTriangle,
+  Percent,
+} from "lucide-react";
+import { taxCodesData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
+
+type TabId = "overview" | "configuration" | "usage" | "activity";
+
+function LockedField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
+      <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+        <Lock className="h-3 w-3" />
+        {label}
+      </span>
+      <span className="text-sm font-medium">{value}</span>
+    </div>
+  );
+}
+
+function TaxTypeBadge({ type }: { type: string }) {
+  if (type === "WHT") {
+    return <Badge variant="outline" className="bg-[#7C3AED]/10 text-[#7C3AED] border-0 no-default-hover-elevate no-default-active-elevate">WHT</Badge>;
+  }
+  if (type === "Output") {
+    return <Badge variant="outline" className="bg-[#2563EB]/10 text-[#2563EB] border-0 no-default-hover-elevate no-default-active-elevate">Output</Badge>;
+  }
+  return <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">Input</Badge>;
+}
+
+export default function TaxCodeDetail() {
+  const [, params] = useRoute("/master-data/tax-codes/:taxCodeId");
+  const taxCodeId = params?.taxCodeId;
+  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [copiedId, setCopiedId] = useState(false);
+
+  const taxCode = taxCodesData.find(tc => tc.id === taxCodeId);
+
+  if (!taxCode) {
+    return (
+      <div className="space-y-6" data-testid="page-tax-code-not-found">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/master-data/tax-codes" className="transition-colors flex items-center gap-1">
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Tax Codes
+          </Link>
+        </div>
+        <div className="text-center py-16">
+          <h2 className="text-lg font-semibold">Tax Code Not Found</h2>
+          <p className="text-muted-foreground mt-1">The tax code you're looking for doesn't exist.</p>
+          <Link href="/master-data/tax-codes">
+            <Button variant="outline" className="mt-4">Back to Tax Codes</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(taxCode.code);
+    setCopiedId(true);
+    setTimeout(() => setCopiedId(false), 2000);
+  };
+
+  const tabs: { id: TabId; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "configuration", label: "Configuration" },
+    { id: "usage", label: "Usage Analytics" },
+    { id: "activity", label: "Activity" },
+  ];
+
+  const kpis = [
+    { label: "Tax Rate", value: `${taxCode.taxRate}%`, sub: taxCode.taxType, icon: Percent },
+    { label: "Usage YTD", value: formatNumber(taxCode.usageYTD), sub: "transactions", icon: TrendingUp },
+    { label: "Total Tax YTD", value: formatCurrencyValue(taxCode.totalTaxYTD), sub: "", icon: DollarSign },
+    { label: "Entity Coverage", value: `${taxCode.entityAssignments.length}`, sub: "entities", icon: Building },
+    { label: "Validation", value: taxCode.status === "expired" ? "Expired" : "Passed", sub: "", icon: ShieldCheck },
+  ];
+
+  const statusColor = taxCode.status === "active"
+    ? "bg-[#16A34A]/10 text-[#16A34A]"
+    : taxCode.status === "expired"
+      ? "bg-[#E53935]/10 text-[#E53935]"
+      : "bg-[#6B7280]/10 text-[#6B7280]";
+
+  const validationChecks = [
+    { label: "Tax code format valid", passed: true },
+    { label: "GL account assigned", passed: taxCode.glAccount !== "N/A" },
+    { label: "Active in at least one entity", passed: taxCode.entityAssignments.some(e => e.status === "active") },
+    { label: "Not expired", passed: taxCode.status !== "expired" },
+  ];
+
+  return (
+    <div className="space-y-6" data-testid="page-tax-code-detail">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
+        <span>/</span>
+        <Link href="/master-data/tax-codes" className="transition-colors" data-testid="link-breadcrumb-tax-codes">Tax Codes</Link>
+        <span>/</span>
+        <span className="text-foreground font-medium">{taxCode.code}</span>
+      </div>
+
+      <div className="flex items-start justify-between flex-wrap gap-4">
+        <div className="flex items-center gap-4">
+          <div className="h-12 w-12 rounded-md bg-muted flex items-center justify-center">
+            <Receipt className="h-6 w-6" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-2xl font-semibold font-mono" data-testid="text-tax-code">{taxCode.code}</h1>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={handleCopy}
+                data-testid="button-copy-code"
+              >
+                {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
+              </Button>
+              <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{taxCode.erp}</Badge>
+              <TaxTypeBadge type={taxCode.taxType} />
+              <Badge className={`${statusColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">
+                {taxCode.status === "active" ? "Active" : taxCode.status === "expired" ? "Expired" : "Inactive"}
+              </Badge>
+            </div>
+            <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-description">{taxCode.description}</p>
+            <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
+              <span>{taxCode.jurisdiction}</span>
+              <span>GL: {taxCode.glAccount}</span>
+              <span>Valid from {formatDate(taxCode.validFrom)}</span>
+              {taxCode.validTo && <span>Valid to {formatDate(taxCode.validTo)}</span>}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" data-testid="button-edit">
+            <Edit className="h-4 w-4 mr-1.5" />
+            Edit
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon" variant="outline" data-testid="button-more-actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>
+                <ExternalLink className="h-4 w-4 mr-2" />
+                View in ERP
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Copy className="h-4 w-4 mr-2" />
+                Duplicate Tax Code
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        {kpis.map((kpi) => (
+          <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
+            <div className="flex items-center gap-2 mb-1">
+              <kpi.icon className="h-4 w-4 text-muted-foreground" />
+              <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
+            </div>
+            <p className={`text-lg font-bold ${kpi.label === "Validation" && taxCode.status === "expired" ? "text-[#E53935]" : "text-foreground"}`}>
+              {kpi.value}
+            </p>
+            {kpi.sub && <p className="text-xs text-muted-foreground">{kpi.sub}</p>}
+          </Card>
+        ))}
+      </div>
+
+      <div className="border-b sticky top-0 bg-background z-10">
+        <nav className="flex gap-0" data-testid="tab-bar">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`px-4 py-2.5 text-sm font-medium transition-colors relative ${
+                activeTab === tab.id
+                  ? "text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              data-testid={`tab-${tab.id}`}
+            >
+              {tab.label}
+              {activeTab === tab.id && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#FA1468]" />
+              )}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6" data-testid="tab-content-overview">
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">Tax Code Identity</CardTitle>
+                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
+              </CardHeader>
+              <CardContent>
+                <LockedField label="Tax Code" value={taxCode.code} />
+                <LockedField label="Description" value={taxCode.description} />
+                <LockedField label="Tax Rate" value={`${taxCode.taxRate}%`} />
+                <LockedField label="Tax Type" value={taxCode.taxType} />
+                <LockedField label="Jurisdiction" value={taxCode.jurisdiction} />
+                <LockedField label="GL Account" value={taxCode.glAccount} />
+                <LockedField label="Calculation Rule" value={taxCode.calculationRule} />
+                <LockedField label="Valid From" value={formatDate(taxCode.validFrom)} />
+                <LockedField label="Valid To" value={taxCode.validTo ? formatDate(taxCode.validTo) : "No expiry"} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Entity Assignments</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Entity Code</TableHead>
+                      <TableHead>Entity Name</TableHead>
+                      <TableHead>ERP</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {taxCode.entityAssignments.map((entity) => (
+                      <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
+                        <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
+                        <TableCell className="text-sm">{entity.name}</TableCell>
+                        <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                            {entity.status === "active" ? "Active" : "Blocked"}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="space-y-6">
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Usage Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Transactions YTD</span>
+                  <span className="text-sm font-semibold">{formatNumber(taxCode.usageYTD)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Total Tax YTD</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(taxCode.totalTaxYTD)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Tax Rate</span>
+                  <span className="text-sm font-semibold">{taxCode.taxRate}%</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Tax Type</span>
+                  <span className="text-sm font-semibold">{taxCode.taxType}</span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Validation Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {validationChecks.map((check) => (
+                  <div key={check.label} className="flex items-center gap-2" data-testid={`validation-${check.label.toLowerCase().replace(/\s+/g, '-')}`}>
+                    {check.passed ? (
+                      <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                    ) : (
+                      <XCircle className="h-4 w-4 text-[#E53935]" />
+                    )}
+                    <span className="text-sm">{check.label}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View in ERP
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-run-validation">
+                  <ShieldCheck className="h-4 w-4 mr-2" />
+                  Run Validation
+                </Button>
+                <Button variant="outline" className="w-full justify-start" data-testid="button-view-transactions">
+                  <FileText className="h-4 w-4 mr-2" />
+                  View All Transactions
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "configuration" && (
+        <div className="space-y-6" data-testid="tab-content-configuration">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+              <CardTitle className="text-base">ERP Configuration</CardTitle>
+              <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">Read Only</Badge>
+            </CardHeader>
+            <CardContent>
+              <LockedField label="ERP System" value={taxCode.erp} />
+              <LockedField label="Tax Code" value={taxCode.code} />
+              <LockedField label="Description" value={taxCode.description} />
+              <LockedField label="Tax Rate" value={`${taxCode.taxRate}%`} />
+              <LockedField label="Tax Type" value={taxCode.taxType} />
+              <LockedField label="Jurisdiction" value={taxCode.jurisdiction} />
+              <LockedField label="GL Account" value={taxCode.glAccount} />
+              <LockedField label="Calculation Rule" value={taxCode.calculationRule} />
+              <LockedField label="Company Code" value={taxCode.companyCode} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base">Tax Calculation Details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between py-2.5">
+                <span className="text-sm text-muted-foreground">Calculation Method</span>
+                <span className="text-sm font-medium">{taxCode.calculationRule}</span>
+              </div>
+              <div className="flex items-center justify-between py-2.5 border-t">
+                <span className="text-sm text-muted-foreground">Rate</span>
+                <span className="text-sm font-medium">{taxCode.taxRate}%</span>
+              </div>
+              <div className="flex items-center justify-between py-2.5 border-t">
+                <span className="text-sm text-muted-foreground">Valid From</span>
+                <span className="text-sm font-medium">{formatDate(taxCode.validFrom)}</span>
+              </div>
+              <div className="flex items-center justify-between py-2.5 border-t">
+                <span className="text-sm text-muted-foreground">Valid To</span>
+                <span className="text-sm font-medium">{taxCode.validTo ? formatDate(taxCode.validTo) : "No expiry"}</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "usage" && (
+        <div className="space-y-6" data-testid="tab-content-usage">
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base">Usage by Entity</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Entity Code</TableHead>
+                    <TableHead>Entity Name</TableHead>
+                    <TableHead>ERP</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {taxCode.entityAssignments.map((entity) => (
+                    <TableRow key={entity.code} data-testid={`row-usage-entity-${entity.code}`}>
+                      <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
+                      <TableCell className="text-sm">{entity.name}</TableCell>
+                      <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                          {entity.status === "active" ? "Active" : "Blocked"}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base">Usage Statistics</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Transactions YTD</span>
+                <span className="text-sm font-semibold">{formatNumber(taxCode.usageYTD)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Total Tax Calculated YTD</span>
+                <span className="text-sm font-semibold">{formatCurrencyValue(taxCode.totalTaxYTD)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">Company Codes</span>
+                <span className="text-sm font-semibold">{taxCode.companyCodes.join(", ")}</span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "activity" && (
+        <div className="space-y-6" data-testid="tab-content-activity">
+          <Card>
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base">Audit Trail</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {taxCode.activity.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">No activity recorded</p>
+              ) : (
+                <div className="space-y-0">
+                  {taxCode.activity.map((entry, i) => (
+                    <div key={i} className="flex items-start gap-3 py-3 border-b last:border-b-0" data-testid={`activity-${i}`}>
+                      <div className="mt-0.5 h-8 w-8 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
+                        {entry.action.includes("Sync") ? <Zap className="h-4 w-4" /> :
+                         entry.action.includes("Expired") ? <AlertTriangle className="h-4 w-4 text-[#E53935]" /> :
+                         entry.action.includes("Rate") ? <Percent className="h-4 w-4" /> :
+                         <Activity className="h-4 w-4" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <p className="text-sm font-medium">{entry.action}</p>
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {formatDate(entry.date)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5">{entry.details}</p>
+                        <p className="text-xs text-muted-foreground">by {entry.user}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
