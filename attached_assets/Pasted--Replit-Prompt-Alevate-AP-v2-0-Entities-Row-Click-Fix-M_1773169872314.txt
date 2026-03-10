@@ -1,0 +1,99 @@
+# Replit Prompt — Alevate AP v2.0
+## Entities Row Click Fix + Master Data Section Reorder
+
+---
+
+## Fix 1 — Entities Row Click Not Working
+
+### Problem
+Clicking a row on the Entities table (`/master-data/entities`) shows a
+"Coming soon — Entity detail page is not yet available" tooltip but does not
+navigate anywhere. The chevron (›) appears on hover but the click handler
+is broken or missing.
+
+### Fix
+The row click behaviour should show a slide-over panel (right drawer) with
+the entity's details in read-only view. This avoids needing a full detail
+page route while still giving users access to all entity fields when they
+click a row.
+
+**Slide-over panel spec:**
+
+Triggered by clicking anywhere on an entity row.
+Width: 480px. Slides in from the right. Background: white. Overlay: semi-transparent
+backdrop. Close: × button top-right OR clicking outside the panel.
+
+Panel header:
+```
+[ERP badge]  [Entity Type pill]
+[Entity Code — bold 20px]
+[Entity Name — 16px muted]
+```
+
+Panel body — read-only field grid (label left, value right, divider between rows):
+
+| Field | Value |
+|---|---|
+| Entity Code | e.g. UK01 (with copy icon) |
+| Entity Name | e.g. Acme Corp UK Ltd |
+| Entity Type | Pill: Legal Entity / Company Code / Subsidiary / Business Unit |
+| ERP System | Colour-coded badge |
+| Country | Country name |
+| Currency | ISO code |
+| Tax ID | Value or — if null |
+| Status | Active (green pill) / Inactive (grey pill) |
+| Last Synced | Formatted timestamp |
+
+Panel footer:
+```
+[View Linked Invoices →]    [View Linked Suppliers →]
+```
+Both are text links, not buttons. They navigate to the respective list pages
+with an entity filter pre-applied. This is where these actions belong — in
+the detail context, not as row menu items on the list.
+
+No edit capability in the panel — all entity data is ERP-owned and read-only.
+
+---
+
+## Fix 2 — Master Data Landing Page: Move Organization to First Section
+
+### Current Section Order
+1. Coding Dimensions
+2. Tax & Compliance
+3. Payment Reference
+4. Organization
+
+### New Section Order
+1. **Organization**
+2. **Coding Dimensions**
+3. **Tax & Compliance**
+4. **Payment Reference**
+
+### Reasoning
+Organization (Entities) defines the scope within which all other master data
+exists. GL Accounts, Cost Centers, Tax Codes, and Payment Terms all belong to
+and are filtered by entity. It is the foundational layer — it should appear first,
+establishing context before the dependent data types below it.
+
+This also reflects correct setup sequencing: a new customer configures entities
+first, then coding dimensions, then tax, then payment reference.
+
+No content changes to any section or card — only the vertical order changes.
+
+The Budget Overruns banner (when present) remains immediately below the page
+header, above all sections.
+
+---
+
+## Acceptance Criteria
+
+1. Clicking any entity row opens a 480px right slide-over panel.
+2. "Coming soon" tooltip removed — no longer shown on row click.
+3. Slide-over shows all entity fields in read-only label/value layout.
+4. Slide-over has × close button and closes on backdrop click.
+5. Slide-over footer has "View Linked Invoices →" and "View Linked Suppliers →" text links.
+6. Master Data landing page section order: Organization first, then Coding Dimensions,
+   Tax & Compliance, Payment Reference.
+7. All section content, card links, and record counts unchanged.
+8. No console errors.

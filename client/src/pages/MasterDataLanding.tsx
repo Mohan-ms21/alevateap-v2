@@ -26,6 +26,11 @@ const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers"
 
 const sectionDefinitions = [
   {
+    label: "Organization",
+    subtitle: "Legal entities and company codes that define your AP processing scope",
+    slugs: ["entities"],
+  },
+  {
     label: "Coding Dimensions",
     subtitle: "Account assignment objects used when coding invoice lines",
     slugs: ["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements"],
@@ -39,11 +44,6 @@ const sectionDefinitions = [
     label: "Payment Reference",
     subtitle: "Payment terms, methods, and currencies used for invoice validation and supplier setup",
     slugs: ["currencies", "payment-methods", "payment-terms"],
-  },
-  {
-    label: "Organization",
-    subtitle: "Legal entities and company codes that define your AP processing scope",
-    slugs: ["entities"],
   },
 ];
 

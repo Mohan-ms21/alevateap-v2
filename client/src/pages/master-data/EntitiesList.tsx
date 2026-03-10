@@ -25,6 +25,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -32,6 +38,8 @@ import {
   RefreshCw,
   Download,
   Copy,
+  FileText,
+  Package,
 } from "lucide-react";
 import { mockEntities, ERP_NATIVE_TERMS } from "@/data/masterDataMockData";
 import type { Entity } from "@/data/masterDataMockData";
@@ -53,11 +61,121 @@ const ENTITY_TYPE_PILLS: Record<string, { label: string; color: string }> = {
   BusinessUnit: { label: "Business Unit", color: "bg-muted text-muted-foreground" },
 };
 
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between py-3 border-b last:border-b-0" data-testid={`detail-field-${label.toLowerCase().replace(/\s+/g, "-")}`}>
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-sm font-medium text-right">{children}</span>
+    </div>
+  );
+}
+
+function EntityDetailPanel({ entity, onCopyCode, formatSyncTime }: { entity: Entity; onCopyCode: (code: string, e?: React.MouseEvent) => void; formatSyncTime: (d?: string | null) => string }) {
+  const erpBadge = entity.erpSystemId ? ERP_BADGE_COLORS[entity.erpSystemId] : null;
+  const typePill = ENTITY_TYPE_PILLS[entity.entityType];
+
+  return (
+    <>
+      <SheetHeader className="p-6 pb-4 border-b space-y-3">
+        <div className="flex items-center gap-2">
+          {erpBadge && (
+            <Badge className={`${erpBadge.bg} no-default-hover-elevate no-default-active-elevate`} data-testid="panel-badge-erp">
+              {erpBadge.text}
+            </Badge>
+          )}
+          {typePill && (
+            <Badge className={`${typePill.color} no-default-hover-elevate no-default-active-elevate`} data-testid="panel-badge-type">
+              {typePill.label}
+            </Badge>
+          )}
+        </div>
+        <div>
+          <SheetTitle className="text-xl font-bold" data-testid="panel-entity-code">{entity.entityCode}</SheetTitle>
+          <p className="text-base text-muted-foreground mt-0.5" data-testid="panel-entity-name">{entity.entityName}</p>
+        </div>
+      </SheetHeader>
+
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="space-y-0">
+          <DetailRow label="Entity Code">
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono">{entity.entityCode}</span>
+              <button
+                onClick={() => onCopyCode(entity.entityCode)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                data-testid="panel-button-copy"
+              >
+                <Copy className="h-3 w-3" />
+              </button>
+            </div>
+          </DetailRow>
+          <DetailRow label="Entity Name">
+            {entity.entityName}
+          </DetailRow>
+          <DetailRow label="Entity Type">
+            {typePill ? (
+              <Badge className={`${typePill.color} no-default-hover-elevate no-default-active-elevate`}>
+                {typePill.label}
+              </Badge>
+            ) : entity.entityType}
+          </DetailRow>
+          <DetailRow label="ERP System">
+            {erpBadge ? (
+              <Badge className={`${erpBadge.bg} no-default-hover-elevate no-default-active-elevate`}>
+                {erpBadge.text}
+              </Badge>
+            ) : "\u2014"}
+          </DetailRow>
+          <DetailRow label="Country">
+            {entity.country || "\u2014"}
+          </DetailRow>
+          <DetailRow label="Currency">
+            <span className="font-mono">{entity.currency || "\u2014"}</span>
+          </DetailRow>
+          <DetailRow label="Tax ID">
+            <span className="font-mono">{entity.taxId || "\u2014"}</span>
+          </DetailRow>
+          <DetailRow label="Status">
+            <Badge className={`no-default-hover-elevate no-default-active-elevate ${entity.entityStatus === "Active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-muted text-muted-foreground"}`}>
+              {entity.entityStatus}
+            </Badge>
+          </DetailRow>
+          <DetailRow label="Last Synced">
+            {formatSyncTime(entity.lastSyncedAt)}
+          </DetailRow>
+        </div>
+      </div>
+
+      <div className="border-t p-6 flex items-center justify-between">
+        <Link
+          href="/invoices"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+          data-testid="panel-link-invoices"
+        >
+          <FileText className="h-3.5 w-3.5" />
+          View Linked Invoices
+          <ChevronRight className="h-3 w-3" />
+        </Link>
+        <Link
+          href="/suppliers"
+          className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+          data-testid="panel-link-suppliers"
+        >
+          <Package className="h-3.5 w-3.5" />
+          View Linked Suppliers
+          <ChevronRight className="h-3 w-3" />
+        </Link>
+      </div>
+    </>
+  );
+}
+
 export default function EntitiesList() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [erpFilter, setErpFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
 
   const latestSync = mockEntities
     .filter(e => e.lastSyncedAt)
@@ -91,14 +209,10 @@ export default function EntitiesList() {
     return result.sort((a, b) => a.entityCode.localeCompare(b.entityCode));
   }, [searchTerm, erpFilter, statusFilter]);
 
-  function handleCopyCode(code: string, e: React.MouseEvent) {
-    e.stopPropagation();
+  function handleCopyCode(code: string, e?: React.MouseEvent) {
+    e?.stopPropagation();
     navigator.clipboard.writeText(code);
     toast({ title: "Copied", description: `${code} copied to clipboard.` });
-  }
-
-  function handleRowClick() {
-    toast({ title: "Coming soon", description: "Entity detail page is not yet available." });
   }
 
   function formatSyncTime(dateStr?: string | null): string {
@@ -217,7 +331,7 @@ export default function EntitiesList() {
                     <TableRow
                       key={`${entity.entityCode}-${entity.erpSystemId}-${idx}`}
                       className="cursor-pointer group"
-                      onClick={handleRowClick}
+                      onClick={() => setSelectedEntity(entity)}
                       data-testid={`row-entity-${entity.entityCode}-${idx}`}
                     >
                       <TableCell>
@@ -275,6 +389,12 @@ export default function EntitiesList() {
           </Table>
         </CardContent>
       </Card>
+
+      <Sheet open={!!selectedEntity} onOpenChange={(open) => { if (!open) setSelectedEntity(null); }}>
+        <SheetContent className="w-[480px] sm:w-[480px] p-0 flex flex-col" data-testid="panel-entity-detail">
+          {selectedEntity && <EntityDetailPanel entity={selectedEntity} onCopyCode={handleCopyCode} formatSyncTime={formatSyncTime} />}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
