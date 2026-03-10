@@ -1,7 +1,7 @@
 # Approval Routing Rule Builder — Complete Field & Option Reference
 
-> **Version:** 3.0  
-> **Last Updated:** March 2026  
+> **Version:** 4.0  
+> **Last Updated:** March 10, 2026  
 > **Source of Truth:** `client/src/pages/BusinessRules.tsx` — `routingConditionLibrary`, routing actions, approval strategy options, routing type options, role type options, line-split config interfaces
 
 ---
@@ -70,7 +70,7 @@ interface RoutingConditionDef extends Omit<SmartConditionDef, 'category'> {
 ### LineSplitConfig & Related Types
 
 ```typescript
-type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "item_category";
+type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "line_type";
 type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
 type LineSplitFallback = "ap_manager" | "auto_reject";
 type LineSplitPostAction = "mark_approved" | "header_approver";
@@ -222,7 +222,7 @@ Define a custom approval workflow with specific steps, routing types, and approv
 | `project_code` | Project Code (WBS) | |
 | `gl_account` | GL Account | |
 | `department` | Department | |
-| `item_category` | Item Category | |
+| `line_type` | Line Type | |
 
 ### Route To — `lineSplitRouteToOptions`
 
@@ -347,17 +347,18 @@ State managed via hooks in the rule builder dialog:
 |-----------------|-------|-------------|-------------|-----------|------------------|
 | `gl_account` | GL Account | General ledger account code | `text` | `equals`, `starts with`, `contains` | `equals` |
 | `project_code` | Project Code (WBS) | Project or WBS element | `text` | `equals`, `starts with`, `contains` | `equals` |
-| `item_category` | Item Category | Category of items on the invoice | `dropdown` | `equals`, `does not equal` | `equals` |
+| `line_type` | Line Type | Type of invoice line item | `dropdown` | `equals`, `does not equal` | `equals` |
 | `item_description` | Item Description | Description text on line items | `text` | `contains`, `starts with` | `contains` |
 
-**Item Category dropdown options:**
+**Line Type dropdown options:**
 
 | Value | Label |
 |-------|-------|
-| `material` | Material |
+| `item` | Item |
 | `service` | Service |
-| `asset` | Asset |
-| `consumable` | Consumable |
+| `freight` | Freight |
+| `discount` | Discount |
+| `credit` | Credit |
 
 ---
 
@@ -378,8 +379,8 @@ State managed via hooks in the rule builder dialog:
 
 | Value | Label |
 |-------|-------|
-| `strategic` | Strategic Partner |
-| `preferred` | Preferred Supplier |
+| `strategic` | Strategic |
+| `preferred` | Preferred |
 | `standard` | Standard |
 | `one_time` | One-Time Vendor |
 | `high_risk` | High Risk |

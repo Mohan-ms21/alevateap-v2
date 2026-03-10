@@ -1,7 +1,7 @@
 # Data Quality Rule Builder - Functional Specification
 
-> **Version:** 3.0
-> **Last Updated:** March 2026
+> **Version:** 4.0
+> **Last Updated:** March 10, 2026
 > **Phase:** 1 of 6 (Validate Input)
 > **Default Flow Control:** Continue (Run All)
 
@@ -181,7 +181,7 @@ All fields in this category have `showRegexInput: true` and `inputType: "validat
 | `erp_system` | ERP System | Target ERP system for this invoice | `validation` | `equals`, `not_equals` | -- | `equals` |
 | `source` | Source | How the invoice was received | `validation` | `equals`, `not_equals`, `is_empty`, `is_not_empty` | Email, Scan, API, Manual Entry, EDI | `equals` |
 | `invoice_type` | Invoice Type | Type of invoice document | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | Standard Invoice, Credit Note, Downpayment Invoice, Recurring Invoice | `equals` |
-| `line_type` | Line Type | Type of invoice line item | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | Item, Service, Tax, Freight, Discount, Credit | `equals` |
+| `line_type` | Line Type | Type of invoice line item | `validation` | `equals`, `not_equals`, `in_list`, `not_in_list` | Item, Service, Freight, Discount, Credit | `equals` |
 | `supplier_name` | Supplier Name | Supplier/Vendor name for allow-listing and exclusion rules | `supplier_lookup` | `equals`, `not_equals`, `contains`, `not_contains`, `in_list`, `not_in_list` | -- | `in_list` |
 | `supplier_number` | Supplier Number | Supplier/Vendor ID for allow-listing and exclusion rules | `text` | `equals`, `not_equals`, `contains`, `not_contains`, `in_list`, `not_in_list` | -- | `equals` |
 
@@ -208,12 +208,11 @@ All fields in this category have `showRegexInput: true` and `inputType: "validat
 
 | Value | Label |
 |-------|-------|
-| `Item` | Item |
-| `Service` | Service |
-| `Tax` | Tax |
-| `Freight` | Freight |
-| `Discount` | Discount |
-| `Credit` | Credit |
+| `item` | Item |
+| `service` | Service |
+| `freight` | Freight |
+| `discount` | Discount |
+| `credit` | Credit |
 
 **Notes:**
 - `supplier_name` uses `inputType: "supplier_lookup"` (async search/lookup for vendor search)
@@ -596,5 +595,5 @@ THEN: Flag for Review (CFO)
 
 ---
 
-*Version: 3.0*
-*Last Updated: March 2026*
+*Version: 4.0*
+*Last Updated: June 2026*

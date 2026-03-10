@@ -1,7 +1,7 @@
 # Auto-Approval Rule Builder - Complete Field & Option Reference
 
-> **Version:** 3.0
-> **Last Updated:** March 2026
+> **Version:** 4.0
+> **Last Updated:** March 10, 2026
 > **Phase:** 5 of 6 (Approve)
 > **Default Flow Control:** Stop Processing (First Match)
 
@@ -193,8 +193,9 @@ Standard header data for vendor and document origin filtering.
 |-------|-------|
 | `strategic` | Strategic |
 | `preferred` | Preferred |
-| `approved` | Approved |
-| `new` | New |
+| `standard` | Standard |
+| `one_time` | One-Time Vendor |
+| `high_risk` | High Risk |
 
 #### PO Number
 
@@ -306,12 +307,12 @@ Standard line-level data for coding-based filtering.
 | `6300` | 6300 - Miscellaneous |
 | `7000` | 7000 - Capital Expenditures |
 
-#### Item Category
+#### Line Type
 
 | Property | Value |
 |----------|-------|
-| Field key | `item_category` |
-| Description | Category of the line item |
+| Field key | `line_type` |
+| Description | Type of invoice line item |
 | Input type | `dropdown` |
 | Operators | `equals` |
 | Default operator | `equals` |
@@ -320,11 +321,11 @@ Standard line-level data for coding-based filtering.
 
 | Value | Label |
 |-------|-------|
-| `raw_materials` | Raw Materials |
-| `finished_goods` | Finished Goods |
-| `services` | Services |
-| `mro` | MRO (Maintenance, Repair, Operations) |
-| `indirect` | Indirect |
+| `item` | Item |
+| `service` | Service |
+| `freight` | Freight |
+| `discount` | Discount |
+| `credit` | Credit |
 
 #### Cost Center
 
@@ -626,5 +627,5 @@ FLOW: Stop Processing
 
 ---
 
-*Version: 3.0*
-*Last Updated: March 2026*
+*Version: 4.0*
+*Last Updated: June 2026*

@@ -1,7 +1,7 @@
 # Variance & Controls Rule Builder — Complete Field & Option Reference
 
-> **Version:** 3.0  
-> **Last Updated:** March 2026  
+> **Version:** 4.0  
+> **Last Updated:** March 10, 2026  
 > **Phase:** 4 — Variance & Controls (Exception)  
 > **Source of Truth:** `client/src/pages/BusinessRules.tsx`
 
@@ -57,7 +57,7 @@ Tooltip displayed in the UI: _"Combine Context fields with Variances to create s
 |-------|---------|-------------|-----------|-----------------|-----------------|
 | **Total Amount** | `total_amount` | `threshold` | `gt` (> Greater Than), `lt` (< Less Than), `gte` (>= Greater or Equal), `lte` (<= Less or Equal), `between` (Between) | — | — |
 | **Supplier Name** | `supplier_name` | `text` | `equals` (Equals), `not_equals` (Does Not Equal), `contains` (Contains), `in_list` (Is In List), `not_in_list` (Is Not In List) | — | — |
-| **Supplier Category** | `supplier_category` | `dropdown` | `equals` (Equals), `not_equals` (Does Not Equal), `in_list` (Is In List) | strategic, preferred, approved, standard, new_vendor, high_risk | — |
+| **Supplier Category** | `supplier_category` | `dropdown` | `equals` (Equals), `not_equals` (Does Not Equal), `in_list` (Is In List) | strategic, preferred, standard, one_time, high_risk | — |
 | **Cost Center** | `cost_center` | `text` | `equals` (Equals), `not_equals` (Does Not Equal), `starts_with` (Starts With), `in_list` (Is In List) | — | — |
 | **GL Account** | `gl_account` | `text` | `equals` (Equals), `not_equals` (Does Not Equal), `starts_with` (Starts With), `in_list` (Is In List) | — | — |
 
@@ -69,6 +69,7 @@ Tooltip displayed in the UI: _"Combine Context fields with Variances to create s
 | **Quantity Variance** | `quantity_variance` | `threshold` | `gt_amount` (> Amount ($)), `gt_percent` (> Percentage (%)) | `true` |
 | **Tax Variance** | `tax_mismatch` | `threshold` | `gt_amount` (> Amount ($)), `gt_percent` (> Percentage (%)) | `true` |
 | **Unplanned Freight** | `unplanned_freight` | `boolean` | — (Is True) | `true` |
+| **Missing PO Reference** | `missing_po_reference` | `boolean` | — (Is True) | `true` |
 
 ### Category 3: Receiving Issues
 

@@ -3,8 +3,8 @@
 ## Document Information
 | Attribute | Value |
 |-----------|-------|
-| Version | 4.0 |
-| Last Updated | March 4, 2026 |
+| Version | 5.0 |
+| Last Updated | March 10, 2026 |
 | Status | Production |
 | Owner | AP Automation Product Team |
 | Module | Business Rules Engine |
@@ -973,11 +973,13 @@ Global Rules (base)
 
 ### 9.1 Available Modes (from SettingsContext)
 
-| Mode | Value | Description |
-|------|-------|-------------|
-| Rules Only | `rules-only` | Business Rules engine active. All 16+ custom rules execute. |
-| AI Assisted | `ai-assisted` | AI agents active with human-in-loop. Rules paused. |
-| AI Agents | `ai-agents` | Fully autonomous AI agents. Rules paused. |
+| Mode | Value | Description | Label |
+|------|-------|-------------|-------|
+| Rules Only | `rules-only` | Business Rules engine active. All 16+ custom rules execute. | — |
+| AI Assisted | `ai-assisted` | AI agents active with human-in-loop. Rules paused. | **Beta** badge (purple gradient pill) |
+| AI Agents | `ai-agents` | Fully autonomous AI agents. Rules paused. | **Beta** badge (purple gradient pill) |
+
+**Beta Badge**: The AI Assisted and AI Agents modes display a small "Beta" pill badge (`bg-gradient-to-r from-[#8B5CF6] to-[#6366F1]`, white text) next to their labels in the Global Settings Processing Mode selector. This indicates these modes are not yet generally available.
 
 ### 9.2 AI Mode Banner
 
@@ -1218,7 +1220,7 @@ interface MatchingConfig {
 ### 11.4 Line-Item Split Configuration
 
 ```typescript
-type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "item_category";
+type LineSplitGroupBy = "cost_center" | "project_code" | "gl_account" | "department" | "line_type";
 type LineSplitRouteTo = "dynamic_owner" | "specific_user" | "specific_role";
 type LineSplitFallback = "ap_manager" | "auto_reject";
 type LineSplitPostAction = "mark_approved" | "header_approver";
@@ -1501,6 +1503,7 @@ The Business Rules page uses two extracted components:
 | 3.0 | Dec 2025 | Product Team | Added line-item split routing, condition migration from Exception to Data Quality |
 | 3.1 | Jan 2026 | Product Team | Added use case examples, AI generation, test & validate |
 | 4.0 | Mar 2026 | Product Team | Complete spec rewrite from live UI. Added: all data-testid attributes, complete TypeScript interfaces, 6 condition libraries with full field catalogs, sequential action filtering for Data Quality, matching tolerance configuration details, split allocation config, line-item split config, scope detection logic, AI mode banner integration with SettingsContext, all mock data (16 custom rules + system rules + audit history), global audit timeline, external component references, state variable listing |
+| 5.0 | Mar 2026 | Product Team | Updated Processing Modes section with Beta labels for AI Assisted and AI Agents modes. Fixed LineSplitGroupBy type (item_category → line_type). Verified all 6 phases, rule types, view modes, and TypeScript interfaces against current codebase. |
 
 ---
 

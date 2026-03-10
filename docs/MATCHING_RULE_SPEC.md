@@ -1,7 +1,7 @@
 # Matching Rule Builder — Complete Field & Option Reference
 
-> **Version:** 3.0  
-> **Last Updated:** March 2026  
+> **Version:** 4.0  
+> **Last Updated:** March 10, 2026  
 > **Phase:** 2 of 6 (Match & Calculate)  
 > **Source of Truth:** `client/src/pages/BusinessRules.tsx`
 
@@ -188,8 +188,8 @@ Conditions are organized into 3 categories:
 
 | Value | Label |
 |-------|-------|
-| `strategic` | Strategic Partner |
-| `preferred` | Preferred Supplier |
+| `strategic` | Strategic |
+| `preferred` | Preferred |
 | `standard` | Standard |
 | `one_time` | One-Time Vendor |
 | `high_risk` | High Risk |

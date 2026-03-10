@@ -1,7 +1,7 @@
 # Alevate AP v2.0 — Product Vision & Business Context
 
-**Version:** 1.0  
-**Last Updated:** March 2026  
+**Version:** 2.0  
+**Last Updated:** March 10, 2026  
 **Purpose:** Comprehensive product vision document for co-building Agentic AI PRDs with Claude
 
 ---
@@ -428,11 +428,13 @@ Detailed specifications exist for each rule type:
 
 Alevate AP supports three processing modes, configurable at the Global Settings level and overridable per Company Code. The mode determines how decisions are made within the 6-phase pipeline — the pipeline structure remains the same.
 
-| Mode | Decision Maker | Human Involvement | Best For |
-|------|---------------|-------------------|----------|
-| **Rules Only** | Business rules (deterministic) | Manual exception resolution, all approvals | Compliance-critical environments, initial deployment, pilot phase |
-| **AI Assisted** | AI suggests + human confirms | Human reviews AI suggestions, approves actions | Standard deployment — balance of automation and oversight |
-| **AI Agents** | AI decides autonomously | Exceptions escalated to humans, guardrails enforced | High-volume AP teams seeking maximum automation |
+| Mode | Decision Maker | Human Involvement | UI Label | Best For |
+|------|---------------|-------------------|----------|----------|
+| **Rules Only** | Business rules (deterministic) | Manual exception resolution, all approvals | Rules Only | Compliance-critical environments, initial deployment, pilot phase |
+| **AI Assisted** | AI suggests + human confirms | Human reviews AI suggestions, approves actions | AI Assisted (Beta) | Standard deployment — balance of automation and oversight |
+| **AI Agents** | AI decides autonomously | Exceptions escalated to humans, guardrails enforced | AI Agents (Beta) | High-volume AP teams seeking maximum automation |
+
+**Note:** AI Assisted and AI Agents modes display a "Beta" badge in the UI to indicate these are preview capabilities still under active development.
 
 ### 6.2 Rules Only Mode
 
@@ -743,9 +745,94 @@ The north star metric. Percentage of invoices that flow from receipt to posting 
 
 ---
 
-## 11. UI/UX Design Language
+## 11. Application Navigation & Page Structure
 
-### 11.1 Brand Identity
+### 11.1 Sidebar Navigation
+
+The application uses a collapsible sidebar organized into three distinct sections:
+
+**Section 1 — Core Operations:**
+| Item | Icon | Notes |
+|------|------|-------|
+| Dashboard | LayoutDashboard | Coming Soon badge |
+| Invoices | FileText | |
+| Approvals | CheckSquare | Shows count badge (e.g., "7") |
+| Resolution Center | AlertTriangle | |
+| AI Insights | Sparkles | Coming Soon badge |
+| Analytics | BarChart3 | |
+
+**Section 2 — Master Data:**
+| Item | Icon | Notes |
+|------|------|-------|
+| Suppliers | Package | Vendor Master page |
+| Purchase Orders | ShoppingCart | PO listing and detail pages |
+| Master Data | Database | Landing page for all reference data categories |
+
+**Section 3 — Setup & Configuration:**
+| Item | Icon | Notes |
+|------|------|-------|
+| Business Rules | Scale | 6-phase rule builder |
+| Digital Workforce | Cpu | Purple-gradient **Beta** badge |
+| Settings | Settings | System configuration hub |
+
+### 11.2 Entity Management
+
+Entities represent organizational units (company codes, legal entities, subsidiaries, business units) synced from connected ERP systems. The Entity Management interface is simplified and read-only:
+
+| Column | Description |
+|--------|-------------|
+| Entity Code | Primary identifier (e.g., "1000", "2000") |
+| Entity Name | Descriptive name (e.g., "US Operations") |
+| ERP | Source ERP system badge (SAP, Oracle, NetSuite, D365, Infor, Odoo) |
+| Country | Operating country |
+| Currency | Base currency code |
+| Type | Entity type pill (Company Code, Legal Entity, Subsidiary, Business Unit) |
+| Status | Active or Inactive badge |
+| Tax ID | Tax registration number |
+
+Key design decisions:
+- **No `source` or `isMultiERP` fields** — the interface is simplified to show only essential entity attributes
+- **Read-only** — entities are synced from ERP; users cannot create or edit them directly
+- **Click-to-detail** — clicking a row opens a slide-out panel with full entity details and links to related invoices/suppliers
+- **Filters** — search by code/name, filter by ERP system and status
+- **Sync indicator** — shows last sync timestamp with freshness indicator (green dot = fresh, amber = stale)
+
+### 11.3 Master Data Landing Page
+
+The Master Data landing page is a redesigned card-based interface organized into four sections:
+
+| Section | Categories | Description |
+|---------|-----------|-------------|
+| **Organization** | Entities | Legal entities and company codes defining AP processing scope |
+| **Coding Dimensions** | GL Accounts, Cost Centers, Profit Centers, Internal Orders, WBS Elements | Account assignment objects used when coding invoice lines |
+| **Tax & Compliance** | Tax Codes | Tax codes and withholding rules for invoice validation |
+| **Payment Reference** | Currencies, Payment Methods, Payment Terms | Payment configuration for invoice validation and supplier setup |
+
+Each entity card displays:
+- **Icon and title** with status pill (Active, Stale, Errors, No Data)
+- **Record count** and last sync time
+- **Sync deltas** — shows "+N added", "~N updated", "−N removed" from the last sync cycle
+- **Coming Soon badge** for categories not yet enabled
+
+### 11.4 Settings Page
+
+The Settings page displays 5 configuration cards (Master Data card has been removed — Master Data is now accessed via its own top-level sidebar item):
+
+| Card | Route | Description |
+|------|-------|-------------|
+| **Global Settings** | `/settings/global` | AI processing mode, confidence thresholds, system-wide preferences. Badge: "AI Agents" |
+| **Field Settings** | `/settings/fields` | Standard and custom invoice field management |
+| **ERP Integration** | `/settings/erp-integration` | ERP connector configuration (SAP, Oracle, Dynamics, etc.) |
+| **AI Assisted Onboarding** | `/onboarding` | Guided setup wizard. Badge: "Coming Soon" |
+| **User & Roles** | `/settings/users-roles` | User, role, and permission management |
+
+Each card shows a searchable interface with colored sub-item tags and chevron navigation.
+
+---
+
+## 12. UI/UX Design Language
+
+### 12.1 Brand Identity
 
 | Element | Value |
 |---------|-------|
@@ -756,7 +843,7 @@ The north star metric. Percentage of invoices that flow from receipt to posting 
 | **Typography** | IBM Plex Sans (body), IBM Plex Mono (data/numbers) |
 | **Design System** | Carbon Design System aesthetic with Linear-inspired modern enterprise styling |
 
-### 11.2 Agentic Business Language
+### 12.2 Agentic Business Language
 
 The UI uses specific terminology that frames human-AI collaboration in business terms, not technical terms:
 
@@ -773,9 +860,9 @@ The UI uses specific terminology that frames human-AI collaboration in business 
 
 ---
 
-## 12. Compliance & Audit
+## 13. Compliance & Audit
 
-### 12.1 Regulatory Considerations
+### 13.1 Regulatory Considerations
 
 | Regulation | How Alevate AP Supports It |
 |------------|---------------------------|
@@ -784,7 +871,7 @@ The UI uses specific terminology that frames human-AI collaboration in business 
 | **Tax Compliance** | Regional tax code mappings, e-invoicing integration (PEPPOL, Sovos), jurisdiction-based tax rules |
 | **Internal Audit** | Audit sampling on auto-approvals, circuit breakers, configuration change history |
 
-### 12.2 AI Decision Auditability
+### 13.2 AI Decision Auditability
 
 Every AI agent decision is logged with:
 - Decision type and outcome
@@ -797,7 +884,7 @@ Every AI agent decision is logged with:
 
 ---
 
-## 13. Future Vision & Roadmap Themes
+## 14. Future Vision & Roadmap Themes
 
 | Theme | Description |
 |-------|-------------|

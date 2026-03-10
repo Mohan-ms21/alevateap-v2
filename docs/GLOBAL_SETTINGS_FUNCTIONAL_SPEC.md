@@ -3,8 +3,8 @@
 ## Document Information
 | Attribute | Value |
 |-----------|-------|
-| Version | 3.0 |
-| Last Updated | March 4, 2026 |
+| Version | 4.0 |
+| Last Updated | March 10, 2026 |
 | Status | Production |
 | Owner | AP Automation Product Team |
 
@@ -27,7 +27,20 @@ The Global Settings page serves as the centralized configuration hub for Alevate
 ### 1.3 Navigation Path
 `Settings` → `Global Settings`
 
-### 1.4 Shared State Architecture
+### 1.4 Settings Landing Page
+The parent Settings page (`/settings`) displays 5 category cards in a responsive grid (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3`). The Master Data card has been removed as Master Data is now accessible via the main navigation sidebar.
+
+| Card ID | Title | Icon | Route | Badge |
+|---------|-------|------|-------|-------|
+| `global` | Global Settings | Globe | `/settings/global` | "AI Agents" |
+| `fields` | Field Settings | FileText | `/settings/fields` | — |
+| `erp` | ERP Integration | Link2 | `/settings/erp-integration` | — |
+| `self-service` | AI Assisted Onboarding | Bot | `/onboarding` | "Coming Soon" |
+| `users` | User & Roles | Users | `/settings/users-roles` | — |
+
+Each card includes a description, up to 3 sub-item tags (with category-specific color coding), and a search filter (`data-testid="input-search-settings"`) that matches against title, description, sub-items, and keywords.
+
+### 1.5 Shared State Architecture
 The Global Settings page uses a React Context (`SettingsContext`) to share critical settings across pages:
 - **AI Processing Mode** (`aiMode`): Shared with Business Rules page and Agents page via `useSettings()` hook
 - **Confidence Threshold** (`confidenceThreshold`): Shared with Agents page
@@ -152,11 +165,13 @@ Each entity stores overrides in an `overrides` object with these optional fields
 #### 4.1.1 Autonomous Level
 Three-card radio selection displayed as a `grid grid-cols-1 sm:grid-cols-3` layout.
 
-| Card | Icon | Value | Tagline | Active Border | data-testid |
-|------|------|-------|---------|---------------|-------------|
-| Rules Only | CircleDashed | `rules-only` | "Deterministic automation" | slate-400 | `card-mode-rules-only` |
-| AI Assisted | Users | `ai-assisted` | "Agents + human approval" | blue-500 | `card-mode-ai-assisted` |
-| AI Agents | Zap | `ai-agents` | "Fully autonomous" | primary | `card-mode-ai-agents` |
+| Card | Icon | Value | Tagline | Active Border | Beta Label | data-testid |
+|------|------|-------|---------|---------------|------------|-------------|
+| Rules Only | CircleDashed | `rules-only` | "Deterministic automation" | slate-400 | No | `card-mode-rules-only` |
+| AI Assisted | Users | `ai-assisted` | "Agents + human approval" | blue-500 | Yes | `card-mode-ai-assisted` |
+| AI Agents | Zap | `ai-agents` | "Fully autonomous" | primary | Yes | `card-mode-ai-agents` |
+
+**Beta Labels**: The AI Assisted and AI Agents mode cards display a "Beta" pill badge next to their label. The badge uses a purple gradient background (`bg-gradient-to-r from-[#8B5CF6] to-[#6366F1]`) with white text, `text-[9px]` font size, `rounded-full`, and `px-1.5` horizontal padding. This indicates these AI-powered modes are in beta status.
 
 **Card Content per Mode:**
 
@@ -1167,6 +1182,7 @@ The following state variables exist in the component but are NOT currently rende
 | 2.0 | Jan 2026 | Product Team | Added Auto-Approval Safety Nets, Restart Policy, Entity Scoping |
 | 2.1 | Jan 2026 | Product Team | Documentation refinements |
 | 3.0 | Mar 2026 | Product Team | Complete spec rewrite from live UI. Added: shared state architecture (SettingsContext), mode transition confirmation dialog details, all data-testid attributes, TypeScript interfaces, complete state variable listing, entity-scoped fiscal periods, reusable component documentation, unused state tracking, detailed mock data, validation rules |
+| 4.0 | Mar 2026 | Product Team | Added Beta labels documentation for AI Assisted and AI Agents modes. Documented Settings landing page (5 cards, Master Data card removed). Updated section numbering. |
 
 ---
 
