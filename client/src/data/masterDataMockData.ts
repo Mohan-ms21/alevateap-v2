@@ -62,41 +62,58 @@ export interface GLAccount {
   id: string;
   accountNumber: string;
   description: string;
-  accountType: "P&L" | "Balance Sheet" | "Statistical";
+  accountType: "P&L" | "Balance Sheet" | "Memo";
   accountGroup: string;
-  companyCode: string;
-  companyCodes: string[];
-  status: "active" | "blocked" | "inactive";
-  lastUsedDate: string;
-  validFromDate: string;
-  validToDate: string | null;
+  accountCurrency?: string;
+  primaryCompanyCode: string;
+  validFrom?: string;
+  validTo?: string | null;
   isControlAccount: boolean;
-  reconciliationAccount: string | null;
-  taxCategory: string;
-  postingRestrictions: string;
-  currencyRestrictions: string;
-  erp: string;
-  usageYTD: number;
-  postedValueYTD: number;
-  avgTransactionValue: number;
-  alevateMapping: string | null;
-  createdDate: string;
-  budgetAmount: number | null;
-  budgetConsumed: number | null;
-  budgetPeriod: "annual" | "quarterly" | "monthly" | null;
+  accountStatus: "Active" | "Blocked" | "Expired";
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo";
+  lastSyncedAt: string;
+  entityAssignments: { entityCode: string; entityName: string; erpSystemId: string; status: "Active" | "Blocked" }[];
+  budgetAmount?: number;
+  budgetPeriod?: "Annual" | "Quarterly" | "Monthly";
+  budgetConsumed?: number;
+  usageYtd: number;
+  postedValueYtd: number;
+  avgTransaction: number;
+  lastUsed?: string;
   recentPostings: { invoiceNumber: string; date: string; amount: number; postedBy: string }[];
-  entityAssignments: { code: string; name: string; erp: string; status: "active" | "blocked" }[];
   activity: { date: string; action: string; user: string; details: string }[];
 }
 
 export const glAccountsData: GLAccount[] = [
   {
-    id: "GL-001", accountNumber: "400000", description: "Revenue - Products", accountType: "P&L", accountGroup: "Revenue Accounts",
-    companyCode: "US01", companyCodes: ["US01", "US02", "CA01", "UK01"], status: "active", lastUsedDate: "2026-03-08",
-    validFromDate: "2020-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Output Tax Standard", postingRestrictions: "None", currencyRestrictions: "USD, EUR, GBP, CAD",
-    erp: "SAP", usageYTD: 1247, postedValueYTD: 8420000, avgTransactionValue: 6752, alevateMapping: "REV-PROD", createdDate: "2020-01-01",
-    budgetAmount: 10000000, budgetConsumed: 8420000, budgetPeriod: "annual",
+    id: "GL-001", accountNumber: "110000", description: "Cash and Cash Equivalents", accountType: "Balance Sheet", accountGroup: "Liquid Assets",
+    accountCurrency: "USD", primaryCompanyCode: "US01", validFrom: "2019-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    usageYtd: 48, postedValueYtd: 240000, avgTransaction: 5000, lastUsed: "2026-03-07",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0892", date: "2026-03-07", amount: 8000, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0880", date: "2026-03-06", amount: 12300, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "GL-002", accountNumber: "400000", description: "Revenue - Products", accountType: "P&L", accountGroup: "Revenue Accounts",
+    primaryCompanyCode: "US01", validFrom: "2019-12-31", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 10000000, budgetPeriod: "Annual", budgetConsumed: 8400000,
+    usageYtd: 1247, postedValueYtd: 8400000, avgTransaction: 7000, lastUsed: "2026-03-07",
     recentPostings: [
       { invoiceNumber: "INV-2026-0892", date: "2026-03-08", amount: 8450, postedBy: "System" },
       { invoiceNumber: "INV-2026-0880", date: "2026-03-07", amount: 12300, postedBy: "System" },
@@ -104,237 +121,232 @@ export const glAccountsData: GLAccount[] = [
       { invoiceNumber: "INV-2026-0861", date: "2026-03-05", amount: 15600, postedBy: "System" },
       { invoiceNumber: "INV-2026-0849", date: "2026-03-04", amount: 3100, postedBy: "System" },
     ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" },
-      { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-    ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-      { date: "2026-03-01T14:30:00Z", action: "Description Updated", user: "System", details: "ERP sync updated description" },
-      { date: "2026-01-15T10:00:00Z", action: "Entity Added", user: "Admin", details: "Added to UK01 entity" },
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-01T14:30:00Z", action: "Budget Updated", user: "Mohanraja S.", details: "Budget updated — Amount set to $10.0M Annual" },
+      { date: "2026-01-15T10:00:00Z", action: "ERP Sync", user: "System", details: "Added to UK01 entity via ERP sync" },
     ],
   },
   {
-    id: "GL-002", accountNumber: "500000", description: "Cost of Goods Sold", accountType: "P&L", accountGroup: "COGS",
-    companyCode: "US01", companyCodes: ["US01", "US02", "DE01"], status: "active", lastUsedDate: "2026-03-08",
-    validFromDate: "2020-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "None", currencyRestrictions: "All currencies",
-    erp: "SAP", usageYTD: 892, postedValueYTD: 4210000, avgTransactionValue: 4720, alevateMapping: "COGS-STD", createdDate: "2020-01-01",
-    budgetAmount: 5000000, budgetConsumed: 4210000, budgetPeriod: "annual",
-    recentPostings: [
-      { invoiceNumber: "INV-2026-0891", date: "2026-03-08", amount: 5200, postedBy: "System" },
-      { invoiceNumber: "INV-2026-0879", date: "2026-03-07", amount: 8900, postedBy: "System" },
-    ],
+    id: "GL-003", accountNumber: "600100", description: "Software Licences", accountType: "P&L", accountGroup: "IT Expenses",
+    primaryCompanyCode: "US01", validFrom: "2020-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
     entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" },
-      { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" },
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
     ],
-    activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-    ],
-  },
-  {
-    id: "GL-003", accountNumber: "600100", description: "Software Licenses - SaaS Subscriptions", accountType: "P&L", accountGroup: "Operating Expenses",
-    companyCode: "US01", companyCodes: ["US01", "UK01", "DE01", "FR01", "SG01", "AU01", "JP01", "IN01", "CA01", "BR01", "AE01", "US02"], status: "active", lastUsedDate: "2026-03-07",
-    validFromDate: "2020-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "None", currencyRestrictions: "USD, EUR, GBP only",
-    erp: "SAP", usageYTD: 847, postedValueYTD: 2400000, avgTransactionValue: 2834, alevateMapping: "OPEX-SW", createdDate: "2020-01-01",
-    budgetAmount: 3000000, budgetConsumed: 2400000, budgetPeriod: "annual",
+    budgetAmount: 500000, budgetPeriod: "Annual", budgetConsumed: 620000,
+    usageYtd: 34, postedValueYtd: 620000, avgTransaction: 18235, lastUsed: "2026-03-05",
     recentPostings: [
-      { invoiceNumber: "INV-2026-0888", date: "2026-03-07", amount: 3200, postedBy: "System" },
-      { invoiceNumber: "INV-2026-0872", date: "2026-03-06", amount: 1800, postedBy: "System" },
       { invoiceNumber: "INV-2026-0865", date: "2026-03-05", amount: 4500, postedBy: "K. Chen" },
       { invoiceNumber: "INV-2026-0852", date: "2026-03-04", amount: 2100, postedBy: "System" },
       { invoiceNumber: "INV-2026-0841", date: "2026-03-03", amount: 950, postedBy: "System" },
     ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-      { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" },
-      { code: "FR01", name: "Acme France SAS", erp: "SAP", status: "active" },
-      { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" },
-      { code: "AU01", name: "Acme Australia Pty Ltd", erp: "NetSuite", status: "active" },
-      { code: "JP01", name: "Acme Japan KK", erp: "SAP", status: "active" },
-      { code: "IN01", name: "Acme India Pvt Ltd", erp: "Oracle", status: "active" },
-      { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" },
-      { code: "BR01", name: "Acme Brasil SA", erp: "Oracle", status: "active" },
-      { code: "AE01", name: "Acme MEA FZE", erp: "Oracle", status: "active" },
-      { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" },
-    ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-      { date: "2026-02-15T11:00:00Z", action: "Entity Added", user: "Admin", details: "Added to BR01 and AE01 entities" },
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-05T11:20:00Z", action: "Budget Overrun", user: "System", details: "Budget overrun detected — $620K consumed of $500K (124%)" },
     ],
   },
   {
-    id: "GL-004", accountNumber: "600200", description: "Travel & Entertainment", accountType: "P&L", accountGroup: "Operating Expenses",
-    companyCode: "US01", companyCodes: ["US01", "CA01"], status: "active", lastUsedDate: "2026-03-06",
-    validFromDate: "2020-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "None", currencyRestrictions: "All currencies",
-    erp: "SAP", usageYTD: 423, postedValueYTD: 890000, avgTransactionValue: 2104, alevateMapping: "OPEX-TRV", createdDate: "2020-01-01",
-    budgetAmount: 1200000, budgetConsumed: 890000, budgetPeriod: "annual",
+    id: "GL-004", accountNumber: "640100", description: "Marketing Expenses", accountType: "P&L", accountGroup: "Operating Expenses",
+    primaryCompanyCode: "US01", validFrom: "2019-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 2000000, budgetPeriod: "Annual", budgetConsumed: 1240000,
+    usageYtd: 89, postedValueYtd: 1240000, avgTransaction: 13933, lastUsed: "2026-03-06",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0870", date: "2026-03-06", amount: 1500, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0858", date: "2026-03-04", amount: 8200, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "GL-005", accountNumber: "210000", description: "Accounts Payable", accountType: "Balance Sheet", accountGroup: "Current Liabilities",
+    primaryCompanyCode: "US01", validFrom: "2019-01-01", validTo: null, isControlAccount: true,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" },
+    ],
+    usageYtd: 0, postedValueYtd: 0, avgTransaction: 0,
+    recentPostings: [],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "GL-006", accountNumber: "520000", description: "Professional Services", accountType: "P&L", accountGroup: "Operating Expenses",
+    primaryCompanyCode: "UK01", validFrom: "2021-04-01", validTo: "2025-12-31", isControlAccount: false,
+    accountStatus: "Expired", erpSystemId: "Oracle", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "Oracle", status: "Blocked" },
+    ],
+    usageYtd: 2, postedValueYtd: 45000, avgTransaction: 22500, lastUsed: "2026-01-15",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0412", date: "2026-01-15", amount: 22500, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0411", date: "2026-01-14", amount: 22500, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle Cloud" },
+      { date: "2026-01-01T00:00:00Z", action: "Account Blocked", user: "System", details: "Account expired — valid to date 2025-12-31 has passed" },
+    ],
+  },
+  {
+    id: "GL-007", accountNumber: "500000", description: "Cost of Goods Sold", accountType: "P&L", accountGroup: "COGS",
+    primaryCompanyCode: "US01", validFrom: "2020-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 5000000, budgetPeriod: "Annual", budgetConsumed: 4210000,
+    usageYtd: 892, postedValueYtd: 4210000, avgTransaction: 4720, lastUsed: "2026-03-08",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0891", date: "2026-03-08", amount: 5200, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0879", date: "2026-03-07", amount: 8900, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "GL-008", accountNumber: "600200", description: "Travel & Entertainment", accountType: "P&L", accountGroup: "Operating Expenses",
+    primaryCompanyCode: "US01", validFrom: "2020-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "NetSuite", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "AU01", entityName: "Acme Australia Pty Ltd", erpSystemId: "NetSuite", status: "Active" },
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "NetSuite", status: "Active" },
+    ],
+    budgetAmount: 1200000, budgetPeriod: "Annual", budgetConsumed: 890000,
+    usageYtd: 423, postedValueYtd: 890000, avgTransaction: 2104, lastUsed: "2026-03-06",
     recentPostings: [
       { invoiceNumber: "INV-2026-0870", date: "2026-03-06", amount: 1500, postedBy: "System" },
     ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" },
-    ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from NetSuite" },
     ],
   },
   {
-    id: "GL-005", accountNumber: "600300", description: "Professional Services & Consulting", accountType: "P&L", accountGroup: "Operating Expenses",
-    companyCode: "US01", companyCodes: ["US01", "UK01", "DE01"], status: "active", lastUsedDate: "2026-03-08",
-    validFromDate: "2020-06-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "Requires cost center", currencyRestrictions: "USD, EUR, GBP",
-    erp: "SAP", usageYTD: 312, postedValueYTD: 1850000, avgTransactionValue: 5929, alevateMapping: "OPEX-CONS", createdDate: "2020-06-01",
-    budgetAmount: 2500000, budgetConsumed: 1850000, budgetPeriod: "annual",
+    id: "GL-009", accountNumber: "600300", description: "Professional Services & Consulting", accountType: "P&L", accountGroup: "Operating Expenses",
+    primaryCompanyCode: "US01", validFrom: "2020-06-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "D365", lastSyncedAt: "2026-03-10T07:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "D365", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "D365", status: "Active" },
+    ],
+    budgetAmount: 2500000, budgetPeriod: "Annual", budgetConsumed: 1850000,
+    usageYtd: 312, postedValueYtd: 1850000, avgTransaction: 5929, lastUsed: "2026-03-08",
     recentPostings: [
       { invoiceNumber: "INV-2026-0890", date: "2026-03-08", amount: 12000, postedBy: "System" },
       { invoiceNumber: "INV-2026-0878", date: "2026-03-07", amount: 7500, postedBy: "System" },
     ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-      { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" },
-    ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-10T07:30:00Z", action: "ERP Sync", user: "System", details: "Synced from Microsoft Dynamics 365" },
     ],
   },
   {
-    id: "GL-006", accountNumber: "110000", description: "Cash and Cash Equivalents", accountType: "Balance Sheet", accountGroup: "Current Assets",
-    companyCode: "US01", companyCodes: ["US01", "UK01"], status: "active", lastUsedDate: "2026-03-08",
-    validFromDate: "2019-01-01", validToDate: null, isControlAccount: true,
-    reconciliationAccount: "199100", taxCategory: "Not Applicable", postingRestrictions: "Posting blocked for manual entries", currencyRestrictions: "USD, GBP",
-    erp: "SAP", usageYTD: 2150, postedValueYTD: 45000000, avgTransactionValue: 20930, alevateMapping: "BS-CASH", createdDate: "2019-01-01",
-    budgetAmount: null, budgetConsumed: null, budgetPeriod: null,
-    recentPostings: [
-      { invoiceNumber: "INV-2026-0893", date: "2026-03-08", amount: 25000, postedBy: "System" },
-      { invoiceNumber: "INV-2026-0889", date: "2026-03-08", amount: 18000, postedBy: "System" },
-    ],
+    id: "GL-010", accountNumber: "600400", description: "Marketing & Advertising Expenses", accountType: "P&L", accountGroup: "Operating Expenses",
+    accountCurrency: "CAD", primaryCompanyCode: "CA01", validFrom: "2021-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Blocked", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
     entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Blocked" },
     ],
-    activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-    ],
-  },
-  {
-    id: "GL-007", accountNumber: "120000", description: "Accounts Receivable", accountType: "Balance Sheet", accountGroup: "Current Assets",
-    companyCode: "UK01", companyCodes: ["UK01", "DE01"], status: "active", lastUsedDate: "2026-03-07",
-    validFromDate: "2019-01-01", validToDate: null, isControlAccount: true,
-    reconciliationAccount: "199200", taxCategory: "Not Applicable", postingRestrictions: "Auto-posting only", currencyRestrictions: "GBP, EUR",
-    erp: "SAP", usageYTD: 1560, postedValueYTD: 32000000, avgTransactionValue: 20513, alevateMapping: "BS-AR", createdDate: "2019-01-01",
-    budgetAmount: null, budgetConsumed: null, budgetPeriod: null,
-    recentPostings: [
-      { invoiceNumber: "INV-2026-0876", date: "2026-03-07", amount: 14200, postedBy: "System" },
-    ],
-    entityAssignments: [
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-      { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" },
-    ],
-    activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-    ],
-  },
-  {
-    id: "GL-008", accountNumber: "210000", description: "Accounts Payable", accountType: "Balance Sheet", accountGroup: "Current Liabilities",
-    companyCode: "US01", companyCodes: ["US01", "UK01", "DE01"], status: "active", lastUsedDate: "2026-03-08",
-    validFromDate: "2019-01-01", validToDate: null, isControlAccount: true,
-    reconciliationAccount: "299100", taxCategory: "Not Applicable", postingRestrictions: "Auto-posting only", currencyRestrictions: "All currencies",
-    erp: "SAP", usageYTD: 3420, postedValueYTD: 78000000, avgTransactionValue: 22807, alevateMapping: "BS-AP", createdDate: "2019-01-01",
-    budgetAmount: null, budgetConsumed: null, budgetPeriod: null,
-    recentPostings: [
-      { invoiceNumber: "INV-2026-0894", date: "2026-03-08", amount: 32000, postedBy: "System" },
-      { invoiceNumber: "INV-2026-0887", date: "2026-03-07", amount: 19500, postedBy: "System" },
-      { invoiceNumber: "INV-2026-0882", date: "2026-03-07", amount: 8700, postedBy: "System" },
-    ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-      { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" },
-    ],
-    activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-    ],
-  },
-  {
-    id: "GL-009", accountNumber: "600400", description: "Marketing & Advertising Expenses", accountType: "P&L", accountGroup: "Operating Expenses",
-    companyCode: "CA01", companyCodes: ["CA01"], status: "blocked", lastUsedDate: "2025-12-15",
-    validFromDate: "2021-01-01", validToDate: "2026-06-30", isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "Account blocked - pending review", currencyRestrictions: "CAD only",
-    erp: "SAP", usageYTD: 0, postedValueYTD: 0, avgTransactionValue: 0, alevateMapping: null, createdDate: "2021-01-01",
-    budgetAmount: 500000, budgetConsumed: 0, budgetPeriod: "annual",
+    budgetAmount: 500000, budgetPeriod: "Annual", budgetConsumed: 0,
+    usageYtd: 0, postedValueYtd: 0, avgTransaction: 0, lastUsed: "2025-12-15",
     recentPostings: [],
-    entityAssignments: [
-      { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "blocked" },
-    ],
     activity: [
-      { date: "2026-01-10T16:00:00Z", action: "Account Blocked", user: "R. Patel", details: "Blocked pending budget review" },
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-01-10T16:00:00Z", action: "Account Blocked", user: "R. Patel", details: "Blocked in ERP pending budget review" },
     ],
   },
   {
-    id: "GL-010", accountNumber: "700100", description: "Depreciation Expense", accountType: "P&L", accountGroup: "Non-Cash Expenses",
-    companyCode: "US01", companyCodes: ["US01", "UK01", "DE01", "SG01"], status: "active", lastUsedDate: "2026-02-28",
-    validFromDate: "2019-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Not Tax Relevant", postingRestrictions: "Month-end only", currencyRestrictions: "All currencies",
-    erp: "SAP", usageYTD: 48, postedValueYTD: 1200000, avgTransactionValue: 25000, alevateMapping: "OPEX-DEPR", createdDate: "2019-01-01",
-    budgetAmount: null, budgetConsumed: null, budgetPeriod: null,
+    id: "GL-011", accountNumber: "700100", description: "Depreciation Expense", accountType: "P&L", accountGroup: "Non-Cash Expenses",
+    primaryCompanyCode: "US01", validFrom: "2019-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    usageYtd: 48, postedValueYtd: 1200000, avgTransaction: 25000, lastUsed: "2026-02-28",
     recentPostings: [
       { invoiceNumber: "JE-2026-0028", date: "2026-02-28", amount: 125000, postedBy: "System" },
     ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-      { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" },
-      { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" },
-    ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
     ],
   },
   {
-    id: "GL-011", accountNumber: "600500", description: "Utilities & Facilities", accountType: "P&L", accountGroup: "Operating Expenses",
-    companyCode: "US01", companyCodes: ["US01", "CA01", "UK01"], status: "active", lastUsedDate: "2026-03-05",
-    validFromDate: "2020-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "None", currencyRestrictions: "All currencies",
-    erp: "SAP", usageYTD: 187, postedValueYTD: 560000, avgTransactionValue: 2994, alevateMapping: null, createdDate: "2020-01-01",
-    budgetAmount: 800000, budgetConsumed: 560000, budgetPeriod: "annual",
+    id: "GL-012", accountNumber: "120000", description: "Accounts Receivable", accountType: "Balance Sheet", accountGroup: "Current Assets",
+    accountCurrency: "GBP", primaryCompanyCode: "UK01", validFrom: "2019-01-01", validTo: null, isControlAccount: true,
+    accountStatus: "Active", erpSystemId: "Oracle", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "Oracle", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "Oracle", status: "Active" },
+    ],
+    usageYtd: 1560, postedValueYtd: 32000000, avgTransaction: 20513, lastUsed: "2026-03-07",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0876", date: "2026-03-07", amount: 14200, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle Cloud" },
+    ],
+  },
+  {
+    id: "GL-013", accountNumber: "600500", description: "Utilities & Facilities", accountType: "P&L", accountGroup: "Operating Expenses",
+    primaryCompanyCode: "US01", validFrom: "2020-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 800000, budgetPeriod: "Annual", budgetConsumed: 560000,
+    usageYtd: 187, postedValueYtd: 560000, avgTransaction: 2994, lastUsed: "2026-03-05",
     recentPostings: [
       { invoiceNumber: "INV-2026-0860", date: "2026-03-05", amount: 2800, postedBy: "System" },
     ],
-    entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
-      { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" },
-      { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" },
-    ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
     ],
   },
   {
-    id: "GL-012", accountNumber: "600600", description: "Insurance Premiums", accountType: "P&L", accountGroup: "Operating Expenses",
-    companyCode: "US01", companyCodes: ["US01"], status: "active", lastUsedDate: "2026-02-15",
-    validFromDate: "2020-01-01", validToDate: null, isControlAccount: false,
-    reconciliationAccount: null, taxCategory: "Input Tax Deductible", postingRestrictions: "None", currencyRestrictions: "USD only",
-    erp: "SAP", usageYTD: 24, postedValueYTD: 180000, avgTransactionValue: 7500, alevateMapping: null, createdDate: "2020-01-01",
-    budgetAmount: 250000, budgetConsumed: 180000, budgetPeriod: "annual",
+    id: "GL-014", accountNumber: "600600", description: "Insurance Premiums", accountType: "P&L", accountGroup: "Operating Expenses",
+    accountCurrency: "USD", primaryCompanyCode: "US01", validFrom: "2020-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 250000, budgetPeriod: "Annual", budgetConsumed: 180000,
+    usageYtd: 24, postedValueYtd: 180000, avgTransaction: 7500, lastUsed: "2026-02-15",
     recentPostings: [
       { invoiceNumber: "INV-2026-0810", date: "2026-02-15", amount: 15000, postedBy: "System" },
     ],
+    activity: [
+      { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "GL-015", accountNumber: "800100", description: "Intercompany Clearing", accountType: "Memo", accountGroup: "Intercompany",
+    primaryCompanyCode: "US01", validFrom: "2022-01-01", validTo: null, isControlAccount: false,
+    accountStatus: "Active", erpSystemId: "D365", lastSyncedAt: "2026-03-10T07:30:00Z",
     entityAssignments: [
-      { code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" },
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "D365", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "D365", status: "Active" },
+    ],
+    usageYtd: 12, postedValueYtd: 85000, avgTransaction: 7083, lastUsed: "2026-03-01",
+    recentPostings: [
+      { invoiceNumber: "IC-2026-0015", date: "2026-03-01", amount: 12000, postedBy: "System" },
     ],
     activity: [
-      { date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-10T07:30:00Z", action: "ERP Sync", user: "System", details: "Synced from Microsoft Dynamics 365" },
     ],
   },
 ];

@@ -1,0 +1,594 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data: GL Accounts — Redesign & Rationalisation
+
+---
+
+## Context & Principles
+
+This prompt redesigns the GL Accounts module within Master Data. The goal is to make it
+ERP-agnostic, AP-meaningful, and free of features that imply false ownership or create
+data-mismatch risk.
+
+**Non-negotiable rules for this module:**
+- ERP is the single source of truth for all GL account data
+- Alevate NEVER writes GL account data back to ERP
+- No "Edit", "Request ERP Change", "View in ERP", or "Duplicate Account" buttons
+- No write-back actions of any kind
+- All ERP-sourced fields are read-only, shown with a lock icon (🔒)
+- Alevate-owned fields are limited to: `budgetAmount`, `budgetPeriod`, `budgetConsumed`
+  (AP-layer budget tracking only)
+- `lastUsed` date and `usageYtd` counts are Alevate-derived from invoice posting history
+
+**Target users:** AP Managers and AP Clerks who need to look up GL account details when
+coding invoices, monitoring spend, or investigating posting exceptions. They are NOT
+accountants maintaining the chart of accounts — that happens in ERP.
+
+---
+
+## Page 1: GL Accounts List Page (/master-data/gl-accounts)
+
+### Page Header
+
+```
+Title:    "GL Accounts"
+Subtitle: "Chart of accounts · synced from ERP"
+Icon:     Ledger/book icon (same as current)
+
+Top-right actions (left to right):
+  - Last synced: [timestamp]  ← green dot (live) or amber dot (stale >1h)
+  - [Sync from ERP]           ← secondary button, triggers immediate sync
+  - [Export]                  ← exports current filtered view as CSV
+  
+REMOVE: "+ Request New Account" button
+REASON: GL accounts are created in ERP. Alevate has no business creating them.
+        If a user needs a new GL account, they request it through their ERP process.
+        Replace with a text note if needed: "To add a new GL account, update your
+        ERP chart of accounts. Changes will sync automatically."
+```
+
+### KPI Summary Cards
+
+Replace the current four cards with these four:
+
+```
+┌─────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│ Total Accounts  │ P&L Accounts    │ Used This Month │ Budget Overruns │
+│ [COUNT]         │ [COUNT]         │ [COUNT]         │ [COUNT]         │
+│ From ERP        │ Expense tracking│ Active postings │ Requires review │
+└─────────────────┴─────────────────┴─────────────────┴─────────────────┘
+```
+
+**Removed: "Blocked Accounts" KPI card**
+Reason: Blocked accounts must be unblocked in ERP. AP users cannot action this in Alevate.
+Blocked status is visible in the table's Status column and on the account detail page.
+A dedicated KPI card implies actionability that doesn't exist here.
+
+**Added: "Used This Month"**
+Calculation: COUNT of accounts where at least one invoice posting exists in the current
+calendar month (derived from Alevate's invoice processing history).
+Sub-label: "Active postings"
+Click action: Filters table to accounts with lastUsed >= first day of current month.
+
+**Kept: "Budget Overruns"**
+Calculation: COUNT of accounts where budgetConsumed > budgetAmount AND budgetAmount is set.
+Sub-label: "Requires review"
+Click action: Filters table to accounts where budget is exceeded.
+Red number when > 0.
+
+### Filters & Search
+
+```
+[Search by account number or description...]   [All Company Codes ▼]   [All Accounts ▼]
+```
+
+- Search: searches across accountNumber, description. Real-time, debounced 300ms.
+- Company Codes dropdown: filters by entity (companyCode). "All Company Codes" = default.
+  Grouped by region: AMERICAS / EMEA / APAC.
+- Account type dropdown: All Accounts | P&L | Balance Sheet | Memo
+
+Remove the current status filter tabs (Active/Blocked etc.) — move status filtering into
+the "All Accounts" dropdown instead as options: All Accounts | Active | Blocked | Expired.
+
+### List Table Columns
+
+```
+Account Number | Description | ERP | Type | Company Codes | Status | Budget | Consumed | Last Used | [actions]
+```
+
+Detailed column specs:
+
+| Column | Field | Notes |
+|---|---|---|
+| Account Number | `accountNumber` | Bold monospace. Sortable. |
+| Description | `description` | Account description from ERP. Sortable. |
+| **ERP** | `erpSystemId` | **NEW** — Colour-coded badge. SAP=blue, Oracle=red, NetSuite=cyan, D365=green, Infor=indigo, Odoo=orange. Essential for multi-ERP customers. |
+| Type | `accountType` | Pill badge: P&L (blue), Balance Sheet (grey), Memo (teal). |
+| Company Codes | `entityAssignments[].entityCode` | Shows first 2 codes + "+N more" if >2. |
+| Status | `accountStatus` | Pill: Active (green), Blocked (red), Expired (amber — valid to date is past). |
+| Budget | `budgetAmount` | Formatted currency or "—" if not set. |
+| Consumed | `budgetConsumed` | Formatted currency + % of budget in muted text below. "—" if no budget. Red text if > budgetAmount. |
+| Last Used | `lastUsed` (derived) | Date of most recent invoice posting to this account. "—" if never used. |
+| Actions | — | Three-dot "..." menu. See below. |
+
+**Default sort:** Account Number ascending.
+
+### Row Action Menu (...)
+
+```
+- View Account Detail    ← always shown — navigates to /master-data/gl-accounts/:id
+- View Linked Invoices   ← always shown — navigates to invoices filtered by this GL account
+```
+
+**REMOVE:** "Request ERP Change", "Edit", "View in ERP", "Duplicate Account"
+**REASON:** GL accounts are fully ERP-owned. There are no Alevate-managed fields that require
+an edit action. Creating or duplicating accounts must happen in ERP only.
+
+---
+
+## Page 2: GL Account Detail (/master-data/gl-accounts/:id)
+
+### Page Header
+
+```
+Breadcrumb: Master Data / GL Accounts / [Account Number]
+
+Identity block:
+  - Icon: ledger icon (56×56px, same gradient avatar pattern as Suppliers/POs)
+  - Account Number: 24px semibold + copy-to-clipboard icon
+  - Description: account description, muted
+  - ERP badge: colour-coded (SAP/Oracle/NetSuite/D365/Infor/Odoo)
+  - Status badge: Active (green) | Blocked (red) | Expired (amber)
+  - Meta row: "Last synced: [timestamp] · [N] entities · Valid from [date]"
+
+Top-right actions:
+  ONLY: [Export ▼]  and  [...] with single option: "View Linked Invoices"
+
+REMOVE ALL OF: Request ERP Change, Edit, View in ERP, Duplicate Account
+```
+
+### KPI Strip (5 tiles)
+
+```
+┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┐
+│ Usage YTD    │ Posted Value │ Avg          │ Entity       │ Budget       │
+│              │ YTD          │ Transaction  │ Assignments  │ Remaining    │
+│ [N] postings │ $[X]         │ $[X]         │ [N] entities │ $[X] / [X]% │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┘
+```
+
+- Usage YTD: COUNT of invoices posted to this account in current calendar year (Alevate-derived)
+- Posted Value YTD: SUM of posted amounts YTD (Alevate-derived)
+- Avg Transaction: Posted Value YTD / Usage YTD (Alevate-derived)
+- Entity Assignments: COUNT of entities this account is active in (ERP-derived)
+- Budget Remaining: budgetAmount − budgetConsumed. Red when < 0 (overrun). "—" if no budget set.
+
+### Tab Bar (3 tabs only)
+
+```
+Overview  |  Usage Analytics  |  Activity
+```
+
+**REMOVE: "Configuration" tab entirely**
+Reason: Every field in Configuration is a duplicate of fields already shown in Overview.
+Having a dedicated Configuration tab implies editability that doesn't exist here.
+
+**KEEP: Overview, Usage Analytics, Activity**
+
+---
+
+### Tab: Overview
+
+Two-column layout: Left ~60%, Right ~40%.
+
+#### LEFT COLUMN
+
+**Card: Account Identity**
+
+Header label: "ERP Managed" badge (right-aligned in card header, same pattern as current).
+Lock icon (🔒) on every field row — all ERP-owned.
+
+| Field | API Field | Notes |
+|---|---|---|
+| Account Number | `accountNumber` | Immutable. Copy icon. |
+| Description | `description` | Full description from ERP. |
+| Account Type | `accountType` | P&L \| Balance Sheet \| Memo |
+| Account Group | `accountGroup` | ERP account group/category (e.g. "Revenue Accounts", "Cost of Goods Sold"). SAP: KTOKS. Oracle: Account Class. |
+| Primary Company Code | `primaryCompanyCode` | The main entity this account belongs to. |
+| Account Currency | `accountCurrency` | **ADD THIS** — ISO 3-letter currency code. If set, this account only accepts postings in this currency. "Any" if unrestricted. AP-critical for invoice coding validation. SAP: WAERS on SKB1. Oracle: Ledger Currency. |
+| Valid From | `validFrom` | Date the account became valid. |
+| Valid To | `validTo` | Expiry date. "No expiry" if null. Amber warning if past today. |
+| Control Account | `isControlAccount` | Yes/No. If Yes: cannot be posted to directly (reconciliation account). Shown as amber warning badge if true, since direct invoice posting would fail. |
+
+**REMOVE from this card:** Tax Category, Posting Restrictions, Currency Restrictions
+**REASON:** Tax Category is ERP-specific tax configuration (SAP: MWSKZ), not AP-meaningful at
+the account level — tax codes are assigned at invoice line level, not GL level.
+Posting Restrictions (SAP: OB52) and Currency Restrictions are ERP system admin concepts
+that AP users neither understand nor act on.
+
+**Card: Entity Assignments**
+
+Table showing all company codes/entities this account is assigned to.
+
+| Column | Field | Notes |
+|---|---|---|
+| Entity Code | `entityAssignments[].entityCode` | Bold, e.g. "US01" |
+| Entity Name | `entityAssignments[].entityName` | e.g. "Acme Corp US HQ" |
+| ERP | `entityAssignments[].erpSystemId` | Colour-coded badge |
+| Status | `entityAssignments[].status` | Active (green pill) \| Blocked (red pill) |
+
+All entity assignment data is ERP-owned. Read-only. No add/remove actions.
+
+#### RIGHT COLUMN
+
+**Card: Budget Configuration**
+
+Header label: "Alevate Managed" badge — this is the ONE area where Alevate owns data.
+
+```
+Budget Amount     [text input or "—" if not set]    ← Alevate-owned, EDITABLE
+Budget Period     [Annual | Quarterly | Monthly]     ← Alevate-owned, EDITABLE
+Consumed Amount   $[X]                               ← Alevate-derived, read-only
+Consumed %        [progress bar]  [X]%               ← Alevate-derived
+Remaining Budget  $[X]                               ← Alevate-derived
+```
+
+This card has an [Edit] button in its header — the ONLY edit action on this entire page.
+Clicking Edit makes Budget Amount and Budget Period editable inline.
+Save / Cancel buttons appear. On Save: persists to Alevate only (no ERP write-back).
+
+If no budget is set: show "No budget configured" with a "+ Set Budget" link that opens
+the inline edit.
+
+**Why budget here?** AP Managers use GL account budgets to flag invoices that would exceed
+approved spend for a cost centre or project account. This is Alevate's AP intelligence layer —
+it surfaces budget utilisation during invoice coding and in the Resolution Center.
+
+**Card: Usage Summary**
+
+All Alevate-derived. Read-only. No edit actions.
+
+```
+Postings YTD      [N]
+Posted Value YTD  $[X]
+Avg Transaction   $[X]
+Last Used         [date] or "Never"
+```
+
+**Card: Recent Postings**
+
+"5 most recent" label (right-aligned). List of 5 most recent invoices posted to this account:
+
+```
+INV-2026-0892   Mar 7, 2026    $8K
+INV-2026-0880   Mar 6, 2026    $12K
+...
+```
+
+Each row: invoice number (link to invoice detail) + date + amount.
+"View all postings →" link at bottom navigates to Usage Analytics tab.
+
+**REMOVE: Validation Status card**
+Reason: "Account number format valid", "Mapped to Alevate category", "Active in at least
+one entity" are integration/setup health checks — not AP operational information. AP users
+don't act on these. If an account has a mapping issue it will surface as a posting exception.
+
+**REMOVE: Quick Actions card**
+Reason: "View in ERP" requires a deep link we don't have in an OpenAPI integration model.
+"Duplicate Account" must never exist — it would create GL master data in Alevate that doesn't
+exist in ERP, causing posting failures. No valid quick actions remain for this module.
+
+---
+
+### Tab: Usage Analytics
+
+Full-width. Period selector: Last 30d | Last 90d | This Year | Custom.
+
+Three sections:
+
+**1. Posting Trend Chart**
+Line chart: posting count per week/month over selected period.
+X-axis: time. Y-axis: number of postings.
+
+**2. Top Invoices Table**
+Table of invoices posted to this account in the selected period, sorted by amount descending.
+
+| Column | Notes |
+|---|---|
+| Invoice Number | Link to invoice detail |
+| Supplier | Supplier name + link to supplier 360 |
+| Date | Invoice date |
+| Amount | Net amount in account currency |
+| Status | Approved / Pending / Exception |
+
+**3. Supplier Distribution**
+Simple ranked list: top 5 suppliers posting to this account (by value). Name + amount + % of total.
+
+---
+
+### Tab: Activity
+
+Reverse-chronological audit trail. Same filter pattern as PO Activity tab.
+Date range buttons: Last 7d | Last 30d | Last 90d (default) | Custom.
+Event type dropdown: All Events | Invoice Posted | Budget Updated | ERP Sync | Exception.
+
+Event types:
+
+| Event | Icon Colour | Example |
+|---|---|---|
+| Invoice Posted | Blue | Invoice INV-2026-0892 posted to 400000 — $8,000 \| Revenue - Products |
+| Budget Updated | Grey | Budget updated — Amount set to $10.0M Annual by Mohanraja S. |
+| Budget Overrun | Red | Budget overrun detected — $8.4M consumed of $10.0M (84%) |
+| ERP Sync | Grey | ERP sync completed — account details updated from SAP |
+| Account Blocked | Amber | Account blocked in ERP — postings suspended pending ERP update |
+
+---
+
+## Data Model
+
+```typescript
+interface GLAccount {
+  // ERP-owned (read-only in Alevate)
+  accountNumber: string           // Primary key. e.g. "400000"
+  description: string             // e.g. "Revenue - Products"
+  accountType: "P&L" | "Balance Sheet" | "Memo"
+  accountGroup: string            // e.g. "Revenue Accounts"
+  accountCurrency?: string        // ISO code or null (= any currency). ADD THIS.
+  primaryCompanyCode: string      // e.g. "US01"
+  validFrom?: string              // ISO date
+  validTo?: string                // ISO date or null
+  isControlAccount: boolean       // Reconciliation/control account flag
+  accountStatus: "Active" | "Blocked" | "Expired"
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo"
+  lastSyncedAt: string            // ISO datetime
+  entityAssignments: {
+    entityCode: string
+    entityName: string
+    erpSystemId: string
+    status: "Active" | "Blocked"
+  }[]
+
+  // Alevate-owned (editable in Alevate, never synced to ERP)
+  budgetAmount?: number           // AP-layer budget for this account
+  budgetPeriod?: "Annual" | "Quarterly" | "Monthly"
+
+  // Alevate-derived (computed from invoice processing history, read-only)
+  budgetConsumed?: number         // SUM of posted amounts in current budget period
+  usageYtd: number                // COUNT of invoices posted YTD
+  postedValueYtd: number          // SUM of posted amounts YTD
+  avgTransaction: number          // postedValueYtd / usageYtd
+  lastUsed?: string               // Date of most recent invoice posting. ISO date.
+}
+```
+
+---
+
+## Mock Data
+
+Replace all existing GL account mock data with this richer dataset (12 accounts minimum,
+spanning multiple account types, ERPs, and budget states):
+
+```typescript
+const mockGLAccounts: GLAccount[] = [
+  {
+    accountNumber: "110000",
+    description: "Cash and Cash Equivalents",
+    accountType: "Balance Sheet",
+    accountGroup: "Liquid Assets",
+    accountCurrency: "USD",
+    primaryCompanyCode: "US01",
+    validFrom: "2019-01-01",
+    validTo: null,
+    isControlAccount: false,
+    accountStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: undefined,
+    budgetPeriod: undefined,
+    budgetConsumed: undefined,
+    usageYtd: 48,
+    postedValueYtd: 240000,
+    avgTransaction: 5000,
+    lastUsed: "2026-03-07"
+  },
+  {
+    accountNumber: "400000",
+    description: "Revenue - Products",
+    accountType: "P&L",
+    accountGroup: "Revenue Accounts",
+    accountCurrency: undefined,
+    primaryCompanyCode: "US01",
+    validFrom: "2019-12-31",
+    validTo: null,
+    isControlAccount: false,
+    accountStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 10000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 8400000,
+    usageYtd: 1247,
+    postedValueYtd: 8400000,
+    avgTransaction: 7000,
+    lastUsed: "2026-03-07"
+  },
+  {
+    accountNumber: "600100",
+    description: "Software Licences",
+    accountType: "P&L",
+    accountGroup: "IT Expenses",
+    accountCurrency: undefined,
+    primaryCompanyCode: "US01",
+    validFrom: "2020-01-01",
+    validTo: null,
+    isControlAccount: false,
+    accountStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 500000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 620000,   // OVERRUN — for Budget Overruns KPI demo
+    usageYtd: 34,
+    postedValueYtd: 620000,
+    avgTransaction: 18235,
+    lastUsed: "2026-03-05"
+  },
+  {
+    accountNumber: "640100",
+    description: "Marketing Expenses",
+    accountType: "P&L",
+    accountGroup: "Operating Expenses",
+    accountCurrency: undefined,
+    primaryCompanyCode: "US01",
+    validFrom: "2019-01-01",
+    validTo: null,
+    isControlAccount: false,
+    accountStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 2000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 1240000,
+    usageYtd: 89,
+    postedValueYtd: 1240000,
+    avgTransaction: 13933,
+    lastUsed: "2026-03-06"
+  },
+  {
+    accountNumber: "210000",
+    description: "Accounts Payable",
+    accountType: "Balance Sheet",
+    accountGroup: "Current Liabilities",
+    accountCurrency: undefined,
+    primaryCompanyCode: "US01",
+    validFrom: "2019-01-01",
+    validTo: null,
+    isControlAccount: true,   // Control account — cannot be posted to directly
+    accountStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: undefined,
+    budgetPeriod: undefined,
+    budgetConsumed: undefined,
+    usageYtd: 0,
+    postedValueYtd: 0,
+    avgTransaction: 0,
+    lastUsed: undefined
+  },
+  {
+    accountNumber: "520000",
+    description: "Professional Services",
+    accountType: "P&L",
+    accountGroup: "Operating Expenses",
+    accountCurrency: undefined,
+    primaryCompanyCode: "UK01",
+    validFrom: "2021-04-01",
+    validTo: "2025-12-31",    // EXPIRED — for expired status demo
+    isControlAccount: false,
+    accountStatus: "Expired",
+    erpSystemId: "Oracle",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "Oracle", status: "Blocked" }
+    ],
+    budgetAmount: undefined,
+    budgetPeriod: undefined,
+    budgetConsumed: undefined,
+    usageYtd: 2,
+    postedValueYtd: 45000,
+    avgTransaction: 22500,
+    lastUsed: "2026-01-15"
+  },
+  // Add 6 more accounts covering: NetSuite ERP, D365 ERP, Blocked status,
+  // various account types — use realistic account numbers and descriptions
+  // following the same structure above
+]
+```
+
+---
+
+## What To Remove From Current v2.0 Implementation
+
+Remove the following — do not replace with anything:
+
+| Item | Location | Reason |
+|---|---|---|
+| "+ Request New Account" button | List page header | GL accounts created in ERP only |
+| "Blocked Accounts" KPI card | List page | Not actionable by AP users |
+| "Validation" KPI tile (Passed) | Detail page KPI strip | Not AP-operational |
+| "Configuration" tab | Detail page tab bar | 100% duplicate of Overview fields |
+| "ERP Configuration" section/card | Wherever present | Duplicate of Account Identity |
+| "Alevate Mapping" section/card | Wherever present | Integration-layer concern, not UI |
+| "Posting Configuration" card | Overview tab | Tax Cat / Posting Restrictions / Currency Restrictions are ERP admin concepts |
+| "Validation Status" card | Overview tab right column | Not actionable by AP users |
+| "Quick Actions" card | Overview tab right column | View in ERP (no deep link); Duplicate (dangerous) |
+| "Request ERP Change" button | Detail page header | No Alevate-owned fields to change |
+| "Edit" button | Detail page header | No ERP fields to edit |
+| "View in ERP" action | ... menu | No deep link in OpenAPI integration model |
+| "Duplicate Account" action | ... menu | Would create data not in ERP — posting risk |
+
+---
+
+## What To Add to Current v2.0 Implementation
+
+| Item | Location | Reason |
+|---|---|---|
+| ERP column | List page table | Multi-ERP customers need to see source ERP |
+| `accountCurrency` field | Detail page Account Identity card | Critical for invoice coding — some accounts are currency-restricted |
+| `isControlAccount` warning | Detail page Account Identity card | AP users must know if account can't receive direct postings |
+| "Used This Month" KPI card | List page | Replaces Blocked Accounts; AP-meaningful |
+| Budget Remaining KPI tile | Detail page KPI strip | Replaces Validation tile |
+| Budget Configuration card (Alevate-owned, editable) | Detail page Overview right column | The only data Alevate owns on GL accounts |
+| Recent Postings card | Detail page Overview right column | AP users need quick access to recent invoice postings |
+
+---
+
+## Files to Modify
+
+- `ChartOfAccounts.tsx` (or equivalent GL Accounts list page component)
+- `GLAccountDetail.tsx` (or equivalent GL Account detail page component)
+- `glAccounts.mock.ts` (or equivalent mock data file)
+- Type definition file where `GLAccount` interface is defined
+
+**Do NOT modify:** Any invoice, supplier, PO, or settings components.
+
+---
+
+## Acceptance Criteria
+
+1. List page shows four KPI cards: Total Accounts, P&L Accounts, Used This Month, Budget Overruns.
+2. List table includes ERP column with colour-coded badges.
+3. "Request New Account" button is absent from list page.
+4. Detail page header shows only Export and "..." (with "View Linked Invoices" only).
+5. "Request ERP Change", "Edit", "View in ERP", "Duplicate Account" are all absent.
+6. Detail page has exactly three tabs: Overview, Usage Analytics, Activity.
+7. Configuration tab is absent.
+8. Overview tab left column: Account Identity card (with accountCurrency and isControlAccount)
+   + Entity Assignments card.
+9. Overview tab right column: Budget Configuration card (editable, Alevate-owned) + Usage
+   Summary card + Recent Postings card. No Validation Status card. No Quick Actions card.
+10. Control Account flag shown as amber warning badge when `isControlAccount = true`.
+11. Expired accounts show amber "Expired" status badge when `validTo` is in the past.
+12. Budget overrun shown in red on Budget Configuration card and Consumed column in list table.
+13. No console errors on any GL Accounts page.

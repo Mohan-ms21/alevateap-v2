@@ -22,33 +22,32 @@ import {
 import {
   Search,
   Download,
-  Upload,
   RefreshCw,
   Globe,
   ChevronLeft,
-  Plus,
   MoreHorizontal,
   ArrowUpDown,
   Wallet,
   AlertTriangle,
-  Ban,
-  Link2Off,
   CheckCircle2,
   Eye,
-  Copy,
-  ExternalLink,
+  FileText,
+  Activity,
 } from "lucide-react";
 import { glAccountsData, companyCodeScopes, formatNumber, formatDate, formatCurrencyValue } from "@/data/masterDataMockData";
 
-type SortField = "accountNumber" | "description" | "accountType" | "status" | "lastUsedDate";
+type SortField = "accountNumber" | "description" | "accountType" | "accountStatus" | "lastUsed";
 type SortDir = "asc" | "desc";
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "active") {
+  if (status === "Active") {
     return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
-  if (status === "blocked") {
+  if (status === "Blocked") {
     return <Badge variant="secondary" className="bg-[#E53935]/10 text-[#E53935] border-0 no-default-hover-elevate no-default-active-elevate">Blocked</Badge>;
+  }
+  if (status === "Expired") {
+    return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Expired</Badge>;
   }
   return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
 }
@@ -63,11 +62,36 @@ function AccountTypeBadge({ type }: { type: string }) {
   return <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{type}</Badge>;
 }
 
+function ErpBadge({ erp }: { erp: string }) {
+  const colorMap: Record<string, string> = {
+    SAP: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    Oracle: "bg-red-500/10 text-red-600 dark:text-red-400",
+    NetSuite: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
+    D365: "bg-green-500/10 text-green-600 dark:text-green-400",
+    Infor: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
+    Odoo: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+  };
+  const classes = colorMap[erp] || "bg-muted text-muted-foreground";
+  return <Badge variant="secondary" className={`${classes} border-0 no-default-hover-elevate no-default-active-elevate`}>{erp}</Badge>;
+}
+
+function CompanyCodesCell({ codes }: { codes: string[] }) {
+  if (codes.length === 0) return <span className="text-sm text-muted-foreground">&mdash;</span>;
+  const shown = codes.slice(0, 2);
+  const remaining = codes.length - 2;
+  return (
+    <span className="text-sm text-muted-foreground">
+      {shown.join(", ")}
+      {remaining > 0 && <span className="ml-1 text-xs">+{remaining} more</span>}
+    </span>
+  );
+}
+
 export default function GLAccountsList() {
   const [, navigate] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [scope, setScope] = useState("all");
-  const [quickView, setQuickView] = useState("all");
+  const [filterView, setFilterView] = useState("all");
   const [sortField, setSortField] = useState<SortField>("accountNumber");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
@@ -91,17 +115,21 @@ export default function GLAccountsList() {
     }
 
     if (scope !== "all") {
-      accounts = accounts.filter(a => a.companyCodes.includes(scope));
+      accounts = accounts.filter(a => a.entityAssignments.some(e => e.entityCode === scope));
     }
 
-    if (quickView === "blocked") {
-      accounts = accounts.filter(a => a.status === "blocked");
-    } else if (quickView === "unmapped") {
-      accounts = accounts.filter(a => !a.alevateMapping);
-    } else if (quickView === "pl") {
+    if (filterView === "active") {
+      accounts = accounts.filter(a => a.accountStatus === "Active");
+    } else if (filterView === "blocked") {
+      accounts = accounts.filter(a => a.accountStatus === "Blocked");
+    } else if (filterView === "expired") {
+      accounts = accounts.filter(a => a.accountStatus === "Expired");
+    } else if (filterView === "pl") {
       accounts = accounts.filter(a => a.accountType === "P&L");
-    } else if (quickView === "bs") {
+    } else if (filterView === "bs") {
       accounts = accounts.filter(a => a.accountType === "Balance Sheet");
+    } else if (filterView === "memo") {
+      accounts = accounts.filter(a => a.accountType === "Memo");
     }
 
     accounts.sort((a, b) => {
@@ -109,23 +137,32 @@ export default function GLAccountsList() {
       if (sortField === "accountNumber") cmp = a.accountNumber.localeCompare(b.accountNumber);
       else if (sortField === "description") cmp = a.description.localeCompare(b.description);
       else if (sortField === "accountType") cmp = a.accountType.localeCompare(b.accountType);
-      else if (sortField === "status") cmp = a.status.localeCompare(b.status);
-      else if (sortField === "lastUsedDate") cmp = a.lastUsedDate.localeCompare(b.lastUsedDate);
+      else if (sortField === "accountStatus") cmp = a.accountStatus.localeCompare(b.accountStatus);
+      else if (sortField === "lastUsed") cmp = (a.lastUsed || "").localeCompare(b.lastUsed || "");
       return sortDir === "asc" ? cmp : -cmp;
     });
 
     return accounts;
-  }, [searchTerm, scope, quickView, sortField, sortDir]);
+  }, [searchTerm, scope, filterView, sortField, sortDir]);
 
   const totalAccounts = glAccountsData.length;
   const plAccounts = glAccountsData.filter(a => a.accountType === "P&L").length;
-  const blockedAccounts = glAccountsData.filter(a => a.status === "blocked").length;
-  const budgetOverruns = glAccountsData.filter(a => a.budgetAmount !== null && a.budgetConsumed !== null && a.budgetConsumed > a.budgetAmount).length;
+
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  const usedThisMonth = glAccountsData.filter(a => {
+    if (!a.lastUsed) return false;
+    const d = new Date(a.lastUsed);
+    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+  }).length;
+
+  const budgetOverruns = glAccountsData.filter(a => a.budgetAmount != null && a.budgetConsumed != null && a.budgetConsumed > a.budgetAmount).length;
 
   const kpis = [
     { label: "Total Accounts", value: formatNumber(totalAccounts), sublabel: "From ERP", icon: Wallet, color: "text-foreground" },
     { label: "P&L Accounts", value: formatNumber(plAccounts), sublabel: "Expense tracking", icon: Wallet, color: "text-foreground" },
-    { label: "Blocked Accounts", value: formatNumber(blockedAccounts), sublabel: "Require review", icon: Ban, color: blockedAccounts > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
+    { label: "Used This Month", value: formatNumber(usedThisMonth), sublabel: "Active this period", icon: Activity, color: "text-foreground" },
     { label: "Budget Overruns", value: budgetOverruns > 0 ? formatNumber(budgetOverruns) : "0", sublabel: budgetOverruns > 0 ? `${budgetOverruns} over budget` : "None detected", icon: AlertTriangle, color: budgetOverruns > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
   ];
 
@@ -162,10 +199,6 @@ export default function GLAccountsList() {
           <Button variant="outline" data-testid="button-export">
             <Download className="h-4 w-4 mr-1.5" />
             Export
-          </Button>
-          <Button data-testid="button-request-new">
-            <Plus className="h-4 w-4 mr-1.5" />
-            Request New Account
           </Button>
         </div>
       </div>
@@ -208,16 +241,18 @@ export default function GLAccountsList() {
             </SelectContent>
           </Select>
         </div>
-        <Select value={quickView} onValueChange={setQuickView}>
-          <SelectTrigger className="w-[180px]" data-testid="select-quick-view">
-            <SelectValue placeholder="Quick View" />
+        <Select value={filterView} onValueChange={setFilterView}>
+          <SelectTrigger className="w-[180px]" data-testid="select-filter-view">
+            <SelectValue placeholder="All Accounts" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Accounts</SelectItem>
-            <SelectItem value="pl">P&L Only</SelectItem>
-            <SelectItem value="bs">Balance Sheet Only</SelectItem>
-            <SelectItem value="blocked">Blocked Only</SelectItem>
-            <SelectItem value="unmapped">Unmapped Only</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="blocked">Blocked</SelectItem>
+            <SelectItem value="expired">Expired</SelectItem>
+            <SelectItem value="pl">P&L</SelectItem>
+            <SelectItem value="bs">Balance Sheet</SelectItem>
+            <SelectItem value="memo">Memo</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -232,16 +267,17 @@ export default function GLAccountsList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("description")} data-testid="th-description">
                 <span className="flex items-center gap-1">Description <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
+              <TableHead data-testid="th-erp">ERP</TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("accountType")} data-testid="th-account-type">
                 <span className="flex items-center gap-1">Type <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
-              <TableHead>Company Codes</TableHead>
-              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("status")} data-testid="th-status">
+              <TableHead data-testid="th-company-codes">Company Codes</TableHead>
+              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("accountStatus")} data-testid="th-status">
                 <span className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead data-testid="th-budget">Budget</TableHead>
               <TableHead data-testid="th-consumed">Consumed</TableHead>
-              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("lastUsedDate")} data-testid="th-last-used">
+              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("lastUsed")} data-testid="th-last-used">
                 <span className="flex items-center gap-1">Last Used <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="w-[50px]"></TableHead>
@@ -250,71 +286,73 @@ export default function GLAccountsList() {
           <TableBody>
             {filteredAccounts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
                   No accounts found matching your filters.
                 </TableCell>
               </TableRow>
             ) : (
-              filteredAccounts.map((account) => (
-                <TableRow
-                  key={account.id}
-                  className="cursor-pointer"
-                  onClick={() => navigate(`/master-data/gl-accounts/${account.id}`)}
-                  data-testid={`row-account-${account.id}`}
-                >
-                  <TableCell>
-                    <span className="font-mono font-semibold text-sm" data-testid={`text-account-number-${account.id}`}>{account.accountNumber}</span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm">{account.description}</span>
-                  </TableCell>
-                  <TableCell>
-                    <AccountTypeBadge type={account.accountType} />
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm text-muted-foreground">{account.companyCodes.join(", ")}</span>
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={account.status} />
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm text-muted-foreground">
-                      {account.budgetAmount !== null ? formatCurrencyValue(account.budgetAmount) : "\u2014"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm text-muted-foreground">
-                      {account.budgetConsumed !== null ? formatCurrencyValue(account.budgetConsumed) : "\u2014"}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-sm text-muted-foreground">{formatDate(account.lastUsedDate)}</span>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                        <Button size="icon" variant="ghost" data-testid={`button-actions-${account.id}`}>
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/master-data/gl-accounts/${account.id}`); }}>
-                          <Eye className="h-4 w-4 mr-2" />
-                          View Details
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copy Account Number
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          View in ERP
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))
+              filteredAccounts.map((account) => {
+                const companyCodes = account.entityAssignments.map(e => e.entityCode);
+                return (
+                  <TableRow
+                    key={account.id}
+                    className="cursor-pointer"
+                    onClick={() => navigate(`/master-data/gl-accounts/${account.id}`)}
+                    data-testid={`row-account-${account.id}`}
+                  >
+                    <TableCell>
+                      <span className="font-mono font-semibold text-sm" data-testid={`text-account-number-${account.id}`}>{account.accountNumber}</span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm">{account.description}</span>
+                    </TableCell>
+                    <TableCell>
+                      <ErpBadge erp={account.erpSystemId} />
+                    </TableCell>
+                    <TableCell>
+                      <AccountTypeBadge type={account.accountType} />
+                    </TableCell>
+                    <TableCell>
+                      <CompanyCodesCell codes={companyCodes} />
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={account.accountStatus} />
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm text-muted-foreground">
+                        {account.budgetAmount != null ? formatCurrencyValue(account.budgetAmount) : "\u2014"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm text-muted-foreground">
+                        {account.budgetConsumed != null ? formatCurrencyValue(account.budgetConsumed) : "\u2014"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm text-muted-foreground">{account.lastUsed ? formatDate(account.lastUsed) : "\u2014"}</span>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                          <Button size="icon" variant="ghost" data-testid={`button-actions-${account.id}`}>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/master-data/gl-accounts/${account.id}`); }} data-testid={`action-view-detail-${account.id}`}>
+                            <Eye className="h-4 w-4 mr-2" />
+                            View Account Detail
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={(e) => e.stopPropagation()} data-testid={`action-view-invoices-${account.id}`}>
+                            <FileText className="h-4 w-4 mr-2" />
+                            View Linked Invoices
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>

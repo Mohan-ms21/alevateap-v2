@@ -3,6 +3,7 @@ import { Link, useRoute } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -18,36 +19,51 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   ChevronLeft,
   Copy,
-  Edit,
   MoreHorizontal,
-  Lock,
-  ExternalLink,
   CheckCircle2,
-  XCircle,
   AlertTriangle,
   Wallet,
   TrendingUp,
   DollarSign,
   Building,
-  ShieldCheck,
   Activity,
   Clock,
-  FileText,
   Zap,
+  Download,
+  FileText,
+  Save,
+  X,
+  Edit,
+  Lock,
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { glAccountsData, formatCurrencyValue, formatNumber, formatDate, companyCodeScopes } from "@/data/masterDataMockData";
-import { RequestERPChangeModal } from "@/components/RequestERPChangeModal";
+import { glAccountsData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
 
-type TabId = "overview" | "configuration" | "usage" | "activity";
+type TabId = "overview" | "usage" | "activity";
+
+const ERP_BADGE_COLORS: Record<string, string> = {
+  SAP: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+  Oracle: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+  NetSuite: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300",
+  D365: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
+  Infor: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300",
+  Odoo: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
+};
 
 function LockedField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
       <span className="text-sm text-muted-foreground flex items-center gap-1.5">
-        <Lock className="h-3 w-3" />
+        <Lock className="h-3 w-3 text-muted-foreground/50" />
         {label}
       </span>
       <span className="text-sm font-medium">{value}</span>
@@ -60,9 +76,21 @@ export default function GLAccountDetail() {
   const accountId = params?.accountId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
-  const [erpChangeOpen, setErpChangeOpen] = useState(false);
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [budgetAmountEdit, setBudgetAmountEdit] = useState("");
+  const [budgetPeriodEdit, setBudgetPeriodEdit] = useState("");
+  const [savedBudgetAmount, setSavedBudgetAmount] = useState<number | undefined>(undefined);
+  const [savedBudgetPeriod, setSavedBudgetPeriod] = useState<string | undefined>(undefined);
+  const [budgetInitialized, setBudgetInitialized] = useState(false);
 
-  const account = glAccountsData.find(a => a.id === accountId);
+  const baseAccount = glAccountsData.find(a => a.id === accountId);
+
+  const account = baseAccount ? {
+    ...baseAccount,
+    budgetAmount: budgetInitialized ? savedBudgetAmount : baseAccount.budgetAmount,
+    budgetPeriod: budgetInitialized ? (savedBudgetPeriod as typeof baseAccount.budgetPeriod) : baseAccount.budgetPeriod,
+    budgetConsumed: baseAccount.budgetConsumed,
+  } : undefined;
 
   if (!account) {
     return (
@@ -90,32 +118,55 @@ export default function GLAccountDetail() {
     setTimeout(() => setCopiedId(false), 2000);
   };
 
+  const handleStartEditBudget = () => {
+    setBudgetAmountEdit(account.budgetAmount != null ? String(account.budgetAmount) : "");
+    setBudgetPeriodEdit(account.budgetPeriod || "Annual");
+    setEditingBudget(true);
+  };
+
+  const handleSaveBudget = () => {
+    const parsed = budgetAmountEdit ? parseFloat(budgetAmountEdit) : undefined;
+    setSavedBudgetAmount(parsed);
+    setSavedBudgetPeriod(budgetPeriodEdit || undefined);
+    setBudgetInitialized(true);
+    setEditingBudget(false);
+  };
+
+  const handleCancelBudget = () => {
+    setEditingBudget(false);
+  };
+
   const tabs: { id: TabId; label: string }[] = [
     { id: "overview", label: "Overview" },
-    { id: "configuration", label: "Configuration" },
     { id: "usage", label: "Usage Analytics" },
     { id: "activity", label: "Activity" },
   ];
 
+  const budgetRemaining = account.budgetAmount != null && account.budgetConsumed != null
+    ? account.budgetAmount - account.budgetConsumed
+    : null;
+
   const kpis = [
-    { label: "Usage YTD", value: formatNumber(account.usageYTD), sub: "postings", icon: TrendingUp },
-    { label: "Posted Value YTD", value: formatCurrencyValue(account.postedValueYTD), sub: "", icon: DollarSign },
-    { label: "Avg Transaction", value: formatCurrencyValue(account.avgTransactionValue), sub: "", icon: Activity },
+    { label: "Usage YTD", value: formatNumber(account.usageYtd), sub: "postings", icon: TrendingUp },
+    { label: "Posted Value YTD", value: formatCurrencyValue(account.postedValueYtd), sub: "", icon: DollarSign },
+    { label: "Avg Transaction", value: formatCurrencyValue(account.avgTransaction), sub: "", icon: Activity },
     { label: "Entity Assignments", value: `${account.entityAssignments.length}`, sub: "entities", icon: Building },
-    { label: "Validation", value: account.status === "blocked" ? "Issues" : "Passed", sub: "", icon: ShieldCheck },
+    {
+      label: "Budget Remaining",
+      value: budgetRemaining != null ? (budgetRemaining < 0 ? `-${formatCurrencyValue(Math.abs(budgetRemaining))}` : formatCurrencyValue(budgetRemaining)) : "\u2014",
+      sub: "",
+      icon: DollarSign,
+      isNegative: budgetRemaining != null && budgetRemaining < 0,
+    },
   ];
 
-  const statusColor = account.status === "active"
+  const statusColor = account.accountStatus === "Active"
     ? "bg-[#16A34A]/10 text-[#16A34A]"
-    : account.status === "blocked"
+    : account.accountStatus === "Blocked"
       ? "bg-[#E53935]/10 text-[#E53935]"
       : "bg-[#6B7280]/10 text-[#6B7280]";
 
-  const validationChecks = [
-    { label: "Account number format valid", passed: true },
-    { label: "Mapped to Alevate category", passed: !!account.alevateMapping },
-    { label: "Active in at least one entity", passed: account.entityAssignments.some(e => e.status === "active") },
-  ];
+  const erpBadgeColor = ERP_BADGE_COLORS[account.erpSystemId] || "bg-muted text-muted-foreground";
 
   return (
     <div className="space-y-6" data-testid="page-gl-account-detail">
@@ -143,28 +194,31 @@ export default function GLAccountDetail() {
               >
                 {copiedId ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{account.erp}</Badge>
+              <Badge className={`${erpBadgeColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-erp">
+                {account.erpSystemId}
+              </Badge>
               <Badge className={`${statusColor} border-0 no-default-hover-elevate no-default-active-elevate`} data-testid="badge-status">
-                {account.status === "active" ? "Active" : account.status === "blocked" ? "Blocked" : "Inactive"}
+                {account.accountStatus}
               </Badge>
             </div>
             <p className="text-muted-foreground text-sm mt-0.5" data-testid="text-description">{account.description}</p>
             <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground flex-wrap">
               <span>{account.accountType}</span>
               <span>{account.accountGroup}</span>
-              <span>Valid from {formatDate(account.validFromDate)}</span>
-              {account.isControlAccount && <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 no-default-hover-elevate no-default-active-elevate">Control Account</Badge>}
+              {account.validFrom && <span>Valid from {formatDate(account.validFrom)}</span>}
+              {account.isControlAccount && (
+                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 no-default-hover-elevate no-default-active-elevate">
+                  <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />
+                  Control Account
+                </Badge>
+              )}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => setErpChangeOpen(true)} data-testid="button-request-erp-change">
-            <Lock className="h-4 w-4 mr-1.5" />
-            Request ERP Change
-          </Button>
-          <Button variant="outline" data-testid="button-edit">
-            <Edit className="h-4 w-4 mr-1.5" />
-            Edit
+          <Button variant="outline" data-testid="button-export">
+            <Download className="h-4 w-4 mr-1.5" />
+            Export
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -173,25 +227,14 @@ export default function GLAccountDetail() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem>
-                <ExternalLink className="h-4 w-4 mr-2" />
-                View in ERP
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Copy className="h-4 w-4 mr-2" />
-                Duplicate Account
+              <DropdownMenuItem data-testid="menu-view-linked-invoices">
+                <FileText className="h-4 w-4 mr-2" />
+                View Linked Invoices
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
-
-      <RequestERPChangeModal
-        open={erpChangeOpen}
-        onOpenChange={setErpChangeOpen}
-        entityType="GL Account"
-        entityId={account.accountNumber}
-      />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {kpis.map((kpi) => (
@@ -200,7 +243,7 @@ export default function GLAccountDetail() {
               <kpi.icon className="h-4 w-4 text-muted-foreground" />
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
-            <p className={`text-lg font-bold ${kpi.label === "Validation" && account.status === "blocked" ? "text-[#E53935]" : "text-foreground"}`}>
+            <p className={`text-lg font-bold ${"isNegative" in kpi && kpi.isNegative ? "text-[#E53935]" : "text-foreground"}`}>
               {kpi.value}
             </p>
             {kpi.sub && <p className="text-xs text-muted-foreground">{kpi.sub}</p>}
@@ -243,10 +286,22 @@ export default function GLAccountDetail() {
                 <LockedField label="Description" value={account.description} />
                 <LockedField label="Account Type" value={account.accountType} />
                 <LockedField label="Account Group" value={account.accountGroup} />
-                <LockedField label="Primary Company Code" value={account.companyCode} />
-                <LockedField label="Valid From" value={formatDate(account.validFromDate)} />
-                <LockedField label="Valid To" value={account.validToDate ? formatDate(account.validToDate) : "No expiry"} />
-                {account.isControlAccount && <LockedField label="Reconciliation Account" value={account.reconciliationAccount || "N/A"} />}
+                <LockedField label="Account Currency" value={account.accountCurrency || "\u2014"} />
+                <LockedField label="Primary Company Code" value={account.primaryCompanyCode} />
+                <LockedField label="Valid From" value={account.validFrom ? formatDate(account.validFrom) : "\u2014"} />
+                <LockedField label="Valid To" value={account.validTo ? formatDate(account.validTo) : "No expiry"} />
+                <LockedField label="Control Account" value={account.isControlAccount ? "Yes" : "No"} />
+                {account.isControlAccount && (
+                  <div className="flex items-center justify-between py-2.5 border-b last:border-b-0">
+                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
+                      <AlertTriangle className="h-3 w-3 text-[#F59E0B]" />
+                      Control Account Warning
+                    </span>
+                    <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate bg-[#F59E0B]/10 text-[#F59E0B] border-0">
+                      Restricted Posting
+                    </Badge>
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -266,13 +321,17 @@ export default function GLAccountDetail() {
                   </TableHeader>
                   <TableBody>
                     {account.entityAssignments.map((entity) => (
-                      <TableRow key={entity.code} data-testid={`row-entity-${entity.code}`}>
-                        <TableCell className="font-mono text-sm font-medium">{entity.code}</TableCell>
-                        <TableCell className="text-sm">{entity.name}</TableCell>
-                        <TableCell><Badge variant="outline" className="no-default-hover-elevate no-default-active-elevate">{entity.erp}</Badge></TableCell>
+                      <TableRow key={entity.entityCode} data-testid={`row-entity-${entity.entityCode}`}>
+                        <TableCell className="font-mono text-sm font-medium">{entity.entityCode}</TableCell>
+                        <TableCell className="text-sm">{entity.entityName}</TableCell>
                         <TableCell>
-                          <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
-                            {entity.status === "active" ? "Active" : "Blocked"}
+                          <Badge className={`${ERP_BADGE_COLORS[entity.erpSystemId] || "bg-muted text-muted-foreground"} border-0 no-default-hover-elevate no-default-active-elevate`}>
+                            {entity.erpSystemId}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary" className={`border-0 no-default-hover-elevate no-default-active-elevate ${entity.status === "Active" ? "bg-[#16A34A]/10 text-[#16A34A]" : "bg-[#E53935]/10 text-[#E53935]"}`}>
+                            {entity.status}
                           </Badge>
                         </TableCell>
                       </TableRow>
@@ -281,76 +340,108 @@ export default function GLAccountDetail() {
                 </Table>
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
-                <CardTitle className="text-base">Posting Configuration</CardTitle>
-                <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
-              </CardHeader>
-              <CardContent>
-                <LockedField label="Tax Category" value={account.taxCategory} />
-                <LockedField label="Posting Restrictions" value={account.postingRestrictions} />
-                <LockedField label="Currency Restrictions" value={account.currencyRestrictions} />
-                <LockedField label="Control Account" value={account.isControlAccount ? "Yes" : "No"} />
-              </CardContent>
-            </Card>
           </div>
 
           <div className="space-y-6">
-            {account.accountType === "P&L" && account.budgetAmount !== null && account.budgetConsumed !== null && (
-              <Card data-testid="card-budget-configuration">
-                <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
-                  <CardTitle className="text-base">Budget Configuration</CardTitle>
-                  <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">ERP Managed</Badge>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
-                      <Lock className="h-3 w-3" />
-                      Budget Amount
-                    </span>
-                    <span className="text-sm font-semibold" data-testid="text-budget-amount">{formatCurrencyValue(account.budgetAmount)}</span>
+            <Card data-testid="card-budget-configuration">
+              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
+                <CardTitle className="text-base">Budget Configuration</CardTitle>
+                {!editingBudget ? (
+                  <Button size="sm" variant="ghost" onClick={handleStartEditBudget} data-testid="button-edit-budget">
+                    <Edit className="h-3.5 w-3.5 mr-1" />
+                    Edit
+                  </Button>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <Button size="sm" variant="ghost" onClick={handleSaveBudget} data-testid="button-save-budget">
+                      <Save className="h-3.5 w-3.5 mr-1" />
+                      Save
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={handleCancelBudget} data-testid="button-cancel-budget">
+                      <X className="h-3.5 w-3.5 mr-1" />
+                      Cancel
+                    </Button>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
-                      <Lock className="h-3 w-3" />
-                      Budget Period
-                    </span>
-                    <span className="text-sm font-semibold" data-testid="text-budget-period">{account.budgetPeriod ? account.budgetPeriod.charAt(0).toUpperCase() + account.budgetPeriod.slice(1) : "\u2014"}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground flex items-center gap-1.5">
-                      <Lock className="h-3 w-3" />
-                      Consumed Amount
-                    </span>
-                    <span className="text-sm font-semibold" data-testid="text-budget-consumed">{formatCurrencyValue(account.budgetConsumed)}</span>
-                  </div>
-                  {(() => {
-                    const pct = Math.round((account.budgetConsumed! / account.budgetAmount!) * 100);
-                    const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
-                    const barColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
-                    const remaining = account.budgetAmount! - account.budgetConsumed!;
-                    return (
-                      <>
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm text-muted-foreground">Consumed %</span>
-                            <span className={`text-sm font-semibold ${colorClass}`} data-testid="text-budget-pct">{pct}%</span>
+                )}
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {editingBudget ? (
+                  <>
+                    <div className="space-y-1.5">
+                      <label className="text-sm text-muted-foreground">Budget Amount</label>
+                      <Input
+                        type="number"
+                        value={budgetAmountEdit}
+                        onChange={(e) => setBudgetAmountEdit(e.target.value)}
+                        data-testid="input-budget-amount"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-sm text-muted-foreground">Budget Period</label>
+                      <Select value={budgetPeriodEdit} onValueChange={setBudgetPeriodEdit}>
+                        <SelectTrigger data-testid="select-budget-period">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Annual">Annual</SelectItem>
+                          <SelectItem value="Quarterly">Quarterly</SelectItem>
+                          <SelectItem value="Monthly">Monthly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Budget Amount</span>
+                      <span className="text-sm font-semibold" data-testid="text-budget-amount">
+                        {account.budgetAmount != null ? formatCurrencyValue(account.budgetAmount) : "\u2014"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Budget Period</span>
+                      <span className="text-sm font-semibold" data-testid="text-budget-period">
+                        {account.budgetPeriod || "\u2014"}
+                      </span>
+                    </div>
+                  </>
+                )}
+                {account.budgetAmount != null && account.budgetConsumed != null && (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">Consumed Amount</span>
+                      <span className="text-sm font-semibold" data-testid="text-budget-consumed">{formatCurrencyValue(account.budgetConsumed)}</span>
+                    </div>
+                    {(() => {
+                      const pct = Math.round((account.budgetConsumed / account.budgetAmount) * 100);
+                      const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
+                      const barColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
+                      const remaining = account.budgetAmount - account.budgetConsumed;
+                      return (
+                        <>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm text-muted-foreground">Consumed %</span>
+                              <span className={`text-sm font-semibold ${colorClass}`} data-testid="text-budget-pct">{pct}%</span>
+                            </div>
+                            <Progress value={Math.min(pct, 100)} className={`h-2 ${barColor}`} data-testid="progress-budget" />
                           </div>
-                          <Progress value={Math.min(pct, 100)} className={`h-2 ${barColor}`} data-testid="progress-budget" />
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-muted-foreground">Remaining Budget</span>
-                          <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : "text-foreground"}`} data-testid="text-budget-remaining">
-                            {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining))}` : formatCurrencyValue(remaining)}
-                          </span>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </CardContent>
-              </Card>
-            )}
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-muted-foreground">Remaining Budget</span>
+                            <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : "text-foreground"}`} data-testid="text-budget-remaining">
+                              {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining))}` : formatCurrencyValue(remaining)}
+                            </span>
+                          </div>
+                        </>
+                      );
+                    })()}
+                  </>
+                )}
+                {account.budgetAmount == null && !editingBudget && (
+                  <p className="text-sm text-muted-foreground text-center py-2">No budget configured</p>
+                )}
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader className="pb-4">
@@ -359,38 +450,20 @@ export default function GLAccountDetail() {
               <CardContent className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Postings YTD</span>
-                  <span className="text-sm font-semibold">{formatNumber(account.usageYTD)}</span>
+                  <span className="text-sm font-semibold">{formatNumber(account.usageYtd)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Posted Value YTD</span>
-                  <span className="text-sm font-semibold">{formatCurrencyValue(account.postedValueYTD)}</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(account.postedValueYtd)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Avg Transaction</span>
-                  <span className="text-sm font-semibold">{formatCurrencyValue(account.avgTransactionValue)}</span>
+                  <span className="text-sm font-semibold">{formatCurrencyValue(account.avgTransaction)}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-muted-foreground">Last Used</span>
-                  <span className="text-sm font-semibold">{formatDate(account.lastUsedDate)}</span>
+                  <span className="text-sm font-semibold">{account.lastUsed ? formatDate(account.lastUsed) : "\u2014"}</span>
                 </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-base">Validation Status</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {validationChecks.map((check) => (
-                  <div key={check.label} className="flex items-center gap-2" data-testid={`validation-${check.label.toLowerCase().replace(/\s+/g, '-')}`}>
-                    {check.passed ? (
-                      <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-                    ) : (
-                      <XCircle className="h-4 w-4 text-[#E53935]" />
-                    )}
-                    <span className="text-sm">{check.label}</span>
-                  </div>
-                ))}
               </CardContent>
             </Card>
 
@@ -398,7 +471,7 @@ export default function GLAccountDetail() {
               <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
                 <CardTitle className="text-base">Recent Postings</CardTitle>
                 {account.recentPostings.length > 0 && (
-                  <span className="text-xs text-muted-foreground">{account.recentPostings.length} most recent</span>
+                  <span className="text-xs text-muted-foreground">{Math.min(account.recentPostings.length, 5)} most recent</span>
                 )}
               </CardHeader>
               <CardContent>
@@ -419,65 +492,7 @@ export default function GLAccountDetail() {
                 )}
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader className="pb-4">
-                <CardTitle className="text-base">Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button variant="outline" className="w-full justify-start" data-testid="button-view-in-erp">
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  View in ERP
-                </Button>
-                <Button variant="outline" className="w-full justify-start" data-testid="button-run-validation">
-                  <ShieldCheck className="h-4 w-4 mr-2" />
-                  Run Validation
-                </Button>
-                <Button variant="outline" className="w-full justify-start" data-testid="button-view-postings">
-                  <FileText className="h-4 w-4 mr-2" />
-                  View All Postings
-                </Button>
-              </CardContent>
-            </Card>
           </div>
-        </div>
-      )}
-
-      {activeTab === "configuration" && (
-        <div className="space-y-6" data-testid="tab-content-configuration">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
-              <CardTitle className="text-base">ERP Configuration</CardTitle>
-              <Badge variant="secondary" className="text-[10px] no-default-hover-elevate no-default-active-elevate">Read Only</Badge>
-            </CardHeader>
-            <CardContent>
-              <LockedField label="ERP System" value={account.erp} />
-              <LockedField label="Account Number" value={account.accountNumber} />
-              <LockedField label="Account Group" value={account.accountGroup} />
-              <LockedField label="Account Type" value={account.accountType} />
-              <LockedField label="Tax Category" value={account.taxCategory} />
-              <LockedField label="Posting Restrictions" value={account.postingRestrictions} />
-              <LockedField label="Currency Restrictions" value={account.currencyRestrictions} />
-              <LockedField label="Control Account" value={account.isControlAccount ? "Yes" : "No"} />
-              {account.reconciliationAccount && <LockedField label="Reconciliation Account" value={account.reconciliationAccount} />}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="text-base">Alevate Mapping</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between py-2.5">
-                <span className="text-sm text-muted-foreground">Alevate Category</span>
-                <span className="text-sm font-medium">{account.alevateMapping || "Not mapped"}</span>
-              </div>
-              <div className="flex items-center justify-between py-2.5 border-t">
-                <span className="text-sm text-muted-foreground">Created Date</span>
-                <span className="text-sm font-medium">{formatDate(account.createdDate)}</span>
-              </div>
-            </CardContent>
-          </Card>
         </div>
       )}
 

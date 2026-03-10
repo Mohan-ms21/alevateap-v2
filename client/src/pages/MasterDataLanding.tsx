@@ -262,7 +262,7 @@ export default function MasterDataLanding() {
       });
     }
 
-    const blockedGLAccounts = glAccountsData.filter(a => a.status === "blocked");
+    const blockedGLAccounts = glAccountsData.filter(a => a.accountStatus === "Blocked");
     if (blockedGLAccounts.length > 0) {
       issues.push({
         severity: "critical",
@@ -274,7 +274,7 @@ export default function MasterDataLanding() {
       });
     }
 
-    const glOverruns = glAccountsData.filter(a => a.budgetAmount !== null && a.budgetConsumed !== null && a.budgetConsumed > a.budgetAmount);
+    const glOverruns = glAccountsData.filter(a => a.budgetAmount != null && a.budgetConsumed != null && a.budgetConsumed > a.budgetAmount);
     const ccOverruns = costCentersData.filter(c => c.budgetAmount !== null && c.budgetConsumed !== null && c.budgetConsumed > c.budgetAmount);
     const totalOverruns = glOverruns.length + ccOverruns.length;
     if (totalOverruns > 0) {
