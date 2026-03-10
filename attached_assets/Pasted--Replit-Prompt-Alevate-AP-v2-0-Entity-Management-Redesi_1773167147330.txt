@@ -1,0 +1,569 @@
+# Replit Prompt — Alevate AP v2.0
+## Entity Management Redesign + Master Data Navigation & Grouping Update
+
+---
+
+## Context & Scope
+
+This prompt covers three related changes:
+
+1. **Move Entity Management** from Settings into Master Data
+2. **Redesign Entity Management** to reflect ERP-agnostic product vision
+3. **Update Master Data landing page grouping** — rename "Payment Configuration"
+   to "Payment Reference" and add Entity Management to the structure
+4. **Update left navigation** to reflect the moved entity
+
+These changes affect: left nav, Settings landing page, Master Data landing page,
+and the Entity Management page itself. No invoice, supplier, PO, or coding dimension
+pages are in scope.
+
+---
+
+## Change 1 — Move Entity Management from Settings to Master Data
+
+### Navigation Update
+
+**Remove from Settings:**
+- Remove the "Entity Management" card from the Settings landing page (`/settings`)
+- Remove Company Codes, Business Units, Legal Entities tag chips from that card
+- The Settings landing page now has 6 cards: Global Settings, Field Settings,
+  ERP Integration, AI Assisted Onboarding, User & Roles, Master Data
+  (keep the Master Data card in Settings only as a shortcut link if it exists —
+  otherwise remove entirely)
+
+**Add to Master Data navigation:**
+In the left nav, under the "MASTER DATA" section label, add "Entities" as a nav item.
+
+Updated left nav structure under MASTER DATA section:
+```
+MASTER DATA
+  Suppliers
+  Purchase Orders
+  Master Data          ← existing landing page link (or keep as section label)
+  Entities             ← NEW — was "Entity Management" in Settings
+```
+
+Route: `/master-data/entities` (was `/settings/entity-management`)
+Add a 301 redirect from `/settings/entity-management` → `/master-data/entities`
+
+**Why this move is correct:**
+Settings contains Alevate behavioural configuration (AI thresholds, field rules,
+user roles). Entity Management contains organisational reference data synced from
+ERP — company codes, legal entities, subsidiaries. This is master data by definition:
+every invoice, supplier, PO, and coding dimension in Alevate is scoped to an entity.
+It belongs alongside the other ERP-sourced reference data, not alongside AI settings.
+
+---
+
+## Change 2 — Redesign Entity Management Page
+
+### Core Design Principles for This Page
+
+- ERP is the source of truth for all entity/company code data
+- Alevate syncs entities from ERP on schedule or via OpenAPI push
+- ERP-synced entities are READ-ONLY in Alevate (lock icon, no edit/delete)
+- Alevate-managed entities (manually created) are editable and deletable, clearly
+  labelled with an "Alevate" badge
+- The three-tab structure (Company Codes / Business Units / Legal Entities) is
+  replaced with a single unified "Entities" table — these are the same concept
+  with ERP-specific names, normalised into Alevate's common model
+- No raw ERP codes or terminology in the UI — AP-meaningful labels throughout
+
+### ERP Terminology Normalisation
+
+The concept of "a distinct organisational unit that Alevate processes invoices for"
+has different names across ERPs:
+
+| ERP | Their Term | Alevate Label |
+|---|---|---|
+| SAP S/4HANA / ECC | Company Code (Buchungskreis) | Entity |
+| Oracle Fusion | Legal Entity | Entity |
+| NetSuite | Subsidiary | Entity |
+| Microsoft D365 | Legal Entity | Entity |
+| Infor LN/M3 | Enterprise Unit | Entity |
+| Odoo | Company | Entity |
+
+Alevate displays "Entity" universally. The ERP's native term is shown only as a
+tooltip on the ERP badge: "In SAP, this is called a Company Code."
+
+---
+
+### Page Header
+
+```
+Breadcrumb: Master Data / Entities
+
+Title:    "Entities"
+Subtitle: "Organisational units synced from your ERP systems"
+Icon:     Building/organisation icon
+
+Top-right actions:
+  - Last synced: [timestamp]  ← green dot (live) or amber dot (stale >1h)
+  - [Sync Now]                ← triggers immediate ERP sync
+  - [Export]                  ← exports as CSV/XLSX
+  - [+ Add Entity]            ← creates an Alevate-managed entity (see modal spec below)
+```
+
+---
+
+### KPI Summary Strip (4 tiles)
+
+```
+┌──────────────────┬──────────────────┬──────────────────┬──────────────────┐
+│ Total Entities   │ Active Entities  │ Multi-ERP        │ Alevate-Managed  │
+│ [COUNT]          │ [COUNT]          │ Entities         │ [COUNT]          │
+│ Across all ERPs  │ Processing live  │ [COUNT]          │ Manually added   │
+│                  │                  │ In 2+ ERPs       │                  │
+└──────────────────┴──────────────────┴──────────────────┴──────────────────┘
+```
+
+**Total Entities:** COUNT of all entities (ERP-synced + Alevate-managed).
+Sub-label: "Across all ERPs".
+
+**Active Entities:** COUNT where `entityStatus = "Active"`.
+Sub-label: "Processing live".
+
+**Multi-ERP Entities:** COUNT of entities that appear in 2 or more connected ERP
+systems (same legal entity registered in SAP and Oracle, for example).
+Sub-label: "In 2+ ERPs". Amber when > 0 — signals potential duplicate processing risk.
+Click: filters table to multi-ERP entities.
+
+**Alevate-Managed:** COUNT where `source = "Alevate"` (manually created, not ERP-synced).
+Sub-label: "Manually added". Amber when > 0 — signals entities not yet confirmed in ERP.
+Click: filters table to Alevate-managed entities.
+
+---
+
+### Filters & Search
+
+```
+[Search by entity code or name...]   [All ERPs ▼]   [All Entities ▼]
+```
+
+- Search: `entityCode`, `entityName`, `country`. Debounced 300ms.
+- All ERPs dropdown: All ERPs | SAP | Oracle | NetSuite | D365 | Infor | Odoo |
+  Alevate-Managed
+- All Entities dropdown: All Entities | Active | Inactive | Multi-ERP | Alevate-Managed
+
+---
+
+### Entities Table
+
+Single unified table. No tabs. Remove the Company Codes / Business Units /
+Legal Entities tab structure entirely.
+
+| Column | Field | Notes |
+|---|---|---|
+| Entity Code | `entityCode` | Bold monospace. e.g. "1000", "US01", "BU-CORP". Copy icon. |
+| Entity Name | `entityName` | e.g. "Serrala US Inc." |
+| ERP | `erpSystemId` | Colour-coded badge: SAP=blue, Oracle=red, NetSuite=cyan, D365=green, Infor=indigo, Odoo=orange. "Alevate" badge (pink) for manually created entities. Tooltip on badge: "In SAP, this is called a Company Code." (dynamically substituted per ERP). |
+| Country | `country` | Flag emoji + country name. "Global" only for Alevate-managed entities with no geo scope. |
+| Currency | `currency` | ISO 3-letter code. e.g. "USD", "EUR", "GBP". |
+| Type | `entityType` | Pill: Company Code (blue) \| Subsidiary (teal) \| Business Unit (grey) \| Legal Entity (indigo). These are Alevate's normalised entity type taxonomy — see below. |
+| Status | `entityStatus` | Active (green pill) \| Inactive (grey pill) |
+| Source | `source` | "ERP" with lock icon (🔒) for ERP-synced \| "Alevate" with edit icon for manually created |
+| Actions | — | See below |
+
+**Default sort:** Entity Code ascending.
+
+**Row actions (... menu):**
+
+For ERP-synced entities (`source = "ERP"`):
+```
+- View Entity Detail     ← future: full detail page (not in scope this prompt)
+- View Linked Invoices   ← invoices filtered to this entity
+- View Linked Suppliers  ← suppliers active in this entity
+```
+NO edit or delete for ERP-synced entities. If a user needs to change an ERP entity,
+the only option is to make the change in ERP and wait for sync.
+
+For Alevate-managed entities (`source = "Alevate"`):
+```
+- Edit Entity
+- View Linked Invoices
+- View Linked Suppliers
+- Delete Entity          ← destructive, red text, confirmation dialog required
+```
+
+---
+
+### Entity Type Taxonomy
+
+Alevate normalises ERP-specific entity type concepts:
+
+| Alevate `entityType` | Pill | ERP Source Mapping |
+|---|---|---|
+| `CompanyCode` | "Company Code" — blue | SAP: Buchungskreis. The primary financial posting entity. |
+| `LegalEntity` | "Legal Entity" — indigo | Oracle / D365 / NetSuite: the legal incorporation entity. |
+| `Subsidiary` | "Subsidiary" — teal | NetSuite: child company. Also used for sub-entities in Infor/Odoo. |
+| `BusinessUnit` | "Business Unit" — grey | Cross-ERP: internal divisional grouping. Not a legal entity. |
+
+These four types are sufficient to cover all six target ERPs. The type determines
+what the entity *is* — not where it came from.
+
+---
+
+### Add Entity Modal (Alevate-Managed Entities)
+
+When "+ Add Entity" is clicked, show a modal with the following fields:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Add Entity                                                   │
+│  Create an Alevate-managed entity. This will not create a    │
+│  record in your ERP system.                                   │
+│                                                               │
+│  [!] Alevate-managed entities are not synced to ERP.         │
+│      Once your ERP is configured, link this entity to your   │
+│      ERP system to enable full sync.                         │
+│                                                               │
+│  Entity Code *        [________________]  e.g. 5000          │
+│  Entity Name *        [________________________________]      │
+│  Entity Type *        [Company Code ▼]                        │
+│                       Company Code | Legal Entity |           │
+│                       Subsidiary | Business Unit              │
+│  Country              [________________]  e.g. Japan         │
+│  Currency             [___]  e.g. JPY                        │
+│  ERP System           [Not linked ▼]                         │
+│                       Not linked | SAP | Oracle | NetSuite | │
+│                       D365 | Infor | Odoo                    │
+│                                                               │
+│  [Cancel]                         [Add Entity] ← pink button │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Validation:**
+- Entity Code: required, max 20 chars, alphanumeric + hyphens only
+- Entity Name: required, max 100 chars
+- Entity Type: required, dropdown
+- Currency: optional, must be valid ISO 4217 code if provided
+- ERP System: optional — if set, shows informational note: "Linking to [ERP] will
+  not create a record there. It only helps Alevate associate this entity with your
+  ERP connection for future syncing."
+
+**On save:** entity appears in table with "Alevate" badge in Source column.
+Toast: "Entity [code] added successfully."
+Activity log entry created.
+
+---
+
+### Edit Entity Modal (Alevate-Managed Only)
+
+Same fields as Add modal, pre-populated. Entity Code is NOT editable after creation
+(it's the primary key — changing it would break all linked invoice references).
+Show Entity Code as read-only with a note: "Entity code cannot be changed after creation."
+
+---
+
+### Delete Confirmation Dialog
+
+```
+"Delete entity [code] — [name]?
+
+This entity is not linked to any ERP system. Deleting it will remove it from
+Alevate permanently. Any invoices currently assigned to this entity will lose
+their entity reference.
+
+[N invoices] are currently assigned to this entity.  ← shown only if N > 0
+
+[Cancel]   [Delete Entity]  ← red destructive button
+```
+
+If N invoices > 0: disable the Delete button and show: "Cannot delete — this entity
+has active invoice references. Reassign those invoices first."
+
+---
+
+### Empty State
+
+If no entities have been synced and none manually created:
+
+```
+[Building icon, large, muted]
+No entities configured yet.
+
+Connect an ERP system to sync your company codes and legal entities automatically,
+or add entities manually to get started.
+
+[Connect ERP →]   [+ Add Entity]
+```
+
+"Connect ERP →" navigates to Settings > ERP Integration.
+
+---
+
+### Mock Data
+
+Replace the current mock data (Serrala US Inc., Serrala GmbH, etc.) with this
+richer dataset that demonstrates multi-ERP, multiple entity types, and one
+Alevate-managed entity:
+
+```typescript
+const mockEntities: Entity[] = [
+  {
+    entityCode: "US01",
+    entityName: "Acme Corp US HQ",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",
+    country: "United States",
+    currency: "USD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z"
+  },
+  {
+    entityCode: "US02",
+    entityName: "Acme Corp US West",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",
+    country: "United States",
+    currency: "USD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z"
+  },
+  {
+    entityCode: "UK01",
+    entityName: "Acme Corp UK Ltd",
+    entityType: "LegalEntity",
+    erpSystemId: "Oracle",
+    country: "United Kingdom",
+    currency: "GBP",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T08:30:00Z"
+  },
+  {
+    entityCode: "DE01",
+    entityName: "Acme GmbH Germany",
+    entityType: "LegalEntity",
+    erpSystemId: "SAP",
+    country: "Germany",
+    currency: "EUR",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z"
+  },
+  {
+    entityCode: "CA01",
+    entityName: "Acme Canada Ltd",
+    entityType: "LegalEntity",
+    erpSystemId: "SAP",
+    country: "Canada",
+    currency: "CAD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z"
+  },
+  {
+    entityCode: "SG01",
+    entityName: "Acme Singapore Pte Ltd",
+    entityType: "Subsidiary",
+    erpSystemId: "NetSuite",
+    country: "Singapore",
+    currency: "SGD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T07:45:00Z"
+  },
+  {
+    entityCode: "UK01",           // Same code — exists in BOTH SAP and Oracle
+    entityName: "Acme Corp UK Ltd",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",           // UK entity in SAP as well
+    country: "United Kingdom",
+    currency: "GBP",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    isMultiERP: true              // Flag for Multi-ERP KPI card
+  },
+  {
+    entityCode: "AU-PILOT",
+    entityName: "Acme Australia (Pilot)",
+    entityType: "CompanyCode",
+    erpSystemId: null,            // Not yet in ERP
+    country: "Australia",
+    currency: "AUD",
+    entityStatus: "Active",
+    source: "Alevate",            // Manually created
+    lastSyncedAt: null
+  }
+]
+```
+
+KPI card values from this mock data:
+- Total Entities: 8
+- Active Entities: 8
+- Multi-ERP Entities: 1 (UK01 appears in both SAP and Oracle)
+- Alevate-Managed: 1 (AU-PILOT)
+
+---
+
+## Change 3 — Master Data Landing Page: Update Groupings
+
+Apply two updates to the Master Data landing page restructure (from the previous
+Master Data Restructure prompt):
+
+### 3a — Rename "Payment Configuration" → "Payment Reference"
+
+**Section label:** "Payment Reference"
+**Section subtitle:** "Payment terms, methods, and currencies used for invoice validation and supplier setup"
+
+**Reason this matters:**
+"Payment Configuration" implies Alevate configures or manages payment execution.
+Alevate AP does not execute payments — it processes, validates, and approves invoices.
+Currencies, Payment Methods, and Payment Terms are **reference data** that Alevate
+reads to understand invoice context: payment terms drive due date calculations,
+payment methods appear on supplier records for routing context, currencies are used
+for conversion and validation. "Payment Reference" accurately describes their role.
+
+### 3b — Add "Entities" to the Master Data landing page
+
+Add a fourth section below the existing three:
+
+**Section label:** "Organisation"
+**Section subtitle:** "Legal entities and company codes that define your AP processing scope"
+
+One entity card:
+
+```
+┌─────────────────────────────┐
+│  Entities                   │
+│                             │
+│  Company codes, legal       │
+│  entities, and subsidiaries │
+│  across your ERP systems    │
+│                             │
+│  [N] records   [timestamp]  │
+└─────────────────────────────┘
+```
+
+**Why a separate "Organisation" section rather than adding Entities to Coding Dimensions:**
+Entities (company codes, legal entities) are not coding dimensions — they don't appear
+as line-item assignments on invoices. They are the *scope* within which all AP processing
+happens. They sit at a higher level of the organisational hierarchy than cost centers or
+GL accounts. Giving them their own section signals this correctly.
+
+---
+
+## Change 4 — Left Navigation Update
+
+The left nav "MASTER DATA" section currently shows:
+```
+MASTER DATA
+  Suppliers
+  Purchase Orders
+  Master Data (or Chart of Accounts)
+```
+
+Update to:
+```
+MASTER DATA
+  Suppliers
+  Purchase Orders
+  Coding Dimensions    ← links to /master-data (landing page, scrolled to section)
+  Entities             ← links to /master-data/entities  (NEW)
+```
+
+Or, if the nav currently uses a flat list of all Master Data sub-items, restructure
+to match Image 2's pattern (section label + key items) and add Entities as a nav item.
+
+The nav should NOT list all 9 coding dimension entities individually — that would make
+the nav unnavigable. The Master Data landing page is the right place for that grid.
+The nav shows only the top-level entry points.
+
+**Remove "Entity Management" from the Settings nav** if it appears there.
+
+---
+
+## Change 5 — Settings Landing Page Update
+
+Remove the "Entity Management" card from `/settings`.
+
+The Settings landing page now shows 6 cards in a 3×2 grid:
+
+```
+┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+│ Global Settings │  │ Field Settings  │  │ ERP Integration │
+└─────────────────┘  └─────────────────┘  └─────────────────┘
+┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+│ AI Assisted     │  │ User & Roles    │  │ [Future]        │
+│ Onboarding      │  │                 │  │                 │
+└─────────────────┘  └─────────────────┘  └─────────────────┘
+```
+
+If only 5 non-future cards remain, leave the 6th slot empty or show a
+"Coming Soon" placeholder. Do not reflow into a different grid shape.
+
+---
+
+## Data Model
+
+```typescript
+interface Entity {
+  // ERP-owned (read-only when source = "ERP")
+  entityCode: string               // Primary key. e.g. "US01", "1000", "SG01"
+  entityName: string               // Display name. e.g. "Acme Corp US HQ"
+  entityType: "CompanyCode"        // Normalised from ERP-specific type
+            | "LegalEntity"
+            | "Subsidiary"
+            | "BusinessUnit"
+  country?: string                 // Country name or ISO code
+  currency?: string                // ISO 4217 currency code
+  entityStatus: "Active" | "Inactive"
+  erpSystemId: "SAP" | "Oracle" | "NetSuite"   // null for Alevate-managed
+             | "D365" | "Infor" | "Odoo" | null
+  lastSyncedAt?: string            // null for Alevate-managed
+  isMultiERP?: boolean             // true when same entityCode exists in 2+ ERPs
+
+  // Alevate metadata
+  source: "ERP" | "Alevate"       // "ERP" = synced, "Alevate" = manually created
+  createdAt?: string               // set when source = "Alevate"
+  createdBy?: string               // user who manually created it
+}
+```
+
+---
+
+## Summary of All Changes
+
+| # | Change | Location | Type |
+|---|---|---|---|
+| 1 | Move Entity Management from Settings → Master Data | Left nav, Settings landing, Master Data landing | Move |
+| 2 | Rename to "Entities", new route `/master-data/entities` | Breadcrumbs, page title, nav | Rename |
+| 3 | Remove Company Codes / Business Units / Legal Entities tabs | Entity Management page | Remove |
+| 4 | Single unified Entities table with ERP badge, Type pill, Source column | Entity Management page | Redesign |
+| 5 | ERP-synced entities: lock icon, no edit/delete | Entity Management page | Redesign |
+| 6 | Alevate-managed entities: editable, with "Alevate" badge and warning | Entity Management page | Redesign |
+| 7 | 4-tile KPI strip (Total, Active, Multi-ERP, Alevate-Managed) | Entity Management page | Redesign |
+| 8 | Add Entity modal: type selector, ERP link field, Alevate-only warning | Entity Management page | Redesign |
+| 9 | "Payment Configuration" → "Payment Reference" | Master Data landing page | Rename |
+| 10 | Add "Organisation" section with Entities card | Master Data landing page | Add |
+| 11 | Add Entities to left nav under MASTER DATA section | Left nav | Add |
+| 12 | Remove Entity Management card from Settings page | Settings landing page | Remove |
+
+---
+
+## Acceptance Criteria
+
+1. `/settings` page: no Entity Management card. 6 remaining cards layout correctly.
+2. Left nav MASTER DATA section: "Entities" nav item present, links to `/master-data/entities`.
+3. `/master-data/entities` page: correct breadcrumb (Master Data / Entities), title "Entities".
+4. Redirect: `/settings/entity-management` → 301 → `/master-data/entities`.
+5. Entity Management page: NO tabs (Company Codes / Business Units / Legal Entities removed).
+   Single unified table with columns: Entity Code, Entity Name, ERP, Country, Currency, Type, Status, Source, Actions.
+6. ERP-synced entities: Source column shows lock icon + "ERP". Row action menu has NO edit or delete options.
+7. Alevate-managed entities: Source column shows "Alevate" badge (pink). Row action menu has Edit and Delete.
+8. ERP badge on each row: colour-coded. Tooltip on hover: "In [ERP], this is called a [native term]."
+9. KPI strip: 4 tiles — Total Entities, Active Entities, Multi-ERP Entities, Alevate-Managed.
+   Multi-ERP and Alevate-Managed tiles are amber when > 0.
+10. "+ Add Entity" modal: all 6 fields present (Entity Code, Entity Name, Entity Type,
+    Country, Currency, ERP System). Warning banner about Alevate-only scope. Validation works.
+11. Delete: disabled when entity has active invoice references. Confirmation dialog shows
+    invoice count. Only available for Alevate-managed entities.
+12. Master Data landing page: section labels are "Coding Dimensions", "Tax & Compliance",
+    "Payment Reference" (NOT "Payment Configuration"), "Organisation".
+13. "Organisation" section: one card — Entities.
+14. Mock data: 8 entities across SAP, Oracle, NetSuite with 1 multi-ERP and 1 Alevate-managed.
+15. No console errors. No changes to any coding dimension entity pages.

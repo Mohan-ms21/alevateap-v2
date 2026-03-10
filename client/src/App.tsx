@@ -52,7 +52,7 @@ import PODetail from "@/pages/PODetail";
 import GlobalSettings from "@/pages/settings/GlobalSettings";
 import FieldSettings from "@/pages/settings/FieldSettings";
 import ERPIntegration from "@/pages/settings/ERPIntegration";
-import EntityManagement from "@/pages/settings/EntityManagement";
+import EntitiesList from "@/pages/master-data/EntitiesList";
 import UsersRoles from "@/pages/settings/UsersRoles";
 import MasterData from "@/pages/settings/MasterData";
 import GLAccounts from "@/pages/settings/master-data/GLAccounts";
@@ -105,6 +105,7 @@ function Router() {
       <Route path="/master-data/cost-centers" component={CostCentersList} />
       <Route path="/master-data/profit-centers/:centerId" component={ProfitCenterDetail} />
       <Route path="/master-data/profit-centers" component={ProfitCentersList} />
+      <Route path="/master-data/entities" component={EntitiesList} />
       <Route path="/master-data" component={MasterDataLanding} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />
       <Route path="/tax-codes" component={TaxCodes} />
@@ -113,7 +114,7 @@ function Router() {
       <Route path="/settings/global" component={GlobalSettings} />
       <Route path="/settings/fields" component={FieldSettings} />
       <Route path="/settings/erp-integration" component={ERPIntegration} />
-      <Route path="/settings/entity-management" component={EntityManagement} />
+      <Route path="/settings/entity-management">{() => <Redirect to="/master-data/entities" />}</Route>
       <Route path="/settings/users-roles" component={UsersRoles} />
       <Route path="/settings/master-data" component={MasterData} />
       <Route path="/settings/master-data/gl-accounts" component={GLAccounts} />

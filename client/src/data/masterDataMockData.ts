@@ -34,6 +34,7 @@ export const entitySummaries: EntitySummary[] = [
   { id: "currencies", title: "Currencies", slug: "currencies", description: "Currency codes and exchange rate configurations", icon: Coins, recordCount: 32, lastSyncTime: "Today, 08:00 AM", lastSyncMinutesAgo: 120, status: "active", validationErrors: 0, unmappedCodes: 0 },
   { id: "payment-methods", title: "Payment Methods", slug: "payment-methods", description: "Available payment methods for vendor payments", icon: CreditCard, recordCount: 12, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", validationErrors: 0, unmappedCodes: 1 },
   { id: "payment-terms", title: "Payment Terms", slug: "payment-terms", description: "Payment term configurations and discount conditions", icon: Clock, recordCount: 24, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", validationErrors: 0, unmappedCodes: 0 },
+  { id: "entities", title: "Entities", slug: "entities", description: "Company codes, legal entities, and subsidiaries across your ERP systems", icon: Building, recordCount: 8, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", validationErrors: 0, unmappedCodes: 0 },
 ];
 
 export interface CompanyCodeScope {
@@ -832,6 +833,124 @@ export const profitCentersData: ProfitCenterRecord[] = [
   { id: "PC-006", profitCenterCode: "PC-DIG-001", description: "Digital Solutions", controllingArea: "1000", segment: "Digital", responsiblePerson: "Sarah Johnson", companyCode: "US01", companyCodes: ["US01", "CA01"], status: "active", validFrom: "2023-01-01", validTo: null, erp: "SAP", usageYTD: 456, totalRevenueYTD: 22000000, totalCostYTD: 15000000, profitMargin: 31.8, budgetAmount: 25000000,  lastUsedDate: "2026-03-06", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
   { id: "PC-007", profitCenterCode: "PC-MEA-001", description: "Middle East & Africa", controllingArea: "4000", segment: "MEA", responsiblePerson: "David Kim", companyCode: "AE01", companyCodes: ["AE01"], status: "active", validFrom: "2022-01-01", validTo: null, erp: "Oracle", usageYTD: 189, totalRevenueYTD: 12000000, totalCostYTD: 10500000, profitMargin: 12.5, budgetAmount: 15000000,  lastUsedDate: "2026-03-05", entityAssignments: [{ code: "AE01", name: "Acme MEA FZE", erp: "Oracle", status: "active" }], activity: [{ date: "2026-03-08T07:00:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle EBS" }] },
   { id: "PC-008", profitCenterCode: "PC-LEGACY", description: "Legacy Profit Center", controllingArea: "1000", segment: "Legacy", responsiblePerson: "N/A", companyCode: "US01", companyCodes: ["US01"], status: "inactive", validFrom: "2018-01-01", validTo: "2025-12-31", erp: "SAP", usageYTD: 0, totalRevenueYTD: 0, totalCostYTD: 0, profitMargin: 0, budgetAmount: null,  lastUsedDate: "2025-03-15", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2025-12-31T00:00:00Z", action: "Deactivated", user: "System", details: "Legacy profit center deactivated" }] },
+];
+
+export interface Entity {
+  entityCode: string;
+  entityName: string;
+  entityType: "CompanyCode" | "LegalEntity" | "Subsidiary" | "BusinessUnit";
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo" | null;
+  country?: string;
+  currency?: string;
+  entityStatus: "Active" | "Inactive";
+  source: "ERP" | "Alevate";
+  lastSyncedAt?: string | null;
+  isMultiERP?: boolean;
+  createdAt?: string;
+  createdBy?: string;
+}
+
+export const ERP_NATIVE_TERMS: Record<string, string> = {
+  SAP: "Company Code",
+  Oracle: "Legal Entity",
+  NetSuite: "Subsidiary",
+  D365: "Legal Entity",
+  Infor: "Enterprise Unit",
+  Odoo: "Company",
+};
+
+export const mockEntities: Entity[] = [
+  {
+    entityCode: "US01",
+    entityName: "Acme Corp US HQ",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",
+    country: "United States",
+    currency: "USD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+  },
+  {
+    entityCode: "US02",
+    entityName: "Acme Corp US West",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",
+    country: "United States",
+    currency: "USD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+  },
+  {
+    entityCode: "UK01",
+    entityName: "Acme Corp UK Ltd",
+    entityType: "LegalEntity",
+    erpSystemId: "Oracle",
+    country: "United Kingdom",
+    currency: "GBP",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+  },
+  {
+    entityCode: "DE01",
+    entityName: "Acme GmbH Germany",
+    entityType: "LegalEntity",
+    erpSystemId: "SAP",
+    country: "Germany",
+    currency: "EUR",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+  },
+  {
+    entityCode: "CA01",
+    entityName: "Acme Canada Ltd",
+    entityType: "LegalEntity",
+    erpSystemId: "SAP",
+    country: "Canada",
+    currency: "CAD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+  },
+  {
+    entityCode: "SG01",
+    entityName: "Acme Singapore Pte Ltd",
+    entityType: "Subsidiary",
+    erpSystemId: "NetSuite",
+    country: "Singapore",
+    currency: "SGD",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T07:45:00Z",
+  },
+  {
+    entityCode: "UK01",
+    entityName: "Acme Corp UK Ltd",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",
+    country: "United Kingdom",
+    currency: "GBP",
+    entityStatus: "Active",
+    source: "ERP",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+    isMultiERP: true,
+  },
+  {
+    entityCode: "AU-PILOT",
+    entityName: "Acme Australia (Pilot)",
+    entityType: "CompanyCode",
+    erpSystemId: null,
+    country: "Australia",
+    currency: "AUD",
+    entityStatus: "Active",
+    source: "Alevate",
+    lastSyncedAt: null,
+    createdAt: "2026-02-15T10:00:00Z",
+    createdBy: "admin@acme.com",
+  },
 ];
 
 export const masterDataSummaryKPIs = {

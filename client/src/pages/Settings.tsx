@@ -32,7 +32,6 @@ interface SettingsCategory {
 const tagColorPalettes: Record<string, { bg: string; text: string }> = {
   "global": { bg: "#e352b4", text: "#ffffff" },      // Magenta/Purple
   "fields": { bg: "#04999a", text: "#ffffff" },      // Teal
-  "entity": { bg: "#2e9b9b", text: "#ffffff" },      // Medium Teal
   "master-data": { bg: "#a7d6e1", text: "#1a1a1a" }, // Light Teal
   "erp": { bg: "#b647a7", text: "#ffffff" },         // Purple/Pink
   "self-service": { bg: "#1e4c4f", text: "#ffffff" }, // Dark Teal
@@ -58,15 +57,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/fields",
     subItems: ["Standard Fields", "Custom Fields", "Field Validation Rules"],
     keywords: ["field", "custom", "standard", "validation", "invoice", "data"],
-  },
-  {
-    id: "entity",
-    title: "Entity Management",
-    description: "Manage company codes, business units, and organizational structure",
-    icon: Building2,
-    href: "/settings/entity-management",
-    subItems: ["Company Codes", "Business Units", "Legal Entities"],
-    keywords: ["company", "business", "unit", "entity", "organization", "structure", "code"],
   },
   {
     id: "master-data",

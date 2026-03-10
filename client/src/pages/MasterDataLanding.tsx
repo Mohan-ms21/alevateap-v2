@@ -32,7 +32,7 @@ import {
 } from "@/data/masterDataMockData";
 import type { EntitySummary } from "@/data/masterDataMockData";
 
-const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms"]);
+const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms", "entities"]);
 
 const sectionDefinitions = [
   {
@@ -46,9 +46,14 @@ const sectionDefinitions = [
     slugs: ["tax-codes"],
   },
   {
-    label: "Payment Configuration",
-    subtitle: "Rules and reference data governing how and when suppliers are paid",
+    label: "Payment Reference",
+    subtitle: "Payment terms, methods, and currencies used for invoice validation and supplier setup",
     slugs: ["currencies", "payment-methods", "payment-terms"],
+  },
+  {
+    label: "Organisation",
+    subtitle: "Legal entities and company codes that define your AP processing scope",
+    slugs: ["entities"],
   },
 ];
 
