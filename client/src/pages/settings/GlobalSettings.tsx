@@ -1323,7 +1323,12 @@ export default function GlobalSettings() {
                                 <Icon className={`h-4 w-4 ${isActive ? mode.iconColor : "text-muted-foreground"}`} />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold">{mode.label}</p>
+                                <div className="flex items-center gap-1.5">
+                                  <p className="text-sm font-semibold">{mode.label}</p>
+                                  {(mode.id === "ai-assisted" || mode.id === "ai-agents") && (
+                                    <span className="text-[9px] font-semibold px-1.5 py-0 rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white leading-4">Beta</span>
+                                  )}
+                                </div>
                                 <p className={`text-[10px] font-medium mt-0.5 ${isActive ? mode.iconColor : "text-muted-foreground"}`}>{mode.tagline}</p>
                               </div>
                             </div>
