@@ -1,0 +1,718 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data: Cost Centers — Redesign & Rationalisation
+
+---
+
+## Context & Principles
+
+This prompt redesigns the Cost Centers module within Master Data, applying the same
+ERP-agnostic, AP-meaningful, read-only principles established in the GL Accounts module.
+
+**Non-negotiable rules for this module:**
+- ERP is the single source of truth for all cost center data
+- Alevate NEVER writes cost center data back to ERP
+- No "Edit", "Request ERP Change", "View in ERP", "Duplicate Cost Center", or
+  "Run Validation" buttons anywhere
+- All ERP-sourced fields are read-only, shown with lock icon (🔒)
+- "Controlling Area" is renamed to "Financial Entity" — a universal, ERP-agnostic label
+  shown for all ERPs. Hidden only when the value is null/undefined.
+- Alevate-owned fields are limited to: `budgetAmount`, `budgetPeriod`
+- `budgetConsumed`, `usageYtd`, `totalSpendYtd`, `avgTransaction`, `lastUsed` are
+  Alevate-derived from invoice processing history — read-only, never editable
+
+---
+
+## Page 1: Cost Centers List Page (/master-data/cost-centers)
+
+### Page Header
+
+```
+Title:    "Cost Centers"
+Subtitle: "Cost center allocations for expense tracking"
+Icon:     Grid/calculator icon (keep existing)
+
+Top-right actions:
+  - Last synced: [timestamp]  ← green dot (live) or amber dot (stale >1h)
+  - [Sync Now]                ← RENAME from "Sync from ERP" to "Sync Now"
+                                 Secondary button. Triggers immediate ERP sync.
+  - [Export]                  ← exports current filtered view as CSV/XLSX
+
+REMOVE: "+ Request New Center" button
+REASON: Cost centers are created in ERP. Alevate has no business creating them.
+```
+
+### KPI Summary Cards
+
+Replace the current four cards with these four:
+
+```
+┌──────────────────┬──────────────────┬──────────────────┬──────────────────┐
+│ Total Centers    │ Active Centers   │ Budget Overruns  │ Stale Centers    │
+│ [COUNT]          │ [COUNT]          │ [COUNT]          │ [COUNT]          │
+│ From ERP         │ In use           │ Over budget      │ No postings 90d  │
+└──────────────────┴──────────────────┴──────────────────┴──────────────────┘
+```
+
+**Changed: "Inactive Centers (Not used in 180d)"  →  "Stale Centers"**
+- New label: "Stale Centers"
+- Sub-label: "No postings 90d" (tighter threshold — 90 days is more operationally relevant)
+- Calculation: COUNT of cost centers where `lastUsed` is null OR `lastUsed` < today − 90 days
+- Amber number when > 0
+- Click action: filters table to stale cost centers
+
+**Kept: "Budget Overruns"**
+- Calculation: COUNT where `budgetConsumed` > `budgetAmount` AND `budgetAmount` is set
+- Red number when > 0
+- Click action: filters table to overrun cost centers
+
+### Filters & Search
+
+```
+[Search by cost center code or description...]  [All Company Codes ▼]  [All Centers ▼]
+```
+
+- Search: searches `costCenterCode` and `description`. Real-time, debounced 300ms.
+- Company Codes: entity filter, grouped by region. "All Company Codes" = default.
+- All Centers dropdown: All Centers | Active | Inactive | Stale (no postings 90d) | Over Budget
+
+### List Table Columns
+
+```
+Cost Center Code | Description | ERP | Department | Responsible Person |
+Company Codes | Budget | Consumed | Status | Last Used | [actions]
+```
+
+| Column | Field | Notes |
+|---|---|---|
+| Cost Center Code | `costCenterCode` | Bold monospace. Sortable. |
+| Description | `description` | Full description. Sortable. |
+| **ERP** | `erpSystemId` | Colour-coded badge: SAP=blue, Oracle=red, NetSuite=cyan, D365=green, Infor=indigo, Odoo=orange. Same badge pattern as GL Accounts and Suppliers. |
+| Department | `department` | Department name (e.g. "Finance", "IT", "Marketing"). |
+| Responsible Person | `responsiblePerson` | Name of the cost center owner/manager. "—" if not set. |
+| Company Codes | `entityAssignments[].entityCode` | First 2 codes + "+N more" if >2. |
+| Budget | `budgetAmount` | Formatted currency or "—" if not set. |
+| Consumed | `budgetConsumed` | Formatted currency. Red text + warning icon if > `budgetAmount`. "—" if no budget. |
+| Status | `costCenterStatus` | Active (green pill) \| Inactive (grey pill) \| Stale (amber pill — no postings in 90d) |
+| Last Used | `lastUsed` | Date of most recent invoice posting. "—" if never. |
+| Actions | — | Three-dot "..." menu |
+
+**Default sort:** Cost Center Code ascending.
+
+### Row Action Menu (...)
+
+```
+- View Cost Center Detail    ← navigates to /master-data/cost-centers/:id
+- View Linked Invoices       ← navigates to invoices filtered by this cost center
+```
+
+**REMOVE:** Request ERP Change, Edit, View in ERP, Duplicate Cost Center, Run Validation
+
+---
+
+## Page 2: Cost Center Detail (/master-data/cost-centers/:id)
+
+### Page Header
+
+```
+Breadcrumb: Master Data / Cost Centers / [Cost Center Code]
+
+Identity block:
+  - Icon: grid/calculator icon (56×56px, gradient avatar — same pattern as GL Accounts)
+  - Cost Center Code: 24px semibold + copy-to-clipboard icon
+  - Description: cost center description, muted
+  - ERP badge: colour-coded
+  - Status badge: Active (green) | Inactive (grey) | Stale (amber)
+  - Meta row: "Last synced: [timestamp] · [N] entities · Valid from [date]"
+  
+  IF `financialEntity` is non-null: show "Financial Entity: [value]" in meta row
+  IF `financialEntity` is null/undefined: omit from meta row entirely
+
+Top-right actions:
+  ONLY: [Export ▼]  and  [...] with single option: "View Linked Invoices"
+
+REMOVE ALL OF: Request ERP Change, Edit, View in ERP, Duplicate Cost Center
+```
+
+### KPI Strip (5 tiles)
+
+```
+┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┐
+│ Usage YTD    │ Total Spend  │ Avg          │ Entity       │ Budget       │
+│              │ YTD          │ Transaction  │ Assignments  │ Remaining    │
+│ [N] postings │ $[X]         │ $[X]         │ [N] entities │ $[X]         │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┘
+```
+
+**REMOVE: "Financial Entity" (formerly "Controlling Area") KPI tile**
+REASON: A KPI tile should surface a metric or actionable number, not a configuration
+code. Financial Entity is an identity attribute — it belongs in the detail card, not
+the KPI strip.
+
+**REPLACE WITH: "Budget Remaining" KPI tile**
+- Value: `budgetAmount − budgetConsumed`
+- Sub-label: "of [budgetAmount] budget"
+- Colour: green when > 20% remaining, amber when 1–20%, red when ≤ 0 (overrun)
+- "—" if no budget configured
+
+All 5 tiles are Alevate-derived or ERP-derived. Read-only display. No click action needed.
+
+### Tab Bar (3 tabs only)
+
+```
+Overview  |  Usage Analytics  |  Activity
+```
+
+**REMOVE: "Configuration" tab**
+REASON: Every field in the Configuration tab duplicates fields already in the Overview's
+Cost Center Identity card. There is zero unique content. Removing it eliminates confusion
+about whether it's an editable section.
+
+---
+
+### Tab: Overview
+
+Two-column layout: Left ~60%, Right ~40%.
+
+#### LEFT COLUMN
+
+**Card: Cost Center Identity**
+
+Header label: "ERP Managed" badge (right-aligned). Lock icon on every row.
+
+| Field | API Field | ERP Condition | Notes |
+|---|---|---|---|
+| Cost Center Code | `costCenterCode` | All ERPs | Primary key. Immutable. Copy icon. |
+| Description | `description` | All ERPs | Full description. |
+| Department | `department` | All ERPs | SAP: Abteilung. Oracle: Department. NetSuite: Department. D365: Department dimension. |
+| Responsible Person | `responsiblePerson` | All ERPs | SAP: Verantwortlicher. Oracle: Manager. NetSuite: Employee. Show "—" if null. |
+| Valid From | `validFrom` | All ERPs | Formatted date. |
+| Valid To | `validTo` | All ERPs | "No expiry" if null. Amber warning if past today. |
+| Financial Entity | `financialEntity` | All ERPs | Shown when non-null. Hidden when null. Universal label for the financial reporting boundary this cost center belongs to. ERP source mapping: SAP = Controlling Area (e.g. "1000"), Oracle = Ledger (e.g. "Primary Ledger"), NetSuite = Subsidiary (e.g. "Acme US"), D365 = Financial Dimension, Infor = Enterprise Unit, Odoo = Company. No ERP condition — always rendered when the value is populated. |
+| Company Code | `primaryCompanyCode` | All ERPs | Primary entity code. |
+
+**REMOVE from this card:** Any fields that were only in the Configuration tab
+(they were duplicates — removing the tab removes the duplication issue).
+
+**Card: Entity Assignments**
+
+Same structure as GL Accounts entity assignments table.
+
+| Column | Field | Notes |
+|---|---|---|
+| Entity Code | `entityAssignments[].entityCode` | Bold |
+| Entity Name | `entityAssignments[].entityName` | |
+| ERP | `entityAssignments[].erpSystemId` | Colour badge |
+| Status | `entityAssignments[].status` | Active (green) \| Inactive (grey) |
+
+All entity data is ERP-owned. Read-only. No add/remove actions.
+
+#### RIGHT COLUMN
+
+**Card: Usage Summary**
+
+Header label: "Alevate Derived" badge. All values read-only.
+
+```
+Postings YTD      [usageYtd]
+Total Spend YTD   [totalSpendYtd]
+Avg Transaction   [avgTransaction]
+Last Used         [lastUsed formatted date] or "Never"
+```
+
+**Card: Budget Configuration**
+
+Header label: **"Alevate Managed"** badge — NOT "ERP Managed".
+
+REASON: The cost center's budget in ERP (SAP CO budget, Oracle budgets) is a separate
+system. Alevate maintains its own AP-layer budget tracking derived purely from invoice
+postings. This is Alevate's data — it should be editable by AP Managers.
+
+```
+Budget Amount     [editable: number input or "Not set"]   ← Alevate-owned, EDITABLE
+Budget Period     [editable: Annual | Quarterly | Monthly] ← Alevate-owned, EDITABLE
+──────────────────────────────────────────────────────────
+Consumed Amount   $[budgetConsumed]                        ← Alevate-derived, read-only
+Consumed %        [progress bar] [X]%                      ← Alevate-derived
+Remaining Budget  $[budgetAmount − budgetConsumed]         ← Alevate-derived
+```
+
+Edit behaviour: Card has a pencil icon (✏) at top-right. Clicking makes Budget Amount
+and Budget Period editable inline. Save / Cancel appear. On Save: persists to Alevate only.
+No ERP write-back.
+
+If no budget set: show "No budget configured for this cost center" with "+ Set Budget" link.
+
+Progress bar colours:
+- > 80% consumed: orange (#F59E0B) — matches existing implementation
+- > 100% consumed (overrun): red (#E53935)
+- ≤ 80%: blue/brand colour
+
+**Card: Recent Postings**
+
+"5 most recent" label right-aligned. List of 5 most recent invoices charged to this cost center:
+
+```
+INV-2026-0892   Mar 7, 2026   $32K
+INV-2026-0887   Mar 6, 2026   $20K
+INV-2026-0882   Mar 6, 2026   $9K
+```
+
+Each row: invoice number (clickable link to invoice detail) + date + amount.
+"View all postings →" link at bottom navigates to Usage Analytics tab.
+
+**REMOVE: Validation Status card**
+(same reasoning as GL Accounts — "Cost center code format valid", "Assigned to controlling
+area", "Active in at least one entity" are integration health checks, not AP operations)
+
+**REMOVE: Quick Actions card**
+Remove: "View in ERP" (no deep link in OpenAPI model)
+Remove: "Run Validation" (no AP operational value)
+Remove: "View All Postings" (promoted to Usage Analytics tab as primary content)
+
+---
+
+### Tab: Usage Analytics
+
+**PROBLEM WITH CURRENT IMPLEMENTATION:**
+The current Usage Analytics tab shows:
+1. "Posting Statistics" — 4 numbers already visible in the KPI strip (pure duplication)
+2. "Entity Usage Breakdown" — same table already in Overview's Entity Assignments (pure duplication)
+
+**REPLACE WITH:** A genuinely useful analytics view with three sections:
+
+**Section 1: Spend Trend**
+
+Period selector: Last 3 months | Last 6 months | This Year | Custom.
+Bar chart: monthly spend posted to this cost center.
+- X-axis: month labels (e.g. "Jan", "Feb", "Mar")
+- Y-axis: spend amount
+- Bar colour: brand pink (#FA1468) with 60% opacity, full opacity on hover
+- Tooltip on hover: month name + posting count + total amount
+
+**Section 2: Posting History**
+
+Full table of all invoices posted to this cost center, filtered by the period selector above.
+Sorted by date descending.
+
+| Column | Notes |
+|---|---|
+| Invoice / Document | Invoice number. Link to invoice detail. |
+| Supplier | Supplier name. Link to Supplier 360. |
+| GL Account | GL account code + description (e.g. "640100 — Marketing Expenses") |
+| Date | Invoice posting date |
+| Amount | Net amount, right-aligned |
+| Status | Approved (green) \| Pending (amber) \| Exception (red) |
+
+Pagination: 20 rows per page. "Load More" button.
+
+**Section 3: Top Suppliers**
+
+"By spend in selected period" sub-label.
+Ranked list of top 5 suppliers posting invoices to this cost center.
+
+```
+1.  [Supplier Name]   [Spend Amount]   [% of total spend]   [N invoices]
+2.  ...
+```
+
+Each supplier name is a link to the Supplier 360 profile.
+
+---
+
+### Tab: Activity
+
+Reverse-chronological audit trail. Same filter pattern as GL Accounts Activity tab.
+Date range: Last 7d | Last 30d | Last 90d (default) | Custom.
+Event type: All Events | Invoice Posted | Budget Updated | ERP Sync | Exception.
+
+| Event Type | Icon Colour | Example Entry |
+|---|---|---|
+| Invoice Posted | Blue | Invoice INV-2026-0892 posted to CC-1100 — $32,000 \| Finance & Accounting |
+| Budget Updated | Grey | Budget updated — Amount set to $15.0M Annual by Mohanraja S. |
+| Budget Overrun | Red | Budget overrun — $12.5M of $15.0M consumed (83%) |
+| ERP Sync | Grey | ERP sync completed — cost center details updated from SAP |
+| Cost Center Deactivated | Amber | Cost center deactivated in ERP — no further postings expected |
+
+---
+
+## Data Model
+
+```typescript
+interface CostCenter {
+  // ERP-owned (read-only in Alevate)
+  costCenterCode: string           // Primary key. e.g. "CC-1100"
+  description: string              // e.g. "Finance & Accounting"
+  department: string               // e.g. "Finance"
+  responsiblePerson?: string       // Name of cost center owner. May be null.
+  primaryCompanyCode: string       // e.g. "US01"
+  validFrom?: string               // ISO date
+  validTo?: string                 // ISO date or null
+  financialEntity?: string         // Universal label for the financial reporting boundary.
+                                   // SAP: Controlling Area (e.g. "1000")
+                                   // Oracle: Ledger (e.g. "Primary Ledger")
+                                   // NetSuite: Subsidiary (e.g. "Acme US")
+                                   // D365: Financial Dimension
+                                   // Infor: Enterprise Unit
+                                   // Odoo: Company
+                                   // null when ERP does not provide this concept.
+  costCenterStatus: "Active" | "Inactive"
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo"
+  lastSyncedAt: string             // ISO datetime
+  entityAssignments: {
+    entityCode: string
+    entityName: string
+    erpSystemId: string
+    status: "Active" | "Inactive"
+  }[]
+
+  // Alevate-owned (editable in Alevate, never synced to ERP)
+  budgetAmount?: number            // AP-layer budget for this cost center
+  budgetPeriod?: "Annual" | "Quarterly" | "Monthly"
+
+  // Alevate-derived (computed from invoice processing, read-only)
+  budgetConsumed?: number          // SUM of posted amounts in current budget period
+  usageYtd: number                 // COUNT of invoices posted to this CC YTD
+  totalSpendYtd: number            // SUM of posted amounts YTD
+  avgTransaction: number           // totalSpendYtd / usageYtd
+  lastUsed?: string                // ISO date of most recent invoice posting
+}
+```
+
+**Computed field (derived at render time, not stored):**
+```typescript
+const isStale = !costCenter.lastUsed ||
+  new Date(costCenter.lastUsed) < new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+
+// Display status for list table:
+const displayStatus = costCenter.costCenterStatus === "Inactive" ? "Inactive"
+  : isStale ? "Stale"
+  : "Active";
+```
+
+---
+
+## Mock Data
+
+Replace existing cost center mock data with this dataset (10 cost centers, varied
+departments, ERPs, and budget states):
+
+```typescript
+const mockCostCenters: CostCenter[] = [
+  {
+    costCenterCode: "CC-1100",
+    description: "Finance & Accounting",
+    department: "Finance",
+    responsiblePerson: "John Smith",
+    primaryCompanyCode: "US01",
+    validFrom: "2019-12-31",
+    validTo: null,
+    financialEntity: "1000",        // SAP Controlling Area — maps to Financial Entity
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 15000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 12500000,
+    usageYtd: 1456,
+    totalSpendYtd: 12500000,
+    avgTransaction: 9000,
+    lastUsed: "2026-03-07"
+  },
+  {
+    costCenterCode: "CC-1200",
+    description: "Information Technology",
+    department: "IT",
+    responsiblePerson: "Sarah Johnson",
+    primaryCompanyCode: "US01",
+    validFrom: "2019-12-31",
+    validTo: null,
+    financialEntity: "1000",
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 32000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 28000000,
+    usageYtd: 892,
+    totalSpendYtd: 28000000,
+    avgTransaction: 31389,
+    lastUsed: "2026-03-07"
+  },
+  {
+    costCenterCode: "CC-1300",
+    description: "Research & Development",
+    department: "R&D",
+    responsiblePerson: "Lisa Park",
+    primaryCompanyCode: "US01",
+    validFrom: "2020-01-01",
+    validTo: null,
+    financialEntity: "1000",
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 20000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 18500000,
+    usageYtd: 341,
+    totalSpendYtd: 18500000,
+    avgTransaction: 54252,
+    lastUsed: "2026-03-07"
+  },
+  {
+    costCenterCode: "CC-1400",
+    description: "Human Resources",
+    department: "HR",
+    responsiblePerson: "Emma Wilson",
+    primaryCompanyCode: "US01",
+    validFrom: "2019-12-31",
+    validTo: null,
+    financialEntity: "1000",
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 5000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 4200000,
+    usageYtd: 189,
+    totalSpendYtd: 4200000,
+    avgTransaction: 22222,
+    lastUsed: "2026-03-06"
+  },
+  {
+    costCenterCode: "CC-1500",
+    description: "Marketing & Communications",
+    department: "Marketing",
+    responsiblePerson: "Mike Chen",
+    primaryCompanyCode: "US01",
+    validFrom: "2020-03-01",
+    validTo: null,
+    financialEntity: "1000",
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 10000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 10800000,   // OVERRUN — for Budget Overruns KPI demo
+    usageYtd: 412,
+    totalSpendYtd: 10800000,
+    avgTransaction: 26214,
+    lastUsed: "2026-03-07"
+  },
+  {
+    costCenterCode: "CC-2100",
+    description: "EMEA Operations",
+    department: "Operations",
+    responsiblePerson: "James Wheeler",
+    primaryCompanyCode: "UK01",
+    validFrom: "2021-01-01",
+    validTo: null,
+    financialEntity: "Primary Ledger",  // Oracle Ledger — maps to Financial Entity
+    costCenterStatus: "Active",
+    erpSystemId: "Oracle",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "Oracle", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "Oracle", status: "Active" }
+    ],
+    budgetAmount: 8000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 3400000,
+    usageYtd: 178,
+    totalSpendYtd: 3400000,
+    avgTransaction: 19101,
+    lastUsed: "2026-03-05"
+  },
+  {
+    costCenterCode: "CC-3100",
+    description: "APAC Sales",
+    department: "Sales",
+    responsiblePerson: "Aiko Tanaka",
+    primaryCompanyCode: "SG01",
+    validFrom: "2022-04-01",
+    validTo: null,
+    financialEntity: "Acme Singapore Pte Ltd",  // NetSuite Subsidiary — maps to Financial Entity
+    costCenterStatus: "Active",
+    erpSystemId: "NetSuite",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "NetSuite", status: "Active" }
+    ],
+    budgetAmount: undefined,
+    budgetPeriod: undefined,
+    budgetConsumed: undefined,
+    usageYtd: 67,
+    totalSpendYtd: 1200000,
+    avgTransaction: 17910,
+    lastUsed: "2026-03-04"
+  },
+  {
+    costCenterCode: "CC-1600",
+    description: "Legal & Compliance",
+    department: "Legal",
+    responsiblePerson: "Anna Lee",
+    primaryCompanyCode: "US01",
+    validFrom: "2019-12-31",
+    validTo: null,
+    financialEntity: "1000",
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 4000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 3400000,
+    usageYtd: 94,
+    totalSpendYtd: 3400000,
+    avgTransaction: 36170,
+    lastUsed: "2026-03-05"
+  },
+  {
+    costCenterCode: "CC-1700",
+    description: "Facilities Management",
+    department: "Facilities",
+    responsiblePerson: "David Okonkwo",
+    primaryCompanyCode: "US01",
+    validFrom: "2019-12-31",
+    validTo: null,
+    financialEntity: "1000",
+    costCenterStatus: "Active",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" }
+    ],
+    budgetAmount: 3000000,
+    budgetPeriod: "Annual",
+    budgetConsumed: 890000,
+    usageYtd: 12,
+    totalSpendYtd: 890000,
+    avgTransaction: 74167,
+    lastUsed: "2026-01-14"  // STALE — last used >90 days ago for Stale Centers KPI demo
+  },
+  {
+    costCenterCode: "CC-1800",
+    description: "Corporate Development",
+    department: "Strategy",
+    responsiblePerson: "Rachel Torres",
+    primaryCompanyCode: "US01",
+    validFrom: "2023-01-01",
+    validTo: "2025-12-31",     // INACTIVE — valid to date has passed
+    financialEntity: "1000",
+    costCenterStatus: "Inactive",
+    erpSystemId: "SAP",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Inactive" }
+    ],
+    budgetAmount: undefined,
+    budgetPeriod: undefined,
+    budgetConsumed: undefined,
+    usageYtd: 0,
+    totalSpendYtd: 0,
+    avgTransaction: 0,
+    lastUsed: "2025-11-30"
+  }
+]
+```
+
+---
+
+## Summary of Changes
+
+### Items to REMOVE from current v2.0 implementation
+
+| Item | Location | Reason |
+|---|---|---|
+| "+ Request New Center" button | List page header | Cost centers created in ERP only |
+| "Inactive Centers (180d)" KPI | List page | Replace with "Stale Centers (90d)" |
+| "Request ERP Change" button | Detail page header | No AP action needed; ERP change requests belong in ERP workflows |
+| "Edit" button | Detail page header | No Alevate-owned fields need a top-level edit action |
+| "View in ERP" | ... menu | No deep link in OpenAPI integration model |
+| "Duplicate Cost Center" | ... menu | Would create master data not in ERP — data integrity risk |
+| "Controlling Area" KPI tile | Detail page KPI strip | Configuration code in a KPI tile — replace with Budget Remaining metric |
+
+### Items to RENAME
+
+| Old | New | Location |
+|---|---|---|
+| "Sync from ERP" | "Sync Now" | List page header |
+| "Inactive Centers · Not used in 180d" | "Stale Centers · No postings 90d" | List page KPI |
+| "Controlling Area" field label | "Financial Entity" | Cost Center Identity card (all ERPs) |
+| `controllingArea` API field | `financialEntity` | Data model + mock data |
+
+### Items to ADD
+
+| Item | Location | Reason |
+|---|---|---|
+| ERP column | List page table | Essential for multi-ERP customers |
+| "Stale Centers" KPI (replaces Inactive) | List page | More AP-meaningful threshold and label |
+| "Budget Remaining" KPI tile | Detail page KPI strip | Replaces the old Controlling Area tile |
+| "Financial Entity" field (all ERPs, shown when non-null) | Cost Center Identity card | Universal replacement for SAP-only "Controlling Area" label |
+| "Alevate Managed" badge on Budget Configuration | Detail page Overview | Correct ownership labelling |
+| Budget Configuration inline edit | Detail page Overview | Budget Amount + Period are Alevate-owned, should be editable |
+| Recent Postings card | Detail page Overview right column | Quick access to recent invoices from this CC |
+| Spend Trend chart | Usage Analytics tab | Genuinely new content, not a duplicate |
+| Posting History table | Usage Analytics tab | Replaces the duplicated stats |
+| Top Suppliers section | Usage Analytics tab | New AP insight — which suppliers are charging this CC |
+
+---
+
+## Files to Modify
+
+- `CostCenters.tsx` (list page component)
+- `CostCenterDetail.tsx` (detail page component)
+- `CostCenterUsageAnalytics.tsx` (or inline in detail — rebuild this section)
+- `costCenters.mock.ts` (mock data)
+- Type definition file for `CostCenter` interface
+
+**Do NOT modify:** GL Accounts, Suppliers, Purchase Orders, Invoice, or any shared
+navigation/layout components.
+
+---
+
+## Acceptance Criteria
+
+1. List page: four KPI cards — Total Centers, Active Centers, Budget Overruns, Stale Centers.
+2. List page: "Sync Now" button (not "Sync from ERP"). No "Request New Center" button.
+3. List table: ERP column with colour-coded badges present.
+4. Detail page header: only Export + "..." (View Linked Invoices only). No Request ERP Change, Edit.
+5. Detail page: three tabs only — Overview, Usage Analytics, Activity. No Configuration tab.
+6. KPI strip: five tiles — Usage YTD, Total Spend YTD, Avg Transaction, Entity Assignments,
+   Budget Remaining. No "Controlling Area" or "Financial Entity" tile.
+7. Cost Center Identity card: "Financial Entity" row shown for ALL ERPs when the value
+   is non-null (SAP value "1000", Oracle value "Primary Ledger", NetSuite value is subsidiary
+   name, etc.). Row hidden entirely when `financialEntity` is null/undefined.
+8. Budget Configuration card: labelled "Alevate Managed", Budget Amount and Period editable
+   via inline pencil icon. Consumed Amount, Consumed %, Remaining Budget are read-only.
+9. No Validation Status card. No Quick Actions card.
+10. Usage Analytics tab shows: Spend Trend chart + Posting History table + Top Suppliers.
+    Does NOT show: Posting Statistics block (duplicate of KPI strip) or Entity Usage
+    Breakdown table (duplicate of Entity Assignments in Overview).
+11. Stale Centers KPI: counts cost centers with no postings in last 90 days (not 180).
+12. Budget overrun shown in red on Budget Configuration card and in list table Consumed column.
+13. No console errors on any Cost Centers page.

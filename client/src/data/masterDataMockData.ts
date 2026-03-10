@@ -598,36 +598,202 @@ export interface CostCenterRecord {
   id: string;
   costCenterCode: string;
   description: string;
-  responsiblePerson: string;
   department: string;
-  companyCode: string;
-  companyCodes: string[];
-  controllingArea: string;
-  status: "active" | "inactive" | "blocked";
-  validFrom: string;
-  validTo: string | null;
-  erp: string;
-  usageYTD: number;
-  totalSpendYTD: number;
-  avgTransactionValue: number;
-  lastUsedDate: string;
-  budgetAmount: number | null;
-  budgetConsumed: number | null;
-  entityAssignments: EntityAssignment[];
+  responsiblePerson?: string;
+  primaryCompanyCode: string;
+  validFrom?: string;
+  validTo?: string | null;
+  financialEntity?: string;
+  costCenterStatus: "Active" | "Inactive";
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo";
+  lastSyncedAt: string;
+  entityAssignments: { entityCode: string; entityName: string; erpSystemId: string; status: "Active" | "Inactive" }[];
+  budgetAmount?: number;
+  budgetPeriod?: "Annual" | "Quarterly" | "Monthly";
+  budgetConsumed?: number;
+  usageYtd: number;
+  totalSpendYtd: number;
+  avgTransaction: number;
+  lastUsed?: string;
+  recentPostings: { invoiceNumber: string; date: string; amount: number; postedBy: string }[];
   activity: ActivityEntry[];
 }
 
 export const costCentersData: CostCenterRecord[] = [
-  { id: "CC-001", costCenterCode: "CC-1100", description: "Finance & Accounting", responsiblePerson: "John Smith", department: "Finance", companyCode: "US01", companyCodes: ["US01", "US02"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 1456, totalSpendYTD: 12500000, avgTransactionValue: 8585, lastUsedDate: "2026-03-08", budgetAmount: 15000000, budgetConsumed: 12500000,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-002", costCenterCode: "CC-1200", description: "Information Technology", responsiblePerson: "Sarah Johnson", department: "IT", companyCode: "US01", companyCodes: ["US01", "US02", "CA01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 2341, totalSpendYTD: 28000000, avgTransactionValue: 11961, lastUsedDate: "2026-03-08", budgetAmount: 32000000, budgetConsumed: 28000000,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "US02", name: "Acme Corp US West", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-003", costCenterCode: "CC-1300", description: "Research & Development", responsiblePerson: "Lisa Park", department: "R&D", companyCode: "US01", companyCodes: ["US01", "UK01", "DE01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 892, totalSpendYTD: 18500000, avgTransactionValue: 20740, lastUsedDate: "2026-03-08", budgetAmount: 20000000, budgetConsumed: 18500000,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }, { code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-004", costCenterCode: "CC-1400", description: "Human Resources", responsiblePerson: "Emma Wilson", department: "HR", companyCode: "US01", companyCodes: ["US01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 345, totalSpendYTD: 4200000, avgTransactionValue: 12174, lastUsedDate: "2026-03-07", budgetAmount: 5000000, budgetConsumed: 4200000,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-005", costCenterCode: "CC-1500", description: "Marketing & Communications", responsiblePerson: "Mike Chen", department: "Marketing", companyCode: "US01", companyCodes: ["US01", "CA01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 567, totalSpendYTD: 8900000, avgTransactionValue: 15697, lastUsedDate: "2026-03-08", budgetAmount: 10000000, budgetConsumed: 8900000,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-006", costCenterCode: "CC-1600", description: "Legal & Compliance", responsiblePerson: "Anna Lee", department: "Legal", companyCode: "US01", companyCodes: ["US01", "UK01", "SG01"], controllingArea: "1000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 234, totalSpendYTD: 3400000, avgTransactionValue: 14530, lastUsedDate: "2026-03-06", budgetAmount: 4000000, budgetConsumed: 3400000,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }, { code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }, { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-007", costCenterCode: "CC-2100", description: "Manufacturing - Germany", responsiblePerson: "Hans Mueller", department: "Manufacturing", companyCode: "DE01", companyCodes: ["DE01"], controllingArea: "2000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 1234, totalSpendYTD: 22000000, avgTransactionValue: 17828, lastUsedDate: "2026-03-08", budgetAmount: 20000000, budgetConsumed: 22000000,  entityAssignments: [{ code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-008", costCenterCode: "CC-2200", description: "Sales - Europe", responsiblePerson: "Robert Kim", department: "Sales", companyCode: "DE01", companyCodes: ["DE01", "FR01"], controllingArea: "2000", status: "active", validFrom: "2020-01-01", validTo: null, erp: "SAP", usageYTD: 678, totalSpendYTD: 9800000, avgTransactionValue: 14454, lastUsedDate: "2026-03-07", budgetAmount: 12000000, budgetConsumed: 9800000,  entityAssignments: [{ code: "DE01", name: "Acme GmbH", erp: "SAP", status: "active" }, { code: "FR01", name: "Acme France SAS", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-009", costCenterCode: "CC-3100", description: "Operations - UK", responsiblePerson: "David Lee", department: "Operations", companyCode: "UK01", companyCodes: ["UK01"], controllingArea: "3000", status: "active", validFrom: "2021-01-01", validTo: null, erp: "SAP", usageYTD: 456, totalSpendYTD: 6500000, avgTransactionValue: 14254, lastUsedDate: "2026-03-08", budgetAmount: 8000000, budgetConsumed: 6500000,  entityAssignments: [{ code: "UK01", name: "Acme Corp UK Ltd", erp: "SAP", status: "active" }], activity: [{ date: "2026-03-08T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" }] },
-  { id: "CC-010", costCenterCode: "CC-9999", description: "Legacy Cost Center", responsiblePerson: "N/A", department: "Legacy", companyCode: "US01", companyCodes: ["US01"], controllingArea: "1000", status: "inactive", validFrom: "2018-01-01", validTo: "2025-12-31", erp: "SAP", usageYTD: 0, totalSpendYTD: 0, avgTransactionValue: 0, lastUsedDate: "2025-06-15", budgetAmount: null, budgetConsumed: null,  entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2025-12-31T00:00:00Z", action: "Deactivated", user: "System", details: "Cost center deactivated - legacy cleanup" }] },
+  {
+    id: "CC-001", costCenterCode: "CC-1100", description: "Finance & Accounting", department: "Finance", responsiblePerson: "John Smith",
+    primaryCompanyCode: "US01", validFrom: "2019-12-31", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 15000000, budgetPeriod: "Annual", budgetConsumed: 12500000,
+    usageYtd: 1456, totalSpendYtd: 12500000, avgTransaction: 9000, lastUsed: "2026-03-07",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0892", date: "2026-03-07", amount: 32000, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0887", date: "2026-03-06", amount: 20000, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0882", date: "2026-03-06", amount: 9000, postedBy: "J. Martinez" },
+      { invoiceNumber: "INV-2026-0875", date: "2026-03-05", amount: 15000, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0861", date: "2026-03-04", amount: 8500, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-01T14:30:00Z", action: "Budget Updated", user: "Mohanraja S.", details: "Budget updated — Amount set to $15.0M Annual" },
+    ],
+  },
+  {
+    id: "CC-002", costCenterCode: "CC-1200", description: "Information Technology", department: "IT", responsiblePerson: "Sarah Johnson",
+    primaryCompanyCode: "US01", validFrom: "2019-12-31", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 32000000, budgetPeriod: "Annual", budgetConsumed: 28000000,
+    usageYtd: 892, totalSpendYtd: 28000000, avgTransaction: 31389, lastUsed: "2026-03-07",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0890", date: "2026-03-07", amount: 45000, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0878", date: "2026-03-06", amount: 28000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "CC-003", costCenterCode: "CC-1300", description: "Research & Development", department: "R&D", responsiblePerson: "Lisa Park",
+    primaryCompanyCode: "US01", validFrom: "2020-01-01", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 20000000, budgetPeriod: "Annual", budgetConsumed: 18500000,
+    usageYtd: 341, totalSpendYtd: 18500000, avgTransaction: 54252, lastUsed: "2026-03-07",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0885", date: "2026-03-07", amount: 52000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "CC-004", costCenterCode: "CC-1400", description: "Human Resources", department: "HR", responsiblePerson: "Emma Wilson",
+    primaryCompanyCode: "US01", validFrom: "2019-12-31", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 5000000, budgetPeriod: "Annual", budgetConsumed: 4200000,
+    usageYtd: 189, totalSpendYtd: 4200000, avgTransaction: 22222, lastUsed: "2026-03-06",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0870", date: "2026-03-06", amount: 18000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "CC-005", costCenterCode: "CC-1500", description: "Marketing & Communications", department: "Marketing", responsiblePerson: "Mike Chen",
+    primaryCompanyCode: "US01", validFrom: "2020-03-01", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 10000000, budgetPeriod: "Annual", budgetConsumed: 10800000,
+    usageYtd: 412, totalSpendYtd: 10800000, avgTransaction: 26214, lastUsed: "2026-03-07",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0888", date: "2026-03-07", amount: 35000, postedBy: "System" },
+      { invoiceNumber: "INV-2026-0872", date: "2026-03-05", amount: 22000, postedBy: "K. Chen" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-03-07T10:00:00Z", action: "Budget Overrun", user: "System", details: "Budget overrun detected — $10.8M consumed of $10.0M (108%)" },
+    ],
+  },
+  {
+    id: "CC-006", costCenterCode: "CC-2100", description: "EMEA Operations", department: "Operations", responsiblePerson: "James Wheeler",
+    primaryCompanyCode: "UK01", validFrom: "2021-01-01", validTo: null, financialEntity: "Primary Ledger",
+    costCenterStatus: "Active", erpSystemId: "Oracle", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "Oracle", status: "Active" },
+      { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "Oracle", status: "Active" },
+    ],
+    budgetAmount: 8000000, budgetPeriod: "Annual", budgetConsumed: 3400000,
+    usageYtd: 178, totalSpendYtd: 3400000, avgTransaction: 19101, lastUsed: "2026-03-05",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0860", date: "2026-03-05", amount: 19000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle Cloud" },
+    ],
+  },
+  {
+    id: "CC-007", costCenterCode: "CC-3100", description: "APAC Sales", department: "Sales", responsiblePerson: "Aiko Tanaka",
+    primaryCompanyCode: "SG01", validFrom: "2022-04-01", validTo: null, financialEntity: "Acme Singapore Pte Ltd",
+    costCenterStatus: "Active", erpSystemId: "NetSuite", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "NetSuite", status: "Active" },
+    ],
+    usageYtd: 67, totalSpendYtd: 1200000, avgTransaction: 17910, lastUsed: "2026-03-04",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0850", date: "2026-03-04", amount: 15000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from NetSuite" },
+    ],
+  },
+  {
+    id: "CC-008", costCenterCode: "CC-1600", description: "Legal & Compliance", department: "Legal", responsiblePerson: "Anna Lee",
+    primaryCompanyCode: "US01", validFrom: "2019-12-31", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 4000000, budgetPeriod: "Annual", budgetConsumed: 3400000,
+    usageYtd: 94, totalSpendYtd: 3400000, avgTransaction: 36170, lastUsed: "2026-03-05",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0858", date: "2026-03-05", amount: 38000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "CC-009", costCenterCode: "CC-1700", description: "Facilities Management", department: "Facilities", responsiblePerson: "David Okonkwo",
+    primaryCompanyCode: "US01", validFrom: "2019-12-31", validTo: null, financialEntity: "1000",
+    costCenterStatus: "Active", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
+    ],
+    budgetAmount: 3000000, budgetPeriod: "Annual", budgetConsumed: 890000,
+    usageYtd: 12, totalSpendYtd: 890000, avgTransaction: 74167, lastUsed: "2026-01-14",
+    recentPostings: [
+      { invoiceNumber: "INV-2026-0412", date: "2026-01-14", amount: 72000, postedBy: "System" },
+    ],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "CC-010", costCenterCode: "CC-1800", description: "Corporate Development", department: "Strategy", responsiblePerson: "Rachel Torres",
+    primaryCompanyCode: "US01", validFrom: "2023-01-01", validTo: "2025-12-31", financialEntity: "1000",
+    costCenterStatus: "Inactive", erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:30:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Inactive" },
+    ],
+    usageYtd: 0, totalSpendYtd: 0, avgTransaction: 0, lastUsed: "2025-11-30",
+    recentPostings: [],
+    activity: [
+      { date: "2026-03-10T08:30:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-01-01T00:00:00Z", action: "Cost Center Deactivated", user: "System", details: "Cost center deactivated in ERP — valid to date 2025-12-31 has passed" },
+    ],
+  },
 ];
 
 export interface ProfitCenterRecord {

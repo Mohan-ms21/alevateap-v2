@@ -25,24 +25,47 @@ import {
   RefreshCw,
   Globe,
   ChevronLeft,
-  Plus,
   MoreHorizontal,
   ArrowUpDown,
   Building,
   CheckCircle2,
   Eye,
-  Copy,
-  ExternalLink,
-  Ban,
   AlertTriangle,
+  Clock,
+  FileText,
 } from "lucide-react";
 import { costCentersData, companyCodeScopes, formatNumber, formatDate, formatCurrencyValue } from "@/data/masterDataMockData";
+import type { CostCenterRecord } from "@/data/masterDataMockData";
 
-type SortField = "costCenterCode" | "description" | "department" | "responsiblePerson" | "status" | "lastUsedDate";
+type SortField = "costCenterCode" | "description" | "department" | "responsiblePerson" | "costCenterStatus" | "lastUsed" | "erpSystemId";
 type SortDir = "asc" | "desc";
+type FilterView = "all" | "active" | "inactive" | "stale" | "overbudget";
 
-function StatusBadge({ status }: { status: string }) {
-  if (status === "active") {
+function isStale(center: CostCenterRecord): boolean {
+  if (!center.lastUsed) return true;
+  const ninetyDaysAgo = new Date();
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90);
+  return new Date(center.lastUsed) < ninetyDaysAgo;
+}
+
+function ErpBadge({ erp }: { erp: string }) {
+  const colorMap: Record<string, string> = {
+    SAP: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+    Oracle: "bg-red-500/10 text-red-600 dark:text-red-400",
+    NetSuite: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
+    D365: "bg-green-500/10 text-green-600 dark:text-green-400",
+    Infor: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
+    Odoo: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+  };
+  const classes = colorMap[erp] || "bg-muted text-muted-foreground";
+  return <Badge variant="secondary" className={`${classes} border-0 no-default-hover-elevate no-default-active-elevate`}>{erp}</Badge>;
+}
+
+function StatusBadge({ center }: { center: CostCenterRecord }) {
+  if (isStale(center)) {
+    return <Badge variant="secondary" className="bg-[#F59E0B]/10 text-[#F59E0B] border-0 no-default-hover-elevate no-default-active-elevate">Stale</Badge>;
+  }
+  if (center.costCenterStatus === "Active") {
     return <Badge variant="secondary" className="bg-[#16A34A]/10 text-[#16A34A] border-0 no-default-hover-elevate no-default-active-elevate">Active</Badge>;
   }
   return <Badge variant="secondary" className="bg-[#6B7280]/10 text-[#6B7280] border-0 no-default-hover-elevate no-default-active-elevate">Inactive</Badge>;
@@ -52,7 +75,7 @@ export default function CostCentersList() {
   const [, navigate] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [scope, setScope] = useState("all");
-  const [quickView, setQuickView] = useState("all");
+  const [filterView, setFilterView] = useState<FilterView>("all");
   const [sortField, setSortField] = useState<SortField>("costCenterCode");
   const [sortDir, setSortDir] = useState<SortDir>("asc");
 
@@ -76,13 +99,19 @@ export default function CostCentersList() {
     }
 
     if (scope !== "all") {
-      centers = centers.filter(c => c.companyCodes.includes(scope));
+      centers = centers.filter(c =>
+        c.entityAssignments.some(ea => ea.entityCode === scope)
+      );
     }
 
-    if (quickView === "active") {
-      centers = centers.filter(c => c.status === "active");
-    } else if (quickView === "inactive") {
-      centers = centers.filter(c => c.status === "inactive");
+    if (filterView === "active") {
+      centers = centers.filter(c => c.costCenterStatus === "Active" && !isStale(c));
+    } else if (filterView === "inactive") {
+      centers = centers.filter(c => c.costCenterStatus === "Inactive");
+    } else if (filterView === "stale") {
+      centers = centers.filter(c => isStale(c));
+    } else if (filterView === "overbudget") {
+      centers = centers.filter(c => c.budgetAmount != null && c.budgetConsumed != null && c.budgetConsumed > c.budgetAmount);
     }
 
     centers.sort((a, b) => {
@@ -90,25 +119,26 @@ export default function CostCentersList() {
       if (sortField === "costCenterCode") cmp = a.costCenterCode.localeCompare(b.costCenterCode);
       else if (sortField === "description") cmp = a.description.localeCompare(b.description);
       else if (sortField === "department") cmp = a.department.localeCompare(b.department);
-      else if (sortField === "responsiblePerson") cmp = a.responsiblePerson.localeCompare(b.responsiblePerson);
-      else if (sortField === "status") cmp = a.status.localeCompare(b.status);
-      else if (sortField === "lastUsedDate") cmp = a.lastUsedDate.localeCompare(b.lastUsedDate);
+      else if (sortField === "responsiblePerson") cmp = (a.responsiblePerson || "").localeCompare(b.responsiblePerson || "");
+      else if (sortField === "costCenterStatus") cmp = a.costCenterStatus.localeCompare(b.costCenterStatus);
+      else if (sortField === "lastUsed") cmp = (a.lastUsed || "").localeCompare(b.lastUsed || "");
+      else if (sortField === "erpSystemId") cmp = a.erpSystemId.localeCompare(b.erpSystemId);
       return sortDir === "asc" ? cmp : -cmp;
     });
 
     return centers;
-  }, [searchTerm, scope, quickView, sortField, sortDir]);
+  }, [searchTerm, scope, filterView, sortField, sortDir]);
 
   const totalCenters = costCentersData.length;
-  const activeCenters = costCentersData.filter(c => c.status === "active").length;
-  const budgetOverruns = costCentersData.filter(c => c.budgetAmount !== null && c.budgetConsumed !== null && c.budgetConsumed > c.budgetAmount).length;
-  const inactiveCenters = costCentersData.filter(c => c.status === "inactive").length;
+  const activeCenters = costCentersData.filter(c => c.costCenterStatus === "Active").length;
+  const budgetOverruns = costCentersData.filter(c => c.budgetAmount != null && c.budgetConsumed != null && c.budgetConsumed > c.budgetAmount).length;
+  const staleCenters = costCentersData.filter(c => isStale(c)).length;
 
   const kpis = [
     { label: "Total Centers", value: formatNumber(totalCenters), sublabel: "From ERP", icon: Building, color: "text-foreground" },
     { label: "Active Centers", value: formatNumber(activeCenters), sublabel: "In use", icon: CheckCircle2, color: "text-foreground" },
     { label: "Budget Overruns", value: budgetOverruns > 0 ? formatNumber(budgetOverruns) : "0", sublabel: "Over budget", icon: AlertTriangle, color: budgetOverruns > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
-    { label: "Inactive Centers", value: formatNumber(inactiveCenters), sublabel: "Not used in 180d", icon: Ban, color: inactiveCenters > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
+    { label: "Stale Centers", value: formatNumber(staleCenters), sublabel: "No postings in 90d", icon: Clock, color: staleCenters > 0 ? "text-[#F59E0B]" : "text-[#16A34A]" },
   ];
 
   return (
@@ -137,17 +167,13 @@ export default function CostCentersList() {
             <CheckCircle2 className="h-3 w-3 text-[#16A34A]" />
             Last synced: Today, 08:30 AM
           </span>
-          <Button variant="outline" data-testid="button-sync-erp">
+          <Button variant="outline" data-testid="button-sync-now">
             <RefreshCw className="h-4 w-4 mr-1.5" />
-            Sync from ERP
+            Sync Now
           </Button>
           <Button variant="outline" data-testid="button-export">
             <Download className="h-4 w-4 mr-1.5" />
             Export
-          </Button>
-          <Button data-testid="button-request-new">
-            <Plus className="h-4 w-4 mr-1.5" />
-            Request New Center
           </Button>
         </div>
       </div>
@@ -190,14 +216,16 @@ export default function CostCentersList() {
             </SelectContent>
           </Select>
         </div>
-        <Select value={quickView} onValueChange={setQuickView}>
-          <SelectTrigger className="w-[180px]" data-testid="select-quick-view">
-            <SelectValue placeholder="Quick View" />
+        <Select value={filterView} onValueChange={(v) => setFilterView(v as FilterView)}>
+          <SelectTrigger className="w-[180px]" data-testid="select-filter-view">
+            <SelectValue placeholder="All Centers" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Centers</SelectItem>
-            <SelectItem value="active">Active Only</SelectItem>
-            <SelectItem value="inactive">Inactive Only</SelectItem>
+            <SelectItem value="active">Active</SelectItem>
+            <SelectItem value="inactive">Inactive</SelectItem>
+            <SelectItem value="stale">Stale</SelectItem>
+            <SelectItem value="overbudget">Over Budget</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -212,19 +240,22 @@ export default function CostCentersList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("description")} data-testid="th-description">
                 <span className="flex items-center gap-1">Description <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
+              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("erpSystemId")} data-testid="th-erp">
+                <span className="flex items-center gap-1">ERP <ArrowUpDown className="h-3 w-3" /></span>
+              </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("department")} data-testid="th-department">
                 <span className="flex items-center gap-1">Department <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("responsiblePerson")} data-testid="th-responsible-person">
                 <span className="flex items-center gap-1">Responsible Person <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
-              <TableHead>Company Codes</TableHead>
+              <TableHead data-testid="th-company-codes">Company Codes</TableHead>
               <TableHead data-testid="th-budget">Budget</TableHead>
               <TableHead data-testid="th-consumed">Consumed</TableHead>
-              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("status")} data-testid="th-status">
+              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("costCenterStatus")} data-testid="th-status">
                 <span className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
-              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("lastUsedDate")} data-testid="th-last-used">
+              <TableHead className="cursor-pointer select-none" onClick={() => handleSort("lastUsed")} data-testid="th-last-used">
                 <span className="flex items-center gap-1">Last Used <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
               <TableHead className="w-[50px]"></TableHead>
@@ -233,7 +264,7 @@ export default function CostCentersList() {
           <TableBody>
             {filteredCenters.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={11} className="text-center py-8 text-muted-foreground">
                   No cost centers found matching your filters.
                 </TableCell>
               </TableRow>
@@ -252,19 +283,30 @@ export default function CostCentersList() {
                     <span className="text-sm">{center.description}</span>
                   </TableCell>
                   <TableCell>
+                    <ErpBadge erp={center.erpSystemId} />
+                  </TableCell>
+                  <TableCell>
                     <span className="text-sm">{center.department}</span>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{center.responsiblePerson}</span>
+                    <span className="text-sm">{center.responsiblePerson || "—"}</span>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm text-muted-foreground">{center.companyCodes.join(", ")}</span>
+                    {(() => {
+                      const codes = center.entityAssignments.map(e => e.entityCode);
+                      const display = codes.slice(0, 2).join(", ");
+                      return (
+                        <span className="text-sm text-muted-foreground">
+                          {display}{codes.length > 2 ? ` +${codes.length - 2} more` : ""}
+                        </span>
+                      );
+                    })()}
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{center.budgetAmount !== null ? formatCurrencyValue(center.budgetAmount) : "—"}</span>
+                    <span className="text-sm">{center.budgetAmount != null ? formatCurrencyValue(center.budgetAmount) : "—"}</span>
                   </TableCell>
                   <TableCell>
-                    {center.budgetAmount !== null && center.budgetConsumed !== null ? (
+                    {center.budgetAmount != null && center.budgetConsumed != null ? (
                       <span className={`text-sm font-medium ${center.budgetConsumed > center.budgetAmount ? "text-[#E53935]" : ""}`}>
                         {formatCurrencyValue(center.budgetConsumed)}
                         {center.budgetConsumed > center.budgetAmount && (
@@ -276,10 +318,10 @@ export default function CostCentersList() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <StatusBadge status={center.status} />
+                    <StatusBadge center={center} />
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm text-muted-foreground">{formatDate(center.lastUsedDate)}</span>
+                    <span className="text-sm text-muted-foreground">{center.lastUsed ? formatDate(center.lastUsed) : "—"}</span>
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -289,17 +331,13 @@ export default function CostCentersList() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/master-data/cost-centers/${center.id}`); }}>
+                        <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/master-data/cost-centers/${center.id}`); }} data-testid={`action-view-detail-${center.id}`}>
                           <Eye className="h-4 w-4 mr-2" />
-                          View Details
+                          View Cost Center Detail
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
-                          <Copy className="h-4 w-4 mr-2" />
-                          Copy Cost Center Code
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={(e) => e.stopPropagation()}>
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          View in ERP
+                        <DropdownMenuItem onClick={(e) => e.stopPropagation()} data-testid={`action-view-invoices-${center.id}`}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          View Linked Invoices
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
