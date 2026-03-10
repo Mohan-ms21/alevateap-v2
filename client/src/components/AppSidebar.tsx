@@ -48,7 +48,7 @@ const masterDataItems = [
 
 const setupMenuItems = [
   { title: "Business Rules", url: "/rules", icon: Scale },
-  { title: "Digital Workforce", url: "/agents", icon: Cpu, badge: "Coming Soon" },
+  { title: "Digital Workforce", url: "/agents", icon: Cpu, badge: "Beta" },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
@@ -131,7 +131,14 @@ export function AppSidebar() {
                           <span className="flex items-center gap-2">
                             {item.title}
                             {item.badge && (
-                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 group-data-[collapsible=icon]:hidden">
+                              <Badge
+                                variant="secondary"
+                                className={`text-[10px] px-1.5 py-0 h-4 no-default-hover-elevate no-default-active-elevate group-data-[collapsible=icon]:hidden ${
+                                  item.badge === "Beta"
+                                    ? "bg-gradient-to-r from-[#8B5CF6] to-[#6366F1] text-white border-0"
+                                    : ""
+                                }`}
+                              >
                                 {item.badge}
                               </Badge>
                             )}
