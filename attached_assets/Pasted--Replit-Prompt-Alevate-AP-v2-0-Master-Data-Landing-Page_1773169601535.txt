@@ -1,0 +1,176 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data Landing Page — Simplification
+
+---
+
+## Context
+
+The Master Data landing page (`/master-data`) currently shows:
+- A "Budget Overruns Detected" amber banner
+- A "Sync Issues Detected" blue banner
+- A "Master Data Issues Detected" red panel with 6 line-item issues
+- A company code scope selector dropdown
+- The four section grids (Coding Dimensions, Tax & Compliance, Payment Reference, Organization)
+
+This prompt removes elements that do not serve the AP user persona and simplifies
+the page to its core purpose: a navigation hub showing reference data health at a
+glance.
+
+---
+
+## Primary User Persona Reminder
+
+The Master Data landing page is used by **AP Admins and AP Managers** — not MDM
+teams, not ERP administrators. Their question when landing here is:
+*"Is my reference data healthy enough to process invoices?"*
+
+They cannot resolve ERP data quality issues from Alevate. They cannot fix validation
+errors, unblock GL accounts, or correct unmapped codes — all of those require ERP
+access. Presenting those issues here creates false ownership and cognitive overhead
+with no available action.
+
+---
+
+## Change 1 — Remove "Master Data Issues Detected" Panel
+
+Remove the entire red "Master Data Issues Detected" panel (the card containing
+6 issue line items: Tax Codes expired, GL Accounts blocked, Internal Orders stale,
+WBS Elements stale, Currencies stale exchange rate, Cost Centers budget overrun).
+
+**Reasoning for each issue line:**
+| Issue | Why Remove |
+|---|---|
+| Tax Codes: 1 expired | Fix in ERP. Not actionable in Alevate. |
+| GL Accounts: 1 blocked | Fix in ERP. Not actionable in Alevate. |
+| Internal Orders: sync stale | "Sync All" button in header already handles this. Duplicate. |
+| WBS Elements: sync stale | Same — duplicate of header Sync All. |
+| Currencies: stale exchange rate | Fix in ERP or Currencies entity page. Not a landing page action. |
+| Cost Centers: budget overrun | AP-actionable, but already covered by the Budget Overruns banner. Duplicate. |
+
+The individual entity cards (GL Accounts, Cost Centers, etc.) already show
+"3 errors · 12 unmapped" counts inline. That is sufficient — it directs users
+to the right entity page without creating a separate triage panel.
+
+---
+
+## Change 2 — Remove "Sync Issues Detected" Blue Banner
+
+Remove the blue informational banner: "Sync Issues Detected — 6 validation errors
+and 43 unmapped codes across entities."
+
+**Reasoning:** Validation errors and unmapped codes are ERP data quality problems.
+AP Admins cannot resolve them from Alevate. The individual entity cards already
+surface error and unmapped counts inline ("3 errors · 12 unmapped" on GL Accounts,
+etc.) — that is the appropriate place for this information, linked directly to the
+entity where the issue lives.
+
+---
+
+## Change 3 — Keep "Budget Overruns Detected" Banner (Conditional)
+
+Keep the amber "Budget Overruns Detected" banner. Budget is Alevate-owned on Cost
+Centers — a budget overrun is genuinely Alevate's concern and the AP Admin can
+take action (review the Cost Center, adjust budget, or escalate).
+
+**Show only when:** at least one Cost Center has `budgetConsumed > budgetAmount`.
+**Hide when:** no overruns exist. Do not show an empty or "No overruns" state —
+simply hide the banner entirely.
+
+Banner content:
+```
+⚠  Budget Overruns Detected
+   [N] cost center[s] exceeding allocated budget         [Review →]
+```
+"Review →" navigates to `/master-data/cost-centers` with a filter pre-applied
+for overrun cost centers.
+
+---
+
+## Change 4 — Remove Company Code Scope Selector
+
+Remove the "All Company Codes" dropdown filter from the top of the landing page.
+
+**Reasoning:** The Master Data landing page is a navigation hub — users are
+choosing which entity type to drill into (GL Accounts, Cost Centers, Entities, etc.),
+not scoping to a specific company code. A company code filter on this page would
+only affect the record counts shown on each card, which are of marginal value.
+Company code / entity scoping belongs on each individual entity list page (GL
+Accounts, Cost Centers, etc.) where it meaningfully filters the records shown.
+
+---
+
+## Final Page Structure
+
+After these changes, the Master Data landing page structure is:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Master Data                                                  │
+│  Reference data synced from your ERP systems                 │
+│                                    [Sync All]  [Export]      │
+│                                    Last synced: Today 09:12  │
+├─────────────────────────────────────────────────────────────┤
+│  ⚠ Budget Overruns Detected                    [Review →]   │  ← only shown when overruns exist
+│  1 cost center exceeding allocated budget                    │
+├─────────────────────────────────────────────────────────────┤
+│                                                               │
+│  Coding Dimensions                                           │
+│  Account assignment objects used when coding invoice lines   │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
+│  │ GL Accounts  │  │ Cost Centers │  │Profit Centers│       │
+│  └──────────────┘  └──────────────┘  └──────────────┘       │
+│  ┌──────────────┐  ┌──────────────┐                         │
+│  │Internal Ord. │  │ WBS Elements │                         │
+│  └──────────────┘  └──────────────┘                         │
+│                                                               │
+│  Tax & Compliance                                            │
+│  Tax codes and withholding rules applied during validation   │
+│  ┌──────────────┐                                           │
+│  │  Tax Codes   │                                           │
+│  └──────────────┘                                           │
+│                                                               │
+│  Payment Reference                                           │
+│  Payment terms, methods, and currencies for invoice          │
+│  validation and supplier setup                               │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
+│  │  Currencies  │  │  Pay Methods │  │  Pay Terms   │       │
+│  └──────────────┘  └──────────────┘  └──────────────┘       │
+│                                                               │
+│  Organization                                                │
+│  Legal entities and company codes that define AP scope       │
+│  ┌──────────────┐                                           │
+│  │   Entities   │                                           │
+│  └──────────────┘                                           │
+│                                                               │
+└─────────────────────────────────────────────────────────────┘
+```
+
+No KPI strip. No issue panel. No scope selector.
+The entity cards themselves (with record count, sync timestamp, and error/unmapped
+counts inline) provide sufficient health information.
+
+---
+
+## What Does NOT Change
+
+- The four section labels and subtitles
+- The entity cards (GL Accounts, Cost Centers, etc.) and their inline
+  error/unmapped indicators — these stay exactly as built
+- "Sync All" and "Export" in the header
+- "Last synced" timestamp in the header
+- All routes and navigation behaviour
+
+---
+
+## Acceptance Criteria
+
+1. "Master Data Issues Detected" panel removed. No trace of it in the DOM.
+2. "Sync Issues Detected" blue banner removed.
+3. "Budget Overruns Detected" amber banner present when mock data includes a
+   cost center overrun; hidden when no overrun exists.
+4. Company code scope selector ("All Company Codes" dropdown) removed.
+5. No KPI strip above the section grids.
+6. Page header shows: title, subtitle, Last synced timestamp, Sync All, Export.
+7. Four section grids render correctly with all entity cards intact.
+8. No layout shifts or empty space where removed elements were.
+9. No console errors.
