@@ -55,7 +55,7 @@ function LockedField({ label, value }: { label: string; value: string }) {
 }
 
 export default function OrderNumberDetail() {
-  const [, params] = useRoute("/master-data/order-numbers/:orderId");
+  const [, params] = useRoute("/master-data/internal-orders/:orderId");
   const orderId = params?.orderId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
@@ -67,16 +67,16 @@ export default function OrderNumberDetail() {
     return (
       <div className="space-y-6" data-testid="page-order-number-not-found">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Link href="/master-data/order-numbers" className="hover:text-foreground transition-colors flex items-center gap-1">
+          <Link href="/master-data/internal-orders" className="hover:text-foreground transition-colors flex items-center gap-1">
             <ChevronLeft className="h-3.5 w-3.5" />
-            Order Numbers
+            Internal Orders
           </Link>
         </div>
         <div className="text-center py-16">
           <h2 className="text-lg font-semibold">Order Not Found</h2>
           <p className="text-muted-foreground mt-1">The order number you're looking for doesn't exist.</p>
-          <Link href="/master-data/order-numbers">
-            <Button variant="outline" className="mt-4">Back to Order Numbers</Button>
+          <Link href="/master-data/internal-orders">
+            <Button variant="outline" className="mt-4">Back to Internal Orders</Button>
           </Link>
         </div>
       </div>
@@ -127,7 +127,7 @@ export default function OrderNumberDetail() {
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
         <span>/</span>
-        <Link href="/master-data/order-numbers" className="transition-colors" data-testid="link-breadcrumb-order-numbers">Order Numbers</Link>
+        <Link href="/master-data/internal-orders" className="transition-colors" data-testid="link-breadcrumb-internal-orders">Internal Orders</Link>
         <span>/</span>
         <span className="text-foreground font-medium">{order.orderNumber}</span>
       </div>

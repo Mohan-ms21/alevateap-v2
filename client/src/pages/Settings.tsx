@@ -74,7 +74,7 @@ const settingsCategories: SettingsCategory[] = [
     description: "Manage GL accounts, cost centers, profit centers, and more",
     icon: Database,
     href: "/settings/master-data",
-    subItems: ["GL Accounts", "Cost Centers", "Profit Centers", "Order Numbers", "WBS Elements"],
+    subItems: ["GL Accounts", "Cost Centers", "Profit Centers", "Internal Orders", "WBS Elements"],
     keywords: ["gl", "account", "cost", "center", "profit", "order", "wbs", "master", "data"],
   },
   {

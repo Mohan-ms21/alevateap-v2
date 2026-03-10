@@ -53,15 +53,15 @@ export default function OrderNumbers() {
   });
 
   return (
-    <div className="space-y-6" data-testid="page-order-numbers">
+    <div className="space-y-6" data-testid="page-internal-orders">
       <SettingsBreadcrumb items={[
         { label: "Master Data", href: "/settings/master-data" },
-        { label: "Order Numbers" }
+        { label: "Internal Orders" }
       ]} />
 
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Order Numbers</h1>
+          <h1 className="text-2xl font-semibold">Internal Orders</h1>
           <p className="text-muted-foreground text-sm mt-1">Internal order numbers for project tracking</p>
         </div>
         <div className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export default function OrderNumbers() {
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>All Order Numbers</CardTitle>
+            <CardTitle>All Internal Orders</CardTitle>
             <div className="flex gap-2">
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

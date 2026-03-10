@@ -3,7 +3,6 @@ import { Link, useRoute } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -19,13 +18,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   ChevronLeft,
   Copy,
   MoreHorizontal,
@@ -40,13 +32,10 @@ import {
   Zap,
   Download,
   FileText,
-  Save,
-  X,
-  Edit,
   Lock,
+  ArrowRight,
 } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
-import { glAccountsData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
+import { glAccountsData, costCentersData, formatCurrencyValue, formatNumber, formatDate } from "@/data/masterDataMockData";
 
 type TabId = "overview" | "usage" | "activity";
 
@@ -76,21 +65,8 @@ export default function GLAccountDetail() {
   const accountId = params?.accountId;
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [copiedId, setCopiedId] = useState(false);
-  const [editingBudget, setEditingBudget] = useState(false);
-  const [budgetAmountEdit, setBudgetAmountEdit] = useState("");
-  const [budgetPeriodEdit, setBudgetPeriodEdit] = useState("");
-  const [savedBudgetAmount, setSavedBudgetAmount] = useState<number | undefined>(undefined);
-  const [savedBudgetPeriod, setSavedBudgetPeriod] = useState<string | undefined>(undefined);
-  const [budgetInitialized, setBudgetInitialized] = useState(false);
 
-  const baseAccount = glAccountsData.find(a => a.id === accountId);
-
-  const account = baseAccount ? {
-    ...baseAccount,
-    budgetAmount: budgetInitialized ? savedBudgetAmount : baseAccount.budgetAmount,
-    budgetPeriod: budgetInitialized ? (savedBudgetPeriod as typeof baseAccount.budgetPeriod) : baseAccount.budgetPeriod,
-    budgetConsumed: baseAccount.budgetConsumed,
-  } : undefined;
+  const account = glAccountsData.find(a => a.id === accountId);
 
   if (!account) {
     return (
@@ -118,46 +94,17 @@ export default function GLAccountDetail() {
     setTimeout(() => setCopiedId(false), 2000);
   };
 
-  const handleStartEditBudget = () => {
-    setBudgetAmountEdit(account.budgetAmount != null ? String(account.budgetAmount) : "");
-    setBudgetPeriodEdit(account.budgetPeriod || "Annual");
-    setEditingBudget(true);
-  };
-
-  const handleSaveBudget = () => {
-    const parsed = budgetAmountEdit ? parseFloat(budgetAmountEdit) : undefined;
-    setSavedBudgetAmount(parsed);
-    setSavedBudgetPeriod(budgetPeriodEdit || undefined);
-    setBudgetInitialized(true);
-    setEditingBudget(false);
-  };
-
-  const handleCancelBudget = () => {
-    setEditingBudget(false);
-  };
-
   const tabs: { id: TabId; label: string }[] = [
     { id: "overview", label: "Overview" },
     { id: "usage", label: "Usage Analytics" },
     { id: "activity", label: "Activity" },
   ];
 
-  const budgetRemaining = account.budgetAmount != null && account.budgetConsumed != null
-    ? account.budgetAmount - account.budgetConsumed
-    : null;
-
   const kpis = [
     { label: "Usage YTD", value: formatNumber(account.usageYtd), sub: "postings", icon: TrendingUp },
     { label: "Posted Value YTD", value: formatCurrencyValue(account.postedValueYtd), sub: "", icon: DollarSign },
     { label: "Avg Transaction", value: formatCurrencyValue(account.avgTransaction), sub: "", icon: Activity },
     { label: "Entity Assignments", value: `${account.entityAssignments.length}`, sub: "entities", icon: Building },
-    {
-      label: "Budget Remaining",
-      value: budgetRemaining != null ? (budgetRemaining < 0 ? `-${formatCurrencyValue(Math.abs(budgetRemaining))}` : formatCurrencyValue(budgetRemaining)) : "\u2014",
-      sub: "",
-      icon: DollarSign,
-      isNegative: budgetRemaining != null && budgetRemaining < 0,
-    },
   ];
 
   const statusColor = account.accountStatus === "Active"
@@ -236,14 +183,14 @@ export default function GLAccountDetail() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
           <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
             <div className="flex items-center gap-2 mb-1">
               <kpi.icon className="h-4 w-4 text-muted-foreground" />
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
             </div>
-            <p className={`text-lg font-bold ${"isNegative" in kpi && kpi.isNegative ? "text-[#E53935]" : "text-foreground"}`}>
+            <p className="text-lg font-bold text-foreground">
               {kpi.value}
             </p>
             {kpi.sub && <p className="text-xs text-muted-foreground">{kpi.sub}</p>}
@@ -343,106 +290,6 @@ export default function GLAccountDetail() {
           </div>
 
           <div className="space-y-6">
-            <Card data-testid="card-budget-configuration">
-              <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
-                <CardTitle className="text-base">Budget Configuration</CardTitle>
-                {!editingBudget ? (
-                  <Button size="sm" variant="ghost" onClick={handleStartEditBudget} data-testid="button-edit-budget">
-                    <Edit className="h-3.5 w-3.5 mr-1" />
-                    Edit
-                  </Button>
-                ) : (
-                  <div className="flex items-center gap-1">
-                    <Button size="sm" variant="ghost" onClick={handleSaveBudget} data-testid="button-save-budget">
-                      <Save className="h-3.5 w-3.5 mr-1" />
-                      Save
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={handleCancelBudget} data-testid="button-cancel-budget">
-                      <X className="h-3.5 w-3.5 mr-1" />
-                      Cancel
-                    </Button>
-                  </div>
-                )}
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {editingBudget ? (
-                  <>
-                    <div className="space-y-1.5">
-                      <label className="text-sm text-muted-foreground">Budget Amount</label>
-                      <Input
-                        type="number"
-                        value={budgetAmountEdit}
-                        onChange={(e) => setBudgetAmountEdit(e.target.value)}
-                        data-testid="input-budget-amount"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-sm text-muted-foreground">Budget Period</label>
-                      <Select value={budgetPeriodEdit} onValueChange={setBudgetPeriodEdit}>
-                        <SelectTrigger data-testid="select-budget-period">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Annual">Annual</SelectItem>
-                          <SelectItem value="Quarterly">Quarterly</SelectItem>
-                          <SelectItem value="Monthly">Monthly</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Budget Amount</span>
-                      <span className="text-sm font-semibold" data-testid="text-budget-amount">
-                        {account.budgetAmount != null ? formatCurrencyValue(account.budgetAmount) : "\u2014"}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Budget Period</span>
-                      <span className="text-sm font-semibold" data-testid="text-budget-period">
-                        {account.budgetPeriod || "\u2014"}
-                      </span>
-                    </div>
-                  </>
-                )}
-                {account.budgetAmount != null && account.budgetConsumed != null && (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Consumed Amount</span>
-                      <span className="text-sm font-semibold" data-testid="text-budget-consumed">{formatCurrencyValue(account.budgetConsumed)}</span>
-                    </div>
-                    {(() => {
-                      const pct = Math.round((account.budgetConsumed / account.budgetAmount) * 100);
-                      const colorClass = pct > 100 ? "text-[#E53935]" : pct >= 80 ? "text-[#F59E0B]" : "text-[#16A34A]";
-                      const barColor = pct > 100 ? "[&>div]:bg-[#E53935]" : pct >= 80 ? "[&>div]:bg-[#F59E0B]" : "[&>div]:bg-[#16A34A]";
-                      const remaining = account.budgetAmount - account.budgetConsumed;
-                      return (
-                        <>
-                          <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                              <span className="text-sm text-muted-foreground">Consumed %</span>
-                              <span className={`text-sm font-semibold ${colorClass}`} data-testid="text-budget-pct">{pct}%</span>
-                            </div>
-                            <Progress value={Math.min(pct, 100)} className={`h-2 ${barColor}`} data-testid="progress-budget" />
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm text-muted-foreground">Remaining Budget</span>
-                            <span className={`text-sm font-semibold ${remaining < 0 ? "text-[#E53935]" : "text-foreground"}`} data-testid="text-budget-remaining">
-                              {remaining < 0 ? `-${formatCurrencyValue(Math.abs(remaining))}` : formatCurrencyValue(remaining)}
-                            </span>
-                          </div>
-                        </>
-                      );
-                    })()}
-                  </>
-                )}
-                {account.budgetAmount == null && !editingBudget && (
-                  <p className="text-sm text-muted-foreground text-center py-2">No budget configured</p>
-                )}
-              </CardContent>
-            </Card>
-
             <Card>
               <CardHeader className="pb-4">
                 <CardTitle className="text-base">Usage Summary</CardTitle>
@@ -489,6 +336,43 @@ export default function GLAccountDetail() {
                       </div>
                     ))}
                   </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card data-testid="card-coding-dimension-links">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-base">Used With</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {account.topCostCenters && account.topCostCenters.length > 0 ? (
+                  <div className="space-y-3">
+                    {account.topCostCenters.slice(0, 3).map((cc) => {
+                      const ccRecord = costCentersData.find(c => c.costCenterCode === cc.costCenterCode);
+                      const ccId = ccRecord?.id || cc.costCenterCode;
+                      return (
+                      <div key={cc.costCenterCode} className="flex items-center justify-between text-sm" data-testid={`cc-link-${cc.costCenterCode}`}>
+                        <div>
+                          <Link href={`/master-data/cost-centers/${ccId}`} className="font-mono text-xs font-medium hover:underline">
+                            {cc.costCenterCode}
+                          </Link>
+                          <p className="text-xs text-muted-foreground">{cc.description}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground">{cc.invoiceCount} invoices</span>
+                      </div>
+                      );
+                    })}
+                    <button
+                      onClick={() => setActiveTab("usage")}
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mt-2"
+                      data-testid="link-view-all-combinations"
+                    >
+                      View all combinations
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center py-4">No linked cost centers</p>
                 )}
               </CardContent>
             </Card>

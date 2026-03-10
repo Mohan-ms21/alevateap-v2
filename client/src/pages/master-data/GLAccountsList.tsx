@@ -28,13 +28,14 @@ import {
   MoreHorizontal,
   ArrowUpDown,
   Wallet,
-  AlertTriangle,
   CheckCircle2,
   Eye,
   FileText,
   Activity,
+  ShieldAlert,
+  Clock,
 } from "lucide-react";
-import { glAccountsData, companyCodeScopes, formatNumber, formatDate, formatCurrencyValue } from "@/data/masterDataMockData";
+import { glAccountsData, companyCodeScopes, formatNumber, formatDate } from "@/data/masterDataMockData";
 
 type SortField = "accountNumber" | "description" | "accountType" | "accountStatus" | "lastUsed";
 type SortDir = "asc" | "desc";
@@ -123,7 +124,10 @@ export default function GLAccountsList() {
     } else if (filterView === "blocked") {
       accounts = accounts.filter(a => a.accountStatus === "Blocked");
     } else if (filterView === "expired") {
-      accounts = accounts.filter(a => a.accountStatus === "Expired");
+      const today = new Date().toISOString().slice(0, 10);
+      accounts = accounts.filter(a => a.accountStatus === "Expired" || (a.validTo && a.validTo < today));
+    } else if (filterView === "controlAccount") {
+      accounts = accounts.filter(a => a.isControlAccount);
     } else if (filterView === "pl") {
       accounts = accounts.filter(a => a.accountType === "P&L");
     } else if (filterView === "bs") {
@@ -146,7 +150,6 @@ export default function GLAccountsList() {
   }, [searchTerm, scope, filterView, sortField, sortDir]);
 
   const totalAccounts = glAccountsData.length;
-  const plAccounts = glAccountsData.filter(a => a.accountType === "P&L").length;
 
   const now = new Date();
   const currentMonth = now.getMonth();
@@ -157,13 +160,16 @@ export default function GLAccountsList() {
     return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
   }).length;
 
-  const budgetOverruns = glAccountsData.filter(a => a.budgetAmount != null && a.budgetConsumed != null && a.budgetConsumed > a.budgetAmount).length;
+  const today = new Date().toISOString().slice(0, 10);
+  const expiredAccounts = glAccountsData.filter(a => a.accountStatus === "Expired" || (a.validTo && a.validTo < today)).length;
+
+  const controlAccounts = glAccountsData.filter(a => a.isControlAccount).length;
 
   const kpis = [
-    { label: "Total Accounts", value: formatNumber(totalAccounts), sublabel: "From ERP", icon: Wallet, color: "text-foreground" },
-    { label: "P&L Accounts", value: formatNumber(plAccounts), sublabel: "Expense tracking", icon: Wallet, color: "text-foreground" },
-    { label: "Used This Month", value: formatNumber(usedThisMonth), sublabel: "Active this period", icon: Activity, color: "text-foreground" },
-    { label: "Budget Overruns", value: budgetOverruns > 0 ? formatNumber(budgetOverruns) : "0", sublabel: budgetOverruns > 0 ? `${budgetOverruns} over budget` : "None detected", icon: AlertTriangle, color: budgetOverruns > 0 ? "text-[#E53935]" : "text-[#16A34A]" },
+    { label: "Total Accounts", value: formatNumber(totalAccounts), sublabel: "From ERP", icon: Wallet, color: "text-foreground", filterKey: null as string | null },
+    { label: "Used This Month", value: formatNumber(usedThisMonth), sublabel: "Active this period", icon: Activity, color: "text-foreground", filterKey: null as string | null },
+    { label: "Expired Accounts", value: expiredAccounts > 0 ? formatNumber(expiredAccounts) : "0", sublabel: "Check with ERP", icon: Clock, color: expiredAccounts > 0 ? "text-[#D97706]" : "text-foreground", filterKey: "expired" },
+    { label: "Control Accounts", value: formatNumber(controlAccounts), sublabel: "No direct posting", icon: ShieldAlert, color: "text-muted-foreground", filterKey: "controlAccount" },
   ];
 
   return (
@@ -205,7 +211,12 @@ export default function GLAccountsList() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((kpi) => (
-          <Card key={kpi.label} className="p-4" data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}>
+          <Card
+            key={kpi.label}
+            className={`p-4 ${kpi.filterKey ? "cursor-pointer hover-elevate" : ""}`}
+            onClick={kpi.filterKey ? () => setFilterView(kpi.filterKey!) : undefined}
+            data-testid={`kpi-${kpi.label.toLowerCase().replace(/\s+/g, '-')}`}
+          >
             <div className="flex items-center gap-2 mb-1">
               <kpi.icon className="h-4 w-4 text-muted-foreground" />
               <p className="text-xs font-medium text-muted-foreground">{kpi.label}</p>
@@ -250,6 +261,7 @@ export default function GLAccountsList() {
             <SelectItem value="active">Active</SelectItem>
             <SelectItem value="blocked">Blocked</SelectItem>
             <SelectItem value="expired">Expired</SelectItem>
+            <SelectItem value="controlAccount">Control Accounts</SelectItem>
             <SelectItem value="pl">P&L</SelectItem>
             <SelectItem value="bs">Balance Sheet</SelectItem>
             <SelectItem value="memo">Memo</SelectItem>
@@ -275,8 +287,6 @@ export default function GLAccountsList() {
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("accountStatus")} data-testid="th-status">
                 <span className="flex items-center gap-1">Status <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
-              <TableHead data-testid="th-budget">Budget</TableHead>
-              <TableHead data-testid="th-consumed">Consumed</TableHead>
               <TableHead className="cursor-pointer select-none" onClick={() => handleSort("lastUsed")} data-testid="th-last-used">
                 <span className="flex items-center gap-1">Last Used <ArrowUpDown className="h-3 w-3" /></span>
               </TableHead>
@@ -286,7 +296,7 @@ export default function GLAccountsList() {
           <TableBody>
             {filteredAccounts.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
                   No accounts found matching your filters.
                 </TableCell>
               </TableRow>
@@ -317,16 +327,6 @@ export default function GLAccountsList() {
                     </TableCell>
                     <TableCell>
                       <StatusBadge status={account.accountStatus} />
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-sm text-muted-foreground">
-                        {account.budgetAmount != null ? formatCurrencyValue(account.budgetAmount) : "\u2014"}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-sm text-muted-foreground">
-                        {account.budgetConsumed != null ? formatCurrencyValue(account.budgetConsumed) : "\u2014"}
-                      </span>
                     </TableCell>
                     <TableCell>
                       <span className="text-sm text-muted-foreground">{account.lastUsed ? formatDate(account.lastUsed) : "\u2014"}</span>

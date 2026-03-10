@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -95,8 +95,10 @@ function Router() {
       <Route path="/master-data/payment-terms" component={PaymentTermsList} />
       <Route path="/master-data/tax-codes/:taxCodeId" component={TaxCodeDetail} />
       <Route path="/master-data/tax-codes" component={TaxCodesList} />
-      <Route path="/master-data/order-numbers/:orderId" component={OrderNumberDetail} />
-      <Route path="/master-data/order-numbers" component={OrderNumbersList} />
+      <Route path="/master-data/internal-orders/:orderId" component={OrderNumberDetail} />
+      <Route path="/master-data/internal-orders" component={OrderNumbersList} />
+      <Route path="/master-data/order-numbers/:orderId">{(params: { orderId: string }) => <Redirect to={`/master-data/internal-orders/${params.orderId}`} />}</Route>
+      <Route path="/master-data/order-numbers">{() => <Redirect to="/master-data/internal-orders" />}</Route>
       <Route path="/master-data/wbs-elements/:wbsId" component={WBSElementDetail} />
       <Route path="/master-data/wbs-elements" component={WBSElementsList} />
       <Route path="/master-data/cost-centers/:centerId" component={CostCenterDetail} />
@@ -117,7 +119,8 @@ function Router() {
       <Route path="/settings/master-data/gl-accounts" component={GLAccounts} />
       <Route path="/settings/master-data/cost-centers" component={CostCenters} />
       <Route path="/settings/master-data/profit-centers" component={ProfitCenters} />
-      <Route path="/settings/master-data/order-numbers" component={OrderNumbers} />
+      <Route path="/settings/master-data/internal-orders" component={OrderNumbers} />
+      <Route path="/settings/master-data/order-numbers">{() => <Redirect to="/settings/master-data/internal-orders" />}</Route>
       <Route path="/settings/master-data/wbs-elements" component={WBSElements} />
       <Route path="/settings/master-data/tax-codes" component={MasterDataTaxCodes} />
       <Route path="/settings/master-data/currencies" component={Currencies} />

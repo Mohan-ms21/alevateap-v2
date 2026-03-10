@@ -28,7 +28,7 @@ export const entitySummaries: EntitySummary[] = [
   { id: "gl-accounts", title: "GL Accounts", slug: "gl-accounts", description: "General Ledger accounts for invoice posting", icon: Wallet, recordCount: 1247, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", validationErrors: 3, unmappedCodes: 12 },
   { id: "cost-centers", title: "Cost Centers", slug: "cost-centers", description: "Cost center allocations for expense tracking", icon: Building, recordCount: 342, lastSyncTime: "Today, 08:30 AM", lastSyncMinutesAgo: 90, status: "active", validationErrors: 0, unmappedCodes: 5 },
   { id: "profit-centers", title: "Profit Centers", slug: "profit-centers", description: "Profit center assignments for revenue tracking", icon: TrendingUp, recordCount: 156, lastSyncTime: "Today, 09:00 AM", lastSyncMinutesAgo: 60, status: "active", validationErrors: 1, unmappedCodes: 2 },
-  { id: "order-numbers", title: "Order Numbers", slug: "order-numbers", description: "Internal order numbers for project tracking", icon: Hash, recordCount: 523, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", validationErrors: 0, unmappedCodes: 8 },
+  { id: "internal-orders", title: "Internal Orders", slug: "internal-orders", description: "Internal order numbers for project tracking", icon: Hash, recordCount: 523, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", validationErrors: 0, unmappedCodes: 8 },
   { id: "wbs-elements", title: "WBS Elements", slug: "wbs-elements", description: "Work Breakdown Structure elements for projects", icon: Network, recordCount: 891, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", validationErrors: 2, unmappedCodes: 15 },
   { id: "tax-codes", title: "Tax Codes", slug: "tax-codes", description: "Standard and withholding tax codes for invoices", icon: Receipt, recordCount: 48, lastSyncTime: "Today, 09:10 AM", lastSyncMinutesAgo: 50, status: "active", validationErrors: 0, unmappedCodes: 0 },
   { id: "currencies", title: "Currencies", slug: "currencies", description: "Currency codes and exchange rate configurations", icon: Coins, recordCount: 32, lastSyncTime: "Today, 08:00 AM", lastSyncMinutesAgo: 120, status: "active", validationErrors: 0, unmappedCodes: 0 },
@@ -62,7 +62,7 @@ export interface GLAccount {
   id: string;
   accountNumber: string;
   description: string;
-  accountType: "P&L" | "Balance Sheet" | "Memo";
+  accountType: "P&L" | "Balance Sheet" | "CostElement" | "Statistical" | "Memo";
   accountGroup: string;
   accountCurrency?: string;
   primaryCompanyCode: string;
@@ -73,13 +73,11 @@ export interface GLAccount {
   erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo";
   lastSyncedAt: string;
   entityAssignments: { entityCode: string; entityName: string; erpSystemId: string; status: "Active" | "Blocked" }[];
-  budgetAmount?: number;
-  budgetPeriod?: "Annual" | "Quarterly" | "Monthly";
-  budgetConsumed?: number;
   usageYtd: number;
   postedValueYtd: number;
   avgTransaction: number;
   lastUsed?: string;
+  topCostCenters?: { costCenterCode: string; description: string; invoiceCount: number }[];
   recentPostings: { invoiceNumber: string; date: string; amount: number; postedBy: string }[];
   activity: { date: string; action: string; user: string; details: string }[];
 }
@@ -112,8 +110,12 @@ export const glAccountsData: GLAccount[] = [
       { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
       { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
     ],
-    budgetAmount: 10000000, budgetPeriod: "Annual", budgetConsumed: 8400000,
     usageYtd: 1247, postedValueYtd: 8400000, avgTransaction: 7000, lastUsed: "2026-03-07",
+    topCostCenters: [
+      { costCenterCode: "CC-1100", description: "Finance & Accounting", invoiceCount: 342 },
+      { costCenterCode: "CC-1500", description: "Marketing & Communications", invoiceCount: 189 },
+      { costCenterCode: "CC-1200", description: "Information Technology", invoiceCount: 67 },
+    ],
     recentPostings: [
       { invoiceNumber: "INV-2026-0892", date: "2026-03-08", amount: 8450, postedBy: "System" },
       { invoiceNumber: "INV-2026-0880", date: "2026-03-07", amount: 12300, postedBy: "System" },
@@ -123,7 +125,7 @@ export const glAccountsData: GLAccount[] = [
     ],
     activity: [
       { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-      { date: "2026-03-01T14:30:00Z", action: "Budget Updated", user: "Mohanraja S.", details: "Budget updated — Amount set to $10.0M Annual" },
+      { date: "2026-03-01T14:30:00Z", action: "Entity Added", user: "System", details: "Added UK01 entity assignment via ERP sync" },
       { date: "2026-01-15T10:00:00Z", action: "ERP Sync", user: "System", details: "Added to UK01 entity via ERP sync" },
     ],
   },
@@ -134,8 +136,12 @@ export const glAccountsData: GLAccount[] = [
     entityAssignments: [
       { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
     ],
-    budgetAmount: 500000, budgetPeriod: "Annual", budgetConsumed: 620000,
     usageYtd: 34, postedValueYtd: 620000, avgTransaction: 18235, lastUsed: "2026-03-05",
+    topCostCenters: [
+      { costCenterCode: "CC-1200", description: "Information Technology", invoiceCount: 28 },
+      { costCenterCode: "CC-1100", description: "Finance & Accounting", invoiceCount: 4 },
+      { costCenterCode: "CC-1600", description: "Research & Development", invoiceCount: 2 },
+    ],
     recentPostings: [
       { invoiceNumber: "INV-2026-0865", date: "2026-03-05", amount: 4500, postedBy: "K. Chen" },
       { invoiceNumber: "INV-2026-0852", date: "2026-03-04", amount: 2100, postedBy: "System" },
@@ -143,7 +149,7 @@ export const glAccountsData: GLAccount[] = [
     ],
     activity: [
       { date: "2026-03-10T09:12:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
-      { date: "2026-03-05T11:20:00Z", action: "Budget Overrun", user: "System", details: "Budget overrun detected — $620K consumed of $500K (124%)" },
+      { date: "2026-03-05T11:20:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
     ],
   },
   {
@@ -154,7 +160,6 @@ export const glAccountsData: GLAccount[] = [
       { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
       { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
     ],
-    budgetAmount: 2000000, budgetPeriod: "Annual", budgetConsumed: 1240000,
     usageYtd: 89, postedValueYtd: 1240000, avgTransaction: 13933, lastUsed: "2026-03-06",
     recentPostings: [
       { invoiceNumber: "INV-2026-0870", date: "2026-03-06", amount: 1500, postedBy: "System" },
@@ -205,8 +210,12 @@ export const glAccountsData: GLAccount[] = [
       { entityCode: "US02", entityName: "Acme Corp US West", erpSystemId: "SAP", status: "Active" },
       { entityCode: "DE01", entityName: "Acme GmbH Germany", erpSystemId: "SAP", status: "Active" },
     ],
-    budgetAmount: 5000000, budgetPeriod: "Annual", budgetConsumed: 4210000,
     usageYtd: 892, postedValueYtd: 4210000, avgTransaction: 4720, lastUsed: "2026-03-08",
+    topCostCenters: [
+      { costCenterCode: "CC-1300", description: "Operations & Logistics", invoiceCount: 412 },
+      { costCenterCode: "CC-1100", description: "Finance & Accounting", invoiceCount: 256 },
+      { costCenterCode: "CC-1200", description: "Information Technology", invoiceCount: 124 },
+    ],
     recentPostings: [
       { invoiceNumber: "INV-2026-0891", date: "2026-03-08", amount: 5200, postedBy: "System" },
       { invoiceNumber: "INV-2026-0879", date: "2026-03-07", amount: 8900, postedBy: "System" },
@@ -223,7 +232,6 @@ export const glAccountsData: GLAccount[] = [
       { entityCode: "AU01", entityName: "Acme Australia Pty Ltd", erpSystemId: "NetSuite", status: "Active" },
       { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd", erpSystemId: "NetSuite", status: "Active" },
     ],
-    budgetAmount: 1200000, budgetPeriod: "Annual", budgetConsumed: 890000,
     usageYtd: 423, postedValueYtd: 890000, avgTransaction: 2104, lastUsed: "2026-03-06",
     recentPostings: [
       { invoiceNumber: "INV-2026-0870", date: "2026-03-06", amount: 1500, postedBy: "System" },
@@ -240,7 +248,6 @@ export const glAccountsData: GLAccount[] = [
       { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "D365", status: "Active" },
       { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "D365", status: "Active" },
     ],
-    budgetAmount: 2500000, budgetPeriod: "Annual", budgetConsumed: 1850000,
     usageYtd: 312, postedValueYtd: 1850000, avgTransaction: 5929, lastUsed: "2026-03-08",
     recentPostings: [
       { invoiceNumber: "INV-2026-0890", date: "2026-03-08", amount: 12000, postedBy: "System" },
@@ -257,7 +264,6 @@ export const glAccountsData: GLAccount[] = [
     entityAssignments: [
       { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Blocked" },
     ],
-    budgetAmount: 500000, budgetPeriod: "Annual", budgetConsumed: 0,
     usageYtd: 0, postedValueYtd: 0, avgTransaction: 0, lastUsed: "2025-12-15",
     recentPostings: [],
     activity: [
@@ -308,7 +314,6 @@ export const glAccountsData: GLAccount[] = [
       { entityCode: "CA01", entityName: "Acme Canada Ltd", erpSystemId: "SAP", status: "Active" },
       { entityCode: "UK01", entityName: "Acme Corp UK Ltd", erpSystemId: "SAP", status: "Active" },
     ],
-    budgetAmount: 800000, budgetPeriod: "Annual", budgetConsumed: 560000,
     usageYtd: 187, postedValueYtd: 560000, avgTransaction: 2994, lastUsed: "2026-03-05",
     recentPostings: [
       { invoiceNumber: "INV-2026-0860", date: "2026-03-05", amount: 2800, postedBy: "System" },
@@ -324,7 +329,6 @@ export const glAccountsData: GLAccount[] = [
     entityAssignments: [
       { entityCode: "US01", entityName: "Acme Corp US HQ", erpSystemId: "SAP", status: "Active" },
     ],
-    budgetAmount: 250000, budgetPeriod: "Annual", budgetConsumed: 180000,
     usageYtd: 24, postedValueYtd: 180000, avgTransaction: 7500, lastUsed: "2026-02-15",
     recentPostings: [
       { invoiceNumber: "INV-2026-0810", date: "2026-02-15", amount: 15000, postedBy: "System" },

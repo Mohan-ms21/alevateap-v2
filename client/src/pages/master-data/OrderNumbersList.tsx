@@ -123,14 +123,14 @@ export default function OrderNumbersList() {
   ];
 
   return (
-    <div className="space-y-6" data-testid="page-order-numbers-list">
+    <div className="space-y-6" data-testid="page-internal-orders-list">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Link href="/master-data" className="transition-colors flex items-center gap-1" data-testid="link-breadcrumb-master-data">
           <ChevronLeft className="h-3.5 w-3.5" />
           Master Data
         </Link>
         <span>/</span>
-        <span className="text-foreground font-medium">Order Numbers</span>
+        <span className="text-foreground font-medium">Internal Orders</span>
       </div>
 
       <div className="flex items-center justify-between flex-wrap gap-4">
@@ -139,7 +139,7 @@ export default function OrderNumbersList() {
             <Hash className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-semibold" data-testid="text-page-title">Order Numbers</h1>
+            <h1 className="text-2xl font-semibold" data-testid="text-page-title">Internal Orders</h1>
             <p className="text-muted-foreground text-sm">Internal order numbers for project tracking</p>
           </div>
         </div>
@@ -255,7 +255,7 @@ export default function OrderNumbersList() {
                   <TableRow
                     key={order.id}
                     className="cursor-pointer"
-                    onClick={() => navigate(`/master-data/order-numbers/${order.id}`)}
+                    onClick={() => navigate(`/master-data/internal-orders/${order.id}`)}
                     data-testid={`row-order-${order.id}`}
                   >
                     <TableCell>
@@ -291,7 +291,7 @@ export default function OrderNumbersList() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/master-data/order-numbers/${order.id}`); }}>
+                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(`/master-data/internal-orders/${order.id}`); }}>
                             <Eye className="h-4 w-4 mr-2" />
                             View Details
                           </DropdownMenuItem>

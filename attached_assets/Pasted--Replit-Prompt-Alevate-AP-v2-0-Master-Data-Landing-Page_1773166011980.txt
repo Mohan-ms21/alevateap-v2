@@ -1,0 +1,466 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data: Landing Page Restructure + GL Accounts Budget Removal
+
+---
+
+## Context
+
+The Master Data section currently shows 9 entities in an undifferentiated grid:
+GL Accounts, Cost Centers, Profit Centers, Order Numbers, WBS Elements,
+Tax Codes, Currencies, Payment Methods, Payment Terms.
+
+This prompt does two things:
+1. Restructures the Master Data landing page into three meaningful functional groups
+2. Removes Budget Configuration from GL Accounts entirely (budget belongs on
+   Cost Centers and Internal Orders, not on GL accounts — see rationale below)
+
+Do NOT rebuild any individual entity's list or detail page — only the Master Data
+landing page layout and the GL Accounts budget removal are in scope here.
+
+---
+
+## Part 1 — Master Data Landing Page Restructure
+
+### The Problem With the Current Grid
+
+Nine cards in a flat grid implies all entities are equally related and equally important
+to an AP user at any moment. They are not. These 9 entities belong to three completely
+different functional domains:
+
+- **Coding Dimensions** — used when assigning where invoice costs go
+- **Tax & Compliance** — used when validating invoice tax
+- **Payment Configuration** — used when governing how and when suppliers get paid
+
+Grouping them makes the page scannable, reduces cognitive load, and matches how AP
+teams actually think about master data.
+
+---
+
+### Entity Rename: "Order Numbers" → "Internal Orders"
+
+Before restructuring, rename the "Order Numbers" entity throughout the application:
+
+| Current | New | Reason |
+|---|---|---|
+| "Order Numbers" | "Internal Orders" | "Order Numbers" is ambiguous — it could mean Purchase Orders, Sales Orders, or Delivery Orders. "Internal Orders" is the correct AP/controlling term used across all ERPs: SAP = Internal Order (Innenauftrag), Oracle = Project/Task, NetSuite = Job, D365 = Project Activity, Infor = Production Order. |
+
+Update: nav label, page title, breadcrumbs, entity card title, subtitle, any references
+in tooltips or banners. The route `/master-data/order-numbers` should redirect to
+`/master-data/internal-orders`. Do not rename any other entity.
+
+---
+
+### New Master Data Landing Page Layout
+
+The landing page (`/master-data`) is restructured into three labelled sections.
+The existing card design (icon, title, subtitle, record count, sync timestamp,
+error/unmapped indicators) is preserved — only the grouping and labels change.
+
+#### Page Header
+
+```
+Title:    "Master Data"
+Subtitle: "Reference data synced from your ERP systems"
+```
+
+Keep the existing budget overrun alert banner at the top of the page. Update the
+banner copy and link target — see Part 2 for details.
+
+---
+
+#### Section 1 — Coding Dimensions
+
+**Section label:** "Coding Dimensions"
+**Section subtitle:** "Account assignment objects used when coding invoice lines"
+
+Five entity cards in this section, arranged in a responsive grid (3 columns on
+desktop, 2 on tablet, 1 on mobile):
+
+```
+┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+│  GL Accounts    │  │  Cost Centers   │  │  Profit Centers │
+│                 │  │                 │  │                 │
+│ General Ledger  │  │ Cost center     │  │ Profit center   │
+│ accounts for    │  │ allocations for │  │ assignments for │
+│ invoice posting │  │ expense tracking│  │ revenue tracking│
+└─────────────────┘  └─────────────────┘  └─────────────────┘
+
+┌─────────────────┐  ┌─────────────────┐
+│ Internal Orders │  │  WBS Elements   │
+│                 │  │                 │
+│ Internal order  │  │ Work Breakdown  │
+│ numbers for     │  │ Structure       │
+│ project tracking│  │ elements for    │
+│                 │  │ projects        │
+└─────────────────┘  └─────────────────┘
+```
+
+**Why these five belong together:**
+When an AP clerk codes an invoice line, they assign up to all five dimensions
+simultaneously on a single posting: GL Account (what type of cost) + Cost Center
+(which department) + Profit Center (which business unit) + Internal Order (which
+project) + WBS Element (which project task). They are orthogonal dimensions of the
+same act of coding. AP teams call these collectively "coding dimensions" or
+"account assignment objects."
+
+---
+
+#### Section 2 — Tax & Compliance
+
+**Section label:** "Tax & Compliance"
+**Section subtitle:** "Tax codes and withholding rules applied during invoice validation"
+
+One entity card:
+
+```
+┌─────────────────┐
+│   Tax Codes     │
+│                 │
+│ Standard and    │
+│ withholding tax │
+│ codes for       │
+│ invoices        │
+└─────────────────┘
+```
+
+This section is intentionally sparse now. It is designed to accommodate additional
+entities in future phases (e.g. WHT Rules, VAT Registrations) without restructuring.
+
+---
+
+#### Section 3 — Payment Configuration
+
+**Section label:** "Payment Configuration"
+**Section subtitle:** "Rules and reference data governing how and when suppliers are paid"
+
+Three entity cards:
+
+```
+┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐
+│   Currencies    │  │ Payment Methods │  │ Payment Terms   │
+│                 │  │                 │  │                 │
+│ Currency codes  │  │ Available       │  │ Payment term    │
+│ and exchange    │  │ payment methods │  │ configurations  │
+│ rate configs    │  │ for vendor      │  │ and discount    │
+│                 │  │ payments        │  │ conditions      │
+└─────────────────┘  └─────────────────┘  └─────────────────┘
+```
+
+**Why these three belong together:**
+Payment Terms reference Currencies (e.g. "NET30 in USD"). Payment Methods have
+currency constraints (e.g. SEPA is EUR only). An AP user investigating a payment
+issue will move between all three. They govern the "when and how" of payment,
+distinct from the "what and where" of cost coding.
+
+---
+
+### Section Visual Design
+
+Each section has:
+
+**Section header:**
+```
+[Section Label]  ──────────────────────────────────────
+[Section subtitle in muted text, 13px]
+```
+
+A full-width horizontal rule (1px, var(--color-border)) separates the label from
+the cards. Use the existing page background — no coloured section backgrounds.
+
+Vertical spacing between sections: 40px.
+Vertical spacing between section header and cards: 16px.
+Card grid gap: 16px (same as current).
+
+The existing card design is unchanged:
+- Top-right: Active (green) or Stale (amber) sync badge
+- Title: entity name, 18px semibold
+- Subtitle: description, 13px muted
+- Footer: record count (bold) + "records" + sync timestamp (right-aligned)
+- Below footer: error count (red, with ⊗ icon) and unmapped count (amber, with
+  unlink icon) — shown only when > 0
+- Entire card is clickable → navigates to entity list page
+- Chevron (›) at card right
+
+No changes to card internals. Only the grouping layout changes.
+
+---
+
+### Updated Route for Renamed Entity
+
+```
+/master-data/order-numbers  →  301 redirect to  /master-data/internal-orders
+```
+
+Update all internal links, breadcrumbs, and navigation references.
+
+---
+
+## Part 2 — Remove Budget Configuration from GL Accounts
+
+### Rationale
+
+Budget in the real world is attached to **Cost Centers** (departmental spend budgets)
+and **Internal Orders / WBS Elements** (project budgets). It is never attached to a
+GL Account alone. A GL Account defines *what type* of expense something is — it does
+not own a budget.
+
+The technical reason budget cannot be pulled from ERP and attached to GL accounts:
+- SAP: budget lives in CO module (KPF6/KPF7), attached to cost centers and orders
+- Oracle: budget is in Budgetary Control module, separate from Chart of Accounts API
+- NetSuite: budget is in Budget vs Actual saved searches, not on the account record
+- D365: budget is in Budget Register Entries, separate from GL account master
+
+There is no consistent ERP API field for "budget amount on a GL account" across any
+of the six target ERPs. The budget currently shown in GL Accounts was an Alevate-only
+construct with no ERP grounding — and it implied false ownership.
+
+Budget Configuration is already correctly designed on Cost Centers (Alevate-managed,
+with Budget Amount and Budget Period editable, and Consumed/Remaining derived from
+invoice posting history). That is where it belongs.
+
+---
+
+### Changes to GL Accounts List Page
+
+**Remove from KPI strip:**
+
+| Remove | Replace With |
+|---|---|
+| "Budget Overruns" KPI card | "Expired Accounts" KPI card |
+| "No Budget Set" KPI card (from previous corrections prompt) | "Control Accounts" KPI card |
+
+**Updated four KPI cards:**
+
+```
+┌─────────────────┬─────────────────┬─────────────────┬─────────────────┐
+│ Total Accounts  │ Used This Month │  Expired         │ Control         │
+│                 │                 │  Accounts        │ Accounts        │
+│ [COUNT]         │ [COUNT]         │  [COUNT]         │ [COUNT]         │
+│ From ERP        │ Active postings │  Check with ERP  │ No direct post  │
+└─────────────────┴─────────────────┴─────────────────┴─────────────────┘
+```
+
+**Expired Accounts:**
+- Calculation: COUNT where `accountStatus = "Expired"` OR (`validTo` is set AND `validTo` < today)
+- Colour: amber number when > 0
+- Sub-label: "Check with ERP"
+- Click: filters table to expired accounts
+- Why useful: invoices occasionally arrive coded to expired GL accounts, causing
+  posting failures. AP Managers need to know how many expired accounts exist so
+  they can work with ERP admins to recode or extend them.
+
+**Control Accounts:**
+- Calculation: COUNT where `isControlAccount = true`
+- Colour: grey number (informational, not a problem)
+- Sub-label: "No direct posting"
+- Click: filters table to control accounts
+- Why useful: AP clerks sometimes attempt to code invoices to reconciliation accounts
+  (e.g. Accounts Payable 210000) — this always fails at posting. Surfacing the count
+  and filtering to them helps AP Managers identify which accounts need to be excluded
+  from coding dropdowns or flagged with warnings.
+
+**Remove from list table:**
+- "Budget" column
+- "Consumed" column
+
+The list table columns become:
+```
+Account Number | Description | ERP | Type | Company Codes | Status | Last Used | [actions]
+```
+
+---
+
+### Changes to GL Accounts Detail Page
+
+**Remove from KPI strip:**
+- "Budget Remaining" tile
+
+The five KPI tiles become four:
+```
+┌──────────────┬──────────────┬──────────────┬──────────────┐
+│ Usage YTD    │ Posted Value │ Avg          │ Entity       │
+│              │ YTD          │ Transaction  │ Assignments  │
+│ [N] postings │ $[X]         │ $[X]         │ [N] entities │
+└──────────────┴──────────────┴──────────────┴──────────────┘
+```
+
+**Remove from Overview tab:**
+- Entire "Budget Configuration" card (right column)
+
+**Right column after removal contains:**
+- Usage Summary card (keep as-is)
+- Recent Postings card (keep as-is)
+
+If the right column feels sparse with only two cards, add a third informational card:
+
+**Card: Coding Dimension Links**
+
+Header: "Used With" — showing the top 3 Cost Centers that most frequently appear
+alongside this GL account in invoice postings (derived from Alevate invoice history).
+
+```
+Most frequently used with:
+  CC-1200  Information Technology    342 invoices
+  CC-1100  Finance & Accounting      189 invoices
+  CC-1400  Human Resources            67 invoices
+
+  View all combinations →   (links to Usage Analytics tab filtered view)
+```
+
+Each cost center name is a link to the Cost Center detail page.
+This makes GL Accounts genuinely useful to AP users — they can verify "does this
+GL account make sense to use with this cost center?" from historical posting patterns.
+
+---
+
+### Update Alert Banner on Master Data Landing Page
+
+The existing amber alert banner reads:
+"2 budget overruns detected — Spending exceeds allocated budget [Review]"
+
+Update it to reflect that budget overruns now live on Cost Centers only:
+
+```
+[Amber banner]
+⚠  Budget alerts — [N] cost center(s) have exceeded their configured spend ceiling.
+[Review Cost Centers →]   ← links to /master-data/cost-centers filtered to overrun
+```
+
+If there are no budget overruns: hide the banner entirely.
+
+If there are errors or unmapped records across any entity: show a separate
+informational banner (blue, not amber):
+
+```
+[Blue banner]
+ⓘ  Sync issues — [N] records across [M] entities have errors or are unmapped.
+   GL Accounts: 3 errors · WBS Elements: 2 errors, 15 unmapped  [Review →]
+```
+
+The "Review →" link on the sync issues banner navigates to a modal or panel
+listing each entity with issues and a direct link to that entity's list page
+filtered to the affected records.
+
+---
+
+### Mock Data Update — GL Accounts
+
+Remove `budgetAmount`, `budgetPeriod`, and `budgetConsumed` from all GL account
+mock data records. These fields no longer exist on the `GLAccount` interface.
+
+Updated interface (remove budget fields):
+
+```typescript
+interface GLAccount {
+  // ERP-owned (read-only)
+  accountNumber: string
+  description: string
+  accountType: "PL" | "BalanceSheet" | "CostElement" | "Statistical" | "Memo"
+  accountGroup: string
+  accountCurrency?: string
+  primaryCompanyCode: string
+  validFrom?: string
+  validTo?: string
+  isControlAccount: boolean
+  accountStatus: "Active" | "Blocked" | "Expired"
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo"
+  lastSyncedAt: string
+  entityAssignments: {
+    entityCode: string
+    entityName: string
+    erpSystemId: string
+    status: "Active" | "Inactive"
+  }[]
+
+  // REMOVED: budgetAmount, budgetPeriod, budgetConsumed
+  // Budget belongs on Cost Centers and Internal Orders, not GL Accounts
+
+  // Alevate-derived (from invoice posting history, read-only)
+  usageYtd: number
+  postedValueYtd: number
+  avgTransaction: number
+  lastUsed?: string
+
+  // Alevate-derived: top cost centers posting to this GL account
+  topCostCenters?: {
+    costCenterCode: string
+    description: string
+    invoiceCount: number
+  }[]
+}
+```
+
+Add `topCostCenters` mock data to at least 3 accounts (the P&L accounts with
+high posting volumes) to populate the "Coding Dimension Links" card.
+
+---
+
+## Summary of All Changes
+
+### Master Data Landing Page
+
+| Change | Detail |
+|---|---|
+| Rename "Order Numbers" → "Internal Orders" | Throughout app — nav, page titles, breadcrumbs, routes |
+| Restructure grid into 3 labelled sections | Coding Dimensions (5) · Tax & Compliance (1) · Payment Configuration (3) |
+| Update alert banner | Budget overruns → links to Cost Centers; add separate sync issues banner |
+
+### GL Accounts — List Page
+
+| Change | Detail |
+|---|---|
+| Remove "Budget Overruns" KPI card | Replaced by "Expired Accounts" |
+| Remove "No Budget Set" KPI card | Replaced by "Control Accounts" |
+| Remove "Budget" column from table | No longer applicable |
+| Remove "Consumed" column from table | No longer applicable |
+
+### GL Accounts — Detail Page
+
+| Change | Detail |
+|---|---|
+| Remove "Budget Remaining" KPI tile | KPI strip reduces to 4 tiles |
+| Remove "Budget Configuration" card | Entire card removed from Overview right column |
+| Add "Coding Dimension Links" card | Shows top Cost Centers posting with this GL account |
+| Remove budget fields from data model | `budgetAmount`, `budgetPeriod`, `budgetConsumed` removed |
+
+---
+
+## Files to Modify
+
+- `MasterData.tsx` (landing page — restructure into sections)
+- `GLAccounts.tsx` (list page — remove budget KPI cards and table columns)
+- `GLAccountDetail.tsx` (detail page — remove Budget Configuration card and KPI tile)
+- `glAccounts.mock.ts` (remove budget fields, add topCostCenters)
+- Type definition for `GLAccount` interface (remove budget fields)
+- Navigation/routing config (rename Order Numbers → Internal Orders, add redirect)
+
+**Do NOT modify:** Cost Centers, Profit Centers, Internal Orders, WBS Elements,
+Tax Codes, Currencies, Payment Methods, Payment Terms, or any invoice/supplier
+module.
+
+---
+
+## Acceptance Criteria
+
+1. Master Data landing page shows three clearly labelled sections with dividers:
+   "Coding Dimensions", "Tax & Compliance", "Payment Configuration".
+2. "Coding Dimensions" section contains exactly 5 cards: GL Accounts, Cost Centers,
+   Profit Centers, Internal Orders, WBS Elements.
+3. "Tax & Compliance" section contains exactly 1 card: Tax Codes.
+4. "Payment Configuration" section contains exactly 3 cards: Currencies,
+   Payment Methods, Payment Terms.
+5. Entity previously labelled "Order Numbers" is now labelled "Internal Orders"
+   everywhere: nav, card title, page title, breadcrumbs. Route redirects correctly.
+6. Alert banner on landing page references Cost Centers for budget overruns (not
+   GL Accounts). Separate sync issues banner present when errors/unmapped > 0.
+7. GL Accounts list page: four KPI cards are Total Accounts | Used This Month |
+   Expired Accounts | Control Accounts. No budget-related KPI cards.
+8. GL Accounts list table: no "Budget" or "Consumed" columns.
+9. GL Accounts detail page KPI strip: four tiles — Usage YTD | Posted Value YTD |
+   Avg Transaction | Entity Assignments. No "Budget Remaining" tile.
+10. GL Accounts detail page Overview: no "Budget Configuration" card.
+    Right column contains: Usage Summary + Recent Postings + Coding Dimension Links.
+11. "Coding Dimension Links" card shows top Cost Centers linked to this GL account
+    from invoice history. Each cost center name links to its detail page.
+12. `GLAccount` TypeScript interface has no budget fields.
+13. No console errors. No changes to any other Master Data entity's list or detail page.

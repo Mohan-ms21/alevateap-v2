@@ -17,6 +17,7 @@ import {
   XCircle,
   ShieldAlert,
   Link2Off,
+  Info,
 } from "lucide-react";
 import {
   entitySummaries,
@@ -31,7 +32,25 @@ import {
 } from "@/data/masterDataMockData";
 import type { EntitySummary } from "@/data/masterDataMockData";
 
-const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "order-numbers", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms"]);
+const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms"]);
+
+const sectionDefinitions = [
+  {
+    label: "Coding Dimensions",
+    subtitle: "Account assignment objects used when coding invoice lines",
+    slugs: ["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements"],
+  },
+  {
+    label: "Tax & Compliance",
+    subtitle: "Tax codes and withholding rules applied during invoice validation",
+    slugs: ["tax-codes"],
+  },
+  {
+    label: "Payment Configuration",
+    subtitle: "Rules and reference data governing how and when suppliers are paid",
+    slugs: ["currencies", "payment-methods", "payment-terms"],
+  },
+];
 
 function StatusPill({ status }: { status: EntitySummary["status"] }) {
   const config: Record<EntitySummary["status"], { label: string; color: string; icon: typeof CheckCircle2 }> = {
@@ -216,12 +235,80 @@ function HealthDisplay({ issues, totalRecords, lastSyncTime }: { issues: HealthI
   );
 }
 
+function SyncIssuesBanner({ totalErrors, totalUnmapped }: { totalErrors: number; totalUnmapped: number }) {
+  if (totalErrors === 0 && totalUnmapped === 0) return null;
+
+  return (
+    <div
+      className="flex items-center justify-between gap-3 p-4 rounded-md bg-[#3B82F6]/10 border border-[#3B82F6]/20"
+      data-testid="banner-sync-issues"
+    >
+      <div className="flex items-center gap-3">
+        <Info className="h-5 w-5 text-[#3B82F6] shrink-0" />
+        <div>
+          <p className="text-sm font-medium" data-testid="text-sync-issues-title">Sync Issues Detected</p>
+          <p className="text-xs text-muted-foreground" data-testid="text-sync-issues-detail">
+            {totalErrors > 0 && <span>{totalErrors} validation error{totalErrors !== 1 ? "s" : ""}</span>}
+            {totalErrors > 0 && totalUnmapped > 0 && <span> and </span>}
+            {totalUnmapped > 0 && <span>{totalUnmapped} unmapped code{totalUnmapped !== 1 ? "s" : ""}</span>}
+            {" "}across entities
+          </p>
+        </div>
+      </div>
+      <Link href="/master-data/gl-accounts">
+        <Button variant="outline" size="sm" data-testid="button-review-sync-issues">Review</Button>
+      </Link>
+    </div>
+  );
+}
+
+function BudgetOverrunBanner({ overrunCount }: { overrunCount: number }) {
+  if (overrunCount === 0) return null;
+
+  return (
+    <div
+      className="flex items-center justify-between gap-3 p-4 rounded-md bg-[#F59E0B]/10 border border-[#F59E0B]/20"
+      data-testid="banner-budget-overrun"
+    >
+      <div className="flex items-center gap-3">
+        <AlertTriangle className="h-5 w-5 text-[#F59E0B] shrink-0" />
+        <div>
+          <p className="text-sm font-medium" data-testid="text-budget-overrun-title">Budget Overruns Detected</p>
+          <p className="text-xs text-muted-foreground" data-testid="text-budget-overrun-detail">
+            {overrunCount} cost center{overrunCount !== 1 ? "s" : ""} exceeding allocated budget
+          </p>
+        </div>
+      </div>
+      <Link href="/master-data/cost-centers">
+        <Button variant="outline" size="sm" data-testid="button-review-budget-overruns">Review</Button>
+      </Link>
+    </div>
+  );
+}
+
+function SectionHeader({ label, subtitle }: { label: string; subtitle: string }) {
+  return (
+    <div className="space-y-1" data-testid={`section-header-${label.toLowerCase().replace(/\s+/g, "-")}`}>
+      <h2 className="text-lg font-semibold">{label}</h2>
+      <hr className="border-border" />
+      <p className="text-muted-foreground" style={{ fontSize: "13px" }}>{subtitle}</p>
+    </div>
+  );
+}
+
 export default function MasterDataLanding() {
   const [scope, setScope] = useState("all");
 
   const scopeLabel = scope === "all" ? "all entities" : scope;
 
   const totalRecords = useMemo(() => entitySummaries.reduce((s, e) => s + e.recordCount, 0), []);
+
+  const totalErrors = useMemo(() => entitySummaries.reduce((s, e) => s + e.validationErrors, 0), []);
+  const totalUnmapped = useMemo(() => entitySummaries.reduce((s, e) => s + e.unmappedCodes, 0), []);
+
+  const ccOverrunCount = useMemo(() => {
+    return costCentersData.filter(c => c.budgetAmount != null && c.budgetConsumed != null && c.budgetConsumed > c.budgetAmount).length;
+  }, []);
 
   const healthIssues = useMemo(() => {
     const issues: HealthIssue[] = [];
@@ -274,17 +361,15 @@ export default function MasterDataLanding() {
       });
     }
 
-    const glOverruns = glAccountsData.filter(a => a.budgetAmount != null && a.budgetConsumed != null && a.budgetConsumed > a.budgetAmount);
     const ccOverruns = costCentersData.filter(c => c.budgetAmount != null && c.budgetConsumed != null && c.budgetConsumed > c.budgetAmount);
-    const totalOverruns = glOverruns.length + ccOverruns.length;
-    if (totalOverruns > 0) {
+    if (ccOverruns.length > 0) {
       issues.push({
         severity: "warning",
-        entityType: "Budgets",
-        description: `${totalOverruns} budget overrun${totalOverruns !== 1 ? "s" : ""} detected`,
+        entityType: "Cost Centers",
+        description: `${ccOverruns.length} budget overrun${ccOverruns.length !== 1 ? "s" : ""} detected`,
         impact: "Spending exceeds allocated budget",
         actionLabel: "Review",
-        actionPath: "/master-data/gl-accounts",
+        actionPath: "/master-data/cost-centers",
       });
     }
 
@@ -294,6 +379,12 @@ export default function MasterDataLanding() {
     });
 
     return issues;
+  }, []);
+
+  const entityMap = useMemo(() => {
+    const map = new Map<string, EntitySummary>();
+    entitySummaries.forEach(e => map.set(e.slug, e));
+    return map;
   }, []);
 
   const regionGroups = {
@@ -311,7 +402,7 @@ export default function MasterDataLanding() {
           </div>
           <div>
             <h1 className="text-2xl font-semibold" data-testid="text-page-title">Master Data</h1>
-            <p className="text-muted-foreground text-sm">Centralized ERP master data management across all entities</p>
+            <p className="text-muted-foreground text-sm" data-testid="text-page-subtitle">Reference data synced from your ERP systems</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -354,13 +445,29 @@ export default function MasterDataLanding() {
         )}
       </div>
 
+      <BudgetOverrunBanner overrunCount={ccOverrunCount} />
+      <SyncIssuesBanner totalErrors={totalErrors} totalUnmapped={totalUnmapped} />
+
       <HealthDisplay issues={healthIssues} totalRecords={totalRecords} lastSyncTime="Today, 09:12 AM" />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {entitySummaries.map((entity) => (
-          <EntityCard key={entity.id} entity={entity} />
-        ))}
-      </div>
+      {sectionDefinitions.map((section, sIdx) => {
+        const sectionEntities = section.slugs
+          .map(slug => entityMap.get(slug))
+          .filter((e): e is EntitySummary => e != null);
+
+        if (sectionEntities.length === 0) return null;
+
+        return (
+          <div key={section.label} className={sIdx > 0 ? "pt-4" : ""} style={sIdx > 0 ? { marginTop: "40px" } : { marginTop: "16px" }} data-testid={`section-${section.label.toLowerCase().replace(/\s+/g, "-")}`}>
+            <SectionHeader label={section.label} subtitle={section.subtitle} />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+              {sectionEntities.map((entity) => (
+                <EntityCard key={entity.id} entity={entity} />
+              ))}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
