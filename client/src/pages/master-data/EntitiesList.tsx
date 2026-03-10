@@ -1,10 +1,9 @@
 import { useState, useMemo } from "react";
 import { Link } from "wouter";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -13,21 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Select,
   SelectContent,
@@ -43,20 +27,11 @@ import {
 import {
   Building2,
   ChevronLeft,
+  ChevronRight,
   Search,
   RefreshCw,
   Download,
-  Plus,
   Copy,
-  Lock,
-  Pencil,
-  MoreHorizontal,
-  Eye,
-  FileText,
-  Package,
-  Trash2,
-  AlertTriangle,
-  Info,
 } from "lucide-react";
 import { mockEntities, ERP_NATIVE_TERMS } from "@/data/masterDataMockData";
 import type { Entity } from "@/data/masterDataMockData";
@@ -80,27 +55,11 @@ const ENTITY_TYPE_PILLS: Record<string, { label: string; color: string }> = {
 
 export default function EntitiesList() {
   const { toast } = useToast();
-  const [entities, setEntities] = useState<Entity[]>(mockEntities);
   const [searchTerm, setSearchTerm] = useState("");
   const [erpFilter, setErpFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
-  const [deleteEntity, setDeleteEntity] = useState<Entity | null>(null);
 
-  const [formCode, setFormCode] = useState("");
-  const [formName, setFormName] = useState("");
-  const [formType, setFormType] = useState<Entity["entityType"]>("CompanyCode");
-  const [formCountry, setFormCountry] = useState("");
-  const [formCurrency, setFormCurrency] = useState("");
-  const [formErp, setFormErp] = useState<string>("none");
-
-  const totalEntities = entities.length;
-  const activeEntities = entities.filter(e => e.entityStatus === "Active").length;
-  const multiErpEntities = entities.filter(e => e.isMultiERP).length;
-  const alevateManaged = entities.filter(e => e.source === "Alevate").length;
-
-  const latestSync = entities
+  const latestSync = mockEntities
     .filter(e => e.lastSyncedAt)
     .sort((a, b) => new Date(b.lastSyncedAt!).getTime() - new Date(a.lastSyncedAt!).getTime())[0]?.lastSyncedAt;
 
@@ -108,7 +67,7 @@ export default function EntitiesList() {
   const isSyncFresh = syncAge !== null && syncAge < 60;
 
   const filteredEntities = useMemo(() => {
-    let result = [...entities];
+    let result = [...mockEntities];
 
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -119,9 +78,7 @@ export default function EntitiesList() {
       );
     }
 
-    if (erpFilter === "alevate-managed") {
-      result = result.filter(e => e.source === "Alevate");
-    } else if (erpFilter !== "all") {
+    if (erpFilter !== "all") {
       result = result.filter(e => e.erpSystemId === erpFilter);
     }
 
@@ -129,100 +86,19 @@ export default function EntitiesList() {
       result = result.filter(e => e.entityStatus === "Active");
     } else if (statusFilter === "inactive") {
       result = result.filter(e => e.entityStatus === "Inactive");
-    } else if (statusFilter === "multi-erp") {
-      result = result.filter(e => e.isMultiERP);
-    } else if (statusFilter === "alevate-managed") {
-      result = result.filter(e => e.source === "Alevate");
     }
 
     return result.sort((a, b) => a.entityCode.localeCompare(b.entityCode));
-  }, [entities, searchTerm, erpFilter, statusFilter]);
+  }, [searchTerm, erpFilter, statusFilter]);
 
-  function resetForm() {
-    setFormCode("");
-    setFormName("");
-    setFormType("CompanyCode");
-    setFormCountry("");
-    setFormCurrency("");
-    setFormErp("none");
-  }
-
-  function handleOpenAdd() {
-    resetForm();
-    setEditingEntity(null);
-    setIsAddDialogOpen(true);
-  }
-
-  function handleOpenEdit(entity: Entity) {
-    setFormCode(entity.entityCode);
-    setFormName(entity.entityName);
-    setFormType(entity.entityType);
-    setFormCountry(entity.country || "");
-    setFormCurrency(entity.currency || "");
-    setFormErp(entity.erpSystemId || "none");
-    setEditingEntity(entity);
-    setIsAddDialogOpen(true);
-  }
-
-  function handleSave() {
-    if (!formCode.trim() || !formName.trim()) return;
-    if (!/^[a-zA-Z0-9-]+$/.test(formCode)) {
-      toast({ title: "Invalid entity code", description: "Only alphanumeric characters and hyphens are allowed.", variant: "destructive" });
-      return;
-    }
-    if (formCode.length > 20) {
-      toast({ title: "Entity code too long", description: "Maximum 20 characters allowed.", variant: "destructive" });
-      return;
-    }
-
-    if (editingEntity) {
-      setEntities(prev => prev.map(e =>
-        e === editingEntity ? {
-          ...e,
-          entityName: formName,
-          entityType: formType,
-          country: formCountry || undefined,
-          currency: formCurrency || undefined,
-          erpSystemId: formErp === "none" ? null : formErp as Entity["erpSystemId"],
-        } : e
-      ));
-      toast({ title: "Entity updated", description: `Entity ${formCode} updated successfully.` });
-    } else {
-      if (entities.some(e => e.entityCode === formCode && e.source === "Alevate")) {
-        toast({ title: "Duplicate code", description: "An Alevate-managed entity with this code already exists.", variant: "destructive" });
-        return;
-      }
-      const newEntity: Entity = {
-        entityCode: formCode,
-        entityName: formName,
-        entityType: formType,
-        erpSystemId: formErp === "none" ? null : formErp as Entity["erpSystemId"],
-        country: formCountry || undefined,
-        currency: formCurrency || undefined,
-        entityStatus: "Active",
-        source: "Alevate",
-        lastSyncedAt: null,
-        createdAt: new Date().toISOString(),
-        createdBy: "current-user",
-      };
-      setEntities(prev => [...prev, newEntity]);
-      toast({ title: "Entity added", description: `Entity ${formCode} added successfully.` });
-    }
-    setIsAddDialogOpen(false);
-    resetForm();
-    setEditingEntity(null);
-  }
-
-  function handleDelete() {
-    if (!deleteEntity) return;
-    setEntities(prev => prev.filter(e => e !== deleteEntity));
-    toast({ title: "Entity deleted", description: `Entity ${deleteEntity.entityCode} deleted.` });
-    setDeleteEntity(null);
-  }
-
-  function handleCopyCode(code: string) {
+  function handleCopyCode(code: string, e: React.MouseEvent) {
+    e.stopPropagation();
     navigator.clipboard.writeText(code);
     toast({ title: "Copied", description: `${code} copied to clipboard.` });
+  }
+
+  function handleRowClick() {
+    toast({ title: "Coming soon", description: "Entity detail page is not yet available." });
   }
 
   function formatSyncTime(dateStr?: string | null): string {
@@ -248,7 +124,9 @@ export default function EntitiesList() {
           </div>
           <div>
             <h1 className="text-2xl font-semibold" data-testid="text-page-title">Entities</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Organizational units synced from your ERP systems</p>
+            <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-subtitle">
+              Organizational units synced from your ERP systems · {filteredEntities.length} entities
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -264,34 +142,7 @@ export default function EntitiesList() {
             <Download className="h-3.5 w-3.5 mr-1.5" />
             Export
           </Button>
-          <Button size="sm" className="bg-[#FA1468] text-white" onClick={handleOpenAdd} data-testid="button-add-entity">
-            <Plus className="h-3.5 w-3.5 mr-1.5" />
-            Add Entity
-          </Button>
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="p-4 cursor-pointer hover-elevate" onClick={() => { setErpFilter("all"); setStatusFilter("all"); }} data-testid="kpi-total-entities">
-          <p className="text-2xl font-bold">{totalEntities}</p>
-          <p className="text-sm font-medium">Total Entities</p>
-          <p className="text-xs text-muted-foreground">Across all ERPs</p>
-        </Card>
-        <Card className="p-4 cursor-pointer hover-elevate" onClick={() => { setErpFilter("all"); setStatusFilter("active"); }} data-testid="kpi-active-entities">
-          <p className="text-2xl font-bold">{activeEntities}</p>
-          <p className="text-sm font-medium">Active Entities</p>
-          <p className="text-xs text-muted-foreground">Processing live</p>
-        </Card>
-        <Card className={`p-4 cursor-pointer hover-elevate`} onClick={() => { setErpFilter("all"); setStatusFilter("multi-erp"); }} data-testid="kpi-multi-erp">
-          <p className={`text-2xl font-bold ${multiErpEntities > 0 ? "text-[#D97706]" : ""}`}>{multiErpEntities}</p>
-          <p className="text-sm font-medium">Multi-ERP Entities</p>
-          <p className="text-xs text-muted-foreground">In 2+ ERPs</p>
-        </Card>
-        <Card className={`p-4 cursor-pointer hover-elevate`} onClick={() => { setErpFilter("all"); setStatusFilter("alevate-managed"); }} data-testid="kpi-alevate-managed">
-          <p className={`text-2xl font-bold ${alevateManaged > 0 ? "text-[#D97706]" : ""}`}>{alevateManaged}</p>
-          <p className="text-sm font-medium">Alevate-Managed</p>
-          <p className="text-xs text-muted-foreground">Manually added</p>
-        </Card>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
@@ -317,19 +168,16 @@ export default function EntitiesList() {
             <SelectItem value="D365">D365</SelectItem>
             <SelectItem value="Infor">Infor</SelectItem>
             <SelectItem value="Odoo">Odoo</SelectItem>
-            <SelectItem value="alevate-managed">Alevate-Managed</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]" data-testid="select-status-filter">
+          <SelectTrigger className="w-[160px]" data-testid="select-status-filter">
             <SelectValue placeholder="All Entities" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Entities</SelectItem>
             <SelectItem value="active">Active</SelectItem>
             <SelectItem value="inactive">Inactive</SelectItem>
-            <SelectItem value="multi-erp">Multi-ERP</SelectItem>
-            <SelectItem value="alevate-managed">Alevate-Managed</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -346,8 +194,8 @@ export default function EntitiesList() {
                 <TableHead>Currency</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>Tax ID</TableHead>
+                <TableHead className="w-8"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -366,12 +214,17 @@ export default function EntitiesList() {
                   const nativeTerm = entity.erpSystemId ? ERP_NATIVE_TERMS[entity.erpSystemId] : null;
 
                   return (
-                    <TableRow key={`${entity.entityCode}-${entity.erpSystemId}-${idx}`} data-testid={`row-entity-${entity.entityCode}-${idx}`}>
+                    <TableRow
+                      key={`${entity.entityCode}-${entity.erpSystemId}-${idx}`}
+                      className="cursor-pointer group"
+                      onClick={handleRowClick}
+                      data-testid={`row-entity-${entity.entityCode}-${idx}`}
+                    >
                       <TableCell>
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono font-bold text-sm">{entity.entityCode}</span>
                           <button
-                            onClick={() => handleCopyCode(entity.entityCode)}
+                            onClick={(e) => handleCopyCode(entity.entityCode, e)}
                             className="text-muted-foreground hover:text-foreground transition-colors"
                             data-testid={`button-copy-${entity.entityCode}-${idx}`}
                           >
@@ -381,11 +234,7 @@ export default function EntitiesList() {
                       </TableCell>
                       <TableCell className="font-medium">{entity.entityName}</TableCell>
                       <TableCell>
-                        {entity.source === "Alevate" ? (
-                          <Badge className="bg-[#FA1468]/10 text-[#FA1468] no-default-hover-elevate no-default-active-elevate" data-testid={`badge-erp-alevate-${idx}`}>
-                            Alevate
-                          </Badge>
-                        ) : erpBadge ? (
+                        {erpBadge ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Badge className={`${erpBadge.bg} no-default-hover-elevate no-default-active-elevate`} data-testid={`badge-erp-${entity.entityCode}-${idx}`}>
@@ -397,11 +246,11 @@ export default function EntitiesList() {
                             </TooltipContent>
                           </Tooltip>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground">{"\u2014"}</span>
                         )}
                       </TableCell>
-                      <TableCell>{entity.country || "Global"}</TableCell>
-                      <TableCell className="font-mono text-sm">{entity.currency || "—"}</TableCell>
+                      <TableCell>{entity.country || "\u2014"}</TableCell>
+                      <TableCell className="font-mono text-sm">{entity.currency || "\u2014"}</TableCell>
                       <TableCell>
                         {typePill && (
                           <Badge className={`${typePill.color} no-default-hover-elevate no-default-active-elevate`} data-testid={`badge-type-${entity.entityCode}-${idx}`}>
@@ -414,58 +263,9 @@ export default function EntitiesList() {
                           {entity.entityStatus}
                         </Badge>
                       </TableCell>
+                      <TableCell className="font-mono text-sm">{entity.taxId || "\u2014"}</TableCell>
                       <TableCell>
-                        {entity.source === "ERP" ? (
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <Lock className="h-3 w-3" />
-                            <span>ERP</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1 text-sm">
-                            <Pencil className="h-3 w-3 text-[#FA1468]" />
-                            <span className="text-[#FA1468] font-medium">Alevate</span>
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" data-testid={`button-actions-${entity.entityCode}-${idx}`}>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem data-testid={`menu-view-detail-${entity.entityCode}-${idx}`}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Entity Detail
-                            </DropdownMenuItem>
-                            <DropdownMenuItem data-testid={`menu-view-invoices-${entity.entityCode}-${idx}`}>
-                              <FileText className="h-4 w-4 mr-2" />
-                              View Linked Invoices
-                            </DropdownMenuItem>
-                            <DropdownMenuItem data-testid={`menu-view-suppliers-${entity.entityCode}-${idx}`}>
-                              <Package className="h-4 w-4 mr-2" />
-                              View Linked Suppliers
-                            </DropdownMenuItem>
-                            {entity.source === "Alevate" && (
-                              <>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleOpenEdit(entity)} data-testid={`menu-edit-${entity.entityCode}-${idx}`}>
-                                  <Pencil className="h-4 w-4 mr-2" />
-                                  Edit Entity
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  className="text-destructive focus:text-destructive"
-                                  onClick={() => setDeleteEntity(entity)}
-                                  data-testid={`menu-delete-${entity.entityCode}-${idx}`}
-                                >
-                                  <Trash2 className="h-4 w-4 mr-2" />
-                                  Delete Entity
-                                </DropdownMenuItem>
-                              </>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground/0 group-hover:text-muted-foreground transition-colors" />
                       </TableCell>
                     </TableRow>
                   );
@@ -475,169 +275,6 @@ export default function EntitiesList() {
           </Table>
         </CardContent>
       </Card>
-
-      <Dialog open={isAddDialogOpen} onOpenChange={(open) => { if (!open) { setIsAddDialogOpen(false); setEditingEntity(null); resetForm(); } }}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{editingEntity ? "Edit Entity" : "Add Entity"}</DialogTitle>
-            <DialogDescription>
-              {editingEntity
-                ? "Update this Alevate-managed entity."
-                : "Create an Alevate-managed entity. This will not create a record in your ERP system."}
-            </DialogDescription>
-          </DialogHeader>
-
-          {!editingEntity && (
-            <div className="flex items-start gap-2 rounded-md bg-[#F59E0B]/10 p-3 text-sm">
-              <AlertTriangle className="h-4 w-4 text-[#F59E0B] mt-0.5 shrink-0" />
-              <p className="text-[#D97706]">
-                Alevate-managed entities are not synced to ERP. Once your ERP is configured, link this entity to your ERP system to enable full sync.
-              </p>
-            </div>
-          )}
-
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="entity-code">Entity Code *</Label>
-              {editingEntity ? (
-                <div>
-                  <Input id="entity-code" value={formCode} disabled className="font-mono bg-muted" data-testid="input-entity-code" />
-                  <p className="text-xs text-muted-foreground mt-1">Entity code cannot be changed after creation.</p>
-                </div>
-              ) : (
-                <Input
-                  id="entity-code"
-                  placeholder="e.g. 5000"
-                  value={formCode}
-                  onChange={(e) => setFormCode(e.target.value)}
-                  maxLength={20}
-                  data-testid="input-entity-code"
-                />
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="entity-name">Entity Name *</Label>
-              <Input
-                id="entity-name"
-                placeholder="e.g. Acme Japan K.K."
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                maxLength={100}
-                data-testid="input-entity-name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="entity-type">Entity Type *</Label>
-              <Select value={formType} onValueChange={(v) => setFormType(v as Entity["entityType"])}>
-                <SelectTrigger data-testid="select-entity-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="CompanyCode">Company Code</SelectItem>
-                  <SelectItem value="LegalEntity">Legal Entity</SelectItem>
-                  <SelectItem value="Subsidiary">Subsidiary</SelectItem>
-                  <SelectItem value="BusinessUnit">Business Unit</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="entity-country">Country</Label>
-                <Input
-                  id="entity-country"
-                  placeholder="e.g. Japan"
-                  value={formCountry}
-                  onChange={(e) => setFormCountry(e.target.value)}
-                  data-testid="input-entity-country"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="entity-currency">Currency</Label>
-                <Input
-                  id="entity-currency"
-                  placeholder="e.g. JPY"
-                  value={formCurrency}
-                  onChange={(e) => setFormCurrency(e.target.value.toUpperCase())}
-                  maxLength={3}
-                  className="font-mono"
-                  data-testid="input-entity-currency"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="entity-erp">ERP System</Label>
-              <Select value={formErp} onValueChange={setFormErp}>
-                <SelectTrigger data-testid="select-entity-erp">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Not linked</SelectItem>
-                  <SelectItem value="SAP">SAP</SelectItem>
-                  <SelectItem value="Oracle">Oracle</SelectItem>
-                  <SelectItem value="NetSuite">NetSuite</SelectItem>
-                  <SelectItem value="D365">D365</SelectItem>
-                  <SelectItem value="Infor">Infor</SelectItem>
-                  <SelectItem value="Odoo">Odoo</SelectItem>
-                </SelectContent>
-              </Select>
-              {formErp !== "none" && (
-                <div className="flex items-start gap-2 rounded-md bg-blue-50 dark:bg-blue-950/30 p-2 text-xs mt-1">
-                  <Info className="h-3.5 w-3.5 text-blue-500 mt-0.5 shrink-0" />
-                  <p className="text-blue-700 dark:text-blue-400">
-                    Linking to {formErp} will not create a record there. It only helps Alevate associate this entity with your ERP connection for future syncing.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setIsAddDialogOpen(false); setEditingEntity(null); resetForm(); }} data-testid="button-cancel-entity">
-              Cancel
-            </Button>
-            <Button
-              className="bg-[#FA1468] text-white"
-              onClick={handleSave}
-              disabled={!formCode.trim() || !formName.trim()}
-              data-testid="button-submit-entity"
-            >
-              {editingEntity ? "Save Changes" : "Add Entity"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!deleteEntity} onOpenChange={(open) => { if (!open) setDeleteEntity(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete entity {deleteEntity?.entityCode} — {deleteEntity?.entityName}?</DialogTitle>
-            <DialogDescription>
-              This entity is not linked to any ERP system. Deleting it will remove it from Alevate permanently. Any invoices currently assigned to this entity will lose their entity reference.
-            </DialogDescription>
-          </DialogHeader>
-          {deleteEntity && (() => {
-            const invoiceCount = 0;
-            return invoiceCount > 0 ? (
-              <div className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm" data-testid="text-delete-warning">
-                <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-                <p className="text-destructive">
-                  Cannot delete — {invoiceCount} invoice(s) are currently assigned to this entity. Reassign those invoices first.
-                </p>
-              </div>
-            ) : null;
-          })()}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteEntity(null)} data-testid="button-cancel-delete">Cancel</Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              data-testid="button-confirm-delete"
-            >
-              Delete Entity
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

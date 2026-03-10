@@ -1,0 +1,164 @@
+# Replit Prompt — Alevate AP v2.0
+## Entities Page — Simplification
+
+---
+
+## Changes Required
+
+### 1 — Remove KPI Cards Strip
+
+Remove the four KPI tiles (Total Entities, Active Entities, Multi-ERP Entities,
+Alevate-Managed) entirely. No replacement tiles.
+
+**Why:** The Entities page is a configuration/reference page visited infrequently
+by AP Admins. KPI tiles are appropriate for operationally active pages like Suppliers
+(spend, risk, portal adoption) or Invoices (volume, exceptions, aging). For a
+reference data page, they add visual weight without AP decision value. The record
+count and sync status in the page header are sufficient.
+
+Update the page header subtitle to include the record count inline:
+- Current: "Organizational units synced from your ERP systems"
+- Updated: "Organizational units synced from your ERP systems · [N] entities"
+
+Where [N] is the live count of all entities. Updates when filters are applied
+(e.g. when filtering to SAP only, shows "5 entities").
+
+---
+
+### 2 — Remove Actions Column
+
+Remove the Actions column and the three-dot (...) menu from all rows entirely.
+
+**Replacement:** Clicking anywhere on a row navigates to the Entity detail page
+(`/master-data/entities/:entityId`). This is consistent with how Suppliers and
+Purchase Orders work — row click = open detail.
+
+Add a subtle right-chevron (›) icon at the far right of each row on hover to
+signal that the row is clickable. Same pattern used on the Suppliers list.
+
+---
+
+### 3 — Remove "Alevate-Managed" Entity Concept
+
+Remove:
+- The "+ Add Entity" button from the page header
+- The "Add Entity" modal entirely
+- The "Alevate" pink badge from the Source column
+- The AU-PILOT mock data row (it was the only Alevate-managed entity)
+- The Source column entirely — it only existed to distinguish ERP vs Alevate-managed.
+  With only ERP-sourced entities, this column has no information value.
+
+**Why:** ERP is the single source of truth for all entity/company code data. Alevate
+is read-only relative to ERP. Allowing manually-created entities contradicts this
+core principle and creates a shadow data layer that causes reconciliation problems
+when ERP integration goes live. If a customer's ERP integration is not yet
+configured, they should connect their ERP first — not manually replicate their
+org structure in Alevate.
+
+The page header retains "Sync Now" and "Export". Remove "+ Add Entity".
+
+If a user needs to add a new entity, the only correct path is:
+1. Create the company code / legal entity in ERP
+2. Sync Alevate — it will appear automatically
+
+---
+
+### 4 — Remove "Multi-ERP" from Table and Logic
+
+Remove the `isMultiERP` flag and any visual treatment that highlighted entities
+appearing in multiple ERPs. This is an integration health concept, not an AP
+operational concept. AP users have no action to take on this information.
+
+If the UK01 entity appears in both SAP and Oracle in the mock data, simply show
+it as two separate rows — one with SAP badge, one with Oracle badge — with no
+special callout or flag.
+
+---
+
+### 5 — Update Mock Data
+
+Remove AU-PILOT (Alevate-managed entity, no longer applicable).
+Keep the remaining 7 ERP-sourced entities. Add Tax ID values to make the data
+more realistic.
+
+```typescript
+const mockEntities = [
+  { entityCode: "US01", entityName: "Acme Corp US HQ",         erpSystemId: "SAP",      entityType: "CompanyCode", country: "United States",  currency: "USD", taxId: "12-3456789", entityStatus: "Active" },
+  { entityCode: "US02", entityName: "Acme Corp US West",        erpSystemId: "SAP",      entityType: "CompanyCode", country: "United States",  currency: "USD", taxId: "12-3456790", entityStatus: "Active" },
+  { entityCode: "UK01", entityName: "Acme Corp UK Ltd",         erpSystemId: "Oracle",   entityType: "LegalEntity", country: "United Kingdom", currency: "GBP", taxId: "GB123456789", entityStatus: "Active" },
+  { entityCode: "UK01", entityName: "Acme Corp UK Ltd",         erpSystemId: "SAP",      entityType: "CompanyCode", country: "United Kingdom", currency: "GBP", taxId: "GB123456789", entityStatus: "Active" },
+  { entityCode: "DE01", entityName: "Acme GmbH Germany",        erpSystemId: "SAP",      entityType: "LegalEntity", country: "Germany",        currency: "EUR", taxId: "DE987654321", entityStatus: "Active" },
+  { entityCode: "CA01", entityName: "Acme Canada Ltd",          erpSystemId: "SAP",      entityType: "LegalEntity", country: "Canada",         currency: "CAD", taxId: "123456789RT",  entityStatus: "Active" },
+  { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd",   erpSystemId: "NetSuite", entityType: "Subsidiary",  country: "Singapore",      currency: "SGD", taxId: "201234567K",  entityStatus: "Active" },
+]
+```
+
+Header subtitle shows: "Organizational units synced from your ERP systems · 7 entities"
+
+---
+
+### 6 — Final Table Column Set
+
+After removing Source and Actions, the table columns are:
+
+| Column | Notes |
+|---|---|
+| Entity Code | Bold monospace. Copy-to-clipboard icon. |
+| Entity Name | Regular weight. |
+| ERP | Colour-coded badge. SAP=blue, Oracle=red, NetSuite=cyan, D365=green, Infor=indigo, Odoo=orange. |
+| Country | Country name (no flag emoji needed — keeps it clean). |
+| Currency | ISO 3-letter code. |
+| Type | Normalised pill: Company Code (blue) \| Legal Entity (indigo) \| Subsidiary (teal) \| Business Unit (grey). |
+| Status | Active (green pill) \| Inactive (grey pill). |
+| Tax ID | Tax registration number. Show "—" if null. |
+
+No Actions column. No Source column. Row click → Entity detail.
+Hover state: subtle row highlight + right-chevron visible at far right.
+
+Default sort: Entity Code ascending.
+
+---
+
+### 7 — Page Header (Final State)
+
+```
+Breadcrumb: Master Data > Entities
+
+[Building icon]  Entities
+                 Organizational units synced from your ERP systems · 7 entities
+
+                                    [amber dot] Last synced: Mar 10, 05:12 AM
+                                    [Sync Now]  [Export]
+```
+
+No "+ Add Entity" button.
+
+---
+
+## What Does NOT Change
+
+- Route: `/master-data/entities` unchanged
+- Breadcrumb pattern unchanged
+- ERP badge colours unchanged
+- Search bar and filter dropdowns (All ERPs, All Entities) unchanged
+- Entity Type taxonomy unchanged
+- The entity detail page (future) — row click will navigate there when built;
+  for now, clicking a row can show a slide-over or simply do nothing with a
+  "Detail page coming soon" toast
+
+---
+
+## Acceptance Criteria
+
+1. KPI strip removed. No tiles visible above the table.
+2. Page header subtitle shows entity count inline: "· N entities".
+3. "+ Add Entity" button removed from header.
+4. "Add Entity" modal removed.
+5. Source column removed from table.
+6. Actions column removed from table.
+7. AU-PILOT mock row removed.
+8. Row click behaviour: navigates to entity detail or shows "coming soon" toast.
+9. Hover state on rows: subtle highlight + right-chevron at far right.
+10. Table columns in order: Entity Code, Entity Name, ERP, Country, Currency, Type, Status, Tax ID.
+11. 7 mock entity rows displayed. UK01 appears twice (SAP + Oracle) as two separate rows with no special flag.
+12. No console errors.

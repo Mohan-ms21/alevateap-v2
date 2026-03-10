@@ -34,7 +34,7 @@ export const entitySummaries: EntitySummary[] = [
   { id: "currencies", title: "Currencies", slug: "currencies", description: "Currency codes and exchange rate configurations", icon: Coins, recordCount: 32, lastSyncTime: "Today, 08:00 AM", lastSyncMinutesAgo: 120, status: "active", validationErrors: 0, unmappedCodes: 0 },
   { id: "payment-methods", title: "Payment Methods", slug: "payment-methods", description: "Available payment methods for vendor payments", icon: CreditCard, recordCount: 12, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", validationErrors: 0, unmappedCodes: 1 },
   { id: "payment-terms", title: "Payment Terms", slug: "payment-terms", description: "Payment term configurations and discount conditions", icon: Clock, recordCount: 24, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", validationErrors: 0, unmappedCodes: 0 },
-  { id: "entities", title: "Entities", slug: "entities", description: "Company codes, legal entities, and subsidiaries across your ERP systems", icon: Building, recordCount: 8, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", validationErrors: 0, unmappedCodes: 0 },
+  { id: "entities", title: "Entities", slug: "entities", description: "Company codes, legal entities, and subsidiaries across your ERP systems", icon: Building, recordCount: 7, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", validationErrors: 0, unmappedCodes: 0 },
 ];
 
 export interface CompanyCodeScope {
@@ -842,12 +842,9 @@ export interface Entity {
   erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo" | null;
   country?: string;
   currency?: string;
+  taxId?: string;
   entityStatus: "Active" | "Inactive";
-  source: "ERP" | "Alevate";
   lastSyncedAt?: string | null;
-  isMultiERP?: boolean;
-  createdAt?: string;
-  createdBy?: string;
 }
 
 export const ERP_NATIVE_TERMS: Record<string, string> = {
@@ -861,37 +858,15 @@ export const ERP_NATIVE_TERMS: Record<string, string> = {
 
 export const mockEntities: Entity[] = [
   {
-    entityCode: "US01",
-    entityName: "Acme Corp US HQ",
-    entityType: "CompanyCode",
-    erpSystemId: "SAP",
-    country: "United States",
-    currency: "USD",
-    entityStatus: "Active",
-    source: "ERP",
-    lastSyncedAt: "2026-03-10T09:12:00Z",
-  },
-  {
-    entityCode: "US02",
-    entityName: "Acme Corp US West",
-    entityType: "CompanyCode",
-    erpSystemId: "SAP",
-    country: "United States",
-    currency: "USD",
-    entityStatus: "Active",
-    source: "ERP",
-    lastSyncedAt: "2026-03-10T09:12:00Z",
-  },
-  {
-    entityCode: "UK01",
-    entityName: "Acme Corp UK Ltd",
+    entityCode: "CA01",
+    entityName: "Acme Canada Ltd",
     entityType: "LegalEntity",
-    erpSystemId: "Oracle",
-    country: "United Kingdom",
-    currency: "GBP",
+    erpSystemId: "SAP",
+    country: "Canada",
+    currency: "CAD",
+    taxId: "123456789RT",
     entityStatus: "Active",
-    source: "ERP",
-    lastSyncedAt: "2026-03-10T08:30:00Z",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
   },
   {
     entityCode: "DE01",
@@ -900,19 +875,8 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "Germany",
     currency: "EUR",
+    taxId: "DE987654321",
     entityStatus: "Active",
-    source: "ERP",
-    lastSyncedAt: "2026-03-10T09:12:00Z",
-  },
-  {
-    entityCode: "CA01",
-    entityName: "Acme Canada Ltd",
-    entityType: "LegalEntity",
-    erpSystemId: "SAP",
-    country: "Canada",
-    currency: "CAD",
-    entityStatus: "Active",
-    source: "ERP",
     lastSyncedAt: "2026-03-10T09:12:00Z",
   },
   {
@@ -922,9 +886,20 @@ export const mockEntities: Entity[] = [
     erpSystemId: "NetSuite",
     country: "Singapore",
     currency: "SGD",
+    taxId: "201234567K",
     entityStatus: "Active",
-    source: "ERP",
     lastSyncedAt: "2026-03-10T07:45:00Z",
+  },
+  {
+    entityCode: "UK01",
+    entityName: "Acme Corp UK Ltd",
+    entityType: "LegalEntity",
+    erpSystemId: "Oracle",
+    country: "United Kingdom",
+    currency: "GBP",
+    taxId: "GB123456789",
+    entityStatus: "Active",
+    lastSyncedAt: "2026-03-10T08:30:00Z",
   },
   {
     entityCode: "UK01",
@@ -933,23 +908,31 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "United Kingdom",
     currency: "GBP",
+    taxId: "GB123456789",
     entityStatus: "Active",
-    source: "ERP",
     lastSyncedAt: "2026-03-10T09:12:00Z",
-    isMultiERP: true,
   },
   {
-    entityCode: "AU-PILOT",
-    entityName: "Acme Australia (Pilot)",
+    entityCode: "US01",
+    entityName: "Acme Corp US HQ",
     entityType: "CompanyCode",
-    erpSystemId: null,
-    country: "Australia",
-    currency: "AUD",
+    erpSystemId: "SAP",
+    country: "United States",
+    currency: "USD",
+    taxId: "12-3456789",
     entityStatus: "Active",
-    source: "Alevate",
-    lastSyncedAt: null,
-    createdAt: "2026-02-15T10:00:00Z",
-    createdBy: "admin@acme.com",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
+  },
+  {
+    entityCode: "US02",
+    entityName: "Acme Corp US West",
+    entityType: "CompanyCode",
+    erpSystemId: "SAP",
+    country: "United States",
+    currency: "USD",
+    taxId: "12-3456790",
+    entityStatus: "Active",
+    lastSyncedAt: "2026-03-10T09:12:00Z",
   },
 ];
 
