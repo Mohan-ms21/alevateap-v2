@@ -20,21 +20,22 @@ export interface EntitySummary {
   lastSyncTime: string;
   lastSyncMinutesAgo: number;
   status: "active" | "stale" | "validation_errors" | "no_data";
-  validationErrors: number;
-  unmappedCodes: number;
+  syncAdded: number;
+  syncUpdated: number;
+  syncRemoved: number;
 }
 
 export const entitySummaries: EntitySummary[] = [
-  { id: "gl-accounts", title: "GL Accounts", slug: "gl-accounts", description: "General Ledger accounts for invoice posting", icon: Wallet, recordCount: 1247, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", validationErrors: 3, unmappedCodes: 12 },
-  { id: "cost-centers", title: "Cost Centers", slug: "cost-centers", description: "Cost center allocations for expense tracking", icon: Building, recordCount: 342, lastSyncTime: "Today, 08:30 AM", lastSyncMinutesAgo: 90, status: "active", validationErrors: 0, unmappedCodes: 5 },
-  { id: "profit-centers", title: "Profit Centers", slug: "profit-centers", description: "Profit center assignments for revenue tracking", icon: TrendingUp, recordCount: 156, lastSyncTime: "Today, 09:00 AM", lastSyncMinutesAgo: 60, status: "active", validationErrors: 1, unmappedCodes: 2 },
-  { id: "internal-orders", title: "Internal Orders", slug: "internal-orders", description: "Internal order numbers for project tracking", icon: Hash, recordCount: 523, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", validationErrors: 0, unmappedCodes: 8 },
-  { id: "wbs-elements", title: "WBS Elements", slug: "wbs-elements", description: "Work Breakdown Structure elements for projects", icon: Network, recordCount: 891, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", validationErrors: 2, unmappedCodes: 15 },
-  { id: "tax-codes", title: "Tax Codes", slug: "tax-codes", description: "Standard and withholding tax codes for invoices", icon: Receipt, recordCount: 48, lastSyncTime: "Today, 09:10 AM", lastSyncMinutesAgo: 50, status: "active", validationErrors: 0, unmappedCodes: 0 },
-  { id: "currencies", title: "Currencies", slug: "currencies", description: "Currency codes and exchange rate configurations", icon: Coins, recordCount: 32, lastSyncTime: "Today, 08:00 AM", lastSyncMinutesAgo: 120, status: "active", validationErrors: 0, unmappedCodes: 0 },
-  { id: "payment-methods", title: "Payment Methods", slug: "payment-methods", description: "Available payment methods for vendor payments", icon: CreditCard, recordCount: 12, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", validationErrors: 0, unmappedCodes: 1 },
-  { id: "payment-terms", title: "Payment Terms", slug: "payment-terms", description: "Payment term configurations and discount conditions", icon: Clock, recordCount: 24, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", validationErrors: 0, unmappedCodes: 0 },
-  { id: "entities", title: "Entities", slug: "entities", description: "Company codes, legal entities, and subsidiaries across your ERP systems", icon: Building, recordCount: 7, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", validationErrors: 0, unmappedCodes: 0 },
+  { id: "gl-accounts", title: "GL Accounts", slug: "gl-accounts", description: "General Ledger accounts for invoice posting", icon: Wallet, recordCount: 1247, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", syncAdded: 3, syncUpdated: 47, syncRemoved: 0 },
+  { id: "cost-centers", title: "Cost Centers", slug: "cost-centers", description: "Cost center allocations for expense tracking", icon: Building, recordCount: 342, lastSyncTime: "Today, 08:30 AM", lastSyncMinutesAgo: 90, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
+  { id: "profit-centers", title: "Profit Centers", slug: "profit-centers", description: "Profit center assignments for revenue tracking", icon: TrendingUp, recordCount: 156, lastSyncTime: "Today, 09:00 AM", lastSyncMinutesAgo: 60, status: "active", syncAdded: 1, syncUpdated: 5, syncRemoved: 0 },
+  { id: "internal-orders", title: "Internal Orders", slug: "internal-orders", description: "Internal order numbers for project tracking", icon: Hash, recordCount: 523, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
+  { id: "wbs-elements", title: "WBS Elements", slug: "wbs-elements", description: "Work Breakdown Structure elements for projects", icon: Network, recordCount: 891, lastSyncTime: "Yesterday, 11:45 PM", lastSyncMinutesAgo: 580, status: "stale", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
+  { id: "tax-codes", title: "Tax Codes", slug: "tax-codes", description: "Standard and withholding tax codes for invoices", icon: Receipt, recordCount: 48, lastSyncTime: "Today, 09:10 AM", lastSyncMinutesAgo: 50, status: "active", syncAdded: 0, syncUpdated: 2, syncRemoved: 0 },
+  { id: "currencies", title: "Currencies", slug: "currencies", description: "Currency codes and exchange rate configurations", icon: Coins, recordCount: 32, lastSyncTime: "Today, 08:00 AM", lastSyncMinutesAgo: 120, status: "active", syncAdded: 0, syncUpdated: 1, syncRemoved: 0 },
+  { id: "payment-methods", title: "Payment Methods", slug: "payment-methods", description: "Available payment methods for vendor payments", icon: CreditCard, recordCount: 12, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
+  { id: "payment-terms", title: "Payment Terms", slug: "payment-terms", description: "Payment term configurations and discount conditions", icon: Clock, recordCount: 24, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
+  { id: "entities", title: "Entities", slug: "entities", description: "Company codes, legal entities, and subsidiaries across your ERP systems", icon: Building, recordCount: 7, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
 ];
 
 export interface CompanyCodeScope {
@@ -941,9 +942,6 @@ export const masterDataSummaryKPIs = {
   entityCoverage: Math.round((entitySummaries.filter(e => e.recordCount > 0).length / entitySummaries.length) * 100),
   activeEntityCount: entitySummaries.filter(e => e.recordCount > 0).length,
   staleDataCount: entitySummaries.filter(e => e.lastSyncMinutesAgo > 360).length,
-  validationErrors: entitySummaries.reduce((sum, e) => sum + e.validationErrors, 0),
-  validationErrorEntityCount: entitySummaries.filter(e => e.validationErrors > 0).length,
-  unmappedCodes: entitySummaries.reduce((sum, e) => sum + e.unmappedCodes, 0),
   syncedThisWeek: 847,
 };
 

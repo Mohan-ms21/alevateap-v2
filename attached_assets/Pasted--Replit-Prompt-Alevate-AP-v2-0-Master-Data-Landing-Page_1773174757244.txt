@@ -1,0 +1,185 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data Landing Page — Remove Alerts, Add Sync Health
+
+---
+
+## Changes Required
+
+### 1 — Remove Budget Overruns Detected Banner
+
+Remove the amber "Budget Overruns Detected" banner entirely from the Master Data
+landing page.
+
+**Reasoning:** Budget overruns are a Cost Centers concern. They are surfaced correctly
+on the Cost Centers page (budget remaining KPI, overrun state on individual cost
+center records). The Master Data landing page is a navigation hub — it should not
+carry operational alerts. An AP Manager who needs to act on a budget overrun
+navigates to Cost Centers directly; they do not need to be intercepted at the
+landing page level.
+
+The page header (title, subtitle, Last synced, Sync All, Export) is now the only
+element above the section grids. No banners of any kind on this page.
+
+---
+
+### 2 — Remove Error and Unmapped Counts from Entity Cards
+
+Remove the red "N errors" and amber "N unmapped" indicators from the bottom of
+every entity card.
+
+**Current state (remove all of these):**
+- GL Accounts: `⊘ 3 errors  ⚡ 12 unmapped`
+- Cost Centers: `⚡ 5 unmapped`
+- Profit Centers: `⊘ 1 errors  ⚡ 2 unmapped`
+- Internal Orders: `⚡ 8 unmapped`
+- WBS Elements: `⊘ 2 errors  ⚡ 15 unmapped`
+- Payment Methods: `⚡ 1 unmapped`
+
+**Reasoning:**
+- Errors = ERP data quality issues (blocked accounts, expired codes). Must be fixed
+  in ERP. An AP Admin cannot resolve these from Alevate.
+- Unmapped = ERP codes that Alevate received but could not map to its internal model.
+  Must be resolved in the integration layer or ERP. Also not actionable by AP users.
+
+Showing these on the landing page creates an impression of problems the AP user
+owns, when in reality they are ERP or integration team responsibilities.
+Remove entirely from the landing page cards.
+
+---
+
+### 3 — Replace with Sync Health Indicators
+
+Each entity card's bottom section (currently showing record count + sync timestamp
++ errors + unmapped) should be redesigned to show sync health information.
+
+**New card bottom section layout:**
+
+```
+[N] records                              [Last synced timestamp]
++[N] added  ~[N] updated  -[N] removed               (from last sync)
+```
+
+**Field specifications:**
+
+| Field | Logic | Display |
+|---|---|---|
+| records | Total count of records for this entity | Bold number + "records" label |
+| Last synced | Timestamp of last successful sync | Right-aligned, muted text |
+| +N added | Count of records added in the last sync | Green text, "+" prefix. Hide if 0. |
+| ~N updated | Count of records modified in the last sync | Amber text, "~" prefix. Hide if 0. |
+| -N removed | Count of records removed/deactivated in last sync | Red text, "−" prefix. Hide if 0. |
+
+**If all three deltas are 0** (nothing changed in last sync): show a single muted
+line "No changes in last sync" instead of three zero values.
+
+**If the sync is stale** (last synced > 24 hours ago): replace the timestamp with
+an amber "⚠ Stale · [timestamp]" indicator. The card status badge (top right)
+also changes from green "Active" to amber "Stale" — this already exists in the
+current build for Internal Orders and WBS Elements.
+
+**Example card bottom sections:**
+
+GL Accounts (synced today, with changes):
+```
+1,247  records                           Today, 09:12 AM
++3 added  ~47 updated
+```
+
+Cost Centers (synced today, no changes):
+```
+342  records                             Today, 08:30 AM
+No changes in last sync
+```
+
+Internal Orders (stale):
+```
+523  records                    ⚠ Stale · Yesterday, 11:45 PM
++0  ~0  -0  → shows as:  No changes in last sync
+```
+
+WBS Elements (stale, with errors noted only as "last sync incomplete"):
+```
+891  records                    ⚠ Stale · Yesterday, 11:45 PM
+No changes in last sync
+```
+
+Note: Do NOT show error counts or unmapped counts anywhere on the card.
+If a sync was incomplete due to errors, the stale indicator is sufficient signal.
+
+---
+
+### 4 — Mock Data for Sync Deltas
+
+Update the mock data to include sync delta values for each entity:
+
+```typescript
+const mockMasterDataEntities = [
+  // Coding Dimensions
+  { id: "gl-accounts",     label: "GL Accounts",     records: 1247, lastSynced: "Today, 09:12 AM",         syncStatus: "active", added: 3,  updated: 47, removed: 0 },
+  { id: "cost-centers",    label: "Cost Centers",    records: 342,  lastSynced: "Today, 08:30 AM",         syncStatus: "active", added: 0,  updated: 0,  removed: 0 },
+  { id: "profit-centers",  label: "Profit Centers",  records: 156,  lastSynced: "Today, 09:00 AM",         syncStatus: "active", added: 1,  updated: 5,  removed: 0 },
+  { id: "internal-orders", label: "Internal Orders", records: 523,  lastSynced: "Yesterday, 11:45 PM",     syncStatus: "stale",  added: 0,  updated: 0,  removed: 0 },
+  { id: "wbs-elements",    label: "WBS Elements",    records: 891,  lastSynced: "Yesterday, 11:45 PM",     syncStatus: "stale",  added: 0,  updated: 0,  removed: 0 },
+  // Tax & Compliance
+  { id: "tax-codes",       label: "Tax Codes",       records: 48,   lastSynced: "Today, 09:10 AM",         syncStatus: "active", added: 0,  updated: 2,  removed: 0 },
+  // Payment Reference
+  { id: "currencies",      label: "Currencies",      records: 32,   lastSynced: "Today, 08:00 AM",         syncStatus: "active", added: 0,  updated: 1,  removed: 0 },
+  { id: "pay-methods",     label: "Payment Methods", records: 12,   lastSynced: "Today, 07:30 AM",         syncStatus: "active", added: 0,  updated: 0,  removed: 0 },
+  { id: "pay-terms",       label: "Payment Terms",   records: 24,   lastSynced: "Today, 07:30 AM",         syncStatus: "active", added: 0,  updated: 0,  removed: 0 },
+  // Organization
+  { id: "entities",        label: "Entities",        records: 7,    lastSynced: "Today, 09:12 AM",         syncStatus: "active", added: 0,  updated: 0,  removed: 0 },
+]
+```
+
+---
+
+## Final Card Bottom Section — Visual Spec
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  [Icon]                                          ● Active       │
+│                                                                   │
+│  GL Accounts                                              ›      │
+│  General Ledger accounts for invoice posting                     │
+│                                                                   │
+│ ─────────────────────────────────────────────────────────────── │
+│  1,247  records                         Today, 09:12 AM          │
+│  +3 added  ~47 updated                                           │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+Colours:
+- "+N added": `#16A34A` (green)
+- "~N updated": `#D97706` (amber)
+- "−N removed": `#DC2626` (red)
+- "No changes in last sync": `var(--color-muted)` (grey)
+- "⚠ Stale · [timestamp]": `#D97706` (amber) for both icon and text
+
+Font size for delta row: 12px. Same size as current error/unmapped text.
+Remove the error and unmapped icon glyphs entirely.
+
+---
+
+## What Does NOT Change
+
+- Card icons, titles, descriptions, chevron links
+- Active / Stale status badge (top right of card) — keep existing logic
+- Section labels and subtitles
+- Page header (title, subtitle, Last synced, Sync All, Export)
+- Section order (Organization first, as per previous prompt)
+- All navigation behaviour (clicking a card title/chevron navigates to entity page)
+
+---
+
+## Acceptance Criteria
+
+1. "Budget Overruns Detected" amber banner removed. No banners above section grids.
+2. Red "N errors" indicators removed from all cards.
+3. Amber "N unmapped" indicators removed from all cards.
+4. Each card bottom section shows: record count (left) + last synced timestamp (right).
+5. Below that: sync delta row showing +added (green) and ~updated (amber) and −removed (red),
+   hiding any that are 0.
+6. When all deltas are 0: shows "No changes in last sync" in muted grey.
+7. Stale cards: timestamp shown as "⚠ Stale · [timestamp]" in amber.
+8. No error counts, no unmapped counts, no validation messages anywhere on the landing page.
+9. No console errors.

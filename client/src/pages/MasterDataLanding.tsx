@@ -12,13 +12,10 @@ import {
   AlertTriangle,
   Clock,
   XCircle,
-  ShieldAlert,
-  Link2Off,
 } from "lucide-react";
 import {
   entitySummaries,
   formatNumber,
-  costCentersData,
 } from "@/data/masterDataMockData";
 import type { EntitySummary } from "@/data/masterDataMockData";
 
@@ -63,8 +60,41 @@ function StatusPill({ status }: { status: EntitySummary["status"] }) {
   );
 }
 
+function SyncDeltaRow({ entity }: { entity: EntitySummary }) {
+  const hasChanges = entity.syncAdded > 0 || entity.syncUpdated > 0 || entity.syncRemoved > 0;
+
+  if (!hasChanges) {
+    return (
+      <p className="text-xs text-muted-foreground mt-1.5" data-testid={`text-no-changes-${entity.id}`}>
+        No changes in last sync
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3 mt-1.5 flex-wrap" data-testid={`text-sync-deltas-${entity.id}`}>
+      {entity.syncAdded > 0 && (
+        <span className="text-xs text-[#16A34A] font-medium" data-testid={`text-added-${entity.id}`}>
+          +{entity.syncAdded} added
+        </span>
+      )}
+      {entity.syncUpdated > 0 && (
+        <span className="text-xs text-[#D97706] font-medium" data-testid={`text-updated-${entity.id}`}>
+          ~{entity.syncUpdated} updated
+        </span>
+      )}
+      {entity.syncRemoved > 0 && (
+        <span className="text-xs text-[#DC2626] font-medium" data-testid={`text-removed-${entity.id}`}>
+          &minus;{entity.syncRemoved} removed
+        </span>
+      )}
+    </div>
+  );
+}
+
 function EntityCard({ entity }: { entity: EntitySummary }) {
   const isEnabled = enabledEntities.has(entity.slug);
+  const isStale = entity.status === "stale";
 
   const cardContent = (
     <Card className={`p-5 h-full ${isEnabled ? "hover-elevate cursor-pointer" : "opacity-75"}`} data-testid={`card-entity-${entity.id}`}>
@@ -88,30 +118,23 @@ function EntityCard({ entity }: { entity: EntitySummary }) {
         <p className="text-sm text-muted-foreground">{entity.description}</p>
       </div>
 
-      <div className="mt-4 pt-3 border-t flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold" data-testid={`text-count-${entity.id}`}>{formatNumber(entity.recordCount)}</span>
-          <span className="text-xs text-muted-foreground">records</span>
+      <div className="mt-4 pt-3 border-t">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-semibold" data-testid={`text-count-${entity.id}`}>{formatNumber(entity.recordCount)}</span>
+            <span className="text-xs text-muted-foreground">records</span>
+          </div>
+          {isStale ? (
+            <span className="text-xs text-[#D97706] flex items-center gap-1" data-testid={`text-sync-stale-${entity.id}`}>
+              <AlertTriangle className="h-3 w-3" />
+              Stale · {entity.lastSyncTime}
+            </span>
+          ) : (
+            <span className="text-xs text-muted-foreground" data-testid={`text-sync-${entity.id}`}>{entity.lastSyncTime}</span>
+          )}
         </div>
-        <span className="text-xs text-muted-foreground" data-testid={`text-sync-${entity.id}`}>{entity.lastSyncTime}</span>
+        <SyncDeltaRow entity={entity} />
       </div>
-
-      {(entity.validationErrors > 0 || entity.unmappedCodes > 0) && (
-        <div className="mt-2 flex items-center gap-3">
-          {entity.validationErrors > 0 && (
-            <span className="text-xs text-[#E53935] flex items-center gap-1" data-testid={`text-errors-${entity.id}`}>
-              <ShieldAlert className="h-3 w-3" />
-              {entity.validationErrors} errors
-            </span>
-          )}
-          {entity.unmappedCodes > 0 && (
-            <span className="text-xs text-[#F59E0B] flex items-center gap-1" data-testid={`text-unmapped-${entity.id}`}>
-              <Link2Off className="h-3 w-3" />
-              {entity.unmappedCodes} unmapped
-            </span>
-          )}
-        </div>
-      )}
     </Card>
   );
 
@@ -126,33 +149,6 @@ function EntityCard({ entity }: { entity: EntitySummary }) {
   return cardContent;
 }
 
-function BudgetOverrunBanner({ overrunCount }: { overrunCount: number }) {
-  if (overrunCount === 0) return null;
-
-  return (
-    <div
-      className="flex items-center justify-between gap-3 p-4 rounded-md bg-[#F59E0B]/10 border border-[#F59E0B]/20"
-      data-testid="banner-budget-overrun"
-    >
-      <div className="flex items-center gap-3">
-        <AlertTriangle className="h-5 w-5 text-[#F59E0B] shrink-0" />
-        <div>
-          <p className="text-sm font-medium" data-testid="text-budget-overrun-title">Budget Overruns Detected</p>
-          <p className="text-xs text-muted-foreground" data-testid="text-budget-overrun-detail">
-            {overrunCount} cost center{overrunCount !== 1 ? "s" : ""} exceeding allocated budget
-          </p>
-        </div>
-      </div>
-      <Link href="/master-data/cost-centers">
-        <Button variant="outline" size="sm" data-testid="button-review-budget-overruns">
-          Review
-          <ChevronRight className="h-3.5 w-3.5 ml-1" />
-        </Button>
-      </Link>
-    </div>
-  );
-}
-
 function SectionHeader({ label, subtitle }: { label: string; subtitle: string }) {
   return (
     <div className="space-y-1" data-testid={`section-header-${label.toLowerCase().replace(/\s+/g, "-")}`}>
@@ -164,10 +160,6 @@ function SectionHeader({ label, subtitle }: { label: string; subtitle: string })
 }
 
 export default function MasterDataLanding() {
-  const ccOverrunCount = useMemo(() => {
-    return costCentersData.filter(c => c.budgetAmount != null && c.budgetConsumed != null && c.budgetConsumed > c.budgetAmount).length;
-  }, []);
-
   const entityMap = useMemo(() => {
     const map = new Map<string, EntitySummary>();
     entitySummaries.forEach(e => map.set(e.slug, e));
@@ -201,8 +193,6 @@ export default function MasterDataLanding() {
           </Button>
         </div>
       </div>
-
-      <BudgetOverrunBanner overrunCount={ccOverrunCount} />
 
       {sectionDefinitions.map((section, sIdx) => {
         const sectionEntities = section.slugs
