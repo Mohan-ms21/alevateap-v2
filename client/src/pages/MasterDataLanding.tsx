@@ -51,7 +51,7 @@ const sectionDefinitions = [
     slugs: ["currencies", "payment-methods", "payment-terms"],
   },
   {
-    label: "Organisation",
+    label: "Organization",
     subtitle: "Legal entities and company codes that define your AP processing scope",
     slugs: ["entities"],
   },

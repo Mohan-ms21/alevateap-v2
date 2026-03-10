@@ -1,0 +1,94 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data Left Navigation — Correction
+
+---
+
+## Problem
+
+The left navigation currently shows:
+
+```
+MASTER DATA
+  Suppliers
+  Purchase Orders
+  Coding Dimensions    ← incorrect label, goes to full Master Data landing page
+  Entities             ← duplicate — already accessible via the landing page card
+```
+
+Two issues:
+1. The nav item labelled "Coding Dimensions" navigates to `/master-data` — a page
+   that contains four sections (Coding Dimensions, Tax & Compliance, Payment
+   Reference, Organisation). The label is misleading.
+2. "Entities" as a nav item is a duplicate. It already appears as a card inside
+   the Organisation section on the Master Data landing page, which is the correct
+   and sufficient entry point for it.
+
+---
+
+## Fix
+
+### Left Nav — Update MASTER DATA section
+
+Change from:
+```
+MASTER DATA
+  Suppliers
+  Purchase Orders
+  Coding Dimensions
+  Entities
+```
+
+Change to:
+```
+MASTER DATA
+  Suppliers
+  Purchase Orders
+  Master Data
+```
+
+**"Master Data"** nav item links to `/master-data` (the landing page).
+**Remove "Entities"** as a standalone nav item — it is navigated to via the
+Entities card in the Organisation section on the landing page.
+
+The landing page is the navigation hub for all Master Data sub-sections.
+Individual sub-sections (GL Accounts, Cost Centers, Entities, Tax Codes, etc.)
+are not direct left nav destinations — they are reached from the landing page cards.
+
+> **Spelling note:** Use "Organization" (US English) throughout — not "Organisation".
+> This applies to the section label on the Master Data landing page, all breadcrumbs,
+> page titles, and any tooltips or helper text that reference this section.
+
+---
+
+## What Does NOT Change
+
+- The Master Data landing page itself — all four sections (Coding Dimensions,
+  Tax & Compliance, Payment Reference, Organisation) remain exactly as built.
+- The Entities card in the Organisation section remains. This is the correct
+  entry point to `/master-data/entities`.
+- The route `/master-data/entities` remains unchanged.
+- All breadcrumbs on sub-pages (e.g. "Master Data / Entities") remain unchanged.
+- Suppliers and Purchase Orders remain as direct nav items — they are first-class
+  objects that AP users navigate to constantly and warrant direct nav access.
+
+---
+
+## Why Suppliers and Purchase Orders Stay as Direct Nav Items
+
+Suppliers and Purchase Orders are objects that AP users interact with daily —
+looking up supplier status mid-invoice review, checking PO balance during exception
+resolution. They need one-click nav access. The coding dimensions, entities, and
+tax/payment reference data are consulted far less frequently; the landing page hub
+is the right access pattern for them.
+
+---
+
+## Acceptance Criteria
+
+1. Left nav MASTER DATA section shows exactly three items: Suppliers, Purchase Orders, Master Data.
+2. "Coding Dimensions" nav item removed.
+3. "Entities" nav item removed.
+4. "Master Data" nav item links to `/master-data` landing page.
+5. Master Data landing page content unchanged — all four sections present.
+6. Entities card in Organisation section still navigates to `/master-data/entities`.
+7. No broken links or routes.

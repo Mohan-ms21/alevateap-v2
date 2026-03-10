@@ -248,7 +248,7 @@ export default function EntitiesList() {
           </div>
           <div>
             <h1 className="text-2xl font-semibold" data-testid="text-page-title">Entities</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Organisational units synced from your ERP systems</p>
+            <p className="text-sm text-muted-foreground mt-0.5">Organizational units synced from your ERP systems</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

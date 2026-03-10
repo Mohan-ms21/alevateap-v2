@@ -19,7 +19,6 @@ import {
   Package,
   ShoppingCart,
   Database,
-  Building2,
   Cpu,
   Scale
 } from "lucide-react";
@@ -44,8 +43,7 @@ const mainMenuItems = [
 const masterDataItems = [
   { title: "Suppliers", url: "/suppliers", icon: Package },
   { title: "Purchase Orders", url: "/purchase-orders", icon: ShoppingCart },
-  { title: "Coding Dimensions", url: "/master-data", icon: Database },
-  { title: "Entities", url: "/master-data/entities", icon: Building2 },
+  { title: "Master Data", url: "/master-data", icon: Database },
 ];
 
 const setupMenuItems = [
@@ -105,7 +103,7 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.title}>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <SidebarMenuButton asChild isActive={item.url === "/master-data" ? (location.startsWith("/master-data") && !location.startsWith("/master-data/entities")) : location === item.url || location.startsWith(item.url + "/")} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                      <SidebarMenuButton asChild isActive={item.url === "/master-data" ? location.startsWith("/master-data") : location === item.url || location.startsWith(item.url + "/")} data-testid={`nav-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
                         <Link href={item.url}>
                           <item.icon />
                           <span>{item.title}</span>
