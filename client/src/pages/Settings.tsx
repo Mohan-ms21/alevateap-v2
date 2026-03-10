@@ -9,7 +9,6 @@ import {
   Link2,
   Building2,
   Users,
-  Database,
   ChevronRight,
   Sparkles,
   Settings2,
@@ -32,7 +31,6 @@ interface SettingsCategory {
 const tagColorPalettes: Record<string, { bg: string; text: string }> = {
   "global": { bg: "#e352b4", text: "#ffffff" },      // Magenta/Purple
   "fields": { bg: "#04999a", text: "#ffffff" },      // Teal
-  "master-data": { bg: "#a7d6e1", text: "#1a1a1a" }, // Light Teal
   "erp": { bg: "#b647a7", text: "#ffffff" },         // Purple/Pink
   "self-service": { bg: "#1e4c4f", text: "#ffffff" }, // Dark Teal
   "users": { bg: "#948bb5", text: "#ffffff" },       // Purple/Gray
@@ -57,15 +55,6 @@ const settingsCategories: SettingsCategory[] = [
     href: "/settings/fields",
     subItems: ["Standard Fields", "Custom Fields", "Field Validation Rules"],
     keywords: ["field", "custom", "standard", "validation", "invoice", "data"],
-  },
-  {
-    id: "master-data",
-    title: "Master Data",
-    description: "Manage GL accounts, cost centers, profit centers, and more",
-    icon: Database,
-    href: "/settings/master-data",
-    subItems: ["GL Accounts", "Cost Centers", "Profit Centers", "Internal Orders", "WBS Elements"],
-    keywords: ["gl", "account", "cost", "center", "profit", "order", "wbs", "master", "data"],
   },
   {
     id: "erp",
