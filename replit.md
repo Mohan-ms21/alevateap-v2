@@ -50,5 +50,6 @@ Alevate AP features a multi-tenancy and multi-ERP architecture with isolated dat
 *   **Backend Frameworks**: Node.js, Express.js
 *   **ORM**: Drizzle ORM (development)
 *   **Cloud Services**: Azure Service Bus, Azure API Management, Azure Blob Storage, Azure Key Vault, Azure Kubernetes Service, Azure DevOps/GitHub Actions
+*   **ERP Integration Page (v2.0 Redesign)**: Complete redesign at `/settings/erp-integration`. Uses inbound push model (customer's ERP pushes data TO Alevate's API). No SAP Host URL, Service User, or OAuth credentials. Three-panel layout with internal left nav (9 sections): CONNECTIONS (ERP Systems, API Credentials, Outbound Webhook), DATA CONFIGURATION (Data Scope, Import Filters, Field Mapping Guides), MONITORING (Connection Health, Sync History, Error Log). 7 standard ERPs (SAP S/4HANA, SAP ECC, Oracle Fusion, Microsoft D365, NetSuite, Infor LN/M3, Odoo) with color-coded badges. Connect ERP modal supports custom ERPs. Import Filters with per-data-type filter builder (12 data types) with Include/Exclude rules, field-specific dropdowns, preview counts, and suggested defaults. Settings landing page sub-items updated to "Inbound API", "Import Filters", "Sync Schedule".
 *   **ERP Connectors**: OpenAPI Connector, S4C Connector, SAP On-Prem Connector, Microsoft Dynamics 365 Business Central Connector
 *   **Identity Management**: Azure AD

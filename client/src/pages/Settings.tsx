@@ -62,7 +62,7 @@ const settingsCategories: SettingsCategory[] = [
     description: "Connect and configure ERP system integrations",
     icon: Link2,
     href: "/settings/erp-integration",
-    subItems: ["SAP", "Oracle", "Microsoft Dynamics", "API Configuration"],
+    subItems: ["Inbound API", "Import Filters", "Sync Schedule"],
     keywords: ["erp", "sap", "oracle", "dynamics", "integration", "api", "sync", "connection"],
   },
   {

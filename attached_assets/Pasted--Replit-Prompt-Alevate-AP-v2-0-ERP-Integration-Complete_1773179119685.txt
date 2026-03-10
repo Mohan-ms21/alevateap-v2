@@ -1,0 +1,733 @@
+# Replit Prompt — Alevate AP v2.0
+## ERP Integration — Complete Redesign (Best in Class)
+
+---
+
+## Integration Model (Read Before Building Anything)
+
+Alevate AP uses an **inbound push model**:
+- Alevate publishes an OpenAPI 3.0 spec
+- The customer's ERP / middleware pushes data TO Alevate's API endpoints
+- Alevate does NOT call the customer's ERP
+- Field transformation happens on the CUSTOMER's side in their middleware
+- For approved invoice write-back, Alevate fires an outbound webhook to a
+  customer-configured endpoint; the customer's middleware handles ERP posting
+
+This means: no SAP Host URL, no Service User, no OAuth credentials for calling ERP.
+Alevate only needs to manage its own inbound API key and the customer's outbound
+webhook URL.
+
+---
+
+## Page Layout — Three-Panel Design
+
+Route: `/settings/erp-integration`
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Settings > ERP Integration                                                     │
+│                                                                                │
+│ ERP Integration                                         [Test All]  [Sync All] │
+│ Configure data flow between your ERP systems and Alevate AP                   │
+├──────────────┬─────────────────────────────────────────────────────────────── │
+│              │                                                                 │
+│  LEFT NAV    │   MAIN CONTENT AREA                                            │
+│  (220px)     │   (fills remaining width)                                      │
+│              │                                                                 │
+│  Connections │                                                                 │
+│  ─────────── │                                                                 │
+│  Data Config │                                                                 │
+│  ─────────── │                                                                 │
+│  Monitoring  │                                                                 │
+│              │                                                                 │
+└──────────────┴─────────────────────────────────────────────────────────────── │
+```
+
+Left nav sections are bold labels with sub-items beneath them.
+Active sub-item: pink (#FA1468) left border 2px + pink text.
+This is a page-level internal nav — NOT the global left nav.
+
+### Full Left Nav Structure
+
+```
+CONNECTIONS
+  ERP Systems
+  API Credentials
+  Outbound Webhook
+
+DATA CONFIGURATION
+  Data Scope
+  Import Filters
+  Field Mapping Guides
+
+MONITORING
+  Connection Health
+  Sync History
+  Error Log
+```
+
+Default active section on page load: ERP Systems.
+
+---
+
+## CONNECTIONS
+
+### 1.1 — ERP Systems
+
+**Header:** "Connected ERP Systems"
+**Subheader:** "Add and manage ERP systems that send data to Alevate AP"
+
+#### ERP Cards Grid (3 columns)
+
+Each card:
+```
+┌─────────────────────────────────┐
+│ [ERP Badge]        ✓ Connected  │
+│                                  │
+│ SAP S/4HANA                     │
+│ Last sync: Today, 09:12 AM      │
+│                                  │
+│ [Configure]   [Test]   [···]    │
+└─────────────────────────────────┘
+```
+
+Status badges:
+- **✓ Connected** — green pill
+- **Not Connected** — grey pill
+- **⚠ Auth Error** — red pill (credentials invalid or webhook failing)
+- **↻ Syncing** — animated blue pill (sync in progress)
+
+ERP badge colours: SAP=blue, Oracle=red, MS=green(#107C10), NS=cyan,
+Infor=indigo, Odoo=orange. Custom ERP=grey with first 2 letters as initials.
+
+Three-dot menu on each card:
+- View Connection Details
+- Edit Credentials (future — for when Alevate adds Side B connectors)
+- Disconnect ERP
+- View Sync Log
+
+Standard ERP cards (always shown, not connected by default except SAP in mock):
+SAP S/4HANA | SAP ECC | Oracle Fusion | Microsoft D365 | NetSuite | Infor LN/M3 | Odoo
+
+**"+ Connect ERP"** card — dashed border, at end of grid.
+Click → opens Connect ERP modal.
+
+#### Connect ERP Modal
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│  Connect ERP System                                             │
+│  Your ERP will push data to Alevate via our API                │
+│                                                                  │
+│  ERP System                                                     │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │ SAP S/4HANA                                           ▼  │  │
+│  └──────────────────────────────────────────────────────────┘  │
+│  SAP S/4HANA | SAP ECC | Oracle Fusion | Microsoft D365 |      │
+│  NetSuite | Infor LN/M3 | Odoo | Other (enter name below)      │
+│                                                                  │
+│  [shown only when "Other" selected]                             │
+│  ERP Name *  [________________________]                         │
+│  e.g. Sage Intacct, Workday, Custom ERP · keep it short        │
+│                                                                  │
+│  Environment                                                    │
+│  ○ Production    ○ Sandbox / Test                              │
+│                                                                  │
+│  [Cancel]                    [Continue to Setup →]             │
+└────────────────────────────────────────────────────────────────┘
+```
+
+"Continue to Setup →" navigates to the API Credentials section with the
+selected ERP pre-loaded.
+
+---
+
+### 1.2 — API Credentials
+
+**Header:** "API Credentials"
+**Subheader:** "Share these credentials with your ERP team or middleware administrator.
+Your ERP uses these to authenticate when pushing data to Alevate."
+
+#### Credential Card per Connected ERP
+
+One card per connected ERP. If no ERP connected: empty state with
+"Connect an ERP system first to generate API credentials."
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  SAP S/4HANA — API Credentials           [● Production]         │
+│                                                                   │
+│  Inbound API Base URL                                            │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ https://api.alevateap.com/v2/inbound/acme-corp-001       │ □ │
+│  └──────────────────────────────────────────────────────────┘   │
+│  □ = copy to clipboard icon                                      │
+│                                                                   │
+│  API Key                                                         │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ ••••••••••••••••••••••••••••••••••••••          [👁] [□] │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  [↻ Rotate API Key]  ← destructive — shows confirmation dialog  │
+│                                                                   │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                   │
+│  API Documentation                                               │
+│  Your ERP team needs these to configure the integration:         │
+│                                                                   │
+│  📄 OpenAPI Specification (JSON)           [Download]            │
+│  📄 OpenAPI Specification (YAML)           [Download]            │
+│  📄 Integration Setup Guide                [Download]            │
+│                                                                   │
+│  Field Mapping Templates                                         │
+│  Pre-built templates mapping SAP fields to Alevate's schema:    │
+│                                                                   │
+│  📥 SAP S/4HANA Field Mapping Template     [Download]            │
+│  📥 Generic ERP Field Mapping Template     [Download]            │
+│                                                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**API Key Rotate confirmation dialog:**
+"Rotating this API key will immediately invalidate the current key.
+Your ERP integration will stop sending data to Alevate until you
+update the key in your ERP or middleware configuration.
+[Cancel]  [Rotate Key — I understand]"
+
+**Field Mapping Templates note:**
+```
+ℹ  Field transformation happens in your ERP or middleware — not in Alevate.
+   These templates show which ERP fields map to Alevate's schema.
+   Your ERP team uses these to configure the data transformation on their side.
+```
+
+---
+
+### 1.3 — Outbound Webhook
+
+**Header:** "Outbound Webhook — Invoice Write-back"
+**Subheader:** "When invoices are approved in Alevate, we send the payload to your
+endpoint. Your ERP or middleware receives it and handles the posting."
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Webhook Configuration                                           │
+│                                                                   │
+│  Endpoint URL *                                                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ https://middleware.acmecorp.com/alevate/approved          │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  Must be HTTPS. Your middleware or ERP integration endpoint.    │
+│                                                                   │
+│  Webhook Secret  (recommended)                                   │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ ••••••••••••••••••••••••         [👁]  [Generate Secret]  │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  We sign payloads with HMAC-SHA256. Verify the                  │
+│  X-Alevate-Signature header to confirm requests are from us.    │
+│                                                                   │
+│  Trigger Events                                                  │
+│  ┌────────────────────────────────────────────────┐             │
+│  │ ● Invoice Approved         Always on  [locked] │             │
+│  │ ● Credit Note Approved     Always on  [locked] │             │
+│  │ ○ Invoice Rejected         [toggle OFF       ] │             │
+│  │ ○ Invoice Cancelled        [toggle OFF       ] │             │
+│  │ ○ Down Payment Approved    [toggle OFF       ] │             │
+│  └────────────────────────────────────────────────┘             │
+│  "Always on" events cannot be disabled — they are               │
+│  required for correct AP ledger posting.                        │
+│                                                                   │
+│  [Test Webhook]  → sends sample payload, shows HTTP response    │
+│  [Save Webhook Settings]                                        │
+│                                                                   │
+│  📄 Webhook Payload Specification     [Download]                 │
+│  📄 Webhook Integration Guide         [Download]                 │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Test Webhook result (inline, below button):**
+```
+✓  HTTP 200 · Delivered in 142ms · Received by your endpoint
+✗  HTTP 404 · Endpoint not found — check the URL
+✗  Timeout · No response after 10s — check firewall rules
+```
+
+---
+
+## DATA CONFIGURATION
+
+### 2.1 — Data Scope
+
+**Header:** "Data Scope"
+**Subheader:** "Define which company codes and date ranges Alevate imports.
+Scoping reduces noise, improves matching performance, and keeps your data clean."
+
+#### Global Scope Settings
+
+**Company Codes / Entities in Scope**
+
+Multi-select checklist of all entities synced so far. Default: all selected.
+
+```
+☑ US01 — Acme Corp US HQ         [SAP]
+☑ US02 — Acme Corp US West       [SAP]
+☑ UK01 — Acme Corp UK Ltd        [Oracle]
+☑ DE01 — Acme GmbH Germany       [SAP]
+☑ CA01 — Acme Canada Ltd         [SAP]
+☑ SG01 — Acme Singapore Pte Ltd  [NetSuite]
+```
+
+"Select All" / "Deselect All" links.
+
+**Historical Data Cutoff**
+
+```
+Import data created after:  [Jan 1, 2022  📅]
+                             ↑ Recommended: start of your go-live fiscal year.
+                             Data before this date is not imported.
+                             Affects: POs, Suppliers, GL Accounts, all Master Data.
+```
+
+**Fiscal Year Scope (optional)**
+
+```
+Current fiscal year only:  [toggle OFF]
+If ON: only imports records relevant to the current fiscal year.
+When OFF: uses Historical Data Cutoff date above.
+```
+
+---
+
+### 2.2 — Import Filters
+
+**Header:** "Import Filters"
+**Subheader:** "Define rules to include or exclude specific records for each data type.
+Filters run on every sync — records that don't match are ignored."
+
+This is the most important section in Data Configuration.
+
+#### Layout
+
+Left sub-nav (within this section) listing all 12 data types.
+Each data type has its own filter configuration panel.
+Active data type: pink left border.
+
+```
+Suppliers          ← currently active
+Purchase Orders
+GL Accounts
+Cost Centers
+Profit Centers
+Internal Orders
+WBS Elements
+Tax Codes
+Currencies
+Payment Methods
+Payment Terms
+Entities
+```
+
+#### Filter Panel — Common Structure for All Data Types
+
+Each data type filter panel has the same structure:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Suppliers — Import Filters                                      │
+│                                                                   │
+│  [+ Add Filter Rule]                    [Clear All Filters]     │
+│                                                                   │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │ INCLUDE RULES  (records matching ALL rules are imported)  │  │
+│  │                                                           │  │
+│  │ [Field ▼]  [Condition ▼]  [Value          ]  [✕]         │  │
+│  │  Status     is not         Blocked                        │  │
+│  │                                                           │  │
+│  │ [Field ▼]  [Condition ▼]  [Value          ]  [✕]         │  │
+│  │  Account    does not       One-Time                       │  │
+│  │  Group      contain                                       │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                                                                   │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │ EXCLUDE RULES  (records matching ANY rule are excluded)   │  │
+│  │                                                           │  │
+│  │ [Field ▼]  [Condition ▼]  [Value          ]  [✕]         │  │
+│  │  Account    starts with    TEST                           │  │
+│  │  Group                                                    │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                                                                   │
+│  [+ Add Include Rule]    [+ Add Exclude Rule]                   │
+│                                                                   │
+│  Preview: Based on current filters, ~44 of 47 suppliers         │
+│  would be imported. 3 excluded (2 blocked, 1 test record).      │
+│  [View Excluded Records →]                                      │
+│                                                                   │
+│  [Save Filters]                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+#### Filter Rule Builder
+
+Each rule row: **[Field ▼]** **[Condition ▼]** **[Value input]** **[✕ remove]**
+
+**Field dropdown options per data type:**
+
+**Suppliers:**
+| Field | Conditions Available |
+|---|---|
+| Vendor Status | is / is not: Active, Blocked, Marked for Deletion |
+| Account Group | is / is not / starts with / contains |
+| Vendor Number | starts with / ends with / is between / is in list |
+| Country | is / is not (ISO code or name) |
+| Company Code | is / is not / is in list |
+| One-Time Vendor | is true / is false |
+| WHT Subject | is true / is false |
+
+**Purchase Orders:**
+| Field | Conditions Available |
+|---|---|
+| PO Number | starts with / ends with / contains / is between |
+| PO Date | is after / is before / is between |
+| PO Type | is / is not: Standard, Blanket, Service, Contract, Capital, Return |
+| Status | is / is not: Open, Partially Matched, Closed, Cancelled, Blocked |
+| Company Code | is / is not / is in list |
+| Plant | is / is not / is in list |
+| Purchasing Org | is / is not / is in list |
+| Net Value | is greater than / is less than / is between |
+| Created By | is / contains |
+
+**GL Accounts:**
+| Field | Conditions Available |
+|---|---|
+| Account Number | starts with / ends with / is between / is in list |
+| Account Type | is / is not: P&L, Balance Sheet, Cost Element |
+| Status | is: Active, Blocked, Expired — exclude Blocked and Expired recommended |
+| Is Control Account | is true / is false — exclude true recommended |
+| Company Code | is / is not / is in list |
+
+**Cost Centers:**
+| Field | Conditions Available |
+|---|---|
+| Cost Center Code | starts with / contains / is between / is in list |
+| Department | contains / is |
+| Status | is / is not: Active, Inactive |
+| Controlling Area / Financial Entity | is / is not |
+| Valid To Date | is after (exclude expired cost centers) |
+
+**Internal Orders:**
+| Field | Conditions Available |
+|---|---|
+| Order Number | starts with / ends with / is between / is in list |
+| Order Type | is / is not |
+| Status | is / is not: Active, Completed, Closed |
+| Company Code | is / is not |
+
+**WBS Elements:**
+| Field | Conditions Available |
+|---|---|
+| WBS Code | starts with / contains |
+| Project Status | is / is not: Active, Completed, Closed |
+| Is Statistical | is true / is false — exclude true recommended |
+| Company Code | is / is not |
+
+**Tax Codes, Currencies, Payment Methods, Payment Terms, Entities:**
+Simple filters: Status (Active/Inactive), Company Code scope.
+No complex filter builder needed — these data types are small and stable.
+
+#### Condition Types Available
+
+| Condition | Applicable to |
+|---|---|
+| is | Enum fields, status fields |
+| is not | Enum fields, status fields |
+| starts with | Text / code fields |
+| ends with | Text / code fields |
+| contains | Text fields |
+| does not contain | Text fields |
+| is between | Number ranges, date ranges |
+| is greater than | Number fields |
+| is less than | Number fields |
+| is in list | Any field — comma-separated values input |
+| is not in list | Any field |
+| is true | Boolean fields |
+| is false | Boolean fields |
+| is after | Date fields |
+| is before | Date fields |
+
+#### Filter Preview
+
+Below the filter rules, always show a live preview count:
+
+```
+Preview: Based on current filters, ~[N] of [total] [data type] records
+would be imported. [X] excluded.
+[View Excluded Records →]   ← opens slide-over with sample of excluded records
+```
+
+This preview is computed from the last received payload, not a live ERP query.
+If no data has been received yet: "Preview available after first sync."
+
+#### Recommended Default Filters (pre-populated, editable)
+
+When a data type has no filters configured yet, show recommended defaults
+as a "Suggested Filters" section that the user can accept or dismiss:
+
+**Suppliers — Suggested:**
+- Exclude where Status = Blocked
+- Exclude where One-Time Vendor = true (configurable — some customers want these)
+
+**Purchase Orders — Suggested:**
+- Exclude where Status = Cancelled
+- Exclude where PO Date is before [go-live date − 2 years]
+
+**GL Accounts — Suggested:**
+- Exclude where Status = Blocked
+- Exclude where Status = Expired
+- Exclude where Is Control Account = true
+
+**Cost Centers — Suggested:**
+- Exclude where Status = Inactive
+- Exclude where Valid To Date is before today
+
+**WBS Elements — Suggested:**
+- Exclude where Is Statistical = true
+
+---
+
+### 2.3 — Field Mapping Guides
+
+**Header:** "Field Mapping Guides"
+**Subheader:** "Field transformation from your ERP's schema to Alevate's schema happens
+in your ERP or middleware — not in Alevate. Download these templates to configure
+your integration."
+
+```
+ℹ  These are reference documents for your ERP team or system integrator.
+   They show which ERP fields correspond to each Alevate field, with
+   data types, required flags, and example values.
+```
+
+Grid of download cards (one per ERP + generic):
+
+```
+┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐
+│  [SAP badge]        │  │  [Oracle badge]      │  │  [MS badge]         │
+│                     │  │                      │  │                     │
+│  SAP S/4HANA        │  │  Oracle Fusion       │  │  Microsoft D365     │
+│  Field Mapping      │  │  Field Mapping       │  │  Field Mapping      │
+│  Template           │  │  Template            │  │  Template           │
+│                     │  │                      │  │                     │
+│  12 data types      │  │  12 data types       │  │  12 data types      │
+│  Updated Mar 2026   │  │  Updated Mar 2026    │  │  Updated Feb 2026   │
+│                     │  │                      │  │                     │
+│  [📥 Download XLSX] │  │  [📥 Download XLSX]  │  │  [📥 Download XLSX] │
+└─────────────────────┘  └─────────────────────┘  └─────────────────────┘
+
+┌─────────────────────┐  ┌─────────────────────┐
+│  [NS badge]         │  │  Generic             │
+│                     │  │  ⚙                  │
+│  NetSuite           │  │  Generic ERP         │
+│  Field Mapping      │  │  Field Mapping       │
+│  Template           │  │  Template            │
+│                     │  │                      │
+│  12 data types      │  │  All Alevate fields  │
+│  Updated Feb 2026   │  │  with descriptions   │
+│                     │  │  and formats         │
+│  [📥 Download XLSX] │  │  [📥 Download XLSX]  │
+└─────────────────────┘  └─────────────────────┘
+```
+
+Each XLSX template (mock — just show as downloadable placeholders) would contain:
+Alevate Field | API Path | Data Type | Required | ERP Field | Example Value | Notes
+
+---
+
+## MONITORING
+
+### 3.1 — Connection Health
+
+**Header:** "Connection Health"
+**Subheader:** "Real-time status of all active integrations"
+
+#### Health Dashboard — Cards per Connected ERP
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  SAP S/4HANA                              ✓ Healthy             │
+│                                                                   │
+│  ┌──────────────┬──────────────┬──────────────┬──────────────┐  │
+│  │ Records      │ Success Rate │ Last Error   │ Avg Latency  │  │
+│  │ Today        │ (7 days)     │              │              │  │
+│  │              │              │              │              │  │
+│  │ 2,847        │ 98.2%        │ 2 hours ago  │ 340ms        │  │
+│  └──────────────┴──────────────┴──────────────┴──────────────┘  │
+│                                                                   │
+│  Inbound API    ✓ Receiving    Last ping: 9 min ago             │
+│  Outbound Hook  ✓ Delivering   Last delivery: 1 hour ago        │
+│                                                                   │
+│  [View Sync History →]   [View Error Log →]                     │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+Status: Healthy (green) | Degraded (amber — some failures but still receiving)
+| Error (red — last N syncs failed) | No Data (grey — never connected)
+
+---
+
+### 3.2 — Sync History
+
+**Header:** "Sync History"
+**Subheader:** "All data received and sent by Alevate"
+
+#### Filters Row
+
+```
+[All ERPs ▼]  [All Data Types ▼]  [All Directions ▼]  [Date range: Last 7 days ▼]
+[Search by batch ID or record count...]                 [Export CSV]
+```
+
+#### Sync History Table
+
+| Time | ERP | Direction | Data Type | Records | Status | Duration | Details |
+|---|---|---|---|---|---|---|---|
+| Today 09:12 | SAP | ← Inbound | GL Accounts | 1,247 | ✓ Success | 1.2s | — |
+| Today 09:12 | SAP | ← Inbound | Suppliers | 47 | ✓ Success | 0.4s | — |
+| Today 09:00 | SAP | ← Inbound | Profit Centers | 156 | ⚠ Partial | 0.8s | 1 error → |
+| Today 08:00 | SAP | → Outbound | Invoice Approved | 1 | ✓ Delivered | 142ms | INV-0892 |
+| Yesterday | SAP | ← Inbound | WBS Elements | 891 | ⚠ Partial | 2.1s | 2 errors → |
+| Yesterday | SAP | → Outbound | Invoice Approved | 1 | ✗ Failed | — | View → |
+
+Direction: ← Inbound (ERP→Alevate) | → Outbound (Alevate→ERP webhook)
+
+Clicking "View →" or "N errors →" opens a slide-over with:
+- Full payload summary
+- Record-level errors: field name | value received | validation rule failed
+- Raw payload toggle (collapsed by default, for IT admins)
+
+Pagination: 25 rows per page. Load more button.
+
+---
+
+### 3.3 — Error Log
+
+**Header:** "Error Log"
+**Subheader:** "Validation failures and delivery errors requiring attention"
+
+Only shows records with errors — not successful syncs.
+Same filter controls as Sync History.
+
+#### Error Types
+
+Each error row has:
+- Timestamp
+- ERP badge
+- Data type
+- Error category (colour-coded pill):
+  - **Schema Error** (red) — field missing or wrong type
+  - **Validation Error** (amber) — field value doesn't match Alevate rules
+  - **Unmapped Code** (amber) — ERP code not in Alevate's taxonomy
+  - **Delivery Failed** (red) — outbound webhook not delivered
+  - **Auth Error** (red) — API key invalid or expired
+- Error message (plain English, not raw error codes)
+- Suggested fix
+
+**Suggested Fix examples:**
+- Schema Error: "Field `taxCode` is required but was not sent. Add this field to your ERP mapping."
+- Unmapped Code: "Payment method code 'C' was not recognised. Update your field mapping to use one of: ACH, SEPA, CHECK, WIRE."
+- Delivery Failed: "Webhook endpoint returned HTTP 502. Check that your middleware server is running."
+- Auth Error: "API key has been rotated. Update the key in your ERP or middleware configuration."
+
+**[Mark All Resolved]** button — clears acknowledged errors (audit log keeps them).
+**[Export Error Log]** button — CSV download.
+
+---
+
+## Page Header Actions
+
+**[Test All]** — runs connection test for all connected ERPs simultaneously.
+Shows inline results per ERP below the button.
+
+**[Sync All]** — triggers immediate sync request signal for all data types
+across all connected ERPs. Note: because Alevate uses inbound push model,
+"Sync All" actually sends a webhook notification TO the customer's configured
+sync trigger endpoint (if configured), asking their ERP to push data now.
+If no sync trigger endpoint is configured: shows tooltip "Configure a Sync
+Trigger endpoint in each ERP's connection settings to enable manual sync."
+
+---
+
+## Mock Data
+
+```typescript
+const mockERP = {
+  id: "sap-s4hana",
+  name: "SAP S/4HANA",
+  badge: "SAP",
+  status: "connected",
+  environment: "Production",
+  lastSync: "Today, 09:12 AM",
+  tenantId: "acme-corp-001",
+  apiKey: "ak_live_xK9mP2vL8nQ4rT6wY1zA3bC5dE7fG",
+  webhookUrl: "https://middleware.acmecorp.com/alevate/approved",
+  health: {
+    recordsToday: 2847,
+    successRate7d: 98.2,
+    lastError: "2 hours ago",
+    avgLatency: "340ms"
+  }
+}
+
+const mockFilters = {
+  suppliers: [
+    { type: "exclude", field: "Status", condition: "is", value: "Blocked" },
+    { type: "exclude", field: "One-Time Vendor", condition: "is true", value: null }
+  ],
+  purchaseOrders: [
+    { type: "exclude", field: "Status", condition: "is", value: "Cancelled" },
+    { type: "include", field: "PO Date", condition: "is after", value: "2022-01-01" },
+  ],
+  glAccounts: [
+    { type: "exclude", field: "Status", condition: "is", value: "Blocked" },
+    { type: "exclude", field: "Status", condition: "is", value: "Expired" },
+    { type: "exclude", field: "Is Control Account", condition: "is true", value: null }
+  ]
+}
+
+const mockSyncHistory = [
+  { time: "Today 09:12", erp: "SAP", direction: "inbound", type: "GL Accounts",    records: 1247, status: "success",  duration: "1.2s",  errors: 0 },
+  { time: "Today 09:12", erp: "SAP", direction: "inbound", type: "Suppliers",      records: 47,   status: "success",  duration: "0.4s",  errors: 0 },
+  { time: "Today 09:00", erp: "SAP", direction: "inbound", type: "Profit Centers", records: 156,  status: "partial",  duration: "0.8s",  errors: 1 },
+  { time: "Today 08:00", erp: "SAP", direction: "outbound",type: "Invoice",        records: 1,    status: "success",  duration: "142ms", ref: "INV-0892" },
+  { time: "Yesterday",   erp: "SAP", direction: "inbound", type: "WBS Elements",   records: 891,  status: "partial",  duration: "2.1s",  errors: 2 },
+  { time: "Yesterday",   erp: "SAP", direction: "outbound",type: "Invoice",        records: 1,    status: "failed",   duration: null,    ref: "INV-0891" }
+]
+```
+
+---
+
+## Acceptance Criteria
+
+1. Page has internal left nav: Connections (ERP Systems, API Credentials, Outbound Webhook),
+   Data Configuration (Data Scope, Import Filters, Field Mapping Guides),
+   Monitoring (Connection Health, Sync History, Error Log).
+2. ERP Systems: 7 standard ERP cards + "Connect ERP" card. SAP Connected, others Not Connected.
+3. Connect ERP modal: dropdown with standard ERPs + "Other" with free text. Environment selector.
+4. API Credentials: shows API Base URL (read-only + copy), masked API key (reveal + rotate),
+   OpenAPI spec downloads, field mapping template downloads.
+5. Rotate API key: confirmation dialog before rotating.
+6. Outbound Webhook: HTTPS URL input, secret input, event toggles (Invoice/Credit Note Approved
+   locked ON, others toggleable), Test Webhook with inline HTTP response result.
+7. Data Scope: entity checklist, historical data cutoff date, fiscal year toggle.
+8. Import Filters: left sub-nav per data type. Each panel has Include Rules + Exclude Rules
+   sections. Rule rows: field dropdown + condition dropdown + value input + remove button.
+9. Filter field dropdowns are appropriate to each data type (different fields for Suppliers vs POs vs GL Accounts).
+10. Filter preview shows estimated record count based on last received payload.
+11. Suggested default filters shown when no filters configured yet.
+12. Field Mapping Guides: 5 download cards (SAP, Oracle, D365, NetSuite, Generic). No editable mapping.
+13. Connection Health: per-ERP card with 4 KPI tiles + inbound/outbound status lines.
+14. Sync History: filterable table with direction column (inbound/outbound), status pills,
+    "View →" slide-over for errors.
+15. Error Log: only error rows, with error category pill and suggested fix text.
+16. No SAP Host URL, Service User, OAuth credential fields anywhere.
+17. No editable field mapping with ERP technical field codes.
+18. Settings landing page ERP Integration card chips updated to: "Inbound API", "Import Filters", "Sync Schedule".
+19. No console errors.
