@@ -53,10 +53,11 @@ import {
   Tag,
   HelpCircle,
   Minus,
+  Settings,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { mockPOData } from "@/data/poMockData";
-import type { POLineItem, GRNEntry, MatchedInvoice, ActivityEvent, POData } from "@/data/poMockData";
+import type { POLineItem, GRNEntry, MatchedInvoice, ActivityEvent, POData, ERPSpecificFields } from "@/data/poMockData";
 
 
 function getStatusStyle(status: string): { bg: string; text: string } {
@@ -1061,6 +1062,242 @@ function OverviewTab({
 // TODO Phase 2: add lineHeaderChargeAllocation (currency) column showing
 // how much of the PO header freight/charges is allocated to this line.
 // Requires ERP to supply this breakdown per line item.
+function getMaterialLabel(erpSystemId: string): string {
+  if (erpSystemId === "SAP") return "Material No.";
+  return "Item No.";
+}
+
+function getMaterialValue(line: POLineItem, erpSystemId: string): string | undefined {
+  if (erpSystemId === "SAP") return line.erpSpecificFields?.materialNumber;
+  return (line as any).itemNumber || (line as any).itemId || undefined;
+}
+
+function SAPTechnicalDetails({ line }: { line: POLineItem }) {
+  const [expanded, setExpanded] = useState(false);
+  const fields = line.erpSpecificFields || {};
+
+  const formatDcIndicator = (val?: string) => {
+    if (!val) return "\u2014";
+    if (val === "S") return "Debit (S)";
+    if (val === "H") return "Credit (H)";
+    return val;
+  };
+
+  const tier3Fields: { label: string; value: string; tooltip: string }[] = [
+    { label: "Purch. Doc. Cat", value: fields.purchDocCat || "\u2014", tooltip: "SAP Purchasing Document Category (BSTYP). F = Purchase Order, K = Contract, L = Scheduling Agreement" },
+    { label: "Acct. Category", value: fields.acctCat || "\u2014", tooltip: "SAP Account Assignment Category (KNTTP). K = Cost Center, P = Project/WBS, A = Asset, blank = None" },
+    { label: "Movement Type", value: fields.movementType || "\u2014", tooltip: "SAP Goods Movement Type (BWART). 101 = GR for PO, 102 = GR reversal, 161 = Return delivery" },
+    { label: "History Cat", value: fields.historyCat || "\u2014", tooltip: "SAP Purchasing document history category" },
+    { label: "Material Doc No.", value: fields.materialDocNumber || "\u2014", tooltip: "SAP Material Document (MBLNR) — the goods movement posting document in MM" },
+    { label: "D/C Indicator", value: formatDcIndicator(fields.dcIndicator), tooltip: "SAP Debit/Credit posting indicator" },
+  ];
+
+  return (
+    <div
+      className="mt-2 border-l-[3px] border-border bg-secondary"
+      style={{ padding: "8px 12px" }}
+      data-testid={`section-sap-technical-${line.lineNumber}`}
+    >
+      <button
+        className="flex items-center justify-between w-full gap-2 cursor-pointer"
+        onClick={(e) => { e.stopPropagation(); setExpanded(!expanded); }}
+        data-testid={`button-sap-toggle-${line.lineNumber}`}
+      >
+        <div className="flex items-center gap-1.5">
+          <Settings className="h-3 w-3 text-muted-foreground" />
+          <span className="text-xs font-semibold text-muted-foreground">SAP Technical Details</span>
+        </div>
+        <ChevronRight
+          className="h-3 w-3 text-muted-foreground transition-transform duration-150"
+          style={{ transform: expanded ? "rotate(90deg)" : "rotate(0deg)" }}
+        />
+      </button>
+      {expanded && (
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-2 mt-2">
+          {tier3Fields.map((field) => (
+            <div key={field.label} data-testid={`field-sap-${field.label.toLowerCase().replace(/[^a-z0-9]/g, "-")}-${line.lineNumber}`}>
+              <div className="flex items-center gap-1 mb-0.5">
+                <p className="text-muted-foreground font-medium uppercase tracking-wide" style={{ fontSize: "11px" }}>
+                  {field.label}
+                </p>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[300px] text-xs">
+                    {field.tooltip}
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <p className={`${field.value === "\u2014" ? "text-muted-foreground" : "text-foreground"}`} style={{ fontSize: "12px" }}>
+                {field.value}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ExpandedLineDetail({ line, erpSystemId }: { line: POLineItem; erpSystemId: string }) {
+  const materialLabel = getMaterialLabel(erpSystemId);
+  const materialValue = getMaterialValue(line, erpSystemId);
+  const hasTier2 = !!(line.businessUnit || line.controllingArea || materialValue);
+  const showSapTechnicalDetails = erpSystemId === "SAP";
+
+  return (
+    <TableRow key={`${line.lineNumber}-expanded`} data-testid={`row-line-expanded-${line.lineNumber}`}>
+      <TableCell colSpan={14} className="bg-muted/30 px-6 py-4">
+        <div className="flex items-center gap-2 mb-3">
+          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">ERP-owned · Read only</span>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-2 text-sm">
+          {[
+            ["GL Account", line.glAccount ? `${line.glAccount} – ${line.glAccountName}` : "\u2014"],
+            ["Cost Center", line.costCenter || "\u2014"],
+            ["Profit Center", line.profitCenter || "\u2014"],
+            ["WBS Element", line.wbsElement || "\u2014"],
+            ["Tax Code", line.taxCode ? `${line.taxCode} – ${line.taxCodeName}` : "\u2014"],
+            ["Base UOM", line.baseUom || "\u2014"],
+            ...(line.uomConversionFactor && line.baseUom && line.orderUom !== line.baseUom ? [["UOM Conversion", `1 ${line.orderUom} = ${line.uomConversionFactor} ${line.baseUom}`]] : []),
+            ["Delivery Date", line.deliveryDate || "\u2014"],
+            ["Plant", line.plant ? `${line.plant}${line.storageLocation ? ` · Storage Loc: ${line.storageLocation}` : ""}` : "\u2014"],
+            ["Line Note", line.freeText || "\u2014"],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
+                {label}
+              </p>
+              <p className="text-foreground">{value}</p>
+            </div>
+          ))}
+          <div data-testid={`field-internal-order-${line.lineNumber}`}>
+            <div className="flex items-center gap-1 mb-0.5">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                Internal Order
+              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[280px] text-xs">
+                  A cost assignment object used to capture expenditure for a specific project, campaign, or internal activity. Sourced from the ERP — referred to as Project/Task in Oracle, Job in NetSuite.
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <p className={line.internalOrder ? "text-foreground" : "text-muted-foreground"}>
+              {line.internalOrder || "\u2014"}
+            </p>
+          </div>
+          <div data-testid={`field-gr-indicator-${line.lineNumber}`}>
+            <div className="flex items-center gap-1 mb-0.5">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                GR Required
+              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[280px] text-xs">
+                  When enabled, a Goods Receipt or Service Entry Sheet must be posted before an invoice can be matched against this line. Controls whether 3-way or 2-way matching applies.
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            {line.grIndicator ? (
+              <div className="flex items-center gap-1">
+                <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
+                <span className="text-foreground">Yes</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1">
+                <Minus className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-muted-foreground">No</span>
+              </div>
+            )}
+          </div>
+          <div data-testid={`field-invoice-policy-${line.lineNumber}`}>
+            <div className="flex items-center gap-1 mb-0.5">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                Invoice Policy
+              </p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[280px] text-xs">
+                  Defines whether an invoice is expected for this PO line. Sourced from the ERP and normalised across SAP, Oracle, NetSuite, Microsoft D365, Infor, and other integrated systems.
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            {line.lineMatchingPolicy === "invoice_expected" ? (
+              <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: "#DCFCE7", color: "#16A34A" }}>
+                Invoice Expected
+              </Badge>
+            ) : line.lineMatchingPolicy === "receipt_only" ? (
+              <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
+                Receipt Only
+              </Badge>
+            ) : line.lineMatchingPolicy === "prepayment" ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help" style={{ backgroundColor: "#DBEAFE", color: "#2563EB" }}>
+                    Prepayment
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[300px] text-xs">
+                  A scheduled advance payment condition on this PO line. An invoice for this line will be processed as a down payment request — no Goods Receipt or Service Entry Sheet is required. Also referred to as Down Payment in SAP and Infor, Prepayment in Oracle, NetSuite, and Microsoft D365.
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
+                    Not Specified
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[260px] text-xs">
+                  This ERP did not provide a line-level invoice policy. Invoice Expected assumed by default.
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        </div>
+
+        {hasTier2 && (
+          <div className="border-t border-border pt-2 mt-3" data-testid={`section-tier2-${line.lineNumber}`}>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1" style={{ fontSize: "12px" }}>
+              {line.businessUnit && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground">Business Unit:</span>
+                  <span className="text-foreground">{line.businessUnit}</span>
+                </div>
+              )}
+              {line.controllingArea && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground">Controlling Area:</span>
+                  <span className="text-foreground">{line.controllingArea}</span>
+                </div>
+              )}
+              {materialValue && (
+                <div className="flex items-center gap-1.5">
+                  <span className="text-muted-foreground">{materialLabel}:</span>
+                  <span className="text-foreground">{materialValue}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {showSapTechnicalDetails && (
+          <SAPTechnicalDetails line={line} />
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
 function LineItemsTab({
   po,
   expandedLines,
@@ -1081,6 +1318,26 @@ function LineItemsTab({
               <TableHead className="w-8"></TableHead>
               <TableHead className="font-medium w-[60px]">Line</TableHead>
               <TableHead className="font-medium">Description</TableHead>
+              <TableHead className="font-medium w-[100px]">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="cursor-help">VPN</span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[280px] text-xs">
+                    Vendor Part Number — supplier's reference for this line item
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
+              <TableHead className="font-medium w-[100px]">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="cursor-help">MPN</span>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[280px] text-xs">
+                    Manufacturer Part Number
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
               <TableHead className="font-medium w-[80px]">Type</TableHead>
               <TableHead className="font-medium text-right w-[80px]">Qty Ordered</TableHead>
               <TableHead className="font-medium text-center w-[60px]">UOM</TableHead>
@@ -1116,6 +1373,20 @@ function LineItemsTab({
                       <p className="font-medium text-sm">{line.materialDescription}</p>
                       {line.materialNumber && (
                         <p className="text-xs text-muted-foreground">{line.materialNumber}</p>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm max-w-[100px] truncate" title={line.vendorPartNumber || undefined} data-testid={`cell-vpn-${line.lineNumber}`}>
+                      {line.vendorPartNumber ? (
+                        <span>{line.vendorPartNumber}</span>
+                      ) : (
+                        <span className="text-muted-foreground">{"\u2014"}</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-sm max-w-[100px] truncate" title={line.manufacturerPartNumber || undefined} data-testid={`cell-mpn-${line.lineNumber}`}>
+                      {line.manufacturerPartNumber ? (
+                        <span>{line.manufacturerPartNumber}</span>
+                      ) : (
+                        <span className="text-muted-foreground">{"\u2014"}</span>
                       )}
                     </TableCell>
                     <TableCell>
@@ -1171,131 +1442,16 @@ function LineItemsTab({
                     </TableCell>
                   </TableRow>
                   {isExpanded && (
-                    <TableRow key={`${line.lineNumber}-expanded`} data-testid={`row-line-expanded-${line.lineNumber}`}>
-                      <TableCell colSpan={12} className="bg-muted/30 px-6 py-4">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span className="text-xs text-muted-foreground">ERP-owned · Read only</span>
-                        </div>
-                        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-2 text-sm">
-                          {[
-                            ["GL Account", line.glAccount ? `${line.glAccount} – ${line.glAccountName}` : "\u2014"],
-                            ["Cost Center", line.costCenter || "\u2014"],
-                            ["Profit Center", line.profitCenter || "\u2014"],
-                            ["WBS Element", line.wbsElement || "\u2014"],
-                            ["Tax Code", line.taxCode ? `${line.taxCode} – ${line.taxCodeName}` : "\u2014"],
-                            ["Base UOM", line.baseUom || "\u2014"],
-                            ...(line.uomConversionFactor && line.baseUom && line.orderUom !== line.baseUom ? [["UOM Conversion", `1 ${line.orderUom} = ${line.uomConversionFactor} ${line.baseUom}`]] : []),
-                            ["Delivery Date", line.deliveryDate || "\u2014"],
-                            ["Plant", line.plant ? `${line.plant}${line.storageLocation ? ` · Storage Loc: ${line.storageLocation}` : ""}` : "\u2014"],
-                            ["Line Note", line.freeText || "\u2014"],
-                          ].map(([label, value]) => (
-                            <div key={label}>
-                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-0.5">
-                                {label}
-                              </p>
-                              <p className="text-foreground">{value}</p>
-                            </div>
-                          ))}
-                          <div data-testid={`field-internal-order-${line.lineNumber}`}>
-                            <div className="flex items-center gap-1 mb-0.5">
-                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-                                Internal Order
-                              </p>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  A cost assignment object used to capture expenditure for a specific project, campaign, or internal activity. Sourced from the ERP — referred to as Project/Task in Oracle, Job in NetSuite.
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                            <p className={line.internalOrder ? "text-foreground" : "text-muted-foreground"}>
-                              {line.internalOrder || "\u2014"}
-                            </p>
-                          </div>
-                          <div data-testid={`field-gr-indicator-${line.lineNumber}`}>
-                            <div className="flex items-center gap-1 mb-0.5">
-                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-                                GR Required
-                              </p>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  When enabled, a Goods Receipt or Service Entry Sheet must be posted before an invoice can be matched against this line. Controls whether 3-way or 2-way matching applies.
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                            {line.grIndicator ? (
-                              <div className="flex items-center gap-1">
-                                <CheckCircle2 className="h-3.5 w-3.5" style={{ color: "#16A34A" }} />
-                                <span className="text-foreground">Yes</span>
-                              </div>
-                            ) : (
-                              <div className="flex items-center gap-1">
-                                <Minus className="h-3.5 w-3.5 text-muted-foreground" />
-                                <span className="text-muted-foreground">No</span>
-                              </div>
-                            )}
-                          </div>
-                          <div data-testid={`field-invoice-policy-${line.lineNumber}`}>
-                            <div className="flex items-center gap-1 mb-0.5">
-                              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-                                Invoice Policy
-                              </p>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <HelpCircle className="h-3 w-3 text-muted-foreground cursor-help" />
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[280px] text-xs">
-                                  Defines whether an invoice is expected for this PO line. Sourced from the ERP and normalised across SAP, Oracle, NetSuite, Microsoft D365, Infor, and other integrated systems.
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                            {line.lineMatchingPolicy === "invoice_expected" ? (
-                              <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: "#DCFCE7", color: "#16A34A" }}>
-                                Invoice Expected
-                              </Badge>
-                            ) : line.lineMatchingPolicy === "receipt_only" ? (
-                              <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
-                                Receipt Only
-                              </Badge>
-                            ) : line.lineMatchingPolicy === "prepayment" ? (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Badge className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help" style={{ backgroundColor: "#DBEAFE", color: "#2563EB" }}>
-                                    Prepayment
-                                  </Badge>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[300px] text-xs">
-                                  A scheduled advance payment condition on this PO line. An invoice for this line will be processed as a down payment request — no Goods Receipt or Service Entry Sheet is required. Also referred to as Down Payment in SAP and Infor, Prepayment in Oracle, NetSuite, and Microsoft D365.
-                                </TooltipContent>
-                              </Tooltip>
-                            ) : (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Badge className="text-xs no-default-hover-elevate no-default-active-elevate cursor-help" style={{ backgroundColor: "#F3F4F6", color: "#6B7280" }}>
-                                    Not Specified
-                                  </Badge>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[260px] text-xs">
-                                  This ERP did not provide a line-level invoice policy. Invoice Expected assumed by default.
-                                </TooltipContent>
-                              </Tooltip>
-                            )}
-                          </div>
-                        </div>
-                      </TableCell>
-                    </TableRow>
+                    <ExpandedLineDetail
+                      line={line}
+                      erpSystemId={po.erpSystemId}
+                    />
                   )}
                 </Fragment>
               );
             })}
             <TableRow className="bg-muted/50 font-semibold" data-testid="row-line-items-total">
-              <TableCell colSpan={7} className="text-right text-sm">
+              <TableCell colSpan={9} className="text-right text-sm">
                 TOTAL
               </TableCell>
               <TableCell className="text-right text-sm font-mono">

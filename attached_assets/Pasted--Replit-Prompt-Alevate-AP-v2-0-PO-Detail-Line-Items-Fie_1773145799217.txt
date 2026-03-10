@@ -1,0 +1,337 @@
+# Replit Prompt — Alevate AP v2.0
+## PO Detail: Line Items Field Expansion & ERP-Conditional Display
+
+---
+
+## Context
+
+The Purchase Orders module is already built and working in Alevate AP v2.0. This prompt makes
+targeted updates to the **Line Items tab** only. All other tabs (Overview, Goods Receipts,
+Activity) are unchanged.
+
+The goal is to bring across fields from Alevate AP v1.0 that are missing in v2.0, classify
+them correctly for a **multi-ERP environment** (SAP, Oracle, NetSuite, D365, Infor, Odoo),
+and display them using a three-tier conditional rendering strategy — not a simple flat list.
+
+**Alevate's core rule: all PO data is ERP-owned and read-only. No edits, no write-back.**
+
+---
+
+## What Is Being Changed
+
+Only two areas are affected:
+
+1. **Line Items table** — add two new columns: `VPN` and `MPN`
+2. **Expanded line detail section** — restructure into three tiers with conditional rendering
+
+Everything else (page header, KPI strip, tab bar, Overview tab, Goods Receipts tab, Activity
+tab, list page) is untouched.
+
+---
+
+## Data Model Additions
+
+Add the following fields to the `lineItems[]` array in your mock data / type definitions:
+
+```typescript
+// Universal fields — add to all line items
+vendorPartNumber?: string        // VPN: supplier's part number for this line
+manufacturerPartNumber?: string  // MPN: manufacturer's part number
+
+// Cross-ERP normalised fields (already partially present, verify these exist)
+businessUnit?: string            // Normalised from: SAP Business Area / Oracle Business Unit /
+                                 // NetSuite Department / D365 Business Unit
+controllingArea?: string         // SAP-specific: controlling area code (e.g. "US01")
+                                 // Null/undefined for non-SAP ERPs
+
+// SAP-specific technical fields (only populated when erpSystemId = "SAP")
+erpSpecificFields?: {
+  purchDocCat?: string           // Purch. Doc. Cat (BSTYP): e.g. "F" = PO, "K" = Contract
+  acctCat?: string               // Account Assignment Category (KNTTP): e.g. "K", "P", "A"
+  movementType?: string          // Goods movement type (BWART): e.g. "101", "102", "161"
+  historyCat?: string            // Purchasing history category
+  materialDocNumber?: string     // Material document number (MBLNR) — goods movement ref
+  dcIndicator?: string           // Debit/Credit indicator: "S" (debit) or "H" (credit)
+  materialNumber?: string        // SAP Material Number (MATNR) — internal material master key
+}
+```
+
+### Mock data to add for the existing PO-2024-1260 (service PO):
+
+```typescript
+// Line 10 — Social Media Campaign Management
+vendorPartNumber: "SMC-MON-2024",
+manufacturerPartNumber: undefined,
+businessUnit: undefined,
+controllingArea: "US01",
+erpSpecificFields: {
+  purchDocCat: "F",
+  acctCat: "K",
+  materialDocNumber: undefined,
+  movementType: undefined,
+  historyCat: undefined,
+  dcIndicator: undefined,
+  materialNumber: undefined
+}
+
+// Lines 20–50: vendorPartNumber, manufacturerPartNumber, controllingArea: "US01",
+// erpSpecificFields: { purchDocCat: "F", acctCat: "K" }
+```
+
+### Mock data to add for PO-2024-1257 (blanket/goods PO):
+
+```typescript
+// Line 10 — Premium A4 Paper
+vendorPartNumber: "OFF-PAP-001",
+manufacturerPartNumber: "HP-A4-80GSM",
+businessUnit: undefined,
+controllingArea: "US01",
+erpSpecificFields: {
+  purchDocCat: "F",
+  acctCat: "K",
+  movementType: "101",
+  historyCat: "E",
+  materialDocNumber: "5000000123",
+  dcIndicator: "S",
+  materialNumber: "6002870000"
+}
+```
+
+---
+
+## Change 1 — Line Items Table: Add VPN and MPN Columns
+
+### Where to add them
+
+Insert `VPN` and `MPN` as new columns in the Line Items table, positioned **after Description
+and before Type**:
+
+```
+Line | Description | VPN | MPN | Type | Qty Ordered | UOM | Unit Price | Net Value |
+Qty Rec'd | Qty Inv'd | Qty Open | Status
+```
+
+### Rendering rules
+
+- Show the value as plain text if present.
+- If `vendorPartNumber` is null/undefined: show `—` in muted grey text.
+- If `manufacturerPartNumber` is null/undefined: show `—` in muted grey text.
+- Column header: `VPN` with tooltip on hover: "Vendor Part Number — supplier's reference for
+  this line item"
+- Column header: `MPN` with tooltip on hover: "Manufacturer Part Number"
+- Both columns are narrow — max-width ~100px, text truncated with ellipsis if needed.
+  Full value shown on hover as a native title attribute.
+
+---
+
+## Change 2 — Expanded Line Detail: Three-Tier Structure
+
+The expanded detail section (shown when user clicks `>` on a line row) currently shows a flat
+grid of fields under the "ERP-owned · Read only" label. Restructure this into **three distinct
+tiers**.
+
+### Visual structure of the expanded section
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ 🔒 ERP-owned · Read only                                        │
+│                                                                 │
+│  [TIER 1 — Universal Fields — always shown]                     │
+│  GL Account    Cost Center    Profit Center                     │
+│  WBS Element   Internal Order  Tax Code                         │
+│  Delivery Date  Plant          Line Note                        │
+│  Base UOM      UOM Conversion  GR Required                      │
+│  Invoice Policy                                                 │
+│                                                                 │
+│  [TIER 2 — Cross-ERP Fields — shown if non-null only]          │
+│  Business Unit: [value]    Controlling Area: [value]           │
+│  Material / Item No.: [value]                                   │
+│                                                                 │
+│  [TIER 3 — SAP Technical Details — only when ERP = SAP]        │
+│  ▶ SAP Technical Details  (collapsible, collapsed by default)  │
+│    Purch. Doc. Cat    Acct. Category    Movement Type           │
+│    History Cat        Material Doc No.  D/C Indicator          │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### TIER 1 — Universal Fields (always shown for all ERPs)
+
+These are already present in the current implementation. Keep them exactly as they are:
+
+| Field Label | API Field | Display |
+|---|---|---|
+| GL Account | `lineItems[].glAccount` | Code — Description (e.g. "640100 — Marketing Expenses") |
+| Cost Center | `lineItems[].costCenter` | Code (e.g. "CC-US-MKT-01") |
+| Profit Center | `lineItems[].profitCenter` | Code (e.g. "PC-US-CORP") |
+| WBS Element | `lineItems[].wbsElement` | Code or `—` |
+| Internal Order | `lineItems[].internalOrder` | Code or `—`. Tooltip: "Called Project/Task in Oracle, Job in NetSuite" |
+| Tax Code | `lineItems[].taxCode` | Code — Description |
+| Delivery Date | `lineItems[].deliveryDate` | Formatted date |
+| Plant | `lineItems[].plant` | Plant code + storage location if present |
+| Line Note | `lineItems[].lineNote` | Free text or `—` |
+| Base UOM | `lineItems[].baseUom` | String or hidden if null |
+| UOM Conversion | `lineItems[].uomConversionFactor` | "1 BOX = 12 EA" format. Hidden if orderUom = baseUom |
+| GR Required | `lineItems[].grIndicator` | ✅ Yes (green) / — No (grey dash) |
+| Invoice Policy | `lineItems[].lineMatchingPolicy` | Colour-coded label. See existing implementation |
+
+Layout: 3-column label→value grid, same as current. No changes to styling.
+
+---
+
+### TIER 2 — Cross-ERP Normalised Fields (shown only when value is non-null)
+
+Render this tier as a **separate row** within the expanded section, with a thin top divider
+(`border-top: 1px solid var(--color-border)`) and `8px` top padding.
+
+Only render the tier's container div if **at least one** Tier 2 field has a non-null value.
+If all three are null: the entire Tier 2 section is hidden (no empty row, no label).
+
+| Field Label | API Field | Rendering Notes |
+|---|---|---|
+| Business Unit | `lineItems[].businessUnit` | Show if non-null. No ERP condition — shown for all ERPs. |
+| Controlling Area | `lineItems[].controllingArea` | Show if non-null. No explicit ERP condition — it happens to only be populated for SAP in practice. |
+| Material / Item No. | Conditional: SAP → `erpSpecificFields.materialNumber`, Oracle → `itemNumber`, NetSuite → `itemId`, D365 → `itemNumber` | Label adjusts by ERP: SAP = "Material No.", Oracle/D365/NetSuite/Infor/Odoo = "Item No.". Show if non-null. |
+
+Layout: inline label-value pairs on a single row (not a grid). Example:
+`Business Unit: PC-US-CORP   Controlling Area: US01   Material No.: 6002870000`
+
+Use `font-size: 12px`, muted text for labels, regular text for values.
+
+---
+
+### TIER 3 — SAP Technical Details (only when erpSystemId = "SAP", collapsed by default)
+
+**Condition:** Only render this entire section when the parent PO's `erpSystemId === "SAP"`.
+For Oracle, NetSuite, D365, Infor, Odoo: this section is completely absent (no collapsed header,
+no empty section).
+
+**Container styling:**
+- Background: `var(--color-secondary)` (muted/subtle background, distinct from the white
+  Tier 1/2 area)
+- Border-radius: `6px`
+- Padding: `8px 12px`
+- Margin-top: `8px`
+- A thin left border: `3px solid var(--color-border)` (to visually signal "system data")
+
+**Header row (always visible within Tier 3):**
+- Clickable toggle row
+- Left: small cog/settings icon (⚙) + text "SAP Technical Details" in `12px` muted semibold
+- Right: chevron icon that rotates 90° when expanded
+- Default state: **collapsed**
+
+**Expanded content** (shown on click):
+
+| Field Label | API Field | Rendering |
+|---|---|---|
+| Purch. Doc. Cat | `erpSpecificFields.purchDocCat` | Value + tooltip: "SAP Purchasing Document Category (BSTYP). F = Purchase Order, K = Contract, L = Scheduling Agreement" |
+| Acct. Category | `erpSpecificFields.acctCat` | Value + tooltip: "SAP Account Assignment Category (KNTTP). K = Cost Center, P = Project/WBS, A = Asset, blank = None" |
+| Movement Type | `erpSpecificFields.movementType` | Value or `—`. Tooltip: "SAP Goods Movement Type (BWART). 101 = GR for PO, 102 = GR reversal, 161 = Return delivery" |
+| History Cat | `erpSpecificFields.historyCat` | Value or `—`. Tooltip: "SAP Purchasing document history category" |
+| Material Doc No. | `erpSpecificFields.materialDocNumber` | Value or `—`. Tooltip: "SAP Material Document (MBLNR) — the goods movement posting document in MM" |
+| D/C Indicator | `erpSpecificFields.dcIndicator` | "Debit (S)" or "Credit (H)" or `—`. Tooltip: "SAP Debit/Credit posting indicator" |
+
+Layout: 3-column grid, same structure as Tier 1. `font-size: 12px` for all labels and values
+in this tier (slightly smaller than Tier 1 to visually reinforce "technical/secondary" nature).
+
+---
+
+## ERP Detection Logic
+
+The PO-level `erpSystemId` field (already present on the PO record) drives the conditional
+rendering. Pass it down as a prop to the line item row / expanded detail component:
+
+```typescript
+// In the line items table component:
+<LineItemRow
+  item={lineItem}
+  erpSystemId={po.erpSystemId}   // "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo"
+/>
+
+// In the expanded detail component:
+const showSapTechnicalDetails = erpSystemId === "SAP";
+const hasTier2Fields = !!(item.businessUnit || item.controllingArea || getMaterialNumber(item, erpSystemId));
+```
+
+---
+
+## Tier 3 Toggle Behaviour
+
+```typescript
+// Collapsed state is per-line, not global
+const [sapExpanded, setSapExpanded] = useState(false);
+
+// Toggle
+<button onClick={() => setSapExpanded(!sapExpanded)}>
+  <SettingsIcon size={12} />
+  <span>SAP Technical Details</span>
+  <ChevronRight size={12} className={sapExpanded ? "rotate-90" : ""} />
+</button>
+
+{sapExpanded && (
+  <div className="sap-technical-grid">
+    {/* Tier 3 fields */}
+  </div>
+)}
+```
+
+Use a CSS transition on the chevron rotation: `transition: transform 150ms ease`.
+
+---
+
+## Tooltip Component
+
+All field labels in Tier 2 and Tier 3 that have tooltip text should use the existing
+`ⓘ` tooltip pattern already present on fields like `GR Required` and `Invoice Policy`.
+Do not introduce a new tooltip component — reuse whatever is already implemented.
+
+---
+
+## Styling Rules
+
+- Do NOT change any colours, fonts, spacing, or component patterns from the existing
+  Line Items tab implementation.
+- The three tiers should feel like a natural extension of the existing expanded detail
+  section — not a redesign.
+- Tier 3's slightly smaller font size and muted background are the only visual distinction.
+- The `SAP Technical Details` collapsible header uses the same muted text colour as
+  secondary labels throughout the app.
+
+---
+
+## Files to Modify
+
+Only modify files directly related to the Line Items tab:
+
+- The component file rendering the Line Items table and expanded row detail
+  (likely `PurchaseOrderLineItems.tsx` or similar)
+- Any shared type definition file where `lineItems[]` is typed
+  (add the new optional fields)
+- The mock data file for PO detail
+  (add VPN, MPN, and erpSpecificFields to existing mock line items)
+
+**Do NOT modify:**
+- `PurchaseOrderDetail.tsx` (page shell, header, KPI strip, tab bar)
+- `PurchaseOrderOverview.tsx`
+- `PurchaseOrderGoodsReceipts.tsx`
+- `PurchaseOrderActivity.tsx`
+- `PurchaseOrdersList.tsx`
+- Any Supplier module files
+- Any Invoice module files
+- Any shared navigation or layout components
+
+---
+
+## Acceptance Criteria
+
+1. **VPN and MPN columns** appear in the line items table for all POs, showing `—` when empty.
+2. **Tier 1 fields** display exactly as before — no regressions to existing field layout.
+3. **Tier 2 section** renders only when at least one field is non-null. Hidden entirely
+   when all values are absent. No empty section or label is shown.
+4. **Tier 3 section** (SAP Technical Details) is completely absent for non-SAP POs.
+   For SAP POs, it renders collapsed by default and expands on click.
+5. **Tooltips** appear on Tier 3 field labels using the existing tooltip pattern.
+6. **No other tabs or pages are affected** — verify Overview, Goods Receipts, and Activity
+   tabs still render correctly.
+7. **No console errors** on any PO detail page.
