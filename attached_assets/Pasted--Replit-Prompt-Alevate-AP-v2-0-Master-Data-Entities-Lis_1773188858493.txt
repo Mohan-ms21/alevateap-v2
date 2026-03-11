@@ -1,0 +1,747 @@
+# Replit Prompt — Alevate AP v2.0
+## Master Data > Entities — List Page + Detail Slider Redesign
+
+---
+
+## Context & Core Principles
+
+- Route: `/master-data/entities`
+- ERP is source of truth for all entity data. All fields are READ-ONLY in Alevate.
+- The only Alevate-owned fields per entity are: `entityLogo` (optional logo upload) and `internalNotes`.
+- ERP-agnostic display: normalise SAP "Company Code", Oracle "Legal Entity", NetSuite "Subsidiary", D365 "Legal Entity" → Alevate's own type taxonomy.
+- Tax IDs and VAT numbers contain sensitive financial data — mask in table, reveal only in detail view.
+- The detail slider must show ONLY fields not visible in the table — it is NOT a duplication of the table row.
+
+---
+
+## 1. Page Header
+
+Keep existing structure. Fix the following:
+
+**Subtitle:** Change from "Organisational units synced from your ERP systems · 7 entities"
+to: "Legal entities, company codes and subsidiaries synced from your ERP systems · 7 entities"
+
+**Last synced amber dot threshold:** Change staleness threshold from >1h to >4h for entity
+data (entities rarely change — 1h threshold causes false alarm state most of the time).
+
+**Buttons:** Keep [Sync Now] and [Export] — no changes.
+
+---
+
+## 2. Table — Redesign
+
+### Column Changes
+
+**Remove:** Tax ID column from the table entirely.
+Tax IDs and VAT numbers are sensitive identifiers. Exposing them to everyone with
+list-view access is a data governance issue. Move to detail slider only.
+
+**Modify: "Type" column** — normalise to Alevate's taxonomy (not ERP-specific terms):
+
+| ERP Term | ERP | Alevate Display | Pill Colour |
+|---|---|---|---|
+| Company Code | SAP | Company Code | Blue #E8F0FE + #1967D2 text |
+| Controlling Area | SAP | Controlling Area | Indigo |
+| Legal Entity | Oracle, D365 | Legal Entity | Purple #F3E8FF + #7C3AED text |
+| Business Unit | Oracle | Business Unit | Teal |
+| Subsidiary | NetSuite | Subsidiary | Green #DCFCE7 + #16A34A text |
+| Branch | Any | Branch | Grey |
+
+Note: "Legal Entity" and "Company Code" are both valid — SAP customers have both concepts
+(a Company Code lives inside a Legal Entity). Show the most specific type available.
+
+**Modify: "Status" column** — keep as-is but add "Inactive" state:
+- Active: #DCFCE7 bg + #16A34A text (keep current)
+- Inactive: #F3F4F6 bg + #6B7280 text
+- Blocked: #FEE2E2 bg + #DC2626 text (new — ERP can block an entity for posting)
+
+**Keep existing columns:** Entity Code (with copy icon) · Entity Name · ERP badge · Country · Currency · Type · Status
+
+**Add one column: "Entities" (relationship indicator)**
+Show parent → child relationship count where applicable.
+- If entity is a parent/group: show "Group · N subsidiaries" in muted text
+- If entity is a subsidiary: show parent entity code as a link (e.g. "↑ US01")
+- If standalone: show "—"
+This replaces the Tax ID column positionally.
+
+**Column order (final):**
+Entity Code | Entity Name | ERP | Country | Currency | Type | Parent / Group | Status | (Actions)
+
+### Row Behaviour
+
+**ALL rows must have a right chevron →** on hover (or permanently in the last column).
+Currently only DE01 shows it — this is inconsistent and misleading.
+
+**Row click (anywhere on row):** opens the detail slider.
+
+**Row hover:** subtle #F9FAFB background. Cursor: pointer.
+
+**Three-dot "..." menu per row** (shown on row hover, right side):
+- View Details → opens slider
+- Copy Entity Code
+- Open in ERP → external link to ERP system for this entity (if ERP deep-link is configured)
+- View Invoices → navigates to Invoices page filtered to this entity
+
+### Filter Bar
+
+**Keep:** Search bar · "All ERPs" dropdown
+
+**Replace "All Entities" dropdown** (currently undefined/placeholder) with two separate filters:
+
+```
+[All ERPs ▼]    [All Types ▼]    [All Statuses ▼]
+```
+
+"All Types" options: All · Legal Entity · Company Code · Subsidiary · Business Unit · Branch · Controlling Area
+"All Statuses" options: All · Active · Inactive · Blocked
+
+### Table Empty State
+
+```
+[building icon]
+No entities found
+Try adjusting your search or filters.
+[Clear Filters]
+```
+
+---
+
+## 3. Detail Slider — Full Redesign
+
+**Trigger:** Row click OR "View Details" from three-dot menu.
+**Width:** 560px right-side drawer. Slides in from right, dims content behind (backdrop 40% opacity).
+**Close:** ✕ button top-right, or click outside, or Escape key.
+
+**The slider must NOT duplicate the table row.** The table already shows Entity Code, Entity Name, ERP, Country, Currency, Type, Status. The slider starts from these as a header and then shows everything else.
+
+---
+
+### 3.1 Slider Header
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  [Company Logo / Avatar]                           [✕]  │
+│  56×56px circle. If logo uploaded: show logo.           │
+│  If no logo: gradient avatar with 2-letter initials.    │
+│                                                          │
+│  [Entity Name — 20px semibold]                         │
+│  [Entity Code — monospace muted]  [□ copy]             │
+│                                                          │
+│  [ERP badge]  [Country flag + name]  [Status pill]     │
+│                                                          │
+│  [Type pill]  [Currency badge]                         │
+│                                                          │
+│  Last synced: Mar 10, 05:12 AM  ·  [Open in ERP ↗]    │
+└─────────────────────────────────────────────────────────┘
+```
+
+"Open in ERP ↗" — external link using configured ERP deep-link. Shows only if deep-link is configured for this ERP in ERP Integration settings. Otherwise hidden.
+
+**Logo upload (Alevate-owned):**
+On avatar hover, show a camera icon overlay and "Upload Logo" tooltip.
+Click → file picker (PNG/JPG/SVG, max 2MB). Uploaded logo stored in Alevate only — not pushed to ERP.
+Remove logo option: ✕ in top-right of avatar when logo is present.
+
+---
+
+### 3.2 Slider Tabs
+
+Four tabs below the header:
+
+```
+[Overview]  [Tax & Compliance]  [Financials]  [Activity]
+```
+
+Active tab: #FA1468 bottom border 2px + pink text semibold.
+
+---
+
+### 3.3 Tab: Overview
+
+**Section: Legal & Registration**
+
+Two-column label → value grid.
+
+| Label | Field | Notes |
+|---|---|---|
+| Legal Name | `legalName` | Full registered legal name (may differ from Entity Name/trade name) |
+| Trading Name | `tradingName` | Trade name / DBA. Show "—" if not set. |
+| Registration Number | `registrationNumber` | Companies House (UK), Delaware file number (US), Handelsregisternummer (DE), etc. |
+| Incorporation Date | `incorporationDate` | Date formatted "Mar 15, 2008". "—" if not available. |
+| Entity Type | `entityType` | Normalised type (Legal Entity / Company Code / Subsidiary etc.) |
+| Group / Parent | `parentEntityCode` | Link to parent entity if set. "Standalone" if no parent. |
+| Subsidiaries | `subsidiaryCount` | "N subsidiaries" as link if > 0. "—" if leaf entity. |
+| Industry | `industry` | ERP industry classification. |
+
+**Section: Registered Address**
+
+Displayed as a formatted address block, not a field grid:
+
+```
+  Registered Address                              [Open in Maps ↗]
+  ──────────────────────────────────────────────────────────────
+  [Building/house number] [Street Name]
+  [District / Area]
+  [City]  [Postal Code]
+  [State / Region]
+  [Country flag emoji]  [Country name]
+```
+
+"Open in Maps ↗" — constructs a Google Maps URL from the address fields and opens in new tab.
+Format: `https://maps.google.com/?q=[address string URL-encoded]`
+If address is incomplete (missing city or country): disable the link, show tooltip "Address incomplete — cannot open in maps".
+
+All address fields are ERP-owned. Read-only.
+
+**Section: AP Contact**
+
+AP contact person for this entity — used for escalations, exception routing, and notifications within Alevate.
+
+Note: this is NOT the ERP user who owns the entity. This is an Alevate-side record of who the AP team contacts at this legal entity.
+
+```
+  AP Contact                                    [+ Add Contact]
+  ──────────────────────────────────────────────────────────────
+  [If contacts exist: show card per contact]
+  ┌─────────────────────────────────────────┐
+  │  [initials avatar]  Sarah Johnson       │
+  │  AP Manager · sarah.johnson@acme.com    │
+  │  +1 (555) 234-5678   [Edit]  [Remove]  │
+  └─────────────────────────────────────────┘
+
+  [If no contacts: dashed placeholder]
+  No AP contact on record.
+  Add a contact for escalations and notifications.
+  [+ Add Contact]
+```
+
+AP Contacts are **Alevate-owned** (supplemental). Never pushed to ERP.
+"+ Add Contact" opens an inline mini-form: Name · Role (AP Manager / Finance Director / Other) · Email · Phone.
+
+**Section: Internal Notes** (Alevate-owned)
+
+```
+  Internal Notes
+  ──────────────────────────────────────────────────────────────
+  [text area — append-only log]
+  Mar 10, 2026 · Mohanraja S.: "Entity migrating from SAP ECC
+    to S/4HANA Public Cloud — sync method will change in Q3."
+
+  [+ Add Note]
+```
+
+Each note: text + author + timestamp. Append-only (no editing/deleting notes).
+
+---
+
+### 3.4 Tab: Tax & Compliance
+
+**Section: Tax Identification**
+
+This is where Tax ID and VAT ID live — moved from table for data governance.
+
+| Label | Field | Notes |
+|---|---|---|
+| Tax ID Type | `taxIdType` | EIN · TIN · UTR · Steuernummer · ABN · GST · Other |
+| Tax ID | `taxId` | Masked: first 3 chars shown, rest ••••. [Reveal] eye icon. Full value revealed on click (logs reveal event to Activity). |
+| VAT Registration | `vatRegistrationNumber` | PRIMARY VAT number for this entity's home country. Masked same as Tax ID. |
+| VIES Verified | `viesVerified` | EU only. Green "Verified" / Amber "Unverified" / Grey "N/A". |
+
+**Section: Multi-Country VAT Registrations**
+
+For entities registered for VAT in multiple countries (common for EU traders):
+
+```
+  VAT Registrations  (N countries)
+
+  Country          VAT Number            Status
+  ────────────────────────────────────────────────
+  🇬🇧 United Kingdom  GB••••••••• [👁]    ✓ Active
+  🇩🇪 Germany          DE••••••••• [👁]    ✓ Active
+  🇫🇷 France           FR••••••••• [👁]    ✓ Active
+
+  + Add VAT Registration  ← Alevate-supplemental (not in ERP yet)
+```
+
+ERP-synced rows: lock icon, read-only.
+Alevate-supplemental rows: "Alevate" badge, [Edit] [Delete] buttons.
+
+**Section: Compliance Status**
+
+Three compliance check rows:
+
+| Check | Logic | States |
+|---|---|---|
+| Tax ID Verified | Derived from taxId validation service | ✓ Verified (green) · ⚠ Unverified (amber) · ✗ Failed (red) |
+| Sanctions Screening | Last automated screening result | ✓ Clear (green) · ✗ Flagged (red) · ⏳ Pending (amber) |
+| Annual Filing Status | Computed from fiscal year + filing deadlines | ✓ Current (green) · ⚠ Due Soon (amber) · ✗ Overdue (red) |
+
+---
+
+### 3.5 Tab: Financials
+
+**Section: Chart of Accounts & Fiscal Configuration**
+
+These fields are critical for AP posting — they determine how invoices are coded.
+
+| Label | Field | Notes |
+|---|---|---|
+| Chart of Accounts | `chartOfAccounts` | e.g. "INT — International Chart of Accounts". Links to GL Accounts master data. |
+| Fiscal Year Variant | `fiscalYearVariant` | e.g. "K4 — Calendar Year (Jan–Dec)" or "V3 — Apr–Mar". Determines period in which invoices are posted. |
+| Posting Period | `currentPostingPeriod` | Current open posting period — e.g. "Period 3 / 2026 (Mar 2026)". |
+| Controlling Area | `controllingArea` | e.g. "COGM — Group Controlling". Determines which cost centres and profit centres are valid for this entity. |
+| Currency | `localCurrency` | Entity's local/functional currency (ISO code). |
+| Group Currency | `groupCurrency` | Parent group reporting currency, if different. |
+
+All ERP-owned. Read-only.
+
+**Section: Payment Configuration**
+
+| Label | Field | Notes |
+|---|---|---|
+| House Bank | `houseBank` | Primary bank for outgoing payments from this entity. |
+| Payment Method(s) | `paymentMethods` | Comma-separated list: ACH, SEPA, WIRE, CHECK, etc. |
+| Default Payment Terms | `defaultPaymentTerms` | e.g. "NET30 — Net 30 Days" |
+| Reconciliation Account | `reconciliationAccount` | AP subledger reconciliation account. Lock icon (ERP-owned). |
+| Payment Block | `paymentBlockIndicator` | "None" if empty. Red badge if blocked. |
+
+All ERP-owned. Read-only.
+
+**Section: Spend Summary** (Alevate-derived)
+
+Three KPI tiles in a row:
+
+```
+  ┌──────────────────┬──────────────────┬──────────────────┐
+  │ INVOICES YTD     │ SPEND YTD        │ OPEN POs         │
+  │                  │                  │                  │
+  │    1,247         │   $4.2M          │   89             │
+  │ ↑ vs last year   │ USD              │ Open value $2.1M │
+  └──────────────────┴──────────────────┴──────────────────┘
+```
+
+Clicking "Invoices YTD" → navigates to Invoices filtered to this entity.
+Clicking "Open POs" → navigates to Purchase Orders filtered to this entity.
+
+---
+
+### 3.6 Tab: Activity
+
+Reverse-chronological audit trail for this entity record.
+
+Filter: Last 7d · Last 30d · Last 90d (default) · All Time
+Event types: All · Sync · Edit · Tax Reveal · System
+
+```
+  ┌──────────────────────────────────────────────────────────┐
+  │  ● Today 09:12 AM  [grey]                               │
+  │  ERP Sync completed · 3 fields updated from SAP         │
+  │  Fields changed: fiscalYearVariant, chartOfAccounts,    │
+  │  currentPostingPeriod                                    │
+  ├──────────────────────────────────────────────────────────┤
+  │  ● Mar 8, 2026  [amber]                                 │
+  │  Tax ID revealed · Viewed by Mohanraja Sivakumar        │
+  │  Field: vatRegistrationNumber (DE01)                    │
+  ├──────────────────────────────────────────────────────────┤
+  │  ● Mar 5, 2026  [grey]                                  │
+  │  Internal note added · Mohanraja Sivakumar              │
+  │  "Entity migrating from SAP ECC to S/4HANA Public Cloud │
+  │   — sync method will change in Q3."                     │
+  └──────────────────────────────────────────────────────────┘
+```
+
+Importantly: **Tax ID reveal events are always logged to Activity** — this is an audit trail
+for sensitive data access, required for compliance.
+
+---
+
+## 4. Slider Footer
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  [← Previous Entity]      [Entity 3 of 7]    [Next →]  │
+│                                           [Close]       │
+└─────────────────────────────────────────────────────────┘
+```
+
+Prev/Next navigation allows browsing entities without closing the slider and clicking
+into the next row — significantly faster for AP teams reviewing a list.
+
+Entity count shows position in filtered/sorted table (not global position).
+
+---
+
+## 5. Mock Data
+
+```typescript
+const mockEntities = [
+  {
+    id: "CA01",
+    entityCode: "CA01",
+    entityName: "Acme Canada Ltd",
+    legalName: "Acme Corporation Canada Ltd.",
+    tradingName: "Acme Canada",
+    erpSystemId: "SAP",
+    country: "Canada",
+    countryCode: "CA",
+    currency: "CAD",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: "US01",
+    subsidiaryCount: 0,
+    registrationNumber: "123456789 BC Ltd",
+    incorporationDate: "2008-03-15",
+    industry: "Technology",
+    address: {
+      houseNumber: "1000",
+      street: "Innovation Drive",
+      district: "North Vancouver",
+      city: "Vancouver",
+      postalCode: "V7J 1C6",
+      regionCode: "BC",
+      country: "Canada"
+    },
+    taxId: "123456789RT",         // masked in UI
+    taxIdType: "GST/HST",
+    vatRegistrationNumber: null,  // Canada uses GST number
+    vatRegistrations: [
+      { country: "CA", vatNumber: "123456789RT", source: "erp", status: "Active" }
+    ],
+    chartOfAccounts: "CA01 — Canadian Chart of Accounts",
+    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
+    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
+    controllingArea: "COGM — Group Controlling",
+    localCurrency: "CAD",
+    groupCurrency: "USD",
+    houseBank: "RBC Royal Bank",
+    paymentMethods: ["ACH", "WIRE"],
+    defaultPaymentTerms: "NET30 — Net 30 Days",
+    paymentBlockIndicator: null,
+    invoicesYtd: 312,
+    spendYtd: 1200000,
+    openPOs: 22,
+    openPOValue: 480000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [],
+    apContacts: []
+  },
+  {
+    id: "DE01",
+    entityCode: "DE01",
+    entityName: "Acme GmbH Germany",
+    legalName: "Acme GmbH",
+    tradingName: null,
+    erpSystemId: "SAP",
+    country: "Germany",
+    countryCode: "DE",
+    currency: "EUR",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: null,
+    subsidiaryCount: 2,
+    registrationNumber: "HRB 12345 München",
+    incorporationDate: "1995-07-22",
+    industry: "Technology",
+    address: {
+      houseNumber: "Musterstraße 45",
+      street: "",
+      district: "Schwabing",
+      city: "Munich",
+      postalCode: "80333",
+      regionCode: "BY",
+      country: "Germany"
+    },
+    taxId: "DE987654321",
+    taxIdType: "Steuernummer",
+    vatRegistrationNumber: "DE987654321",
+    vatRegistrations: [
+      { country: "DE", vatNumber: "DE987654321",  source: "erp",      status: "Active" },
+      { country: "GB", vatNumber: "GB123456789",  source: "erp",      status: "Active" },
+      { country: "FR", vatNumber: "FR12345678901",source: "alevate",  status: "Active" }
+    ],
+    chartOfAccounts: "INT — International Chart of Accounts",
+    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
+    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
+    controllingArea: "COGM — Group Controlling",
+    localCurrency: "EUR",
+    groupCurrency: "USD",
+    houseBank: "Deutsche Bank Frankfurt",
+    paymentMethods: ["SEPA", "WIRE"],
+    defaultPaymentTerms: "NET30 — Net 30 Days",
+    paymentBlockIndicator: null,
+    invoicesYtd: 489,
+    spendYtd: 2100000,
+    openPOs: 34,
+    openPOValue: 820000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [
+      { text: "Entity migrating from SAP ECC to S/4HANA Public Cloud — sync method will change in Q3.", author: "Mohanraja Sivakumar", createdAt: "2026-03-05T10:30:00Z" }
+    ],
+    apContacts: [
+      { name: "Sarah Johnson", role: "AP Manager", email: "sarah.johnson@acme.com", phone: "+49 89 1234567" }
+    ]
+  },
+  {
+    id: "SG01",
+    entityCode: "SG01",
+    entityName: "Acme Singapore Pte Ltd",
+    legalName: "Acme Singapore Pte. Ltd.",
+    tradingName: null,
+    erpSystemId: "NetSuite",
+    country: "Singapore",
+    countryCode: "SG",
+    currency: "SGD",
+    entityType: "Subsidiary",
+    status: "Active",
+    parentEntityCode: "US01",
+    subsidiaryCount: 0,
+    registrationNumber: "201234567K",
+    incorporationDate: "2012-06-01",
+    address: {
+      houseNumber: "1 Raffles Place",
+      street: "#20-01 One Raffles Place",
+      district: "Downtown Core",
+      city: "Singapore",
+      postalCode: "048616",
+      regionCode: null,
+      country: "Singapore"
+    },
+    taxId: "201234567K",
+    taxIdType: "UEN",
+    vatRegistrationNumber: "M90370395P",
+    vatRegistrations: [
+      { country: "SG", vatNumber: "M90370395P", source: "erp", status: "Active" }
+    ],
+    chartOfAccounts: "APAC — APAC Standard Chart",
+    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
+    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
+    controllingArea: "APAC — APAC Controlling",
+    localCurrency: "SGD",
+    groupCurrency: "USD",
+    houseBank: "DBS Bank Singapore",
+    paymentMethods: ["WIRE", "GIRO"],
+    defaultPaymentTerms: "NET45",
+    paymentBlockIndicator: null,
+    invoicesYtd: 198,
+    spendYtd: 650000,
+    openPOs: 18,
+    openPOValue: 290000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [],
+    apContacts: []
+  },
+  {
+    id: "UK01-Oracle",
+    entityCode: "UK01",
+    entityName: "Acme Corp UK Ltd",
+    legalName: "Acme Corporation UK Limited",
+    erpSystemId: "Oracle",
+    country: "United Kingdom",
+    countryCode: "GB",
+    currency: "GBP",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: null,
+    subsidiaryCount: 0,
+    taxId: "GB123456789",
+    taxIdType: "UTR",
+    vatRegistrationNumber: "GB123456789",
+    vatRegistrations: [
+      { country: "GB", vatNumber: "GB123456789", source: "erp", status: "Active" }
+    ],
+    address: {
+      houseNumber: "123",
+      street: "Finsbury Pavement",
+      district: "City of London",
+      city: "London",
+      postalCode: "EC2A 1NT",
+      regionCode: "ENG",
+      country: "United Kingdom"
+    },
+    chartOfAccounts: "UK-COA — UK Standard Chart",
+    fiscalYearVariant: "V3 — UK Fiscal Year (Apr–Mar)",
+    currentPostingPeriod: "Period 12 / 2026 (Mar 2026)",
+    controllingArea: "EMEA — EMEA Controlling",
+    localCurrency: "GBP",
+    groupCurrency: "USD",
+    houseBank: "Barclays London",
+    paymentMethods: ["BACS", "CHAPS", "WIRE"],
+    defaultPaymentTerms: "NET30",
+    invoicesYtd: 276,
+    spendYtd: 980000,
+    openPOs: 31,
+    openPOValue: 410000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [],
+    apContacts: []
+  },
+  {
+    id: "UK01-SAP",
+    entityCode: "UK01",
+    entityName: "Acme Corp UK Ltd",
+    legalName: "Acme Corporation UK Limited",
+    erpSystemId: "SAP",
+    country: "United Kingdom",
+    countryCode: "GB",
+    currency: "GBP",
+    entityType: "Company Code",
+    status: "Active",
+    parentEntityCode: "UK01-Oracle",
+    subsidiaryCount: 0,
+    taxId: "GB123456789",
+    taxIdType: "UTR",
+    vatRegistrationNumber: "GB123456789",
+    vatRegistrations: [
+      { country: "GB", vatNumber: "GB123456789", source: "erp", status: "Active" }
+    ],
+    address: {
+      houseNumber: "123",
+      street: "Finsbury Pavement",
+      district: "City of London",
+      city: "London",
+      postalCode: "EC2A 1NT",
+      regionCode: "ENG",
+      country: "United Kingdom"
+    },
+    chartOfAccounts: "INT — International Chart of Accounts",
+    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
+    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
+    controllingArea: "EMEA — EMEA Controlling",
+    localCurrency: "GBP",
+    groupCurrency: "USD",
+    houseBank: "Barclays London",
+    paymentMethods: ["BACS", "CHAPS", "WIRE"],
+    defaultPaymentTerms: "NET30",
+    invoicesYtd: 156,
+    spendYtd: 540000,
+    openPOs: 19,
+    openPOValue: 230000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [],
+    apContacts: []
+  },
+  {
+    id: "US01",
+    entityCode: "US01",
+    entityName: "Acme Corp US HQ",
+    legalName: "Acme Corporation Inc.",
+    tradingName: "Acme Corp",
+    erpSystemId: "SAP",
+    country: "United States",
+    countryCode: "US",
+    currency: "USD",
+    entityType: "Company Code",
+    status: "Active",
+    parentEntityCode: null,
+    subsidiaryCount: 4,
+    registrationNumber: "45-3456789",
+    incorporationDate: "1988-01-10",
+    address: {
+      houseNumber: "500",
+      street: "Oracle Parkway",
+      district: null,
+      city: "Redwood City",
+      postalCode: "94065",
+      regionCode: "CA",
+      country: "United States"
+    },
+    taxId: "12-3456789",
+    taxIdType: "EIN",
+    vatRegistrationNumber: null,
+    vatRegistrations: [],
+    chartOfAccounts: "CAUS — US Chart of Accounts",
+    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
+    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
+    controllingArea: "AMER — Americas Controlling",
+    localCurrency: "USD",
+    groupCurrency: "USD",
+    houseBank: "Bank of America",
+    paymentMethods: ["ACH", "WIRE", "CHECK"],
+    defaultPaymentTerms: "NET30",
+    invoicesYtd: 687,
+    spendYtd: 3800000,
+    openPOs: 72,
+    openPOValue: 1600000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [],
+    apContacts: [
+      { name: "James Wilson", role: "Finance Director", email: "james.wilson@acme.com", phone: "+1 (650) 555-0100" }
+    ]
+  },
+  {
+    id: "US02",
+    entityCode: "US02",
+    entityName: "Acme Corp US West",
+    legalName: "Acme Corporation West LLC",
+    erpSystemId: "SAP",
+    country: "United States",
+    countryCode: "US",
+    currency: "USD",
+    entityType: "Company Code",
+    status: "Active",
+    parentEntityCode: "US01",
+    subsidiaryCount: 0,
+    address: {
+      houseNumber: "350",
+      street: "Market Street",
+      district: "SoMa",
+      city: "San Francisco",
+      postalCode: "94105",
+      regionCode: "CA",
+      country: "United States"
+    },
+    taxId: "12-3456790",
+    taxIdType: "EIN",
+    vatRegistrationNumber: null,
+    vatRegistrations: [],
+    chartOfAccounts: "CAUS — US Chart of Accounts",
+    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
+    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
+    controllingArea: "AMER — Americas Controlling",
+    localCurrency: "USD",
+    groupCurrency: "USD",
+    houseBank: "JPMorgan Chase",
+    paymentMethods: ["ACH", "WIRE"],
+    defaultPaymentTerms: "NET30",
+    invoicesYtd: 324,
+    spendYtd: 1100000,
+    openPOs: 28,
+    openPOValue: 620000,
+    lastSynced: "2026-03-10T05:12:00Z",
+    logo: null,
+    internalNotes: [],
+    apContacts: []
+  }
+]
+```
+
+---
+
+## 6. Acceptance Criteria
+
+1. Table shows 8 columns: Entity Code (copy icon) · Entity Name · ERP badge · Country (flag + name) · Currency · Type (normalised pill) · Parent/Group (relationship indicator) · Status. Tax ID column REMOVED from table.
+2. All rows show right chevron (→) consistently, not just DE01. Row hover state with pointer cursor.
+3. Three-dot menu per row on hover: View Details · Copy Entity Code · Open in ERP · View Invoices.
+4. Filter bar: Search + All ERPs + All Types + All Statuses. "All Entities" placeholder dropdown replaced.
+5. Staleness threshold for last synced amber indicator: 4 hours (not 1 hour).
+6. Slider opens on row click. Width 560px. Closes on ✕, outside click, Escape key.
+7. Slider header: avatar (logo if uploaded, gradient+initials if not) + legal name + entity code (copy) + ERP badge + country + status pill + type pill + currency + last synced + Open in ERP link.
+8. Logo upload: on avatar hover shows camera icon overlay. Click opens file picker (PNG/JPG/SVG ≤ 2MB). Remove option when logo present.
+9. Slider has four tabs: Overview · Tax & Compliance · Financials · Activity.
+10. Overview tab: Legal & Registration section (legal name, trading name, reg number, incorporation date, type, parent, subsidiaries, industry). Registered Address section displayed as formatted postal block with "Open in Maps ↗" link (disabled if address incomplete, with tooltip). AP Contacts section with + Add Contact (Alevate-owned). Internal Notes section append-only (Alevate-owned).
+11. Tax & Compliance tab: Tax Identification section with Tax ID (masked, reveal on click) and VAT Registration Number (masked, reveal on click). Multi-Country VAT Registrations table (ERP rows locked, Alevate-supplemental rows editable, + Add VAT Registration). Compliance Status section with 3 check rows.
+12. Tax ID and VAT number reveals logged to Activity tab with user name and timestamp.
+13. Financials tab: Chart of Accounts & Fiscal Configuration section (all ERP-owned, read-only). Payment Configuration section. Spend Summary with 3 KPI tiles (Invoices YTD, Spend YTD, Open POs) — clicking tiles navigates to Invoices / POs filtered to this entity.
+14. Activity tab: reverse-chronological event log with date filter and event type filter.
+15. Slider footer: Previous Entity / "Entity N of N" / Next Entity navigation. Navigating prev/next updates slider content without closing it.
+16. "Open in Maps ↗" for DE01 (Munich) and US01 (Redwood City) constructs correct Google Maps URLs.
+17. DE01 shows 2 subsidiaries in the Parent/Group column. US01 shows "Group · 4 subsidiaries".
+18. DE01 Tax & Compliance tab shows 3 VAT registrations: DE and GB from ERP (locked), FR from Alevate (editable with Edit/Delete).
+19. US01 and US02 show no VAT registrations (US entities don't have VAT) — VAT Registrations section shows "No VAT registrations on record" empty state.
+20. No console errors.
