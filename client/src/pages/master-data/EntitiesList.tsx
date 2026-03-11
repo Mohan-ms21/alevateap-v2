@@ -274,7 +274,10 @@ export default function EntitiesList() {
                     <ERPBadge erp={entity.erpSystemId} />
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm">{entity.countryFlag} {entity.country}</span>
+                    <span className="text-sm flex items-center gap-1.5">
+                      <img src={`https://flagcdn.com/20x15/${entity.countryCode.toLowerCase()}.png`} alt={entity.country} className="inline-block w-5 h-auto rounded-sm" />
+                      {entity.country}
+                    </span>
                   </TableCell>
                   <TableCell className="font-mono text-sm">{entity.currency}</TableCell>
                   <TableCell>

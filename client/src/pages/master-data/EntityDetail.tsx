@@ -350,7 +350,7 @@ export default function EntityDetail() {
                     {erpBadge.label}
                   </Badge>
                 )}
-                <span className="text-sm flex items-center gap-1.5">{entity.countryFlag} {entity.country}</span>
+                <span className="text-sm flex items-center gap-1.5"><img src={`https://flagcdn.com/20x15/${entity.countryCode.toLowerCase()}.png`} alt={entity.country} className="inline-block w-5 h-auto rounded-sm" /> {entity.country}</span>
                 <TypePill type={entity.entityType} />
                 <span className="text-sm font-mono">{entity.currency}</span>
                 <StatusPill status={entity.status} />
@@ -430,7 +430,7 @@ export default function EntityDetail() {
                       {entity.address.district && <p>{entity.address.district}</p>}
                       <p>{entity.address.city} {entity.address.postalCode}</p>
                       {entity.address.region && <p>{entity.address.region}</p>}
-                      <p className="flex items-center gap-1.5">{entity.address.countryFlag} {entity.address.country}</p>
+                      <p className="flex items-center gap-1.5"><img src={`https://flagcdn.com/20x15/${entity.countryCode.toLowerCase()}.png`} alt={entity.address.country} className="inline-block w-5 h-auto rounded-sm" /> {entity.address.country}</p>
                     </div>
                   </CardContent>
                 </Card>
@@ -613,7 +613,7 @@ export default function EntityDetail() {
                     </DetailField>
                     <DetailField label="Local Currency">{entity.currency}</DetailField>
                     <DetailField label="Group Currency">{entity.groupCurrency}</DetailField>
-                    <DetailField label="Country"><span className="flex items-center gap-1.5 justify-end">{entity.countryFlag} {entity.country}</span></DetailField>
+                    <DetailField label="Country"><span className="flex items-center gap-1.5 justify-end"><img src={`https://flagcdn.com/20x15/${entity.countryCode.toLowerCase()}.png`} alt={entity.country} className="inline-block w-5 h-auto rounded-sm" /> {entity.country}</span></DetailField>
                     <DetailField label="Status"><StatusPill status={entity.status} /></DetailField>
                   </CardContent>
                 </Card>
@@ -697,7 +697,7 @@ export default function EntityDetail() {
                     <div className="space-y-2">
                       {localEntity.additionalVatRegistrations.map((v, i) => (
                         <div key={i} className="flex items-center gap-3 p-3 bg-muted/30 rounded-md" data-testid={`vat-row-${i}`}>
-                          <span className="text-sm flex items-center gap-1.5 w-40">{v.countryFlag} {v.country}</span>
+                          <span className="text-sm flex items-center gap-1.5 w-40"><img src={`https://flagcdn.com/20x15/${v.countryCode.toLowerCase()}.png`} alt={v.country} className="inline-block w-5 h-auto rounded-sm" /> {v.country}</span>
                           <span className="text-sm font-mono flex-1 flex items-center gap-2">
                             {revealedFields.has(`vat-${i}`) ? v.vatNumber : maskValue(v.vatNumber)}
                             <button onClick={() => toggleReveal(`vat-${i}`)} className="text-muted-foreground" data-testid={`button-reveal-vat-${i}`}>
