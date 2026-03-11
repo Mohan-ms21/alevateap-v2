@@ -53,6 +53,7 @@ import GlobalSettings from "@/pages/settings/GlobalSettings";
 import FieldSettings from "@/pages/settings/FieldSettings";
 import ERPIntegration from "@/pages/settings/ERPIntegration";
 import EntitiesList from "@/pages/master-data/EntitiesList";
+import EntityDetail from "@/pages/master-data/EntityDetail";
 import UsersRoles from "@/pages/settings/UsersRoles";
 import MasterData from "@/pages/settings/MasterData";
 import GLAccounts from "@/pages/settings/master-data/GLAccounts";
@@ -105,6 +106,7 @@ function Router() {
       <Route path="/master-data/cost-centers" component={CostCentersList} />
       <Route path="/master-data/profit-centers/:centerId" component={ProfitCenterDetail} />
       <Route path="/master-data/profit-centers" component={ProfitCentersList} />
+      <Route path="/master-data/entities/:entityId" component={EntityDetail} />
       <Route path="/master-data/entities" component={EntitiesList} />
       <Route path="/master-data" component={MasterDataLanding} />
       <Route path="/chart-of-accounts" component={ChartOfAccounts} />

@@ -836,21 +836,23 @@ export const profitCentersData: ProfitCenterRecord[] = [
   { id: "PC-008", profitCenterCode: "PC-LEGACY", description: "Legacy Profit Center", controllingArea: "1000", segment: "Legacy", responsiblePerson: "N/A", companyCode: "US01", companyCodes: ["US01"], status: "inactive", validFrom: "2018-01-01", validTo: "2025-12-31", erp: "SAP", usageYTD: 0, totalRevenueYTD: 0, totalCostYTD: 0, profitMargin: 0, budgetAmount: null,  lastUsedDate: "2025-03-15", entityAssignments: [{ code: "US01", name: "Acme Corp US HQ", erp: "SAP", status: "active" }], activity: [{ date: "2025-12-31T00:00:00Z", action: "Deactivated", user: "System", details: "Legacy profit center deactivated" }] },
 ];
 
-export type EntityType = "Company Code" | "Legal Entity" | "Subsidiary" | "Business Unit" | "Branch" | "Controlling Area";
+export type EntityType = "Legal Entity" | "Business Unit" | "Subsidiary" | "Branch";
 export type EntityStatus = "Active" | "Inactive" | "Blocked";
 
 export interface EntityAddress {
-  houseNumber: string;
   street: string;
   district: string | null;
   city: string;
   postalCode: string;
-  regionCode: string | null;
+  region: string | null;
   country: string;
+  countryFlag: string;
 }
 
-export interface VATRegistration {
+export interface AdditionalVATRegistration {
   country: string;
+  countryCode: string;
+  countryFlag: string;
   vatNumber: string;
   source: "erp" | "alevate";
   status: "Active" | "Inactive";
@@ -870,12 +872,10 @@ export interface InternalNote {
 }
 
 export interface ActivityEvent {
-  timestamp: string;
-  type: "sync" | "edit" | "tax_reveal" | "system" | "note";
+  date: string;
+  type: "sync" | "tax_reveal" | "note" | "contact";
   title: string;
   detail: string;
-  user?: string;
-  color: "grey" | "amber" | "green" | "red";
 }
 
 export interface Entity {
@@ -884,65 +884,44 @@ export interface Entity {
   entityName: string;
   legalName: string;
   tradingName: string | null;
-  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo";
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Business Central";
   country: string;
   countryCode: string;
+  countryFlag: string;
   currency: string;
-  entityType: EntityType;
-  entityStatus: EntityStatus;
-  parentEntityCode: string | null;
-  subsidiaryCount: number;
-  registrationNumber?: string;
-  incorporationDate?: string;
-  industry?: string;
-  address: EntityAddress;
-  taxId: string;
-  taxIdType: string;
-  vatRegistrationNumber: string | null;
-  viesVerified?: "Verified" | "Unverified" | "N/A";
-  vatRegistrations: VATRegistration[];
-  chartOfAccounts: string;
-  fiscalYearVariant: string;
-  currentPostingPeriod: string;
-  controllingArea: string;
-  localCurrency: string;
   groupCurrency: string;
-  houseBank: string;
+  entityType: EntityType;
+  status: EntityStatus;
+  parentEntityCode: string | null;
+  parentEntityName: string | null;
+  childEntities: string[];
+  groupName?: string;
+  companyRegistrationNumber: string;
+  industry: string;
+  address: EntityAddress;
+  taxIdType: string;
+  taxId: string;
+  vatRegistrationNumber: string | null;
+  additionalVatRegistrations: AdditionalVATRegistration[];
+  outgoingPaymentAccount: string;
   paymentMethods: string[];
-  defaultPaymentTerms: string;
-  reconciliationAccount?: string;
-  paymentBlockIndicator: string | null;
+  paymentTerms: string;
   invoicesYtd: number;
   spendYtd: number;
   openPOs: number;
   openPOValue: number;
-  lastSyncedAt: string;
+  lastSynced: string;
   logo: string | null;
   internalNotes: InternalNote[];
   apContacts: APContact[];
   activity: ActivityEvent[];
-  erpDeepLink?: string | null;
-  taxIdVerified?: "Verified" | "Unverified" | "Failed";
-  sanctionsScreening?: "Clear" | "Flagged" | "Pending";
-  annualFilingStatus?: "Current" | "Due Soon" | "Overdue";
 }
 
-export const ERP_NATIVE_TERMS: Record<string, string> = {
-  SAP: "Company Code",
-  Oracle: "Legal Entity",
-  NetSuite: "Subsidiary",
-  D365: "Legal Entity",
-  Infor: "Enterprise Unit",
-  Odoo: "Company",
-};
-
 export const ENTITY_TYPE_COLORS: Record<EntityType, { bg: string; text: string }> = {
-  "Company Code": { bg: "#E8F0FE", text: "#1967D2" },
-  "Controlling Area": { bg: "#E8E0F0", text: "#4F46E5" },
-  "Legal Entity": { bg: "#F3E8FF", text: "#7C3AED" },
-  "Business Unit": { bg: "#E0F2F1", text: "#0D9488" },
-  "Subsidiary": { bg: "#DCFCE7", text: "#16A34A" },
-  "Branch": { bg: "#F3F4F6", text: "#6B7280" },
+  "Legal Entity": { bg: "#F5F3FF", text: "#7C3AED" },
+  "Business Unit": { bg: "#F0FDFA", text: "#0D9488" },
+  "Subsidiary": { bg: "#F0FDF4", text: "#16A34A" },
+  "Branch": { bg: "#F9FAFB", text: "#6B7280" },
 };
 
 export const ENTITY_STATUS_COLORS: Record<EntityStatus, { bg: string; text: string }> = {
@@ -951,9 +930,17 @@ export const ENTITY_STATUS_COLORS: Record<EntityStatus, { bg: string; text: stri
   Blocked: { bg: "#FEE2E2", text: "#DC2626" },
 };
 
+export const ERP_BADGE_COLORS: Record<string, { bg: string; text: string; label: string }> = {
+  SAP: { bg: "#0070F3", text: "#FFFFFF", label: "SAP" },
+  Oracle: { bg: "#C74634", text: "#FFFFFF", label: "Oracle" },
+  NetSuite: { bg: "#009EDB", text: "#FFFFFF", label: "NetSuite" },
+  D365: { bg: "#107C10", text: "#FFFFFF", label: "Microsoft D365" },
+  "Business Central": { bg: "#2C7BE5", text: "#FFFFFF", label: "Business Central" },
+};
+
 export const mockEntities: Entity[] = [
   {
-    id: "CA01",
+    id: "ca01-sap",
     entityCode: "CA01",
     entityName: "Acme Canada Ltd",
     legalName: "Acme Corporation Canada Ltd.",
@@ -961,49 +948,39 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "Canada",
     countryCode: "CA",
+    countryFlag: "\u{1F1E8}\u{1F1E6}",
     currency: "CAD",
-    entityType: "Legal Entity",
-    entityStatus: "Active",
-    parentEntityCode: "US01",
-    subsidiaryCount: 0,
-    registrationNumber: "123456789 BC Ltd",
-    incorporationDate: "2008-03-15",
-    industry: "Technology",
-    address: { houseNumber: "1000", street: "Innovation Drive", district: "North Vancouver", city: "Vancouver", postalCode: "V7J 1C6", regionCode: "BC", country: "Canada" },
-    taxId: "123456789RT",
-    taxIdType: "GST/HST",
-    vatRegistrationNumber: null,
-    viesVerified: "N/A",
-    vatRegistrations: [{ country: "CA", vatNumber: "123456789RT", source: "erp", status: "Active" }],
-    chartOfAccounts: "CA01 — Canadian Chart of Accounts",
-    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
-    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
-    controllingArea: "COGM — Group Controlling",
-    localCurrency: "CAD",
     groupCurrency: "USD",
-    houseBank: "RBC Royal Bank",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: "US01",
+    parentEntityName: "Acme Corp US HQ",
+    childEntities: [],
+    groupName: "Acme Group",
+    companyRegistrationNumber: "123456789 BC Ltd",
+    industry: "Technology",
+    address: { street: "1000 Innovation Drive", district: "North Vancouver", city: "Vancouver", postalCode: "V7J 1C6", region: "British Columbia", country: "Canada", countryFlag: "\u{1F1E8}\u{1F1E6}" },
+    taxIdType: "GST/HST",
+    taxId: "123456789RT",
+    vatRegistrationNumber: "123456789RT",
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "RBC Royal Bank",
     paymentMethods: ["ACH", "WIRE"],
-    defaultPaymentTerms: "NET30 — Net 30 Days",
-    reconciliationAccount: "210000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET30 \u2014 Net 30 Days",
     invoicesYtd: 312,
     spendYtd: 1200000,
     openPOs: 22,
     openPOValue: 480000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [],
     apContacts: [],
     activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from SAP", color: "grey" },
+      { date: "2026-03-10T09:12:00Z", type: "sync", title: "ERP sync completed", detail: "2 fields updated: paymentTerms, status" },
     ],
-    erpDeepLink: "https://sap.acme.com/sap/bc/gui/sap/its/webgui?~transaction=FB03&BUKRS=CA01",
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Current",
   },
   {
-    id: "DE01",
+    id: "de01-sap",
     entityCode: "DE01",
     entityName: "Acme GmbH Germany",
     legalName: "Acme GmbH",
@@ -1011,62 +988,48 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "Germany",
     countryCode: "DE",
+    countryFlag: "\u{1F1E9}\u{1F1EA}",
     currency: "EUR",
-    entityType: "Legal Entity",
-    entityStatus: "Active",
-    parentEntityCode: null,
-    subsidiaryCount: 2,
-    registrationNumber: "HRB 12345 München",
-    incorporationDate: "1995-07-22",
-    industry: "Technology",
-    address: { houseNumber: "Musterstraße 45", street: "", district: "Schwabing", city: "Munich", postalCode: "80333", regionCode: "BY", country: "Germany" },
-    taxId: "DE987654321",
-    taxIdType: "Steuernummer",
-    vatRegistrationNumber: "DE987654321",
-    viesVerified: "Verified",
-    vatRegistrations: [
-      { country: "DE", vatNumber: "DE987654321", source: "erp", status: "Active" },
-      { country: "GB", vatNumber: "GB123456789", source: "erp", status: "Active" },
-      { country: "FR", vatNumber: "FR12345678901", source: "alevate", status: "Active" },
-    ],
-    chartOfAccounts: "INT — International Chart of Accounts",
-    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
-    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
-    controllingArea: "COGM — Group Controlling",
-    localCurrency: "EUR",
     groupCurrency: "USD",
-    houseBank: "Deutsche Bank Frankfurt",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: null,
+    parentEntityName: null,
+    childEntities: ["DE02", "DE03"],
+    groupName: "Acme Group",
+    companyRegistrationNumber: "HRB 12345 M\u00fcnchen",
+    industry: "Technology",
+    address: { street: "Musterstra\u00dfe 45", district: "Schwabing", city: "Munich", postalCode: "80333", region: "Bavaria", country: "Germany", countryFlag: "\u{1F1E9}\u{1F1EA}" },
+    taxIdType: "Steuernummer",
+    taxId: "123/456/78901",
+    vatRegistrationNumber: "DE987654321",
+    additionalVatRegistrations: [
+      { country: "United Kingdom", countryCode: "GB", countryFlag: "\u{1F1EC}\u{1F1E7}", vatNumber: "GB123456789", source: "erp", status: "Active" },
+      { country: "France", countryCode: "FR", countryFlag: "\u{1F1EB}\u{1F1F7}", vatNumber: "FR12345678901", source: "alevate", status: "Active" },
+    ],
+    outgoingPaymentAccount: "Deutsche Bank Frankfurt",
     paymentMethods: ["SEPA", "WIRE"],
-    defaultPaymentTerms: "NET30 — Net 30 Days",
-    reconciliationAccount: "310000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET30 \u2014 Net 30 Days",
     invoicesYtd: 489,
     spendYtd: 2100000,
     openPOs: 34,
     openPOValue: 820000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [
-      { text: "Entity migrating from SAP ECC to S/4HANA Public Cloud — sync method will change in Q3.", author: "Mohanraja Sivakumar", createdAt: "2026-03-05T10:30:00Z" },
+      { text: "Entity migrating to newer ERP version \u2014 sync method will change in Q3.", author: "Mohanraja Sivakumar", createdAt: "2026-03-05T10:30:00Z" },
     ],
     apContacts: [
       { name: "Sarah Johnson", role: "AP Manager", email: "sarah.johnson@acme.com", phone: "+49 89 1234567" },
     ],
     activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "3 fields updated from SAP: fiscalYearVariant, chartOfAccounts, currentPostingPeriod", color: "grey" },
-      { timestamp: "2026-03-08T14:22:00Z", type: "tax_reveal", title: "Tax ID revealed", detail: "Field: vatRegistrationNumber (DE01)", user: "Mohanraja Sivakumar", color: "amber" },
-      { timestamp: "2026-03-05T10:30:00Z", type: "note", title: "Internal note added", detail: "Entity migrating from SAP ECC to S/4HANA Public Cloud — sync method will change in Q3.", user: "Mohanraja Sivakumar", color: "grey" },
-      { timestamp: "2026-03-01T08:00:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from SAP", color: "grey" },
-      { timestamp: "2026-02-20T11:15:00Z", type: "edit", title: "AP Contact added", detail: "Sarah Johnson added as AP Manager", user: "Admin", color: "green" },
-      { timestamp: "2026-02-15T09:00:00Z", type: "system", title: "Compliance check completed", detail: "Tax ID verification: Verified. Sanctions screening: Clear.", color: "grey" },
+      { date: "2026-03-10T09:12:00Z", type: "sync", title: "ERP sync completed", detail: "3 fields updated: outgoingPaymentAccount, paymentMethods, status" },
+      { date: "2026-03-08T14:32:00Z", type: "tax_reveal", title: "Tax ID revealed", detail: "Field: vatRegistrationNumber \u00b7 Mohanraja Sivakumar" },
+      { date: "2026-03-05T10:30:00Z", type: "note", title: "Internal note added", detail: "Mohanraja Sivakumar" },
     ],
-    erpDeepLink: "https://sap.acme.com/sap/bc/gui/sap/its/webgui?~transaction=FB03&BUKRS=DE01",
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Current",
   },
   {
-    id: "SG01",
+    id: "sg01-netsuite",
     entityCode: "SG01",
     entityName: "Acme Singapore Pte Ltd",
     legalName: "Acme Singapore Pte. Ltd.",
@@ -1074,49 +1037,38 @@ export const mockEntities: Entity[] = [
     erpSystemId: "NetSuite",
     country: "Singapore",
     countryCode: "SG",
+    countryFlag: "\u{1F1F8}\u{1F1EC}",
     currency: "SGD",
-    entityType: "Subsidiary",
-    entityStatus: "Active",
-    parentEntityCode: "US01",
-    subsidiaryCount: 0,
-    registrationNumber: "201234567K",
-    incorporationDate: "2012-06-01",
-    industry: "Technology",
-    address: { houseNumber: "1 Raffles Place", street: "#20-01 One Raffles Place", district: "Downtown Core", city: "Singapore", postalCode: "048616", regionCode: null, country: "Singapore" },
-    taxId: "201234567K",
-    taxIdType: "UEN",
-    vatRegistrationNumber: "M90370395P",
-    viesVerified: "N/A",
-    vatRegistrations: [{ country: "SG", vatNumber: "M90370395P", source: "erp", status: "Active" }],
-    chartOfAccounts: "APAC — APAC Standard Chart",
-    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
-    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
-    controllingArea: "APAC — APAC Controlling",
-    localCurrency: "SGD",
     groupCurrency: "USD",
-    houseBank: "DBS Bank Singapore",
+    entityType: "Subsidiary",
+    status: "Active",
+    parentEntityCode: "US01",
+    parentEntityName: "Acme Corp US HQ",
+    childEntities: [],
+    companyRegistrationNumber: "201234567K",
+    industry: "Technology",
+    address: { street: "1 Raffles Place #20-01", district: "Downtown Core", city: "Singapore", postalCode: "048616", region: null, country: "Singapore", countryFlag: "\u{1F1F8}\u{1F1EC}" },
+    taxIdType: "UEN",
+    taxId: "201234567K",
+    vatRegistrationNumber: "M90370395P",
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "DBS Bank Singapore",
     paymentMethods: ["WIRE", "GIRO"],
-    defaultPaymentTerms: "NET45",
-    reconciliationAccount: "210000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET45",
     invoicesYtd: 198,
     spendYtd: 650000,
     openPOs: 18,
     openPOValue: 290000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [],
     apContacts: [],
     activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from NetSuite", color: "grey" },
+      { date: "2026-03-10T09:12:00Z", type: "sync", title: "ERP sync completed", detail: "1 field updated: status" },
     ],
-    erpDeepLink: null,
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Current",
   },
   {
-    id: "UK01-Oracle",
+    id: "uk01-oracle",
     entityCode: "UK01",
     entityName: "Acme Corp UK Ltd",
     legalName: "Acme Corporation UK Limited",
@@ -1124,49 +1076,36 @@ export const mockEntities: Entity[] = [
     erpSystemId: "Oracle",
     country: "United Kingdom",
     countryCode: "GB",
+    countryFlag: "\u{1F1EC}\u{1F1E7}",
     currency: "GBP",
-    entityType: "Legal Entity",
-    entityStatus: "Active",
-    parentEntityCode: null,
-    subsidiaryCount: 0,
-    registrationNumber: "12345678",
-    incorporationDate: "2001-09-14",
-    industry: "Technology",
-    taxId: "GB123456789",
-    taxIdType: "UTR",
-    vatRegistrationNumber: "GB123456789",
-    viesVerified: "N/A",
-    vatRegistrations: [{ country: "GB", vatNumber: "GB123456789", source: "erp", status: "Active" }],
-    address: { houseNumber: "123", street: "Finsbury Pavement", district: "City of London", city: "London", postalCode: "EC2A 1NT", regionCode: "ENG", country: "United Kingdom" },
-    chartOfAccounts: "UK-COA — UK Standard Chart",
-    fiscalYearVariant: "V3 — UK Fiscal Year (Apr–Mar)",
-    currentPostingPeriod: "Period 12 / 2026 (Mar 2026)",
-    controllingArea: "EMEA — EMEA Controlling",
-    localCurrency: "GBP",
     groupCurrency: "USD",
-    houseBank: "Barclays London",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: null,
+    parentEntityName: null,
+    childEntities: [],
+    companyRegistrationNumber: "09876543",
+    industry: "Technology",
+    address: { street: "123 Finsbury Pavement", district: "City of London", city: "London", postalCode: "EC2A 1NT", region: "England", country: "United Kingdom", countryFlag: "\u{1F1EC}\u{1F1E7}" },
+    taxIdType: "UTR",
+    taxId: "1234567890",
+    vatRegistrationNumber: "GB123456789",
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "Barclays London",
     paymentMethods: ["BACS", "CHAPS", "WIRE"],
-    defaultPaymentTerms: "NET30",
-    reconciliationAccount: "210000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET30",
     invoicesYtd: 276,
     spendYtd: 980000,
     openPOs: 31,
     openPOValue: 410000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [],
     apContacts: [],
-    activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from Oracle", color: "grey" },
-    ],
-    erpDeepLink: null,
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Current",
+    activity: [],
   },
   {
-    id: "UK01-SAP",
+    id: "uk01-sap",
     entityCode: "UK01",
     entityName: "Acme Corp UK Ltd",
     legalName: "Acme Corporation UK Limited",
@@ -1174,49 +1113,36 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "United Kingdom",
     countryCode: "GB",
+    countryFlag: "\u{1F1EC}\u{1F1E7}",
     currency: "GBP",
-    entityType: "Company Code",
-    entityStatus: "Active",
-    parentEntityCode: "UK01-Oracle",
-    subsidiaryCount: 0,
-    registrationNumber: "12345678",
-    incorporationDate: "2001-09-14",
-    industry: "Technology",
-    taxId: "GB123456789",
-    taxIdType: "UTR",
-    vatRegistrationNumber: "GB123456789",
-    viesVerified: "N/A",
-    vatRegistrations: [{ country: "GB", vatNumber: "GB123456789", source: "erp", status: "Active" }],
-    address: { houseNumber: "123", street: "Finsbury Pavement", district: "City of London", city: "London", postalCode: "EC2A 1NT", regionCode: "ENG", country: "United Kingdom" },
-    chartOfAccounts: "INT — International Chart of Accounts",
-    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
-    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
-    controllingArea: "EMEA — EMEA Controlling",
-    localCurrency: "GBP",
     groupCurrency: "USD",
-    houseBank: "Barclays London",
+    entityType: "Business Unit",
+    status: "Active",
+    parentEntityCode: "uk01-oracle",
+    parentEntityName: "Acme Corp UK Ltd (Oracle)",
+    childEntities: [],
+    companyRegistrationNumber: "09876543",
+    industry: "Technology",
+    address: { street: "123 Finsbury Pavement", district: "City of London", city: "London", postalCode: "EC2A 1NT", region: "England", country: "United Kingdom", countryFlag: "\u{1F1EC}\u{1F1E7}" },
+    taxIdType: "UTR",
+    taxId: "1234567890",
+    vatRegistrationNumber: "GB123456789",
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "Barclays London",
     paymentMethods: ["BACS", "CHAPS", "WIRE"],
-    defaultPaymentTerms: "NET30",
-    reconciliationAccount: "210000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET30",
     invoicesYtd: 156,
     spendYtd: 540000,
     openPOs: 19,
     openPOValue: 230000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [],
     apContacts: [],
-    activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from SAP", color: "grey" },
-    ],
-    erpDeepLink: "https://sap.acme.com/sap/bc/gui/sap/its/webgui?~transaction=FB03&BUKRS=UK01",
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Due Soon",
+    activity: [],
   },
   {
-    id: "US01",
+    id: "us01-sap",
     entityCode: "US01",
     entityName: "Acme Corp US HQ",
     legalName: "Acme Corporation Inc.",
@@ -1224,53 +1150,41 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "United States",
     countryCode: "US",
+    countryFlag: "\u{1F1FA}\u{1F1F8}",
     currency: "USD",
-    entityType: "Company Code",
-    entityStatus: "Active",
-    parentEntityCode: null,
-    subsidiaryCount: 4,
-    registrationNumber: "45-3456789",
-    incorporationDate: "1988-01-10",
-    industry: "Technology",
-    address: { houseNumber: "500", street: "Oracle Parkway", district: null, city: "Redwood City", postalCode: "94065", regionCode: "CA", country: "United States" },
-    taxId: "12-3456789",
-    taxIdType: "EIN",
-    vatRegistrationNumber: null,
-    viesVerified: "N/A",
-    vatRegistrations: [],
-    chartOfAccounts: "CAUS — US Chart of Accounts",
-    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
-    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
-    controllingArea: "AMER — Americas Controlling",
-    localCurrency: "USD",
     groupCurrency: "USD",
-    houseBank: "Bank of America",
+    entityType: "Legal Entity",
+    status: "Active",
+    parentEntityCode: null,
+    parentEntityName: null,
+    childEntities: ["CA01", "SG01", "US02", "UK01"],
+    groupName: "Acme Group",
+    companyRegistrationNumber: "45-3456789",
+    industry: "Technology",
+    address: { street: "500 Oracle Parkway", district: null, city: "Redwood City", postalCode: "94065", region: "California", country: "United States", countryFlag: "\u{1F1FA}\u{1F1F8}" },
+    taxIdType: "EIN",
+    taxId: "12-3456789",
+    vatRegistrationNumber: null,
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "Bank of America",
     paymentMethods: ["ACH", "WIRE", "CHECK"],
-    defaultPaymentTerms: "NET30",
-    reconciliationAccount: "210000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET30",
     invoicesYtd: 687,
     spendYtd: 3800000,
     openPOs: 72,
     openPOValue: 1600000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [],
     apContacts: [
       { name: "James Wilson", role: "Finance Director", email: "james.wilson@acme.com", phone: "+1 (650) 555-0100" },
     ],
     activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from SAP", color: "grey" },
-      { timestamp: "2026-03-07T16:00:00Z", type: "tax_reveal", title: "Tax ID revealed", detail: "Field: taxId (US01)", user: "James Wilson", color: "amber" },
-      { timestamp: "2026-03-01T08:00:00Z", type: "system", title: "Compliance check completed", detail: "Tax ID verification: Verified. Sanctions screening: Clear.", color: "grey" },
+      { date: "2026-03-10T09:12:00Z", type: "sync", title: "ERP sync completed", detail: "1 field updated: status" },
     ],
-    erpDeepLink: "https://sap.acme.com/sap/bc/gui/sap/its/webgui?~transaction=FB03&BUKRS=US01",
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Current",
   },
   {
-    id: "US02",
+    id: "us02-sap",
     entityCode: "US02",
     entityName: "Acme Corp US West",
     legalName: "Acme Corporation West LLC",
@@ -1278,46 +1192,33 @@ export const mockEntities: Entity[] = [
     erpSystemId: "SAP",
     country: "United States",
     countryCode: "US",
+    countryFlag: "\u{1F1FA}\u{1F1F8}",
     currency: "USD",
-    entityType: "Company Code",
-    entityStatus: "Active",
-    parentEntityCode: "US01",
-    subsidiaryCount: 0,
-    registrationNumber: "45-3456790",
-    incorporationDate: "2005-06-15",
-    industry: "Technology",
-    address: { houseNumber: "350", street: "Market Street", district: "SoMa", city: "San Francisco", postalCode: "94105", regionCode: "CA", country: "United States" },
-    taxId: "12-3456790",
-    taxIdType: "EIN",
-    vatRegistrationNumber: null,
-    viesVerified: "N/A",
-    vatRegistrations: [],
-    chartOfAccounts: "CAUS — US Chart of Accounts",
-    fiscalYearVariant: "K4 — Calendar Year (Jan–Dec)",
-    currentPostingPeriod: "Period 3 / 2026 (Mar 2026)",
-    controllingArea: "AMER — Americas Controlling",
-    localCurrency: "USD",
     groupCurrency: "USD",
-    houseBank: "JPMorgan Chase",
+    entityType: "Business Unit",
+    status: "Active",
+    parentEntityCode: "US01",
+    parentEntityName: "Acme Corp US HQ",
+    childEntities: [],
+    companyRegistrationNumber: "LLC-456789",
+    industry: "Technology",
+    address: { street: "350 Market Street", district: "SoMa", city: "San Francisco", postalCode: "94105", region: "California", country: "United States", countryFlag: "\u{1F1FA}\u{1F1F8}" },
+    taxIdType: "EIN",
+    taxId: "12-3456790",
+    vatRegistrationNumber: null,
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "JPMorgan Chase",
     paymentMethods: ["ACH", "WIRE"],
-    defaultPaymentTerms: "NET30",
-    reconciliationAccount: "210000",
-    paymentBlockIndicator: null,
+    paymentTerms: "NET30",
     invoicesYtd: 324,
     spendYtd: 1100000,
     openPOs: 28,
     openPOValue: 620000,
-    lastSyncedAt: "2026-03-10T05:12:00Z",
+    lastSynced: "2026-03-10T05:12:00Z",
     logo: null,
     internalNotes: [],
     apContacts: [],
-    activity: [
-      { timestamp: "2026-03-10T09:12:00Z", type: "sync", title: "ERP Sync completed", detail: "No field changes detected from SAP", color: "grey" },
-    ],
-    erpDeepLink: "https://sap.acme.com/sap/bc/gui/sap/its/webgui?~transaction=FB03&BUKRS=US02",
-    taxIdVerified: "Verified",
-    sanctionsScreening: "Clear",
-    annualFilingStatus: "Current",
+    activity: [],
   },
 ];
 
