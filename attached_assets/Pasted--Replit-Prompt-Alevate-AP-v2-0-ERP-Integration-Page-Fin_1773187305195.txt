@@ -1,0 +1,1017 @@
+# Replit Prompt — Alevate AP v2.0
+## ERP Integration Page — Final Build (v5)
+## Incorporates Pre-built Connectors for SAP S/4HANA Cloud + Business Central
+
+---
+
+## Architecture Reference
+
+### Two Integration Methods — May Coexist Per ERP
+
+| Method | Description | Who Configures | Field Mapping |
+|---|---|---|---|
+| **Pre-built Connector** | Alevate connects directly to ERP using OAuth 2.0. Alevate handles authentication, field mapping, and data pull on a schedule. | AP Admin in Alevate (OAuth consent flow) | Managed by Alevate — no customer mapping needed |
+| **API Integration (Push/Pull)** | Customer's ERP / middleware pushes data TO Alevate's inbound API. Customer handles field transformation. | Customer IT team / middleware admin | Customer configures using Alevate's field mapping templates |
+
+### Which ERPs Support Which Methods
+
+| ERP | Pre-built Connector | API Integration (Push/Pull) | Notes |
+|---|---|---|---|
+| SAP S/4HANA Cloud Public Edition | ✓ (v1.0 — extend for v2.0) | ✓ | Both supported. Customers can use either or both. |
+| Microsoft Business Central | ✓ (v1.0 — extend for v2.0) | ✓ | Both supported. BC API v2.0 is OData-based, clean. |
+| SAP S/4HANA Cloud Private Edition | ✗ | ✓ | API Integration only |
+| SAP S/4HANA On-Premise | ✗ | ✓ | API Integration only |
+| SAP ECC | ✗ | ✓ | API Integration only |
+| Oracle Fusion | ✗ | ✓ | Planned connector — Coming Soon |
+| Microsoft D365 F&O | ✗ | ✓ | API Integration only at launch |
+| Oracle NetSuite | ✗ | ✓ | API Integration only at launch |
+| Infor LN / M3 | ✗ | Coming Soon | Field mapping templates not yet published |
+| Odoo | ✗ | Coming Soon | Field mapping templates not yet published |
+
+### v1.0 Connection Migration
+Customers with active v1.0 connectors (SAP Cloud or BC) are auto-migrated:
+- Their existing connection appears as "Connected (Pre-built Connector)" on page load
+- They do not need to reconnect
+- v2.0 extends the connector scope (adds new data types from v2.0 data model)
+- A banner prompts them to authorise the extended scope
+
+### API Key Ownership (API Integration method only)
+| Key | Created By | Used By |
+|---|---|---|
+| Inbound API Key | Alevate (auto-generated) | Customer ERP/middleware → authenticates pushes TO Alevate; also used for outbound pull |
+| Webhook Secret | Alevate (generated on demand) | Customer middleware verifies X-Alevate-Signature on received webhook payloads |
+
+Pre-built connector ERPs: no API key to manage — Alevate uses OAuth 2.0 tokens internally.
+
+### ERP Posting Error Contract
+Alevate defines a posting result callback so customers can report ERP-level errors back:
+- **Webhook push:** customer middleware responds / calls back `PATCH /v2/outbound/invoices/{id}/posting-result` with structured ERP error
+- **Pull:** customer calls same PATCH endpoint after attempting ERP posting
+- **Pre-built connector:** Alevate reads posting status directly from ERP — no callback needed
+
+---
+
+## Page Header
+
+Route: `/settings/erp-integration`
+Breadcrumb: Settings › ERP Integration
+
+**Title:** "ERP Integration"
+**Subtitle:** "Configure data flow between your ERP systems and Alevate AP"
+
+**Top-right buttons:**
+
+**[↻ Verify Connections]**
+For API Integration ERPs: tests Alevate's inbound endpoint reachability and API key validity.
+For Pre-built Connector ERPs: tests OAuth token validity and ERP connectivity.
+Shows inline result per connected ERP:
+```
+SAP S/4HANA Cloud   ✓ Pre-built connector active · OAuth token valid
+Business Central    ✓ Pre-built connector active · OAuth token valid
+Oracle Fusion       ✓ API key valid · Endpoint reachable
+```
+Tooltip: "Verifies that Alevate can communicate with each connected ERP.
+For pre-built connectors, tests the OAuth connection. For API integrations,
+tests that your ERP's API key is valid."
+
+**[⚡ Request Sync]**
+Pre-built connectors: triggers an immediate data pull from ERP (Alevate initiates).
+API Integration: fires POST to configured Sync Trigger URL asking customer middleware to push.
+Shows spinner per ERP while running. Shows result inline.
+
+---
+
+## Left Navigation (220px)
+
+```
+CONNECTIONS
+  ERP Systems
+  Connector Settings
+  Inbound API
+  Invoice Write-back
+
+DATA CONFIGURATION
+  Entity Scope
+  Import Filters
+  Field Mapping Guides
+
+MONITORING
+  Connection Health
+  Sync History
+  Error Log
+```
+
+"Connector Settings" is new — only relevant for pre-built connector ERPs (SAP Cloud, BC).
+If no pre-built connector is configured: Connector Settings is greyed out with tooltip
+"Connect SAP S/4HANA Cloud or Business Central to access connector settings."
+
+---
+
+## CONNECTIONS
+
+### 1. ERP Systems
+
+**Header:** "Connected ERP Systems"
+**Subheader:** "Connect your ERP systems to Alevate AP. Pre-built connectors are
+available for SAP S/4HANA Cloud and Business Central. All other ERP systems use
+API Integration — your ERP or middleware pushes data to Alevate's inbound API."
+
+#### ERP Card Grid (3 columns)
+
+**Method badge logic on cards:**
+- Pre-built connector active: [Pre-built Connector] green pill
+- API Integration active: [API Integration] blue pill
+- Both active: [Pre-built Connector] + [API Integration] (two small pills stacked)
+- Not connected: no method pill
+
+**SAP S/4HANA Cloud (Connected — pre-built connector, mock):**
+```
+┌───────────────────────────────────────────────────────┐
+│ [SAP blue]                          ✓ Connected       │
+│                                                        │
+│ SAP S/4HANA                                           │
+│ Cloud — Public Edition                                │
+│ [Pre-built Connector]                                 │
+│ Last sync: Today, 09:12 AM                            │
+│                                                        │
+│ [Configure]    [Sync Now]    [···]                    │
+└───────────────────────────────────────────────────────┘
+```
+
+**Business Central (Connected — pre-built connector, mock):**
+```
+┌───────────────────────────────────────────────────────┐
+│ [BC badge]                          ✓ Connected       │
+│                                                        │
+│ Microsoft Business Central                            │
+│ [Pre-built Connector]                                 │
+│ Last sync: Today, 08:45 AM                            │
+│                                                        │
+│ [Configure]    [Sync Now]    [···]                    │
+└───────────────────────────────────────────────────────┘
+```
+
+**Oracle Fusion (API Integration, Not Connected):**
+```
+┌───────────────────────────────────────────────────────┐
+│ [Oracle red]                       Not Connected      │
+│                                                        │
+│ Oracle Fusion                                         │
+│ API Integration                                       │
+│                                                        │
+│ [Connect]    [···]                                    │
+└───────────────────────────────────────────────────────┘
+```
+
+**SAP S/4HANA On-Premise (Not Connected):**
+```
+┌───────────────────────────────────────────────────────┐
+│ [SAP blue]                         Not Connected      │
+│                                                        │
+│ SAP S/4HANA                                           │
+│ On-Premise                                            │
+│ API Integration                                       │
+│                                                        │
+│ [Connect]    [···]                                    │
+└───────────────────────────────────────────────────────┘
+```
+
+**Full tile list:**
+
+| Badge | Name | Sub-label | Method Tag | Status |
+|---|---|---|---|---|
+| SAP | SAP S/4HANA | Cloud — Public Edition | Pre-built Connector | Connected (mock) |
+| SAP | SAP S/4HANA | Cloud — Private Edition | API Integration | Not Connected |
+| SAP | SAP S/4HANA | On-Premise | API Integration | Not Connected |
+| SAP | SAP ECC | On-Premise | API Integration | Not Connected |
+| Oracle | Oracle Fusion | — | API Integration | Not Connected |
+| MS | Microsoft D365 F&O | — | API Integration | Not Connected |
+| BC | Microsoft Business Central | — | Pre-built Connector | Connected (mock) |
+| NS | Oracle NetSuite | — | API Integration | Not Connected |
+| Infor | Infor LN / M3 | — | Coming Soon | Coming Soon |
+| Odoo | Odoo | — | Coming Soon | Coming Soon |
+
+**"+ Connect ERP"** dashed card at end.
+
+**v1.0 Migration Banner** (shown at top of ERP Systems section if v1.0 connections detected):
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ 🔄 We found existing v1.0 connections                                │
+│                                                                      │
+│ SAP S/4HANA Cloud and Business Central were connected in             │
+│ Alevate AP v1.0. Your connections have been migrated.               │
+│ Alevate v2.0 accesses additional data — authorise the               │
+│ extended scope to continue syncing.                                  │
+│                                                                      │
+│ [Authorise Extended Scope for SAP →]                                │
+│ [Authorise Extended Scope for Business Central →]                   │
+│                                                    [Dismiss]        │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+**Three-dot menu per card:**
+- View Connection Details
+- Edit Connection / Reconnect
+- Disconnect ERP (destructive — confirmation dialog)
+- View Sync Log
+
+#### Connect ERP Modal
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  Connect ERP System                                        [✕]   │
+│                                                                   │
+│  ERP System *                                                    │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ Select ERP...                                        [▼] │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                   │
+│  [Shown for SAP S/4HANA]                                        │
+│  Deployment Model *                                              │
+│  ○ Cloud — Public Edition   [Pre-built Connector available ✓]   │
+│  ○ Cloud — Private Edition  [API Integration]                   │
+│  ○ On-Premise               [API Integration]                   │
+│                                                                   │
+│  [Shown for Microsoft, when D365 F&O or Business Central]       │
+│  Product *                                                       │
+│  ○ D365 Finance & Operations  [API Integration]                 │
+│  ○ Business Central           [Pre-built Connector available ✓] │
+│                                                                   │
+│  [Shown when Pre-built Connector available and selected model]  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │  ✓ Pre-built Connector available                         │   │
+│  │                                                          │   │
+│  │  Alevate connects directly to your ERP. No middleware    │   │
+│  │  configuration needed. Field mapping is handled by       │   │
+│  │  Alevate automatically.                                  │   │
+│  │                                                          │   │
+│  │  Connection Method:                                      │   │
+│  │  ◉ Use Pre-built Connector  (recommended)               │   │
+│  │  ○ Use API Integration      (I'll configure middleware)  │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                   │
+│  [Shown when "Other" ERP selected]                               │
+│  ERP / System Name *                                             │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ e.g. Sage Intacct, Workday, Custom ERP                   │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                   │
+│  [Cancel]                     [Continue to Setup →]             │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**"Continue to Setup →" behaviour:**
+- If Pre-built Connector selected → navigates to Connector Settings OAuth setup flow
+- If API Integration selected → navigates to Inbound API section
+
+---
+
+### 2. Connector Settings
+
+**Header:** "Connector Settings"
+**Subheader:** "Configure Alevate's pre-built connections to SAP S/4HANA Cloud and
+Business Central. Alevate connects directly to your ERP and handles data retrieval
+and field mapping automatically."
+
+**ERP Selector** (tab strip if both connected):
+```
+[SAP S/4HANA Cloud]    [Business Central]
+```
+
+#### SAP S/4HANA Cloud — Connector Settings
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  [SAP badge]  SAP S/4HANA — Cloud (Public Edition)              │
+│                                            ✓ Connector Active   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  OAuth 2.0 Connection                                            │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ Status:    ✓ Connected to SAP BTP                        │   │
+│  │ Tenant:    acme-corp.authentication.eu10.hana.ondemand  │   │
+│  │ Token:     Valid · expires in 47 min (auto-refreshes)    │   │
+│  │ Authorised: Mar 1, 2026 by Mohanraja Sivakumar           │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  [Reconnect / Reauthorise]   [Revoke Access]                    │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  SAP System Details                                              │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ SAP Host URL:    https://acme.s4hana.cloud.sap           │   │
+│  │ Communication    COM_AP_ALEVATE_001                       │   │
+│  │ Arrangement:                                              │   │
+│  │ Client:          100                                      │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  These are configured in SAP and read by Alevate automatically. │
+│  [Edit SAP Details]                                             │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Connector Scope  (APIs Alevate accesses in SAP)                │
+│  All v2.0 data types require authorised scope.                  │
+│                                                                   │
+│  ✓ Business Partner (Supplier)    — SupplierBasicData, BankData │
+│  ✓ Purchase Order                 — PurchaseOrderService        │
+│  ✓ GL Account                     — ChartOfAccountsService      │
+│  ✓ Cost Centre                    — CostCentreService           │
+│  ✓ Profit Centre                  — ProfitCentreService         │
+│  ⚠ Internal Order                — ControllingOrderService     │
+│    Not authorised — required for v2.0 extended matching        │
+│  ⚠ WBS Element                   — ProjectElementService       │
+│    Not authorised — required for v2.0 extended matching        │
+│  ✓ Company Code                   — CompanyCodeService          │
+│  ✓ Tax Code                       — TaxCodeService              │
+│                                                                   │
+│  [Authorise Extended Scope →]  ← triggers OAuth reauthorisation │
+│  This redirects to SAP BTP for consent on the new API scopes.  │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Sync Schedule                                                   │
+│  Alevate pulls data from SAP on this schedule:                  │
+│                                                                   │
+│  Default frequency:  [Every 4 hours ▼]                          │
+│  Every 15 min | Every hour | Every 4 hours | Daily              │
+│                                                                   │
+│  Per-data-type overrides:                                       │
+│  (same per-type table as Entity Scope section)                  │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+#### Microsoft Business Central — Connector Settings
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  [BC badge]  Microsoft Business Central                          │
+│                                            ✓ Connector Active   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  OAuth 2.0 Connection (Microsoft Entra ID)                       │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ Status:     ✓ Connected via Microsoft Entra ID           │   │
+│  │ Tenant ID:  acme-corp.onmicrosoft.com                    │   │
+│  │ Environment: PRODUCTION                                  │   │
+│  │ Company:    Acme Corp                                    │   │
+│  │ Token:      Valid · auto-refreshes                       │   │
+│  │ Authorised: Feb 14, 2026 by Mohanraja Sivakumar          │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  [Reconnect / Reauthorise]   [Revoke Access]                    │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Connector Scope  (BC API v2.0 endpoints Alevate accesses)      │
+│                                                                   │
+│  ✓ Vendors                   — /vendors                         │
+│  ✓ Purchase Orders           — /purchaseOrders                  │
+│  ✓ G/L Accounts              — /accounts                        │
+│  ✓ Dimensions / Cost Centres — /dimensions, /dimensionValues    │
+│  ✓ Companies                 — /companies                       │
+│  ✓ Tax Groups                — /taxGroups                       │
+│  ✓ Payment Terms             — /paymentTerms                    │
+│  ✓ Payment Methods           — /paymentMethods                  │
+│  ✓ Currencies                — /currencies                      │
+│  ⚠ Purchase Receipts         — /purchaseReceipts                │
+│    Not authorised — required for 3-way match                   │
+│                                                                   │
+│  [Authorise Extended Scope →]                                   │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Sync Schedule                                                   │
+│  Default frequency: [Every 4 hours ▼]                           │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Key design note on Connector Settings:**
+- SAP host URL, Client, and Communication Arrangement ARE shown — but as read-only display
+  fields (Alevate reads them after OAuth), not as inputs. The customer entered them once
+  during initial setup; they're shown here for reference and for IT audit purposes.
+- OAuth tokens are never shown in plaintext. Only status + expiry + auto-refresh indicator.
+- "Reconnect" triggers the OAuth consent flow again (browser redirect to SAP BTP / Entra ID).
+
+---
+
+### 3. Inbound API
+
+**Header:** "Inbound API"
+**Subheader:** "For ERP systems using API Integration: Alevate generates a unique
+endpoint and key per connected ERP. Share these with your IT team or middleware
+administrator."
+
+**Note banner for pre-built connector customers:**
+```
+ℹ  SAP S/4HANA Cloud and Business Central use pre-built connectors —
+   no inbound API setup needed for these ERPs. Inbound API credentials
+   are only required if you also want to push supplemental data from
+   these ERPs via API (e.g. from a middleware layer).
+```
+
+**ERP Selector dropdown** (shows only API Integration ERPs, or all if multi-method):
+```
+Showing credentials for: [Oracle Fusion ▼]
+```
+
+#### Credential Block
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  [Oracle badge]  Oracle Fusion                                   │
+│                                          ✓ Connected            │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Inbound API Base URL  (read-only)                               │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ https://api.alevateap.com/v2/inbound/acme-oracle         │□ │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                   │
+│  API Key  (used for both inbound push and outbound pull)         │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ ••••••••••••••••••••••••••••••              [👁]     [□] │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  Your ERP or middleware uses this key to:                       │
+│   • Push master data and invoices TO Alevate (inbound)         │
+│   • Poll Alevate for approved invoices (outbound pull)         │
+│  [↻ Rotate API Key]                                             │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Sync Trigger URL  (optional)                                    │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ https://your-middleware.com/trigger-oracle-sync           │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│  Alevate POSTs to this URL when "Request Sync" is clicked.      │
+│  Leave blank if you push on a fixed schedule only.              │
+│                                                                   │
+│──────────────────────────────────────────────────────────────────│
+│                                                                   │
+│  Integration Resources                                           │
+│  📄 OpenAPI Specification (JSON)              [Download]         │
+│  📄 OpenAPI Specification (YAML)              [Download]         │
+│  📄 Integration Setup Guide                   [Download]         │
+│  📥 Oracle Fusion Field Mapping Template      [Download]         │
+│  📥 Generic ERP Field Mapping Template        [Download]         │
+│                                                                   │
+│  ℹ  Field transformation from Oracle fields to Alevate's        │
+│     schema happens in your middleware — not in Alevate.         │
+│     The template shows your team what to map and how.           │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**Rotate API Key confirmation:**
+```
+Rotating this key immediately invalidates the current one.
+Your ERP or middleware will fail to push data AND fail to pull
+approved invoices until the new key is configured.
+
+New key is shown once — copy it immediately.
+
+[Cancel]    [Rotate Key — I understand]
+```
+
+---
+
+### 4. Invoice Write-back
+
+**Header:** "Invoice Write-back"
+**Subheader:** "Configure how approved invoices from Alevate reach your ERP for posting"
+
+**Per-ERP selector** (tab strip if multiple ERPs connected):
+```
+[SAP S/4HANA Cloud]  [Business Central]  [Oracle Fusion]
+```
+
+Write-back configuration differs by connection method:
+
+#### For Pre-built Connector ERPs (SAP Cloud, Business Central)
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  [SAP badge]  SAP S/4HANA Cloud — Invoice Write-back            │
+│                                                                   │
+│  Pre-built Connector: Alevate posts approved invoices directly  │
+│  to SAP using the SAP Document Posting API (synchronous).       │
+│  ERP errors are returned immediately — no callback needed.      │
+│                                                                   │
+│  Posting Configuration                                           │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ Posting Company Code  [US01 — Acme Corp US HQ ▼]         │   │
+│  │ Document Type         [KR — Vendor Invoice ▼]             │   │
+│  │ Posting Date          ◉ Invoice Date  ○ Today             │   │
+│  │ Currency Handling     ◉ Use PO Currency  ○ Local Currency │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                   │
+│  Post-Approval Events                                           │
+│  Invoice Approved      🔒 Always posted                          │
+│  Credit Note Approved  🔒 Always posted                          │
+│  Down Payment Approved    [toggle OFF]                           │
+│                                                                   │
+│  ERP Error Handling                                             │
+│  When SAP rejects a posting:                                    │
+│  ◉ Surface SAP error message in Alevate Error Log (full detail) │
+│  ○ Move invoice to "Posting Failed" status and notify AP Manager│
+│  Both apply simultaneously — this controls what AP sees first.  │
+│                                                                   │
+│  [Test Posting Configuration]                                   │
+│  Sends a £0.00 test document to SAP to verify posting config.  │
+│                                                                   │
+│  [Save Write-back Settings]                                     │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+Business Central shows same structure but with BC-specific fields:
+Document Type = "Purchase Invoice" / "Purchase Credit Memo", etc.
+
+#### For API Integration ERPs (Oracle, D365 F&O, NetSuite, etc.)
+
+Write-back Method Selector:
+
+```
+  How should Alevate deliver approved invoices to your ERP?
+  Both methods can be active simultaneously.
+
+  ┌──────────────────────────────────────┐  ┌────────────────────────────────────┐
+  │ ◉  Push  (Webhook)                  │  │ ○  Pull  (API)                     │
+  │                                      │  │                                    │
+  │  Alevate fires an HTTP POST to your  │  │  Your ERP or middleware calls      │
+  │  endpoint when an invoice event      │  │  Alevate's REST endpoint to        │
+  │  occurs. Your middleware handles     │  │  fetch approved invoices on demand.│
+  │  ERP posting.                        │  │                                    │
+  │                                      │  │  Uses the same API key from        │
+  │  Best for: MuleSoft, Azure           │  │  Inbound API — no extra setup.     │
+  │  Integration, Boomi, custom code     │  │                                    │
+  │                                      │  │  Best for: SAP PI/PO scheduled     │
+  │                                      │  │  jobs, Oracle Integration Cloud,   │
+  │                                      │  │  batch ERP posting                 │
+  └──────────────────────────────────────┘  └────────────────────────────────────┘
+```
+
+**Push Configuration:**
+```
+  Webhook Endpoint URL *
+  [https://middleware.acmecorp.com/alevate/invoice-approved        ]
+  Must be HTTPS.
+
+  Webhook Secret  (strongly recommended)
+  [••••••••••••••••••••                          [Generate]  [👁] ]
+  We sign payloads with HMAC-SHA256. Verify X-Alevate-Signature.
+
+  [Test Webhook]
+  ✓  HTTP 200 · Delivered · 142ms
+  ✗  HTTP 502 · Bad Gateway — check your middleware server
+
+  Trigger Events:
+  Invoice Approved         🔒 Always on
+  Credit Note Approved     🔒 Always on
+  Down Payment Approved       [toggle OFF]
+  Invoice Rejected            [toggle OFF]
+  Invoice Cancelled           [toggle OFF]
+
+  ─────────────────────────────────────────────────────────────────
+  ERP Posting Result Callback  (strongly recommended)
+
+  After your middleware posts to ERP, report the result back
+  to Alevate. This enables ERP-level error messages (not just
+  HTTP codes) to appear in the Error Log.
+
+  Callback Endpoint  (read-only, your middleware calls this):
+  [PATCH https://api.alevateap.com/v2/outbound/invoices/{id}/posting-result  □]
+
+  Expected payload:
+  {
+    "postingStatus": "success" | "failed" | "partial",
+    "erpDocumentNumber": "1900000123",       // if success
+    "erpErrorCode":      "M8_156",           // if failed
+    "erpErrorMessage":   "Vendor account blocked for posting in US01",
+    "erpSystem":         "ORACLE_FUSION"
+  }
+
+  Without this callback, Alevate can only show HTTP delivery
+  status — not the actual reason the ERP rejected the posting.
+
+  📄 Webhook Payload Spec       [Download]
+  📄 Posting Result Guide       [Download]
+```
+
+**Pull Configuration:**
+```
+  Pull Endpoint  (read-only):
+  [GET https://api.alevateap.com/v2/outbound/invoices   □]
+
+  Authentication: Authorization: Bearer {inbound-api-key}
+
+  Query Parameters:
+  ?status=approved                (filter by status)
+  ?since=2026-01-01T00:00:00Z    (cursor — updated after timestamp)
+  ?limit=100&cursor=abc123        (pagination)
+  ?entity=US01                    (filter by entity)
+
+  Available Statuses for Pull:
+  ● Approved          🔒 Always available
+  ● Rejected          🔒 Always available
+  ○ On Hold              [toggle OFF]
+  ○ Pending Approval     [toggle OFF]
+
+  Posting Result Reporting  (same PATCH endpoint as Push):
+  PATCH /v2/outbound/invoices/{id}/posting-result
+
+  📄 Pull API Specification     [Download]
+```
+
+---
+
+## DATA CONFIGURATION
+
+### 5. Entity Scope
+
+**Header:** "Entity Scope"
+**Subheader:** "Entities (company codes) are imported first. Configure which entities
+Alevate imports and processes — this controls scope for all other master data."
+
+**Pre-built Connector note (for SAP Cloud / BC customers):**
+```
+ℹ  For SAP S/4HANA Cloud: entity scope is configured in
+   Connector Settings — SAP BTP controls which company codes
+   Alevate can access via the Communication Arrangement.
+   Use the filter below to further restrict which imported
+   entities Alevate processes.
+```
+
+**Initial state (before first sync):**
+Pre-configure entity allowlist:
+```
+  Enter entity / company codes to import, one per line or comma-separated:
+  ┌────────────────────────────────────────────────────────────┐
+  │ US01, UK01, DE01, CA01, SG01                               │
+  └────────────────────────────────────────────────────────────┘
+  Leave blank to import all entities on first sync.
+  [Save Allowlist]
+```
+
+**After first sync:**
+```
+  ☑  US01  —  Acme Corp US HQ              [SAP Cloud]
+  ☑  US02  —  Acme Corp US West            [SAP Cloud]
+  ☑  UK01  —  Acme Corp UK Ltd             [BC]
+  ☑  DE01  —  Acme GmbH Germany            [SAP Cloud]
+  ☑  CA01  —  Acme Canada Ltd              [SAP Cloud]
+  ☑  SG01  —  Acme Singapore Pte Ltd       [Oracle]
+  ☐  AU01  —  Acme Australia Pty Ltd       [SAP Cloud]   ← excluded
+
+  7 entities received · 6 of 7 in scope · 1 excluded
+```
+
+**Historical Data Cutoff — per data type:**
+```
+  Data Type           │ Import records created after
+  ────────────────────┼──────────────────────────────────────
+  Entities            │ No cutoff — always import all
+  Suppliers           │ [01/01/2020  📅]
+  Purchase Orders     │ [01/01/2022  📅]
+  GL Accounts         │ No cutoff — always import all
+  Cost Centers        │ No cutoff — always import all
+  Profit Centers      │ No cutoff — always import all
+  Internal Orders     │ [01/01/2022  📅]
+  WBS Elements        │ [01/01/2022  📅]
+  Tax Codes           │ No cutoff — always import all
+  Currencies          │ No cutoff — always import all
+  Payment Methods     │ No cutoff — always import all
+  Payment Terms       │ No cutoff — always import all
+```
+
+**[Save Scope Settings]**
+
+---
+
+### 6. Import Filters
+
+*(Identical to v4 prompt — no changes needed here)*
+
+Left sub-nav for all 12 data types. Include Rules / Exclude Rules sections.
+Field-specific filter builder per data type. Preview count. Suggested defaults.
+
+**One addition for pre-built connector ERPs:**
+Show a note above the filter panel:
+```
+  ℹ  For SAP S/4HANA Cloud: filters are applied AFTER Alevate
+     retrieves records from SAP. Records not matching your filters
+     are discarded and not stored in Alevate. Narrowing filters
+     reduces storage and matching noise but does not reduce the
+     number of API calls made to SAP.
+```
+This sets correct expectations — filters don't make the SAP connector
+more efficient at the API level.
+
+---
+
+### 7. Field Mapping Guides
+
+**Header:** "Field Mapping Guides"
+**Subheader:** "Reference templates for configuring field transformation in your ERP
+or middleware. Not required for pre-built connector ERPs."
+
+**Pre-built connector note (prominent, above cards):**
+```
+  ✓ SAP S/4HANA Cloud — Managed by Alevate connector
+    Field mapping is handled automatically. No template download needed.
+
+  ✓ Business Central — Managed by Alevate connector
+    Field mapping is handled automatically. No template download needed.
+```
+
+**Download cards for API Integration ERPs — 3 columns:**
+
+Row 1:
+- SAP S/4HANA Cloud (Private Edition) · 12 data types · Mar 2026 · [Download XLSX]
+- SAP S/4HANA On-Premise · 12 data types · Mar 2026 · [Download XLSX]
+- SAP ECC On-Premise · 12 data types · Mar 2026 · [Download XLSX]
+
+Row 2:
+- Oracle Fusion · 12 data types · Mar 2026 · [Download XLSX]
+- Microsoft D365 F&O · 12 data types · Feb 2026 · [Download XLSX]
+- Oracle NetSuite · 12 data types · Feb 2026 · [Download XLSX]
+
+Row 3:
+- Generic ERP · All Alevate fields · Mar 2026 · [Download XLSX]
+
+Note: SAP S/4HANA Cloud Public Edition template NOT shown here — connector manages mapping.
+SAP S/4HANA Cloud Private Edition template IS shown — this deployment uses API Integration.
+
+---
+
+## MONITORING
+
+### 8. Connection Health
+
+**Header:** "Connection Health"
+**Subheader:** "Real-time integration status across all connected ERP systems"
+
+Per-ERP card. Method-aware display:
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  [SAP]  SAP S/4HANA Cloud           ✓ Healthy                  │
+│         Pre-built Connector                                      │
+│                                                                  │
+│  ┌──────────────────┬─────────────────┬────────────────┬──────┐ │
+│  │ RECORDS TODAY    │ SUCCESS RATE    │ RECORDS FAILED │ AVG  │ │
+│  │                  │ (LAST 7 DAYS)   │ TODAY          │ PROC │ │
+│  │    2,847         │    98.2%        │    12          │ TIME │ │
+│  │                  │                 │  [view →]      │ 48ms │ │
+│  └──────────────────┴─────────────────┴────────────────┴──────┘ │
+│                                                                  │
+│  Data Staleness — last successful pull per data type            │
+│  ✓ Entities           Today 09:12   (every 4h)   OK            │
+│  ✓ Suppliers          Today 09:12   (every 4h)   OK            │
+│  ✓ Purchase Orders    Today 09:12   (every 4h)   OK            │
+│  ✓ GL Accounts        Today 09:12   (every 4h)   OK            │
+│  ⚠ Cost Centers       Yesterday    (every 4h)   OVERDUE        │
+│  ✓ Profit Centers     Today 09:00   (every 4h)   OK            │
+│  ⚠ Internal Orders    2 days ago   (daily)       OVERDUE       │
+│  ✓ WBS Elements       Yesterday    (daily)       OK            │
+│  ✓ Tax Codes          Today 07:00   (daily)       OK            │
+│  ✓ Currencies         Today 07:00   (daily)       OK            │
+│  ✓ Payment Methods    Today 07:00   (daily)       OK            │
+│  ✓ Payment Terms      Today 07:00   (daily)       OK            │
+│                                                                  │
+│  [Pre-built Connector]  Pulling     OAuth valid · 47 min left   │
+│  → Invoice Posting      Active      Last post: 1 hour ago       │
+│  ↔ ERP Posting Results  Reporting   Last result: 1 hour ago     │
+│                                                                  │
+│  Consecutive posting failures:  0   Last posting error: None    │
+│                                                                  │
+│  [View Sync History]   [View Error Log]                         │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+For API Integration ERPs, replace "Pulling / OAuth valid" row with:
+```
+│  ← Inbound API     Receiving    Last data: 9 min ago            │
+│  → Outbound Push   Delivering   Last delivery: 1 hour ago       │
+│  ← Outbound Pull   Active       Last poll: 4 min ago            │
+│  ↔ Posting Callback Reporting   Last callback: 1 hour ago       │
+```
+
+Health status:
+- **Healthy** (green): ≥ 95% success, 0 overdue critical data types, 0 consecutive failures
+- **Degraded** (amber): 80–95% success OR 1–2 overdue types OR ≤3 consecutive failures
+- **Error** (red): < 80% success OR critical data type overdue > 24h OR > 3 consecutive failures OR auth/token error
+- **No Data** (grey): connected but no data received / pulled yet
+
+---
+
+### 9. Sync History
+
+**All Data Types dropdown — complete list:**
+
+```
+All Data Types
+─ MASTER DATA ─────────────────
+Entities
+Suppliers
+Purchase Orders
+GL Accounts
+Cost Centers
+Profit Centers
+Internal Orders
+WBS Elements
+Tax Codes
+Currencies
+Payment Methods
+Payment Terms
+─ OUTBOUND EVENTS ──────────────
+Invoice Approved
+Credit Note Approved
+Down Payment Approved
+Invoice Rejected
+Invoice Cancelled
+─ SYSTEM ───────────────────────
+Posting Result Callback
+OAuth Token Refresh
+Scope Authorisation
+```
+
+**Direction column values:**
+- ← Inbound (API Integration: ERP pushes to Alevate)
+- ↓ Pulled (Pre-built Connector: Alevate pulls from ERP)
+- → Outbound Push (webhook)
+- ← Outbound Pull (customer polls Alevate)
+- ↔ Posting Callback (customer reports ERP result to Alevate)
+- ↑ Posted (Pre-built Connector: Alevate posts directly to ERP)
+
+**Sync Details slide-over — ERP Posting Error (Pre-built Connector):**
+```
+  Sync Details                                              [✕]
+  ─────────────────────────────────────────────────────────
+  Invoice Posting — Today 08:00
+  ─────────────────────────────────────────────────────────
+  ERP:       SAP S/4HANA Cloud     Direction: ↑ Posted
+  Invoice:   INV-0891              Processing: 1.4s
+  Status:    ERP Posting Failed
+  ─────────────────────────────────────────────────────────
+  ERP Response  (returned directly from SAP)
+
+  SAP Error Code:    M8_156
+  SAP Error Message: Vendor account 100245 is blocked for
+                     posting in company code US01. Use
+                     transaction XK05 to release.
+  SAP Message Type:  E  (Error)
+  SAP Message Class: M8
+
+  ⓘ This error was returned directly from SAP's Document
+    Posting API — it reflects the exact business rule
+    violation in your SAP system.
+
+  ─────────────────────────────────────────────────────────
+  [View Invoice →]    [Re-trigger Posting]
+```
+
+**Sync Details slide-over — ERP Posting Error (API Integration, with callback):**
+```
+  ERP Response  (reported by your middleware via posting callback)
+
+  ERP Error Code:    FI_288
+  ERP Error Message: Tax code V1 is not defined for company
+                     code UK01 as of posting date 10.03.2026
+  Reported by:       Oracle Fusion via PATCH callback
+
+  ⓘ This error was reported by your Oracle middleware and reflects
+    the ERP's rejection reason. Resolve in Oracle, then re-trigger.
+```
+
+**Sync Details slide-over — no callback received:**
+```
+  ERP Posting Status:  Unknown
+  ⚠ Alevate delivered the webhook successfully (HTTP 200), but
+    no posting result callback was received from your middleware.
+    Alevate cannot confirm whether the invoice was posted to Oracle.
+
+  Configure the Posting Result Callback in Invoice Write-back
+  to get ERP-level error details here instead of this message.
+
+  [Go to Invoice Write-back →]
+```
+
+---
+
+### 10. Error Log
+
+**Error type pills and new ERP-specific types:**
+
+| Type | Colour | When shown |
+|---|---|---|
+| Schema Error | Red | Required field missing in pushed payload |
+| Validation Error | Amber | Field value fails Alevate's validation rules |
+| Unmapped Code | Amber | ERP code not in Alevate's taxonomy |
+| Delivery Failed | Red | Outbound webhook not delivered (HTTP error) |
+| Auth Error | Red | API key invalid, expired, or OAuth token failed |
+| ERP Posting Error | Dark Red #B71C1C | ERP rejected invoice posting (business rule error) — most severe |
+| Posting Callback Missing | Grey | Webhook delivered but no callback received |
+| OAuth Expired | Red | Pre-built connector: OAuth token expired, needs reauthorisation |
+| Scope Insufficient | Amber | Pre-built connector: ERP API returned 403 — scope reauthorisation needed |
+
+**ERP Posting Error entry example:**
+```
+Today 08:00  [SAP badge]  Invoice Approved  [ERP Posting Error]
+──────────────────────────────────────────────────────────────────
+SAP error: Vendor 100245 blocked in company code US01 (M8_156)
+Source: SAP S/4HANA Cloud — returned directly from posting API
+Fix: Release vendor block in SAP using transaction XK05,
+     then use [Re-trigger Posting] on invoice INV-0891.
+                                         [Resolve]  [View Invoice →]
+```
+
+**OAuth Expired entry example (pre-built connector):**
+```
+Today 11:30  [SAP badge]  OAuth Token  [OAuth Expired]
+──────────────────────────────────────────────────────────────────
+SAP S/4HANA Cloud OAuth token expired. Data sync paused.
+Fix: Reauthorise the connection in Connector Settings to restore sync.
+                                [Resolve]  [Go to Connector Settings →]
+```
+
+---
+
+## Full Changes Table from v4
+
+| Change | Reason |
+|---|---|
+| Add "Connector Settings" to left nav | Pre-built connector ERPs need dedicated OAuth + scope management |
+| Add method badge (Pre-built / API Integration) to ERP cards | Immediately visible which integration method is active |
+| Add v1.0 migration banner | Customers with existing connections shouldn't need to reconnect |
+| Add deployment model sub-label to SAP tile | Cloud Public / Private / On-Premise render differently in UI |
+| Connect modal: show connector availability inline per deployment model | Guides customer to recommended method |
+| SAP Connector Settings: show OAuth status, token validity, communication arrangement, per-API scope table, authorise extended scope | Full v2.0 connector management surface |
+| BC Connector Settings: show Entra ID OAuth, environment, company, BC API v2.0 scope table | Equivalent for BC |
+| Invoice Write-back: split by ERP method | Pre-built connector ERPs have direct posting config; API Integration ERPs have Push/Pull method selector |
+| Pre-built connector posting: show SAP-specific Document Type, Posting Date, Currency Handling | ERP-specific posting configuration needed for correct AP posting |
+| Inbound API: add note that SAP Cloud / BC don't need API key | Prevents confusion for customers with both methods |
+| Field Mapping Guides: show "managed by connector" for SAP Cloud and BC | No template download needed for these; prevents wasted effort |
+| Field Mapping Guides: remove SAP Cloud Public template, add SAP Cloud Private template | Cloud Public = connector manages it; Cloud Private = API Integration needs template |
+| Sync History direction column: add "Pulled" and "Posted" for connector ERPs | Different data flow direction than API Integration |
+| Sync History: add OAuth Token Refresh and Scope Authorisation to data type filter | System events relevant to connector health monitoring |
+| Error Log: add OAuth Expired and Scope Insufficient error types | Pre-built connector-specific failure modes |
+| Connection Health: show "Pulling / OAuth valid · N min left" for connector ERPs | Token expiry is the key health metric for OAuth connectors |
+
+---
+
+## Mock Data
+
+```typescript
+const mockERPs = [
+  {
+    id: "sap-s4-cloud-public",
+    name: "SAP S/4HANA", subLabel: "Cloud — Public Edition",
+    badge: "SAP", badgeColor: "#0070F3",
+    method: "prebuilt_connector",
+    status: "connected",
+    lastSync: "Today, 09:12 AM",
+    oauthStatus: { valid: true, expiresInMin: 47, authorisedBy: "Mohanraja Sivakumar", authorisedOn: "Mar 1, 2026" },
+    sapDetails: { host: "https://acme.s4hana.cloud.sap", communicationArrangement: "COM_AP_ALEVATE_001", client: "100" },
+    health: { status: "healthy", recordsToday: 2847, successRate7d: 98.2, recordsFailedToday: 12, avgProcessingTime: "48ms", consecutiveFailures: 0 }
+  },
+  {
+    id: "bc",
+    name: "Microsoft Business Central", subLabel: null,
+    badge: "BC", badgeColor: "#2C7BE5",
+    method: "prebuilt_connector",
+    status: "connected",
+    lastSync: "Today, 08:45 AM",
+    oauthStatus: { valid: true, expiresInMin: null, authorisedBy: "Mohanraja Sivakumar", authorisedOn: "Feb 14, 2026" },
+    bcDetails: { tenantId: "acme-corp.onmicrosoft.com", environment: "PRODUCTION", company: "Acme Corp" },
+    health: { status: "healthy", recordsToday: 412, successRate7d: 100, recordsFailedToday: 0, avgProcessingTime: "31ms", consecutiveFailures: 0 }
+  },
+  { id: "oracle", name: "Oracle Fusion", badge: "Oracle", badgeColor: "#C74634", method: "api_integration", status: "connected",
+    health: { status: "healthy", recordsToday: 198, successRate7d: 97.1, recordsFailedToday: 2, avgProcessingTime: "62ms" } },
+  { id: "sap-s4-cloud-private", name: "SAP S/4HANA", subLabel: "Cloud — Private Edition", badge: "SAP", badgeColor: "#0070F3", method: "api_integration", status: "not_connected" },
+  { id: "sap-s4-onprem", name: "SAP S/4HANA", subLabel: "On-Premise", badge: "SAP", badgeColor: "#0070F3", method: "api_integration", status: "not_connected" },
+  { id: "sap-ecc", name: "SAP ECC", subLabel: "On-Premise", badge: "SAP", badgeColor: "#0070F3", method: "api_integration", status: "not_connected" },
+  { id: "d365-fo", name: "Microsoft D365 F&O", badge: "MS", badgeColor: "#107C10", method: "api_integration", status: "not_connected" },
+  { id: "netsuite", name: "Oracle NetSuite", badge: "NS", badgeColor: "#009EDB", method: "api_integration", status: "not_connected" },
+  { id: "infor", name: "Infor LN / M3", badge: "Infor", badgeColor: "#4F46E5", method: "coming_soon", status: "coming_soon" },
+  { id: "odoo", name: "Odoo", badge: "Odoo", badgeColor: "#F97316", method: "coming_soon", status: "coming_soon" }
+]
+```
+
+---
+
+## Acceptance Criteria
+
+1. Left nav: 10 items across 3 sections including new "Connector Settings" item.
+2. ERP Systems: 10 tiles with correct method tags. SAP Cloud and BC show "Pre-built Connector" green pill. Infor and Odoo show "Coming Soon" grey pill.
+3. v1.0 migration banner shown at top of ERP Systems section.
+4. Connect modal: deployment model selector for SAP (showing connector availability per model). Product selector for Microsoft (D365 F&O vs BC). Connection method choice (Pre-built vs API Integration) shown when connector is available.
+5. Connector Settings: tab strip for SAP Cloud + BC. Each shows OAuth status (valid/expired, expiry countdown, authorised by/date), ERP-specific system details (read-only), per-API scope table with ✓/⚠ per data type, "Authorise Extended Scope" button for unauthorised scopes, sync schedule frequency selector.
+6. Inbound API: note banner explaining SAP Cloud and BC don't need API key. ERP selector shows API Integration ERPs only (or all if multi-method). Single credential block per selected ERP showing base URL + API key + sync trigger URL + integration resources.
+7. Invoice Write-back: ERP selector tab strip. Pre-built connector ERPs show direct posting configuration (Document Type, Posting Date, Currency Handling, ERP Error Handling). API Integration ERPs show Push/Pull method card selector with full Push (webhook URL, secret, trigger events, posting result callback endpoint) and Pull (GET endpoint, query params, status toggles) configurations.
+8. Entity Scope: pre-configure allowlist textarea before first sync. After sync: entity checklist with deselection warning. Per-data-type historical cutoff table.
+9. Import Filters: unchanged from v4. Adds pre-built connector note above panel.
+10. Field Mapping Guides: "Managed by Alevate connector" note for SAP Cloud Public and BC. 7 download cards for API Integration ERPs (SAP Cloud Private, SAP On-Prem, SAP ECC, Oracle, D365 F&O, NetSuite, Generic). SAP Cloud Public template NOT shown.
+11. Connection Health: per-ERP card with 4 KPIs. Pre-built connector shows "Pulling / OAuth valid · N min left" row. API Integration shows Inbound/Push/Pull/Callback rows. All 12 data types in staleness table.
+12. Sync History: All Data Types dropdown includes all 12 master data + 5 outbound events + Posting Callback + OAuth Token Refresh + Scope Authorisation. Direction column uses correct verb per method (Pulled/Posted for connector; Inbound/Outbound for API).
+13. Error Log: 9 error type pills including new OAuth Expired and Scope Insufficient for connector ERPs. ERP Posting Error entries show ERP error code + message + fix text. "Go to Connector Settings →" shortcut link on OAuth errors.
+14. Verify Connections: shows OAuth token validity for connector ERPs, API key validity for API Integration ERPs.
+15. No console errors.

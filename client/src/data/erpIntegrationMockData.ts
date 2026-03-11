@@ -1,135 +1,253 @@
-export type ERPStatus = "connected" | "not-connected" | "auth-error" | "syncing";
+export type ERPStatus = "connected" | "not_connected" | "coming_soon";
+export type IntegrationMethod = "prebuilt_connector" | "api_integration" | "coming_soon";
+
+export interface OAuthStatus {
+  valid: boolean;
+  expiresInMin: number | null;
+  authorisedBy: string;
+  authorisedOn: string;
+}
+
+export interface SAPDetails {
+  host: string;
+  communicationArrangement: string;
+  client: string;
+}
+
+export interface BCDetails {
+  tenantId: string;
+  environment: string;
+  company: string;
+}
+
+export interface ConnectorScopeItem {
+  dataType: string;
+  apiName: string;
+  authorised: boolean;
+}
+
+export interface HealthData {
+  overallStatus: "healthy" | "degraded" | "error" | "no_data";
+  recordsToday: number;
+  successRate7d: number;
+  recordsFailedToday: number;
+  avgProcessingTime: string;
+  consecutiveFailures: number;
+  lastPostingError?: string;
+}
 
 export interface ERPSystem {
   id: string;
   name: string;
+  subLabel?: string | null;
   badge: string;
   badgeColor: string;
+  method: IntegrationMethod;
   status: ERPStatus;
-  environment?: "Production" | "Sandbox";
   lastSync?: string;
+  oauthStatus?: OAuthStatus;
+  sapDetails?: SAPDetails;
+  bcDetails?: BCDetails;
+  connectorScope?: ConnectorScopeItem[];
   tenantId?: string;
   apiKey?: string;
   apiBaseUrl?: string;
+  syncTriggerUrl?: string;
   webhookUrl?: string;
   webhookSecret?: string;
-  health?: {
-    recordsToday: number;
-    successRate7d: number;
-    lastError: string;
-    avgLatency: string;
-    inboundStatus: "receiving" | "idle" | "error";
-    inboundLastPing: string;
-    outboundStatus: "delivering" | "idle" | "error";
-    outboundLastDelivery: string;
-    overallStatus: "healthy" | "degraded" | "error" | "no-data";
-  };
+  health?: HealthData;
 }
 
 export const ERP_BADGE_COLORS: Record<string, string> = {
   SAP: "#0070F2",
   Oracle: "#C74634",
   MS: "#107C10",
-  NS: "#00B4D8",
+  BC: "#2C7BE5",
+  NS: "#009EDB",
   Infor: "#4F46E5",
-  Odoo: "#E97B2D",
+  Odoo: "#F97316",
   Custom: "#6B7280",
 };
 
+export const SAP_CONNECTOR_SCOPE: ConnectorScopeItem[] = [
+  { dataType: "Business Partner (Supplier)", apiName: "SupplierBasicData, BankData", authorised: true },
+  { dataType: "Purchase Order", apiName: "PurchaseOrderService", authorised: true },
+  { dataType: "GL Account", apiName: "ChartOfAccountsService", authorised: true },
+  { dataType: "Cost Centre", apiName: "CostCentreService", authorised: true },
+  { dataType: "Profit Centre", apiName: "ProfitCentreService", authorised: true },
+  { dataType: "Internal Order", apiName: "ControllingOrderService", authorised: false },
+  { dataType: "WBS Element", apiName: "ProjectElementService", authorised: false },
+  { dataType: "Company Code", apiName: "CompanyCodeService", authorised: true },
+  { dataType: "Tax Code", apiName: "TaxCodeService", authorised: true },
+];
+
+export const BC_CONNECTOR_SCOPE: ConnectorScopeItem[] = [
+  { dataType: "Vendors", apiName: "/vendors", authorised: true },
+  { dataType: "Purchase Orders", apiName: "/purchaseOrders", authorised: true },
+  { dataType: "G/L Accounts", apiName: "/accounts", authorised: true },
+  { dataType: "Dimensions / Cost Centres", apiName: "/dimensions, /dimensionValues", authorised: true },
+  { dataType: "Companies", apiName: "/companies", authorised: true },
+  { dataType: "Tax Groups", apiName: "/taxGroups", authorised: true },
+  { dataType: "Payment Terms", apiName: "/paymentTerms", authorised: true },
+  { dataType: "Payment Methods", apiName: "/paymentMethods", authorised: true },
+  { dataType: "Currencies", apiName: "/currencies", authorised: true },
+  { dataType: "Purchase Receipts", apiName: "/purchaseReceipts", authorised: false },
+];
+
 export const standardERPs: ERPSystem[] = [
   {
-    id: "sap-s4hana",
+    id: "sap-s4-cloud-public",
     name: "SAP S/4HANA",
+    subLabel: "Cloud — Public Edition",
     badge: "SAP",
     badgeColor: ERP_BADGE_COLORS.SAP,
+    method: "prebuilt_connector",
     status: "connected",
-    environment: "Production",
     lastSync: "Today, 09:12 AM",
-    tenantId: "acme-corp-001",
-    apiKey: "ak_live_xK9mP2vL8nQ4rT6wY1zA3bC5dE7fG",
-    apiBaseUrl: "https://api.alevateap.com/v2/inbound/acme-corp-001",
-    webhookUrl: "https://middleware.acmecorp.com/alevate/approved",
-    webhookSecret: "whsec_7kR3mN9pQ2sT5vX8yA1cE4fG6hJ",
-    health: {
-      recordsToday: 2847,
-      successRate7d: 98.2,
-      lastError: "2 hours ago",
-      avgLatency: "340ms",
-      inboundStatus: "receiving",
-      inboundLastPing: "9 min ago",
-      outboundStatus: "delivering",
-      outboundLastDelivery: "1 hour ago",
-      overallStatus: "healthy",
-    },
+    oauthStatus: { valid: true, expiresInMin: 47, authorisedBy: "Mohanraja Sivakumar", authorisedOn: "Mar 1, 2026" },
+    sapDetails: { host: "https://acme.s4hana.cloud.sap", communicationArrangement: "COM_AP_ALEVATE_001", client: "100" },
+    connectorScope: SAP_CONNECTOR_SCOPE,
+    health: { overallStatus: "healthy", recordsToday: 2847, successRate7d: 98.2, recordsFailedToday: 12, avgProcessingTime: "48ms", consecutiveFailures: 0 },
+  },
+  {
+    id: "sap-s4-cloud-private",
+    name: "SAP S/4HANA",
+    subLabel: "Cloud — Private Edition",
+    badge: "SAP",
+    badgeColor: ERP_BADGE_COLORS.SAP,
+    method: "api_integration",
+    status: "not_connected",
+  },
+  {
+    id: "sap-s4-onprem",
+    name: "SAP S/4HANA",
+    subLabel: "On-Premise",
+    badge: "SAP",
+    badgeColor: ERP_BADGE_COLORS.SAP,
+    method: "api_integration",
+    status: "not_connected",
   },
   {
     id: "sap-ecc",
     name: "SAP ECC",
+    subLabel: "On-Premise",
     badge: "SAP",
     badgeColor: ERP_BADGE_COLORS.SAP,
-    status: "not-connected",
+    method: "api_integration",
+    status: "not_connected",
   },
   {
-    id: "oracle-fusion",
+    id: "oracle",
     name: "Oracle Fusion",
+    subLabel: null,
     badge: "Oracle",
     badgeColor: ERP_BADGE_COLORS.Oracle,
-    status: "not-connected",
+    method: "api_integration",
+    status: "connected",
+    lastSync: "Today, 08:30 AM",
+    tenantId: "acme-oracle-001",
+    apiKey: "ak_live_oR7kP3xL9mQ2nT5wY8zA1bC",
+    apiBaseUrl: "https://api.alevateap.com/v2/inbound/acme-oracle",
+    syncTriggerUrl: "https://middleware.acmecorp.com/trigger-oracle-sync",
+    webhookUrl: "https://middleware.acmecorp.com/alevate/invoice-approved",
+    webhookSecret: "whsec_7kR3mN9pQ2sT5vX8yA1cE4fG6hJ",
+    health: { overallStatus: "healthy", recordsToday: 198, successRate7d: 97.1, recordsFailedToday: 2, avgProcessingTime: "62ms", consecutiveFailures: 0 },
   },
   {
-    id: "ms-d365",
-    name: "Microsoft D365",
+    id: "d365-fo",
+    name: "Microsoft D365 F&O",
+    subLabel: null,
     badge: "MS",
     badgeColor: ERP_BADGE_COLORS.MS,
-    status: "not-connected",
+    method: "api_integration",
+    status: "not_connected",
+  },
+  {
+    id: "bc",
+    name: "Microsoft Business Central",
+    subLabel: null,
+    badge: "BC",
+    badgeColor: ERP_BADGE_COLORS.BC,
+    method: "prebuilt_connector",
+    status: "connected",
+    lastSync: "Today, 08:45 AM",
+    oauthStatus: { valid: true, expiresInMin: null, authorisedBy: "Mohanraja Sivakumar", authorisedOn: "Feb 14, 2026" },
+    bcDetails: { tenantId: "acme-corp.onmicrosoft.com", environment: "PRODUCTION", company: "Acme Corp" },
+    connectorScope: BC_CONNECTOR_SCOPE,
+    health: { overallStatus: "healthy", recordsToday: 412, successRate7d: 100, recordsFailedToday: 0, avgProcessingTime: "31ms", consecutiveFailures: 0 },
   },
   {
     id: "netsuite",
-    name: "NetSuite",
+    name: "Oracle NetSuite",
+    subLabel: null,
     badge: "NS",
     badgeColor: ERP_BADGE_COLORS.NS,
-    status: "not-connected",
+    method: "api_integration",
+    status: "not_connected",
   },
   {
     id: "infor",
-    name: "Infor LN/M3",
+    name: "Infor LN / M3",
+    subLabel: null,
     badge: "Infor",
     badgeColor: ERP_BADGE_COLORS.Infor,
-    status: "not-connected",
+    method: "coming_soon",
+    status: "coming_soon",
   },
   {
     id: "odoo",
     name: "Odoo",
+    subLabel: null,
     badge: "Odoo",
     badgeColor: ERP_BADGE_COLORS.Odoo,
-    status: "not-connected",
+    method: "coming_soon",
+    status: "coming_soon",
   },
 ];
+
+export type SyncDirection = "inbound" | "pulled" | "outbound_push" | "outbound_pull" | "posting_callback" | "posted";
 
 export interface SyncHistoryEntry {
   id: string;
   time: string;
   erp: string;
   erpBadge: string;
-  direction: "inbound" | "outbound";
+  direction: SyncDirection;
   dataType: string;
   records: number;
   status: "success" | "partial" | "failed";
   duration: string | null;
   errors: number;
   ref?: string;
+  erpErrorCode?: string;
+  erpErrorMessage?: string;
 }
 
+export const SYNC_DIRECTION_LABELS: Record<SyncDirection, { symbol: string; label: string }> = {
+  inbound: { symbol: "←", label: "Inbound" },
+  pulled: { symbol: "↓", label: "Pulled" },
+  outbound_push: { symbol: "→", label: "Outbound Push" },
+  outbound_pull: { symbol: "←", label: "Outbound Pull" },
+  posting_callback: { symbol: "↔", label: "Posting Callback" },
+  posted: { symbol: "↑", label: "Posted" },
+};
+
 export const mockSyncHistory: SyncHistoryEntry[] = [
-  { id: "sh-1", time: "Today 09:12", erp: "SAP S/4HANA", erpBadge: "SAP", direction: "inbound", dataType: "GL Accounts", records: 1247, status: "success", duration: "1.2s", errors: 0 },
-  { id: "sh-2", time: "Today 09:12", erp: "SAP S/4HANA", erpBadge: "SAP", direction: "inbound", dataType: "Suppliers", records: 47, status: "success", duration: "0.4s", errors: 0 },
-  { id: "sh-3", time: "Today 09:00", erp: "SAP S/4HANA", erpBadge: "SAP", direction: "inbound", dataType: "Profit Centers", records: 156, status: "partial", duration: "0.8s", errors: 1 },
-  { id: "sh-4", time: "Today 08:00", erp: "SAP S/4HANA", erpBadge: "SAP", direction: "outbound", dataType: "Invoice Approved", records: 1, status: "success", duration: "142ms", errors: 0, ref: "INV-0892" },
-  { id: "sh-5", time: "Yesterday", erp: "SAP S/4HANA", erpBadge: "SAP", direction: "inbound", dataType: "WBS Elements", records: 891, status: "partial", duration: "2.1s", errors: 2 },
-  { id: "sh-6", time: "Yesterday", erp: "SAP S/4HANA", erpBadge: "SAP", direction: "outbound", dataType: "Invoice Approved", records: 1, status: "failed", duration: null, errors: 0, ref: "INV-0891" },
+  { id: "sh-1", time: "Today 09:12", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "pulled", dataType: "GL Accounts", records: 1247, status: "success", duration: "1.2s", errors: 0 },
+  { id: "sh-2", time: "Today 09:12", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "pulled", dataType: "Suppliers", records: 47, status: "success", duration: "0.4s", errors: 0 },
+  { id: "sh-3", time: "Today 09:00", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "pulled", dataType: "Profit Centers", records: 156, status: "partial", duration: "0.8s", errors: 1 },
+  { id: "sh-4", time: "Today 08:45", erp: "Business Central", erpBadge: "BC", direction: "pulled", dataType: "Vendors", records: 31, status: "success", duration: "0.3s", errors: 0 },
+  { id: "sh-5", time: "Today 08:30", erp: "Oracle Fusion", erpBadge: "Oracle", direction: "inbound", dataType: "Purchase Orders", records: 84, status: "success", duration: "0.9s", errors: 0 },
+  { id: "sh-6", time: "Today 08:00", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "posted", dataType: "Invoice Approved", records: 1, status: "success", duration: "1.4s", errors: 0, ref: "INV-0892" },
+  { id: "sh-7", time: "Today 08:00", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "posted", dataType: "Invoice Approved", records: 1, status: "failed", duration: "1.4s", errors: 1, ref: "INV-0891", erpErrorCode: "M8_156", erpErrorMessage: "Vendor account 100245 is blocked for posting in company code US01" },
+  { id: "sh-8", time: "Today 07:00", erp: "Oracle Fusion", erpBadge: "Oracle", direction: "outbound_push", dataType: "Invoice Approved", records: 1, status: "success", duration: "142ms", errors: 0, ref: "INV-0893" },
+  { id: "sh-9", time: "Today 07:00", erp: "Oracle Fusion", erpBadge: "Oracle", direction: "posting_callback", dataType: "Posting Result Callback", records: 1, status: "success", duration: "89ms", errors: 0 },
+  { id: "sh-10", time: "Yesterday", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "pulled", dataType: "WBS Elements", records: 891, status: "partial", duration: "2.1s", errors: 2 },
+  { id: "sh-11", time: "Yesterday", erp: "Business Central", erpBadge: "BC", direction: "posted", dataType: "Credit Note Approved", records: 1, status: "success", duration: "0.8s", errors: 0, ref: "CN-0045" },
+  { id: "sh-12", time: "Yesterday", erp: "SAP S/4HANA Cloud", erpBadge: "SAP", direction: "pulled", dataType: "OAuth Token Refresh", records: 0, status: "success", duration: "0.2s", errors: 0 },
 ];
 
-export type ErrorCategory = "schema" | "validation" | "unmapped" | "delivery" | "auth";
+export type ErrorCategory = "schema" | "validation" | "unmapped" | "delivery" | "auth" | "erp_posting" | "posting_callback_missing" | "oauth_expired" | "scope_insufficient";
 
 export interface ErrorLogEntry {
   id: string;
@@ -141,6 +259,8 @@ export interface ErrorLogEntry {
   message: string;
   suggestedFix: string;
   resolved: boolean;
+  erpErrorCode?: string;
+  ref?: string;
 }
 
 export const ERROR_CATEGORY_CONFIG: Record<ErrorCategory, { label: string; color: string; bgClass: string }> = {
@@ -149,13 +269,30 @@ export const ERROR_CATEGORY_CONFIG: Record<ErrorCategory, { label: string; color
   unmapped: { label: "Unmapped Code", color: "text-amber-700 dark:text-amber-400", bgClass: "bg-amber-100 dark:bg-amber-900/30" },
   delivery: { label: "Delivery Failed", color: "text-red-700 dark:text-red-400", bgClass: "bg-red-100 dark:bg-red-900/30" },
   auth: { label: "Auth Error", color: "text-red-700 dark:text-red-400", bgClass: "bg-red-100 dark:bg-red-900/30" },
+  erp_posting: { label: "ERP Posting Error", color: "text-red-900 dark:text-red-300", bgClass: "bg-red-200 dark:bg-red-900/50" },
+  posting_callback_missing: { label: "Posting Callback Missing", color: "text-muted-foreground", bgClass: "bg-muted" },
+  oauth_expired: { label: "OAuth Expired", color: "text-red-700 dark:text-red-400", bgClass: "bg-red-100 dark:bg-red-900/30" },
+  scope_insufficient: { label: "Scope Insufficient", color: "text-amber-700 dark:text-amber-400", bgClass: "bg-amber-100 dark:bg-amber-900/30" },
 };
 
 export const mockErrorLog: ErrorLogEntry[] = [
   {
     id: "err-1",
+    timestamp: "Today 08:00",
+    erp: "SAP S/4HANA Cloud",
+    erpBadge: "SAP",
+    dataType: "Invoice Approved",
+    category: "erp_posting",
+    message: "SAP error: Vendor 100245 blocked in company code US01 (M8_156)",
+    suggestedFix: "Release vendor block in SAP using transaction XK05, then use Re-trigger Posting on invoice INV-0891.",
+    resolved: false,
+    erpErrorCode: "M8_156",
+    ref: "INV-0891",
+  },
+  {
+    id: "err-2",
     timestamp: "Today 09:00",
-    erp: "SAP S/4HANA",
+    erp: "SAP S/4HANA Cloud",
     erpBadge: "SAP",
     dataType: "Profit Centers",
     category: "schema",
@@ -164,9 +301,21 @@ export const mockErrorLog: ErrorLogEntry[] = [
     resolved: false,
   },
   {
-    id: "err-2",
+    id: "err-3",
     timestamp: "Yesterday",
-    erp: "SAP S/4HANA",
+    erp: "Oracle Fusion",
+    erpBadge: "Oracle",
+    dataType: "Invoice Approved",
+    category: "posting_callback_missing",
+    message: "Webhook delivered (HTTP 200) but no posting result callback received",
+    suggestedFix: "Configure the Posting Result Callback in Invoice Write-back to get ERP-level error details.",
+    resolved: false,
+    ref: "INV-0890",
+  },
+  {
+    id: "err-4",
+    timestamp: "Yesterday",
+    erp: "SAP S/4HANA Cloud",
     erpBadge: "SAP",
     dataType: "WBS Elements",
     category: "unmapped",
@@ -175,9 +324,9 @@ export const mockErrorLog: ErrorLogEntry[] = [
     resolved: false,
   },
   {
-    id: "err-3",
+    id: "err-5",
     timestamp: "Yesterday",
-    erp: "SAP S/4HANA",
+    erp: "SAP S/4HANA Cloud",
     erpBadge: "SAP",
     dataType: "WBS Elements",
     category: "validation",
@@ -186,15 +335,48 @@ export const mockErrorLog: ErrorLogEntry[] = [
     resolved: false,
   },
   {
-    id: "err-4",
-    timestamp: "Yesterday",
-    erp: "SAP S/4HANA",
-    erpBadge: "SAP",
+    id: "err-6",
+    timestamp: "2 days ago",
+    erp: "Oracle Fusion",
+    erpBadge: "Oracle",
     dataType: "Invoice Approved",
     category: "delivery",
     message: "Webhook endpoint returned HTTP 502",
     suggestedFix: "Check that your middleware server is running and accessible.",
+    resolved: true,
+  },
+  {
+    id: "err-7",
+    timestamp: "3 days ago",
+    erp: "SAP S/4HANA Cloud",
+    erpBadge: "SAP",
+    dataType: "OAuth Token",
+    category: "oauth_expired",
+    message: "SAP S/4HANA Cloud OAuth token expired. Data sync paused.",
+    suggestedFix: "Reauthorise the connection in Connector Settings to restore sync.",
+    resolved: true,
+  },
+  {
+    id: "err-8",
+    timestamp: "4 days ago",
+    erp: "SAP S/4HANA Cloud",
+    erpBadge: "SAP",
+    dataType: "Internal Orders",
+    category: "scope_insufficient",
+    message: "SAP API returned 403 Forbidden for ControllingOrderService — scope not authorised",
+    suggestedFix: "Authorise the extended scope in Connector Settings to grant Alevate access to Internal Orders.",
     resolved: false,
+  },
+  {
+    id: "err-9",
+    timestamp: "5 days ago",
+    erp: "Oracle Fusion",
+    erpBadge: "Oracle",
+    dataType: "Suppliers",
+    category: "auth",
+    message: "API key ak_live_oR7k*** rejected — key may have been rotated",
+    suggestedFix: "Verify the API key in your middleware matches the current key shown in Inbound API.",
+    resolved: true,
   },
 ];
 
@@ -207,6 +389,7 @@ export interface FilterRule {
 }
 
 export const DATA_TYPES = [
+  "Entities",
   "Suppliers",
   "Purchase Orders",
   "GL Accounts",
@@ -218,10 +401,15 @@ export const DATA_TYPES = [
   "Currencies",
   "Payment Methods",
   "Payment Terms",
-  "Entities",
 ] as const;
 
 export type DataType = typeof DATA_TYPES[number];
+
+export const SYNC_HISTORY_DATA_TYPES = {
+  masterData: ["Entities", "Suppliers", "Purchase Orders", "GL Accounts", "Cost Centers", "Profit Centers", "Internal Orders", "WBS Elements", "Tax Codes", "Currencies", "Payment Methods", "Payment Terms"],
+  outboundEvents: ["Invoice Approved", "Credit Note Approved", "Down Payment Approved", "Invoice Rejected", "Invoice Cancelled"],
+  system: ["Posting Result Callback", "OAuth Token Refresh", "Scope Authorisation"],
+};
 
 export interface FilterFieldDef {
   field: string;
@@ -339,6 +527,7 @@ export const mockActiveFilters: Record<string, FilterRule[]> = {
 };
 
 export const FILTER_PREVIEW_COUNTS: Record<string, { total: number; imported: number; excluded: number }> = {
+  Entities: { total: 7, imported: 6, excluded: 1 },
   Suppliers: { total: 47, imported: 44, excluded: 3 },
   "Purchase Orders": { total: 2340, imported: 2156, excluded: 184 },
   "GL Accounts": { total: 1247, imported: 1189, excluded: 58 },
@@ -350,16 +539,50 @@ export const FILTER_PREVIEW_COUNTS: Record<string, { total: number; imported: nu
   Currencies: { total: 12, imported: 12, excluded: 0 },
   "Payment Methods": { total: 8, imported: 8, excluded: 0 },
   "Payment Terms": { total: 15, imported: 15, excluded: 0 },
-  Entities: { total: 7, imported: 7, excluded: 0 },
 };
 
 export const MOCK_ENTITIES_IN_SCOPE = [
-  { code: "US01", name: "Acme Corp US HQ", erp: "SAP", selected: true },
-  { code: "US02", name: "Acme Corp US West", erp: "SAP", selected: true },
-  { code: "UK01", name: "Acme Corp UK Ltd", erp: "Oracle", selected: true },
-  { code: "DE01", name: "Acme GmbH Germany", erp: "SAP", selected: true },
-  { code: "CA01", name: "Acme Canada Ltd", erp: "SAP", selected: true },
-  { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "NetSuite", selected: true },
+  { code: "US01", name: "Acme Corp US HQ", erp: "SAP Cloud", selected: true },
+  { code: "US02", name: "Acme Corp US West", erp: "SAP Cloud", selected: true },
+  { code: "UK01", name: "Acme Corp UK Ltd", erp: "BC", selected: true },
+  { code: "DE01", name: "Acme GmbH Germany", erp: "SAP Cloud", selected: true },
+  { code: "CA01", name: "Acme Canada Ltd", erp: "SAP Cloud", selected: true },
+  { code: "SG01", name: "Acme Singapore Pte Ltd", erp: "Oracle", selected: true },
+  { code: "AU01", name: "Acme Australia Pty Ltd", erp: "SAP Cloud", selected: false },
+];
+
+export interface DataStalenessEntry {
+  dataType: string;
+  lastSync: string;
+  schedule: string;
+  status: "ok" | "overdue";
+}
+
+export const MOCK_DATA_STALENESS_SAP: DataStalenessEntry[] = [
+  { dataType: "Entities", lastSync: "Today 09:12", schedule: "every 4h", status: "ok" },
+  { dataType: "Suppliers", lastSync: "Today 09:12", schedule: "every 4h", status: "ok" },
+  { dataType: "Purchase Orders", lastSync: "Today 09:12", schedule: "every 4h", status: "ok" },
+  { dataType: "GL Accounts", lastSync: "Today 09:12", schedule: "every 4h", status: "ok" },
+  { dataType: "Cost Centers", lastSync: "Yesterday", schedule: "every 4h", status: "overdue" },
+  { dataType: "Profit Centers", lastSync: "Today 09:00", schedule: "every 4h", status: "ok" },
+  { dataType: "Internal Orders", lastSync: "2 days ago", schedule: "daily", status: "overdue" },
+  { dataType: "WBS Elements", lastSync: "Yesterday", schedule: "daily", status: "ok" },
+  { dataType: "Tax Codes", lastSync: "Today 07:00", schedule: "daily", status: "ok" },
+  { dataType: "Currencies", lastSync: "Today 07:00", schedule: "daily", status: "ok" },
+  { dataType: "Payment Methods", lastSync: "Today 07:00", schedule: "daily", status: "ok" },
+  { dataType: "Payment Terms", lastSync: "Today 07:00", schedule: "daily", status: "ok" },
+];
+
+export const MOCK_DATA_STALENESS_BC: DataStalenessEntry[] = [
+  { dataType: "Companies", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Vendors", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Purchase Orders", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "G/L Accounts", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Dimensions", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Tax Groups", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Payment Terms", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Payment Methods", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
+  { dataType: "Currencies", lastSync: "Today 08:45", schedule: "every 4h", status: "ok" },
 ];
 
 export interface FieldMappingTemplate {
@@ -372,17 +595,41 @@ export interface FieldMappingTemplate {
 }
 
 export const fieldMappingTemplates: FieldMappingTemplate[] = [
-  { id: "fmt-1", erpName: "SAP S/4HANA", badge: "SAP", badgeColor: ERP_BADGE_COLORS.SAP, dataTypes: "12 data types", updatedDate: "Mar 2026" },
-  { id: "fmt-2", erpName: "Oracle Fusion", badge: "Oracle", badgeColor: ERP_BADGE_COLORS.Oracle, dataTypes: "12 data types", updatedDate: "Mar 2026" },
-  { id: "fmt-3", erpName: "Microsoft D365", badge: "MS", badgeColor: ERP_BADGE_COLORS.MS, dataTypes: "12 data types", updatedDate: "Feb 2026" },
-  { id: "fmt-4", erpName: "NetSuite", badge: "NS", badgeColor: ERP_BADGE_COLORS.NS, dataTypes: "12 data types", updatedDate: "Feb 2026" },
-  { id: "fmt-5", erpName: "Generic ERP", badge: "GEN", badgeColor: ERP_BADGE_COLORS.Custom, dataTypes: "All Alevate fields with descriptions and formats", updatedDate: "Mar 2026" },
+  { id: "fmt-1", erpName: "SAP S/4HANA Cloud (Private Edition)", badge: "SAP", badgeColor: ERP_BADGE_COLORS.SAP, dataTypes: "12 data types", updatedDate: "Mar 2026" },
+  { id: "fmt-2", erpName: "SAP S/4HANA On-Premise", badge: "SAP", badgeColor: ERP_BADGE_COLORS.SAP, dataTypes: "12 data types", updatedDate: "Mar 2026" },
+  { id: "fmt-3", erpName: "SAP ECC On-Premise", badge: "SAP", badgeColor: ERP_BADGE_COLORS.SAP, dataTypes: "12 data types", updatedDate: "Mar 2026" },
+  { id: "fmt-4", erpName: "Oracle Fusion", badge: "Oracle", badgeColor: ERP_BADGE_COLORS.Oracle, dataTypes: "12 data types", updatedDate: "Mar 2026" },
+  { id: "fmt-5", erpName: "Microsoft D365 F&O", badge: "MS", badgeColor: ERP_BADGE_COLORS.MS, dataTypes: "12 data types", updatedDate: "Feb 2026" },
+  { id: "fmt-6", erpName: "Oracle NetSuite", badge: "NS", badgeColor: ERP_BADGE_COLORS.NS, dataTypes: "12 data types", updatedDate: "Feb 2026" },
+  { id: "fmt-7", erpName: "Generic ERP", badge: "GEN", badgeColor: ERP_BADGE_COLORS.Custom, dataTypes: "All Alevate fields", updatedDate: "Mar 2026" },
 ];
 
 export const WEBHOOK_EVENTS = [
   { id: "invoice-approved", label: "Invoice Approved", locked: true, enabled: true },
   { id: "credit-note-approved", label: "Credit Note Approved", locked: true, enabled: true },
+  { id: "down-payment-approved", label: "Down Payment Approved", locked: false, enabled: false },
   { id: "invoice-rejected", label: "Invoice Rejected", locked: false, enabled: false },
   { id: "invoice-cancelled", label: "Invoice Cancelled", locked: false, enabled: false },
-  { id: "down-payment-approved", label: "Down Payment Approved", locked: false, enabled: false },
+];
+
+export const PULL_STATUSES = [
+  { id: "approved", label: "Approved", locked: true, enabled: true },
+  { id: "rejected", label: "Rejected", locked: true, enabled: true },
+  { id: "on-hold", label: "On Hold", locked: false, enabled: false },
+  { id: "pending-approval", label: "Pending Approval", locked: false, enabled: false },
+];
+
+export const HISTORICAL_CUTOFF_DEFAULTS: { dataType: string; hasCutoff: boolean; defaultDate: string }[] = [
+  { dataType: "Entities", hasCutoff: false, defaultDate: "" },
+  { dataType: "Suppliers", hasCutoff: true, defaultDate: "2020-01-01" },
+  { dataType: "Purchase Orders", hasCutoff: true, defaultDate: "2022-01-01" },
+  { dataType: "GL Accounts", hasCutoff: false, defaultDate: "" },
+  { dataType: "Cost Centers", hasCutoff: false, defaultDate: "" },
+  { dataType: "Profit Centers", hasCutoff: false, defaultDate: "" },
+  { dataType: "Internal Orders", hasCutoff: true, defaultDate: "2022-01-01" },
+  { dataType: "WBS Elements", hasCutoff: true, defaultDate: "2022-01-01" },
+  { dataType: "Tax Codes", hasCutoff: false, defaultDate: "" },
+  { dataType: "Currencies", hasCutoff: false, defaultDate: "" },
+  { dataType: "Payment Methods", hasCutoff: false, defaultDate: "" },
+  { dataType: "Payment Terms", hasCutoff: false, defaultDate: "" },
 ];
