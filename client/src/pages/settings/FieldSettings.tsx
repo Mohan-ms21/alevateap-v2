@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -155,8 +155,18 @@ export default function FieldSettings() {
   const [selectedEntity, setSelectedEntity] = useState("global");
   const [systemHeaderFields, setSystemHeaderFields] = useState<Field[]>(standardHeaderFields);
   const [systemLineFields, setSystemLineFields] = useState<Field[]>(standardLineFields);
-  const [customHeaderFields, setCustomHeaderFields] = useState<Field[]>(initialCustomHeaderFields);
-  const [customLineFields, setCustomLineFields] = useState<Field[]>(initialCustomLineFields);
+  const [customHeaderFields, setCustomHeaderFields] = useState<Field[]>(() => {
+    try {
+      const stored = localStorage.getItem("alevate_custom_header_fields");
+      return stored ? JSON.parse(stored) : initialCustomHeaderFields;
+    } catch { return initialCustomHeaderFields; }
+  });
+  const [customLineFields, setCustomLineFields] = useState<Field[]>(() => {
+    try {
+      const stored = localStorage.getItem("alevate_custom_line_fields");
+      return stored ? JSON.parse(stored) : initialCustomLineFields;
+    } catch { return initialCustomLineFields; }
+  });
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogContext, setDialogContext] = useState<"header" | "line">("header");
   const [newField, setNewField] = useState({ 
@@ -173,6 +183,16 @@ export default function FieldSettings() {
     dateFormat: "MM/DD/YYYY",
     availableRuleTypes: [] as RuleCategory[]
   });
+
+  useEffect(() => {
+    localStorage.setItem("alevate_custom_header_fields", JSON.stringify(customHeaderFields));
+    window.dispatchEvent(new Event("storage"));
+  }, [customHeaderFields]);
+
+  useEffect(() => {
+    localStorage.setItem("alevate_custom_line_fields", JSON.stringify(customLineFields));
+    window.dispatchEvent(new Event("storage"));
+  }, [customLineFields]);
 
   const handleOpenAddDialog = (context: "header" | "line") => {
     setDialogContext(context);

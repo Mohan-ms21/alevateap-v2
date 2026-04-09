@@ -4111,6 +4111,34 @@ export default function BusinessRules() {
   const [ruleName, setRuleName] = useState("");
   const [ruleDescription, setRuleDescription] = useState("");
   const [conditionGroups, setConditionGroups] = useState<ConditionGroup>(createDefaultConditionGroup());
+
+  // Custom fields from Field Settings (localStorage-backed)
+  const readCustomFields = () => {
+    try {
+      const header: { id: string; name: string; label: string; type: string; availableRuleTypes?: string[] }[] = JSON.parse(localStorage.getItem("alevate_custom_header_fields") ?? "[]");
+      const line: { id: string; name: string; label: string; type: string; availableRuleTypes?: string[] }[] = JSON.parse(localStorage.getItem("alevate_custom_line_fields") ?? "[]");
+      return [...header, ...line];
+    } catch { return []; }
+  };
+  const [customFieldsFromStorage, setCustomFieldsFromStorage] = useState(readCustomFields);
+  useEffect(() => {
+    const handler = () => setCustomFieldsFromStorage(readCustomFields());
+    window.addEventListener("storage", handler);
+    return () => window.removeEventListener("storage", handler);
+  }, []);
+
+  const RULE_TYPE_TO_CATEGORY: Record<string, string> = {
+    auto_approval: "Auto-Approval",
+    routing: "Approval Routing",
+    coding_allocation: "Coding & Allocation",
+    exception: "Exception",
+    validation: "Data Quality",
+    matching: "Matching",
+  };
+  const relevantCustomFields = customFieldsFromStorage.filter(f =>
+    selectedType && f.availableRuleTypes && f.availableRuleTypes.includes(RULE_TYPE_TO_CATEGORY[selectedType])
+  );
+
   const [actions, setActions] = useState<Action[]>([
     { id: "1", type: "", value: "" }
   ]);
@@ -6458,6 +6486,20 @@ export default function BusinessRules() {
                                     {legacyConditionFields.map(field => (
                                       <SelectItem key={field} value={field}>
                                         {field.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ')}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                )}
+                                {/* Custom Fields - from Field Settings */}
+                                {relevantCustomFields.length > 0 && (
+                                  <SelectGroup key="custom_fields">
+                                    <Separator className="my-1" />
+                                    <SelectLabel className="text-sm font-semibold text-foreground py-1.5" data-testid="custom-fields-label">
+                                      Custom Fields
+                                    </SelectLabel>
+                                    {relevantCustomFields.map(field => (
+                                      <SelectItem key={`custom_${field.id}`} value={`custom_${field.name}`} data-testid={`custom-field-option-${field.name}`}>
+                                        {field.label}
                                       </SelectItem>
                                     ))}
                                   </SelectGroup>
