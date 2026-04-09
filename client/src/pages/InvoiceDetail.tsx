@@ -685,12 +685,12 @@ export default function InvoiceDetail() {
     { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
   ];
 
-  const attachments: Attachment[] = [
+  const [attachments, setAttachments] = useState<Attachment[]>([
     { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
     { id: "2", fileName: "delivery_receipt.pdf", fileType: "PDF", fileSize: 345122, uploadedAt: "2024-01-15 15:10", uploadedBy: "Maria Garcia", isPrimary: false, order: 2 },
     { id: "3", fileName: "price_justification.docx", fileType: "DOCX", fileSize: 28456, uploadedAt: "2024-01-16 09:15", uploadedBy: "Sarah Johnson", isPrimary: false, order: 3 },
     { id: "4", fileName: "packing_list.pdf", fileType: "PDF", fileSize: 156789, uploadedAt: "2024-01-15 15:15", uploadedBy: "System", isPrimary: false, order: 4 },
-  ];
+  ]);
 
   const supplierContacts: SupplierContact[] = [
     { id: "1", name: "Sarah Johnson", role: "Accounts Receivable Manager", email: "sarah.johnson@acmecorp.com", phone: "+1 (555) 123-4567", address: "123 Business St, Dallas, TX 75001", isPrimary: true },
@@ -1254,7 +1254,7 @@ export default function InvoiceDetail() {
                 <div className="p-6">
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                    attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                    attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
                     comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
@@ -1275,7 +1275,7 @@ export default function InvoiceDetail() {
               <div className="p-6">
                 <InvoiceContent
                   invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                  attachments={attachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                  attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
                   comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
@@ -1394,6 +1394,7 @@ interface InvoiceContentProps {
   lineFilter: "all" | "po" | "non-po";
   setLineFilter: (filter: "all" | "po" | "non-po") => void;
   attachments: Attachment[];
+  onReorderAttachments: (attachments: Attachment[]) => void;
   supplierContacts: SupplierContact[];
   approvalChain: ApprovalChain;
   comments: Comment[];
@@ -1723,7 +1724,7 @@ function PipelineProgress({
 }
 
 function InvoiceContent({
-  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, supplierContacts, approvalChain,
+  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, supplierContacts, approvalChain,
   comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
   auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds, processingMode,
@@ -1733,6 +1734,33 @@ function InvoiceContent({
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
   
   const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
+  const [reorderMode, setReorderMode] = useState(false);
+  const dragIdRef = useRef<string | null>(null);
+  const dragOverIdRef = useRef<string | null>(null);
+
+  const handleDragStart = (id: string) => { dragIdRef.current = id; };
+  const handleDragOver = (e: React.DragEvent, id: string) => {
+    e.preventDefault();
+    dragOverIdRef.current = id;
+  };
+  const handleDrop = () => {
+    const fromId = dragIdRef.current;
+    const toId = dragOverIdRef.current;
+    if (!fromId || !toId || fromId === toId) return;
+    const sorted = [...attachments].sort((a, b) => a.order - b.order);
+    const fromIdx = sorted.findIndex(a => a.id === fromId);
+    const toIdx = sorted.findIndex(a => a.id === toId);
+    const reordered = [...sorted];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+    onReorderAttachments(reordered.map((a, i) => ({ ...a, order: i + 1 })));
+    dragIdRef.current = null;
+    dragOverIdRef.current = null;
+  };
+  const handleDragEnd = () => {
+    dragIdRef.current = null;
+    dragOverIdRef.current = null;
+  };
   
   const toggleLineExpansion = (lineId: string) => {
     setExpandedLineIds(prev => prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]);
@@ -2345,17 +2373,83 @@ function InvoiceContent({
 
           {activeTab === "attachments" && (
             <div className="space-y-4">
-                        <Card data-testid="card-attachments" id="section-attachments" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3"><div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle><div className="flex gap-2"><Button variant="ghost" size="sm" data-testid="button-reorder-attachments"><ArrowUpDown className="h-4 w-4 mr-1" />Reorder</Button><Button variant="ghost" size="sm" data-testid="button-add-attachment"><Plus className="h-4 w-4 mr-1" />Add</Button></div></div></CardHeader>
-            <CardContent className="space-y-2">
-              {attachments.sort((a, b) => a.order - b.order).map((att) => (
-                <div key={att.id} className={`flex items-center justify-between p-3 rounded-md border ${att.isPrimary ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'}`} data-testid={`attachment-${att.id}`}>
-                  <div className="flex items-center gap-3"><div className="cursor-grab text-muted-foreground"><GripVertical className="h-4 w-4" /></div><div className={`p-2 rounded ${att.isPrimary ? 'bg-primary/10' : 'bg-muted'}`}><Paperclip className="h-4 w-4" /></div><div><div className="flex items-center gap-2"><span className="text-sm font-medium">{att.fileName}</span>{att.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}</div><div className="text-xs text-muted-foreground">{formatFileSize(att.fileSize)} • {att.uploadedBy} • {att.uploadedAt}</div></div></div>
-                  <div className="flex items-center gap-1"><Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button><Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">{!att.isPrimary && <DropdownMenuItem>Set as Primary</DropdownMenuItem>}<DropdownMenuItem>Rename</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
+              <Card data-testid="card-attachments" id="section-attachments" style={{ scrollMarginTop: "140px" }}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle>
+                    <div className="flex gap-2">
+                      <Button
+                        variant={reorderMode ? "default" : "ghost"}
+                        size="sm"
+                        data-testid="button-reorder-attachments"
+                        onClick={() => setReorderMode(m => !m)}
+                      >
+                        <ArrowUpDown className="h-4 w-4 mr-1" />
+                        {reorderMode ? "Done" : "Reorder"}
+                      </Button>
+                      <Button variant="ghost" size="sm" data-testid="button-add-attachment">
+                        <Plus className="h-4 w-4 mr-1" />Add
+                      </Button>
+                    </div>
+                  </div>
+                  {reorderMode && (
+                    <p className="text-xs text-muted-foreground mt-1">Drag the handle to reorder attachments. Click "Done" when finished.</p>
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {[...attachments].sort((a, b) => a.order - b.order).map((att) => (
+                    <div
+                      key={att.id}
+                      draggable={reorderMode}
+                      onDragStart={reorderMode ? () => handleDragStart(att.id) : undefined}
+                      onDragOver={reorderMode ? (e) => handleDragOver(e, att.id) : undefined}
+                      onDrop={reorderMode ? handleDrop : undefined}
+                      onDragEnd={reorderMode ? handleDragEnd : undefined}
+                      className={`flex items-center justify-between p-3 rounded-md border transition-colors ${att.isPrimary ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'} ${reorderMode ? 'cursor-default' : ''}`}
+                      data-testid={`attachment-${att.id}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`text-muted-foreground transition-colors ${reorderMode ? 'cursor-grab active:cursor-grabbing text-foreground' : 'cursor-default opacity-30'}`}
+                          data-testid={`drag-handle-${att.id}`}
+                        >
+                          <GripVertical className="h-4 w-4" />
+                        </div>
+                        <div className={`p-2 rounded ${att.isPrimary ? 'bg-primary/10' : 'bg-muted'}`}>
+                          <Paperclip className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">{att.fileName}</span>
+                            {att.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
+                          </div>
+                          <div className="text-xs text-muted-foreground">{formatFileSize(att.fileSize)} • {att.uploadedBy} • {att.uploadedAt}</div>
+                        </div>
+                      </div>
+                      {!reorderMode && (
+                        <div className="flex items-center gap-1">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-menu-${att.id}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {!att.isPrimary && <DropdownMenuItem>Set as Primary</DropdownMenuItem>}
+                              <DropdownMenuItem>Rename</DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      )}
+                      {reorderMode && (
+                        <span className="text-xs text-muted-foreground pr-1">#{att.order}</span>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
             </div>
           )}
 
