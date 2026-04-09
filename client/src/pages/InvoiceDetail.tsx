@@ -3071,6 +3071,96 @@ function InvoiceContent({
                     detail: "2-step approval chain assigned. Step 1: AP Manager. Step 2: Finance Director.",
                     rules: [{ id: "RTE-001", name: "Approval Chain Routing", result: "pass" }],
                   },
+                  {
+                    id: "evt-10", phase: "Approval Routing", phaseKey: "routing", eventType: "lock" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: Lock, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                    event: "Lock Acquired", actor: "David Chen · AP Analyst", timestamp: "2024-01-15 14:30:15", outcome: "info",
+                    detail: "David Chen acquired an exclusive review lock on this invoice. Editing is restricted to David Chen until the lock is released.",
+                  },
+                  {
+                    id: "evt-11", phase: "Coding & Allocation", phaseKey: "coding", eventType: "field-changes" as const, phaseColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
+                    icon: Edit2, iconBg: "bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300",
+                    event: "Field Values Modified", actor: "David Chen · AP Analyst", timestamp: "2024-01-15 14:31:45", outcome: "info",
+                    detail: "AP Analyst manually revised GL coding after reviewing the auto-assigned values against the supplier rate confirmation.",
+                    fieldChanges: [
+                      { field: "GL Account", before: "6100-IT-Equipment", after: "6200-IT-Services" },
+                      { field: "Cost Center", before: "CC-ENG-042", after: "CC-OPS-015" },
+                      { field: "Internal Order", before: "—", after: "IO-2024-Q1-007" },
+                    ],
+                  },
+                  {
+                    id: "evt-12", phase: "Approval Routing", phaseKey: "routing", eventType: "lock" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: UserPlus, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                    event: "Lock Access Requested", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 14:33:10", outcome: "info",
+                    detail: "Priya Nair requested access while the invoice was locked by David Chen. Access request notification sent to lock holder.",
+                  },
+                  {
+                    id: "evt-13", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: MessageSquare, iconBg: "bg-indigo-100 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-300",
+                    event: "Comment Added", actor: "David Chen · AP Analyst", timestamp: "2024-01-15 14:35:22", outcome: "info",
+                    detail: "Comment: \"Price variance confirmed — supplier applied Q4 rate adjustment effective 1 Jan 2024. GL coding revised to IT Services. Proceeding to approval.\"",
+                  },
+                  {
+                    id: "evt-14", phase: "Approval Routing", phaseKey: "routing", eventType: "lock" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: Lock, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                    event: "Lock Released", actor: "David Chen · AP Analyst", timestamp: "2024-01-15 14:37:05", outcome: "info",
+                    detail: "David Chen released the review lock. Invoice is now available for other team members to act on.",
+                  },
+                  {
+                    id: "evt-15", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: FastForward, iconBg: "bg-orange-100 text-orange-600 dark:bg-orange-900/40 dark:text-orange-300",
+                    event: "Approval Delegated", actor: "Sarah Mitchell · AP Manager (Step 1)", timestamp: "2024-01-15 14:42:08", outcome: "info",
+                    detail: "Step 1 approval delegated to James Rivera. Reason: Out of office until 2024-01-17. Delegation confirmed within policy.",
+                  },
+                  {
+                    id: "evt-16", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: CheckCircle2, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
+                    event: "Step 1 Approved", actor: "James Rivera · Delegated Approver", timestamp: "2024-01-15 15:10:30", outcome: "pass",
+                    detail: "Invoice approved at Step 1 by delegated approver. Comment: \"GL coding correction verified. Price variance acceptable given confirmed supplier rate change.\"",
+                    fieldChanges: [
+                      { field: "Approval Status", before: "Pending — Step 1", after: "Approved — Step 1" },
+                      { field: "Approved By", before: "—", after: "James Rivera (delegated from Sarah Mitchell)" },
+                      { field: "Approved At", before: "—", after: "2024-01-15 15:10:30" },
+                    ],
+                  },
+                  {
+                    id: "evt-17", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: AlertTriangle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
+                    event: "Step 2 Rejected", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 16:45:12", outcome: "fail",
+                    detail: "Invoice rejected at Step 2. Reason: \"Internal Order IO-2024-Q1-007 is not yet approved in the current budget cycle. Please re-raise with IO-2024-Q2-003 or obtain budget approval first.\"",
+                    fieldChanges: [
+                      { field: "Approval Status", before: "Pending — Step 2", after: "Rejected — Step 2" },
+                      { field: "Rejected By", before: "—", after: "Rachel Thompson" },
+                      { field: "Rejection Reason", before: "—", after: "Budget cycle mismatch on Internal Order" },
+                    ],
+                  },
+                  {
+                    id: "evt-18", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: ArrowUpDown, iconBg: "bg-purple-100 text-purple-600 dark:bg-purple-900/40 dark:text-purple-300",
+                    event: "Escalated to AP Lead", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 16:52:40", outcome: "warning",
+                    detail: "Invoice escalated to AP Lead following Step 2 rejection. Escalation note: \"Clarification needed on correct Internal Order for this supplier engagement. Finance Director review requested.\"",
+                  },
+                  {
+                    id: "evt-19", phase: "Coding & Allocation", phaseKey: "coding", eventType: "field-changes" as const, phaseColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
+                    icon: Edit2, iconBg: "bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300",
+                    event: "Field Values Modified", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 17:08:55", outcome: "info",
+                    detail: "AP Manager updated Internal Order to reflect the correct Q2 budget cycle allocation as directed by Finance Director.",
+                    fieldChanges: [
+                      { field: "Internal Order", before: "IO-2024-Q1-007", after: "IO-2024-Q2-003" },
+                      { field: "Budget Period", before: "Q1 2024", after: "Q2 2024" },
+                    ],
+                  },
+                  {
+                    id: "evt-20", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: CheckCircle2, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
+                    event: "Step 2 Approved", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 17:25:00", outcome: "pass",
+                    detail: "Invoice approved at Step 2 following Internal Order correction. All approval conditions satisfied. Invoice cleared for ERP posting.",
+                    fieldChanges: [
+                      { field: "Approval Status", before: "Pending — Step 2", after: "Fully Approved" },
+                      { field: "Approved By", before: "—", after: "Rachel Thompson" },
+                      { field: "Final Approval At", before: "—", after: "2024-01-15 17:25:00" },
+                    ],
+                  },
                 ];
 
                 const phaseOptions = [
