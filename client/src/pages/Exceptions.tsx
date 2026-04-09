@@ -407,7 +407,7 @@ export default function Exceptions() {
                     data-testid="button-mode-manual"
                   >
                     <User className="h-3 w-3" />
-                    Manual
+                    Manual Assignment
                   </button>
                 </div>
               </TooltipTrigger>
@@ -426,7 +426,7 @@ export default function Exceptions() {
                 data-testid="button-mode-manual"
               >
                 <User className="h-3 w-3" />
-                Manual
+                Manual Assignment
               </button>
               <button
                 onClick={() => setAgentMode(true)}

@@ -286,7 +286,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
   const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
   const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
   
-  const [groupBy, setGroupBy] = useState<string>("none");
+  const [groupBy, setGroupBy] = useState<string>("invoice");
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   
   const [columnOrder, setColumnOrder] = useState<string[]>([]);

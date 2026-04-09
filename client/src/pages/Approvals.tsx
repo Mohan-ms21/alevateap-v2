@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings, type AIMode } from "@/context/SettingsContext";
 import {
@@ -35,6 +36,7 @@ import {
   ArrowRight,
   Lock,
   Info,
+  CornerDownLeft,
 } from "lucide-react";
 import { Link } from "wouter";
 
@@ -72,6 +74,7 @@ interface ApprovalQueueItem {
   matchedFields?: { field: string; poValue: string; invoiceValue: string; status: "match" | "mismatch" }[];
   triggerRule?: string;
   eInvoiceCompliant?: boolean;
+  resolvedExceptionType?: string;
 }
 
 const mockApprovalQueue: ApprovalQueueItem[] = [
@@ -88,9 +91,8 @@ const mockApprovalQueue: ApprovalQueueItem[] = [
     slaRemainingHours: -4,
     approvalLevel: 2,
     totalLevels: 4,
-    exceptionType: "Price Variance",
-    exceptionAmount: 800,
-    exceptionPercent: 20,
+    exceptionType: null,
+    resolvedExceptionType: "Price Variance",
     doaLevel: "L3 — $5k–$25k",
     previousApprovers: [
       { name: "John Smith", role: "AP Clerk", action: "approved", at: "2024-03-16 09:15" },
@@ -186,9 +188,8 @@ const mockApprovalQueue: ApprovalQueueItem[] = [
     slaRemainingHours: -18,
     approvalLevel: 2,
     totalLevels: 3,
-    exceptionType: "Quantity Variance",
-    exceptionAmount: 2300,
-    exceptionPercent: 15,
+    exceptionType: null,
+    resolvedExceptionType: "Quantity Variance",
     doaLevel: "L3 — $5k–$25k",
     previousApprovers: [
       { name: "Lisa Patel", role: "AP Supervisor", action: "approved", at: "2024-03-24 09:00" },
@@ -240,7 +241,6 @@ const mockCompleted = [
 
 const approvalTabs = [
   { id: "my_queue", label: "My Queue", count: 7, urgent: 3 },
-  { id: "exceptions", label: "Exceptions", count: 3, urgent: 2 },
   { id: "delegated", label: "Delegated Out", count: 2, urgent: 0 },
   { id: "completed", label: "Completed", count: 24, urgent: 0 },
 ];
@@ -254,6 +254,10 @@ function getConfidenceTier(confidence: number): { label: string; color: string; 
 function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMode }) {
   const [expanded, setExpanded] = useState(false);
   const [comment, setComment] = useState("");
+  const [showHoldModal, setShowHoldModal] = useState(false);
+  const [holdReason, setHoldReason] = useState("");
+  const [holdNotes, setHoldNotes] = useState("");
+  const [holdUntil, setHoldUntil] = useState("");
   const isOverdue = item.slaRemainingHours < 0;
   const isUrgent = item.priority === "urgent";
   const { toast } = useToast();
@@ -266,6 +270,14 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
 
   const handleReject = () => {
     toast({ title: "Invoice Rejected", description: `${item.invoiceNumber} has been rejected and returned to AP.`, variant: "destructive" });
+  };
+
+  const handleHoldConfirm = () => {
+    setShowHoldModal(false);
+    setHoldReason("");
+    setHoldNotes("");
+    setHoldUntil("");
+    toast({ title: "Invoice put on hold", description: `${item.invoiceNumber} is on hold. SLA clock paused. AP team notified.` });
   };
 
 
@@ -298,6 +310,22 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
                   <ShieldCheck className="h-3 w-3 mr-1" />
                   {item.eInvoiceCompliant ? "e-Invoice" : "Non e-Invoice"}
                 </Badge>
+              )}
+              {item.resolvedExceptionType && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Badge
+                      className="text-[10px] bg-slate-100 text-slate-600 border-slate-300 border no-default-hover-elevate no-default-active-elevate cursor-default"
+                      data-testid={`badge-resolved-exception-${item.id}`}
+                    >
+                      <CheckCircle2 className="h-3 w-3 mr-1 text-green-600" />
+                      {item.resolvedExceptionType} — Resolved
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="max-w-xs text-xs">
+                    Exception resolved in Resolution Center before routing to approval. View full details in the invoice audit trail.
+                  </TooltipContent>
+                </Tooltip>
               )}
               {isOverdue && (
                 <Badge variant="destructive" className="text-[10px]">
@@ -524,11 +552,27 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
                   <MessageSquare className="h-3.5 w-3.5 mr-2" />
                   Request Info
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start text-xs border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400"
+                  onClick={() => toast({ title: "Returned to AP", description: `${item.invoiceNumber} has been returned to the AP team for correction.` })}
+                  data-testid={`button-return-ap-${item.id}`}
+                >
+                  <CornerDownLeft className="h-3.5 w-3.5 mr-2" />
+                  Return to AP
+                </Button>
                 <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-delegate-${item.id}`}>
                   <Users className="h-3.5 w-3.5 mr-2" />
                   Delegate
                 </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-hold-${item.id}`}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start text-xs border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400"
+                  onClick={() => setShowHoldModal(true)}
+                  data-testid={`button-hold-${item.id}`}
+                >
                   <PauseCircle className="h-3.5 w-3.5 mr-2" />
                   Put On Hold
                 </Button>
@@ -544,10 +588,73 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
                 onChange={(e) => setComment(e.target.value)}
                 data-testid={`input-approval-comment-${item.id}`}
               />
+              <p className="text-[10px] text-muted-foreground mt-1">
+                This comment will be visible to all subsequent approvers and is recorded in the audit trail.
+              </p>
             </div>
           </div>
         )}
       </CardContent>
+
+      <Dialog open={showHoldModal} onOpenChange={setShowHoldModal}>
+        <DialogContent data-testid={`dialog-hold-${item.id}`}>
+          <DialogHeader>
+            <DialogTitle>Put Invoice On Hold</DialogTitle>
+            <DialogDescription>{item.invoiceNumber} &middot; {item.vendor} &middot; ${Math.abs(item.amount).toLocaleString()}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Reason for hold <span className="text-destructive">*</span></Label>
+              <Select value={holdReason} onValueChange={setHoldReason}>
+                <SelectTrigger data-testid={`select-hold-reason-${item.id}`}>
+                  <SelectValue placeholder="Select a reason..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="budget-freeze">Budget freeze — awaiting budget approval</SelectItem>
+                  <SelectItem value="contract-review">Contract under review — pending contract amendment</SelectItem>
+                  <SelectItem value="supplier-dispute">Supplier dispute — issue being resolved with supplier</SelectItem>
+                  <SelectItem value="duplicate">Duplicate under investigation</SelectItem>
+                  <SelectItem value="awaiting-docs">Awaiting supporting documentation</SelectItem>
+                  <SelectItem value="other">Other (requires text)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Additional notes <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Textarea
+                placeholder="Add any additional context..."
+                className="resize-none text-sm"
+                rows={2}
+                value={holdNotes}
+                onChange={(e) => setHoldNotes(e.target.value)}
+                data-testid={`input-hold-notes-${item.id}`}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Hold until <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Input
+                type="date"
+                value={holdUntil}
+                onChange={(e) => setHoldUntil(e.target.value)}
+                data-testid={`input-hold-until-${item.id}`}
+              />
+              <p className="text-[11px] text-muted-foreground">Leave blank for indefinite hold. You will be reminded daily.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowHoldModal(false)} data-testid={`button-cancel-hold-${item.id}`}>Cancel</Button>
+            <Button
+              disabled={!holdReason}
+              onClick={handleHoldConfirm}
+              className="bg-amber-500 text-white"
+              data-testid={`button-confirm-hold-${item.id}`}
+            >
+              <PauseCircle className="h-4 w-4 mr-2" />
+              Put On Hold
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
@@ -556,12 +663,12 @@ export default function Approvals() {
   const [activeTab, setActiveTab] = useState("my_queue");
   const [delegationOpen, setDelegationOpen] = useState(false);
   const [doaOpen, setDoaOpen] = useState(false);
+  const [keepInformed, setKeepInformed] = useState(false);
   const { toast } = useToast();
   const { aiMode } = useSettings();
 
-  const exceptionQueue = mockApprovalQueue.filter((item) => item.exceptionType !== null);
-
-  const handleRecall = (invoiceNumber: string) => {
+  const handleRecall = (invoiceNumber: string, status: string) => {
+    if (status === "Approved by Delegate" || status === "Rejected by Delegate") return;
     toast({ title: "Delegation recalled", description: `${invoiceNumber} returned to your queue.` });
   };
 
@@ -570,18 +677,29 @@ export default function Approvals() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold" data-testid="text-page-title">Approvals</h1>
-          <p className="text-sm text-muted-foreground mt-1">Invoices and exceptions assigned to you for review and decision</p>
+          <p className="text-sm text-muted-foreground mt-1">Invoices assigned to you for review and decision</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Badge
-            variant="outline"
-            className="text-[10px] no-default-hover-elevate no-default-active-elevate"
-            data-testid="badge-ai-mode"
-          >
-            {aiMode === "rules-only" && "Rules Only"}
-            {aiMode === "ai-assisted" && "AI Assisted"}
-            {aiMode === "ai-agents" && "AI Agents"}
-          </Badge>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Badge
+                variant="outline"
+                className="text-[10px] no-default-hover-elevate no-default-active-elevate cursor-default"
+                data-testid="badge-ai-mode"
+              >
+                {aiMode === "rules-only" && "Rules Only"}
+                {aiMode === "ai-assisted" && "AI Assisted"}
+                {aiMode === "ai-agents" && "AI Agents"}
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="max-w-xs text-xs">
+              {aiMode === "rules-only"
+                ? "This instance is running in Rules Only mode. All routing and approval decisions are made by configured business rules. No AI inference applied."
+                : aiMode === "ai-assisted"
+                ? "AI Assisted mode is active. AI provides recommendations but all decisions require human confirmation."
+                : "AI Agents mode is active. AI can autonomously process high-confidence invoices within your configured thresholds."}
+            </TooltipContent>
+          </Tooltip>
           <Button variant="outline" size="sm" onClick={() => setDelegationOpen(true)} data-testid="button-manage-delegation">
             <UserCog className="h-4 w-4 mr-2" />
             Manage Delegation
@@ -618,6 +736,11 @@ export default function Approvals() {
             </div>
             <p className="text-3xl font-bold text-primary" data-testid="metric-pending-count">7</p>
             <p className="text-xs text-muted-foreground mt-1">Total value: $143,850</p>
+            <p className="text-xs mt-0.5">
+              <span className="text-destructive font-medium">3 overdue</span>
+              <span className="text-muted-foreground/60 mx-1">&middot;</span>
+              <span className="text-amber-600 font-medium">1 expiring today</span>
+            </p>
           </CardContent>
         </Card>
 
@@ -629,6 +752,7 @@ export default function Approvals() {
             </div>
             <p className="text-3xl font-bold text-destructive" data-testid="metric-overdue-count">3</p>
             <p className="text-xs text-destructive/70 mt-1">Exceeded 24h target</p>
+            <p className="text-xs text-destructive font-medium mt-0.5">Oldest: 2 days overdue</p>
           </CardContent>
         </Card>
 
@@ -640,6 +764,7 @@ export default function Approvals() {
             </div>
             <p className="text-3xl font-bold" data-testid="metric-delegated-count">2</p>
             <p className="text-xs text-muted-foreground mt-1">To Sarah Chen &middot; Lisa Patel</p>
+            <p className="text-xs text-muted-foreground mt-0.5">1 actioned &middot; 1 pending</p>
           </CardContent>
         </Card>
 
@@ -688,18 +813,6 @@ export default function Approvals() {
         </div>
       )}
 
-      {activeTab === "exceptions" && (
-        <div className="space-y-3" data-testid="tab-content-exceptions">
-          <div className="flex items-center gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-sm text-amber-700 dark:text-amber-400">
-            <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-            These invoices have unresolved exceptions. You can approve with exception override or reject. Use Resolution Center to fix the underlying issue first.
-          </div>
-          {exceptionQueue.map((item) => (
-            <ApprovalCard key={item.id} item={item} aiMode={aiMode} />
-          ))}
-        </div>
-      )}
-
       {activeTab === "delegated" && (
         <div className="space-y-3" data-testid="tab-content-delegated">
           <Card>
@@ -717,25 +830,49 @@ export default function Approvals() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockDelegated.map((d) => (
-                  <TableRow key={d.invoiceNumber} data-testid={`row-delegated-${d.invoiceNumber}`}>
-                    <TableCell className="font-mono text-sm">{d.invoiceNumber}</TableCell>
-                    <TableCell>{d.vendor}</TableCell>
-                    <TableCell className="font-semibold">${d.amount.toLocaleString()}</TableCell>
-                    <TableCell>{d.delegatedTo}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{d.delegatedOn}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{d.validUntil}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="text-[10px]">{d.status}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="ghost" size="sm" onClick={() => handleRecall(d.invoiceNumber)} data-testid={`button-recall-${d.invoiceNumber}`}>
-                        <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                        Recall
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {mockDelegated.map((d) => {
+                  const isActioned = d.status === "Approved by Delegate" || d.status === "Rejected by Delegate" || d.status === "Recalled";
+                  const statusStyle =
+                    d.status === "Pending Decision" ? "bg-slate-100 text-slate-600 border-slate-300" :
+                    d.status === "Approved by Delegate" ? "bg-green-100 text-green-700 border-green-300" :
+                    d.status === "Rejected by Delegate" ? "bg-red-100 text-red-700 border-red-300" :
+                    "bg-amber-100 text-amber-700 border-amber-300";
+                  return (
+                    <TableRow key={d.invoiceNumber} data-testid={`row-delegated-${d.invoiceNumber}`}>
+                      <TableCell className="font-mono text-sm">{d.invoiceNumber}</TableCell>
+                      <TableCell>{d.vendor}</TableCell>
+                      <TableCell className="font-semibold">${d.amount.toLocaleString()}</TableCell>
+                      <TableCell>{d.delegatedTo}</TableCell>
+                      <TableCell className="text-muted-foreground text-sm">{d.delegatedOn}</TableCell>
+                      <TableCell className="text-muted-foreground text-sm">{d.validUntil}</TableCell>
+                      <TableCell>
+                        <Badge className={`text-[10px] border no-default-hover-elevate no-default-active-elevate ${statusStyle}`}>{d.status}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        {isActioned ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span>
+                                <Button variant="ghost" size="sm" disabled className="cursor-not-allowed opacity-40" data-testid={`button-recall-${d.invoiceNumber}`}>
+                                  <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                                  Recall
+                                </Button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="left" className="text-xs">
+                              Already actioned by delegate. Recall is no longer available.
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <Button variant="ghost" size="sm" onClick={() => handleRecall(d.invoiceNumber, d.status)} data-testid={`button-recall-${d.invoiceNumber}`}>
+                            <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                            Recall
+                          </Button>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </Card>
@@ -746,7 +883,7 @@ export default function Approvals() {
         <div className="space-y-3" data-testid="tab-content-completed">
           <div className="flex items-center gap-2 p-3 rounded-md bg-muted/40 border text-sm text-muted-foreground">
             <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
-            This week: 24 approved ($482,100) &middot; 1 rejected ($3,200) &middot; Avg decision time: 1.8h
+            This week: 24 approved ($482,100) &middot; 1 rejected ($3,200) &middot; Avg decision time: 1.8h &middot; 0 put on hold &middot; 0 delegated
           </div>
           <Card>
             <Table>
@@ -755,38 +892,71 @@ export default function Approvals() {
                   <TableHead>Invoice</TableHead>
                   <TableHead>Vendor</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Your Decision</TableHead>
+                  <TableHead>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="flex items-center gap-1 cursor-default">
+                          Your Decision
+                          <Info className="h-3 w-3 text-muted-foreground/60" />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs text-xs">
+                        Shows your action at your approval step only. The overall invoice may have been rejected or returned by a subsequent approver.
+                      </TooltipContent>
+                    </Tooltip>
+                  </TableHead>
                   <TableHead>Date</TableHead>
-                  <TableHead>Outcome</TableHead>
+                  <TableHead>Payment Status</TableHead>
                   <TableHead></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockCompleted.map((c) => (
-                  <TableRow key={c.invoiceNumber} data-testid={`row-completed-${c.invoiceNumber}`}>
-                    <TableCell className="font-mono text-sm">{c.invoiceNumber}</TableCell>
-                    <TableCell>{c.vendor}</TableCell>
-                    <TableCell className="font-semibold">${c.amount.toLocaleString()}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={c.decision === "Approved" ? "default" : "destructive"}
-                        className={`text-[10px] ${c.decision === "Approved" ? "bg-green-600 text-white" : ""}`}
-                      >
-                        {c.decision}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{c.date}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm">{c.outcome}</TableCell>
-                    <TableCell>
-                      <Link href={`/invoices/${c.invoiceNumber}`}>
-                        <Button variant="ghost" size="sm" data-testid={`link-open-${c.invoiceNumber}`}>
-                          <ExternalLink className="h-3.5 w-3.5 mr-1" />
-                          Open
-                        </Button>
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {mockCompleted.map((c) => {
+                  const paymentStatusColor =
+                    c.outcome === "Paid" ? "text-green-700 dark:text-green-400" :
+                    c.outcome === "Scheduled" ? "text-blue-600 dark:text-blue-400" :
+                    c.outcome === "Returned to AP" ? "text-amber-600 dark:text-amber-400" :
+                    c.outcome === "Pending Payment" ? "text-muted-foreground" :
+                    c.outcome === "Cancelled" ? "text-destructive" : "text-muted-foreground";
+                  const paymentStatusTooltip =
+                    c.outcome === "Paid" ? "Payment confirmed by ERP" :
+                    c.outcome === "Scheduled" ? "Payment scheduled in ERP payment run" :
+                    c.outcome === "Returned to AP" ? "Invoice returned for correction after your approval step" :
+                    c.outcome === "Pending Payment" ? "Approved — awaiting ERP payment processing" :
+                    c.outcome === "Cancelled" ? "Invoice cancelled after approval" : "";
+                  return (
+                    <TableRow key={c.invoiceNumber} data-testid={`row-completed-${c.invoiceNumber}`}>
+                      <TableCell className="font-mono text-sm">{c.invoiceNumber}</TableCell>
+                      <TableCell>{c.vendor}</TableCell>
+                      <TableCell className="font-semibold">${c.amount.toLocaleString()}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={c.decision === "Approved" ? "default" : "destructive"}
+                          className={`text-[10px] ${c.decision === "Approved" ? "bg-green-600 text-white" : ""}`}
+                        >
+                          {c.decision}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">{c.date}</TableCell>
+                      <TableCell>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className={`text-sm font-medium cursor-default ${paymentStatusColor}`}>{c.outcome}</span>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="text-xs">{paymentStatusTooltip}</TooltipContent>
+                        </Tooltip>
+                      </TableCell>
+                      <TableCell>
+                        <Link href={`/invoices/${c.invoiceNumber}`}>
+                          <Button variant="ghost" size="sm" data-testid={`link-open-${c.invoiceNumber}`}>
+                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                            Open
+                          </Button>
+                        </Link>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </Card>
@@ -830,6 +1000,7 @@ export default function Approvals() {
               <div className="space-y-2">
                 <Label>Until Date</Label>
                 <Input type="date" data-testid="input-until-date" />
+                <p className="text-[11px] text-muted-foreground">When the delegation period ends, any uninvoiced items return to your queue automatically.</p>
               </div>
             </div>
 
@@ -840,11 +1011,23 @@ export default function Approvals() {
                   <RadioGroupItem value="all" id="scope-all" data-testid="radio-scope-all" />
                   <Label htmlFor="scope-all">All approvals</Label>
                 </div>
-                <div className="flex items-center gap-2">
-                  <RadioGroupItem value="below_limit" id="scope-below" data-testid="radio-scope-below" />
-                  <Label htmlFor="scope-below">Only below my DoA limit</Label>
+                <div className="flex items-start gap-2">
+                  <RadioGroupItem value="below_limit" id="scope-below" data-testid="radio-scope-below" className="mt-0.5" />
+                  <Label htmlFor="scope-below" className="leading-snug">Only invoices within my standard approval limit (high-value items stay pending my return)</Label>
                 </div>
               </RadioGroup>
+              <p className="text-[11px] text-muted-foreground flex items-start gap-1.5 pt-1">
+                <Info className="h-3 w-3 flex-shrink-0 mt-0.5" />
+                Invoices that exceed your delegate's own approval authority will automatically escalate up the approval chain. They will not be held or blocked during your absence.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 p-3 rounded-lg bg-muted/40 border">
+              <div>
+                <p className="text-sm font-medium">Keep me informed</p>
+                <p className="text-xs text-muted-foreground">Send me a daily summary of invoices approved or actioned by my delegate</p>
+              </div>
+              <Switch checked={keepInformed} onCheckedChange={setKeepInformed} data-testid="switch-keep-informed" />
             </div>
           </div>
           <DialogFooter>
@@ -855,124 +1038,133 @@ export default function Approvals() {
       </Dialog>
 
       <Dialog open={doaOpen} onOpenChange={setDoaOpen}>
-        <DialogContent className="max-w-lg" data-testid="dialog-doa">
+        <DialogContent className="max-w-[520px]" data-testid="dialog-doa">
           <DialogHeader>
-            <DialogTitle>My Delegation of Authority</DialogTitle>
-            <DialogDescription>Your approval authority limits by invoice type</DialogDescription>
+            <DialogTitle>My Approval Authority</DialogTitle>
+            <DialogDescription>What you are authorised to approve</DialogDescription>
           </DialogHeader>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Level</TableHead>
-                <TableHead>Invoice Type</TableHead>
-                <TableHead>Limit</TableHead>
-                <TableHead>With Exceptions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow>
-                <TableCell>L2</TableCell>
-                <TableCell>Standard Invoice</TableCell>
-                <TableCell>Up to $5,000</TableCell>
-                <TableCell>Up to $2,000</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>L3</TableCell>
-                <TableCell>Standard Invoice</TableCell>
-                <TableCell>$5,000–$25,000</TableCell>
-                <TableCell>$5,000–$15,000</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>L3</TableCell>
-                <TableCell>Credit Note</TableCell>
-                <TableCell>Up to $10,000</TableCell>
-                <TableCell>Up to $5,000</TableCell>
-              </TableRow>
-              <TableRow>
-                <TableCell>L3</TableCell>
-                <TableCell>PO-Backed</TableCell>
-                <TableCell>Up to $25,000</TableCell>
-                <TableCell>Up to $25,000</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
 
-          {aiMode !== "rules-only" && (
-          <div className="border-t pt-4 mt-2" data-testid="section-ai-delegation">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="h-4 w-4 text-violet-500" />
-              <p className="text-sm font-semibold">AI Delegation Preferences</p>
+          <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+            <div className="border rounded-md border-l-4 border-l-slate-400 bg-background p-3" data-testid="doa-card-standard">
+              <div className="flex items-center gap-2 mb-1.5">
+                <Badge className="text-[10px] bg-slate-100 text-slate-600 border-slate-300 border no-default-hover-elevate no-default-active-elevate">Standard Invoices</Badge>
+              </div>
+              <p className="text-sm font-medium">You can approve invoices up to <span className="font-bold">$25,000</span></p>
+              <p className="text-xs text-muted-foreground mt-0.5">Invoices above $25,000 automatically escalate to the next approval level.</p>
             </div>
 
-            {aiMode === "ai-assisted" ? (
-              <div className="space-y-3" data-testid="section-ai-delegation-locked">
-                <div className="flex items-center gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-400">
-                  <Lock className="h-3.5 w-3.5 flex-shrink-0" />
-                  <div>
-                    <p className="font-medium">AI Delegation requires AI Agents mode.</p>
-                    <p className="mt-0.5">Go to Global Settings &rarr; General & AI to upgrade.</p>
+            <div className="border rounded-md border-l-4 border-l-amber-400 bg-background p-3" data-testid="doa-card-exceptions">
+              <div className="flex items-center gap-2 mb-1.5">
+                <Badge className="text-[10px] bg-amber-100 text-amber-700 border-amber-300 border no-default-hover-elevate no-default-active-elevate">With Exceptions</Badge>
+              </div>
+              <p className="text-sm font-medium">Your approval limit reduces to <span className="font-bold">$15,000</span> when an invoice has an unresolved exception</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Exception override approval is recorded separately in the audit trail.</p>
+            </div>
+
+            <div className="border rounded-md border-l-4 border-l-blue-400 bg-background p-3" data-testid="doa-card-po">
+              <div className="flex items-center gap-2 mb-1.5">
+                <Badge className="text-[10px] bg-blue-100 text-blue-700 border-blue-300 border no-default-hover-elevate no-default-active-elevate">PO-Backed Invoices</Badge>
+              </div>
+              <p className="text-sm font-medium">You can approve PO-backed invoices up to <span className="font-bold">$25,000</span> regardless of exception status</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Provided the variance is within the configured tolerance.</p>
+            </div>
+
+            <div className="border rounded-md border-l-4 border-l-pink-400 bg-background p-3" data-testid="doa-card-credit">
+              <div className="flex items-center gap-2 mb-1.5">
+                <Badge className="text-[10px] bg-pink-100 text-pink-700 border-pink-300 border no-default-hover-elevate no-default-active-elevate">Credit Notes</Badge>
+              </div>
+              <p className="text-sm font-medium">You can approve credit notes up to <span className="font-bold">$10,000</span></p>
+            </div>
+
+            <div className="border rounded-md bg-muted/30 p-3" data-testid="doa-section-escalation">
+              <p className="text-xs font-semibold mb-1.5">Automatic Escalation</p>
+              <p className="text-xs text-muted-foreground mb-2">The following always escalate above your level regardless of amount:</p>
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Invoices from new suppliers (first invoice)</li>
+                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Invoices flagged for potential fraud</li>
+                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Capital expenditure invoices above $10,000</li>
+                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Any invoice you raised a purchase request for (segregation of duties)</li>
+              </ul>
+            </div>
+
+            {aiMode !== "rules-only" && (
+            <div className="border-t pt-3 mt-1" data-testid="section-ai-delegation">
+              <div className="flex items-center gap-2 mb-3">
+                <Sparkles className="h-4 w-4 text-violet-500" />
+                <p className="text-sm font-semibold">AI Delegation Preferences</p>
+              </div>
+
+              {aiMode === "ai-assisted" ? (
+                <div className="space-y-3" data-testid="section-ai-delegation-locked">
+                  <div className="flex items-center gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-400">
+                    <Lock className="h-3.5 w-3.5 flex-shrink-0" />
+                    <div>
+                      <p className="font-medium">AI Delegation requires AI Agents mode.</p>
+                      <p className="mt-0.5">Go to Global Settings &rarr; General & AI to upgrade.</p>
+                    </div>
+                    <Link href="/settings/global">
+                      <Button variant="outline" size="sm" className="ml-auto text-xs flex-shrink-0" data-testid="button-go-to-settings">
+                        Open Settings
+                        <ArrowRight className="h-3 w-3 ml-1" />
+                      </Button>
+                    </Link>
                   </div>
-                  <Link href="/settings/global">
-                    <Button variant="outline" size="sm" className="ml-auto text-xs flex-shrink-0" data-testid="button-go-to-settings">
-                      Open Settings
-                      <ArrowRight className="h-3 w-3 ml-1" />
-                    </Button>
-                  </Link>
+                  <div className="opacity-50 pointer-events-none space-y-2">
+                    <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                      <div>
+                        <p className="text-xs font-medium">Auto-approve High Confidence</p>
+                        <p className="text-[10px] text-muted-foreground">Automatically approve invoices above confidence threshold</p>
+                      </div>
+                      <Switch disabled data-testid="switch-auto-approve-disabled" />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                      <div>
+                        <p className="text-xs font-medium">Auto-escalate Low Confidence</p>
+                        <p className="text-[10px] text-muted-foreground">Escalate invoices below threshold to next approval level</p>
+                      </div>
+                      <Switch disabled data-testid="switch-auto-escalate-disabled" />
+                    </div>
+                    <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
+                      <div>
+                        <p className="text-xs font-medium">Smart OOO Gatekeeper</p>
+                        <p className="text-[10px] text-muted-foreground">AI manages your queue when out of office</p>
+                      </div>
+                      <Switch disabled data-testid="switch-smart-ooo-disabled" />
+                    </div>
+                  </div>
                 </div>
-                <div className="opacity-50 pointer-events-none space-y-2">
+              ) : (
+                <div className="space-y-2" data-testid="section-ai-delegation-active">
                   <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
                     <div>
                       <p className="text-xs font-medium">Auto-approve High Confidence</p>
                       <p className="text-[10px] text-muted-foreground">Automatically approve invoices above confidence threshold</p>
                     </div>
-                    <Switch disabled data-testid="switch-auto-approve-disabled" />
+                    <Switch data-testid="switch-auto-approve" />
                   </div>
                   <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
                     <div>
                       <p className="text-xs font-medium">Auto-escalate Low Confidence</p>
                       <p className="text-[10px] text-muted-foreground">Escalate invoices below threshold to next approval level</p>
                     </div>
-                    <Switch disabled data-testid="switch-auto-escalate-disabled" />
+                    <Switch data-testid="switch-auto-escalate" />
                   </div>
                   <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
                     <div>
                       <p className="text-xs font-medium">Smart OOO Gatekeeper</p>
-                      <p className="text-[10px] text-muted-foreground">AI manages your queue when out of office</p>
+                      <p className="text-[10px] text-muted-foreground">AI manages your queue intelligently when you are out of office</p>
                     </div>
-                    <Switch disabled data-testid="switch-smart-ooo-disabled" />
+                    <Switch data-testid="switch-smart-ooo" />
                   </div>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-2" data-testid="section-ai-delegation-active">
-                <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
-                  <div>
-                    <p className="text-xs font-medium">Auto-approve High Confidence</p>
-                    <p className="text-[10px] text-muted-foreground">Automatically approve invoices above confidence threshold</p>
-                  </div>
-                  <Switch data-testid="switch-auto-approve" />
-                </div>
-                <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
-                  <div>
-                    <p className="text-xs font-medium">Auto-escalate Low Confidence</p>
-                    <p className="text-[10px] text-muted-foreground">Escalate invoices below threshold to next approval level</p>
-                  </div>
-                  <Switch data-testid="switch-auto-escalate" />
-                </div>
-                <div className="flex items-center justify-between gap-4 p-2 rounded-lg bg-muted/40 border">
-                  <div>
-                    <p className="text-xs font-medium">Smart OOO Gatekeeper</p>
-                    <p className="text-[10px] text-muted-foreground">AI manages your queue intelligently when you are out of office</p>
-                  </div>
-                  <Switch data-testid="switch-smart-ooo" />
-                </div>
-              </div>
+              )}
+            </div>
             )}
           </div>
-          )}
 
           <p className="text-xs text-muted-foreground mt-2" data-testid="text-doa-footer">
             Limits set by Finance Controller. Last updated: Feb 2024. Contact finance@company.com to request changes.
+            These limits apply globally unless a specific routing rule sets a different threshold.
           </p>
         </DialogContent>
       </Dialog>

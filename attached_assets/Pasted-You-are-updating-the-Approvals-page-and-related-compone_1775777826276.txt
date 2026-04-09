@@ -1,0 +1,373 @@
+You are updating the Approvals page and related components 
+in Alevate AP v2.0. Apply all changes below precisely.
+Do not change other pages except where explicitly stated.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. REMOVE EXCEPTIONS TAB FROM APPROVALS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Remove the "Exceptions" tab from the Approvals tab bar entirely.
+
+Updated tab order:
+  My Queue [N] | Delegated Out [N] | Completed [N]
+
+Rationale: All exceptions are handled in Resolution Center.
+Invoices with unresolved exceptions do not appear in the 
+Approvals queue. Invoices where exceptions were resolved 
+before approval routing appear in My Queue with a read-only 
+exception badge showing the exception type and resolution 
+status — the approver cannot override exceptions from here.
+
+### 1.1 Exception badge on invoice cards in My Queue
+
+If an invoice had one or more exceptions that were resolved 
+before reaching the approval step, show a read-only badge 
+on the invoice card:
+
+  ✅ Price Variance — Resolved
+
+Badge style: grey background, green check icon, 
+small text, non-clickable. Positioned alongside 
+the existing exception type badges.
+
+If the approver clicks this badge, show a small tooltip:
+"Exception resolved in Resolution Center before 
+routing to approval. View full details in the invoice 
+audit trail."
+
+Do NOT show an "override" or "approve with exception" 
+action anywhere on the Approvals page.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. MY DOA LIMITS MODAL — REDESIGN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Replace the current "My Delegation of Authority" modal 
+with a redesigned modal that communicates approval 
+authority in plain language.
+
+### 2.1 Modal header
+  Title: "My Approval Authority"
+  Subtitle: "What you are authorised to approve"
+
+### 2.2 Modal body — replace table with authority cards
+
+Remove the Level/Invoice Type/Limit/With Exceptions table.
+
+Replace with a clean card layout showing the user's 
+approval authority as a human-readable summary:
+
+CARD 1 — Standard Invoices (No Exceptions)
+  Header: "Standard Invoices" (grey pill label)
+  Body: "You can approve invoices up to $25,000"
+  Sub-text: "Invoices above $25,000 automatically escalate 
+  to the next approval level."
+
+CARD 2 — Invoices with Unresolved Exceptions  
+  Header: "With Exceptions" (amber pill label)
+  Body: "Your approval limit reduces to $15,000 when 
+  an invoice has an unresolved exception"
+  Sub-text: "Exception override approval is recorded 
+  separately in the audit trail."
+
+CARD 3 — PO-Backed Invoices
+  Header: "PO-Backed Invoices" (blue pill label)
+  Body: "You can approve PO-backed invoices up to $25,000 
+  regardless of exception status, provided the variance 
+  is within the configured tolerance."
+
+CARD 4 — Credit Notes
+  Header: "Credit Notes" (pink pill label)
+  Body: "You can approve credit notes up to $10,000"
+
+Each card uses a clean left border accent colour matching 
+the pill label colour. White background, 1px border, 
+8px border-radius.
+
+### 2.3 What escalates automatically — section below cards
+
+Add a section below the cards:
+
+  Title: "Automatic Escalation"
+  Body: "The following always escalate above your level 
+  regardless of amount:"
+  Bullet list:
+  - Invoices from new suppliers (first invoice)
+  - Invoices flagged for potential fraud
+  - Capital expenditure invoices above $10,000
+  - Any invoice you raised a purchase request for 
+    (segregation of duties)
+
+### 2.4 Footer
+  Keep existing footer text:
+  "Limits set by Finance Controller. Last updated: Feb 2024. 
+  Contact finance@company.com to request changes."
+
+  Add: "These limits apply globally unless a specific 
+  routing rule sets a different threshold."
+
+### 2.5 Modal size
+  Width: 520px (wider than current to accommodate cards)
+  Close button: top right ×
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. MANAGE DELEGATION MODAL — ENHANCEMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Update the Delegation Settings modal with the following 
+changes. Keep the existing layout and fields, add/modify:
+
+### 3.1 Rename delegation scope option
+Change:
+  "Only below my DoA limit"
+To:
+  "Only invoices within my standard approval limit 
+   (high-value items stay pending my return)"
+
+### 3.2 Add escalation note
+Below the Delegation Scope radio buttons, add an info 
+note in grey text:
+
+  ℹ "Invoices that exceed your delegate's own approval 
+  authority will automatically escalate up the approval 
+  chain. They will not be held or blocked during your 
+  absence."
+
+### 3.3 Add notification preference toggle
+Add below the Delegation Scope section:
+
+  Label: "Keep me informed"
+  Toggle: off by default
+  Sub-text: "Send me a daily summary of invoices 
+  approved or actioned by my delegate"
+
+### 3.4 Add delegation expiry warning behaviour note
+Below the Until Date field, add grey helper text:
+  "When the delegation period ends, any uninvoiced 
+  items return to your queue automatically."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. DELEGATED OUT TAB — FIX RECALL BUTTON STATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the Delegated Out tab, update the Recall button 
+behaviour based on the delegation status:
+
+- Status "Pending Decision": Recall button active, 
+  enabled, normal style
+- Status "Approved by Delegate": Recall button 
+  visually disabled (greyed out), cursor: not-allowed
+  Tooltip on hover: "Already actioned by delegate. 
+  Recall is no longer available."
+- Status "Rejected by Delegate": same as above — 
+  disabled with tooltip "Already actioned by delegate."
+
+Add a Status column value:
+- "Pending Decision" → grey pill
+- "Approved by Delegate" → green pill
+- "Rejected by Delegate" → red pill
+- "Recalled" → amber pill (for any recalled delegations)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. PUT ON HOLD — ADD REQUIRED REASON & SLA PAUSE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Update the "Put On Hold" action on the invoice card 
+right-side actions panel:
+
+On click, open a modal instead of acting immediately:
+
+  Title: "Put Invoice On Hold"
+  Subtitle: "[Invoice number] · [Supplier] · [Amount]"
+
+  Field: "Reason for hold" — required dropdown
+  Options:
+    - Budget freeze — awaiting budget approval
+    - Contract under review — pending contract amendment
+    - Supplier dispute — issue being resolved with supplier
+    - Duplicate under investigation
+    - Awaiting supporting documentation
+    - Other (requires text)
+
+  Field: "Additional notes" — optional text area
+
+  Field: "Hold until" — optional date picker
+    Helper text: "Leave blank for indefinite hold. 
+    You will be reminded daily."
+
+  Buttons: Cancel | Put On Hold (amber button)
+
+On confirm:
+  - Invoice status changes to "On Hold"
+  - SLA clock is PAUSED (show "SLA Paused — On Hold" 
+    in the action bar)
+  - Invoice moves out of My Queue into a new 
+    "On Hold" sub-section (not a full tab — 
+    a collapsible section at the bottom of My Queue)
+  - AP team is notified
+  - Audit Trail entry logged:
+    Title: "Invoice Put On Hold"
+    Phase badge: Approval Routing (amber)
+    Actor: [user name] · [role]
+    Reason: [selected reason]
+    Notes: [additional notes if any]
+    Hold until: [date or "Indefinite"]
+    FIELD CHANGES TABLE:
+      invoiceStatus | Awaiting Approval | On Hold
+      slaStatus     | Running           | Paused
+      holdReason    | —                 | [reason]
+
+Add a "Release Hold" button that appears on held invoices:
+  - Opens a small modal: "Release hold? Invoice will 
+    return to your approval queue and SLA will resume."
+  - On confirm: SLA resumes from where it paused 
+    (not reset), invoice returns to My Queue
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 6. COMPLETED TAB — COLUMN CLARIFICATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 6.1 Rename and clarify "Outcome" column
+Rename "Outcome" to "Payment Status" 
+
+Values and tooltips:
+- "Paid" → green text, 
+  tooltip: "Payment confirmed by ERP"
+- "Scheduled" → blue text, 
+  tooltip: "Payment scheduled in ERP payment run"
+- "Returned to AP" → amber text, 
+  tooltip: "Invoice returned for correction after 
+  your approval step"
+- "Pending Payment" → grey text, 
+  tooltip: "Approved — awaiting ERP payment processing"
+- "Cancelled" → red text, 
+  tooltip: "Invoice cancelled after approval"
+
+### 6.2 Clarify "Your Decision" column scope
+Add a tooltip on the "Your Decision" column header:
+  "Shows your action at your approval step only. 
+  The overall invoice may have been rejected or 
+  returned by a subsequent approver."
+
+### 6.3 Add summary bar
+Above the completed table, keep the existing summary bar:
+  "This week: 24 approved ($482,100) · 1 rejected ($3,200) 
+  · Avg decision time: 1.8h"
+Add to the end of this bar:
+  "· 0 put on hold · 0 delegated"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 7. MY QUEUE — INVOICE CARD IMPROVEMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 7.1 Resolved exception badge
+As described in Section 1.1 — add read-only 
+"✅ [Exception Type] — Resolved" badge on 
+invoice cards where an exception was resolved 
+before approval routing.
+
+### 7.2 Return to AP — add to invoice card actions
+In the right-side actions panel on each invoice card, 
+add "Return to AP" between "Request Info" and "Delegate":
+
+  Open Full Invoice
+  Request Info
+  Return to AP  ← new
+  Delegate
+  Put On Hold
+
+"Return to AP" behaviour matches the invoice detail 
+page Return to AP action (requires reason, resets 
+approval chain, notifies AP team, logs to audit trail).
+
+### 7.3 Approval comment — make intent clear
+The "Add an approval comment (optional)..." text area 
+at the bottom of the expanded invoice card is good. 
+Add helper text below it:
+  "This comment will be visible to all subsequent 
+  approvers and is recorded in the audit trail."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 8. RESOLUTION CENTER — GROUP MULTIPLE EXCEPTIONS 
+   PER INVOICE (minor update to Resolution Center page)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the Resolution Center exception list, when the same 
+invoice has multiple exceptions, group them under a single 
+invoice row with expandable exception sub-rows instead of 
+showing the invoice number on multiple separate rows.
+
+### 8.1 Grouped row structure:
+
+PARENT ROW (invoice level):
+  ☐ [Invoice number] | [Supplier] | [Total amount] | 
+  [N exceptions] badge | [Due date] | [Assigned to] | 
+  [Expand ›] | [Open] [Resolve All]
+
+CHILD ROWS (expanded, indented):
+  → ⚠ Missing PO | — | — | — | Mohan | [Resolve]
+  → ⚠ Price Variance | — | — | — | Sarah Johnson | [Resolve]
+
+The parent row shows the invoice-level summary.
+Child rows show individual exception detail.
+
+### 8.2 "Resolve All" button on parent row
+Opens a modal to bulk-resolve all exceptions for 
+that invoice, with a required resolution note 
+applying to all exceptions.
+
+### 8.3 "Manual" button — rename for clarity
+Rename the "Manual" button in the Resolution Center 
+header to "Manual Assignment" to clarify its purpose.
+Keep existing behaviour.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 9. APPROVALS PAGE HEADER — MINOR UPDATES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 9.1 Rules Only badge
+Keep the "Rules Only" badge top-right as-is.
+Add a tooltip on hover:
+  "This instance is running in Rules Only mode. 
+  All routing and approval decisions are made by 
+  configured business rules. No AI inference applied."
+
+### 9.2 KPI card — Pending My Decision
+Add a sub-line below "Total value: $143,850":
+  "[N] overdue · [N] expiring today"
+Use red text for overdue count, amber for expiring today.
+
+### 9.3 KPI card — SLA Overdue
+The current "Exceeded 24h target" sub-text is correct.
+Add: "Oldest: [N] days overdue" in red below it.
+
+### 9.4 KPI card — Delegated Out  
+Add to sub-line: "To Sarah Chen · Lisa Patel"
+Also add: "[N] actioned · [N] pending" 
+e.g. "1 actioned · 1 pending"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 10. DESIGN CONSISTENCY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Primary pink: #FA1468
+- Font: Inter
+- Border radius: 8px on cards and modals
+- Muted text: #6B7280
+- Success green: #16A34A
+- Warning amber: #F59E0B
+- Danger red: #E53935
+- Link blue: #1F84FF
+- On Hold status colour: amber (#F59E0B)
+- Hold button colour: amber outlined, not red 
+  (hold is not destructive — it is a pause)
+- Return to AP button colour: amber outlined 
+  (not red — it is corrective, not terminal)
+- Reject button remains red (terminal action)
+- Approve button remains green
+- Do not change the MiniDiff Evidence panel design
+- Do not change the approval chain visualisation
+  (John Smith → You → Level 3 → Level 4)
+- Preserve all existing mock data
+- Do not change Business Rules, Settings, or 
+  any other page not mentioned in this prompt
