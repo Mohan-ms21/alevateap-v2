@@ -1,0 +1,402 @@
+You are updating the Invoice Detail page in the Alevate AP v2.0 React app.
+Apply the following changes precisely. Do not change any other pages or 
+navigation. Alevate AP supports three processing modes: Rules Only, 
+AI Assisted, and AI Agents. The current focus is Rules Only mode only —
+AI Assisted and AI Agents UI patterns are NOT in scope for this update.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. ACTIVE USERS BAR — REPLACE AUTO-SYNC WITH LOCK/UNLOCK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 1.1 Remove
+Remove the text "Changes made by others will be synced automatically"
+from the right side of the active users bar entirely.
+
+### 1.2 Active Users (left side) — keep with refinements
+Keep the Active Users avatar strip on the left. Refine the status labels:
+- "viewing" → grey pill label
+- "approving" → amber pill label  
+- "locked" → red pill label (new state — see below)
+
+### 1.3 Replace with Lock Status indicator (right side)
+
+Add a Lock Status component on the right side of the active users bar.
+Three possible states:
+
+STATE 1 — Unlocked (no one has the lock):
+  - Icon: unlocked padlock (outline, grey)
+  - Text: "Available for action"
+  - No button shown
+
+STATE 2 — Locked by current user:
+  - Icon: locked padlock (filled, #FA1468 pink)
+  - Text: "You have this invoice locked"
+  - Button: "Release Lock" — secondary outlined button, small
+  - On click: releases lock, returns to STATE 1, shows 
+    success toast "Invoice lock released"
+
+STATE 3 — Locked by another user:
+  - Icon: locked padlock (filled, amber #F59E0B)
+  - Text: "[First name] is reviewing · locked [N]m ago"
+  - Button: "Request Access" — secondary outlined button, small
+  - On click: sends in-app notification to the lock holder and 
+    shows info toast "Access request sent to [name]"
+  - If lock has been held > 15 minutes with no activity:
+    Show additional text in red: "Lock may be inactive"
+    Button changes to "Take Over Lock" — clicking transfers 
+    the lock to the current user and logs the takeover to 
+    the Audit Trail
+
+### 1.4 Lock acquisition rules
+- Lock is automatically acquired when a user clicks any action 
+  button: Approve, Reject, Delegate, Request Info
+- Lock is automatically acquired when a user opens the 
+  Comments tab and begins typing
+- Viewing any tab (Summary, Invoice Details, Line Items, 
+  Audit Trail, etc.) does NOT acquire the lock
+- Lock auto-expires after 15 minutes of inactivity
+- Lock is released automatically when the user submits 
+  their action (Approve/Reject/Delegate)
+- Only one user can hold the lock at a time
+
+### 1.5 Audit Trail entry for lock events
+Log the following events to the Audit Trail:
+- "Invoice locked by [user name]" — grey icon, timestamp
+- "Invoice lock released by [user name]" — grey icon, timestamp
+- "Invoice lock expired — inactive 15 minutes" — grey icon
+- "Invoice lock taken over by [user name] from [previous holder]" 
+  — amber icon, timestamp
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. AUDIT TRAIL — FULL RESTRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The Audit Trail tab contains two views toggled by buttons:
+"Invoice Journey" and "Full Audit". Restructure both.
+
+---
+
+### 2.1 Processing Mode Banner
+
+At the very top of the Audit Trail tab (above both views),
+show a permanent, non-dismissable mode banner:
+
+For Rules Only mode:
+  Background: #F3F4F6 (light grey)
+  Icon: deterministic rule icon (checklist/rule icon)
+  Text: "Rules Only — Deterministic rule evaluation. 
+  No AI inference or agent reasoning applied to this invoice."
+  Colour: #6B7280 muted text
+
+This banner is ALWAYS shown. It is stamped to the audit record
+at the time of processing and does not change even if the 
+global processing mode setting is later updated.
+The mode value is immutable on this invoice's audit record.
+
+For AI Assisted mode (future — do not implement now, 
+add TODO comment):
+// TODO: AI Assisted mode banner — amber background, 
+// show AI confidence scores and recommendation alongside 
+// each relevant audit step. Human confirmation required 
+// for every action.
+
+For AI Agents mode (future — do not implement now,
+add TODO comment):
+// TODO: AI Agents mode banner — indigo background,
+// show agent chain-of-thought reasoning, 
+// agent confidence thresholds, and autonomous 
+// actions taken with human-in-the-loop checkpoints.
+
+---
+
+### 2.2 Invoice Journey view — fix phase naming and alignment
+
+The Invoice Journey left panel must use IDENTICAL phase names
+to the Full Audit view. Update phase names to:
+
+Phase 1: "Validation" (was "Data Quality")
+Phase 2: "Matching" (keep)
+Phase 3: "Coding" (keep)
+Phase 4: "Variance" (keep)
+Phase 5: "Auto-Approval" (keep)
+Phase 6: "Approval Routing" (keep)
+
+Each phase node in the Invoice Journey shows:
+- Phase name (bold)
+- Sub-line: rule count summary — e.g. "3 rules · All passed" 
+  or "1 rule failed · Price +24%"
+- Timestamp of when that phase completed
+- Status icon: 
+  ✅ green = all rules passed
+  ❌ red = one or more rules failed / action required
+  🔄 amber = in progress / current
+  ⏸ grey = not yet reached
+
+The right-side mini panel (rule results panel) must be 
+grouped by phase with a phase header label above each group:
+
+  ── VALIDATION ───────────────────
+  001  Document Check         ✅ PASS
+  002  Duplicate Check        ✅ PASS
+  003  Supplier Check         ✅ PASS
+  
+  ── MATCHING ─────────────────────
+  MAT-001  PO Match Check     ✅ PASS
+  
+  ── VARIANCE ─────────────────────
+  VAR-001  Price Tolerance    ❌ FAIL
+           (±5% threshold)
+  
+  ── AUTO-APPROVAL ────────────────
+  AUT-001  Auto-Approval      ❌ FAIL
+           Eligibility
+  
+  ── APPROVAL ROUTING ─────────────
+  RTE-001  Approval Chain     ✅ PASS
+           Routing
+
+Each rule row shows: Rule ID | Rule Name | PASS/FAIL badge.
+Clicking a rule row highlights the corresponding entry 
+in the Full Audit view.
+
+---
+
+### 2.3 Full Audit view — complete rebuild
+
+The Full Audit view must be a detailed, field-level, 
+chronological log of every event from invoice receipt 
+to final payment. 
+
+#### Structure per audit entry:
+
+Each entry is a card/row with:
+
+HEADER ROW:
+  [Coloured icon] [Phase badge] [Event title] [Timestamp] [Duration if applicable]
+
+EXPANDED DETAIL (shown by default for failed/exception entries,
+collapsed by default for passed entries, toggle on click):
+  Actor:     System | [User full name + role]
+  Rule ID:   [rule ID] — [rule name] (if applicable, else hidden)
+  Result:    PASS (green) | FAIL (red) | WARNING (amber) | INFO (grey)
+  
+  FIELD CHANGES (show only when a field value was set or changed):
+  ┌─────────────────────────────────────────────────────┐
+  │ Field          │ Before        │ After               │
+  │ invoiceStatus  │ —             │ Exception           │
+  │ exceptionType  │ —             │ Price Variance      │
+  │ assignedTo     │ —             │ David Chen          │
+  └─────────────────────────────────────────────────────┘
+  
+  Notes:     [User-entered justification text if any]
+  
+  For exception entries also show:
+  Exception detail: [what specifically triggered it]
+  e.g. "Invoice unit price $2,940.00 vs PO price $2,000.00 
+        = +24% variance. Configured tolerance: ±5%."
+
+#### Required audit events in order (Rules Only mode):
+
+EVENT 1 — Invoice Receipt
+  Phase badge: VALIDATION (grey)
+  Icon: blue email/upload icon
+  Title: "Invoice Received via [Email / Portal / API / Upload]"
+  Detail: 
+    Source: Email | Portal | API | Manual Upload
+    Received at: [exact timestamp]
+    File: [filename] ([size])
+    Supplier: [name] | [vendor ID]
+    Raw amount: $[X] [currency]
+
+EVENT 2 — Document Intelligence
+  Phase badge: VALIDATION (grey)
+  Icon: purple OCR/scan icon
+  Title: "Document Intelligence — OCR & Header Extraction"
+  Detail:
+    Method: OCR | Structured data (EDI/API)
+    Duration: [Xs]
+    Fields extracted: [N] fields
+    FIELD CHANGES TABLE:
+      invoiceNumber    | — | INV-2024-0042
+      invoiceDate      | — | 2024-01-15
+      supplierName     | — | Acme Corporation
+      totalAmount      | — | $2,450.00
+      currency         | — | USD
+      [all extracted header fields]
+
+EVENT 3 — Validation Rules
+  Phase badge: VALIDATION (grey)
+  Icon: green shield/check icon
+  Title: "Validation — [N] rules evaluated · [X passed, Y failed]"
+  For each rule, show a sub-row:
+    Rule ID | Rule name | Result | Detail
+    e.g. 001 | Duplicate Invoice Check | PASS | 
+         "No duplicate found for INV-2024-0042 / Acme Corporation"
+    e.g. 002 | Supplier Active Check | PASS | 
+         "Supplier SUP-10234 is active and not blocked"
+
+EVENT 4 — PO Matching
+  Phase badge: MATCHING (blue)
+  Icon: blue link/match icon
+  Title: "PO Matching — [match type: 2-way / 3-way] · [result]"
+  Detail:
+    PO matched: [PO number] — link to PO detail
+    Match type: 2-Way (PO + Invoice) | 3-Way (PO + GRN + Invoice)
+    GRN/SES referenced: [number] (if 3-way)
+    FIELD CHANGES TABLE:
+      matchedPO        | — | PO-2024-1235
+      matchType        | — | 3-Way
+      matchStatus      | — | Matched with Variance
+
+EVENT 5 — Coding & Allocation
+  Phase badge: CODING (purple)
+  Icon: purple tag/coding icon
+  Title: "GL Coding & Allocation — [source: from PO / manual / rule]"
+  Detail:
+    FIELD CHANGES TABLE showing each line coded:
+      Line 10 GL Account  | — | 600100 – Software Licences
+      Line 10 Cost Center | — | CC-US-TECH-01
+      Line 10 Profit Ctr  | — | PC-US-CORP
+      [all coding fields per line]
+
+EVENT 6 — Variance Detection
+  Phase badge: VARIANCE (red if failed, green if none)
+  Icon: amber warning icon (if variance) | green check (if none)
+  Title: "Variance Detection — [N] variance(s) found" 
+      OR "Variance Detection — No variances"
+  Detail (for each variance):
+    Variance type: Price Variance
+    Rule: VAR-001 — Price Tolerance (±5%)
+    FIELD CHANGES TABLE:
+      invoiceUnitPrice | $2,450.00 | — (no change, just display)
+      poUnitPrice      | $2,000.00 | — 
+      variance         | —         | +$450.00 (+22.5%)
+      varianceStatus   | —         | Exceeds tolerance (±5%)
+    Exception raised: Yes
+    Exception ID: EXC-2024-0892
+    Routed to: [approver name + role]
+
+EVENT 7 — Auto-Approval Evaluation
+  Phase badge: AUTO-APPROVAL (grey)
+  Icon: grey robot/auto icon
+  Title: "Auto-Approval Evaluation — Not eligible"
+      OR "Auto-Approval Evaluation — Auto-approved"
+  Detail:
+    Rule: AUT-001 — Auto-Approval Eligibility
+    Reason not eligible: 
+      "Active variance exception (EXC-2024-0892) prevents 
+       auto-approval. Rule requires zero open exceptions."
+    FIELD CHANGES TABLE (if auto-approved):
+      invoiceStatus | Pending | Auto-Approved
+      approvedBy    | —       | System (Auto-Approval Rule AUT-001)
+      approvedAt    | —       | [timestamp]
+
+EVENT 8 — Approval Routing
+  Phase badge: APPROVAL ROUTING (pink)
+  Icon: pink routing/flow icon
+  Title: "Approval Routing — Step [N] of [N] · [current status]"
+  Detail:
+    Rule: RTE-001 — Approval Chain Routing
+    Routing rule applied: [rule name]
+    Approval chain:
+      Step 1: AP Manager — Assigned to: David Chen · 
+              SLA: 18h remaining · Status: Awaiting decision
+      Step 2: Finance Director — Pending Step 1 completion
+    FIELD CHANGES TABLE:
+      invoiceStatus  | Pending    | Awaiting Approval
+      assignedTo     | —          | David Chen
+      approvalStep   | —          | 1 of 2
+      slaDeadline    | —          | [timestamp]
+
+EVENT 9+ — User Actions (one entry per action taken)
+  Phase badge: APPROVAL ROUTING (pink)
+  Icon: user avatar
+  Title: "[User name] — [action: Approved / Rejected / Delegated / 
+          Requested Info / Added Comment]"
+  Detail:
+    Actor: [Full name] | [Role] | [Email]
+    Action: Approved | Rejected | Delegated to [name] | 
+            Requested info from [name]
+    Timestamp: [exact date + time]
+    Justification / Note: "[text entered by user]"
+    FIELD CHANGES TABLE:
+      invoiceStatus  | Awaiting Approval | Approved
+      approvedBy     | —                 | David Chen
+      approvedAt     | —                 | [timestamp]
+      approvalStep   | 1 of 2            | 2 of 2
+
+EVENT N — Lock Events (interspersed chronologically)
+  Phase badge: SYSTEM (grey)
+  Icon: padlock icon
+  Title: "Invoice locked by [user]" | "Lock released" | 
+         "Lock expired" | "Lock taken over by [user]"
+  Detail: minimal — just actor + timestamp
+
+FINAL EVENT — Payment (when invoice reaches paid status)
+  Phase badge: PAID (green)
+  Icon: green checkmark/payment icon
+  Title: "Invoice Paid — [amount] [currency]"
+  Detail:
+    Payment date: [date]
+    Payment method: ACH | Wire | SEPA | Check
+    Payment reference: [bank reference number]
+    Paid by: [ERP system name] (payments always executed in ERP)
+    FIELD CHANGES TABLE:
+      invoiceStatus   | Approved  | Paid
+      paymentDate     | —         | [date]
+      paymentRef      | —         | [reference]
+      paymentMethod   | —         | ACH
+
+---
+
+### 2.4 Full Audit filter bar
+
+Above the Full Audit event list, show a filter bar:
+
+  [All Events ▾] [All Phases ▾] [Date Range ▾] [🔍 Search events]
+
+"All Events" dropdown options:
+  All Events | Field Changes | Rule Evaluations | 
+  User Actions | System Events | Exceptions | Lock Events
+
+"All Phases" dropdown options:
+  All Phases | Validation | Matching | Coding | 
+  Variance | Auto-Approval | Approval Routing | Payment
+
+---
+
+### 2.5 Remove duplicate / misplaced elements
+
+- Remove the small "Rules Only mode — deterministic rule 
+  evaluation..." grey note that currently appears INSIDE 
+  the Invoice Journey timeline. It belongs only in the 
+  mode banner at the top (Section 2.1).
+  
+- The right-side rule results mini-panel should only appear 
+  in the Invoice Journey view. It must NOT appear in the 
+  Full Audit view — the Full Audit has its own inline 
+  rule result detail per event.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. DESIGN CONSISTENCY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Primary pink: #FA1468
+- Font: Inter
+- Border radius: 8px on cards
+- Muted text: #6B7280
+- Success green: #16A34A
+- Warning amber: #F59E0B  
+- Danger red: #E53935
+- Link blue: #1F84FF
+- Do not change any other tabs on the invoice detail page
+  (Summary, Invoice Details, Line Items, Tax Summary, 
+  Other Charges, Attachments, Supplier Contacts, 
+  Approvals, Comments)
+- Do not change the invoice header (INV number, status 
+  badge, Express/Urgent badge, supplier name, amount, 
+  due date)
+- Do not change the Awaiting your decision action bar
+  (Delegate, Request Info, Reject, Approve buttons)
+- Preserve all existing mock data — update only the 
+  structure and layout of the components described above

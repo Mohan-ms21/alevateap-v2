@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,9 +46,14 @@ interface ActiveUser {
   id: string;
   name: string;
   initials: string;
-  action: "viewing" | "editing" | "approving";
+  action: "viewing" | "editing" | "approving" | "locked";
   since: string;
 }
+
+type LockState =
+  | { state: "unlocked" }
+  | { state: "locked-by-me" }
+  | { state: "locked-by-other"; firstName: string; fullName: string; minutesAgo: number };
 
 interface InvoiceHeader {
   source: string;
@@ -616,15 +622,41 @@ export default function InvoiceDetail() {
   const [activeTab, setActiveTab] = useState("summary");
   const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
+  const [auditFilter, setAuditFilter] = useState("");
+  const [auditPhaseFilter, setAuditPhaseFilter] = useState("all");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const { aiMode } = useSettings();
 
 
+  const { toast } = useToast();
+  const [lockState, setLockState] = useState<LockState>({
+    state: "locked-by-other", firstName: "David", fullName: "David Chen", minutesAgo: 5
+  });
+
   const activeUsers: ActiveUser[] = [
     { id: "1", name: "Maria Garcia", initials: "MG", action: "viewing", since: "2 min ago" },
     { id: "2", name: "David Chen", initials: "DC", action: "approving", since: "5 min ago" },
   ];
+
+  const handleReleaseLock = () => {
+    setLockState({ state: "unlocked" });
+    toast({ title: "Invoice lock released", description: "Other users can now take action on this invoice." });
+    // TODO: log "Invoice lock released by [user]" to audit trail
+  };
+
+  const handleRequestAccess = () => {
+    const holderName = lockState.state === "locked-by-other" ? lockState.fullName : "the lock holder";
+    toast({ title: "Access request sent", description: `A notification has been sent to ${holderName}.` });
+    // TODO: log "Access request sent" to audit trail
+  };
+
+  const handleTakeOverLock = () => {
+    const prevHolder = lockState.state === "locked-by-other" ? lockState.fullName : "previous holder";
+    setLockState({ state: "locked-by-me" });
+    toast({ title: "Lock acquired", description: `You have taken over the lock from ${prevHolder}.` });
+    // TODO: log "Invoice lock taken over by [current user] from [previous holder]" to audit trail (amber icon)
+  };
 
   const invoiceList: InvoiceListItem[] = [
     { id: "INV-2024-0040", invoiceNumber: "INV-2024-0040", supplierName: "Tech Solutions", amount: 1250.00, status: "Approved" },
@@ -992,12 +1024,12 @@ export default function InvoiceDetail() {
   ];
 
   const rulesOnlyJourney: JourneyStep[] = [
-    { id: "dq", step: "Data Quality", status: "completed", timestamp: "2024-03-15 09:12", description: "3 rules \u00b7 All passed", icon: FileCheck },
-    { id: "match", step: "Matching", status: "completed", timestamp: "2024-03-15 09:12", description: "2 rules \u00b7 PO match validated", icon: Target },
-    { id: "coding", step: "Coding", status: "completed", timestamp: "2024-03-15 09:12", description: "3 rules \u00b7 GL coded from PO", icon: Calculator },
-    { id: "variance", step: "Variance", status: "exception", timestamp: "2024-03-15 09:12", description: "1 rule failed \u00b7 Price +24%", icon: AlertTriangle },
-    { id: "autoapproval", step: "Auto-Approval", status: "completed", timestamp: "2024-03-15 09:12", description: "3 rules \u00b7 Not eligible", icon: Shield },
-    { id: "routing", step: "Approval Routing", status: "current", timestamp: "2024-03-15 09:12", description: "Step 1 of 2 \u00b7 Awaiting AP Manager", icon: Users },
+    { id: "validation", step: "Validation", status: "completed", timestamp: "2024-01-15 14:30", description: "3 rules \u00b7 All passed", icon: FileCheck },
+    { id: "match", step: "Matching", status: "completed", timestamp: "2024-01-15 14:31", description: "1 rule \u00b7 PO match validated", icon: Target },
+    { id: "coding", step: "Coding", status: "completed", timestamp: "2024-01-15 14:32", description: "1 rule \u00b7 GL coded from PO", icon: Calculator },
+    { id: "variance", step: "Variance", status: "exception", timestamp: "2024-01-15 14:33", description: "1 rule failed \u00b7 Price +24%", icon: AlertTriangle },
+    { id: "autoapproval", step: "Auto-Approval", status: "completed", timestamp: "2024-01-15 14:34", description: "1 rule \u00b7 Not eligible", icon: Shield },
+    { id: "routing", step: "Approval Routing", status: "current", timestamp: "2024-01-15 14:35", description: "Step 1 of 2 \u00b7 Awaiting AP Manager", icon: Users },
   ];
 
   const aiAgentsJourney: JourneyStep[] = [
@@ -1044,35 +1076,84 @@ export default function InvoiceDetail() {
     <div className="flex flex-col h-full">
       {activeUsers.length > 0 && (
         <div className="bg-blue-50 dark:bg-blue-950/30 border-b border-blue-200 dark:border-blue-800 px-6 py-2" data-testid="banner-active-users">
-          <div className="container mx-auto flex items-center justify-between">
+          <div className="container mx-auto flex items-center justify-between gap-4 flex-wrap">
+            {/* Left: Active Users */}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1 text-blue-700 dark:text-blue-300">
                 <Eye className="h-4 w-4" />
-                <span className="text-sm font-medium">Active Users:</span>
+                <span className="text-sm font-medium">Active:</span>
               </div>
-              <div className="flex items-center gap-2">
-                {activeUsers.map((user) => (
-                  <Tooltip key={user.id}>
-                    <TooltipTrigger asChild>
-                      <div className="flex items-center gap-1.5 bg-blue-100 dark:bg-blue-900/50 px-2 py-1 rounded-full">
-                        <Avatar className="h-5 w-5 border-2 border-blue-300">
-                          <AvatarFallback className="text-[10px] bg-blue-500 text-white">{user.initials}</AvatarFallback>
-                        </Avatar>
-                        <span className="text-xs font-medium text-blue-800 dark:text-blue-200">{user.name}</span>
-                        <Badge variant="outline" className={`text-[10px] h-4 ${user.action === "editing" ? "border-amber-500 text-amber-600" : user.action === "approving" ? "border-green-500 text-green-600" : "border-blue-400 text-blue-600"}`}>
-                          {user.action}
-                        </Badge>
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{user.name} is {user.action} this invoice</p>
-                      <p className="text-xs text-muted-foreground">Since {user.since}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                ))}
+              <div className="flex items-center gap-2 flex-wrap">
+                {activeUsers.map((user) => {
+                  const pillClass = user.action === "locked"
+                    ? "bg-red-100 dark:bg-red-900/30 border border-red-200"
+                    : user.action === "approving"
+                    ? "bg-amber-100 dark:bg-amber-900/30 border border-amber-200"
+                    : "bg-blue-100 dark:bg-blue-900/30 border border-blue-200";
+                  const labelClass = user.action === "locked"
+                    ? "bg-red-200 text-red-700 dark:bg-red-800 dark:text-red-200"
+                    : user.action === "approving"
+                    ? "bg-amber-200 text-amber-700 dark:bg-amber-800 dark:text-amber-200"
+                    : "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300";
+                  return (
+                    <Tooltip key={user.id}>
+                      <TooltipTrigger asChild>
+                        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full ${pillClass}`}>
+                          <Avatar className="h-5 w-5">
+                            <AvatarFallback className="text-[10px] bg-blue-500 text-white">{user.initials}</AvatarFallback>
+                          </Avatar>
+                          <span className="text-xs font-medium text-foreground">{user.name}</span>
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${labelClass}`}>{user.action}</span>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{user.name} is {user.action} this invoice</p>
+                        <p className="text-xs text-muted-foreground">Since {user.since}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                })}
               </div>
             </div>
-            <p className="text-xs text-blue-600 dark:text-blue-400">Changes made by others will be synced automatically</p>
+
+            {/* Right: Lock Status */}
+            <div className="flex items-center gap-2" data-testid="lock-status">
+              {lockState.state === "unlocked" && (
+                <>
+                  <Lock className="h-4 w-4 text-muted-foreground" strokeWidth={1.5} />
+                  <span className="text-xs text-muted-foreground">Available for action</span>
+                </>
+              )}
+              {lockState.state === "locked-by-me" && (
+                <>
+                  <Lock className="h-4 w-4" style={{ color: "#FA1468" }} />
+                  <span className="text-xs font-medium" style={{ color: "#FA1468" }}>You have this invoice locked</span>
+                  <Button variant="outline" size="sm" className="h-7 text-xs" onClick={handleReleaseLock} data-testid="button-release-lock">
+                    Release Lock
+                  </Button>
+                </>
+              )}
+              {lockState.state === "locked-by-other" && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Lock className="h-4 w-4 text-amber-500" />
+                  <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">
+                    {lockState.firstName} is reviewing · locked {lockState.minutesAgo}m ago
+                  </span>
+                  {lockState.minutesAgo > 15 && (
+                    <span className="text-xs text-destructive font-medium">Lock may be inactive</span>
+                  )}
+                  {lockState.minutesAgo > 15 ? (
+                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={handleTakeOverLock} data-testid="button-takeover-lock">
+                      Take Over Lock
+                    </Button>
+                  ) : (
+                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={handleRequestAccess} data-testid="button-request-access">
+                      Request Access
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -1261,6 +1342,8 @@ export default function InvoiceDetail() {
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                     auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
+                    auditFilter={auditFilter} setAuditFilter={setAuditFilter}
+                    auditPhaseFilter={auditPhaseFilter} setAuditPhaseFilter={setAuditPhaseFilter}
                     highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
                     processingMode={processingMode}
                     activeTab={activeTab} setActiveTab={setActiveTab}
@@ -1282,6 +1365,8 @@ export default function InvoiceDetail() {
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                   selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
                   auditViewMode={auditViewMode} setAuditViewMode={setAuditViewMode} invoiceJourney={invoiceJourney}
+                  auditFilter={auditFilter} setAuditFilter={setAuditFilter}
+                  auditPhaseFilter={auditPhaseFilter} setAuditPhaseFilter={setAuditPhaseFilter}
                   highlightedLineIds={highlightedLineIds} setHighlightedLineIds={setHighlightedLineIds}
                   processingMode={processingMode}
                   activeTab={activeTab} setActiveTab={setActiveTab}
@@ -1292,10 +1377,12 @@ export default function InvoiceDetail() {
 
             <div className={`flex-shrink-0 border-l flex flex-col bg-background transition-all duration-200 overflow-hidden ${showAISidebar ? 'w-[300px]' : 'w-0'}`}>
               <div className="w-[300px] h-full overflow-y-auto thin-scrollbar flex flex-col">
-                <IntelligencePanel
-                  processingMode={processingMode}
-                  onViewReasoning={() => setActiveTab("audit")}
-                />
+                {!(activeTab === "audit" && auditViewMode === "full") && (
+                  <IntelligencePanel
+                    processingMode={processingMode}
+                    onViewReasoning={() => setActiveTab("audit")}
+                  />
+                )}
                 <QuickActionsPanel
                   commentsCount={comments.length}
                   newCommentsCount={comments.filter(c => c.isInternal).length}
@@ -1414,6 +1501,10 @@ interface InvoiceContentProps {
   setSelectedInsertPosition: (value: number) => void;
   auditViewMode: "journey" | "full";
   setAuditViewMode: (mode: "journey" | "full") => void;
+  auditFilter: string;
+  setAuditFilter: (f: string) => void;
+  auditPhaseFilter: string;
+  setAuditPhaseFilter: (f: string) => void;
   invoiceJourney: JourneyStep[];
   highlightedLineIds: string[] | null;
   setHighlightedLineIds: (lineIds: string[] | null) => void;
@@ -1478,37 +1569,65 @@ function IntelligencePanel({
             <p className="text-xs text-muted-foreground">
               Invoice processed by Business Rules Engine. No AI inference applied.
             </p>
-            <div className="space-y-1.5">
-              {[
-                { id: "DQ-001", name: "Mandatory Field Validation", result: "pass" },
-                { id: "MAT-001", name: "PO Match Check", result: "pass" },
-                { id: "VAR-001", name: "Price Tolerance (\u00b15%)", result: "fail" },
-                { id: "AUT-001", name: "Auto-Approval Eligibility", result: "fail" },
-                { id: "RTE-001", name: "Approval Chain Routing", result: "pass" },
-              ].map((r, i) => (
-                <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-muted/40 border text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-muted-foreground text-[10px]">{r.id}</span>
-                    <span>{r.name}</span>
-                  </div>
-                  <Badge variant="outline"
-                    className={`text-[10px] h-5 ${r.result === "pass"
-                      ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30"
-                      : "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30"}`}>
-                    {r.result === "pass"
-                      ? <CheckCircle className="h-2.5 w-2.5 mr-0.5" />
-                      : <AlertCircle className="h-2.5 w-2.5 mr-0.5" />}
-                    {r.result.toUpperCase()}
-                  </Badge>
+            {[
+              {
+                label: "VALIDATION",
+                rules: [
+                  { id: "DQ-001", name: "Mandatory Field Validation", result: "pass" },
+                  { id: "DQ-002", name: "Currency Validity", result: "pass" },
+                  { id: "DQ-003", name: "Supplier Active Status", result: "pass" },
+                ],
+              },
+              {
+                label: "MATCHING",
+                rules: [
+                  { id: "MAT-001", name: "PO Match Check", result: "pass" },
+                ],
+              },
+              {
+                label: "VARIANCE",
+                rules: [
+                  { id: "VAR-001", name: "Price Tolerance (\u00b15%)", result: "fail" },
+                ],
+              },
+              {
+                label: "AUTO-APPROVAL",
+                rules: [
+                  { id: "AUT-001", name: "Auto-Approval Eligibility", result: "fail" },
+                ],
+              },
+              {
+                label: "APPROVAL ROUTING",
+                rules: [
+                  { id: "RTE-001", name: "Approval Chain Routing", result: "pass" },
+                ],
+              },
+            ].map((group) => (
+              <div key={group.label} className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-[10px] font-semibold text-muted-foreground tracking-widest shrink-0">{group.label}</span>
+                  <div className="h-px flex-1 bg-border" />
                 </div>
-              ))}
-            </div>
-            <div className="flex items-center gap-2 p-2.5 rounded-md bg-slate-50 dark:bg-slate-900/40 border">
-              <CheckSquare className="h-3.5 w-3.5 text-slate-500 flex-shrink-0" />
-              <p className="text-[10px] text-muted-foreground">
-                Rules Only mode — deterministic evaluation. No AI inference or agent reasoning applied.
-              </p>
-            </div>
+                {group.rules.map((r, i) => (
+                  <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded bg-muted/40 border text-xs hover-elevate cursor-pointer" data-testid={`rule-row-${r.id}`}>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-muted-foreground text-[10px] shrink-0">{r.id}</span>
+                      <span className="truncate">{r.name}</span>
+                    </div>
+                    <Badge variant="outline"
+                      className={`text-[10px] h-5 shrink-0 gap-0.5 ${r.result === "pass"
+                        ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30"
+                        : "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30"}`}>
+                      {r.result === "pass"
+                        ? <CheckCircle className="h-2.5 w-2.5" />
+                        : <AlertCircle className="h-2.5 w-2.5" />}
+                      {r.result.toUpperCase()}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         ) : (
           <>
@@ -1730,7 +1849,9 @@ function InvoiceContent({
   invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, supplierContacts, approvalChain,
   comments, onAddComment, onAddReply, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
-  auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds, processingMode,
+  auditViewMode, setAuditViewMode, invoiceJourney,
+  auditFilter, setAuditFilter, auditPhaseFilter, setAuditPhaseFilter,
+  highlightedLineIds, setHighlightedLineIds, processingMode,
   activeTab, setActiveTab, chatTab, setChatTab,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
@@ -1779,6 +1900,7 @@ function InvoiceContent({
   // Inline reply state
   const [replyingToId, setReplyingToId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [auditEventFilter, setAuditEventFilter] = useState("all");
 
   const handleReply = (comment: Comment) => {
     const prefix = `@${comment.user.split(' ')[0]} `;
@@ -2789,6 +2911,18 @@ function InvoiceContent({
           {activeTab === "audit" && (
                       <Card data-testid="card-audit-trail" id="section-audit" style={{ scrollMarginTop: "140px" }}>
             <CardHeader className="pb-3">
+              {/* Processing Mode Banner — stamped at time of processing, immutable */}
+              {processingMode === "rules-only" && (
+                <div className="flex items-center gap-2 px-3 py-2 mb-3 rounded-md bg-gray-100 dark:bg-gray-800/50 border text-xs text-muted-foreground" data-testid="banner-processing-mode">
+                  <CheckSquare className="h-3.5 w-3.5 text-gray-500 flex-shrink-0" />
+                  <span>
+                    <span className="font-semibold text-gray-700 dark:text-gray-300">Rules Only</span>
+                    {" — Deterministic rule evaluation. No AI inference or agent reasoning applied to this invoice."}
+                  </span>
+                </div>
+              )}
+              {/* TODO: AI Assisted mode banner — amber background, show AI confidence scores and recommendation alongside each relevant audit step. Human confirmation required for every action. */}
+              {/* TODO: AI Agents mode banner — indigo background, show agent chain-of-thought reasoning, agent confidence thresholds, and autonomous actions taken with human-in-the-loop checkpoints. */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div>
                 <div className="flex items-center gap-1 border rounded-md p-0.5">
@@ -2842,286 +2976,284 @@ function InvoiceContent({
                     );
                   })}
                 </div>
-              ) : (
-                <div className="space-y-1" data-testid="full-audit-view">
-                  {processingMode === "rules-only" && (
-                    <div className="flex items-center gap-2 p-2.5 mb-3 rounded-md bg-slate-50 dark:bg-slate-900/40 border text-xs text-muted-foreground">
-                      <CheckSquare className="h-3.5 w-3.5 flex-shrink-0" />
-                      Rules Only mode — deterministic rule evaluation. No AI inference applied to this invoice.
-                    </div>
-                  )}
-                  {auditTrail.map((event, idx) => (
-                    <div key={idx} data-testid={`audit-event-${idx}`}>
-                      <div className={`flex gap-3 p-2 rounded-md ${event.agentActions && processingMode !== "rules-only" ? 'hover-elevate cursor-pointer' : ''}`} onClick={() => event.agentActions && processingMode !== "rules-only" && toggleAgentAction(event.timestamp)}>
-                        <div className="flex flex-col items-center">
-                          <div className={`rounded-full p-1.5 bg-muted ${event.color}`}>
-                            <event.icon className="h-3 w-3" />
-                          </div>
-                          {idx < auditTrail.length - 1 && <div className="w-0.5 flex-1 bg-border mt-1 min-h-[20px]" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-sm font-medium truncate">{event.event}</p>
-                            {event.agentActions && processingMode !== "rules-only" && (
-                              <div className="flex items-center gap-2">
-                                <Badge variant="secondary" className="text-xs">{event.agentActions[0].duration}</Badge>
-                                {expandedAgentActions.includes(event.timestamp) ? 
-                                  <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" /> : 
-                                  <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                                }
-                              </div>
-                            )}
-                          </div>
-                          <p className="text-xs text-muted-foreground">{event.timestamp}</p>
-                        </div>
+              ) : (() => {
+                type FullAuditEvent = {
+                  id: string;
+                  phase: string;
+                  phaseKey: string;
+                  phaseColor: string;
+                  icon: React.ElementType;
+                  iconBg: string;
+                  event: string;
+                  actor: string;
+                  timestamp: string;
+                  outcome: "pass" | "fail" | "warning" | "info" | "pending";
+                  detail: string;
+                  eventType: "system" | "rule-evaluations" | "field-changes" | "exceptions" | "user-actions" | "lock";
+                  rules?: { id: string; name: string; result: "pass" | "fail" | "warning" }[];
+                  fieldChanges?: { field: string; before: string; after: string }[];
+                };
+                const fullAuditEvents: FullAuditEvent[] = [
+                  {
+                    id: "evt-1", phase: "Ingestion", phaseKey: "ingestion", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+                    icon: Mail, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                    event: "Invoice Received", actor: "System", timestamp: "2024-01-15 14:28:42", outcome: "info",
+                    detail: "Invoice submitted via supplier portal. Assigned ID INV-2024-0042.",
+                  },
+                  {
+                    id: "evt-2", phase: "Ingestion", phaseKey: "ingestion", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+                    icon: FileText, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                    event: "Data Extracted", actor: "System", timestamp: "2024-01-15 14:28:55", outcome: "info",
+                    detail: "Structured invoice data parsed from submission. 12 header fields, 4 line items captured.",
+                  },
+                  {
+                    id: "evt-3", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: FileCheck, iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300",
+                    event: "Data Quality Check Passed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:10", outcome: "pass",
+                    detail: "All mandatory fields present and valid. 3 data quality rules evaluated.",
+                    rules: [
+                      { id: "DQ-001", name: "Mandatory Fields", result: "pass" },
+                      { id: "DQ-002", name: "Currency Validity", result: "pass" },
+                      { id: "DQ-003", name: "Supplier Active Status", result: "pass" },
+                    ],
+                  },
+                  {
+                    id: "evt-4", phase: "Matching", phaseKey: "matching", eventType: "rule-evaluations" as const, phaseColor: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
+                    icon: Target, iconBg: "bg-cyan-100 text-cyan-600 dark:bg-cyan-900/40 dark:text-cyan-300",
+                    event: "PO Match Completed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:22", outcome: "pass",
+                    detail: "2-way PO match against PO-2024-0198. Quantities aligned. Unit prices checked.",
+                    rules: [
+                      { id: "MAT-001", name: "PO Reference Check", result: "pass" },
+                      { id: "MAT-002", name: "Quantity Tolerance (±2%)", result: "pass" },
+                    ],
+                  },
+                  {
+                    id: "evt-5", phase: "Coding & Allocation", phaseKey: "coding", eventType: "field-changes" as const, phaseColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
+                    icon: Calculator, iconBg: "bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300",
+                    event: "GL Coding Applied", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:35", outcome: "pass",
+                    detail: "GL accounts auto-assigned from PO coding template.",
+                    rules: [{ id: "COD-001", name: "PO-driven GL Coding", result: "pass" }],
+                    fieldChanges: [
+                      { field: "GL Account", before: "—", after: "6100-IT-Equipment" },
+                      { field: "Cost Center", before: "—", after: "CC-ENG-042" },
+                      { field: "Project Code", before: "—", after: "PRJ-2024-Q1" },
+                    ],
+                  },
+                  {
+                    id: "evt-6", phase: "Variance & Exceptions", phaseKey: "variance", eventType: "exceptions" as const, phaseColor: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+                    icon: AlertTriangle, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
+                    event: "Variance Detected", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:48", outcome: "warning",
+                    detail: "Unit price 24% above PO price. Exceeds 5% tolerance threshold.",
+                    rules: [{ id: "VAR-001", name: "Price Tolerance (±5%)", result: "fail" }],
+                    fieldChanges: [
+                      { field: "Invoice Unit Price", before: "—", after: "$310.00" },
+                      { field: "PO Unit Price", before: "—", after: "$250.00" },
+                      { field: "Variance %", before: "—", after: "+24.0%" },
+                    ],
+                  },
+                  {
+                    id: "evt-7", phase: "Variance & Exceptions", phaseKey: "variance", eventType: "exceptions" as const, phaseColor: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+                    icon: AlertCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
+                    event: "Exception Raised", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:49", outcome: "fail",
+                    detail: "Price variance exception created. Routed for manual review as per exception policy.",
+                  },
+                  {
+                    id: "evt-8", phase: "Auto-Approval", phaseKey: "auto-approval", eventType: "rule-evaluations" as const, phaseColor: "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
+                    icon: Shield, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
+                    event: "Auto-Approval Ineligible", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:52", outcome: "warning",
+                    detail: "Invoice does not meet auto-approval criteria. Open exception blocks autonomous approval.",
+                    rules: [{ id: "AUT-001", name: "Auto-Approval Eligibility", result: "fail" }],
+                  },
+                  {
+                    id: "evt-9", phase: "Approval Routing", phaseKey: "routing", eventType: "rule-evaluations" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: GitBranch, iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300",
+                    event: "Approval Route Created", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:55", outcome: "info",
+                    detail: "2-step approval chain assigned. Step 1: AP Manager. Step 2: Finance Director.",
+                    rules: [{ id: "RTE-001", name: "Approval Chain Routing", result: "pass" }],
+                  },
+                ];
+
+                const phaseOptions = [
+                  { value: "all", label: "All Phases" },
+                  { value: "ingestion", label: "Ingestion" },
+                  { value: "validation", label: "Data Quality" },
+                  { value: "matching", label: "Matching" },
+                  { value: "coding", label: "Coding & Allocation" },
+                  { value: "variance", label: "Variance & Exceptions" },
+                  { value: "auto-approval", label: "Auto-Approval" },
+                  { value: "routing", label: "Approval Routing" },
+                ];
+
+                const filteredEvents = fullAuditEvents.filter(e => {
+                  const matchesPhase = auditPhaseFilter === "all" || e.phaseKey === auditPhaseFilter;
+                  const matchesEventType = auditEventFilter === "all" || e.eventType === auditEventFilter;
+                  const matchesSearch = !auditFilter ||
+                    e.event.toLowerCase().includes(auditFilter.toLowerCase()) ||
+                    e.actor.toLowerCase().includes(auditFilter.toLowerCase()) ||
+                    e.detail.toLowerCase().includes(auditFilter.toLowerCase());
+                  return matchesPhase && matchesEventType && matchesSearch;
+                });
+
+                const outcomeIcon = (o: FullAuditEvent["outcome"]) => {
+                  if (o === "pass") return <CheckCircle className="h-3 w-3 text-green-600" />;
+                  if (o === "fail") return <AlertCircle className="h-3 w-3 text-red-500" />;
+                  if (o === "warning") return <AlertTriangle className="h-3 w-3 text-amber-500" />;
+                  return null;
+                };
+                const outcomeBadgeClass = (o: FullAuditEvent["outcome"]) => {
+                  if (o === "pass") return "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30";
+                  if (o === "fail") return "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30";
+                  if (o === "warning") return "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/30";
+                  return "border-muted text-muted-foreground";
+                };
+                const outcomeLabel = (o: FullAuditEvent["outcome"]) => {
+                  if (o === "pass") return "PASS";
+                  if (o === "fail") return "FAIL";
+                  if (o === "warning") return "WARN";
+                  return "INFO";
+                };
+
+                return (
+                  <div className="space-y-3" data-testid="full-audit-view">
+                    {/* Filter bar */}
+                    <div className="flex items-center gap-2 flex-wrap" data-testid="audit-filter-bar">
+                      <select
+                        value={auditEventFilter}
+                        onChange={e => setAuditEventFilter(e.target.value)}
+                        data-testid="select-audit-event-type"
+                        className="h-8 text-xs rounded-md border bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring"
+                      >
+                        {[
+                          { value: "all", label: "All Events" },
+                          { value: "field-changes", label: "Field Changes" },
+                          { value: "rule-evaluations", label: "Rule Evaluations" },
+                          { value: "user-actions", label: "User Actions" },
+                          { value: "system", label: "System Events" },
+                          { value: "exceptions", label: "Exceptions" },
+                          { value: "lock", label: "Lock Events" },
+                        ].map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                      <select
+                        value={auditPhaseFilter}
+                        onChange={e => setAuditPhaseFilter(e.target.value)}
+                        data-testid="select-audit-phase"
+                        className="h-8 text-xs rounded-md border bg-background px-2 focus:outline-none focus:ring-1 focus:ring-ring"
+                      >
+                        {phaseOptions.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      </select>
+                      <div className="relative flex-1 min-w-[140px]">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                        <input
+                          type="text"
+                          placeholder="Search events…"
+                          value={auditFilter}
+                          onChange={e => setAuditFilter(e.target.value)}
+                          data-testid="input-audit-search"
+                          className="w-full pl-8 pr-3 h-8 text-xs rounded-md border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                        />
                       </div>
-                      
-                      {/* Explainable AI - Agent Actions Detail Panel */}
-                      {event.agentActions && expandedAgentActions.includes(event.timestamp) && processingMode !== "rules-only" && (
-                        <div className="ml-8 mt-2 mb-4 space-y-3">
-                          {event.agentActions.map((action, actionIdx) => {
-                            const getAgentTypeColor = () => {
-                              switch (action.agentType) {
-                                case "extraction": return "text-purple-600 bg-purple-50 dark:bg-purple-950/30";
-                                case "matching": return "text-cyan-600 bg-cyan-50 dark:bg-cyan-950/30";
-                                case "coding": return "text-violet-600 bg-violet-50 dark:bg-violet-950/30";
-                                case "validation": return "text-amber-600 bg-amber-50 dark:bg-amber-950/30";
-                                case "routing": return "text-blue-600 bg-blue-50 dark:bg-blue-950/30";
-                                case "approval": return "text-green-600 bg-green-50 dark:bg-green-950/30";
-                                default: return "text-gray-600 bg-gray-50 dark:bg-gray-950/30";
-                              }
-                            };
-                            const getPhaseIcon = (phase: string) => {
-                              switch (phase) {
-                                case "perceive": return <Eye className="h-3 w-3" />;
-                                case "analyze": return <Brain className="h-3 w-3" />;
-                                case "reason": return <Lightbulb className="h-3 w-3" />;
-                                case "decide": return <Target className="h-3 w-3" />;
-                                case "act": return <Zap className="h-3 w-3" />;
-                                case "learn": return <RefreshCw className="h-3 w-3" />;
-                                default: return <Bot className="h-3 w-3" />;
-                              }
-                            };
-                            const getPhaseLabel = (phase: string) => {
-                              switch (phase) {
-                                case "perceive": return "Perceiving";
-                                case "analyze": return "Analyzing";
-                                case "reason": return "Reasoning";
-                                case "decide": return "Deciding";
-                                case "act": return "Acting";
-                                case "learn": return "Learning";
-                                default: return phase;
-                              }
-                            };
-                            const confidenceColor = action.confidence >= action.confidenceThreshold 
-                              ? "text-green-600 bg-green-100 dark:bg-green-950/50" 
-                              : "text-amber-600 bg-amber-100 dark:bg-amber-950/50";
-                            
-                            return (
-                              <div key={actionIdx} className={`border rounded-lg overflow-hidden ${getAgentTypeColor()}`} data-testid={`agent-action-${actionIdx}`}>
-                                {/* Agent Header */}
-                                <div className="p-3 border-b bg-white/50 dark:bg-black/20">
-                                  <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2">
-                                      <div className={`p-1.5 rounded-md ${getAgentTypeColor()}`}>
-                                        <Bot className="h-4 w-4" />
-                                      </div>
-                                      <div>
-                                        <span className="text-sm font-semibold">{action.agentName}</span>
-                                        <p className="text-xs text-muted-foreground">{action.action}</p>
-                                      </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                      {action.status === "human_required" && (
-                                        <Badge className="bg-amber-500 text-white text-xs gap-1">
-                                          <Users className="h-3 w-3" />
-                                          Human Review
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{filteredEvents.length} of {fullAuditEvents.length}</span>
+                    </div>
+
+                    {/* Event list */}
+                    {filteredEvents.length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-6">No events match the current filters.</p>
+                    ) : (
+                      <div className="space-y-0">
+                        {filteredEvents.map((evt, idx) => (
+                          <div key={evt.id} data-testid={`audit-event-${evt.id}`}>
+                            <div className="flex gap-3 py-3">
+                              {/* Timeline line + icon */}
+                              <div className="flex flex-col items-center flex-shrink-0">
+                                <div className={`rounded-full p-1.5 ${evt.iconBg}`}>
+                                  <evt.icon className="h-3.5 w-3.5" />
+                                </div>
+                                {idx < filteredEvents.length - 1 && (
+                                  <div className="w-0.5 flex-1 bg-border mt-1 min-h-[24px]" />
+                                )}
+                              </div>
+
+                              {/* Content */}
+                              <div className="flex-1 min-w-0 pb-1">
+                                {/* Header row */}
+                                <div className="flex items-start justify-between gap-2 flex-wrap">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-sm font-medium">{evt.event}</p>
+                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${evt.phaseColor}`}>{evt.phase}</span>
+                                    {evt.outcome !== "info" && evt.outcome !== "pending" && (
+                                      <Badge variant="outline" className={`text-[10px] h-5 gap-0.5 ${outcomeBadgeClass(evt.outcome)}`}>
+                                        {outcomeIcon(evt.outcome)}
+                                        {outcomeLabel(evt.outcome)}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-muted-foreground whitespace-nowrap">{evt.timestamp}</p>
+                                </div>
+
+                                {/* Actor */}
+                                <p className="text-xs text-muted-foreground mt-0.5">{evt.actor}</p>
+
+                                {/* Detail */}
+                                <p className="text-xs text-muted-foreground/80 mt-1">{evt.detail}</p>
+
+                                {/* Rules applied */}
+                                {evt.rules && evt.rules.length > 0 && (
+                                  <div className="mt-2 space-y-1">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Rules Evaluated</p>
+                                    {evt.rules.map((r, ri) => (
+                                      <div key={ri} className="flex items-center justify-between px-2 py-1 rounded bg-muted/40 border text-xs">
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-mono text-[10px] text-muted-foreground">{r.id}</span>
+                                          <span>{r.name}</span>
+                                        </div>
+                                        <Badge variant="outline" className={`text-[10px] h-5 gap-0.5 ${
+                                          r.result === "pass" ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30" :
+                                          r.result === "fail" ? "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30" :
+                                          "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/30"
+                                        }`}>
+                                          {r.result === "pass" ? <CheckCircle className="h-2.5 w-2.5" /> : r.result === "fail" ? <AlertCircle className="h-2.5 w-2.5" /> : <AlertTriangle className="h-2.5 w-2.5" />}
+                                          {r.result.toUpperCase()}
                                         </Badge>
-                                      )}
-                                      <Badge variant="outline" className="text-xs">{action.duration}</Badge>
-                                    </div>
-                                  </div>
-                                </div>
-                                
-                                {/* Confidence Meter */}
-                                <div className="px-3 py-2 border-b bg-white/30 dark:bg-black/10">
-                                  <div className="flex items-center justify-between mb-1">
-                                    <span className="text-xs font-medium text-muted-foreground">Agent Confidence</span>
-                                    <div className="flex items-center gap-2">
-                                      <span className={`text-xs font-semibold px-2 py-0.5 rounded ${confidenceColor}`}>
-                                        {action.confidence}%
-                                      </span>
-                                      <span className="text-xs text-muted-foreground">
-                                        (threshold: {action.confidenceThreshold}%)
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div className="h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-                                    <div 
-                                      className={`h-full rounded-full transition-all ${action.confidence >= action.confidenceThreshold ? 'bg-green-500' : 'bg-amber-500'}`}
-                                      style={{ width: `${action.confidence}%` }}
-                                    />
-                                  </div>
-                                </div>
-                                
-                                {/* Chain of Thought */}
-                                <div className="p-3 bg-white/20 dark:bg-black/10">
-                                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
-                                    <Brain className="h-3 w-3" />
-                                    Chain of Thought
-                                  </p>
-                                  <div className="space-y-2">
-                                    {action.thoughtProcess.map((step, stepIdx) => (
-                                      <div key={stepIdx} className="flex gap-2 group">
-                                        <div className="flex flex-col items-center">
-                                          <div className={`rounded-full p-1 ${step.phase === "decide" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                                            {getPhaseIcon(step.phase)}
-                                          </div>
-                                          {stepIdx < action.thoughtProcess.length - 1 && (
-                                            <div className="w-0.5 flex-1 bg-border mt-1" />
-                                          )}
-                                        </div>
-                                        <div className="flex-1 pb-2">
-                                          <div className="flex items-center gap-2">
-                                            <Badge variant="outline" className="text-[10px] h-4 px-1.5 uppercase">
-                                              {getPhaseLabel(step.phase)}
-                                            </Badge>
-                                            {step.phase === "perceive" && (
-                                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-                                                T1 \u00b7 Your Data
-                                              </span>
-                                            )}
-                                            {(step.phase === "analyze" || step.phase === "reason") && (
-                                              <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                                                T2 \u00b7 AP Brain
-                                              </span>
-                                            )}
-                                          </div>
-                                          <p className="text-sm mt-1">{step.thought}</p>
-                                          {step.details && (
-                                            <p className="text-xs text-muted-foreground mt-0.5 font-mono bg-muted/50 px-2 py-1 rounded">
-                                              {step.details}
-                                            </p>
-                                          )}
-                                        </div>
                                       </div>
                                     ))}
                                   </div>
-                                </div>
-                                
-                                {/* Decision & Reasoning */}
-                                <div className="p-3 border-t bg-white/30 dark:bg-black/10">
-                                  <div className="flex items-start gap-2">
-                                    <div className="p-1 rounded bg-primary/10">
-                                      <Target className="h-3 w-3 text-primary" />
-                                    </div>
-                                    <div className="flex-1">
-                                      <p className="text-sm font-semibold">{action.decision}</p>
-                                      <p className="text-xs text-muted-foreground mt-1">{action.decisionReasoning}</p>
-                                    </div>
-                                  </div>
-                                </div>
-                                
-                                {/* Data Points Examined */}
-                                {action.dataPointsExamined.length > 0 && (
-                                  <div className="p-3 border-t bg-white/20 dark:bg-black/10">
-                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
-                                      <FileText className="h-3 w-3" />
-                                      Data Points Examined
-                                    </p>
-                                    <div className="grid grid-cols-2 gap-2">
-                                      {action.dataPointsExamined.map((dp, dpIdx) => (
-                                        <div key={dpIdx} className="flex items-center justify-between bg-muted/50 rounded px-2 py-1">
-                                          <span className="text-xs text-muted-foreground">{dp.label}</span>
-                                          <span className="text-xs font-mono font-medium">{dp.value}</span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
                                 )}
-                                
-                                {/* Rules Applied */}
-                                {action.rulesApplied.length > 0 && (
-                                  <div className="p-3 border-t bg-white/20 dark:bg-black/10">
-                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2 flex items-center gap-1">
-                                      <Shield className="h-3 w-3" />
-                                      Business Rules Applied
-                                    </p>
-                                    <div className="space-y-1">
-                                      {action.rulesApplied.map((rule, ruleIdx) => (
-                                        <div key={ruleIdx} className="flex items-center justify-between bg-muted/50 rounded px-2 py-1">
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-mono text-muted-foreground">{rule.ruleId}</span>
-                                            <span className="text-xs">{rule.ruleName}</span>
-                                          </div>
-                                          <Badge 
-                                            variant="outline" 
-                                            className={`text-[10px] ${
-                                              rule.result === "pass" ? "border-green-500 text-green-600 bg-green-50 dark:bg-green-950/30" :
-                                              rule.result === "fail" ? "border-red-500 text-red-600 bg-red-50 dark:bg-red-950/30" :
-                                              "border-amber-500 text-amber-600 bg-amber-50 dark:bg-amber-950/30"
-                                            }`}
-                                          >
-                                            {rule.result === "pass" ? <CheckCircle className="h-2.5 w-2.5 mr-0.5" /> : 
-                                             rule.result === "fail" ? <AlertCircle className="h-2.5 w-2.5 mr-0.5" /> :
-                                             <AlertTriangle className="h-2.5 w-2.5 mr-0.5" />}
-                                            {rule.result.toUpperCase()}
-                                          </Badge>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                                
-                                {/* Human-in-the-Loop Section */}
-                                {action.humanInterventionRequired && (
-                                  <div className="p-3 border-t bg-amber-50 dark:bg-amber-950/30">
-                                    <div className="flex items-start gap-2">
-                                      <div className="p-1 rounded bg-amber-100 dark:bg-amber-900/50">
-                                        <Users className="h-3 w-3 text-amber-600" />
-                                      </div>
-                                      <div className="flex-1">
-                                        <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">Human Review Required</p>
-                                        <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">{action.humanInterventionReason}</p>
-                                        {action.humanAction && (
-                                          <div className="mt-2 p-2 bg-white dark:bg-black/20 rounded border border-amber-200 dark:border-amber-800">
-                                            <div className="flex items-center gap-2 mb-1">
-                                              <CheckCircle className="h-3 w-3 text-green-600" />
-                                              <span className="text-xs font-medium text-green-700 dark:text-green-400">Human Action Taken</span>
-                                            </div>
-                                            <p className="text-xs">{action.humanAction.actionTaken}</p>
-                                            <p className="text-[10px] text-muted-foreground mt-1">
-                                              By {action.humanAction.actionBy} at {action.humanAction.actionAt}
-                                            </p>
-                                          </div>
-                                        )}
-                                        {action.learningFeedback && (
-                                          <div className="mt-2 p-2 bg-purple-50 dark:bg-purple-950/30 rounded border border-purple-200 dark:border-purple-800">
-                                            <div className="flex items-center gap-2 mb-1">
-                                              <RefreshCw className="h-3 w-3 text-purple-600" />
-                                              <span className="text-xs font-medium text-purple-700 dark:text-purple-400">Agent Learning</span>
-                                            </div>
-                                            <p className="text-xs">
-                                              {action.learningFeedback.wasCorrect 
-                                                ? "Decision validated - Agent confidence reinforced" 
-                                                : `Correction applied: ${action.learningFeedback.correction}`
-                                              }
-                                            </p>
-                                          </div>
-                                        )}
-                                      </div>
+
+                                {/* Field changes table */}
+                                {evt.fieldChanges && evt.fieldChanges.length > 0 && (
+                                  <div className="mt-2">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Field Changes</p>
+                                    <div className="border rounded-md overflow-hidden">
+                                      <table className="w-full text-xs">
+                                        <thead>
+                                          <tr className="bg-muted/50 border-b">
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Field</th>
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Before</th>
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">After</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {evt.fieldChanges.map((fc, fi) => (
+                                            <tr key={fi} className={fi < evt.fieldChanges!.length - 1 ? "border-b" : ""}>
+                                              <td className="px-2 py-1 text-muted-foreground">{fc.field}</td>
+                                              <td className="px-2 py-1 font-mono text-muted-foreground">{fc.before}</td>
+                                              <td className="px-2 py-1 font-mono font-medium">{fc.after}</td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
                                     </div>
                                   </div>
                                 )}
                               </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
           )}
