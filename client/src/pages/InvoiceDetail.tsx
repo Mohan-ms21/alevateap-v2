@@ -2476,9 +2476,10 @@ function InvoiceContent({
 
           {activeTab === "comments" && (
             <div className="max-w-4xl mx-auto space-y-4" data-testid="card-comments-full" id="section-comments">
+              {/* Header row */}
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-base font-medium">Comments ({comments.length})</h2>
-                <div className="flex items-center gap-1 border rounded-md p-0.5">
+                <div className="flex items-center gap-1 border rounded-md p-0.5 bg-muted/30">
                   <Button variant={chatTab === "all" ? "default" : "ghost"} size="sm" className="text-xs" onClick={() => setChatTab("all")} data-testid="button-comments-all">
                     All <span className="ml-1 text-[10px] opacity-60">{comments.length}</span>
                   </Button>
@@ -2498,86 +2499,98 @@ function InvoiceContent({
                 </div>
               )}
 
-              <div className="space-y-1">
-                {comments
-                  .filter(c => chatTab === "all" || (chatTab === "internal" && c.isInternal) || (chatTab === "supplier" && !c.isInternal))
-                  .map((comment) => (
-                  <div key={comment.id} className="group flex gap-3 p-3 rounded-md hover:bg-muted/30 transition-colors" data-testid={`comment-full-${comment.id}`}>
-                    <Avatar className="h-8 w-8 flex-shrink-0 mt-0.5">
-                      <AvatarFallback className="text-xs">{comment.userInitials}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-medium">{comment.user}</span>
-                        <Badge variant={comment.isInternal ? "secondary" : "outline"} className="text-[10px]">
-                          {comment.isInternal ? <><Lock className="h-2.5 w-2.5 mr-0.5" />Internal</> : <><Globe className="h-2.5 w-2.5 mr-0.5" />Supplier</>}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground ml-auto">{comment.timestamp}</span>
-                      </div>
-                      <p className="text-sm mt-1 leading-relaxed">{comment.content}</p>
-                      {comment.mentions.length > 0 && (
-                        <div className="flex items-center gap-1 mt-1.5">
-                          {comment.mentions.map((mention, idx) => (
-                            <Badge key={idx} variant="outline" className="text-[10px] text-primary">
-                              <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" data-testid={`button-reply-${comment.id}`}>
-                          <Reply className="h-3 w-3 mr-1" />Reply
-                        </Button>
-                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" data-testid={`button-react-${comment.id}`}>
-                          <ThumbsUp className="h-3 w-3 mr-1" />React
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <Separator />
-
-              {!isInternalComment && (
-                <div className="flex items-center gap-2 p-2.5 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
-                  <Globe className="h-3.5 w-3.5 flex-shrink-0" />
-                  This comment will be visible to the supplier via their portal.
-                </div>
-              )}
-
+              {/* Comment cards */}
               <Card>
-                <CardContent className="pt-4">
-                  <Textarea
-                    placeholder={isInternalComment ? "Add an internal comment..." : "Reply to supplier..."}
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    className="resize-none text-sm min-h-[80px]"
-                    data-testid="input-new-comment-full"
-                  />
-                  <div className="flex items-center justify-between mt-3 gap-2">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          id="comment-type-full"
-                          checked={isInternalComment}
-                          onCheckedChange={setIsInternalComment}
-                          data-testid="switch-comment-type-full"
-                        />
-                        <Label htmlFor="comment-type-full" className="text-xs text-muted-foreground flex items-center gap-1">
-                          {isInternalComment ? <><Lock className="h-3 w-3" />Internal</> : <><Globe className="h-3 w-3" />Supplier</>}
-                        </Label>
+                <CardContent className="p-0">
+                  {comments
+                    .filter(c => chatTab === "all" || (chatTab === "internal" && c.isInternal) || (chatTab === "supplier" && !c.isInternal))
+                    .map((comment, idx, arr) => (
+                    <div
+                      key={comment.id}
+                      className={`group flex gap-3 px-4 py-4 transition-colors hover-elevate ${idx < arr.length - 1 ? 'border-b' : ''} ${comment.isInternal ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}`}
+                      data-testid={`comment-full-${comment.id}`}
+                    >
+                      <Avatar className="h-8 w-8 flex-shrink-0 mt-0.5">
+                        <AvatarFallback className="text-xs bg-muted">{comment.userInitials}</AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-semibold">{comment.user}</span>
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] no-default-hover-elevate no-default-active-elevate ${comment.isInternal ? 'border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30' : 'border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30'}`}
+                          >
+                            {comment.isInternal
+                              ? <><Lock className="h-2.5 w-2.5 mr-0.5" />Internal</>
+                              : <><Globe className="h-2.5 w-2.5 mr-0.5" />Supplier</>}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground ml-auto">{comment.timestamp}</span>
+                        </div>
+                        <p className="text-sm mt-1.5 leading-relaxed text-foreground/90">{comment.content}</p>
+                        {comment.mentions.length > 0 && (
+                          <div className="flex items-center gap-1 mt-2">
+                            {comment.mentions.map((mention, i) => (
+                              <Badge key={i} variant="outline" className="text-[10px] text-[#FA1468] border-[#FA1468]/30 bg-[#FA1468]/5 no-default-hover-elevate no-default-active-elevate">
+                                <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1 mt-2 invisible group-hover:visible transition-all">
+                          <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" data-testid={`button-reply-${comment.id}`}>
+                            <Reply className="h-3 w-3 mr-1" />Reply
+                          </Button>
+                          <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" data-testid={`button-react-${comment.id}`}>
+                            <ThumbsUp className="h-3 w-3 mr-1" />React
+                          </Button>
+                        </div>
                       </div>
-                      <Button variant="ghost" size="sm" className="text-xs" data-testid="button-mention">
-                        <AtSign className="h-3.5 w-3.5 mr-1" />Mention
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-xs" data-testid="button-attach-comment">
-                        <Paperclip className="h-3.5 w-3.5 mr-1" />Attach
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+
+              {/* Compose area */}
+              <Card className={`border-2 transition-colors ${isInternalComment ? 'border-amber-200 dark:border-amber-800' : 'border-blue-200 dark:border-blue-800'}`}>
+                <CardContent className="pt-0 p-0">
+                  {/* Compose header */}
+                  <div className={`flex items-center gap-2 px-4 py-2 border-b text-xs font-medium rounded-t-md ${isInternalComment ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400' : 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400'}`}>
+                    {isInternalComment ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
+                    {isInternalComment ? 'Internal comment — only visible to your team' : 'Supplier reply — visible via supplier portal'}
+                  </div>
+                  <div className="p-4 space-y-3">
+                    <Textarea
+                      placeholder={isInternalComment ? "Add an internal comment..." : "Reply to supplier..."}
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      className="resize-none text-sm min-h-[80px] border-muted focus-visible:ring-1"
+                      data-testid="input-new-comment-full"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            id="comment-type-full"
+                            checked={isInternalComment}
+                            onCheckedChange={setIsInternalComment}
+                            data-testid="switch-comment-type-full"
+                          />
+                          <Label htmlFor="comment-type-full" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                            {isInternalComment ? <><Lock className="h-3 w-3" />Internal</> : <><Globe className="h-3 w-3" />Supplier</>}
+                          </Label>
+                        </div>
+                        <div className="w-px h-4 bg-border" />
+                        <Button variant="ghost" size="sm" className="text-xs" data-testid="button-mention">
+                          <AtSign className="h-3.5 w-3.5 mr-1" />Mention
+                        </Button>
+                        <Button variant="ghost" size="sm" className="text-xs" data-testid="button-attach-comment">
+                          <Paperclip className="h-3.5 w-3.5 mr-1" />Attach
+                        </Button>
+                      </div>
+                      <Button size="sm" className="bg-[#FA1468] text-white" disabled={!newComment.trim()} data-testid="button-post-comment-full">
+                        <Send className="h-3.5 w-3.5 mr-1.5" />Post Comment
                       </Button>
                     </div>
-                    <Button size="sm" className="bg-[#FA1468] text-white" disabled={!newComment.trim()} data-testid="button-post-comment-full">
-                      <Send className="h-3.5 w-3.5 mr-1.5" />Post Comment
-                    </Button>
                   </div>
                 </CardContent>
               </Card>
