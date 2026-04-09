@@ -186,6 +186,7 @@ interface Comment {
   content: string;
   isInternal: boolean;
   mentions: string[];
+  replies?: Comment[];
 }
 
 interface AgentThoughtStep {
@@ -1255,7 +1256,7 @@ export default function InvoiceDetail() {
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
                     attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
-                    comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                    comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -1276,7 +1277,7 @@ export default function InvoiceDetail() {
                 <InvoiceContent
                   invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
                   attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
-                  comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                  comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                   selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -1399,6 +1400,7 @@ interface InvoiceContentProps {
   approvalChain: ApprovalChain;
   comments: Comment[];
   onAddComment: (comment: Comment) => void;
+  onAddReply: (parentId: string, reply: Comment) => void;
   newComment: string;
   setNewComment: (value: string) => void;
   isInternalComment: boolean;
@@ -1726,7 +1728,7 @@ function PipelineProgress({
 
 function InvoiceContent({
   invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, supplierContacts, approvalChain,
-  comments, onAddComment, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
+  comments, onAddComment, onAddReply, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
   auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds, processingMode,
   activeTab, setActiveTab, chatTab, setChatTab,
@@ -1772,15 +1774,44 @@ function InvoiceContent({
   const [myReactions, setMyReactions] = useState<Set<string>>(new Set());
   const composeRef = useRef<HTMLTextAreaElement>(null);
   const attachFileRef = useRef<HTMLInputElement>(null);
+  const replyRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+  // Inline reply state
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
 
   const handleReply = (comment: Comment) => {
     const prefix = `@${comment.user.split(' ')[0]} `;
-    setNewComment(prev => prev.startsWith(prefix) ? prev : prefix + prev);
-    setIsInternalComment(comment.isInternal);
+    setReplyingToId(comment.id);
+    setReplyText(prefix);
     setTimeout(() => {
-      composeRef.current?.focus();
-      composeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const el = replyRefs.current[comment.id];
+      el?.focus();
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 50);
+  };
+
+  const handleCancelReply = () => {
+    setReplyingToId(null);
+    setReplyText('');
+  };
+
+  const handlePostReply = (parentId: string, isInternal: boolean) => {
+    const text = replyText.trim();
+    if (!text) return;
+    const mentions = Array.from(text.matchAll(/@(\w+)/g)).map(m => m[1]);
+    const reply: Comment = {
+      id: String(Date.now()),
+      user: "Mohanraja Sivakumar",
+      userInitials: "MS",
+      timestamp: new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''),
+      content: text,
+      isInternal,
+      mentions,
+    };
+    onAddReply(parentId, reply);
+    setReplyingToId(null);
+    setReplyText('');
   };
 
   const handleReact = (commentId: string) => {
@@ -2616,6 +2647,63 @@ function InvoiceContent({
                             {(reactions[comment.id] ?? 0) > 0 ? reactions[comment.id] : 'React'}
                           </Button>
                         </div>
+
+                        {/* Threaded replies */}
+                        {(comment.replies ?? []).length > 0 && (
+                          <div className="mt-3 space-y-3 pl-4 border-l-2 border-muted">
+                            {(comment.replies ?? []).map(reply => (
+                              <div key={reply.id} className="flex gap-2" data-testid={`reply-${reply.id}`}>
+                                <Avatar className="h-6 w-6 flex-shrink-0 mt-0.5">
+                                  <AvatarFallback className="text-[10px] bg-muted">{reply.userInitials}</AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0 bg-muted/40 rounded-md px-3 py-2">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="text-xs font-semibold">{reply.user}</span>
+                                    <span className="text-[10px] text-muted-foreground">{reply.timestamp}</span>
+                                  </div>
+                                  <p className="text-sm mt-0.5 leading-relaxed">{reply.content}</p>
+                                  {reply.mentions.length > 0 && (
+                                    <div className="flex items-center gap-1 mt-1 flex-wrap">
+                                      {reply.mentions.map((m, i) => (
+                                        <Badge key={i} variant="outline" className="text-[10px] text-[#FA1468] border-[#FA1468]/30 bg-[#FA1468]/5 no-default-hover-elevate no-default-active-elevate">
+                                          <AtSign className="h-2.5 w-2.5 mr-0.5" />{m}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Inline reply compose */}
+                        {replyingToId === comment.id && (
+                          <div className="mt-3 pl-4 border-l-2 border-[#FA1468]/40" data-testid={`reply-compose-${comment.id}`}>
+                            <div className="flex gap-2">
+                              <Avatar className="h-6 w-6 flex-shrink-0 mt-1.5">
+                                <AvatarFallback className="text-[10px] bg-muted">MS</AvatarFallback>
+                              </Avatar>
+                              <div className="flex-1 space-y-2">
+                                <Textarea
+                                  ref={el => { replyRefs.current[comment.id] = el; }}
+                                  value={replyText}
+                                  onChange={e => setReplyText(e.target.value)}
+                                  onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostReply(comment.id, comment.isInternal); if (e.key === 'Escape') handleCancelReply(); }}
+                                  placeholder={`Reply to ${comment.user.split(' ')[0]}...`}
+                                  className="resize-none text-sm min-h-[60px]"
+                                  data-testid={`input-reply-${comment.id}`}
+                                />
+                                <div className="flex items-center justify-end gap-2">
+                                  <Button variant="ghost" size="sm" className="text-xs" onClick={handleCancelReply} data-testid={`button-cancel-reply-${comment.id}`}>Cancel</Button>
+                                  <Button size="sm" className="bg-[#FA1468] text-white text-xs" disabled={!replyText.trim()} onClick={() => handlePostReply(comment.id, comment.isInternal)} data-testid={`button-post-reply-${comment.id}`}>
+                                    <Send className="h-3 w-3 mr-1" />Reply
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
