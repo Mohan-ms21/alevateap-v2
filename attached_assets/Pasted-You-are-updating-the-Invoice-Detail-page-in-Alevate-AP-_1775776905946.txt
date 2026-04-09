@@ -1,0 +1,453 @@
+You are updating the Invoice Detail page in Alevate AP v2.0.
+Apply all changes below precisely. Alevate AP supports three processing 
+modes: Rules Only, AI Assisted, AI Agents. This update focuses on 
+Rules Only mode only. Do not change other pages or navigation.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. ACTION BAR — ADD MISSING ACTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The "Awaiting your decision" action bar currently shows:
+Delegate | Request Info | Reject | Approve
+
+Update it to show these actions in this order:
+
+[Edit] [Return to AP] [Delegate] [Request Info] [Reject] [Approve]
+
+### 1.1 Edit button
+- Style: secondary outlined button, pencil icon
+- Visible to: AP Specialist, AP Manager, AP Admin
+- Hidden when: invoice status is Approved, Paid, or Rejected
+- Behaviour: opens an inline edit mode on the Summary tab
+  - Only Alevate-owned/extracted fields are editable
+    (e.g. coding fields, extracted invoice date if OCR error,
+    extracted amount if OCR error)
+  - ERP-sourced fields remain read-only
+  - On save: every changed field is logged to Audit Trail
+    with Before/After/User/Timestamp/Justification
+    (justification text is REQUIRED — save button disabled
+    until user enters a reason)
+  - Edit action acquires the invoice lock automatically
+  - Audit Trail entry format:
+    Title: "Field Values Modified"
+    Phase badge: relevant phase (Coding & Allocation, 
+    Validation, etc.)
+    Actor: [user name] · [role]
+    Justification: [required text entered by user]
+    FIELD CHANGES TABLE:
+      Field | Before | After
+      [each changed field on its own row]
+
+### 1.2 Return to AP button
+- Style: secondary outlined button, return/undo arrow icon,
+  amber text colour (#F59E0B)
+- Visible to: Approvers (AP Manager, Finance Director, etc.)
+  who are in an active approval step
+- Hidden for: AP Specialists, when invoice is not 
+  in an approval step
+- Behaviour: opens a modal with:
+  Title: "Return Invoice to AP Team"
+  Field: "Reason for return" — required text area
+  Buttons: Cancel | Return to AP (amber)
+- On confirm: 
+  - Invoice status changes to "Returned — Pending Correction"
+  - Invoice moves back to AP Specialist queue
+  - SLA clock resets
+  - Assigned approver is cleared
+  - Notification sent to AP team
+  - Audit Trail entry logged (see Section 3 event types)
+- Distinct from Reject: Reject terminates the workflow.
+  Return to AP sends it back for correction and resubmission.
+
+### 1.3 Request Info — keep with enhancement
+- Keep existing button
+- On click: opens modal with:
+  Title: "Request Information"
+  Field: "Direct to" — dropdown: Supplier | Internal Team
+  Field: "Question / Request" — required text area
+  Buttons: Cancel | Send Request
+- On send:
+  - SLA clock is PAUSED (show "SLA Paused — awaiting info"
+    in the action bar instead of SLA countdown)
+  - Status sub-label changes to "Awaiting Info"
+  - Audit Trail entry logged with the question text
+  - When info is received/resolved: SLA resumes,
+    status returns to previous state, response logged
+    to Audit Trail
+
+### 1.4 Reject — add mandatory reason
+- On click: modal must require a rejection reason
+  (currently no reason is captured — fix this)
+- Reason is logged to Audit Trail
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. AUDIT TRAIL — LAYOUT & STRUCTURE FIXES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 2.1 Remove right-side Quick Actions panel from Audit Trail tab
+When the Audit Trail tab is active, the right-side Quick Actions 
+panel (showing 3 comments, 4 attachments, 7 audit events, 
+Approval: Step 2/4) should be hidden entirely.
+The audit trail content area should use the full width 
+of the content area when the Audit Trail tab is active.
+Quick Actions panel remains visible on all other tabs 
+(Summary, Invoice Details, etc.).
+
+### 2.2 Rename "Ingestion" phase badge to "Receipt"
+In all audit trail entries, replace the phase badge 
+text "Ingestion" with "Receipt".
+This applies to: Invoice Received event, Data Extracted event,
+and any other event currently tagged with "Ingestion".
+
+### 2.3 Canonical phase names — enforce consistency
+Use these exact phase names everywhere (Invoice Journey 
+labels, Full Audit phase badges, All Phases filter dropdown):
+
+  Receipt → Validation → Matching → Coding & Allocation 
+  → Variance & Exceptions → Auto-Approval → Approval Routing
+  → Payment
+
+Update the "All Phases" filter dropdown options to match:
+  All Phases | Receipt | Validation | Matching | 
+  Coding & Allocation | Variance & Exceptions | 
+  Auto-Approval | Approval Routing | Payment | System
+
+### 2.4 Data Extracted event — show full field change table
+The "Data Extracted" audit event currently shows 
+"12 header fields, 4 line items captured" as plain text.
+Replace with a full FIELD CHANGES table showing every 
+field that was set during extraction:
+
+FIELD CHANGES:
+  Field              | Before | After
+  invoiceNumber      | —      | INV-2024-0042
+  invoiceDate        | —      | 2024-01-15
+  supplierName       | —      | Acme Corporation
+  supplierVendorId   | —      | SUP-10234
+  totalNetAmount     | —      | $2,200.00
+  totalTaxAmount     | —      | $250.00
+  totalGrossAmount   | —      | $2,450.00
+  currency           | —      | USD
+  invoiceSource      | —      | Email
+  poReference        | —      | PO-2024-1235
+  paymentTerms       | —      | NET30
+  dueDate            | —      | 2024-02-08
+  [line items as separate sub-section below header fields]
+  
+LINE ITEMS EXTRACTED:
+  Line | Description              | Qty | Unit Price | Net Value
+  10   | Annual Software Licence  | 1   | $2,200.00  | $2,200.00
+  [etc.]
+
+This is required for SOX field-level audit compliance.
+
+### 2.5 Add current invoice status to each workflow event
+For every event in the Approval Routing phase, show a 
+"Status at this point" field in the event detail:
+  Status at this point: Awaiting Approval — Step 1 of 2
+  Queue: AP Manager Review
+  Assigned to: David Chen
+This gives auditors a clear chain-of-custody view showing 
+what state the invoice was in at every point in time.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. AUDIT TRAIL — NEW EVENT TYPES FOR SOX COMPLIANCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Add the following event types to the Full Audit event list.
+All follow existing entry format.
+
+### 3.1 Return to AP
+  Title: "Returned to AP for Correction"
+  Phase badge: Approval Routing (amber)
+  Icon: amber return arrow icon
+  Actor: [approver name] · [role]
+  Detail line: "Invoice returned to AP team. 
+    Approval chain reset. SLA clock restarted."
+  FIELD CHANGES TABLE:
+    invoiceStatus | Awaiting Approval | Returned — Pending Correction
+    assignedTo    | [approver name]   | AP Team
+    approvalStep  | [N] of [N]        | —
+  Reason: [text entered by approver in Return modal]
+
+### 3.2 Manual Field Edit (by AP user)
+  Title: "Field Values Modified"
+  Phase badge: [phase relevant to field changed]
+  Icon: pencil/edit icon (purple)
+  Actor: [user name] · [role]
+  Detail line: "[N] field(s) manually updated."
+  Justification: [required text entered by user]
+  FIELD CHANGES TABLE:
+    Field | Before | After
+    [each changed field]
+  Note: system must capture edit timestamp to the second,
+  not just the date.
+
+### 3.3 Request Info Sent
+  Title: "Information Requested"
+  Phase badge: Approval Routing
+  Icon: speech bubble icon (blue)
+  Actor: [user name] · [role]
+  Detail: "Request sent to: [Supplier / Internal Team]"
+  Question: "[full text of the request]"
+  SLA: "SLA clock paused at [timestamp]"
+  FIELD CHANGES TABLE:
+    invoiceStatus | Awaiting Approval | Awaiting Info
+    slaStatus     | Running           | Paused
+
+### 3.4 Info Received / Request Resolved
+  Title: "Information Request Resolved"
+  Phase badge: Approval Routing
+  Icon: speech bubble check icon (green)
+  Actor: [user name who resolved it] · [role]
+  Detail: "Request resolved. SLA clock resumed."
+  Response: "[full text of the response/resolution]"
+  FIELD CHANGES TABLE:
+    invoiceStatus | Awaiting Info | Awaiting Approval
+    slaStatus     | Paused        | Running
+    slaPausedFor  | —             | [N hours paused]
+
+### 3.5 Rejection
+  Title: "Invoice Rejected"
+  Phase badge: Approval Routing (red)
+  Icon: red X icon
+  Actor: [user name] · [role]
+  Detail: "Invoice workflow terminated."
+  Reason: [required rejection reason text]
+  FIELD CHANGES TABLE:
+    invoiceStatus | Awaiting Approval | Rejected
+    assignedTo    | [name]            | —
+    rejectedBy    | —                 | [name]
+    rejectedAt    | —                 | [timestamp]
+    rejectionStep | —                 | Step [N] of [N]
+
+### 3.6 Approval at each step
+  Title: "Step [N] Approved"
+  Phase badge: Approval Routing (green)
+  Icon: green check icon
+  Actor: [approver name] · [role]
+  Sub-label: "Delegated Approver" if applicable
+  Detail: "Step [N] of [N] approved."
+  Note: [optional justification text]
+  FIELD CHANGES TABLE:
+    approvalStep  | [N] of [N] | [N+1] of [N] or Final
+    invoiceStatus | Awaiting Approval | Fully Approved (if final)
+    approvedBy_N  | —          | [name]
+    approvedAt_N  | —          | [timestamp]
+
+### 3.7 Final Approval
+  Title: "Invoice Fully Approved"
+  Phase badge: Approval Routing (green, bold)
+  Icon: large green double-check icon
+  Detail: "All [N] approval steps completed. 
+    Invoice ready for payment processing."
+  FIELD CHANGES TABLE:
+    invoiceStatus | Awaiting Approval | Approved
+    approvedAt    | —                 | [timestamp]
+
+### 3.8 Payment Recorded
+  Title: "Payment Recorded"
+  Phase badge: Payment (green)
+  Icon: green payment/bank icon
+  Actor: System (ERP sync)
+  Detail: "Payment confirmed via ERP sync. 
+    Invoice lifecycle complete."
+  FIELD CHANGES TABLE:
+    invoiceStatus | Approved   | Paid
+    paymentDate   | —          | [date]
+    paymentRef    | —          | [bank reference]
+    paymentMethod | —          | ACH | Wire | SEPA | Check
+    paidAmount    | —          | $[amount] [currency]
+  Note: "Payment executed in [ERP system name]. 
+    Alevate records payment confirmation only."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. SOX AUDIT PACKET — NEW FEATURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 4.1 Add "Generate Audit Packet" button
+
+In the Audit Trail tab header row (alongside Invoice Journey 
+and Full Audit buttons), add a third button:
+
+  [📦 Audit Packet] — secondary outlined button, 
+  icon: package/download icon
+
+Style: same height as Invoice Journey / Full Audit buttons.
+Position: left of Invoice Journey button.
+
+### 4.2 On click — Audit Packet modal
+
+Open a modal:
+  Title: "Generate SOX Audit Packet"
+  Subtitle: "INV-2024-0042 · Acme Corporation · $2,450.00"
+
+  CONTENTS SECTION (all pre-checked, user can uncheck):
+  ☑ Original invoice document (PDF)
+  ☑ All field versions — complete edit history
+  ☑ Workflow history — all status transitions and approvals
+  ☑ Rule evaluation results — all phases
+  ☑ Comments — full thread with timestamps
+  ☑ Attachments — all files ([N] files, [X] MB)
+  ☑ Lock history — who locked/released and when
+  ☑ Exception history — all exceptions raised and resolved
+
+  FORMAT SECTION:
+  ○ PDF (single document, paginated)
+  ○ ZIP (PDF report + original invoice + attachments as files)
+
+  CERTIFICATION SECTION:
+  ☑ Include digital certification statement
+  (displays: "This audit packet was generated by 
+  [user name] on [date/time]. Contents reflect the 
+  complete unedited audit record for invoice [ID] 
+  as stored in Alevate AP v2.0.")
+
+  Buttons: Cancel | Generate Packet
+
+### 4.3 Audit Packet PDF structure (when generated)
+
+Generate a structured PDF with these sections in order:
+
+COVER PAGE:
+  - Alevate AP logo / Serrala
+  - "SOX Audit Evidence Package"
+  - Invoice: [ID] | Supplier: [name] | Amount: [amount]
+  - Generated by: [user name] | [role] | [timestamp]
+  - Document ID: [unique packet ID — UUID]
+
+SECTION 1 — INVOICE SUMMARY:
+  Table: Invoice Number | Date | Supplier | Amount | 
+         Currency | Status | Processing Mode
+  Table: PO Reference | Match Type | Entity | ERP System
+
+SECTION 2 — ORIGINAL INVOICE DOCUMENT:
+  Embedded PDF image or page reference
+
+SECTION 3 — COMPLETE FIELD HISTORY:
+  For each field that was ever set or changed:
+  Field name | Initial Value (extraction) | 
+  [Edit 1 value] | [Edit 2 value] | Current Value
+  Each change row shows: Changed by | Role | Timestamp | 
+  Justification
+
+SECTION 4 — WORKFLOW CHAIN OF CUSTODY:
+  Chronological table of every status transition:
+  Timestamp | Event | Actor | Role | From Status | To Status | 
+  Notes/Reason
+
+SECTION 5 — RULE EVALUATION RESULTS:
+  Table per phase: Rule ID | Rule Name | Result | 
+  Detail | Timestamp
+
+SECTION 6 — APPROVAL RECORD:
+  Each approval step: Step # | Required Approver | 
+  Actual Approver | Role | Delegated? | Action | 
+  Timestamp | Justification
+
+SECTION 7 — EXCEPTION RECORD (if any):
+  Exception ID | Type | Raised at | Raised by | 
+  Resolved by | Resolution | Timestamp
+
+SECTION 8 — COMMENTS:
+  Full comment thread: Author | Role | Timestamp | 
+  Comment text
+
+SECTION 9 — ATTACHMENTS LIST:
+  Filename | Uploaded by | Role | Timestamp | File size
+
+SECTION 10 — DIGITAL CERTIFICATION:
+  "I certify that this audit packet was generated from 
+  Alevate AP v2.0 and represents the complete and 
+  unaltered audit record for the invoice identified above."
+  Generated by: [name] | Generated at: [timestamp]
+  Packet ID: [UUID] | Alevate AP v2.0 | [environment]
+
+### 4.4 Audit Trail entry when packet is generated
+Log to Audit Trail:
+  Title: "SOX Audit Packet Generated"
+  Phase badge: System (grey)
+  Icon: package icon
+  Actor: [user name] · [role]
+  Detail: "Audit packet generated. Packet ID: [UUID].
+    Format: [PDF / ZIP]. Contents: [list of included 
+    sections]."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. AUDIT TRAIL — EXPORT ENHANCEMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The existing Export button in the invoice header (top right)
+should include an "Export Audit Trail" option in its dropdown.
+
+Update the Export dropdown options to:
+  - Export Invoice (PDF)
+  - Export Line Items (CSV)
+  - Export Audit Trail (CSV)  ← new
+  - Generate Audit Packet     ← new (same as Section 4 button)
+
+### 5.1 Export Audit Trail (CSV) structure
+Columns in the CSV export:
+  Packet ID | Invoice ID | Timestamp | Phase | Event Type | 
+  Event Title | Actor Name | Actor Role | Actor Email | 
+  Rule ID | Rule Name | Rule Result | Field Name | 
+  Before Value | After Value | Justification | Notes
+
+One row per field change. If an event has no field changes,
+one row with field change columns blank.
+This format supports loading into audit management tools
+(Workiva, AuditBoard, etc.) and SIEM/GRC systems.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 6. MOCK DATA — UPDATE TO REFLECT ALL CHANGES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Update the mock audit trail data for the demo invoices to 
+include a realistic full lifecycle showing:
+
+1. Invoice Received (Receipt phase)
+2. Data Extracted — with full field change table 
+   (all header fields + line items)
+3. Validation — 3 rules, all PASS
+4. PO Matching — PASS
+5. Coding & Allocation — PASS, show GL/CC/PC field assignments
+6. Variance Detection — FAIL (Price Variance +24%)
+   Show exact amounts: invoice $2,450 vs PO $2,000
+7. Auto-Approval — FAIL (open exception)
+8. Approval Chain Routing — PASS
+9. Lock Acquired — David Chen
+10. Field Values Modified — David Chen changed GL Account
+    (show before/after with justification text)
+11. Lock Access Requested — Priya Nair
+12. Comment Added — David Chen
+13. Lock Released — David Chen
+14. Approval Delegated — from Sarah Mitchell to James Rivera
+15. Step 1 Approved — James Rivera (Delegated Approver)
+16. Step 2 Approved — Finance Director
+17. Invoice Fully Approved
+18. Payment Recorded (ERP sync)
+    Total events: ~18-20 shown in Full Audit
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 7. DESIGN CONSISTENCY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Primary pink: #FA1468
+- Font: Inter
+- Border radius: 8px on cards
+- Muted text: #6B7280
+- Success green: #16A34A
+- Warning amber: #F59E0B
+- Danger red: #E53935
+- Link blue: #1F84FF
+- SOX Audit Packet button: use a neutral dark outlined 
+  style (not pink) — this is a compliance/admin action, 
+  not a primary workflow action
+- Field Changes tables: use a clean light grey background
+  (#F9FAFB) with subtle borders, monospace font for 
+  field values
+- Do not change any other pages, navigation, or invoice 
+  tabs not mentioned in this prompt
+- Preserve all existing mock data for other invoices —
+  only update the audit trail structure and add new 
+  event types as specified

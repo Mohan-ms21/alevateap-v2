@@ -628,6 +628,20 @@ export default function InvoiceDetail() {
   const contentRef = useRef<HTMLDivElement>(null);
   const { aiMode } = useSettings();
 
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [showRequestInfoModal, setShowRequestInfoModal] = useState(false);
+  const [requestInfoDirection, setRequestInfoDirection] = useState<"supplier" | "internal">("supplier");
+  const [requestInfoText, setRequestInfoText] = useState("");
+  const [showReturnToAPModal, setShowReturnToAPModal] = useState(false);
+  const [returnToAPReason, setReturnToAPReason] = useState("");
+  const [showAuditPacketModal, setShowAuditPacketModal] = useState(false);
+  const [auditPacketFormat, setAuditPacketFormat] = useState<"pdf" | "zip">("pdf");
+  const [auditPacketContents, setAuditPacketContents] = useState({
+    originalDoc: true, fieldHistory: true, workflowHistory: true, ruleResults: true,
+    comments: true, attachments: true, lockHistory: true, exceptionHistory: true, certification: true,
+  });
+
 
   const { toast } = useToast();
   const [lockState, setLockState] = useState<LockState>({
@@ -1224,9 +1238,11 @@ export default function InvoiceDetail() {
                   <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export <ChevronDown className="h-3 w-3 ml-1" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem data-testid="menu-export-pdf"><FileText className="h-4 w-4 mr-2" />Export as PDF</DropdownMenuItem>
-                  <DropdownMenuItem data-testid="menu-export-csv"><FileSpreadsheet className="h-4 w-4 mr-2" />Export as CSV</DropdownMenuItem>
-                  <DropdownMenuItem data-testid="menu-export-excel"><FileSpreadsheet className="h-4 w-4 mr-2" />Export as Excel</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-pdf"><FileText className="h-4 w-4 mr-2" />Export Invoice (PDF)</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-csv"><FileSpreadsheet className="h-4 w-4 mr-2" />Export Line Items (CSV)</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-audit-csv"><History className="h-4 w-4 mr-2" />Export Audit Trail (CSV)</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem data-testid="menu-generate-audit-packet" onClick={() => setShowAuditPacketModal(true)}><Package className="h-4 w-4 mr-2" />Generate Audit Packet</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -1308,13 +1324,19 @@ export default function InvoiceDetail() {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" data-testid="button-edit-action-bar">
+              <Edit2 className="h-3.5 w-3.5 mr-1.5" />Edit
+            </Button>
+            <Button size="sm" variant="outline" className="border-amber-400 text-amber-600 dark:border-amber-700 dark:text-amber-400" onClick={() => { setReturnToAPReason(""); setShowReturnToAPModal(true); }} data-testid="button-return-to-ap-action-bar">
+              <RotateCcw className="h-3.5 w-3.5 mr-1.5" />Return to AP
+            </Button>
             <Button size="sm" variant="outline" data-testid="button-delegate-action-bar">
               <Users className="h-3.5 w-3.5 mr-1.5" />Delegate
             </Button>
-            <Button size="sm" variant="outline" data-testid="button-request-info-action-bar">
+            <Button size="sm" variant="outline" onClick={() => { setRequestInfoText(""); setShowRequestInfoModal(true); }} data-testid="button-request-info-action-bar">
               <MessageSquare className="h-3.5 w-3.5 mr-1.5" />Request Info
             </Button>
-            <Button size="sm" variant="outline" className="border-red-300 text-red-600 dark:border-red-800 dark:text-red-400" data-testid="button-reject-action-bar">
+            <Button size="sm" variant="outline" className="border-red-300 text-red-600 dark:border-red-800 dark:text-red-400" onClick={() => { setRejectReason(""); setShowRejectModal(true); }} data-testid="button-reject-action-bar">
               <XCircle className="h-3.5 w-3.5 mr-1.5" />Reject
             </Button>
             <Button size="sm" className="bg-green-600 text-white" data-testid="button-approve-action-bar">
@@ -1348,6 +1370,7 @@ export default function InvoiceDetail() {
                     processingMode={processingMode}
                     activeTab={activeTab} setActiveTab={setActiveTab}
                     chatTab={chatTab} setChatTab={setChatTab}
+                    onOpenAuditPacket={() => setShowAuditPacketModal(true)}
                   />
                 </div>
               </div>
@@ -1371,6 +1394,7 @@ export default function InvoiceDetail() {
                   processingMode={processingMode}
                   activeTab={activeTab} setActiveTab={setActiveTab}
                   chatTab={chatTab} setChatTab={setChatTab}
+                  onOpenAuditPacket={() => setShowAuditPacketModal(true)}
                 />
               </div>
             </div>
@@ -1383,15 +1407,17 @@ export default function InvoiceDetail() {
                     onViewReasoning={() => setActiveTab("audit")}
                   />
                 )}
-                <QuickActionsPanel
-                  commentsCount={comments.length}
-                  newCommentsCount={comments.filter(c => c.isInternal).length}
-                  attachmentsCount={attachments.length}
-                  auditEventsCount={auditTrail.length}
-                  approvalStep={approvalChain.currentStep}
-                  approvalTotal={approvalChain.totalSteps}
-                  onNavigateToTab={setActiveTab}
-                />
+                {activeTab !== "audit" && (
+                  <QuickActionsPanel
+                    commentsCount={comments.length}
+                    newCommentsCount={comments.filter(c => c.isInternal).length}
+                    attachmentsCount={attachments.length}
+                    auditEventsCount={auditTrail.length}
+                    approvalStep={approvalChain.currentStep}
+                    approvalTotal={approvalChain.totalSteps}
+                    onNavigateToTab={setActiveTab}
+                  />
+                )}
               </div>
             </div>
           </>
@@ -1425,6 +1451,146 @@ export default function InvoiceDetail() {
           approvalChain={approvalChain}
         />
       )}
+
+      {/* Reject Modal */}
+      <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive"><XCircle className="h-5 w-5" />Reject Invoice</DialogTitle>
+            <DialogDescription>INV-2024-0042 · Acme Corporation · $2,450.00</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">Rejecting this invoice will <strong>terminate the workflow</strong>. A rejection reason is required and will be logged to the audit trail.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="reject-reason" className="text-sm font-medium">Rejection Reason <span className="text-destructive">*</span></Label>
+              <Textarea id="reject-reason" placeholder="Provide a clear reason for rejection..." rows={4} value={rejectReason} onChange={e => setRejectReason(e.target.value)} data-testid="input-reject-reason" className="resize-none" />
+              {rejectReason.trim().length > 0 && <p className="text-[11px] text-muted-foreground">{rejectReason.trim().length} characters</p>}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRejectModal(false)} data-testid="button-cancel-reject">Cancel</Button>
+            <Button variant="destructive" disabled={!rejectReason.trim()} onClick={() => { toast({ title: "Invoice rejected", description: `Reason logged to audit trail.` }); setShowRejectModal(false); }} data-testid="button-confirm-reject">
+              <XCircle className="h-4 w-4 mr-2" />Reject Invoice
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Request Info Modal */}
+      <Dialog open={showRequestInfoModal} onOpenChange={setShowRequestInfoModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><MessageSquare className="h-5 w-5" />Request Information</DialogTitle>
+            <DialogDescription>INV-2024-0042 · Acme Corporation</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Direct to</Label>
+              <Select value={requestInfoDirection} onValueChange={(v) => setRequestInfoDirection(v as "supplier" | "internal")}>
+                <SelectTrigger data-testid="select-request-info-direction"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="supplier">Supplier</SelectItem>
+                  <SelectItem value="internal">Internal Team</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="request-info-text" className="text-sm font-medium">Question / Request <span className="text-destructive">*</span></Label>
+              <Textarea id="request-info-text" placeholder="Describe what information you need..." rows={4} value={requestInfoText} onChange={e => setRequestInfoText(e.target.value)} data-testid="input-request-info-text" className="resize-none" />
+            </div>
+            <div className="flex items-start gap-2 px-3 py-2 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+              <Info className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-700 dark:text-amber-400">Sending this request will <strong>pause the SLA clock</strong> until a response is received.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRequestInfoModal(false)}>Cancel</Button>
+            <Button disabled={!requestInfoText.trim()} onClick={() => { toast({ title: "Information request sent", description: `Request sent to ${requestInfoDirection === "supplier" ? "supplier" : "internal team"}. SLA clock paused.` }); setShowRequestInfoModal(false); }} data-testid="button-confirm-request-info">
+              <MessageSquare className="h-4 w-4 mr-2" />Send Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Return to AP Modal */}
+      <Dialog open={showReturnToAPModal} onOpenChange={setShowReturnToAPModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400"><RotateCcw className="h-5 w-5" />Return Invoice to AP Team</DialogTitle>
+            <DialogDescription>INV-2024-0042 · Acme Corporation · $2,450.00</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">The invoice will be returned to the AP team for correction. The approval chain will reset and the SLA clock will restart. This is different from rejection — the invoice can be resubmitted after correction.</p>
+            <div className="space-y-1.5">
+              <Label htmlFor="return-ap-reason" className="text-sm font-medium">Reason for Return <span className="text-destructive">*</span></Label>
+              <Textarea id="return-ap-reason" placeholder="Describe what needs to be corrected..." rows={4} value={returnToAPReason} onChange={e => setReturnToAPReason(e.target.value)} data-testid="input-return-ap-reason" className="resize-none" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReturnToAPModal(false)}>Cancel</Button>
+            <Button className="bg-amber-600 text-white" disabled={!returnToAPReason.trim()} onClick={() => { toast({ title: "Invoice returned to AP team", description: "Approval chain reset. Reason logged to audit trail." }); setShowReturnToAPModal(false); }} data-testid="button-confirm-return-ap">
+              <RotateCcw className="h-4 w-4 mr-2" />Return to AP
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* SOX Audit Packet Modal */}
+      <Dialog open={showAuditPacketModal} onOpenChange={setShowAuditPacketModal}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Package className="h-5 w-5" />Generate SOX Audit Packet</DialogTitle>
+            <DialogDescription>INV-2024-0042 · Acme Corporation · $2,450.00</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2 max-h-[60vh] overflow-y-auto thin-scrollbar">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Contents</p>
+              {([
+                { key: "originalDoc", label: "Original invoice document (PDF)" },
+                { key: "fieldHistory", label: "All field versions — complete edit history" },
+                { key: "workflowHistory", label: "Workflow history — all status transitions and approvals" },
+                { key: "ruleResults", label: "Rule evaluation results — all phases" },
+                { key: "comments", label: "Comments — full thread with timestamps" },
+                { key: "attachments", label: `Attachments — all files (${attachments.length} files)` },
+                { key: "lockHistory", label: "Lock history — who locked/released and when" },
+                { key: "exceptionHistory", label: "Exception history — all exceptions raised and resolved" },
+              ] as { key: keyof typeof auditPacketContents; label: string }[]).map(item => (
+                <label key={item.key} className="flex items-center gap-2.5 cursor-pointer text-sm hover-elevate rounded-md px-2 py-1">
+                  <input type="checkbox" checked={auditPacketContents[item.key]} onChange={e => setAuditPacketContents(prev => ({ ...prev, [item.key]: e.target.checked }))} className="rounded" />
+                  {item.label}
+                </label>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Format</p>
+              <label className="flex items-center gap-2.5 cursor-pointer text-sm hover-elevate rounded-md px-2 py-1">
+                <input type="radio" name="audit-format" value="pdf" checked={auditPacketFormat === "pdf"} onChange={() => setAuditPacketFormat("pdf")} />
+                PDF — single document, paginated
+              </label>
+              <label className="flex items-center gap-2.5 cursor-pointer text-sm hover-elevate rounded-md px-2 py-1">
+                <input type="radio" name="audit-format" value="zip" checked={auditPacketFormat === "zip"} onChange={() => setAuditPacketFormat("zip")} />
+                ZIP — PDF report + original invoice + attachments as files
+              </label>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Digital Certification</p>
+              <label className="flex items-center gap-2.5 cursor-pointer text-sm hover-elevate rounded-md px-2 py-1">
+                <input type="checkbox" checked={auditPacketContents.certification} onChange={e => setAuditPacketContents(prev => ({ ...prev, certification: e.target.checked }))} className="rounded" />
+                Include digital certification statement
+              </label>
+              {auditPacketContents.certification && (
+                <p className="text-xs text-muted-foreground px-2 italic">&ldquo;This audit packet was generated by AP Manager on {new Date().toLocaleDateString()}. Contents reflect the complete unedited audit record for invoice INV-2024-0042 as stored in Alevate AP v2.0.&rdquo;</p>
+              )}
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAuditPacketModal(false)}>Cancel</Button>
+            <Button onClick={() => { toast({ title: "Audit packet generated", description: `SOX audit packet (${auditPacketFormat.toUpperCase()}) is ready for download.` }); setShowAuditPacketModal(false); }} data-testid="button-generate-audit-packet">
+              <Package className="h-4 w-4 mr-2" />Generate Packet
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -1513,6 +1679,7 @@ interface InvoiceContentProps {
   setActiveTab: (tab: string) => void;
   chatTab: "internal" | "supplier" | "all";
   setChatTab: (tab: "internal" | "supplier" | "all") => void;
+  onOpenAuditPacket: () => void;
 }
 
 function IntelligencePanel({
@@ -1852,7 +2019,7 @@ function InvoiceContent({
   auditViewMode, setAuditViewMode, invoiceJourney,
   auditFilter, setAuditFilter, auditPhaseFilter, setAuditPhaseFilter,
   highlightedLineIds, setHighlightedLineIds, processingMode,
-  activeTab, setActiveTab, chatTab, setChatTab,
+  activeTab, setActiveTab, chatTab, setChatTab, onOpenAuditPacket,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -2923,15 +3090,20 @@ function InvoiceContent({
               )}
               {/* TODO: AI Assisted mode banner — amber background, show AI confidence scores and recommendation alongside each relevant audit step. Human confirmation required for every action. */}
               {/* TODO: AI Agents mode banner — indigo background, show agent chain-of-thought reasoning, agent confidence thresholds, and autonomous actions taken with human-in-the-loop checkpoints. */}
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2"><Clock className="h-5 w-5" /><CardTitle className="text-base font-medium">Audit Trail</CardTitle></div>
-                <div className="flex items-center gap-1 border rounded-md p-0.5">
-                  <Button variant={auditViewMode === "journey" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("journey")} data-testid="button-view-journey">
-                    <GitBranch className="h-3 w-3 mr-1" />Invoice Journey
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="h-7 px-3 text-xs border-slate-300 text-slate-600 dark:border-slate-600 dark:text-slate-400" onClick={() => onOpenAuditPacket()} data-testid="button-audit-packet">
+                    <Package className="h-3 w-3 mr-1" />Audit Packet
                   </Button>
-                  <Button variant={auditViewMode === "full" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("full")} data-testid="button-view-full">
-                    <History className="h-3 w-3 mr-1" />Full Audit
-                  </Button>
+                  <div className="flex items-center gap-1 border rounded-md p-0.5">
+                    <Button variant={auditViewMode === "journey" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("journey")} data-testid="button-view-journey">
+                      <GitBranch className="h-3 w-3 mr-1" />Invoice Journey
+                    </Button>
+                    <Button variant={auditViewMode === "full" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("full")} data-testid="button-view-full">
+                      <History className="h-3 w-3 mr-1" />Full Audit
+                    </Button>
+                  </div>
                 </div>
               </div>
             </CardHeader>
@@ -2992,19 +3164,41 @@ function InvoiceContent({
                   eventType: "system" | "rule-evaluations" | "field-changes" | "exceptions" | "user-actions" | "lock";
                   rules?: { id: string; name: string; result: "pass" | "fail" | "warning" }[];
                   fieldChanges?: { field: string; before: string; after: string }[];
+                  lineItems?: { line: string; description: string; qty: string; unitPrice: string; netValue: string }[];
+                  workflowStatus?: { status: string; queue: string; assignedTo: string };
+                  note?: string;
+                  justification?: string;
+                  requestText?: string;
                 };
                 const fullAuditEvents: FullAuditEvent[] = [
                   {
-                    id: "evt-1", phase: "Ingestion", phaseKey: "ingestion", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+                    id: "evt-1", phase: "Receipt", phaseKey: "receipt", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
                     icon: Mail, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
                     event: "Invoice Received", actor: "System", timestamp: "2024-01-15 14:28:42", outcome: "info",
-                    detail: "Invoice submitted via supplier portal. Assigned ID INV-2024-0042.",
+                    detail: "Invoice submitted via supplier portal. Assigned ID INV-2024-0042. Processing initiated.",
                   },
                   {
-                    id: "evt-2", phase: "Ingestion", phaseKey: "ingestion", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+                    id: "evt-2", phase: "Receipt", phaseKey: "receipt", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
                     icon: FileText, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
                     event: "Data Extracted", actor: "System", timestamp: "2024-01-15 14:28:55", outcome: "info",
-                    detail: "Structured invoice data parsed from submission. 12 header fields, 4 line items captured.",
+                    detail: "Structured invoice data parsed from submission. 12 header fields and 1 line item captured.",
+                    fieldChanges: [
+                      { field: "invoiceNumber", before: "—", after: "INV-2024-0042" },
+                      { field: "invoiceDate", before: "—", after: "2024-01-15" },
+                      { field: "supplierName", before: "—", after: "Acme Corporation" },
+                      { field: "supplierVendorId", before: "—", after: "SUP-10234" },
+                      { field: "totalNetAmount", before: "—", after: "$2,200.00" },
+                      { field: "totalTaxAmount", before: "—", after: "$250.00" },
+                      { field: "totalGrossAmount", before: "—", after: "$2,450.00" },
+                      { field: "currency", before: "—", after: "USD" },
+                      { field: "invoiceSource", before: "—", after: "Supplier Portal" },
+                      { field: "poReference", before: "—", after: "PO-2024-1235" },
+                      { field: "paymentTerms", before: "—", after: "NET30" },
+                      { field: "dueDate", before: "—", after: "2024-02-14" },
+                    ],
+                    lineItems: [
+                      { line: "10", description: "Annual Software Licence", qty: "1", unitPrice: "$2,200.00", netValue: "$2,200.00" },
+                    ],
                   },
                   {
                     id: "evt-3", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
@@ -3116,35 +3310,70 @@ function InvoiceContent({
                     id: "evt-16", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: CheckCircle2, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
                     event: "Step 1 Approved", actor: "James Rivera · Delegated Approver", timestamp: "2024-01-15 15:10:30", outcome: "pass",
-                    detail: "Invoice approved at Step 1 by delegated approver. Comment: \"GL coding correction verified. Price variance acceptable given confirmed supplier rate change.\"",
+                    detail: "Step 1 of 2 approved by delegated approver. Comment: \"GL coding correction verified. Price variance acceptable given confirmed supplier rate change.\"",
+                    workflowStatus: { status: "Awaiting Approval — Step 1 of 2", queue: "AP Manager Review", assignedTo: "James Rivera (delegated from Sarah Mitchell)" },
                     fieldChanges: [
-                      { field: "Approval Status", before: "Pending — Step 1", after: "Approved — Step 1" },
-                      { field: "Approved By", before: "—", after: "James Rivera (delegated from Sarah Mitchell)" },
-                      { field: "Approved At", before: "—", after: "2024-01-15 15:10:30" },
+                      { field: "approvalStatus", before: "Pending — Step 1 of 2", after: "Approved — Step 1 of 2" },
+                      { field: "approvedBy_1", before: "—", after: "James Rivera (delegated)" },
+                      { field: "approvedAt_1", before: "—", after: "2024-01-15 15:10:30" },
+                    ],
+                  },
+                  {
+                    id: "evt-req-info", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: MessageSquare, iconBg: "bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300",
+                    event: "Information Requested", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 15:30:00", outcome: "info",
+                    detail: "Request sent to: Internal Team",
+                    requestText: "Can you confirm which Internal Order this engagement falls under? The coding shows IO-2024-Q1-007 but Q1 budget is already closed. Please clarify before I can approve.",
+                    workflowStatus: { status: "Awaiting Info — Step 2 of 2", queue: "Finance Director Review", assignedTo: "Rachel Thompson" },
+                    fieldChanges: [
+                      { field: "invoiceStatus", before: "Awaiting Approval — Step 2", after: "Awaiting Info" },
+                      { field: "slaStatus", before: "Running", after: "Paused" },
+                    ],
+                  },
+                  {
+                    id: "evt-info-resolved", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: CheckCircle, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
+                    event: "Information Request Resolved", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 16:10:00", outcome: "pass",
+                    detail: "Request resolved. SLA clock resumed.",
+                    requestText: "Confirmed — this engagement should use IO-2024-Q2-003 (Q2 Software & Licences). Q1 budget was closed on Jan 1. We'll update the coding and resubmit for approval.",
+                    note: "SLA paused for: 40 minutes",
+                    workflowStatus: { status: "Awaiting Approval — Step 2 of 2", queue: "Finance Director Review", assignedTo: "Rachel Thompson" },
+                    fieldChanges: [
+                      { field: "invoiceStatus", before: "Awaiting Info", after: "Awaiting Approval — Step 2" },
+                      { field: "slaStatus", before: "Paused", after: "Running" },
+                      { field: "slaPausedFor", before: "—", after: "40 minutes" },
                     ],
                   },
                   {
                     id: "evt-17", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
-                    icon: AlertTriangle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
-                    event: "Step 2 Rejected", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 16:45:12", outcome: "fail",
-                    detail: "Invoice rejected at Step 2. Reason: \"Internal Order IO-2024-Q1-007 is not yet approved in the current budget cycle. Please re-raise with IO-2024-Q2-003 or obtain budget approval first.\"",
+                    icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
+                    event: "Invoice Rejected", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 16:45:12", outcome: "fail",
+                    detail: "Invoice workflow rejected. Reason: \"Internal Order IO-2024-Q1-007 is not approved in the current budget cycle. Please re-raise with IO-2024-Q2-003.\"",
+                    workflowStatus: { status: "Awaiting Approval — Step 2 of 2", queue: "Finance Director Review", assignedTo: "Rachel Thompson" },
                     fieldChanges: [
-                      { field: "Approval Status", before: "Pending — Step 2", after: "Rejected — Step 2" },
-                      { field: "Rejected By", before: "—", after: "Rachel Thompson" },
-                      { field: "Rejection Reason", before: "—", after: "Budget cycle mismatch on Internal Order" },
+                      { field: "invoiceStatus", before: "Awaiting Approval", after: "Rejected" },
+                      { field: "rejectedBy", before: "—", after: "Rachel Thompson" },
+                      { field: "rejectedAt", before: "—", after: "2024-01-15 16:45:12" },
+                      { field: "rejectionStep", before: "—", after: "Step 2 of 2" },
                     ],
                   },
                   {
                     id: "evt-18", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: ArrowUpDown, iconBg: "bg-purple-100 text-purple-600 dark:bg-purple-900/40 dark:text-purple-300",
-                    event: "Escalated to AP Lead", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 16:52:40", outcome: "warning",
-                    detail: "Invoice escalated to AP Lead following Step 2 rejection. Escalation note: \"Clarification needed on correct Internal Order for this supplier engagement. Finance Director review requested.\"",
+                    event: "Returned to AP for Correction", actor: "Rachel Thompson · Finance Director", timestamp: "2024-01-15 16:52:40", outcome: "warning",
+                    detail: "Invoice returned to AP team. Approval chain reset. SLA clock restarted.",
+                    fieldChanges: [
+                      { field: "invoiceStatus", before: "Rejected", after: "Returned — Pending Correction" },
+                      { field: "assignedTo", before: "Rachel Thompson", after: "AP Team" },
+                      { field: "approvalStep", before: "Step 2 of 2", after: "—" },
+                    ],
                   },
                   {
                     id: "evt-19", phase: "Coding & Allocation", phaseKey: "coding", eventType: "field-changes" as const, phaseColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
                     icon: Edit2, iconBg: "bg-violet-100 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300",
                     event: "Field Values Modified", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 17:08:55", outcome: "info",
-                    detail: "AP Manager updated Internal Order to reflect the correct Q2 budget cycle allocation as directed by Finance Director.",
+                    detail: "2 field(s) manually updated.",
+                    justification: "Updated Internal Order to Q2 budget cycle as directed by Finance Director Rachel Thompson following rejection. Q2 IO confirmed by Budget Owner.",
                     fieldChanges: [
                       { field: "Internal Order", before: "IO-2024-Q1-007", after: "IO-2024-Q2-003" },
                       { field: "Budget Period", before: "Q1 2024", after: "Q2 2024" },
@@ -3154,24 +3383,49 @@ function InvoiceContent({
                     id: "evt-20", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: CheckCircle2, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
                     event: "Step 2 Approved", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 17:25:00", outcome: "pass",
-                    detail: "Invoice approved at Step 2 following Internal Order correction. All approval conditions satisfied. Invoice cleared for ERP posting.",
+                    detail: "Step 2 of 2 approved following Internal Order correction. All approval conditions satisfied.",
+                    workflowStatus: { status: "Awaiting Approval — Step 2 of 2", queue: "Finance Director Review", assignedTo: "Rachel Thompson" },
                     fieldChanges: [
-                      { field: "Approval Status", before: "Pending — Step 2", after: "Fully Approved" },
-                      { field: "Approved By", before: "—", after: "Rachel Thompson" },
-                      { field: "Final Approval At", before: "—", after: "2024-01-15 17:25:00" },
+                      { field: "approvalStatus", before: "Pending — Step 2 of 2", after: "Approved — Step 2 of 2" },
+                      { field: "approvedBy_2", before: "—", after: "Rachel Thompson" },
+                      { field: "approvedAt_2", before: "—", after: "2024-01-15 17:25:00" },
+                    ],
+                  },
+                  {
+                    id: "evt-fully-approved", phase: "Approval Routing", phaseKey: "routing", eventType: "system" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: CheckCircle2, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
+                    event: "Invoice Fully Approved", actor: "System", timestamp: "2024-01-15 17:25:01", outcome: "pass",
+                    detail: "All 2 approval steps completed. Invoice cleared for ERP posting and payment processing.",
+                    fieldChanges: [
+                      { field: "invoiceStatus", before: "Awaiting Approval", after: "Approved" },
+                      { field: "fullyApprovedAt", before: "—", after: "2024-01-15 17:25:01" },
+                    ],
+                  },
+                  {
+                    id: "evt-payment", phase: "Payment", phaseKey: "payment", eventType: "system" as const, phaseColor: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
+                    icon: CreditCard, iconBg: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300",
+                    event: "Payment Recorded", actor: "System · ERP Sync (SAP S/4HANA)", timestamp: "2024-01-17 10:30:00", outcome: "pass",
+                    detail: "Payment confirmed via ERP sync. Invoice lifecycle complete. Note: Payment executed in SAP S/4HANA. Alevate records payment confirmation only.",
+                    fieldChanges: [
+                      { field: "invoiceStatus", before: "Approved", after: "Paid" },
+                      { field: "paymentDate", before: "—", after: "2024-01-17" },
+                      { field: "paymentRef", before: "—", after: "ACH-2024-0117-7734" },
+                      { field: "paymentMethod", before: "—", after: "ACH" },
+                      { field: "paidAmount", before: "—", after: "$2,450.00 USD" },
                     ],
                   },
                 ];
 
                 const phaseOptions = [
                   { value: "all", label: "All Phases" },
-                  { value: "ingestion", label: "Ingestion" },
-                  { value: "validation", label: "Data Quality" },
+                  { value: "receipt", label: "Receipt" },
+                  { value: "validation", label: "Validation" },
                   { value: "matching", label: "Matching" },
                   { value: "coding", label: "Coding & Allocation" },
                   { value: "variance", label: "Variance & Exceptions" },
                   { value: "auto-approval", label: "Auto-Approval" },
                   { value: "routing", label: "Approval Routing" },
+                  { value: "payment", label: "Payment" },
                 ];
 
                 const filteredEvents = fullAuditEvents.filter(e => {
@@ -3309,6 +3563,23 @@ function InvoiceContent({
                                   </div>
                                 )}
 
+                                {/* Request text / Question */}
+                                {evt.requestText && (
+                                  <div className="mt-2 px-2.5 py-1.5 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+                                    <p className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide mb-0.5">{evt.event === "Information Request Resolved" ? "Response" : "Request"}</p>
+                                    <p className="text-xs text-blue-800 dark:text-blue-300 italic">&ldquo;{evt.requestText}&rdquo;</p>
+                                    {evt.note && <p className="text-[10px] text-blue-600/70 dark:text-blue-400/70 mt-0.5">{evt.note}</p>}
+                                  </div>
+                                )}
+
+                                {/* Justification */}
+                                {evt.justification && (
+                                  <div className="mt-2 px-2.5 py-1.5 rounded-md bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800">
+                                    <p className="text-[10px] font-semibold text-violet-600 dark:text-violet-400 uppercase tracking-wide mb-0.5">Justification</p>
+                                    <p className="text-xs text-violet-800 dark:text-violet-300 italic">&ldquo;{evt.justification}&rdquo;</p>
+                                  </div>
+                                )}
+
                                 {/* Field changes table */}
                                 {evt.fieldChanges && evt.fieldChanges.length > 0 && (
                                   <div className="mt-2">
@@ -3325,14 +3596,55 @@ function InvoiceContent({
                                         <tbody>
                                           {evt.fieldChanges.map((fc, fi) => (
                                             <tr key={fi} className={fi < evt.fieldChanges!.length - 1 ? "border-b" : ""}>
-                                              <td className="px-2 py-1 text-muted-foreground">{fc.field}</td>
-                                              <td className="px-2 py-1 font-mono text-muted-foreground">{fc.before}</td>
-                                              <td className="px-2 py-1 font-mono font-medium">{fc.after}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-muted-foreground">{fc.field}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-muted-foreground">{fc.before}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] font-medium">{fc.after}</td>
                                             </tr>
                                           ))}
                                         </tbody>
                                       </table>
                                     </div>
+                                  </div>
+                                )}
+
+                                {/* Line items extracted */}
+                                {evt.lineItems && evt.lineItems.length > 0 && (
+                                  <div className="mt-2">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Line Items Extracted</p>
+                                    <div className="border rounded-md overflow-hidden">
+                                      <table className="w-full text-xs">
+                                        <thead>
+                                          <tr className="bg-muted/50 border-b">
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Line</th>
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Description</th>
+                                            <th className="text-right px-2 py-1 font-medium text-muted-foreground">Qty</th>
+                                            <th className="text-right px-2 py-1 font-medium text-muted-foreground">Unit Price</th>
+                                            <th className="text-right px-2 py-1 font-medium text-muted-foreground">Net Value</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {evt.lineItems.map((li, li_i) => (
+                                            <tr key={li_i} className={li_i < evt.lineItems!.length - 1 ? "border-b" : ""}>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-muted-foreground">{li.line}</td>
+                                              <td className="px-2 py-1 text-[11px]">{li.description}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-right">{li.qty}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-right">{li.unitPrice}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] font-medium text-right">{li.netValue}</td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Workflow status at this point */}
+                                {evt.workflowStatus && (
+                                  <div className="mt-2 px-2.5 py-1.5 rounded-md bg-muted/40 border text-xs space-y-0.5">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Status at this point</p>
+                                    <div className="flex gap-2"><span className="text-muted-foreground w-20 flex-shrink-0">Status:</span><span className="font-medium">{evt.workflowStatus.status}</span></div>
+                                    <div className="flex gap-2"><span className="text-muted-foreground w-20 flex-shrink-0">Queue:</span><span>{evt.workflowStatus.queue}</span></div>
+                                    <div className="flex gap-2"><span className="text-muted-foreground w-20 flex-shrink-0">Assigned to:</span><span>{evt.workflowStatus.assignedTo}</span></div>
                                   </div>
                                 )}
                               </div>
