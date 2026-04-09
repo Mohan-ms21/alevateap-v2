@@ -708,11 +708,11 @@ export default function InvoiceDetail() {
     ],
   };
 
-  const comments: Comment[] = [
+  const [comments, setComments] = useState<Comment[]>([
     { id: "1", user: "John Smith", userInitials: "JS", timestamp: "2024-01-15 15:30", content: "Price variance detected on line item #3. @Maria Garcia can you verify?", isInternal: true, mentions: ["Maria Garcia"] },
     { id: "2", user: "Maria Garcia", userInitials: "MG", timestamp: "2024-01-15 16:45", content: "Contacted supplier. Price increase confirmed due to supply chain issues.", isInternal: true, mentions: [] },
     { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached.", isInternal: false, mentions: [] },
-  ];
+  ]);
 
   const auditTrail: AuditEvent[] = mockOverride?.auditTrail ?? [
     { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
@@ -1255,7 +1255,7 @@ export default function InvoiceDetail() {
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
                     attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
-                    comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                    comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                     selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -1276,7 +1276,7 @@ export default function InvoiceDetail() {
                 <InvoiceContent
                   invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
                   attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
-                  comments={comments} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
+                  comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
                   selectedInsertPosition={selectedInsertPosition} setSelectedInsertPosition={setSelectedInsertPosition}
@@ -1398,6 +1398,7 @@ interface InvoiceContentProps {
   supplierContacts: SupplierContact[];
   approvalChain: ApprovalChain;
   comments: Comment[];
+  onAddComment: (comment: Comment) => void;
   newComment: string;
   setNewComment: (value: string) => void;
   isInternalComment: boolean;
@@ -1725,7 +1726,7 @@ function PipelineProgress({
 
 function InvoiceContent({
   invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, supplierContacts, approvalChain,
-  comments, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
+  comments, onAddComment, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
   auditViewMode, setAuditViewMode, invoiceJourney, highlightedLineIds, setHighlightedLineIds, processingMode,
   activeTab, setActiveTab, chatTab, setChatTab,
@@ -1764,6 +1765,70 @@ function InvoiceContent({
   
   const toggleLineExpansion = (lineId: string) => {
     setExpandedLineIds(prev => prev.includes(lineId) ? prev.filter(id => id !== lineId) : [...prev, lineId]);
+  };
+
+  // Comment functionality
+  const [reactions, setReactions] = useState<Record<string, number>>({});
+  const [myReactions, setMyReactions] = useState<Set<string>>(new Set());
+  const composeRef = useRef<HTMLTextAreaElement>(null);
+  const attachFileRef = useRef<HTMLInputElement>(null);
+
+  const handleReply = (comment: Comment) => {
+    const prefix = `@${comment.user.split(' ')[0]} `;
+    setNewComment(prev => prev.startsWith(prefix) ? prev : prefix + prev);
+    setIsInternalComment(comment.isInternal);
+    setTimeout(() => {
+      composeRef.current?.focus();
+      composeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 50);
+  };
+
+  const handleReact = (commentId: string) => {
+    setMyReactions(prev => {
+      const next = new Set(prev);
+      if (next.has(commentId)) {
+        next.delete(commentId);
+        setReactions(r => ({ ...r, [commentId]: Math.max(0, (r[commentId] ?? 1) - 1) }));
+      } else {
+        next.add(commentId);
+        setReactions(r => ({ ...r, [commentId]: (r[commentId] ?? 0) + 1 }));
+      }
+      return next;
+    });
+  };
+
+  const handleMention = () => {
+    const el = composeRef.current;
+    if (!el) return;
+    const start = el.selectionStart ?? newComment.length;
+    const updated = newComment.slice(0, start) + '@' + newComment.slice(start);
+    setNewComment(updated);
+    setTimeout(() => {
+      el.focus();
+      el.setSelectionRange(start + 1, start + 1);
+    }, 10);
+  };
+
+  const handleAttach = () => {
+    attachFileRef.current?.click();
+  };
+
+  const handlePostComment = () => {
+    const text = newComment.trim();
+    if (!text) return;
+    const mentions = Array.from(text.matchAll(/@(\w+)/g)).map(m => m[1]);
+    const newC: Comment = {
+      id: String(Date.now()),
+      user: "Mohanraja Sivakumar",
+      userInitials: "MS",
+      timestamp: new Date().toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ''),
+      content: text,
+      isInternal: isInternalComment,
+      mentions,
+    };
+    onAddComment(newC);
+    setNewComment('');
+    composeRef.current?.focus();
   };
   
   const getEffectiveAllocations = (line: LineItem): LineAllocation[] => {
@@ -2476,6 +2541,16 @@ function InvoiceContent({
 
           {activeTab === "comments" && (
             <div className="max-w-4xl mx-auto space-y-4" data-testid="card-comments-full" id="section-comments">
+              {/* Hidden file input for attach */}
+              <input ref={attachFileRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => {
+                if (e.target.files?.[0]) {
+                  const name = e.target.files[0].name;
+                  setNewComment(prev => prev ? `${prev}\n[Attached: ${name}]` : `[Attached: ${name}]`);
+                  e.target.value = '';
+                  composeRef.current?.focus();
+                }
+              }} data-testid="input-attach-file" />
+
               {/* Header row */}
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-base font-medium">Comments ({comments.length})</h2>
@@ -2492,14 +2567,7 @@ function InvoiceContent({
                 </div>
               </div>
 
-              {chatTab === "supplier" && (
-                <div className="flex items-center gap-2 p-2.5 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
-                  <Globe className="h-3.5 w-3.5 flex-shrink-0" />
-                  Showing messages visible to the supplier via their portal.
-                </div>
-              )}
-
-              {/* Comment cards */}
+              {/* Comment list card */}
               <Card>
                 <CardContent className="p-0">
                   {comments
@@ -2507,7 +2575,7 @@ function InvoiceContent({
                     .map((comment, idx, arr) => (
                     <div
                       key={comment.id}
-                      className={`group flex gap-3 px-4 py-4 transition-colors hover-elevate ${idx < arr.length - 1 ? 'border-b' : ''} ${comment.isInternal ? 'bg-amber-50/50 dark:bg-amber-950/10' : ''}`}
+                      className={`group flex gap-3 px-4 py-4 transition-colors hover-elevate ${idx < arr.length - 1 ? 'border-b' : ''} ${!comment.isInternal ? 'bg-blue-50/40 dark:bg-blue-950/10' : ''}`}
                       data-testid={`comment-full-${comment.id}`}
                     >
                       <Avatar className="h-8 w-8 flex-shrink-0 mt-0.5">
@@ -2516,19 +2584,16 @@ function InvoiceContent({
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-semibold">{comment.user}</span>
-                          <Badge
-                            variant="outline"
-                            className={`text-[10px] no-default-hover-elevate no-default-active-elevate ${comment.isInternal ? 'border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30' : 'border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30'}`}
-                          >
-                            {comment.isInternal
-                              ? <><Lock className="h-2.5 w-2.5 mr-0.5" />Internal</>
-                              : <><Globe className="h-2.5 w-2.5 mr-0.5" />Supplier</>}
-                          </Badge>
+                          {!comment.isInternal && (
+                            <Badge variant="outline" className="text-[10px] border-blue-200 dark:border-blue-700 text-blue-600 dark:text-blue-400 no-default-hover-elevate no-default-active-elevate">
+                              <Globe className="h-2.5 w-2.5 mr-0.5" />Via Supplier Portal
+                            </Badge>
+                          )}
                           <span className="text-xs text-muted-foreground ml-auto">{comment.timestamp}</span>
                         </div>
                         <p className="text-sm mt-1.5 leading-relaxed text-foreground/90">{comment.content}</p>
                         {comment.mentions.length > 0 && (
-                          <div className="flex items-center gap-1 mt-2">
+                          <div className="flex items-center gap-1 mt-2 flex-wrap">
                             {comment.mentions.map((mention, i) => (
                               <Badge key={i} variant="outline" className="text-[10px] text-[#FA1468] border-[#FA1468]/30 bg-[#FA1468]/5 no-default-hover-elevate no-default-active-elevate">
                                 <AtSign className="h-2.5 w-2.5 mr-0.5" />{mention}
@@ -2536,12 +2601,19 @@ function InvoiceContent({
                             ))}
                           </div>
                         )}
-                        <div className="flex items-center gap-1 mt-2 invisible group-hover:visible transition-all">
-                          <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" data-testid={`button-reply-${comment.id}`}>
+                        <div className="flex items-center gap-1 mt-2 invisible group-hover:visible">
+                          <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" onClick={() => handleReply(comment)} data-testid={`button-reply-${comment.id}`}>
                             <Reply className="h-3 w-3 mr-1" />Reply
                           </Button>
-                          <Button variant="ghost" size="sm" className="text-xs text-muted-foreground h-7" data-testid={`button-react-${comment.id}`}>
-                            <ThumbsUp className="h-3 w-3 mr-1" />React
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`text-xs h-7 ${myReactions.has(comment.id) ? 'text-[#FA1468]' : 'text-muted-foreground'}`}
+                            onClick={() => handleReact(comment.id)}
+                            data-testid={`button-react-${comment.id}`}
+                          >
+                            <ThumbsUp className="h-3 w-3 mr-1" />
+                            {(reactions[comment.id] ?? 0) > 0 ? reactions[comment.id] : 'React'}
                           </Button>
                         </div>
                       </div>
@@ -2550,46 +2622,69 @@ function InvoiceContent({
                 </CardContent>
               </Card>
 
-              {/* Compose area */}
-              <Card className={`border-2 transition-colors ${isInternalComment ? 'border-amber-200 dark:border-amber-800' : 'border-blue-200 dark:border-blue-800'}`}>
-                <CardContent className="pt-0 p-0">
-                  {/* Compose header */}
-                  <div className={`flex items-center gap-2 px-4 py-2 border-b text-xs font-medium rounded-t-md ${isInternalComment ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400' : 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400'}`}>
-                    {isInternalComment ? <Lock className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
-                    {isInternalComment ? 'Internal comment — only visible to your team' : 'Supplier reply — visible via supplier portal'}
+              {/* Compose area — clear mode selector instead of toggle */}
+              <Card>
+                <CardContent className="p-0">
+                  {/* Mode selector tabs */}
+                  <div className="flex border-b">
+                    <button
+                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium border-b-2 transition-colors ${isInternalComment ? 'border-[#FA1468] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                      onClick={() => setIsInternalComment(true)}
+                      data-testid="tab-internal-note"
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      Internal Note
+                      <span className="text-[10px] text-muted-foreground font-normal">· Team only</span>
+                    </button>
+                    <div className="w-px bg-border self-stretch" />
+                    <button
+                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-medium border-b-2 transition-colors ${!isInternalComment ? 'border-[#FA1468] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+                      onClick={() => setIsInternalComment(false)}
+                      data-testid="tab-supplier-message"
+                    >
+                      <Globe className="h-3.5 w-3.5" />
+                      Supplier Message
+                      <span className="text-[10px] text-muted-foreground font-normal">· Visible via portal</span>
+                    </button>
                   </div>
+
                   <div className="p-4 space-y-3">
+                    {!isInternalComment && (
+                      <div className="flex items-center gap-2 p-2 rounded-md bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-xs text-blue-700 dark:text-blue-300">
+                        <Globe className="h-3.5 w-3.5 flex-shrink-0" />
+                        This message will be sent to the supplier and visible in their portal.
+                      </div>
+                    )}
                     <Textarea
-                      placeholder={isInternalComment ? "Add an internal comment..." : "Reply to supplier..."}
+                      ref={composeRef}
+                      placeholder={isInternalComment ? "Add an internal note for your team..." : "Send a message to the supplier..."}
                       value={newComment}
                       onChange={(e) => setNewComment(e.target.value)}
-                      className="resize-none text-sm min-h-[80px] border-muted focus-visible:ring-1"
+                      onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handlePostComment(); }}
+                      className="resize-none text-sm min-h-[80px]"
                       data-testid="input-new-comment-full"
                     />
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <div className="flex items-center gap-2">
-                          <Switch
-                            id="comment-type-full"
-                            checked={isInternalComment}
-                            onCheckedChange={setIsInternalComment}
-                            data-testid="switch-comment-type-full"
-                          />
-                          <Label htmlFor="comment-type-full" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
-                            {isInternalComment ? <><Lock className="h-3 w-3" />Internal</> : <><Globe className="h-3 w-3" />Supplier</>}
-                          </Label>
-                        </div>
-                        <div className="w-px h-4 bg-border" />
-                        <Button variant="ghost" size="sm" className="text-xs" data-testid="button-mention">
+                      <div className="flex items-center gap-1">
+                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={handleMention} data-testid="button-mention">
                           <AtSign className="h-3.5 w-3.5 mr-1" />Mention
                         </Button>
-                        <Button variant="ghost" size="sm" className="text-xs" data-testid="button-attach-comment">
+                        <Button variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={handleAttach} data-testid="button-attach-comment">
                           <Paperclip className="h-3.5 w-3.5 mr-1" />Attach
                         </Button>
                       </div>
-                      <Button size="sm" className="bg-[#FA1468] text-white" disabled={!newComment.trim()} data-testid="button-post-comment-full">
-                        <Send className="h-3.5 w-3.5 mr-1.5" />Post Comment
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] text-muted-foreground hidden sm:block">⌘ + Enter to send</span>
+                        <Button
+                          size="sm"
+                          className="bg-[#FA1468] text-white"
+                          disabled={!newComment.trim()}
+                          onClick={handlePostComment}
+                          data-testid="button-post-comment-full"
+                        >
+                          <Send className="h-3.5 w-3.5 mr-1.5" />Post Comment
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
