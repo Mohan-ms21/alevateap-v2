@@ -1,0 +1,404 @@
+You are updating the Invoice Detail page in Alevate AP v2.0.
+Apply all changes below precisely. Do not change other pages
+or navigation unless explicitly stated.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. RETURN TO AP — IMPLEMENT WITH ROUTING LOGIC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 1.1 Return to AP modal
+
+On click of "Return to AP" in the action bar, open a modal:
+
+  Title: "Return Invoice to AP Team"
+  
+  ROUTING INFO SECTION (read-only, shown before the form):
+  Styled as a light blue info box (#EFF6FF background):
+    Icon: person icon
+    Text: "This invoice will be returned to 
+    [Last AP Specialist name] · AP Specialist
+    who last processed this invoice."
+    Sub-text: "If they are unavailable, it will route 
+    to the AP Manager queue."
+
+  Use this mock routing data:
+  - Last AP Specialist: "Sarah Johnson · AP Specialist"
+  - Fallback: "AP Manager queue"
+
+  REASON FIELD (required):
+  Label: "Reason for return"
+  Dropdown with options:
+    - Invoice amount does not match PO or contract
+    - Incorrect supplier or vendor details
+    - Missing or incorrect supporting documentation  
+    - GL coding needs correction
+    - Duplicate invoice suspected
+    - Invoice date or period is incorrect
+    - Needs additional approval not in current chain
+    - Other (requires text)
+  
+  If "Other" selected: show required text input below
+
+  NOTES FIELD (optional):
+  Label: "Additional notes for AP team"
+  Placeholder: "Provide any specific guidance 
+  to help the AP team correct this invoice..."
+  Text area, 3 rows
+
+  Buttons: Cancel | Return to AP (amber #F59E0B, 
+  with return-arrow icon)
+
+### 1.2 On confirm behaviour
+  - Invoice status → "Returned — Pending Correction"
+  - Invoice leaves the approver's queue
+  - Approval chain resets to step 0
+  - SLA clock resets (new SLA starts when AP resubmits)
+  - In-app notification sent to Sarah Johnson
+  - Audit Trail entry logged:
+    
+    Title: "Returned to AP for Correction"
+    Phase badge: Approval Routing (amber pill)
+    Icon: amber return-arrow icon
+    Actor: [current user name] · [role]
+    Routed to: Sarah Johnson · AP Specialist
+    Detail: "Invoice returned to AP team. 
+    Approval chain reset."
+    Reason: [selected reason text]
+    Notes: [additional notes if entered]
+    
+    FIELD CHANGES TABLE:
+    Field          | Before              | After
+    invoiceStatus  | Awaiting Approval   | Returned — Pending Correction
+    assignedTo     | [approver name]     | Sarah Johnson
+    approvalStep   | 2 of 4             | —
+    slaStatus      | Running             | Reset
+
+  - Show success toast: "Invoice returned to Sarah Johnson 
+    (AP Specialist) for correction."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. DELEGATE BUTTON — IMPLEMENT MODAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The Delegate button currently does nothing. Implement it.
+
+### 2.1 Delegate modal
+
+  Title: "Delegate Approval"
+  Subtitle: "[Invoice number] · [Supplier] · [Amount]"
+
+  DELEGATE TO FIELD (required):
+  Label: "Delegate to"
+  Searchable dropdown showing colleagues who are 
+  eligible approvers. Use these mock options:
+    - James Rivera · AP Manager
+    - Priya Nair · AP Manager  
+    - Michael Torres · Finance Controller
+    - Lisa Patel · AP Specialist (Senior)
+
+  DoA CHECK — shown after a person is selected:
+  Light grey info box below the dropdown:
+    If selected person has sufficient DoA:
+      Icon: ✅ green check
+      Text: "James Rivera can approve invoices up to 
+      $25,000. This invoice ($12,400) is within their 
+      authority."
+    If selected person has insufficient DoA:
+      Icon: ⚠️ amber warning
+      Text: "Lisa Patel's approval limit is $5,000. 
+      This invoice ($12,400) exceeds their authority. 
+      Consider delegating to an AP Manager instead."
+
+  REASON FIELD (optional):
+  Label: "Reason for delegation"
+  Placeholder: "e.g. Out of office, conflict of interest..."
+  Text input, single line
+
+  VALID UNTIL FIELD (optional):
+  Label: "Delegation valid until"
+  Date picker
+  Helper text: "Leave blank to delegate indefinitely 
+  until actioned."
+
+  Buttons: Cancel | Delegate (primary pink #FA1468)
+
+### 2.2 On confirm behaviour
+  - Invoice reassigned to selected delegate
+  - Invoice leaves current user's queue
+  - Approval chain step updated to show delegate name
+  - Audit Trail entry logged:
+    
+    Title: "Approval Delegated"
+    Phase badge: Approval Routing (pink pill)
+    Icon: person-arrow icon
+    Actor: [current user name] · [role]
+    Delegated to: [selected name] · [role]
+    Reason: [reason if entered]
+    Valid until: [date or "Until actioned"]
+    
+    FIELD CHANGES TABLE:
+    Field         | Before               | After
+    assignedTo    | [current user name]  | James Rivera
+    delegatedBy   | —                    | [current user name]
+    delegatedAt   | —                    | [timestamp]
+
+  - Show success toast: "Invoice delegated to 
+    James Rivera (AP Manager)."
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. AUDIT PACKET — RENAME, SIMPLIFY, FIX DOWNLOAD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 3.1 Rename button
+Change button label from "Audit Packet" (already renamed 
+from "SOX Audit Packet" in previous prompt). Confirm 
+the button label is simply:
+  [📦 Audit Packet]
+No "SOX" prefix anywhere — neither on the button, 
+the modal title, nor the generated PDF.
+
+### 3.2 Simplify the Generate Audit Packet modal
+
+REMOVE the "Digital Certification" section entirely.
+Remove the checkbox and the preview text beneath it.
+
+The modal now has only two sections:
+
+CONTENTS section (keep all existing checkboxes as-is):
+  ☑ Original invoice document (PDF)
+  ☑ All field versions — complete edit history
+  ☑ Workflow history — all status transitions and approvals
+  ☑ Rule evaluation results — all phases
+  ☑ Comments — full thread with timestamps
+  ☑ Attachments — all files ([N] files)
+  ☑ Lock history — who locked/released and when
+  ☑ Exception history — all exceptions raised and resolved
+
+FORMAT section (keep as-is):
+  ○ PDF — single document, paginated
+  ○ ZIP — PDF report + original invoice + attachments
+
+Buttons: Cancel | Generate Packet (primary pink)
+
+### 3.3 Always embed certification automatically
+Every generated packet always includes — without any 
+user toggle — a certification footer on the last page:
+
+  "This audit packet was generated by [user name] 
+  ([role]) on [date] at [time]. It represents the 
+  complete audit record for invoice [invoice ID] 
+  as stored in Alevate AP v2.0. 
+  Document ID: [auto-generated UUID]"
+
+This is not shown as a user option. It is always present.
+
+### 3.4 Fix the download — generate real PDF with mock data
+
+When the user clicks "Generate Packet", generate and 
+download an actual PDF file using jsPDF (import from CDN: 
+https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js).
+
+The generated PDF must contain real mock data, not be empty.
+
+Structure the PDF with these sections:
+
+PAGE 1 — COVER PAGE:
+  Title: "Audit Evidence Package" (large, bold)
+  Invoice: INV-2024-0892
+  Supplier: Tech Solutions Inc.
+  Amount: $12,400.00 USD
+  Status: Exception — Price Variance
+  Generated by: Mohanraja Sivakumar · AP Manager
+  Generated on: [current date and time]
+  Document ID: [generate a random UUID]
+  Processing Mode: Rules Only
+
+PAGE 2 — INVOICE SUMMARY:
+  Table with two columns (Field | Value):
+  Invoice Number    | INV-2024-0892
+  Invoice Date      | 2024-03-16
+  Supplier          | Tech Solutions Inc.
+  Vendor ID         | SUP-11087
+  Total Amount      | $12,400.00 USD
+  PO Reference      | PO-2024-1235
+  Match Type        | 3-Way Match
+  Entity            | US-100 · North America HQ
+  ERP System        | SAP
+  Processing Mode   | Rules Only
+  Current Status    | Exception — Price Variance
+  Due Date          | Mar 19, 2024 (Overdue)
+
+PAGE 3 — FIELD HISTORY:
+  Heading: "Complete Field History"
+  Table: Field | Initial Value | Current Value | 
+         Changed By | Timestamp
+  invoiceNumber     | INV-2024-0892 | INV-2024-0892 | System | 2024-03-16 08:30:00
+  invoiceDate       | 2024-03-16    | 2024-03-16    | System | 2024-03-16 08:30:02
+  supplierName      | Tech Solutions Inc. | Tech Solutions Inc. | System | 2024-03-16 08:30:02
+  totalGrossAmount  | $12,400.00    | $12,400.00    | System | 2024-03-16 08:30:02
+  glAccount         | 6100-IT-Equipment | 6200-IT-Services | David Chen · AP Analyst | 2024-03-16 08:31:45
+  costCenter        | CC-ENG-042    | CC-OPS-015    | David Chen · AP Analyst | 2024-03-16 08:31:45
+
+PAGE 4 — WORKFLOW CHAIN OF CUSTODY:
+  Heading: "Workflow Chain of Custody"
+  Table: Timestamp | Event | Actor | From Status | To Status
+  2024-03-16 08:30:00 | Invoice Received | System | — | Received
+  2024-03-16 08:30:02 | Data Extracted | System | Received | Processing
+  2024-03-16 08:30:10 | Validation Passed | Business Rules Engine | Processing | Validated
+  2024-03-16 08:30:22 | PO Match Completed | Business Rules Engine | Validated | Matched
+  2024-03-16 08:29:48 | Variance Detected | Business Rules Engine | Matched | Exception
+  2024-03-16 08:30:15 | Lock Acquired | David Chen · AP Analyst | Exception | Locked
+  2024-03-16 08:31:45 | Field Values Modified | David Chen · AP Analyst | Locked | Locked
+  2024-03-16 08:37:05 | Lock Released | David Chen · AP Analyst | Locked | Awaiting Approval
+  2024-03-16 08:42:08 | Approval Delegated | Sarah Mitchell · AP Manager | Awaiting Approval | Delegated
+  2024-03-16 09:10:30 | Step 1 Approved | James Rivera · Delegated Approver | Delegated | Step 2 Pending
+
+PAGE 5 — RULE EVALUATION RESULTS:
+  Heading: "Rule Evaluation Results"
+  Table: Phase | Rule ID | Rule Name | Result | Timestamp
+  Validation    | DQ-001 | Mandatory Fields        | PASS | 2024-03-16 08:30:10
+  Validation    | DQ-002 | Currency Validity       | PASS | 2024-03-16 08:30:10
+  Validation    | DQ-003 | Supplier Active Status  | PASS | 2024-03-16 08:30:10
+  Matching      | MAT-001| PO Reference Check      | PASS | 2024-03-16 08:30:22
+  Matching      | MAT-002| Quantity Tolerance (±2%)| PASS | 2024-03-16 08:30:22
+  Variance      | VAR-001| Price Tolerance (±5%)   | FAIL | 2024-03-16 08:29:48
+  Auto-Approval | AUT-001| Auto-Approval Eligibility | FAIL | 2024-03-16 08:30:00
+  Routing       | RTE-001| Approval Chain Routing  | PASS | 2024-03-16 08:30:15
+
+PAGE 6 — EXCEPTION RECORD:
+  Heading: "Exception Record"
+  Exception ID:  EXC-2024-0892
+  Type:          Price Variance
+  Rule:          VAR-001 — Price Tolerance (±5%)
+  Raised at:     2024-03-16 08:29:48
+  Raised by:     Business Rules Engine
+  Invoice Price: $310.00 per unit
+  PO Price:      $250.00 per unit
+  Variance:      +$60.00 (+24.0%) — exceeds ±5% tolerance
+  Status:        Open — Awaiting AP Review
+  Resolved by:   —
+  Resolution:    —
+
+PAGE 7 — CERTIFICATION:
+  "This audit packet was generated by Mohanraja Sivakumar 
+  (AP Manager) on [current date] at [current time]. 
+  It represents the complete and unaltered audit record 
+  for invoice INV-2024-0892 as stored in Alevate AP v2.0.
+  Document ID: [UUID]
+  Alevate AP v2.0 | Serrala"
+
+Filename for download: 
+  AuditPacket_INV-2024-0892_[YYYYMMDD].pdf
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. AUDIT TRAIL — FIX VARIANCE DETECTED EVENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 4.1 Replace FIELD CHANGES with COMPARISON table
+
+For the "Variance Detected" audit event (and any other 
+detection/comparison events that are NOT field edits), 
+remove the "FIELD CHANGES" section entirely.
+
+Replace with a "COMPARISON" section using this structure:
+
+  Label: "COMPARISON" (same label style as "RULES EVALUATED")
+  
+  Table with columns: Field | Invoice Value | PO Value | Variance
+  
+  Row 1:
+    Field:         Unit Price
+    Invoice Value: $310.00
+    PO Value:      $250.00
+    Variance:      +$60.00 (+24.0%) — shown in red
+  
+  No "Before" or "After" columns.
+  No "—" placeholders.
+  The Variance column value is red when it exceeds tolerance,
+  green when within tolerance.
+
+### 4.2 Rule for when to use FIELD CHANGES vs COMPARISON
+
+Apply this rule across ALL audit trail events:
+
+  Use FIELD CHANGES (Before | After) ONLY when:
+  - A human user manually edited a field value
+  - The system automatically wrote a new value to a field
+    during processing (e.g. OCR extraction setting a field,
+    GL coding assigning an account code)
+  
+  Use COMPARISON (Invoice Value | PO Value | Variance) 
+  ONLY when:
+  - The system is comparing two existing values to detect
+    a discrepancy (variance detection, quantity check,
+    tax validation, duplicate check)
+  - Nothing was changed — two values are being observed
+    and compared
+
+  Use RULES EVALUATED (Rule ID | Rule Name | PASS/FAIL)
+  ONLY when:
+  - A rule was evaluated and produced a pass/fail result
+
+  Events can have multiple sections 
+  (e.g. RULES EVALUATED + COMPARISON together),
+  but never FIELD CHANGES on a detection/comparison event.
+
+### 4.3 Update Exception Raised event
+The "Exception Raised" event that follows Variance Detected 
+should show:
+
+  Title: "Exception Raised"
+  Phase badge: Variance & Exceptions (red pill)
+  Icon: red circle-X icon
+  Actor: Business Rules Engine
+  Detail: "Price variance exception created. 
+  Routed for manual review as per exception policy."
+  
+  EXCEPTION DETAILS section (new — not FIELD CHANGES):
+  Label: "EXCEPTION DETAILS"
+  Exception ID:   EXC-2024-0892
+  Exception Type: Price Variance
+  Rule triggered: VAR-001 — Price Tolerance (±5%)
+  Threshold:      ±5%
+  Actual variance: +24.0%
+  Routed to:      AP Manager review queue
+  SLA assigned:   18 hours
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. AUDIT TRAIL — SECTION LABEL RENAME
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Standardise section labels inside audit trail event cards.
+All section labels use: SMALL CAPS style, muted grey colour 
+(#6B7280), letter-spacing: 0.05em, font-size: 11px.
+
+Canonical section labels (use exactly these, 
+no variations):
+  RULES EVALUATED   — for rule pass/fail sub-tables
+  FIELD CHANGES     — for before/after field edits
+  COMPARISON        — for detection/variance comparisons
+  EXCEPTION DETAILS — for exception metadata
+  LINE ITEMS EXTRACTED — for OCR line item capture
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 6. DESIGN CONSISTENCY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Primary pink: #FA1468
+- Font: Inter
+- Border radius: 8px on cards and modals
+- Muted text: #6B7280
+- Success green: #16A34A
+- Warning amber: #F59E0B
+- Danger red: #E53935
+- Return to AP button: amber outlined (#F59E0B border 
+  and text, white background)
+- Delegate button: secondary outlined (grey border, 
+  dark text)
+- Comparison table variance column: red text when 
+  variance exceeds tolerance, green when within tolerance
+- COMPARISON section label: same styling as 
+  RULES EVALUATED and FIELD CHANGES labels
+- Do not change any other tabs or invoice header elements
+- Do not change any other pages
+- Preserve all existing mock data for other invoices

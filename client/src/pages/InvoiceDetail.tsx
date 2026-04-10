@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { jsPDF } from "jspdf";
 import { useRoute, Link, useLocation } from "wouter";
 import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
@@ -635,11 +636,17 @@ export default function InvoiceDetail() {
   const [requestInfoText, setRequestInfoText] = useState("");
   const [showReturnToAPModal, setShowReturnToAPModal] = useState(false);
   const [returnToAPReason, setReturnToAPReason] = useState("");
+  const [returnToAPOtherText, setReturnToAPOtherText] = useState("");
+  const [returnToAPNotes, setReturnToAPNotes] = useState("");
+  const [showDelegateModal, setShowDelegateModal] = useState(false);
+  const [delegateTo, setDelegateTo] = useState("");
+  const [delegateReason, setDelegateReason] = useState("");
+  const [delegateUntil, setDelegateUntil] = useState("");
   const [showAuditPacketModal, setShowAuditPacketModal] = useState(false);
   const [auditPacketFormat, setAuditPacketFormat] = useState<"pdf" | "zip">("pdf");
   const [auditPacketContents, setAuditPacketContents] = useState({
     originalDoc: true, fieldHistory: true, workflowHistory: true, ruleResults: true,
-    comments: true, attachments: true, lockHistory: true, exceptionHistory: true, certification: true,
+    comments: true, attachments: true, lockHistory: true, exceptionHistory: true,
   });
 
 
@@ -1327,10 +1334,10 @@ export default function InvoiceDetail() {
             <Button size="sm" variant="outline" data-testid="button-edit-action-bar">
               <Edit2 className="h-3.5 w-3.5 mr-1.5" />Edit
             </Button>
-            <Button size="sm" variant="outline" className="border-amber-400 text-amber-600 dark:border-amber-700 dark:text-amber-400" onClick={() => { setReturnToAPReason(""); setShowReturnToAPModal(true); }} data-testid="button-return-to-ap-action-bar">
+            <Button size="sm" variant="outline" className="border-amber-400 text-amber-600 dark:border-amber-700 dark:text-amber-400" onClick={() => { setReturnToAPReason(""); setReturnToAPOtherText(""); setReturnToAPNotes(""); setShowReturnToAPModal(true); }} data-testid="button-return-to-ap-action-bar">
               <RotateCcw className="h-3.5 w-3.5 mr-1.5" />Return to AP
             </Button>
-            <Button size="sm" variant="outline" data-testid="button-delegate-action-bar">
+            <Button size="sm" variant="outline" onClick={() => { setDelegateTo(""); setDelegateReason(""); setDelegateUntil(""); setShowDelegateModal(true); }} data-testid="button-delegate-action-bar">
               <Users className="h-3.5 w-3.5 mr-1.5" />Delegate
             </Button>
             <Button size="sm" variant="outline" onClick={() => { setRequestInfoText(""); setShowRequestInfoModal(true); }} data-testid="button-request-info-action-bar">
@@ -1514,33 +1521,187 @@ export default function InvoiceDetail() {
 
       {/* Return to AP Modal */}
       <Dialog open={showReturnToAPModal} onOpenChange={setShowReturnToAPModal}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400"><RotateCcw className="h-5 w-5" />Return Invoice to AP Team</DialogTitle>
-            <DialogDescription>INV-2024-0042 · Acme Corporation · $2,450.00</DialogDescription>
+            <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <RotateCcw className="h-5 w-5" />Return Invoice to AP Team
+            </DialogTitle>
+            <DialogDescription>{invoice.invoiceNumber} · {invoice.supplierName} · {formatCurrency(invoice.totalGrossAmount, invoice.currency)}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">The invoice will be returned to the AP team for correction. The approval chain will reset and the SLA clock will restart. This is different from rejection — the invoice can be resubmitted after correction.</p>
+          <div className="space-y-4 py-2">
+            {/* Routing info box */}
+            <div className="flex items-start gap-3 p-3 rounded-md border border-blue-200 dark:border-blue-800" style={{ background: "#EFF6FF" }}>
+              <User className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm text-blue-900 dark:text-blue-100 font-medium">
+                  This invoice will be returned to{" "}
+                  <span className="font-semibold">Sarah Johnson · AP Specialist</span>
+                </p>
+                <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
+                  who last processed this invoice. If they are unavailable, it will route to the AP Manager queue.
+                </p>
+              </div>
+            </div>
+            {/* Reason dropdown */}
             <div className="space-y-1.5">
-              <Label htmlFor="return-ap-reason" className="text-sm font-medium">Reason for Return <span className="text-destructive">*</span></Label>
-              <Textarea id="return-ap-reason" placeholder="Describe what needs to be corrected..." rows={4} value={returnToAPReason} onChange={e => setReturnToAPReason(e.target.value)} data-testid="input-return-ap-reason" className="resize-none" />
+              <Label className="text-sm font-medium">Reason for return <span className="text-destructive">*</span></Label>
+              <Select value={returnToAPReason} onValueChange={setReturnToAPReason} data-testid="select-return-ap-reason">
+                <SelectTrigger data-testid="select-return-ap-reason-trigger">
+                  <SelectValue placeholder="Select a reason..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="amount_mismatch">Invoice amount does not match PO or contract</SelectItem>
+                  <SelectItem value="supplier_details">Incorrect supplier or vendor details</SelectItem>
+                  <SelectItem value="missing_docs">Missing or incorrect supporting documentation</SelectItem>
+                  <SelectItem value="gl_coding">GL coding needs correction</SelectItem>
+                  <SelectItem value="duplicate">Duplicate invoice suspected</SelectItem>
+                  <SelectItem value="date_incorrect">Invoice date or period is incorrect</SelectItem>
+                  <SelectItem value="additional_approval">Needs additional approval not in current chain</SelectItem>
+                  <SelectItem value="other">Other (requires text)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {returnToAPReason === "other" && (
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Please specify <span className="text-destructive">*</span></Label>
+                <input
+                  type="text"
+                  className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                  placeholder="Describe the reason for return..."
+                  value={returnToAPOtherText}
+                  onChange={e => setReturnToAPOtherText(e.target.value)}
+                  data-testid="input-return-ap-other"
+                />
+              </div>
+            )}
+            {/* Notes */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Additional notes for AP team <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Textarea
+                placeholder="Provide any specific guidance to help the AP team correct this invoice..."
+                rows={3}
+                value={returnToAPNotes}
+                onChange={e => setReturnToAPNotes(e.target.value)}
+                className="resize-none"
+                data-testid="input-return-ap-notes"
+              />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReturnToAPModal(false)}>Cancel</Button>
-            <Button className="bg-amber-600 text-white" disabled={!returnToAPReason.trim()} onClick={() => { toast({ title: "Invoice returned to AP team", description: "Approval chain reset. Reason logged to audit trail." }); setShowReturnToAPModal(false); }} data-testid="button-confirm-return-ap">
+            <Button
+              className="border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
+              disabled={!returnToAPReason || (returnToAPReason === "other" && !returnToAPOtherText.trim())}
+              onClick={() => {
+                toast({ title: "Invoice returned to Sarah Johnson (AP Specialist) for correction.", description: "Approval chain reset. SLA clock restarted." });
+                setShowReturnToAPModal(false);
+              }}
+              data-testid="button-confirm-return-ap"
+            >
               <RotateCcw className="h-4 w-4 mr-2" />Return to AP
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* SOX Audit Packet Modal */}
+      {/* Delegate Modal */}
+      <Dialog open={showDelegateModal} onOpenChange={setShowDelegateModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />Delegate Approval
+            </DialogTitle>
+            <DialogDescription>{invoice.invoiceNumber} · {invoice.supplierName} · {formatCurrency(invoice.totalGrossAmount, invoice.currency)}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            {/* Delegate to */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Delegate to <span className="text-destructive">*</span></Label>
+              <Select value={delegateTo} onValueChange={setDelegateTo} data-testid="select-delegate-to">
+                <SelectTrigger data-testid="select-delegate-to-trigger">
+                  <SelectValue placeholder="Search colleagues..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="james_rivera">James Rivera · AP Manager</SelectItem>
+                  <SelectItem value="priya_nair">Priya Nair · AP Manager</SelectItem>
+                  <SelectItem value="michael_torres">Michael Torres · Finance Controller</SelectItem>
+                  <SelectItem value="lisa_patel">Lisa Patel · AP Specialist (Senior)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {/* DoA check */}
+            {delegateTo && (
+              <div className={`flex items-start gap-2.5 p-3 rounded-md border text-sm ${
+                delegateTo === "lisa_patel"
+                  ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800"
+                  : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+              }`}>
+                {delegateTo === "lisa_patel" ? (
+                  <>
+                    <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-amber-800 dark:text-amber-200 text-xs">
+                      <span className="font-semibold">Lisa Patel's approval limit is $5,000.</span> This invoice ($12,400) exceeds their authority. Consider delegating to an AP Manager instead.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-slate-700 dark:text-slate-300 text-xs">
+                      <span className="font-semibold">{delegateTo === "james_rivera" ? "James Rivera" : delegateTo === "priya_nair" ? "Priya Nair" : "Michael Torres"} can approve invoices up to $25,000.</span> This invoice ($12,400) is within their authority.
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            {/* Reason */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Reason for delegation <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <input
+                type="text"
+                className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                placeholder="e.g. Out of office, conflict of interest..."
+                value={delegateReason}
+                onChange={e => setDelegateReason(e.target.value)}
+                data-testid="input-delegate-reason"
+              />
+            </div>
+            {/* Valid until */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Delegation valid until <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <input
+                type="date"
+                className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                value={delegateUntil}
+                onChange={e => setDelegateUntil(e.target.value)}
+                data-testid="input-delegate-until"
+              />
+              <p className="text-xs text-muted-foreground">Leave blank to delegate indefinitely until actioned.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDelegateModal(false)}>Cancel</Button>
+            <Button
+              className="bg-[#FA1468] text-white hover:bg-[#e01059]"
+              disabled={!delegateTo}
+              onClick={() => {
+                const nameMap: Record<string, string> = { james_rivera: "James Rivera (AP Manager)", priya_nair: "Priya Nair (AP Manager)", michael_torres: "Michael Torres (Finance Controller)", lisa_patel: "Lisa Patel (AP Specialist)" };
+                toast({ title: `Invoice delegated to ${nameMap[delegateTo]}.`, description: "Approval step updated. Invoice has left your queue." });
+                setShowDelegateModal(false);
+              }}
+              data-testid="button-confirm-delegate"
+            >
+              <Users className="h-4 w-4 mr-2" />Delegate
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Audit Packet Modal */}
       <Dialog open={showAuditPacketModal} onOpenChange={setShowAuditPacketModal}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Package className="h-5 w-5" />Generate SOX Audit Packet</DialogTitle>
-            <DialogDescription>INV-2024-0042 · Acme Corporation · $2,450.00</DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><Package className="h-5 w-5" />Generate Audit Packet</DialogTitle>
+            <DialogDescription>INV-2024-0892 · Tech Solutions Inc. · $12,400.00</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 max-h-[60vh] overflow-y-auto thin-scrollbar">
             <div className="space-y-2">
@@ -1572,20 +1733,107 @@ export default function InvoiceDetail() {
                 ZIP — PDF report + original invoice + attachments as files
               </label>
             </div>
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Digital Certification</p>
-              <label className="flex items-center gap-2.5 cursor-pointer text-sm hover-elevate rounded-md px-2 py-1">
-                <input type="checkbox" checked={auditPacketContents.certification} onChange={e => setAuditPacketContents(prev => ({ ...prev, certification: e.target.checked }))} className="rounded" />
-                Include digital certification statement
-              </label>
-              {auditPacketContents.certification && (
-                <p className="text-xs text-muted-foreground px-2 italic">&ldquo;This audit packet was generated by AP Manager on {new Date().toLocaleDateString()}. Contents reflect the complete unedited audit record for invoice INV-2024-0042 as stored in Alevate AP v2.0.&rdquo;</p>
-              )}
-            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAuditPacketModal(false)}>Cancel</Button>
-            <Button onClick={() => { toast({ title: "Audit packet generated", description: `SOX audit packet (${auditPacketFormat.toUpperCase()}) is ready for download.` }); setShowAuditPacketModal(false); }} data-testid="button-generate-audit-packet">
+            <Button
+              onClick={() => {
+                const now = new Date();
+                const dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+                const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                const uuid = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).substr(2,9)}`;
+                const yyyymmdd = now.toISOString().slice(0,10).replace(/-/g,"");
+                const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+                const pw = doc.internal.pageSize.getWidth();
+                const ph = doc.internal.pageSize.getHeight();
+                const ml = 20, mr = 20, mt = 20;
+                const cw = pw - ml - mr;
+                // Helper functions
+                const heading = (text: string, y: number, size = 11) => {
+                  doc.setFontSize(size); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
+                  doc.text(text, ml, y); return y + size * 0.5;
+                };
+                const body = (text: string, y: number, size = 9) => {
+                  doc.setFontSize(size); doc.setFont("helvetica","normal"); doc.setTextColor(60,60,60);
+                  doc.text(text, ml, y); return y + size * 0.45;
+                };
+                const drawTableRow = (cols: {text:string;x:number;w:number}[], y: number, isHeader = false, isOdd = false) => {
+                  const rh = 7;
+                  if (isHeader) { doc.setFillColor(240,240,240); doc.rect(ml, y, cw, rh, "F"); }
+                  else if (isOdd) { doc.setFillColor(250,250,250); doc.rect(ml, y, cw, rh, "F"); }
+                  doc.setDrawColor(200,200,200); doc.rect(ml, y, cw, rh, "S");
+                  doc.setFontSize(8); doc.setFont("helvetica", isHeader ? "bold" : "normal"); doc.setTextColor(isHeader ? 30 : 60, isHeader ? 30 : 60, isHeader ? 30 : 60);
+                  cols.forEach(col => { doc.text(col.text.substring(0,40), col.x + 2, y + 4.8); });
+                  return y + rh;
+                };
+                // PAGE 1 — Cover
+                doc.setFillColor(250,248,255); doc.rect(0,0,pw,ph,"F");
+                doc.setFillColor(220,30,100); doc.rect(0,0,pw,8,"F");
+                doc.setFontSize(22); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
+                doc.text("Audit Evidence Package", pw/2, 50, {align:"center"});
+                doc.setFontSize(11); doc.setFont("helvetica","normal"); doc.setTextColor(80,80,80);
+                doc.text("Alevate AP v2.0 | Serrala", pw/2, 60, {align:"center"});
+                doc.setDrawColor(200,200,200); doc.line(ml, 70, pw-mr, 70);
+                const cvRows = [["Invoice","INV-2024-0892"],["Supplier","Tech Solutions Inc."],["Amount","$12,400.00 USD"],["Status","Exception — Price Variance"],["Generated by","Mohanraja Sivakumar · AP Manager"],["Generated on",`${dateStr} at ${timeStr}`],["Document ID",uuid],["Processing Mode","Rules Only"]];
+                let cy = 82;
+                cvRows.forEach(([k,v]) => { doc.setFontSize(10); doc.setFont("helvetica","bold"); doc.setTextColor(60,60,60); doc.text(k+":", ml, cy); doc.setFont("helvetica","normal"); doc.text(v, ml+52, cy); cy += 10; });
+                doc.setFillColor(220,30,100); doc.rect(0,ph-8,pw,8,"F");
+                // PAGE 2 — Invoice Summary
+                doc.addPage();
+                heading("Invoice Summary", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                const sumRows = [["Invoice Number","INV-2024-0892"],["Invoice Date","2024-03-16"],["Supplier","Tech Solutions Inc."],["Vendor ID","SUP-11087"],["Total Amount","$12,400.00 USD"],["PO Reference","PO-2024-1235"],["Match Type","3-Way Match"],["Entity","US-100 · North America HQ"],["ERP System","SAP"],["Processing Mode","Rules Only"],["Current Status","Exception — Price Variance"],["Due Date","Mar 19, 2024 (Overdue)"]];
+                let sy = mt+18; sy = drawTableRow([{text:"Field",x:ml,w:60},{text:"Value",x:ml+62,w:cw-62}], sy, true);
+                sumRows.forEach(([f,v],i) => { sy = drawTableRow([{text:f,x:ml,w:60},{text:v,x:ml+62,w:cw-62}], sy, false, i%2===0); });
+                // PAGE 3 — Field History
+                doc.addPage();
+                heading("Complete Field History", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                const fhRows = [["invoiceNumber","INV-2024-0892","INV-2024-0892","System","2024-03-16 08:30:00"],["invoiceDate","2024-03-16","2024-03-16","System","2024-03-16 08:30:02"],["supplierName","Tech Solutions Inc.","Tech Solutions Inc.","System","2024-03-16 08:30:02"],["totalGrossAmount","$12,400.00","$12,400.00","System","2024-03-16 08:30:02"],["glAccount","6100-IT-Equipment","6200-IT-Services","David Chen","2024-03-16 08:31:45"],["costCenter","CC-ENG-042","CC-OPS-015","David Chen","2024-03-16 08:31:45"]];
+                let fhy = mt+18; const fc = [{text:"Field",x:ml,w:36},{text:"Initial",x:ml+38,w:30},{text:"Current",x:ml+70,w:30},{text:"Changed By",x:ml+102,w:36},{text:"Timestamp",x:ml+140,w:40}];
+                fhy = drawTableRow(fc, fhy, true);
+                fhRows.forEach(([f,iv,cv,cb,ts],i) => { fhy = drawTableRow([{text:f,x:ml,w:36},{text:iv,x:ml+38,w:30},{text:cv,x:ml+70,w:30},{text:cb,x:ml+102,w:36},{text:ts,x:ml+140,w:40}], fhy, false, i%2===0); });
+                // PAGE 4 — Workflow Chain of Custody
+                doc.addPage();
+                heading("Workflow Chain of Custody", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                const wfRows = [["2024-03-16 08:30:00","Invoice Received","System","—","Received"],["2024-03-16 08:30:02","Data Extracted","System","Received","Processing"],["2024-03-16 08:30:10","Validation Passed","Business Rules Engine","Processing","Validated"],["2024-03-16 08:30:22","PO Match Completed","Business Rules Engine","Validated","Matched"],["2024-03-16 08:29:48","Variance Detected","Business Rules Engine","Matched","Exception"],["2024-03-16 08:30:15","Lock Acquired","David Chen","Exception","Locked"],["2024-03-16 08:31:45","Field Values Modified","David Chen","Locked","Locked"],["2024-03-16 08:37:05","Lock Released","David Chen","Locked","Awaiting Approval"],["2024-03-16 08:42:08","Approval Delegated","Sarah Mitchell","Awaiting Approval","Delegated"],["2024-03-16 09:10:30","Step 1 Approved","James Rivera","Delegated","Step 2 Pending"]];
+                let wfy = mt+18; const wc = [{text:"Timestamp",x:ml,w:38},{text:"Event",x:ml+40,w:40},{text:"Actor",x:ml+82,w:38},{text:"From",x:ml+122,w:30},{text:"To",x:ml+154,w:28}];
+                wfy = drawTableRow(wc, wfy, true);
+                wfRows.forEach(([ts,ev,ac,fr,to],i) => { wfy = drawTableRow([{text:ts,x:ml,w:38},{text:ev,x:ml+40,w:40},{text:ac,x:ml+82,w:38},{text:fr,x:ml+122,w:30},{text:to,x:ml+154,w:28}], wfy, false, i%2===0); });
+                // PAGE 5 — Rule Evaluation Results
+                doc.addPage();
+                heading("Rule Evaluation Results", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                const reRows = [["Validation","DQ-001","Mandatory Fields","PASS","2024-03-16 08:30:10"],["Validation","DQ-002","Currency Validity","PASS","2024-03-16 08:30:10"],["Validation","DQ-003","Supplier Active Status","PASS","2024-03-16 08:30:10"],["Matching","MAT-001","PO Reference Check","PASS","2024-03-16 08:30:22"],["Matching","MAT-002","Quantity Tolerance (±2%)","PASS","2024-03-16 08:30:22"],["Variance","VAR-001","Price Tolerance (±5%)","FAIL","2024-03-16 08:29:48"],["Auto-Approval","AUT-001","Auto-Approval Eligibility","FAIL","2024-03-16 08:30:00"],["Routing","RTE-001","Approval Chain Routing","PASS","2024-03-16 08:30:15"]];
+                let rey = mt+18; const rc = [{text:"Phase",x:ml,w:32},{text:"Rule ID",x:ml+34,w:22},{text:"Rule Name",x:ml+58,w:54},{text:"Result",x:ml+114,w:18},{text:"Timestamp",x:ml+134,w:40}];
+                rey = drawTableRow(rc, rey, true);
+                reRows.forEach(([ph,id,name,res,ts],i) => {
+                  const isPass = res === "PASS";
+                  rey = drawTableRow([{text:ph,x:ml,w:32},{text:id,x:ml+34,w:22},{text:name,x:ml+58,w:54},{text:res,x:ml+114,w:18},{text:ts,x:ml+134,w:40}], rey, false, i%2===0);
+                  doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(isPass ? 22 : 185, isPass ? 163 : 28, isPass ? 74 : 28);
+                  doc.text(res, ml+114+2, rey-2.5);
+                });
+                // PAGE 6 — Exception Record
+                doc.addPage();
+                heading("Exception Record", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                const exRows = [["Exception ID","EXC-2024-0892"],["Type","Price Variance"],["Rule","VAR-001 — Price Tolerance (±5%)"],["Raised at","2024-03-16 08:29:48"],["Raised by","Business Rules Engine"],["Invoice Price","$310.00 per unit"],["PO Price","$250.00 per unit"],["Variance","+$60.00 (+24.0%) — exceeds ±5% tolerance"],["Status","Open — Awaiting AP Review"],["Resolved by","—"],["Resolution","—"]];
+                let exy = mt+18; exy = drawTableRow([{text:"Field",x:ml,w:60},{text:"Value",x:ml+62,w:cw-62}], exy, true);
+                exRows.forEach(([f,v],i) => { exy = drawTableRow([{text:f,x:ml,w:60},{text:v,x:ml+62,w:cw-62}], exy, false, i%2===0); });
+                // PAGE 7 — Certification
+                doc.addPage();
+                doc.setFillColor(250,248,255); doc.rect(0,0,pw,ph,"F");
+                doc.setFillColor(220,30,100); doc.rect(0,0,pw,8,"F");
+                heading("Certification", mt+5, 14);
+                doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                doc.setFontSize(10); doc.setFont("helvetica","normal"); doc.setTextColor(60,60,60);
+                const certText = `This audit packet was generated by Mohanraja Sivakumar (AP Manager) on ${dateStr} at ${timeStr}.\n\nIt represents the complete and unaltered audit record for invoice INV-2024-0892 as stored in Alevate AP v2.0.\n\nDocument ID: ${uuid}\n\nAlevate AP v2.0 | Serrala`;
+                const certLines = doc.splitTextToSize(certText, cw);
+                doc.text(certLines, ml, mt+22);
+                doc.setFillColor(220,30,100); doc.rect(0,ph-8,pw,8,"F");
+                // Save
+                doc.save(`AuditPacket_INV-2024-0892_${yyyymmdd}.pdf`);
+                toast({ title: "Audit packet downloaded", description: `AuditPacket_INV-2024-0892_${yyyymmdd}.pdf — 7 pages` });
+                setShowAuditPacketModal(false);
+              }}
+              data-testid="button-generate-audit-packet"
+            >
               <Package className="h-4 w-4 mr-2" />Generate Packet
             </Button>
           </DialogFooter>
@@ -3164,6 +3412,8 @@ function InvoiceContent({
                   eventType: "system" | "rule-evaluations" | "field-changes" | "exceptions" | "user-actions" | "lock";
                   rules?: { id: string; name: string; result: "pass" | "fail" | "warning" }[];
                   fieldChanges?: { field: string; before: string; after: string }[];
+                  comparison?: { field: string; invoiceValue: string; poValue: string; variance: string; exceedsTolerance: boolean }[];
+                  exceptionDetails?: { id: string; type: string; rule: string; threshold: string; actualVariance: string; routedTo: string; sla: string };
                   lineItems?: { line: string; description: string; qty: string; unitPrice: string; netValue: string }[];
                   workflowStatus?: { status: string; queue: string; assignedTo: string };
                   note?: string;
@@ -3239,17 +3489,24 @@ function InvoiceContent({
                     event: "Variance Detected", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:48", outcome: "warning",
                     detail: "Unit price 24% above PO price. Exceeds 5% tolerance threshold.",
                     rules: [{ id: "VAR-001", name: "Price Tolerance (±5%)", result: "fail" }],
-                    fieldChanges: [
-                      { field: "Invoice Unit Price", before: "—", after: "$310.00" },
-                      { field: "PO Unit Price", before: "—", after: "$250.00" },
-                      { field: "Variance %", before: "—", after: "+24.0%" },
+                    comparison: [
+                      { field: "Unit Price", invoiceValue: "$310.00", poValue: "$250.00", variance: "+$60.00 (+24.0%)", exceedsTolerance: true },
                     ],
                   },
                   {
                     id: "evt-7", phase: "Variance & Exceptions", phaseKey: "variance", eventType: "exceptions" as const, phaseColor: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-                    icon: AlertCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
+                    icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
                     event: "Exception Raised", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:49", outcome: "fail",
                     detail: "Price variance exception created. Routed for manual review as per exception policy.",
+                    exceptionDetails: {
+                      id: "EXC-2024-0892",
+                      type: "Price Variance",
+                      rule: "VAR-001 — Price Tolerance (±5%)",
+                      threshold: "±5%",
+                      actualVariance: "+24.0%",
+                      routedTo: "AP Manager review queue",
+                      sla: "18 hours",
+                    },
                   },
                   {
                     id: "evt-8", phase: "Auto-Approval", phaseKey: "auto-approval", eventType: "rule-evaluations" as const, phaseColor: "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
@@ -3543,7 +3800,7 @@ function InvoiceContent({
                                 {/* Rules applied */}
                                 {evt.rules && evt.rules.length > 0 && (
                                   <div className="mt-2 space-y-1">
-                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Rules Evaluated</p>
+                                    <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">RULES EVALUATED</p>
                                     {evt.rules.map((r, ri) => (
                                       <div key={ri} className="flex items-center justify-between px-2 py-1 rounded bg-muted/40 border text-xs">
                                         <div className="flex items-center gap-2">
@@ -3583,7 +3840,7 @@ function InvoiceContent({
                                 {/* Field changes table */}
                                 {evt.fieldChanges && evt.fieldChanges.length > 0 && (
                                   <div className="mt-2">
-                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Field Changes</p>
+                                    <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-1">FIELD CHANGES</p>
                                     <div className="border rounded-md overflow-hidden">
                                       <table className="w-full text-xs">
                                         <thead>
@@ -3607,10 +3864,69 @@ function InvoiceContent({
                                   </div>
                                 )}
 
+                                {/* Comparison table */}
+                                {evt.comparison && evt.comparison.length > 0 && (
+                                  <div className="mt-2">
+                                    <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-1">COMPARISON</p>
+                                    <div className="border rounded-md overflow-hidden">
+                                      <table className="w-full text-xs">
+                                        <thead>
+                                          <tr className="bg-muted/50 border-b">
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Field</th>
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Invoice Value</th>
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">PO Value</th>
+                                            <th className="text-left px-2 py-1 font-medium text-muted-foreground">Variance</th>
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {evt.comparison.map((row, ci) => (
+                                            <tr key={ci} className={ci < evt.comparison!.length - 1 ? "border-b" : ""}>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-muted-foreground">{row.field}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px]">{row.invoiceValue}</td>
+                                              <td className="px-2 py-1 font-mono text-[11px] text-muted-foreground">{row.poValue}</td>
+                                              <td className={`px-2 py-1 font-mono text-[11px] font-semibold ${row.exceedsTolerance ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}`}>
+                                                {row.variance}
+                                                {row.exceedsTolerance && <span className="ml-1.5 text-[9px] bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 px-1 py-0.5 rounded">EXCEEDS TOLERANCE</span>}
+                                              </td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Exception details */}
+                                {evt.exceptionDetails && (
+                                  <div className="mt-2">
+                                    <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-1">EXCEPTION DETAILS</p>
+                                    <div className="border rounded-md overflow-hidden">
+                                      <table className="w-full text-xs">
+                                        <tbody>
+                                          {([
+                                            ["Exception ID", evt.exceptionDetails.id],
+                                            ["Type", evt.exceptionDetails.type],
+                                            ["Rule", evt.exceptionDetails.rule],
+                                            ["Tolerance Threshold", evt.exceptionDetails.threshold],
+                                            ["Actual Variance", evt.exceptionDetails.actualVariance],
+                                            ["Routed To", evt.exceptionDetails.routedTo],
+                                            ["SLA", evt.exceptionDetails.sla],
+                                          ] as [string, string][]).map(([label, value], ri) => (
+                                            <tr key={ri} className={ri < 6 ? "border-b" : ""}>
+                                              <td className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground w-[40%]">{label}</td>
+                                              <td className={`px-2 py-1.5 text-[11px] font-mono ${label === "Actual Variance" ? "text-red-600 dark:text-red-400 font-semibold" : ""}`}>{value}</td>
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+                                    </div>
+                                  </div>
+                                )}
+
                                 {/* Line items extracted */}
                                 {evt.lineItems && evt.lineItems.length > 0 && (
                                   <div className="mt-2">
-                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1">Line Items Extracted</p>
+                                    <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-1">LINE ITEMS EXTRACTED</p>
                                     <div className="border rounded-md overflow-hidden">
                                       <table className="w-full text-xs">
                                         <thead>
