@@ -567,7 +567,7 @@ export default function PurchaseOrders() {
       </div>
 
       <div className="border rounded-md overflow-hidden w-full">
-        <Table className="w-full min-w-full">
+        <Table className="w-full">
           <TableHeader>
             <TableRow className="bg-gray-50/50 dark:bg-gray-900/50">
               <TableHead className="w-[140px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
@@ -576,28 +576,28 @@ export default function PurchaseOrders() {
                   <SortIcon field="poNumber" />
                 </button>
               </TableHead>
-              <TableHead className="w-[80px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
-              <TableHead className="w-[200px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
+              <TableHead className="w-[72px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-center">ERP</TableHead>
+              <TableHead className="text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
                 <button className="flex items-center gap-1.5" onClick={() => handleSort("supplier")} data-testid="sort-supplier">
                   Supplier
                   <SortIcon field="supplier" />
                 </button>
               </TableHead>
-              <TableHead className="w-[110px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Type</TableHead>
+              <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Type</TableHead>
               <TableHead className="w-[100px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
                 <button className="flex items-center gap-1.5" onClick={() => handleSort("date")} data-testid="sort-date">
                   Date
                   <SortIcon field="date" />
                 </button>
               </TableHead>
-              <TableHead className="w-[120px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">
+              <TableHead className="w-[130px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider text-right">
                 <button className="flex items-center gap-1.5 justify-end" onClick={() => handleSort("amount")} data-testid="sort-amount">
                   Amount
                   <SortIcon field="amount" />
                 </button>
               </TableHead>
-              <TableHead className="w-[160px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Matched</TableHead>
-              <TableHead className="w-[130px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
+              <TableHead className="w-[180px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">Matched</TableHead>
+              <TableHead className="w-[150px] text-xs font-semibold text-gray-500 dark:text-gray-400 tracking-wider">
                 <button className="flex items-center gap-1.5" onClick={() => handleSort("status")} data-testid="sort-status">
                   Status
                   <SortIcon field="status" />
