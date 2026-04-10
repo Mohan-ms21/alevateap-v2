@@ -23,6 +23,9 @@ export default function Invoices() {
       assignee: { name: "Emily Rodriguez", role: "AP Specialist" },
       companyCode: "US02",
       currency: "USD",
+      lineDescriptions: ["Management consulting services Q1", "Strategy advisory - monthly retainer", "Executive coaching sessions"],
+      glAccount: "7200-Professional Services",
+      costCenter: "CC-3000 Executive",
     },
     {
       id: "2",
@@ -41,6 +44,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1189",
+      lineDescriptions: ["Enterprise Server Rack - 2U", "Network Switch - 48 Port", "Rack mounting accessories & cable management"],
+      glAccount: "5100-IT Equipment",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "4",
@@ -58,6 +64,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1201",
+      lineDescriptions: ["Cloud Infrastructure - Monthly Subscription", "Support & Maintenance - Monthly"],
+      glAccount: "5500-Cloud Services",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "1",
@@ -76,6 +85,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1234",
+      lineDescriptions: ["Copy Paper A4 - Box 500 sheets", "Stapler - Heavy Duty", "Whiteboard Markers - Pack of 12"],
+      glAccount: "6100-Office Supplies",
+      costCenter: "CC-2000 Finance",
     },
     {
       id: "5",
@@ -93,6 +105,9 @@ export default function Invoices() {
       companyCode: "US03",
       currency: "USD",
       poNumber: "PO-2024-1156",
+      lineDescriptions: ["Digital marketing campaign - Q1", "Social media management - monthly", "Analytics & reporting package"],
+      glAccount: "7100-Marketing",
+      costCenter: "CC-4000 Marketing",
     },
     {
       id: "6",
@@ -110,6 +125,9 @@ export default function Invoices() {
       assignee: { name: "David Kim", role: "AP Specialist" },
       companyCode: "US01",
       currency: "USD",
+      lineDescriptions: ["Freight shipping - domestic routes", "Fuel surcharge", "Handling & documentation fees"],
+      glAccount: "6200-Freight & Logistics",
+      costCenter: "CC-5000 Operations",
     },
     {
       id: "7",
@@ -128,6 +146,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1234",
+      lineDescriptions: ["Return credit: Copy Paper A4 - damaged batch"],
+      glAccount: "6100-Office Supplies",
+      costCenter: "CC-2000 Finance",
     },
     {
       id: "8",
@@ -146,6 +167,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1245",
+      lineDescriptions: ["Heavy duty forklift - 5T capacity", "Forklift attachment - pallet handler", "Installation & commissioning service"],
+      glAccount: "5200-Plant & Equipment",
+      costCenter: "CC-6000 Warehouse",
     },
     {
       id: "9",
@@ -163,6 +187,9 @@ export default function Invoices() {
       assignee: { name: "Emily Rodriguez", role: "AP Specialist" },
       companyCode: "US01",
       currency: "USD",
+      lineDescriptions: ["Additional support hours - January", "Emergency call-out surcharge"],
+      glAccount: "5100-IT Equipment",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "10",
@@ -181,6 +208,9 @@ export default function Invoices() {
       companyCode: "US03",
       currency: "USD",
       poNumber: "PO-2024-1198",
+      lineDescriptions: ["International air freight - Asia routes", "Import customs clearance", "Port handling charges", "Cargo insurance premium"],
+      glAccount: "6200-Freight & Logistics",
+      costCenter: "CC-5000 Operations",
     },
     {
       id: "11",
@@ -198,6 +228,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1267",
+      lineDescriptions: ["CNC machined components - batch A", "Surface treatment - anodizing", "Quality inspection & certification"],
+      glAccount: "4100-Direct Materials",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "12",
@@ -215,6 +248,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1178",
+      lineDescriptions: ["Enterprise license renewal - 12 months", "Premium support tier upgrade"],
+      glAccount: "5500-Software Licenses",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "13",
@@ -232,6 +268,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1290",
+      lineDescriptions: ["Occupational health screening - Q1", "Employee wellness programme", "First aid supplies & restocking"],
+      glAccount: "7300-Employee Benefits",
+      costCenter: "CC-8000 HR",
     },
     {
       id: "14",
@@ -249,6 +288,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1301",
+      lineDescriptions: ["Electricity supply - January", "Gas supply - January", "Network transmission charges"],
+      glAccount: "6300-Utilities",
+      costCenter: "CC-9000 Facilities",
     },
     {
       id: "15",
@@ -266,6 +308,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1189",
+      lineDescriptions: ["Price adjustment credit - hardware batch CN-101"],
+      glAccount: "5100-IT Equipment",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "16",
@@ -284,6 +329,9 @@ export default function Invoices() {
       companyCode: "US03",
       currency: "USD",
       poNumber: "PO-2024-1315",
+      lineDescriptions: ["Ready-mix concrete - 200m³", "Reinforced steel bars - 15 tonnes", "Site preparation works"],
+      glAccount: "5300-Construction & Renovation",
+      costCenter: "CC-9000 Facilities",
     },
     {
       id: "17",
@@ -301,6 +349,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1328",
+      lineDescriptions: ["Mobile voice & data plan - 50 lines", "International calling bundle", "Roaming data package"],
+      glAccount: "6400-Telecommunications",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "18",
@@ -318,6 +369,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1342",
+      lineDescriptions: ["Brake assembly components - batch 24A", "Engine gasket set - Type B", "Fastener hardware pack"],
+      glAccount: "4100-Direct Materials",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "19",
@@ -336,6 +390,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1356",
+      lineDescriptions: ["Industrial solvent - 200L drums", "Safety disposal kit", "Hazardous transport compliance surcharge"],
+      glAccount: "4200-Process Chemicals",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "20",
@@ -352,6 +409,9 @@ export default function Invoices() {
       assignee: { name: "Michael Torres", role: "AP Manager" },
       companyCode: "US01",
       currency: "USD",
+      lineDescriptions: ["Additional handling - oversize cargo", "Re-delivery surcharge"],
+      glAccount: "6200-Freight & Logistics",
+      costCenter: "CC-5000 Operations",
     },
     {
       id: "21",
@@ -370,6 +430,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1372",
+      lineDescriptions: ["Ergonomic office chairs - x20", "Height-adjustable standing desks - x10", "Boardroom meeting table set"],
+      glAccount: "6100-Office Supplies",
+      costCenter: "CC-9000 Facilities",
     },
     {
       id: "22",
@@ -387,6 +450,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1385",
+      lineDescriptions: ["CCTV system installation - 24 cameras", "Access control system - 8 zones", "Annual alarm monitoring subscription"],
+      glAccount: "5200-Plant & Equipment",
+      costCenter: "CC-9000 Facilities",
     },
     {
       id: "23",
@@ -404,6 +470,9 @@ export default function Invoices() {
       companyCode: "US03",
       currency: "USD",
       poNumber: "PO-2024-1398",
+      lineDescriptions: ["Corrugated shipping boxes - 1000 units", "Bubble wrap rolls - 500m", "Custom printed labels"],
+      glAccount: "4300-Packaging Materials",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "24",
@@ -421,6 +490,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1201",
+      lineDescriptions: ["Overage billing correction - Dec 2023"],
+      glAccount: "5500-Cloud Services",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "25",
@@ -439,6 +511,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1412",
+      lineDescriptions: ["Steel coil - Grade A - 50 tonnes", "Aluminium sheet - 3mm - 200 panels", "Titanium alloy bar - 5m lengths"],
+      glAccount: "4100-Direct Materials",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "26",
@@ -455,6 +530,9 @@ export default function Invoices() {
       assignee: { name: "Michael Torres", role: "AP Manager" },
       companyCode: "US01",
       currency: "USD",
+      lineDescriptions: ["Leadership development programme - 5 days", "E-learning platform licence - annual"],
+      glAccount: "7400-Training & Development",
+      costCenter: "CC-8000 HR",
     },
     {
       id: "27",
@@ -471,6 +549,9 @@ export default function Invoices() {
       assignee: { name: "Emily Rodriguez", role: "AP Specialist" },
       companyCode: "US01",
       currency: "USD",
+      lineDescriptions: ["Office cleaning service - weekly visits", "Deep cleaning - quarterly", "Cleaning supplies replenishment"],
+      glAccount: "7500-Facilities Management",
+      costCenter: "CC-9000 Facilities",
     },
     {
       id: "28",
@@ -489,6 +570,9 @@ export default function Invoices() {
       companyCode: "US03",
       currency: "USD",
       poNumber: "PO-2024-1438",
+      lineDescriptions: ["R&D lab analysis services - Project X", "Testing equipment rental - 30 days", "Lab consumables & reagents"],
+      glAccount: "7600-Research & Development",
+      costCenter: "CC-1100 R&D",
     },
     {
       id: "29",
@@ -506,6 +590,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1452",
+      lineDescriptions: ["Precision castings - batch 29A", "Heat treatment service", "CNC machining - custom profile"],
+      glAccount: "4100-Direct Materials",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "30",
@@ -524,6 +611,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1465",
+      lineDescriptions: ["Data centre build-out - Phase 2", "Structured cabling - Cat 6A", "UPS installation - 60kVA"],
+      glAccount: "5100-IT Equipment",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "31",
@@ -542,6 +632,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1478",
+      lineDescriptions: ["Safety helmets - 100 units", "High-visibility jackets - 50 units", "Steel toe-cap boots - 30 pairs", "First aid stations - 5 units"],
+      glAccount: "6500-Health & Safety",
+      costCenter: "CC-6000 Warehouse",
     },
     {
       id: "32",
@@ -560,6 +653,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "PO-2024-1485",
+      lineDescriptions: ["Laptop computers - Lenovo ThinkPad x20", "Tablets - Samsung Galaxy Tab x10", "USB-C docking stations x30"],
+      glAccount: "5100-IT Equipment",
+      costCenter: "CC-1000 IT Dept",
     },
     {
       id: "33",
@@ -578,6 +674,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1492",
+      lineDescriptions: ["Copper wire - 16mm² - 500m spools", "PVC conduit - 20mm - 2000m", "Junction boxes - weatherproof x200"],
+      glAccount: "4100-Direct Materials",
+      costCenter: "CC-7000 Production",
     },
     {
       id: "34",
@@ -596,6 +695,9 @@ export default function Invoices() {
       companyCode: "US03",
       currency: "USD",
       poNumber: "PO-2024-1498",
+      lineDescriptions: ["Excavator rental - 30 days", "Scaffolding erection & dismantling", "Crane hire - 50T - 5 days"],
+      glAccount: "5400-Equipment Rental",
+      costCenter: "CC-9000 Facilities",
     },
     {
       id: "35",
@@ -614,6 +716,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "-",
+      lineDescriptions: ["Printer paper - A4 - 10 boxes", "Toner cartridges - HP - x5"],
+      glAccount: "6100-Office Supplies",
+      costCenter: "CC-2000 Finance",
     },
     {
       id: "36",
@@ -632,6 +737,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1103",
+      lineDescriptions: ["Freight shipping - UK to EU", "Customs brokerage fees", "Fuel surcharge"],
+      glAccount: "6200-Freight & Logistics",
+      costCenter: "CC-5000 Operations",
     },
     {
       id: "37",
@@ -650,6 +758,9 @@ export default function Invoices() {
       companyCode: "US02",
       currency: "USD",
       poNumber: "-",
+      lineDescriptions: ["Stationery bundle - executive kit", "Presentation folders - x100", "Branded pens - x500"],
+      glAccount: "6100-Office Supplies",
+      costCenter: "CC-2000 Finance",
     },
     {
       id: "38",
@@ -668,6 +779,9 @@ export default function Invoices() {
       companyCode: "US01",
       currency: "USD",
       poNumber: "PO-2024-1189",
+      lineDescriptions: ["Disputed support contract credit adjustment"],
+      glAccount: "5500-Software Licenses",
+      costCenter: "CC-1000 IT Dept",
     },
   ];
 

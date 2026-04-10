@@ -109,6 +109,7 @@ import {
   CheckSquare,
   AlertCircle,
   CalendarClock,
+  Info,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -267,6 +268,9 @@ export interface Invoice {
   companyCode?: string;
   currency?: string;
   poNumber?: string;
+  lineDescriptions?: string[];
+  glAccount?: string;
+  costCenter?: string;
 }
 
 interface SavedView {
@@ -1340,19 +1344,77 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     onColumnOrderChange: setColumnOrder,
     onGlobalFilterChange: setGlobalFilter,
     onPaginationChange: setPagination,
-    globalFilterFn: (row, columnId, filterValue) => {
-      const search = filterValue.toLowerCase();
-      const searchableValues = [
-        row.original.invoiceNumber,
-        row.original.vendor,
-        row.original.amount,
-        row.original.status,
-        row.original.docType,
-        row.original.assignee.name,
-        row.original.poNumber,
-        row.original.companyCode,
-      ].filter(Boolean);
-      return searchableValues.some((val) => String(val).toLowerCase().includes(search));
+    globalFilterFn: (row, _columnId, filterValue) => {
+      if (!filterValue || !filterValue.trim()) return true;
+      const inv = row.original;
+
+      const fieldMap: Record<string, string[]> = {
+        vendor: [inv.vendor],
+        supplier: [inv.vendor],
+        status: [inv.status, inv.statusContext ?? ""],
+        po: [inv.poNumber ?? ""],
+        "po#": [inv.poNumber ?? ""],
+        invoice: [inv.invoiceNumber],
+        inv: [inv.invoiceNumber],
+        doc: [inv.docType],
+        type: [inv.docType],
+        company: [inv.companyCode ?? ""],
+        buyer: [inv.companyCode ?? ""],
+        entity: [inv.companyCode ?? ""],
+        currency: [inv.currency ?? ""],
+        assignee: [inv.assignee.name, inv.assignee.role],
+        owner: [inv.assignee.name],
+        line: inv.lineDescriptions ?? [],
+        desc: inv.lineDescriptions ?? [],
+        description: inv.lineDescriptions ?? [],
+        gl: [inv.glAccount ?? ""],
+        cost: [inv.costCenter ?? ""],
+        exception: [inv.exceptionType ?? "", inv.statusContext ?? ""],
+        amount: [inv.amount, String(inv.amountRaw)],
+        date: [inv.date, inv.dueDate],
+      };
+
+      const allValues = [
+        inv.invoiceNumber,
+        inv.vendor,
+        inv.amount,
+        inv.status,
+        inv.statusContext ?? "",
+        inv.docType,
+        inv.assignee.name,
+        inv.assignee.role,
+        inv.poNumber ?? "",
+        inv.companyCode ?? "",
+        inv.currency ?? "",
+        inv.date,
+        inv.dueDate,
+        inv.exceptionType ?? "",
+        inv.glAccount ?? "",
+        inv.costCenter ?? "",
+        ...(inv.lineDescriptions ?? []),
+      ].filter(Boolean).map((v) => String(v).toLowerCase());
+
+      const raw = filterValue.trim();
+      const tokens: string[] = [];
+      const tokenRegex = /"([^"]+)"|(\S+)/g;
+      let m: RegExpExecArray | null;
+      while ((m = tokenRegex.exec(raw)) !== null) {
+        tokens.push((m[1] ?? m[2]).toLowerCase());
+      }
+
+      return tokens.every((token) => {
+        const colonIdx = token.indexOf(":");
+        if (colonIdx > 0) {
+          const prefix = token.slice(0, colonIdx);
+          const val = token.slice(colonIdx + 1);
+          if (!val) return true;
+          const fields = fieldMap[prefix];
+          if (fields) {
+            return fields.some((f) => String(f).toLowerCase().includes(val));
+          }
+        }
+        return allValues.some((v) => v.includes(token));
+      });
     },
     state: {
       sorting,
@@ -1938,14 +2000,14 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       )}
 
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-md">
+        <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-lg">
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search all columns..."
+              placeholder="Search invoices, suppliers, line items..."
               value={globalFilter ?? ""}
               onChange={(e) => setGlobalFilter(e.target.value)}
-              className="pl-9 h-9"
+              className="pl-9 pr-8 h-9"
               data-testid="input-global-search"
             />
             {globalFilter && (
@@ -1960,6 +2022,30 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               </Button>
             )}
           </div>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" className="flex-shrink-0 text-muted-foreground" data-testid="button-search-help">
+                <Info className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="start" className="w-72 p-3 text-xs space-y-2">
+              <p className="font-semibold text-sm">Smart search</p>
+              <p className="text-muted-foreground">Type multiple words to narrow results — all terms must match. Use <span className="font-mono bg-muted px-1 rounded">field:value</span> to target a specific field.</p>
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-muted-foreground">
+                <span className="font-mono text-foreground">vendor:office</span><span>Supplier name</span>
+                <span className="font-mono text-foreground">status:exception</span><span>Invoice status</span>
+                <span className="font-mono text-foreground">po:PO-2024</span><span>PO number</span>
+                <span className="font-mono text-foreground">line:laptop</span><span>Line description</span>
+                <span className="font-mono text-foreground">gl:6100</span><span>GL account</span>
+                <span className="font-mono text-foreground">cost:CC-1000</span><span>Cost centre</span>
+                <span className="font-mono text-foreground">assignee:chen</span><span>Assigned to</span>
+                <span className="font-mono text-foreground">company:US01</span><span>Company code</span>
+                <span className="font-mono text-foreground">doc:credit</span><span>Document type</span>
+                <span className="font-mono text-foreground">currency:eur</span><span>Currency</span>
+              </div>
+              <p className="text-muted-foreground pt-1">Wrap phrases in <span className="font-mono bg-muted px-1 rounded">"quotes"</span> to search as an exact phrase.</p>
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="flex items-center gap-2">
