@@ -367,6 +367,7 @@ const STATUS_TABS = [
   { id: "pending", label: "Pending Approval", filter: (inv: Invoice) => inv.status === "Pending Approval" },
   { id: "awaiting_gr", label: "Awaiting GR", filter: (inv: Invoice) => inv.status === "On Hold" && inv.statusContext === "Awaiting GR" },
   { id: "approved", label: "Approved", filter: (inv: Invoice) => inv.status === "Approved" },
+  { id: "rejected", label: "Rejected", filter: (inv: Invoice) => inv.status === "Rejected" },
   { id: "posted", label: "Posted", filter: (inv: Invoice) => inv.status === "Posted" },
   { id: "paid", label: "Paid", filter: (inv: Invoice) => inv.status === "Paid" },
 ];

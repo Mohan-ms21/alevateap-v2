@@ -231,18 +231,27 @@ const mockDelegated = [
   },
 ];
 
-const mockCompleted = [
+const mockApproved = [
   { invoiceNumber: "INV-2024-0880", vendor: "Acme Corp", amount: 3200, decision: "Approved", date: "2024-03-25", outcome: "Paid" },
   { invoiceNumber: "INV-2024-0876", vendor: "Global Logistics Ltd", amount: 18400, decision: "Approved", date: "2024-03-24", outcome: "Paid" },
-  { invoiceNumber: "INV-2024-0871", vendor: "Office Depot", amount: 3200, decision: "Rejected", date: "2024-03-24", outcome: "Returned to AP" },
   { invoiceNumber: "INV-2024-0868", vendor: "Tech Hardware Inc.", amount: 42500, decision: "Approved", date: "2024-03-23", outcome: "Scheduled" },
   { invoiceNumber: "INV-2024-0865", vendor: "Cleaning Services Co.", amount: 1850, decision: "Approved", date: "2024-03-22", outcome: "Paid" },
+  { invoiceNumber: "INV-2024-0859", vendor: "Marketing Agency Pro", amount: 7500, decision: "Approved", date: "2024-03-21", outcome: "Pending Payment" },
+  { invoiceNumber: "INV-2024-0855", vendor: "Cloud Services Ltd.", amount: 1299, decision: "Approved", date: "2024-03-20", outcome: "Paid" },
+];
+
+const mockRejected = [
+  { invoiceNumber: "INV-2024-0871", vendor: "Office Depot", amount: 3200, rejectionReason: "Duplicate Invoice", rejectedOn: "2024-03-24", returnedTo: "AP Team", notes: "Invoice already submitted as INV-2024-0822. Returned for cancellation." },
+  { invoiceNumber: "INV-2024-0863", vendor: "FastFreight Logistics", amount: 11750, rejectionReason: "Price Mismatch", rejectedOn: "2024-03-20", returnedTo: "Procurement", notes: "Invoice unit price ($47) exceeds PO rate ($38). Requires credit note and re-invoicing." },
+  { invoiceNumber: "INV-2024-0851", vendor: "Global Stationery Inc.", amount: 1890, rejectionReason: "Missing PO Reference", rejectedOn: "2024-03-15", returnedTo: "AP Team", notes: "No valid PO found. Vendor must provide PO number before resubmission." },
+  { invoiceNumber: "CN-2024-0045", vendor: "Tech Solutions Inc.", amount: 5400, rejectionReason: "Vendor Dispute", rejectedOn: "2024-03-28", returnedTo: "Vendor", notes: "Credit note disputed — does not correspond to any open debit. Escalated to vendor relations." },
 ];
 
 const approvalTabs = [
   { id: "my_queue", label: "My Queue", count: 7, urgent: 3 },
   { id: "delegated", label: "Delegated Out", count: 2, urgent: 0 },
-  { id: "completed", label: "Completed", count: 24, urgent: 0 },
+  { id: "approved", label: "Approved", count: 23, urgent: 0 },
+  { id: "rejected", label: "Rejected", count: 4, urgent: 0 },
 ];
 
 function getConfidenceTier(confidence: number): { label: string; color: string; bg: string } {
@@ -879,11 +888,11 @@ export default function Approvals() {
         </div>
       )}
 
-      {activeTab === "completed" && (
-        <div className="space-y-3" data-testid="tab-content-completed">
+      {activeTab === "approved" && (
+        <div className="space-y-3" data-testid="tab-content-approved">
           <div className="flex items-center gap-2 p-3 rounded-md bg-muted/40 border text-sm text-muted-foreground">
             <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0" />
-            This week: 24 approved ($482,100) &middot; 1 rejected ($3,200) &middot; Avg decision time: 1.8h &middot; 0 put on hold &middot; 0 delegated
+            This week: 23 approved ($74,539) &middot; Avg decision time: 1.8h &middot; 0 put on hold &middot; 0 delegated
           </div>
           <Card>
             <Table>
@@ -911,7 +920,7 @@ export default function Approvals() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {mockCompleted.map((c) => {
+                {mockApproved.map((c) => {
                   const paymentStatusColor =
                     c.outcome === "Paid" ? "text-green-700 dark:text-green-400" :
                     c.outcome === "Scheduled" ? "text-blue-600 dark:text-blue-400" :
@@ -925,16 +934,13 @@ export default function Approvals() {
                     c.outcome === "Pending Payment" ? "Approved — awaiting ERP payment processing" :
                     c.outcome === "Cancelled" ? "Invoice cancelled after approval" : "";
                   return (
-                    <TableRow key={c.invoiceNumber} data-testid={`row-completed-${c.invoiceNumber}`}>
+                    <TableRow key={c.invoiceNumber} data-testid={`row-approved-${c.invoiceNumber}`}>
                       <TableCell className="font-mono text-sm">{c.invoiceNumber}</TableCell>
                       <TableCell>{c.vendor}</TableCell>
                       <TableCell className="font-semibold">${c.amount.toLocaleString()}</TableCell>
                       <TableCell>
-                        <Badge
-                          variant={c.decision === "Approved" ? "default" : "destructive"}
-                          className={`text-[10px] ${c.decision === "Approved" ? "bg-green-600 text-white" : ""}`}
-                        >
-                          {c.decision}
+                        <Badge className="text-[10px] bg-green-600 text-white no-default-hover-elevate no-default-active-elevate">
+                          Approved
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground text-sm">{c.date}</TableCell>
@@ -957,6 +963,56 @@ export default function Approvals() {
                     </TableRow>
                   );
                 })}
+              </TableBody>
+            </Table>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "rejected" && (
+        <div className="space-y-3" data-testid="tab-content-rejected">
+          <div className="flex items-center gap-2 p-3 rounded-md bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900 text-sm text-muted-foreground">
+            <XCircle className="h-4 w-4 text-destructive flex-shrink-0" />
+            <span>4 invoices rejected this period — total value $22,240. All have been returned to the originating team for correction or cancellation.</span>
+          </div>
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Vendor</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Rejection Reason</TableHead>
+                  <TableHead>Rejected On</TableHead>
+                  <TableHead>Returned To</TableHead>
+                  <TableHead>Notes</TableHead>
+                  <TableHead></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {mockRejected.map((r) => (
+                  <TableRow key={r.invoiceNumber} data-testid={`row-rejected-${r.invoiceNumber}`}>
+                    <TableCell className="font-mono text-sm">{r.invoiceNumber}</TableCell>
+                    <TableCell>{r.vendor}</TableCell>
+                    <TableCell className="font-semibold">${r.amount.toLocaleString()}</TableCell>
+                    <TableCell>
+                      <Badge variant="destructive" className="text-[10px] no-default-hover-elevate no-default-active-elevate">
+                        {r.rejectionReason}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm">{r.rejectedOn}</TableCell>
+                    <TableCell className="text-sm">{r.returnedTo}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs max-w-[240px] truncate" title={r.notes}>{r.notes}</TableCell>
+                    <TableCell>
+                      <Link href={`/invoices/${r.invoiceNumber}`}>
+                        <Button variant="ghost" size="sm" data-testid={`link-open-rejected-${r.invoiceNumber}`}>
+                          <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                          Open
+                        </Button>
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </Card>
