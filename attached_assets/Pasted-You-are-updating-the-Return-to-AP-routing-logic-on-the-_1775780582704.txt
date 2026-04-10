@@ -1,0 +1,225 @@
+You are updating the "Return to AP" routing logic on the 
+Invoice Detail page in Alevate AP v2.0. This is an addendum 
+to the previous Return to AP prompt. Replace the routing 
+logic section entirely with the following.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## RETURN TO AP — ROUTING LOGIC UPDATE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### Routing decision logic
+
+When an approver clicks "Return to AP", resolve the 
+return destination using this priority order:
+
+PRIORITY 1 — Last human processor:
+  Condition: A human AP user (AP Specialist or AP Manager)
+  manually touched the invoice at any point before 
+  approval routing — e.g. corrected a field, changed 
+  a GL code, manually validated, added a comment in 
+  the processing phase.
+  Destination: That specific named user.
+  Modal shows:
+    "This invoice will be returned to 
+    [name] · AP Specialist
+    who last processed this invoice."
+
+PRIORITY 2 — No human touched it (no-touch / 
+straight-through processing):
+  Condition: Invoice was fully processed by the 
+  Business Rules Engine with zero human intervention 
+  before approval routing. lastHumanProcessor = null.
+  
+  Sub-condition 2a: Entity AP Manager is configured
+    Destination: The AP Manager assigned to the 
+    entity (company code) on the invoice header.
+    Entity is resolved from invoice.companyCode.
+    Modal shows:
+      "This invoice was processed automatically 
+      with no manual intervention.
+      It will be returned to the AP Manager 
+      responsible for [entity code] · [entity name]:
+      [AP Manager name] · AP Manager"
+
+  Sub-condition 2b: No AP Manager configured 
+  for this entity
+    Destination: Global AP Manager queue
+    Modal shows a WARNING box (amber background):
+      "⚠ No AP Manager is configured for entity 
+      [entity code] · [entity name].
+      This invoice will route to the Global AP 
+      Manager queue.
+      To fix this: ask your Admin to assign an 
+      AP Manager to entity [entity code] in 
+      Settings > User Management."
+
+PRIORITY 3 — Multi-entity invoice:
+  Condition: Invoice has cost allocations across 
+  multiple company codes (e.g. split coding 
+  across US-100 and DE-200).
+  Rule: Always use the company code on the 
+  INVOICE HEADER (invoice.companyCode) to 
+  resolve the AP Manager — not the line-level 
+  cost center entities.
+  The modal routing info note reads:
+    "This invoice is allocated across multiple 
+    entities. It will be returned to the AP Manager 
+    for the primary entity on this invoice: 
+    [invoice.companyCode] · [entity name]."
+
+---
+
+### Mock data for all three scenarios
+
+Implement three different invoices in the mock data 
+to demonstrate each scenario. Use the existing 
+invoice switcher (0 of 5 / next arrow) to show 
+different invoices:
+
+INVOICE 1 — INV-2024-0892 (current invoice):
+  lastHumanProcessor: "David Chen · AP Analyst"
+  companyCode: "US-100 · North America HQ"
+  → Modal shows Priority 1 routing to David Chen
+
+INVOICE 2 — INV-2024-0891 (next invoice):
+  lastHumanProcessor: null (no-touch processing)
+  companyCode: "DE-200 · Germany HQ"
+  entityApManager: "Klaus Weber · AP Manager (DE-200)"
+  → Modal shows Priority 2a routing to Klaus Weber
+  → Modal routing info box text:
+    "This invoice was processed automatically 
+    with no manual intervention.
+    It will be returned to the AP Manager 
+    responsible for DE-200 · Germany HQ:
+    Klaus Weber · AP Manager"
+
+INVOICE 3 — add a third mock invoice for the 
+no-AP-Manager scenario:
+  Invoice ID: INV-2024-0890
+  Supplier: Pacific Rim Trading Co.
+  Amount: $3,400.00
+  companyCode: "SG-501 · Singapore"
+  entityApManager: null (not configured)
+  lastHumanProcessor: null
+  → Modal shows Priority 2b with amber warning
+
+---
+
+### Return to AP modal — updated routing info section
+
+Replace the current hardcoded routing info box with 
+a dynamic component that renders differently based 
+on which priority scenario applies.
+
+SCENARIO 1 display (blue info box #EFF6FF):
+  Icon: 👤 person icon
+  Heading: "Returning to last AP processor"
+  Text: "This invoice will be returned to 
+  [lastHumanProcessor name] · [role]
+  who last processed this invoice."
+
+SCENARIO 2a display (blue info box #EFF6FF):
+  Icon: 🤖 automation/robot icon
+  Heading: "No-touch invoice — routing to 
+  entity AP Manager"
+  Text: "This invoice was fully processed 
+  automatically by the Business Rules Engine 
+  with no manual intervention.
+  It will be returned to the AP Manager for 
+  [companyCode] · [entityName]:
+  [apManagerName] · AP Manager"
+
+SCENARIO 2b display (amber warning box #FEF3C7):
+  Icon: ⚠ warning icon
+  Heading: "AP Manager not configured for 
+  this entity"
+  Text: "No AP Manager is configured for 
+  [companyCode] · [entityName].
+  This invoice will route to the Global AP 
+  Manager queue.
+  Contact your Admin to assign an AP Manager 
+  to this entity in Settings > User Management."
+  Additional note in smaller text:
+  "The invoice will not be lost — it will 
+  appear in the unassigned queue and 
+  Admins will be notified."
+
+SCENARIO 3 display (blue info box with 
+entity note):
+  Icon: 🏢 building/entity icon  
+  Heading: "Multi-entity invoice — routing 
+  by primary entity"
+  Text: "This invoice has costs allocated 
+  across multiple entities. It will be 
+  returned to the AP Manager for the primary 
+  entity on this invoice:
+  [companyCode] · [entityName]
+  [apManagerName] · AP Manager"
+  Sub-note in muted text: "Routing is always 
+  based on the invoice header entity, not 
+  line-level cost allocations."
+
+---
+
+### Audit trail — update routing field 
+for no-touch invoices
+
+For Scenario 2a and 2b, update the Audit Trail 
+Return to AP entry FIELD CHANGES table:
+
+SCENARIO 2a:
+  Field           | Before              | After
+  invoiceStatus   | Awaiting Approval   | Returned — Pending Correction
+  assignedTo      | [approver name]     | Klaus Weber · AP Manager (DE-200)
+  returnedEntity  | —                   | DE-200 · Germany HQ
+  processingType  | —                   | No-touch (automated)
+  approvalStep    | 2 of 4             | —
+  slaStatus       | Running             | Reset
+
+SCENARIO 2b:
+  Field           | Before              | After
+  invoiceStatus   | Awaiting Approval   | Returned — Unassigned
+  assignedTo      | [approver name]     | Global AP Manager Queue
+  returnedEntity  | —                   | SG-501 · Singapore
+  processingType  | —                   | No-touch (automated)
+  routingGap      | —                   | No AP Manager configured 
+                                          for SG-501
+  approvalStep    | 2 of 4             | —
+  slaStatus       | Running             | Reset
+
+---
+
+### Toast notification — differentiate by scenario
+
+SCENARIO 1:
+  "Invoice returned to David Chen (AP Specialist) 
+  for correction."
+
+SCENARIO 2a:
+  "Invoice returned to Klaus Weber (AP Manager, 
+  DE-200 · Germany HQ). No prior manual processor 
+  was found — routed to entity AP Manager."
+
+SCENARIO 2b:
+  "Invoice routed to Global AP Manager queue. 
+  No AP Manager is configured for SG-501 · Singapore. 
+  Admin has been notified." 
+  Toast style: amber (warning), not green (success)
+
+---
+
+### Design consistency rules for this update
+
+- Scenario info boxes use the same styling as 
+  other info/warning boxes in the app
+- Blue info box: #EFF6FF background, #1E40AF border-left 
+  3px, #1E3A5F text
+- Amber warning box: #FEF3C7 background, 
+  #F59E0B border-left 3px, #92400E text
+- Entity codes displayed in monospace font 
+  (same as invoice numbers and vendor IDs)
+- AP Manager names displayed as: 
+  [Full name] · [Role] · ([Entity code])
+- Do not change any other component or page
+- Preserve all existing mock data and add 
+  the two new mock invoices as described above

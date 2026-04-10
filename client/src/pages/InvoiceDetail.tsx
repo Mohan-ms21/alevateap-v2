@@ -79,6 +79,11 @@ interface InvoiceHeader {
   isExpress: boolean;
   priority: "normal" | "high" | "urgent";
   processingMode: "rules-only" | "ai-assisted" | "ai-agents";
+  companyCode?: string;
+  entityName?: string;
+  lastHumanProcessor?: string | null;
+  entityApManager?: string | null;
+  isMultiEntity?: boolean;
 }
 
 interface TaxLine {
@@ -685,7 +690,36 @@ export default function InvoiceDetail() {
     { id: "INV-2024-0042", invoiceNumber: "INV-2024-0042", supplierName: "Acme Corporation", amount: 2450.00, status: "Exception" },
     { id: "INV-2024-0043", invoiceNumber: "INV-2024-0043", supplierName: "Office Depot", amount: 890.00, status: "Pending" },
     { id: "INV-2024-0044", invoiceNumber: "INV-2024-0044", supplierName: "IT Systems Inc", amount: 5600.00, status: "Approved" },
+    { id: "INV-2024-0890", invoiceNumber: "INV-2024-0890", supplierName: "Pacific Rim Trading Co.", amount: 3400.00, status: "Awaiting Approval" },
+    { id: "INV-2024-0891", invoiceNumber: "INV-2024-0891", supplierName: "European Auto Parts GmbH", amount: 8200.00, status: "Awaiting Approval" },
   ];
+
+  // Routing data per invoice for Return to AP modal (Priority 1/2a/2b/3 logic)
+  type InvoiceRoutingData = {
+    lastHumanProcessor: string | null;
+    companyCode: string;
+    entityName: string;
+    entityApManager: string | null;
+    isMultiEntity: boolean;
+  };
+  const invoiceRoutingMap: Record<string, InvoiceRoutingData> = {
+    "INV-2024-0042": { lastHumanProcessor: "David Chen · AP Analyst", companyCode: "US-100", entityName: "North America HQ", entityApManager: "Sarah Mitchell · AP Manager", isMultiEntity: false },
+    "INV-2024-0041": { lastHumanProcessor: null, companyCode: "DE-200", entityName: "Germany HQ", entityApManager: "Klaus Weber · AP Manager", isMultiEntity: false },
+    "INV-2024-0040": { lastHumanProcessor: "Priya Nair · AP Specialist", companyCode: "US-100", entityName: "North America HQ", entityApManager: "Sarah Mitchell · AP Manager", isMultiEntity: false },
+    "INV-2024-0043": { lastHumanProcessor: "Maria Garcia · AP Specialist", companyCode: "US-100", entityName: "North America HQ", entityApManager: "Sarah Mitchell · AP Manager", isMultiEntity: true },
+    "INV-2024-0044": { lastHumanProcessor: null, companyCode: "US-100", entityName: "North America HQ", entityApManager: "Sarah Mitchell · AP Manager", isMultiEntity: false },
+    "INV-2024-0891": { lastHumanProcessor: null, companyCode: "DE-200", entityName: "Germany HQ", entityApManager: "Klaus Weber · AP Manager", isMultiEntity: false },
+    "INV-2024-0890": { lastHumanProcessor: null, companyCode: "SG-501", entityName: "Singapore", entityApManager: null, isMultiEntity: false },
+  };
+  const invoiceRouting: InvoiceRoutingData = invoiceRoutingMap[invoiceId] ?? { lastHumanProcessor: "AP Specialist", companyCode: "US-100", entityName: "North America HQ", entityApManager: "Sarah Mitchell · AP Manager", isMultiEntity: false };
+  // Derive routing scenario: "human" | "multi-entity" | "entity-manager" | "no-ap-manager"
+  const returnToAPScenario = invoiceRouting.lastHumanProcessor
+    ? "human"
+    : invoiceRouting.isMultiEntity && invoiceRouting.entityApManager
+      ? "multi-entity"
+      : invoiceRouting.entityApManager
+        ? "entity-manager"
+        : "no-ap-manager";
 
   const currentIndex = invoiceList.findIndex(inv => inv.id === invoiceId);
   const prevInvoice = currentIndex > 0 ? invoiceList[currentIndex - 1] : null;
@@ -1529,19 +1563,72 @@ export default function InvoiceDetail() {
             <DialogDescription>{invoice.invoiceNumber} · {invoice.supplierName} · {formatCurrency(invoice.totalGrossAmount, invoice.currency)}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            {/* Routing info box */}
-            <div className="flex items-start gap-3 p-3 rounded-md border border-blue-200 dark:border-blue-800" style={{ background: "#EFF6FF" }}>
-              <User className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-              <div>
-                <p className="text-sm text-blue-900 dark:text-blue-100 font-medium">
-                  This invoice will be returned to{" "}
-                  <span className="font-semibold">Sarah Johnson · AP Specialist</span>
-                </p>
-                <p className="text-xs text-blue-700 dark:text-blue-300 mt-0.5">
-                  who last processed this invoice. If they are unavailable, it will route to the AP Manager queue.
-                </p>
+            {/* Routing info box — dynamic by scenario */}
+            {returnToAPScenario === "human" && (
+              <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#EFF6FF", borderLeft: "3px solid #1E40AF" }}>
+                <User className="h-4 w-4 text-blue-700 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">Returning to last AP processor</p>
+                  <p className="text-sm text-blue-900 font-medium">
+                    This invoice will be returned to{" "}
+                    <span className="font-semibold">{invoiceRouting.lastHumanProcessor}</span>
+                  </p>
+                  <p className="text-xs text-blue-700 mt-0.5">who last processed this invoice.</p>
+                </div>
               </div>
-            </div>
+            )}
+            {returnToAPScenario === "entity-manager" && (
+              <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#EFF6FF", borderLeft: "3px solid #1E40AF" }}>
+                <Cpu className="h-4 w-4 text-blue-700 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">No-touch invoice — routing to entity AP Manager</p>
+                  <p className="text-sm text-blue-900">
+                    This invoice was fully processed automatically by the Business Rules Engine with no manual intervention.
+                  </p>
+                  <p className="text-sm text-blue-900 mt-1">
+                    It will be returned to the AP Manager for{" "}
+                    <span className="font-mono font-semibold">{invoiceRouting.companyCode}</span>
+                    {" · "}{invoiceRouting.entityName}:{" "}
+                    <span className="font-semibold">{invoiceRouting.entityApManager}</span>
+                  </p>
+                </div>
+              </div>
+            )}
+            {returnToAPScenario === "multi-entity" && (
+              <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#EFF6FF", borderLeft: "3px solid #1E40AF" }}>
+                <Building2 className="h-4 w-4 text-blue-700 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">Multi-entity invoice — routing by primary entity</p>
+                  <p className="text-sm text-blue-900">
+                    This invoice has costs allocated across multiple entities. It will be returned to the AP Manager for the primary entity on this invoice:
+                  </p>
+                  <p className="text-sm text-blue-900 mt-1">
+                    <span className="font-mono font-semibold">{invoiceRouting.companyCode}</span>
+                    {" · "}{invoiceRouting.entityName}
+                    {" — "}<span className="font-semibold">{invoiceRouting.entityApManager}</span>
+                  </p>
+                  <p className="text-xs text-blue-600 mt-1 italic">Routing is always based on the invoice header entity, not line-level cost allocations.</p>
+                </div>
+              </div>
+            )}
+            {returnToAPScenario === "no-ap-manager" && (
+              <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#FEF3C7", borderLeft: "3px solid #F59E0B" }}>
+                <AlertTriangle className="h-4 w-4 text-amber-700 mt-0.5 flex-shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide mb-0.5">AP Manager not configured for this entity</p>
+                  <p className="text-sm text-amber-900">
+                    No AP Manager is configured for{" "}
+                    <span className="font-mono font-semibold">{invoiceRouting.companyCode}</span>
+                    {" · "}{invoiceRouting.entityName}.
+                  </p>
+                  <p className="text-sm text-amber-900 mt-1">
+                    This invoice will route to the <span className="font-semibold">Global AP Manager queue</span>.
+                    Contact your Admin to assign an AP Manager to this entity in Settings &gt; User Management.
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1.5">The invoice will not be lost — it will appear in the unassigned queue and Admins will be notified.</p>
+                </div>
+              </div>
+            )}
             {/* Reason dropdown */}
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Reason for return <span className="text-destructive">*</span></Label>
@@ -1593,7 +1680,13 @@ export default function InvoiceDetail() {
               className="border-amber-400 bg-amber-500 text-white hover:bg-amber-600"
               disabled={!returnToAPReason || (returnToAPReason === "other" && !returnToAPOtherText.trim())}
               onClick={() => {
-                toast({ title: "Invoice returned to Sarah Johnson (AP Specialist) for correction.", description: "Approval chain reset. SLA clock restarted." });
+                if (returnToAPScenario === "human") {
+                  toast({ title: `Invoice returned to ${invoiceRouting.lastHumanProcessor} for correction.`, description: "Approval chain reset. SLA clock restarted." });
+                } else if (returnToAPScenario === "entity-manager" || returnToAPScenario === "multi-entity") {
+                  toast({ title: `Invoice returned to ${invoiceRouting.entityApManager} (${invoiceRouting.companyCode} · ${invoiceRouting.entityName}).`, description: "No prior manual processor was found — routed to entity AP Manager." });
+                } else {
+                  toast({ title: `Invoice routed to Global AP Manager queue.`, description: `No AP Manager is configured for ${invoiceRouting.companyCode} · ${invoiceRouting.entityName}. Admin has been notified.`, variant: "destructive" });
+                }
                 setShowReturnToAPModal(false);
               }}
               data-testid="button-confirm-return-ap"
