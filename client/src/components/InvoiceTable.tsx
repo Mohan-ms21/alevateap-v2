@@ -1,4 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { jsPDF } from "jspdf";
+import JSZip from "jszip";
 import {
   useReactTable,
   getCoreRowModel,
@@ -102,6 +104,11 @@ import {
   Mail,
   Clock,
   Send,
+  Package,
+  Loader2,
+  CheckSquare,
+  AlertCircle,
+  CalendarClock,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -447,6 +454,24 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [emailReportAddress, setEmailReportAddress] = useState("");
   const [emailReportSchedule, setEmailReportSchedule] = useState<"now" | "daily" | "weekly" | "monthly">("now");
   const [emailReportFormat, setEmailReportFormat] = useState<ExportFormat>("csv");
+
+  const [bulkAuditPacketsDialogOpen, setBulkAuditPacketsDialogOpen] = useState(false);
+  const [auditPacketModalInvoices, setAuditPacketModalInvoices] = useState<Invoice[]>([]);
+  const [auditPacketsGenerating, setAuditPacketsGenerating] = useState(false);
+  const [auditPacketsProgress, setAuditPacketsProgress] = useState(0);
+  const [auditPacketsCurrentInvoiceId, setAuditPacketsCurrentInvoiceId] = useState("");
+  const [auditPacketsContents, setAuditPacketsContents] = useState({
+    originalDoc: true,
+    fieldVersions: true,
+    workflowHistory: true,
+    ruleResults: true,
+    comments: true,
+    attachments: true,
+    exceptionHistory: true,
+    lockHistory: false,
+    statusTimeline: false,
+  });
+  const auditPacketsAbortRef = useRef(false);
 
   const exportCheckedCount = exportColumns.filter(c => c.checked).length;
   const toggleExportColumn = (key: string) => {
@@ -1209,6 +1234,20 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   <Eye className="mr-2 h-4 w-4" />
                   View details
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setAuditPacketModalInvoices([invoice]);
+                    setAuditPacketsContents({ originalDoc: true, fieldVersions: true, workflowHistory: true, ruleResults: true, comments: true, attachments: true, exceptionHistory: true, lockHistory: false, statusTimeline: false });
+                    setAuditPacketsGenerating(false);
+                    setAuditPacketsProgress(0);
+                    setBulkAuditPacketsDialogOpen(true);
+                  }}
+                  data-testid={`action-audit-packet-${invoice.id}`}
+                >
+                  <Package className="mr-2 h-4 w-4" />
+                  Generate Audit Packet
+                </DropdownMenuItem>
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger
                     onClick={(e) => e.stopPropagation()}
@@ -1601,6 +1640,149 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     }, 800);
   };
 
+  const generateInvoiceAuditPDF = (invoice: Invoice): InstanceType<typeof jsPDF> => {
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const pw = doc.internal.pageSize.getWidth();
+    const ph = doc.internal.pageSize.getHeight();
+    const ml = 20, mr = 20, mt = 20;
+    const cw = pw - ml - mr;
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const timeStr = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const uuid = `AP-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+    const heading = (text: string, y: number, size = 11) => {
+      doc.setFontSize(size); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+      doc.text(text, ml, y); return y + size * 0.5;
+    };
+    const drawTableRow = (cols: { text: string; x: number; w: number }[], y: number, isHeader = false, isOdd = false) => {
+      const rh = 7;
+      if (isHeader) { doc.setFillColor(240, 240, 240); doc.rect(ml, y, cw, rh, "F"); }
+      else if (isOdd) { doc.setFillColor(250, 250, 250); doc.rect(ml, y, cw, rh, "F"); }
+      doc.setDrawColor(200, 200, 200); doc.rect(ml, y, cw, rh, "S");
+      doc.setFontSize(8); doc.setFont("helvetica", isHeader ? "bold" : "normal"); doc.setTextColor(isHeader ? 30 : 60, isHeader ? 30 : 60, isHeader ? 30 : 60);
+      cols.forEach(col => { doc.text(col.text.substring(0, 42), col.x + 2, y + 4.8); });
+      return y + rh;
+    };
+    // PAGE 1 — Cover
+    doc.setFillColor(250, 248, 255); doc.rect(0, 0, pw, ph, "F");
+    doc.setFillColor(220, 30, 100); doc.rect(0, 0, pw, 8, "F");
+    doc.setFontSize(22); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+    doc.text("Audit Evidence Package", pw / 2, 50, { align: "center" });
+    doc.setFontSize(11); doc.setFont("helvetica", "normal"); doc.setTextColor(80, 80, 80);
+    doc.text("Alevate AP v2.0 | Bulk Export", pw / 2, 60, { align: "center" });
+    doc.setDrawColor(200, 200, 200); doc.line(ml, 70, pw - mr, 70);
+    const cvRows = [
+      ["Invoice", invoice.invoiceNumber],
+      ["Supplier", invoice.vendor],
+      ["Amount", `${invoice.amount} ${invoice.currency || "USD"}`],
+      ["Status", invoice.status + (invoice.statusContext ? ` — ${invoice.statusContext}` : "")],
+      ["Doc Type", invoice.docType],
+      ["Generated by", "Current User · AP Manager"],
+      ["Generated on", `${dateStr} at ${timeStr}`],
+      ["Document ID", uuid],
+    ];
+    let cy = 82;
+    cvRows.forEach(([k, v]) => {
+      doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(60, 60, 60);
+      doc.text(k + ":", ml, cy); doc.setFont("helvetica", "normal"); doc.text(v, ml + 52, cy); cy += 10;
+    });
+    doc.setFillColor(220, 30, 100); doc.rect(0, ph - 8, pw, 8, "F");
+    // PAGE 2 — Invoice Summary
+    doc.addPage();
+    heading("Invoice Summary", mt + 5, 14); doc.setDrawColor(200, 200, 200); doc.line(ml, mt + 10, pw - mr, mt + 10);
+    const sumRows: [string, string][] = [
+      ["Invoice Number", invoice.invoiceNumber],
+      ["Invoice Date", invoice.date],
+      ["Due Date", invoice.dueDate],
+      ["Supplier", invoice.vendor],
+      ["Total Amount", `${invoice.amount} ${invoice.currency || "USD"}`],
+      ["PO Reference", invoice.poNumber || "—"],
+      ["Company Code", invoice.companyCode || "—"],
+      ["Currency", invoice.currency || "USD"],
+      ["Current Status", invoice.status + (invoice.statusContext ? ` — ${invoice.statusContext}` : "")],
+      ["Assignee", `${invoice.assignee.name} · ${invoice.assignee.role}`],
+    ];
+    let sy = mt + 18;
+    sy = drawTableRow([{ text: "Field", x: ml, w: 60 }, { text: "Value", x: ml + 62, w: cw - 62 }], sy, true);
+    sumRows.forEach(([f, v], i) => { sy = drawTableRow([{ text: f, x: ml, w: 60 }, { text: v, x: ml + 62, w: cw - 62 }], sy, false, i % 2 === 0); });
+    // PAGE 3 — Field History
+    doc.addPage();
+    heading("Field History (OCR Extraction)", mt + 5, 14); doc.setDrawColor(200, 200, 200); doc.line(ml, mt + 10, pw - mr, mt + 10);
+    const fhRows: [string, string, string][] = [
+      ["invoiceNumber", invoice.invoiceNumber, "System"],
+      ["invoiceDate", invoice.date, "System"],
+      ["supplierName", invoice.vendor, "System"],
+      ["totalAmount", invoice.amount, "System"],
+      ["poReference", invoice.poNumber || "—", "System"],
+      ["currency", invoice.currency || "USD", "System"],
+    ];
+    let fhy = mt + 18;
+    fhy = drawTableRow([{ text: "Field", x: ml, w: 50 }, { text: "Extracted Value", x: ml + 52, w: 60 }, { text: "Source", x: ml + 114, w: cw - 114 }], fhy, true);
+    fhRows.forEach(([f, v, src], i) => { fhy = drawTableRow([{ text: f, x: ml, w: 50 }, { text: v, x: ml + 52, w: 60 }, { text: src, x: ml + 114, w: cw - 114 }], fhy, false, i % 2 === 0); });
+    // PAGE 4 — Certification
+    doc.addPage();
+    doc.setFillColor(250, 248, 255); doc.rect(0, 0, pw, ph, "F");
+    doc.setFillColor(220, 30, 100); doc.rect(0, 0, pw, 8, "F");
+    heading("Certification", mt + 5, 14); doc.setDrawColor(200, 200, 200); doc.line(ml, mt + 10, pw - mr, mt + 10);
+    doc.setFontSize(10); doc.setFont("helvetica", "normal"); doc.setTextColor(60, 60, 60);
+    const certLine1 = `This Audit Evidence Package for ${invoice.invoiceNumber} was generated by Alevate AP v2.0 as part of a bulk export on ${dateStr} at ${timeStr}.`;
+    const certLine2 = `Document ID: ${uuid}. This document was generated automatically and constitutes a complete audit evidence record.`;
+    doc.text(certLine1, ml, mt + 25, { maxWidth: cw });
+    doc.text(certLine2, ml, mt + 40, { maxWidth: cw });
+    doc.setFillColor(220, 30, 100); doc.rect(0, ph - 8, pw, 8, "F");
+    return doc;
+  };
+
+  const handleGenerateAuditPackets = async () => {
+    const invoices = auditPacketModalInvoices;
+    if (invoices.length === 0) return;
+    setAuditPacketsGenerating(true);
+    setAuditPacketsProgress(0);
+    auditPacketsAbortRef.current = false;
+    const now = new Date();
+    const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+    try {
+      if (invoices.length === 1) {
+        // Single — direct PDF download
+        setAuditPacketsCurrentInvoiceId(invoices[0].invoiceNumber);
+        await new Promise(r => setTimeout(r, 80));
+        const doc = generateInvoiceAuditPDF(invoices[0]);
+        doc.save(`AuditPacket_${invoices[0].invoiceNumber}_${dateStr}.pdf`);
+        setAuditPacketsProgress(100);
+      } else {
+        // Multiple — ZIP
+        const zip = new JSZip();
+        for (let i = 0; i < invoices.length; i++) {
+          if (auditPacketsAbortRef.current) break;
+          setAuditPacketsCurrentInvoiceId(invoices[i].invoiceNumber);
+          await new Promise(r => setTimeout(r, 60));
+          const doc = generateInvoiceAuditPDF(invoices[i]);
+          const pdfBytes = doc.output("arraybuffer");
+          zip.file(`AuditPacket_${invoices[i].invoiceNumber}_${dateStr}.pdf`, pdfBytes);
+          setAuditPacketsProgress(Math.round(((i + 1) / invoices.length) * 100));
+        }
+        if (!auditPacketsAbortRef.current) {
+          const blob = await zip.generateAsync({ type: "blob" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = `AuditPackets_${dateStr}_${invoices.length}invoices.zip`;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+      }
+      if (!auditPacketsAbortRef.current) {
+        setAuditPacketsGenerating(false);
+        setBulkAuditPacketsDialogOpen(false);
+        handleClearSelection();
+        const zipName = invoices.length > 1 ? `AuditPackets_${dateStr}_${invoices.length}invoices.zip` : `AuditPacket_${invoices[0].invoiceNumber}_${dateStr}.pdf`;
+        toast({ title: `${invoices.length} audit packet${invoices.length > 1 ? "s" : ""} downloaded`, description: `Downloaded successfully. Filename: ${zipName}` });
+      }
+    } catch {
+      setAuditPacketsGenerating(false);
+      toast({ title: "Generation failed", description: "An error occurred while generating audit packets.", variant: "destructive" });
+    }
+  };
+
   const handleSelectAllFiltered = () => {
     const allRowsSelection: Record<string, boolean> = {};
     filteredInvoices.forEach((invoice) => {
@@ -1697,6 +1879,21 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             >
               <Download className="h-4 w-4 mr-2" />
               Export
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAuditPacketModalInvoices(selectedInvoices);
+                setAuditPacketsContents({ originalDoc: true, fieldVersions: true, workflowHistory: true, ruleResults: true, comments: true, attachments: true, exceptionHistory: true, lockHistory: false, statusTimeline: false });
+                setAuditPacketsGenerating(false);
+                setAuditPacketsProgress(0);
+                setBulkAuditPacketsDialogOpen(true);
+              }}
+              data-testid="bulk-action-audit-packets"
+            >
+              <Package className="h-4 w-4 mr-2" />
+              Audit Packets
             </Button>
             <Button
               variant="outline"
@@ -2849,6 +3046,222 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               </DialogFooter>
             </TabsContent>
           </Tabs>
+        </DialogContent>
+      </Dialog>
+
+      {/* Audit Packets Modal */}
+      <Dialog open={bulkAuditPacketsDialogOpen} onOpenChange={(open) => {
+        if (!open && auditPacketsGenerating) {
+          auditPacketsAbortRef.current = true;
+          setAuditPacketsGenerating(false);
+        }
+        setBulkAuditPacketsDialogOpen(open);
+      }}>
+        <DialogContent className="max-w-lg" data-testid="dialog-audit-packets">
+          {auditPacketsGenerating && auditPacketModalInvoices.length > 10 ? (
+            // Progress view for 11–25 invoices
+            <div className="space-y-6 py-2">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#FA1468]" />
+                  Generating Audit Packets
+                </DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div className="w-full bg-[#E5E7EB] rounded-full h-2">
+                  <div
+                    className="bg-[#FA1468] h-2 rounded-full transition-all duration-200"
+                    style={{ width: `${auditPacketsProgress}%` }}
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground text-center">
+                  Generating packet {Math.ceil(auditPacketsProgress * auditPacketModalInvoices.length / 100)} of {auditPacketModalInvoices.length}...
+                </p>
+                {auditPacketsCurrentInvoiceId && (
+                  <p className="text-xs text-center font-mono text-[#6B7280]">{auditPacketsCurrentInvoiceId}</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-[#FA1468]" />
+                  Generate Audit Packets
+                </DialogTitle>
+                <DialogDescription className="text-sm text-muted-foreground" data-testid="text-audit-packets-subtitle">
+                  {auditPacketModalInvoices.length === 1
+                    ? "1 invoice selected"
+                    : auditPacketModalInvoices.length <= 10
+                    ? `${auditPacketModalInvoices.length} invoices selected`
+                    : auditPacketModalInvoices.length <= 25
+                    ? `${auditPacketModalInvoices.length} invoices selected · May take a moment to generate`
+                    : `${auditPacketModalInvoices.length} invoices selected · See large export note below`}
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-5">
+                {/* Selected invoices preview */}
+                <div>
+                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Selected Invoices</p>
+                  <div className="max-h-[160px] overflow-y-auto border rounded-md divide-y" data-testid="audit-packets-invoice-list">
+                    {(auditPacketModalInvoices.length > 8
+                      ? auditPacketModalInvoices.slice(0, 6)
+                      : auditPacketModalInvoices
+                    ).map(inv => (
+                      <div key={inv.id} className="flex items-center gap-2 px-3 py-2 text-xs flex-wrap" data-testid={`audit-packet-row-${inv.id}`}>
+                        <span className="font-mono font-medium">{inv.invoiceNumber}</span>
+                        <span className="text-[#6B7280]">·</span>
+                        <span className="text-[#6B7280]">{inv.vendor}</span>
+                        <span className="text-[#6B7280]">·</span>
+                        <span className="font-medium">{inv.amount}</span>
+                        <span className="text-[#6B7280]">·</span>
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${inv.status === "Exception" ? "bg-red-100 text-red-700" : inv.status === "Approved" ? "bg-green-100 text-green-700" : inv.status === "Posted" || inv.status === "Paid" ? "bg-blue-100 text-blue-700" : "bg-[#F3F4F6] text-[#6B7280]"}`}>
+                          {inv.status}
+                        </span>
+                      </div>
+                    ))}
+                    {auditPacketModalInvoices.length > 8 && (
+                      <div className="px-3 py-2 text-xs text-muted-foreground italic" data-testid="audit-packets-more-row">
+                        + {auditPacketModalInvoices.length - 6} more invoices
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Contents checkboxes */}
+                <div>
+                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Include in Each Packet</p>
+                  <div className="space-y-2">
+                    {([
+                      { key: "originalDoc", label: "Original invoice document (PDF)" },
+                      { key: "fieldVersions", label: "All field versions — complete edit history" },
+                      { key: "workflowHistory", label: "Workflow history — all status transitions and approvals" },
+                      { key: "ruleResults", label: "Rule evaluation results — all phases" },
+                      { key: "comments", label: "Comments — full thread with timestamps" },
+                      { key: "attachments", label: "Attachments" },
+                      { key: "exceptionHistory", label: "Exception history" },
+                      { key: "lockHistory", label: "Lock history (unchecked by default — reduces file size)" },
+                      { key: "statusTimeline", label: "Status timeline — invoice aging data" },
+                    ] as { key: keyof typeof auditPacketsContents; label: string }[]).map(({ key, label }) => (
+                      <div key={key} className="flex items-start gap-2">
+                        <Checkbox
+                          id={`audit-content-${key}`}
+                          checked={auditPacketsContents[key]}
+                          onCheckedChange={(checked) => setAuditPacketsContents(prev => ({ ...prev, [key]: !!checked }))}
+                          data-testid={`checkbox-audit-content-${key}`}
+                          className="mt-0.5"
+                        />
+                        <label htmlFor={`audit-content-${key}`} className="text-sm cursor-pointer leading-snug">{label}</label>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-[#6B7280] mt-3 italic">
+                    {auditPacketModalInvoices.length === 1
+                      ? "Your PDF will be downloaded immediately."
+                      : "Each invoice will have its own separate PDF. They will be delivered as a ZIP file: AuditPackets_[date].zip"}
+                  </p>
+                </div>
+
+                {/* Format section */}
+                <div>
+                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Format</p>
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2">
+                      <div className="mt-0.5 h-4 w-4 rounded-full border-2 border-[#FA1468] flex items-center justify-center flex-shrink-0">
+                        <div className="h-2 w-2 rounded-full bg-[#FA1468]" />
+                      </div>
+                      <div>
+                        <p className="text-sm">One PDF per invoice{auditPacketModalInvoices.length > 1 ? ", all in a ZIP file" : ""}</p>
+                        <p className="text-xs text-[#6B7280]">Filename: AuditPacket_[InvoiceID]_[YYYYMMDD].pdf</p>
+                      </div>
+                    </div>
+                    {auditPacketModalInvoices.length > 1 && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="flex items-start gap-2 opacity-40 cursor-not-allowed">
+                            <div className="mt-0.5 h-4 w-4 rounded-full border-2 border-[#9CA3AF] flex-shrink-0" />
+                            <p className="text-sm">Single merged PDF <span className="text-xs text-[#6B7280]">(not available for bulk export)</span></p>
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-[240px]">
+                          Merged PDF is only available for single invoice export. Auditors typically need individual packets per invoice.
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </div>
+                </div>
+
+                {/* Scale limit handling */}
+                {auditPacketModalInvoices.length <= 10 && (
+                  <div className="flex items-start gap-2 bg-green-50 border border-green-200 rounded-md p-3 text-sm text-green-800" data-testid="audit-packets-scale-note">
+                    <CheckSquare className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <span>{auditPacketModalInvoices.length} packet{auditPacketModalInvoices.length > 1 ? "s" : ""} will be generated and downloaded immediately.</span>
+                  </div>
+                )}
+                {auditPacketModalInvoices.length > 10 && auditPacketModalInvoices.length <= 25 && (
+                  <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800" data-testid="audit-packets-scale-note">
+                    <CalendarClock className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <span>{auditPacketModalInvoices.length} packets will be generated. This may take 30–60 seconds. Please keep this window open.</span>
+                  </div>
+                )}
+                {auditPacketModalInvoices.length > 25 && (
+                  <div className="border border-red-300 rounded-md p-3 space-y-2" data-testid="audit-packets-scale-note">
+                    <div className="flex items-start gap-2 text-sm text-red-700">
+                      <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                      <div>
+                        <p className="font-medium">Large bulk export — {auditPacketModalInvoices.length} packets selected.</p>
+                        <p className="mt-1">Real-time generation is limited to 25 invoices.</p>
+                        <p className="mt-2">To export {auditPacketModalInvoices.length} invoices, use Scheduled Export:</p>
+                        <button className="mt-1 text-[#FA1468] hover:underline font-medium text-sm" data-testid="button-request-scheduled-export">
+                          Request Scheduled Export →
+                        </button>
+                        <p className="mt-2 text-[#6B7280] text-xs">You will receive an in-app notification and email when the packets are ready to download. This typically takes 5–15 minutes.</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Digital certification note */}
+                <p className="text-xs text-[#6B7280] italic" data-testid="text-certification-note">
+                  A digital certification statement is automatically included in every packet.
+                </p>
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button variant="outline" onClick={() => setBulkAuditPacketsDialogOpen(false)} data-testid="button-audit-packets-cancel">
+                  Cancel
+                </Button>
+                {auditPacketModalInvoices.length > 25 ? (
+                  <Button
+                    style={{ background: "#FA1468" }}
+                    className="text-white"
+                    onClick={() => {
+                      setBulkAuditPacketsDialogOpen(false);
+                      toast({ title: "Scheduled export requested", description: `A scheduled export for ${auditPacketModalInvoices.length} audit packets has been requested. You will be notified when ready.` });
+                    }}
+                    data-testid="button-request-scheduled-export-primary"
+                  >
+                    Request Scheduled Export
+                  </Button>
+                ) : (
+                  <Button
+                    style={{ background: "#FA1468" }}
+                    className="text-white"
+                    onClick={handleGenerateAuditPackets}
+                    disabled={auditPacketsGenerating}
+                    data-testid="button-generate-audit-packets"
+                  >
+                    {auditPacketsGenerating ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Generating {auditPacketModalInvoices.length} packet{auditPacketModalInvoices.length > 1 ? "s" : ""}...</>
+                    ) : (
+                      <><Package className="h-4 w-4 mr-2" />Generate {auditPacketModalInvoices.length} Packet{auditPacketModalInvoices.length > 1 ? "s" : ""}</>
+                    )}
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>

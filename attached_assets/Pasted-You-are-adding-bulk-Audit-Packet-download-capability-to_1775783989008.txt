@@ -1,0 +1,259 @@
+You are adding bulk Audit Packet download capability 
+to the Invoices list page in Alevate AP v2.0.
+Apply all changes below precisely. Do not change 
+the existing Export modal or any other page.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. ADD "AUDIT PACKETS" BUTTON TO BULK ACTION BAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The bulk action bar appears when one or more invoices 
+are selected. It currently shows:
+  Remind Approvers | Reassign | Export | 
+  Add Comment | Change Status | Withdraw | ✕
+
+Add a new "Audit Packets" button between 
+Export and Add Comment:
+
+  Remind Approvers | Reassign | Export | 
+  Audit Packets | Add Comment | Change Status | 
+  Withdraw | ✕
+
+Button style:
+  Icon: package/archive icon (same as single 
+  invoice Audit Packet button)
+  Label: "Audit Packets"
+  Style: same secondary style as Export button 
+  (outlined, not filled)
+  
+This button is SEPARATE from the Export button.
+"Export" remains the operational data export 
+(CSV/Excel). "Audit Packets" is the compliance 
+evidence export. They open different modals.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. AUDIT PACKETS MODAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+On click, open the Audit Packets modal.
+
+### 2.1 Modal header
+
+  Title: "Generate Audit Packets"
+  Subtitle: Dynamic based on selection count:
+    1 invoice:  "1 invoice selected"
+    2–10:       "[N] invoices selected"
+    11–25:      "[N] invoices selected · 
+                 May take a moment to generate"
+    26+:        "[N] invoices selected · 
+                 See large export note below"
+
+### 2.2 Selected invoices preview
+
+Show a scrollable list (max height 160px, 
+overflow scroll) of the selected invoices:
+
+  Each row: [Invoice #] · [Supplier] · 
+            [Amount] · [Status pill]
+
+  If more than 8 selected: show first 6 rows 
+  then a muted row: "+ [N] more invoices"
+
+### 2.3 Contents section
+
+Label: "INCLUDE IN EACH PACKET"
+(same small caps label style as audit trail 
+section labels)
+
+Checkboxes — all pre-checked, user can uncheck:
+  ☑ Original invoice document (PDF)
+  ☑ All field versions — complete edit history
+  ☑ Workflow history — all status transitions 
+    and approvals
+  ☑ Rule evaluation results — all phases
+  ☑ Comments — full thread with timestamps
+  ☑ Attachments
+  ☑ Exception history
+  ☐ Lock history (unchecked by default 
+    for bulk — reduces file size)
+  ☐ Status timeline — invoice aging data 
+    (unchecked by default for bulk)
+
+Note below checkboxes in muted grey text:
+  "Each invoice will have its own separate 
+  PDF. They will be delivered as a ZIP file: 
+  AuditPackets_[date].zip"
+
+### 2.4 Format section
+
+Label: "FORMAT"
+Single option only for bulk (no ZIP-within-ZIP):
+  ● One PDF per invoice, all in a ZIP file
+    Filename pattern: 
+    AuditPacket_[InvoiceID]_[YYYYMMDD].pdf
+
+Greyed out option with tooltip:
+  ○ Single merged PDF 
+    (not available for bulk export)
+  Tooltip: "Merged PDF is only available for 
+  single invoice export. Auditors typically 
+  need individual packets per invoice."
+
+### 2.5 Scale limit handling
+
+IF selection count is 1–10:
+  Show green info note:
+  "✓ [N] packets will be generated and 
+  downloaded immediately."
+
+IF selection count is 11–25:
+  Show amber info note:
+  "⏱ [N] packets will be generated. This may 
+  take 30–60 seconds. Please keep this window 
+  open."
+
+IF selection count is 26 or more:
+  Hide the Generate button.
+  Show a red-bordered info box:
+  "⚠ Large bulk export — [N] packets selected.
+  Real-time generation is limited to 25 invoices.
+  
+  To export [N] invoices, use Scheduled Export:
+  [Request Scheduled Export →] 
+  
+  You will receive an in-app notification and 
+  email when the packets are ready to download. 
+  This typically takes 5–15 minutes."
+  
+  Show only: Cancel | Request Scheduled Export
+  Hide: Generate Packets button
+
+### 2.6 Digital certification
+
+No checkbox — always included automatically 
+in every packet. Show a single muted note:
+  "A digital certification statement is 
+  automatically included in every packet."
+
+### 2.7 Buttons (for 1–25 selection)
+  Cancel | Generate [N] Packets (primary pink)
+  
+  Button label dynamically shows count:
+    "Generate 1 Packet"
+    "Generate 10 Packets"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. GENERATION BEHAVIOUR & DOWNLOAD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### 3.1 For 1–10 invoices (immediate)
+
+On click of Generate:
+  1. Button changes to loading state:
+     "Generating [N] packets..."
+     Spinner replaces icon
+  2. Generate PDFs for each selected invoice 
+     using jsPDF (same library as single 
+     invoice Audit Packet)
+  3. Package all PDFs into a ZIP file using 
+     JSZip library:
+     CDN: https://cdnjs.cloudflare.com/ajax/libs/
+     jszip/3.10.1/jszip.min.js
+  4. Trigger download of the ZIP file
+  5. ZIP filename: 
+     AuditPackets_[YYYYMMDD]_[N]invoices.zip
+  6. Close modal
+  7. Show success toast:
+     "✓ [N] audit packets downloaded successfully.
+      Filename: AuditPackets_[date]_[N]invoices.zip"
+
+### 3.2 PDF content per invoice in the ZIP
+
+Each PDF follows the same structure as the 
+single invoice Audit Packet (Section 3.4 of 
+previous prompt), using the appropriate 
+mock data for each invoice.
+
+For invoices other than INV-2024-0892, 
+generate simplified PDFs with:
+  - Cover page with invoice details
+  - Invoice summary table
+  - Basic field history (OCR extraction fields)
+  - Status: [current status from mock data]
+  - Certification footer
+
+Use the invoice list mock data to populate:
+  INV-2024-0892: Tech Solutions Inc. $12,400 Exception
+  INV-2024-0893: Consulting Partners LLC $8,200 Pending
+  INV-2024-0894: Cloud Services Ltd $1,299 Approved
+  INV-2024-0891: Office Supplies Co $4,850 Processing
+  INV-2024-0895: Marketing Agency Pro $7,500 Posted
+
+### 3.3 For 11–25 invoices (with progress)
+
+On click of Generate:
+  1. Modal content replaces with progress view:
+     Title: "Generating Audit Packets"
+     Progress bar (full width, pink fill)
+     Below bar: "Generating packet [N] of [N]..."
+     Below that: current invoice ID being processed
+  2. Generate PDFs sequentially 
+     (not parallel — avoid browser memory issues)
+  3. Progress bar updates per completed packet
+  4. On completion: auto-download ZIP, close modal,
+     show success toast
+
+### 3.4 Audit trail entry for bulk generation
+
+After bulk generation, log a single entry 
+to the audit trail of EACH invoice in the batch:
+
+  Title: "Audit Packet Generated (Bulk Export)"
+  Phase badge: System (grey)
+  Icon: package icon
+  Actor: [current user name] · [role]
+  Detail: "Audit packet generated as part of 
+  bulk export. Batch included [N] invoices. 
+  Packet ID: [UUID unique per invoice]"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. SINGLE INVOICE ROW — ADD AUDIT PACKET OPTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the three-dot (...) row action menu on each 
+invoice row in the list, add "Generate Audit Packet" 
+as an option:
+
+  View Invoice
+  Generate Audit Packet  ← add this
+  Export Line Items
+  Add Comment
+
+On click: opens the single-invoice Audit Packet 
+modal (same as from the invoice detail page), 
+pre-populated with that invoice's details.
+This avoids having to open the full invoice 
+just to generate a packet.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. DESIGN CONSISTENCY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Primary pink: #FA1468
+- Font: Inter
+- Border radius: 8px on modals and cards
+- Muted text: #6B7280
+- Success green: #16A34A
+- Warning amber: #F59E0B
+- Danger red: #E53935
+- Progress bar: pink fill (#FA1468) on grey 
+  track (#E5E7EB), 8px height, 4px border-radius
+- The existing Export modal is NOT changed — 
+  it remains exactly as-is for data exports
+- The Audit Packets modal is a completely 
+  separate modal with its own open/close state
+- Do not change any other page, tab, or 
+  component not mentioned in this prompt
+- Preserve all existing mock data
+- JSZip and jsPDF must both be imported from 
+  their respective CDN URLs — do not use npm
