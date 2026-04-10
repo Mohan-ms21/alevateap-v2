@@ -1,0 +1,162 @@
+You are updating the "My Approval Authority" modal 
+in Alevate AP v2.0 on the Approvals page. Replace 
+the current card-based design entirely with a 
+simpler, more accurate representation of real-world 
+Delegation of Authority (DoA).
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## MY APPROVAL AUTHORITY MODAL — FULL REDESIGN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+### Modal header (keep as-is)
+  Title: "My Approval Authority"
+  Subtitle: "What you are authorised to approve"
+
+---
+
+### SECTION 1 — Financial Authority
+
+Label: "FINANCIAL AUTHORITY" 
+(small caps, muted grey, same style as 
+audit trail section labels)
+
+Display as a clean two-row comparison:
+
+┌─────────────────────────────────────────────────┐
+│  PO-Backed Invoices          Up to $25,000       │
+│  Non-PO Invoices             Up to $10,000       │
+│  Credit Notes                Up to $10,000       │
+└─────────────────────────────────────────────────┘
+
+Style: simple table, no pills, no coloured borders.
+Left column: invoice category in regular weight text.
+Right column: limit in bold, right-aligned.
+
+Below the table, a single muted grey note:
+  "Invoices above these limits automatically 
+  escalate to the next approval level."
+
+Remove entirely:
+- "With Exceptions" row and reduced limit concept
+- Any mention of exception-based limit reduction
+- Level codes (L2, L3)
+
+---
+
+### SECTION 2 — Entity Scope
+
+Label: "ENTITY SCOPE"
+(same small caps label style)
+
+Body text: "You are authorised to approve 
+invoices for the following entities:"
+
+List the entities as pills or a simple bulleted list:
+  🏢 US-100 · North America HQ
+  🏢 US-101 · US West
+  🏢 CA-300 · Canada
+
+Below the list, muted grey note:
+  "Invoices from other entities will not appear 
+  in your queue. Contact your Admin to update 
+  your entity scope."
+
+---
+
+### SECTION 3 — Cost Center Scope (if configured)
+
+Label: "COST CENTER SCOPE"
+(same small caps label style)
+
+Two options — show only one based on config:
+
+Option A — All cost centers (most common):
+  "All cost centers within your authorised entities."
+
+Option B — Specific cost centers:
+  List cost centers: CC-US-TECH-01, CC-US-OPS-02...
+  
+For mock data use Option A:
+  "All cost centers within US-100, US-101, 
+  and CA-300."
+
+---
+
+### SECTION 4 — Automatic Escalation
+
+Label: "ALWAYS ESCALATES — REGARDLESS OF AMOUNT"
+(same small caps label style)
+
+Simple bulleted list, no decorative cards:
+  • Invoices from suppliers on their first 
+    submission to Alevate (new supplier risk)
+  • Invoices flagged for potential fraud 
+    by the validation rules
+  • Capital expenditure invoices above $10,000
+  • Any invoice where you raised the 
+    original purchase request 
+    (segregation of duties)
+
+---
+
+### SECTION 5 — About exceptions (single note, 
+not a card)
+
+Add a subtle muted note at the bottom of the modal 
+body, above the footer, in italic grey text:
+
+  "Your approval authority does not change based 
+  on whether an invoice has an exception. 
+  Exceptions are resolved separately in the 
+  Resolution Center before invoices reach 
+  your approval queue."
+
+---
+
+### Footer (update from current)
+
+  "Limits set by Finance Controller. 
+  Last updated: Feb 2024. 
+  Contact finance@company.com to request changes."
+  
+  Remove: "These limits apply globally unless a 
+  specific routing rule sets a different threshold."
+  
+  Replace with: "These limits reflect your current 
+  Delegation of Authority as configured by your 
+  Finance Controller. Routing rules may direct 
+  specific invoice types to different approval 
+  chains — your DoA defines the maximum you 
+  can approve within any chain you are part of."
+
+---
+
+### Modal dimensions and style
+
+Width: 480px (slightly narrower than previous — 
+this content is simpler and needs less space)
+No scrollbar needed — all content visible 
+within standard modal height
+Close button: top right ×
+
+Remove all coloured left-border cards entirely.
+Remove all pill badges on section headings.
+The modal should feel like a clean policy 
+document, not a feature showcase.
+
+Background: white
+Section label colour: #6B7280
+Body text colour: #1A1A2E
+Limit values: bold, #1A1A2E
+Entity pills (if used): light grey background 
+#F3F4F6, dark text, 4px border-radius, 
+building icon prefix
+Divider between sections: 1px #E5E7EB
+
+---
+
+### Design consistency
+- Font: Inter
+- Do not change any other modal or component
+- Do not change the Manage Delegation modal
+- Preserve all existing mock data

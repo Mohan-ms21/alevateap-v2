@@ -1094,57 +1094,80 @@ export default function Approvals() {
       </Dialog>
 
       <Dialog open={doaOpen} onOpenChange={setDoaOpen}>
-        <DialogContent className="max-w-[520px]" data-testid="dialog-doa">
+        <DialogContent className="max-w-[480px]" data-testid="dialog-doa">
           <DialogHeader>
             <DialogTitle>My Approval Authority</DialogTitle>
             <DialogDescription>What you are authorised to approve</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-            <div className="border rounded-md border-l-4 border-l-slate-400 bg-background p-3" data-testid="doa-card-standard">
-              <div className="flex items-center gap-2 mb-1.5">
-                <Badge className="text-[10px] bg-slate-100 text-slate-600 border-slate-300 border no-default-hover-elevate no-default-active-elevate">Standard Invoices</Badge>
-              </div>
-              <p className="text-sm font-medium">You can approve invoices up to <span className="font-bold">$25,000</span></p>
-              <p className="text-xs text-muted-foreground mt-0.5">Invoices above $25,000 automatically escalate to the next approval level.</p>
+          <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
+
+            {/* Section 1 — Financial Authority */}
+            <div data-testid="doa-section-financial">
+              <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Financial Authority</p>
+              <table className="w-full text-sm" data-testid="doa-financial-table">
+                <tbody>
+                  {([
+                    ["PO-Backed Invoices", "Up to $25,000"],
+                    ["Non-PO Invoices", "Up to $10,000"],
+                    ["Credit Notes", "Up to $10,000"],
+                  ] as [string, string][]).map(([label, limit], i, arr) => (
+                    <tr key={i} className={i < arr.length - 1 ? "border-b border-[#E5E7EB]" : ""}>
+                      <td className="py-2 text-[#1A1A2E]">{label}</td>
+                      <td className="py-2 text-right font-bold text-[#1A1A2E]">{limit}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="text-xs text-[#6B7280] mt-2">Invoices above these limits automatically escalate to the next approval level.</p>
             </div>
 
-            <div className="border rounded-md border-l-4 border-l-amber-400 bg-background p-3" data-testid="doa-card-exceptions">
-              <div className="flex items-center gap-2 mb-1.5">
-                <Badge className="text-[10px] bg-amber-100 text-amber-700 border-amber-300 border no-default-hover-elevate no-default-active-elevate">With Exceptions</Badge>
+            <hr className="border-[#E5E7EB]" />
+
+            {/* Section 2 — Entity Scope */}
+            <div data-testid="doa-section-entities">
+              <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Entity Scope</p>
+              <p className="text-sm text-[#1A1A2E] mb-2">You are authorised to approve invoices for the following entities:</p>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {(["US-100 · North America HQ", "US-101 · US West", "CA-300 · Canada"] as string[]).map(entity => (
+                  <span key={entity} className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded bg-[#F3F4F6] text-[#1A1A2E]">
+                    <Building2 className="h-3 w-3 text-[#6B7280] flex-shrink-0" />{entity}
+                  </span>
+                ))}
               </div>
-              <p className="text-sm font-medium">Your approval limit reduces to <span className="font-bold">$15,000</span> when an invoice has an unresolved exception</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Exception override approval is recorded separately in the audit trail.</p>
+              <p className="text-xs text-[#6B7280]">Invoices from other entities will not appear in your queue. Contact your Admin to update your entity scope.</p>
             </div>
 
-            <div className="border rounded-md border-l-4 border-l-blue-400 bg-background p-3" data-testid="doa-card-po">
-              <div className="flex items-center gap-2 mb-1.5">
-                <Badge className="text-[10px] bg-blue-100 text-blue-700 border-blue-300 border no-default-hover-elevate no-default-active-elevate">PO-Backed Invoices</Badge>
-              </div>
-              <p className="text-sm font-medium">You can approve PO-backed invoices up to <span className="font-bold">$25,000</span> regardless of exception status</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Provided the variance is within the configured tolerance.</p>
+            <hr className="border-[#E5E7EB]" />
+
+            {/* Section 3 — Cost Center Scope */}
+            <div data-testid="doa-section-cost-centers">
+              <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Cost Center Scope</p>
+              <p className="text-sm text-[#1A1A2E]">All cost centers within US-100, US-101, and CA-300.</p>
             </div>
 
-            <div className="border rounded-md border-l-4 border-l-pink-400 bg-background p-3" data-testid="doa-card-credit">
-              <div className="flex items-center gap-2 mb-1.5">
-                <Badge className="text-[10px] bg-pink-100 text-pink-700 border-pink-300 border no-default-hover-elevate no-default-active-elevate">Credit Notes</Badge>
-              </div>
-              <p className="text-sm font-medium">You can approve credit notes up to <span className="font-bold">$10,000</span></p>
-            </div>
+            <hr className="border-[#E5E7EB]" />
 
-            <div className="border rounded-md bg-muted/30 p-3" data-testid="doa-section-escalation">
-              <p className="text-xs font-semibold mb-1.5">Automatic Escalation</p>
-              <p className="text-xs text-muted-foreground mb-2">The following always escalate above your level regardless of amount:</p>
-              <ul className="space-y-1 text-xs text-muted-foreground">
-                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Invoices from new suppliers (first invoice)</li>
-                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Invoices flagged for potential fraud</li>
-                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Capital expenditure invoices above $10,000</li>
-                <li className="flex items-start gap-1.5"><span className="text-muted-foreground/60 mt-0.5">&bull;</span>Any invoice you raised a purchase request for (segregation of duties)</li>
+            {/* Section 4 — Always Escalates */}
+            <div data-testid="doa-section-escalation">
+              <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Always Escalates — Regardless of Amount</p>
+              <ul className="space-y-1.5 text-sm text-[#1A1A2E]">
+                <li className="flex items-start gap-2"><span className="text-[#6B7280] mt-0.5">&bull;</span>Invoices from suppliers on their first submission to Alevate (new supplier risk)</li>
+                <li className="flex items-start gap-2"><span className="text-[#6B7280] mt-0.5">&bull;</span>Invoices flagged for potential fraud by the validation rules</li>
+                <li className="flex items-start gap-2"><span className="text-[#6B7280] mt-0.5">&bull;</span>Capital expenditure invoices above $10,000</li>
+                <li className="flex items-start gap-2"><span className="text-[#6B7280] mt-0.5">&bull;</span>Any invoice where you raised the original purchase request (segregation of duties)</li>
               </ul>
             </div>
 
+            <hr className="border-[#E5E7EB]" />
+
+            {/* Exception note */}
+            <p className="text-xs text-[#6B7280] italic" data-testid="text-doa-exception-note">
+              Your approval authority does not change based on whether an invoice has an exception. Exceptions are resolved separately in the Resolution Center before invoices reach your approval queue.
+            </p>
+
             {aiMode !== "rules-only" && (
-            <div className="border-t pt-3 mt-1" data-testid="section-ai-delegation">
+            <div className="border-t border-[#E5E7EB] pt-4" data-testid="section-ai-delegation">
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles className="h-4 w-4 text-violet-500" />
                 <p className="text-sm font-semibold">AI Delegation Preferences</p>
@@ -1218,9 +1241,9 @@ export default function Approvals() {
             )}
           </div>
 
-          <p className="text-xs text-muted-foreground mt-2" data-testid="text-doa-footer">
+          <p className="text-xs text-[#6B7280] mt-2" data-testid="text-doa-footer">
             Limits set by Finance Controller. Last updated: Feb 2024. Contact finance@company.com to request changes.
-            These limits apply globally unless a specific routing rule sets a different threshold.
+            These limits reflect your current Delegation of Authority as configured by your Finance Controller. Routing rules may direct specific invoice types to different approval chains — your DoA defines the maximum you can approve within any chain you are part of.
           </p>
         </DialogContent>
       </Dialog>
