@@ -267,6 +267,17 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
   const [holdReason, setHoldReason] = useState("");
   const [holdNotes, setHoldNotes] = useState("");
   const [holdUntil, setHoldUntil] = useState("");
+  const [showRequestInfoModal, setShowRequestInfoModal] = useState(false);
+  const [requestInfoText, setRequestInfoText] = useState("");
+  const [requestInfoDirection, setRequestInfoDirection] = useState<"supplier" | "internal">("supplier");
+  const [showReturnToAPModal, setShowReturnToAPModal] = useState(false);
+  const [returnToAPReason, setReturnToAPReason] = useState("");
+  const [returnToAPNotes, setReturnToAPNotes] = useState("");
+  const [returnToAPOtherText, setReturnToAPOtherText] = useState("");
+  const [showDelegateModal, setShowDelegateModal] = useState(false);
+  const [delegateTo, setDelegateTo] = useState("");
+  const [delegateReason, setDelegateReason] = useState("");
+  const [delegateUntil, setDelegateUntil] = useState("");
   const isOverdue = item.slaRemainingHours < 0;
   const isUrgent = item.priority === "urgent";
   const { toast } = useToast();
@@ -553,11 +564,19 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
               </div>
 
               <div className="space-y-2 flex flex-col justify-center">
-                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-open-invoice-${item.id}`}>
-                  <ExternalLink className="h-3.5 w-3.5 mr-2" />
-                  Open Full Invoice
-                </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-request-info-${item.id}`}>
+                <Link href={`/invoices/${item.invoiceNumber}`}>
+                  <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-open-invoice-${item.id}`}>
+                    <ExternalLink className="h-3.5 w-3.5 mr-2" />
+                    Open Full Invoice
+                  </Button>
+                </Link>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start text-xs"
+                  onClick={() => { setRequestInfoText(""); setRequestInfoDirection("supplier"); setShowRequestInfoModal(true); }}
+                  data-testid={`button-request-info-${item.id}`}
+                >
                   <MessageSquare className="h-3.5 w-3.5 mr-2" />
                   Request Info
                 </Button>
@@ -565,13 +584,19 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
                   variant="outline"
                   size="sm"
                   className="w-full justify-start text-xs border-amber-300 text-amber-700 dark:border-amber-700 dark:text-amber-400"
-                  onClick={() => toast({ title: "Returned to AP", description: `${item.invoiceNumber} has been returned to the AP team for correction.` })}
+                  onClick={() => { setReturnToAPReason(""); setReturnToAPNotes(""); setReturnToAPOtherText(""); setShowReturnToAPModal(true); }}
                   data-testid={`button-return-ap-${item.id}`}
                 >
                   <CornerDownLeft className="h-3.5 w-3.5 mr-2" />
                   Return to AP
                 </Button>
-                <Button variant="outline" size="sm" className="w-full justify-start text-xs" data-testid={`button-delegate-${item.id}`}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full justify-start text-xs"
+                  onClick={() => { setDelegateTo(""); setDelegateReason(""); setDelegateUntil(""); setShowDelegateModal(true); }}
+                  data-testid={`button-delegate-${item.id}`}
+                >
                   <Users className="h-3.5 w-3.5 mr-2" />
                   Delegate
                 </Button>
@@ -660,6 +685,229 @@ function ApprovalCard({ item, aiMode }: { item: ApprovalQueueItem; aiMode: AIMod
             >
               <PauseCircle className="h-4 w-4 mr-2" />
               Put On Hold
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Request Info Modal */}
+      <Dialog open={showRequestInfoModal} onOpenChange={setShowRequestInfoModal}>
+        <DialogContent className="max-w-md" data-testid={`dialog-request-info-${item.id}`}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MessageSquare className="h-5 w-5" />
+              Request Information
+            </DialogTitle>
+            <DialogDescription>{item.invoiceNumber} · {item.vendor} · ${Math.abs(item.amount).toLocaleString()}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Direct to</Label>
+              <Select value={requestInfoDirection} onValueChange={(v) => setRequestInfoDirection(v as "supplier" | "internal")}>
+                <SelectTrigger data-testid={`select-request-info-direction-${item.id}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="supplier">Supplier</SelectItem>
+                  <SelectItem value="internal">Internal Team</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Question / Request <span className="text-destructive">*</span></Label>
+              <Textarea
+                placeholder="Describe what information you need..."
+                rows={4}
+                value={requestInfoText}
+                onChange={(e) => setRequestInfoText(e.target.value)}
+                className="resize-none"
+                data-testid={`input-request-info-text-${item.id}`}
+              />
+            </div>
+            <div className="flex items-start gap-2 px-3 py-2 rounded-md bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+              <Info className="h-4 w-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-700 dark:text-amber-400">Sending this request will <strong>pause the SLA clock</strong> until a response is received.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowRequestInfoModal(false)}>Cancel</Button>
+            <Button
+              disabled={!requestInfoText.trim()}
+              onClick={() => {
+                toast({ title: "Information request sent", description: `Request sent to ${requestInfoDirection === "supplier" ? "supplier" : "internal team"}. SLA clock paused.` });
+                setShowRequestInfoModal(false);
+              }}
+              data-testid={`button-confirm-request-info-${item.id}`}
+            >
+              <MessageSquare className="h-4 w-4 mr-2" />Send Request
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Return to AP Modal */}
+      <Dialog open={showReturnToAPModal} onOpenChange={setShowReturnToAPModal}>
+        <DialogContent className="max-w-lg" data-testid={`dialog-return-ap-${item.id}`}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
+              <CornerDownLeft className="h-5 w-5" />
+              Return Invoice to AP Team
+            </DialogTitle>
+            <DialogDescription>{item.invoiceNumber} · {item.vendor} · ${Math.abs(item.amount).toLocaleString()}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#EFF6FF", borderLeft: "3px solid #1E40AF" }}>
+              <CornerDownLeft className="h-4 w-4 text-blue-700 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">Returning to AP team</p>
+                <p className="text-sm text-blue-900">
+                  This invoice will be returned to the last AP processor who handled it. The approval chain will be reset and the SLA clock restarted.
+                </p>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Reason for return <span className="text-destructive">*</span></Label>
+              <Select value={returnToAPReason} onValueChange={setReturnToAPReason}>
+                <SelectTrigger data-testid={`select-return-ap-reason-${item.id}`}>
+                  <SelectValue placeholder="Select a reason..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="amount_mismatch">Invoice amount does not match PO or contract</SelectItem>
+                  <SelectItem value="supplier_details">Incorrect supplier or vendor details</SelectItem>
+                  <SelectItem value="missing_docs">Missing or incorrect supporting documentation</SelectItem>
+                  <SelectItem value="gl_coding">GL coding needs correction</SelectItem>
+                  <SelectItem value="duplicate">Duplicate invoice suspected</SelectItem>
+                  <SelectItem value="date_incorrect">Invoice date or period is incorrect</SelectItem>
+                  <SelectItem value="additional_approval">Needs additional approval not in current chain</SelectItem>
+                  <SelectItem value="other">Other (requires text)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {returnToAPReason === "other" && (
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium">Please specify <span className="text-destructive">*</span></Label>
+                <input
+                  type="text"
+                  className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                  placeholder="Describe the reason for return..."
+                  value={returnToAPOtherText}
+                  onChange={(e) => setReturnToAPOtherText(e.target.value)}
+                  data-testid={`input-return-ap-other-${item.id}`}
+                />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Additional notes for AP team <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Textarea
+                placeholder="Provide any specific guidance to help the AP team correct this invoice..."
+                rows={3}
+                value={returnToAPNotes}
+                onChange={(e) => setReturnToAPNotes(e.target.value)}
+                className="resize-none"
+                data-testid={`input-return-ap-notes-${item.id}`}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReturnToAPModal(false)}>Cancel</Button>
+            <Button
+              className="bg-amber-500 text-white"
+              disabled={!returnToAPReason || (returnToAPReason === "other" && !returnToAPOtherText.trim())}
+              onClick={() => {
+                toast({ title: "Invoice returned to AP", description: `${item.invoiceNumber} has been returned to the AP team for correction. Approval chain reset.` });
+                setShowReturnToAPModal(false);
+              }}
+              data-testid={`button-confirm-return-ap-${item.id}`}
+            >
+              <CornerDownLeft className="h-4 w-4 mr-2" />Return to AP
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delegate Modal */}
+      <Dialog open={showDelegateModal} onOpenChange={setShowDelegateModal}>
+        <DialogContent className="max-w-md" data-testid={`dialog-delegate-${item.id}`}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5" />Delegate Approval
+            </DialogTitle>
+            <DialogDescription>{item.invoiceNumber} · {item.vendor} · ${Math.abs(item.amount).toLocaleString()}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Delegate to <span className="text-destructive">*</span></Label>
+              <Select value={delegateTo} onValueChange={setDelegateTo}>
+                <SelectTrigger data-testid={`select-delegate-to-${item.id}`}>
+                  <SelectValue placeholder="Search colleagues..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="james_rivera">James Rivera · AP Manager</SelectItem>
+                  <SelectItem value="priya_nair">Priya Nair · AP Manager</SelectItem>
+                  <SelectItem value="michael_torres">Michael Torres · Finance Controller</SelectItem>
+                  <SelectItem value="lisa_patel">Lisa Patel · AP Specialist (Senior)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {delegateTo && (
+              <div className={`flex items-start gap-2.5 p-3 rounded-md border text-sm ${
+                delegateTo === "lisa_patel"
+                  ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800"
+                  : "bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+              }`}>
+                {delegateTo === "lisa_patel" ? (
+                  <>
+                    <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-amber-800 dark:text-amber-200 text-xs">
+                      <span className="font-semibold">Lisa Patel's approval limit is $5,000.</span> This invoice (${Math.abs(item.amount).toLocaleString()}) {item.amount > 5000 ? "exceeds their authority. Consider delegating to an AP Manager instead." : "is within their authority."}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-slate-700 dark:text-slate-300 text-xs">
+                      <span className="font-semibold">{delegateTo === "james_rivera" ? "James Rivera" : delegateTo === "priya_nair" ? "Priya Nair" : "Michael Torres"} can approve invoices up to $25,000.</span> This invoice (${Math.abs(item.amount).toLocaleString()}) {Math.abs(item.amount) <= 25000 ? "is within their authority." : "exceeds their authority — consider escalating to the CFO."}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Reason for delegation <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <input
+                type="text"
+                className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                placeholder="e.g. Out of office, conflict of interest..."
+                value={delegateReason}
+                onChange={(e) => setDelegateReason(e.target.value)}
+                data-testid={`input-delegate-reason-${item.id}`}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium">Delegation valid until <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <input
+                type="date"
+                className="w-full border border-input rounded-md px-3 py-2 text-sm bg-background"
+                value={delegateUntil}
+                onChange={(e) => setDelegateUntil(e.target.value)}
+                data-testid={`input-delegate-until-${item.id}`}
+              />
+              <p className="text-xs text-muted-foreground">Leave blank to delegate indefinitely until actioned.</p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowDelegateModal(false)}>Cancel</Button>
+            <Button
+              className="bg-[#FA1468] text-white"
+              disabled={!delegateTo}
+              onClick={() => {
+                const nameMap: Record<string, string> = { james_rivera: "James Rivera (AP Manager)", priya_nair: "Priya Nair (AP Manager)", michael_torres: "Michael Torres (Finance Controller)", lisa_patel: "Lisa Patel (AP Specialist)" };
+                toast({ title: `Invoice delegated to ${nameMap[delegateTo]}.`, description: "Approval step updated. Invoice has left your queue." });
+                setShowDelegateModal(false);
+              }}
+              data-testid={`button-confirm-delegate-${item.id}`}
+            >
+              <Users className="h-4 w-4 mr-2" />Delegate
             </Button>
           </DialogFooter>
         </DialogContent>
