@@ -1191,10 +1191,14 @@ export default function Suppliers() {
             {paginatedVendors.map((vendor) => (
               <TableRow
                 key={vendor.id}
-                className="hover-elevate"
+                className="hover-elevate cursor-pointer"
+                onClick={() => setLocation(`/suppliers/${vendor.id}`)}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setLocation(`/suppliers/${vendor.id}`); } }}
+                tabIndex={0}
+                role="link"
                 data-testid={`row-vendor-${vendor.id}`}
               >
-                <TableCell className="align-middle">
+                <TableCell className="align-middle" onClick={(e) => e.stopPropagation()}>
                   <Checkbox
                     checked={selectedRows.has(vendor.id)}
                     onCheckedChange={() => toggleRowSelection(vendor.id)}
@@ -1350,7 +1354,7 @@ export default function Suppliers() {
                   </div>
                 </TableCell>
                 
-                <TableCell className="w-[50px] align-middle text-right pr-2">
+                <TableCell className="w-[50px] align-middle text-right pr-2" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-actions-${vendor.id}`}>
