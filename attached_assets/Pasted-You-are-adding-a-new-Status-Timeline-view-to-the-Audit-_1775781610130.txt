@@ -1,0 +1,303 @@
+You are adding a new "Status Timeline" view to the 
+Audit Trail tab on the Invoice Detail page in 
+Alevate AP v2.0. This is a third view mode alongside 
+the existing "Invoice Journey" and "Full Audit" buttons.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 1. ADD STATUS TIMELINE BUTTON
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+In the Audit Trail tab header row, add a third 
+toggle button alongside "Invoice Journey" and 
+"Full Audit":
+
+  [📦 Audit Packet]  [⏱ Status Timeline]  
+  [↗ Invoice Journey]  [🔴 Full Audit]
+
+Button label: "Status Timeline"
+Icon: clock with arrow (timeline/history icon)
+Style: same as Invoice Journey button 
+(secondary outlined, not filled)
+When active: same pink filled style as 
+Full Audit active state (#FA1468 background, 
+white text)
+
+The three view modes are mutually exclusive — 
+clicking one deactivates the others.
+Default view remains Full Audit.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 2. STATUS TIMELINE VIEW — LAYOUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+When Status Timeline is selected, replace the 
+Full Audit event list with the Status Timeline view.
+The filter bar (All Events / All Phases dropdowns) 
+is hidden in this view — not needed.
+
+The Status Timeline view has two components:
+
+COMPONENT A — Horizontal timeline bar (top)
+COMPONENT B — Status table (below)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 3. COMPONENT A — HORIZONTAL TIMELINE BAR
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+A full-width segmented horizontal bar showing 
+the entire invoice lifecycle as proportional 
+time segments.
+
+### 3.1 Bar structure
+
+Each segment represents one status period.
+Segment width is proportional to its duration 
+relative to the total invoice age.
+Minimum segment width: 8px (so very short 
+automated states are still visible).
+
+### 3.2 Segment colours by status category
+
+Automated processing (system states):
+  Colour: #E5E7EB (light grey)
+  States: Received, Data Extraction, 
+  Validation, Matching, Coding, 
+  Routing Assignment
+
+Exception / hold states:
+  Colour: #FEF3C7 (amber tint) if within SLA
+  Colour: #FEE2E2 (red tint) if SLA breached
+  States: Exception — [type], On Hold, 
+  Awaiting Info, Returned — Pending Correction
+
+Approval routing states:
+  Colour: #DCFCE7 (green tint) if within SLA
+  Colour: #FEF3C7 (amber tint) if approaching
+  Colour: #FEE2E2 (red tint) if SLA breached
+  States: Awaiting Approval — Step N
+
+Currently active state:
+  Colour: #DBEAFE (blue tint) with subtle 
+  pulsing animation to indicate still running
+  Right edge: no sharp border, fades to white
+
+Completed / paid:
+  Colour: #DCFCE7 (green)
+  States: Approved, Paid
+
+### 3.3 Bar hover behaviour
+
+Hovering over any segment shows a tooltip:
+  Status name
+  Duration: [Xh Ym] or [Xd Yh]
+  Owner: [System / User name / Team]
+  SLA: Within SLA / Breached by Xh / Not applicable
+
+### 3.4 Bar header
+
+Above the bar, show two pieces of metadata 
+in a single row:
+
+Left side: 
+  "Total age: 3 days 14 hours"
+  (time from first received to now 
+  or to paid date if complete)
+
+Right side:
+  "SLA compliance: 4 of 6 stages within target"
+  Green dot if all within SLA
+  Amber dot if some breached
+  Red dot if majority breached
+
+### 3.5 Bar legend
+
+Below the bar, a single row legend:
+  ⬜ Automated  🟨 Exception / On Hold  
+  🟩 In Approval  🟦 Active  
+  With SLA breach shown as:
+  🟥 SLA Exceeded
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 4. COMPONENT B — STATUS TABLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Below the timeline bar, a clean table showing 
+every status period in chronological order.
+
+### 4.1 Column structure
+
+| Status | Owner | Entered | Exited | Duration | SLA |
+
+Column definitions:
+- Status: status name + category pill 
+  (Automated / Exception / Approval / Complete)
+- Owner: who was responsible during this period
+  (System, named user, team queue name)
+- Entered: date + time the invoice entered 
+  this status — format: "Mar 15, 09:12"
+- Exited: date + time it left this status —
+  "—" with blue dot if currently active
+- Duration: human-readable time in this status
+  e.g. "2m", "5h 15m", "1d 8h"
+  Format rules:
+    < 1 hour: show in minutes — "43m"
+    1–24 hours: show in hours + minutes — "5h 15m"  
+    > 24 hours: show in days + hours — "1d 8h"
+- SLA: "Within SLA" (green) / "Breached +Xh" (red) /
+  "Approaching" (amber) / "N/A" (grey for system states)
+
+### 4.2 Duration cell colour coding
+- Grey: automated system state (N/A for SLA)
+- Green: within SLA
+- Amber: within SLA but > 80% consumed
+- Red: SLA breached — show the breach amount 
+  e.g. "18h 40m" in red if SLA was 18h and 
+  it spent 18h 40m in this state
+- Blue + italic + "Still active": currently 
+  active state, duration still counting
+
+### 4.3 Currently active row
+The row for the current active status:
+- Duration cell shows: "[Xh Ym] · Still active"
+  in blue italic text
+- Exited cell shows: "—" with a small blue 
+  pulsing dot
+- Row has a subtle blue left border 2px 
+  (#3B82F6) to stand out
+
+### 4.4 Table footer — summary row
+At the bottom of the table, a summary row 
+(light grey background, bold):
+
+| TOTAL | | [first received timestamp] | 
+[paid/current timestamp] | [total age] | 
+[X/Y within SLA] |
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 5. MOCK DATA — STATUS TIMELINE FOR INV-2024-0892
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Populate the Status Timeline with this mock data 
+for INV-2024-0892 (Tech Solutions Inc. $12,400):
+
+Row 1:
+  Status: Received
+  Category: Automated (grey pill)
+  Owner: System
+  Entered: Mar 16, 08:30
+  Exited: Mar 16, 08:30
+  Duration: 2s
+  SLA: N/A
+
+Row 2:
+  Status: Processing — Data Extraction
+  Category: Automated (grey pill)
+  Owner: System (Business Rules Engine)
+  Entered: Mar 16, 08:30
+  Exited: Mar 16, 08:30
+  Duration: 13s
+  SLA: N/A
+
+Row 3:
+  Status: Processing — Validation & Matching
+  Category: Automated (grey pill)
+  Owner: System (Business Rules Engine)
+  Entered: Mar 16, 08:30
+  Exited: Mar 16, 08:30
+  Duration: 58s
+  SLA: N/A
+
+Row 4:
+  Status: Exception — Price Variance
+  Category: Exception (amber pill)
+  Owner: AP Team Queue
+  Entered: Mar 16, 08:31
+  Exited: Mar 16, 14:30
+  Duration: 5h 59m
+  SLA: Breached +3h 59m
+  (SLA target was 2h, actual was 5h 59m)
+  Duration cell: red text "5h 59m"
+
+Row 5:
+  Status: Lock Acquired — Under Review
+  Category: Exception (amber pill)
+  Owner: David Chen · AP Analyst
+  Entered: Mar 16, 14:30
+  Exited: Mar 16, 14:37
+  Duration: 7m
+  SLA: N/A
+
+Row 6:
+  Status: Awaiting Approval — Step 1
+  Category: Approval (green pill)
+  Owner: Sarah Mitchell · AP Manager
+  Entered: Mar 16, 14:42
+  Exited: Mar 16, 15:10
+  Duration: 28m
+  SLA: Within SLA
+  (SLA target: 18h, actual: 28m — well within)
+  Duration cell: green text "28m"
+
+Row 7:
+  Status: Awaiting Approval — Step 2
+  Category: Approval (green pill)
+  Owner: Michael Torres · Finance Controller
+  Entered: Mar 16, 15:10
+  Exited: — (still active)
+  Duration: [calculate from 15:10 to current time]
+  SLA: Within SLA / Approaching / Breached 
+    (calculate based on 18h SLA from Mar 16 15:10)
+  Duration cell: blue italic "[calculated] · 
+    Still active"
+
+SUMMARY ROW:
+  Total age: [calculated from Mar 16 08:30 to now]
+  SLA compliance: 4 of 5 applicable stages 
+    within target (1 breached — Exception handling)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 6. EXPORT INTEGRATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+When generating the Audit Packet PDF, include 
+the Status Timeline data as a dedicated section:
+
+PAGE — STATUS TIMELINE & INVOICE AGING:
+  Heading: "Invoice Aging & Status History"
+  
+  Sub-heading: "Summary"
+  Total invoice age: [value]
+  SLA compliance: [X of Y stages within target]
+  Longest stage: [status name] — [duration]
+  
+  Sub-heading: "Status History"
+  Full status table with all columns:
+  Status | Owner | Entered | Exited | Duration | SLA
+
+Also add to the Export Audit Trail (CSV) format:
+  Additional columns for status timeline rows:
+  status_name | status_category | owner | 
+  entered_at | exited_at | duration_seconds | 
+  sla_target_seconds | sla_result
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+## 7. DESIGN CONSISTENCY RULES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Font: Inter
+- Table header: #F9FAFB background, #6B7280 text, 
+  11px small caps, same style as audit trail 
+  section labels
+- Table rows: alternating white / #F9FAFB 
+  (same as existing field change tables)
+- Table border: 1px #E5E7EB
+- Duration values: monospace font for alignment
+- Active state pulse animation: subtle opacity 
+  pulse 1.5s ease-in-out infinite on the 
+  blue dot and timeline segment
+- Timeline bar height: 32px, border-radius: 6px
+- Segment borders: 1px white divider between 
+  adjacent segments
+- Do not change Invoice Journey or Full Audit views
+- Do not change any other page or component
+- Preserve all existing mock data

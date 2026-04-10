@@ -627,7 +627,7 @@ export default function InvoiceDetail() {
   const [showAIDrawer, setShowAIDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState("summary");
   const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
-  const [auditViewMode, setAuditViewMode] = useState<"journey" | "full">("journey");
+  const [auditViewMode, setAuditViewMode] = useState<"journey" | "full" | "timeline">("journey");
   const [auditFilter, setAuditFilter] = useState("");
   const [auditPhaseFilter, setAuditPhaseFilter] = useState("all");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
@@ -1442,7 +1442,7 @@ export default function InvoiceDetail() {
 
             <div className={`flex-shrink-0 border-l flex flex-col bg-background transition-all duration-200 overflow-hidden ${showAISidebar ? 'w-[300px]' : 'w-0'}`}>
               <div className="w-[300px] h-full overflow-y-auto thin-scrollbar flex flex-col">
-                {!(activeTab === "audit" && auditViewMode === "full") && (
+                {!(activeTab === "audit" && (auditViewMode === "full" || auditViewMode === "timeline")) && (
                   <IntelligencePanel
                     processingMode={processingMode}
                     onViewReasoning={() => setActiveTab("audit")}
@@ -1909,7 +1909,43 @@ export default function InvoiceDetail() {
                 const exRows = [["Exception ID","EXC-2024-0892"],["Type","Price Variance"],["Rule","VAR-001 — Price Tolerance (±5%)"],["Raised at","2024-03-16 08:29:48"],["Raised by","Business Rules Engine"],["Invoice Price","$310.00 per unit"],["PO Price","$250.00 per unit"],["Variance","+$60.00 (+24.0%) — exceeds ±5% tolerance"],["Status","Open — Awaiting AP Review"],["Resolved by","—"],["Resolution","—"]];
                 let exy = mt+18; exy = drawTableRow([{text:"Field",x:ml,w:60},{text:"Value",x:ml+62,w:cw-62}], exy, true);
                 exRows.forEach(([f,v],i) => { exy = drawTableRow([{text:f,x:ml,w:60},{text:v,x:ml+62,w:cw-62}], exy, false, i%2===0); });
-                // PAGE 7 — Certification
+                // PAGE 7 — Invoice Aging & Status Timeline
+                doc.addPage();
+                heading("Invoice Aging & Status History", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
+                let sty = mt+18;
+                // Summary sub-section
+                doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(107,114,128);
+                doc.text("SUMMARY", ml, sty); sty += 7;
+                const stSummary = [["Total Invoice Age","15h 30m (since Mar 16, 08:30)"],["SLA Compliance","2 of 3 stages within SLA target"],["Longest Stage","Exception — Price Variance (5h 59m)"],["SLA Breaches","1 breach: Exception handling exceeded 2h target by 3h 59m"]];
+                stSummary.forEach(([f,v]) => { sty = drawTableRow([{text:f,x:ml,w:60},{text:v,x:ml+62,w:cw-62}], sty, false, false); });
+                sty += 6;
+                // Status History sub-section
+                doc.setFontSize(9); doc.setFont("helvetica","bold"); doc.setTextColor(107,114,128);
+                doc.text("STATUS HISTORY", ml, sty); sty += 5;
+                const stCols = [{text:"Status",x:ml,w:50},{text:"Owner",x:ml+52,w:36},{text:"Entered",x:ml+90,w:26},{text:"Exited",x:ml+118,w:26},{text:"Duration",x:ml+146,w:18},{text:"SLA",x:ml+166,w:cw-166}];
+                sty = drawTableRow(stCols, sty, true);
+                const stData = [
+                  ["Received","System","Mar 16, 08:30","Mar 16, 08:30","2s","N/A"],
+                  ["Processing — Data Extraction","System (BRE)","Mar 16, 08:30","Mar 16, 08:30","13s","N/A"],
+                  ["Processing — Validation & Matching","System (BRE)","Mar 16, 08:30","Mar 16, 08:31","58s","N/A"],
+                  ["Exception — Price Variance","AP Team Queue","Mar 16, 08:31","Mar 16, 14:30","5h 59m","Breached +3h 59m"],
+                  ["Lock Acquired — Under Review","David Chen","Mar 16, 14:30","Mar 16, 14:37","7m","N/A"],
+                  ["Awaiting Approval — Step 1","Sarah Mitchell","Mar 16, 14:42","Mar 16, 15:10","28m","Within SLA"],
+                  ["Awaiting Approval — Step 2","Michael Torres","Mar 16, 15:10","Active","8h 50m","Within SLA · Active"],
+                ];
+                stData.forEach(([status,owner,entered,exited,dur,sla],i) => {
+                  sty = drawTableRow([{text:status,x:ml,w:50},{text:owner,x:ml+52,w:36},{text:entered,x:ml+90,w:26},{text:exited,x:ml+118,w:26},{text:dur,x:ml+146,w:18},{text:sla,x:ml+166,w:cw-166}], sty, false, i%2===0);
+                });
+                // Summary totals row
+                doc.setFillColor(230,230,230); doc.rect(ml, sty, cw, 7, "F"); doc.setDrawColor(200,200,200); doc.rect(ml, sty, cw, 7, "S");
+                doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(30,30,30);
+                doc.text("TOTAL", ml+2, sty+4.8);
+                doc.text("Mar 16, 08:30", ml+90+2, sty+4.8);
+                doc.text("In progress", ml+118+2, sty+4.8);
+                doc.text("15h 30m", ml+146+2, sty+4.8);
+                doc.text("2 of 3 within SLA", ml+166+2, sty+4.8);
+
+                // PAGE 8 — Certification
                 doc.addPage();
                 doc.setFillColor(250,248,255); doc.rect(0,0,pw,ph,"F");
                 doc.setFillColor(220,30,100); doc.rect(0,0,pw,8,"F");
@@ -2006,8 +2042,8 @@ interface InvoiceContentProps {
   setShowAddApproverDialog: (value: boolean) => void;
   selectedInsertPosition: number;
   setSelectedInsertPosition: (value: number) => void;
-  auditViewMode: "journey" | "full";
-  setAuditViewMode: (mode: "journey" | "full") => void;
+  auditViewMode: "journey" | "full" | "timeline";
+  setAuditViewMode: (mode: "journey" | "full" | "timeline") => void;
   auditFilter: string;
   setAuditFilter: (f: string) => void;
   auditPhaseFilter: string;
@@ -3441,6 +3477,14 @@ function InvoiceContent({
                     <Button variant={auditViewMode === "journey" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("journey")} data-testid="button-view-journey">
                       <GitBranch className="h-3 w-3 mr-1" />Invoice Journey
                     </Button>
+                    <Button
+                      size="sm"
+                      className={`h-7 px-3 text-xs ${auditViewMode === "timeline" ? "bg-[#FA1468] text-white hover:bg-[#e01059]" : "bg-transparent hover:bg-accent text-foreground"}`}
+                      onClick={() => setAuditViewMode("timeline")}
+                      data-testid="button-view-timeline"
+                    >
+                      <Clock className="h-3 w-3 mr-1" />Status Timeline
+                    </Button>
                     <Button variant={auditViewMode === "full" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("full")} data-testid="button-view-full">
                       <History className="h-3 w-3 mr-1" />Full Audit
                     </Button>
@@ -3489,7 +3533,183 @@ function InvoiceContent({
                     );
                   })}
                 </div>
-              ) : (() => {
+              ) : auditViewMode === "timeline" ? (() => {
+                // Status Timeline view — mock data for demo
+                type StatusRow = {
+                  id: string;
+                  status: string;
+                  category: "automated" | "exception" | "approval" | "complete";
+                  owner: string;
+                  entered: string;
+                  exited: string | null;
+                  durationSec: number;
+                  slaTargetMin: number | null;
+                  isActive: boolean;
+                };
+                const statusRows: StatusRow[] = [
+                  { id: "st-1", status: "Received", category: "automated", owner: "System", entered: "Mar 16, 08:30", exited: "Mar 16, 08:30", durationSec: 2, slaTargetMin: null, isActive: false },
+                  { id: "st-2", status: "Processing — Data Extraction", category: "automated", owner: "System (Business Rules Engine)", entered: "Mar 16, 08:30", exited: "Mar 16, 08:30", durationSec: 13, slaTargetMin: null, isActive: false },
+                  { id: "st-3", status: "Processing — Validation & Matching", category: "automated", owner: "System (Business Rules Engine)", entered: "Mar 16, 08:30", exited: "Mar 16, 08:31", durationSec: 58, slaTargetMin: null, isActive: false },
+                  { id: "st-4", status: "Exception — Price Variance", category: "exception", owner: "AP Team Queue", entered: "Mar 16, 08:31", exited: "Mar 16, 14:30", durationSec: 359 * 60, slaTargetMin: 120, isActive: false },
+                  { id: "st-5", status: "Lock Acquired — Under Review", category: "exception", owner: "David Chen · AP Analyst", entered: "Mar 16, 14:30", exited: "Mar 16, 14:37", durationSec: 7 * 60, slaTargetMin: null, isActive: false },
+                  { id: "st-6", status: "Awaiting Approval — Step 1", category: "approval", owner: "Sarah Mitchell · AP Manager", entered: "Mar 16, 14:42", exited: "Mar 16, 15:10", durationSec: 28 * 60, slaTargetMin: 18 * 60, isActive: false },
+                  { id: "st-7", status: "Awaiting Approval — Step 2", category: "approval", owner: "Michael Torres · Finance Controller", entered: "Mar 16, 15:10", exited: null, durationSec: 530 * 60, slaTargetMin: 18 * 60, isActive: true },
+                ];
+                const totalDurationSec = statusRows.reduce((s, r) => s + r.durationSec, 0);
+                const fmtDuration = (sec: number): string => {
+                  if (sec < 60) return `${sec}s`;
+                  const min = Math.floor(sec / 60);
+                  if (min < 60) return `${min}m`;
+                  const h = Math.floor(min / 60), m = min % 60;
+                  if (h < 24) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+                  const d = Math.floor(h / 24), rh = h % 24;
+                  return rh > 0 ? `${d}d ${rh}h` : `${d}d`;
+                };
+                const getSLALabel = (row: StatusRow): { label: string; cls: string } => {
+                  if (row.slaTargetMin === null) return { label: "N/A", cls: "text-[#6B7280]" };
+                  const actualMin = row.durationSec / 60;
+                  if (actualMin > row.slaTargetMin) {
+                    const breachMin = Math.round(actualMin - row.slaTargetMin);
+                    return { label: `Breached +${fmtDuration(breachMin * 60)}`, cls: "text-red-600 dark:text-red-400" };
+                  }
+                  if (actualMin / row.slaTargetMin > 0.8) return { label: "Approaching", cls: "text-amber-600 dark:text-amber-400" };
+                  return { label: "Within SLA", cls: "text-green-600 dark:text-green-400" };
+                };
+                const getBarColor = (row: StatusRow): string => {
+                  if (row.isActive) return "#DBEAFE";
+                  if (row.category === "automated") return "#E5E7EB";
+                  if (row.category === "complete") return "#DCFCE7";
+                  if (row.category === "exception") {
+                    if (row.slaTargetMin !== null && row.durationSec / 60 > row.slaTargetMin) return "#FEE2E2";
+                    return "#FEF3C7";
+                  }
+                  if (row.category === "approval") {
+                    if (row.slaTargetMin !== null && row.durationSec / 60 > row.slaTargetMin) return "#FEE2E2";
+                    if (row.slaTargetMin !== null && row.durationSec / 60 / row.slaTargetMin > 0.8) return "#FEF3C7";
+                    return "#DCFCE7";
+                  }
+                  return "#E5E7EB";
+                };
+                const getCategoryPill = (cat: StatusRow["category"]) => {
+                  if (cat === "automated") return <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#F3F4F6] text-[#6B7280]">Automated</span>;
+                  if (cat === "exception") return <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#FEF3C7] text-amber-700">Exception</span>;
+                  if (cat === "approval") return <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#DCFCE7] text-green-700">Approval</span>;
+                  return <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-green-100 text-green-700">Complete</span>;
+                };
+                const MIN_FRAC = 0.018; // minimum visual fraction for tiny segments
+                const getBarFlex = (sec: number): number => {
+                  const frac = sec / totalDurationSec;
+                  return Math.max(frac, MIN_FRAC);
+                };
+                // SLA summary: count rows with SLA target
+                const slaRows = statusRows.filter(r => r.slaTargetMin !== null);
+                const slaWithin = slaRows.filter(r => r.durationSec / 60 <= r.slaTargetMin!).length;
+                const slaTotal = slaRows.length;
+                const slaDotCls = slaWithin === slaTotal ? "bg-green-500" : slaWithin >= slaTotal / 2 ? "bg-amber-500" : "bg-red-500";
+                return (
+                  <div className="space-y-4" data-testid="status-timeline-view">
+                    {/* Bar header */}
+                    <div className="flex items-center justify-between text-xs text-[#6B7280]">
+                      <span>Total age: <span className="font-semibold text-foreground">{fmtDuration(totalDurationSec)}</span></span>
+                      <span className="flex items-center gap-1.5">
+                        <span className={`inline-block h-2 w-2 rounded-full ${slaDotCls}`} />
+                        SLA compliance: <span className="font-semibold text-foreground">{slaWithin} of {slaTotal} stages within target</span>
+                      </span>
+                    </div>
+
+                    {/* Component A — horizontal timeline bar */}
+                    <div className="flex h-8 rounded-md overflow-hidden border border-[#E5E7EB]" data-testid="timeline-bar">
+                      {statusRows.map((row, i) => (
+                        <div
+                          key={row.id}
+                          className={`h-full flex-shrink-0 ${row.isActive ? "animate-pulse" : ""} ${i > 0 ? "border-l border-white" : ""}`}
+                          style={{ background: getBarColor(row), flexGrow: getBarFlex(row.durationSec) }}
+                          title={`${row.status}\nDuration: ${fmtDuration(row.durationSec)}\nOwner: ${row.owner}\nSLA: ${getSLALabel(row).label}`}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Bar legend */}
+                    <div className="flex items-center gap-4 text-[10px] text-[#6B7280] flex-wrap">
+                      <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-[#E5E7EB] border border-[#D1D5DB]" />Automated</span>
+                      <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-[#FEF3C7] border border-[#FDE68A]" />Exception / On Hold</span>
+                      <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-[#DCFCE7] border border-[#86EFAC]" />In Approval</span>
+                      <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-[#DBEAFE] border border-[#BFDBFE]" />Active</span>
+                      <span className="flex items-center gap-1"><span className="inline-block h-2.5 w-4 rounded-sm bg-[#FEE2E2] border border-[#FECACA]" />SLA Exceeded</span>
+                    </div>
+
+                    {/* Component B — status table */}
+                    <div className="border border-[#E5E7EB] rounded-md overflow-hidden" data-testid="timeline-table">
+                      <table className="w-full text-xs">
+                        <thead>
+                          <tr className="bg-[#F9FAFB]">
+                            <th className="text-left px-3 py-2 text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">Status</th>
+                            <th className="text-left px-3 py-2 text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">Owner</th>
+                            <th className="text-left px-3 py-2 text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">Entered</th>
+                            <th className="text-left px-3 py-2 text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">Exited</th>
+                            <th className="text-left px-3 py-2 text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">Duration</th>
+                            <th className="text-left px-3 py-2 text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em]">SLA</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {statusRows.map((row, i) => {
+                            const sla = getSLALabel(row);
+                            const isOdd = i % 2 !== 0;
+                            return (
+                              <tr
+                                key={row.id}
+                                data-testid={`timeline-row-${row.id}`}
+                                className={`${isOdd ? "bg-[#F9FAFB]" : "bg-white dark:bg-background"} ${row.isActive ? "border-l-2 border-[#3B82F6]" : "border-l-2 border-transparent"}`}
+                              >
+                                <td className="px-3 py-2 align-middle">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="text-foreground font-medium">{row.status}</span>
+                                    {getCategoryPill(row.category)}
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2 text-[#6B7280] align-middle whitespace-nowrap">{row.owner}</td>
+                                <td className="px-3 py-2 font-mono text-foreground align-middle whitespace-nowrap">{row.entered}</td>
+                                <td className="px-3 py-2 align-middle whitespace-nowrap">
+                                  {row.isActive ? (
+                                    <span className="flex items-center gap-1.5 text-[#6B7280]">—
+                                      <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#3B82F6] animate-pulse" />
+                                    </span>
+                                  ) : (
+                                    <span className="font-mono text-foreground">{row.exited}</span>
+                                  )}
+                                </td>
+                                <td className="px-3 py-2 align-middle">
+                                  {row.isActive ? (
+                                    <span className="font-mono text-[#3B82F6] italic">{fmtDuration(row.durationSec)} · Still active</span>
+                                  ) : (
+                                    <span className={`font-mono ${sla.label.startsWith("Breached") ? "text-red-600 dark:text-red-400" : sla.label === "Approaching" ? "text-amber-600 dark:text-amber-400" : sla.label === "Within SLA" ? "text-green-600 dark:text-green-400" : "text-[#6B7280]"}`}>
+                                      {fmtDuration(row.durationSec)}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className={`px-3 py-2 align-middle whitespace-nowrap ${row.isActive ? "text-[#3B82F6] italic" : sla.cls}`}>
+                                  {row.isActive ? "Within SLA · Active" : sla.label}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                        {/* Summary row */}
+                        <tfoot>
+                          <tr className="bg-[#F3F4F6] border-t border-[#E5E7EB] font-semibold text-[#1A1A2E]">
+                            <td className="px-3 py-2 text-[10px] uppercase tracking-[0.05em]">TOTAL</td>
+                            <td className="px-3 py-2" />
+                            <td className="px-3 py-2 font-mono text-xs">Mar 16, 08:30</td>
+                            <td className="px-3 py-2 font-mono text-xs italic text-[#6B7280]">In progress</td>
+                            <td className="px-3 py-2 font-mono text-xs">{fmtDuration(totalDurationSec)}</td>
+                            <td className="px-3 py-2 text-xs">{slaWithin} of {slaTotal} within SLA</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                );
+              })() : (() => {
                 type FullAuditEvent = {
                   id: string;
                   phase: string;
