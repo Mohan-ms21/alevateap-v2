@@ -202,6 +202,9 @@
 - **Internal Orders** — list view (renamed from "Order Numbers")
 - **WBS Elements** — list view
 
+### UOM Conversion
+- **Unit of Measure Conversion** — list view; configurable conversion factors between units (e.g. EA → EACH, KG → LB, M → FT) used during 3-way matching to reconcile quantity discrepancies caused by differing unit conventions across suppliers and ERP systems
+
 ### Tax & Compliance
 - **Tax Codes** — list view
 
