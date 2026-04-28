@@ -8,6 +8,7 @@ import {
   Coins,
   CreditCard,
   Clock,
+  ArrowRightLeft,
 } from "lucide-react";
 
 export interface EntitySummary {
@@ -36,6 +37,7 @@ export const entitySummaries: EntitySummary[] = [
   { id: "payment-methods", title: "Payment Methods", slug: "payment-methods", description: "Available payment methods for vendor payments", icon: CreditCard, recordCount: 12, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
   { id: "payment-terms", title: "Payment Terms", slug: "payment-terms", description: "Payment term configurations and discount conditions", icon: Clock, recordCount: 24, lastSyncTime: "Today, 07:30 AM", lastSyncMinutesAgo: 150, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
   { id: "entities", title: "Entities", slug: "entities", description: "Company codes, legal entities, and subsidiaries across your ERP systems", icon: Building, recordCount: 7, lastSyncTime: "Today, 09:12 AM", lastSyncMinutesAgo: 45, status: "active", syncAdded: 0, syncUpdated: 0, syncRemoved: 0 },
+  { id: "uom-conversions", title: "UOM Conversions", slug: "uom-conversions", description: "Unit of measure conversion rules for 3-way matching", icon: ArrowRightLeft, recordCount: 12, lastSyncTime: "Today, 08:45 AM", lastSyncMinutesAgo: 75, status: "active", syncAdded: 0, syncUpdated: 1, syncRemoved: 0 },
 ];
 
 export interface CompanyCodeScope {
@@ -1245,3 +1247,234 @@ export function formatDate(dateStr: string): string {
   const d = new Date(dateStr);
   return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
+
+export type UOMCategory = "Quantity" | "Weight" | "Length" | "Volume" | "Area" | "Time";
+
+export interface UOMConversionRule {
+  id: string;
+  fromUOM: string;
+  fromUOMDescription: string;
+  toUOM: string;
+  toUOMDescription: string;
+  conversionFactor: number;
+  conversionDirection: "multiply";
+  uomCategory: UOMCategory;
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Infor" | "Odoo" | "Alevate";
+  entityAssignments: { entityCode: string; entityName: string }[];
+  uomStatus: "Active" | "Inactive";
+  usageYtd: number;
+  matchingAppliedYtd: number;
+  lastUsed?: string;
+  lastSyncedAt: string;
+  notes?: string;
+  activity: { date: string; action: string; user: string; details: string }[];
+}
+
+export const uomConversionsData: UOMConversionRule[] = [
+  {
+    id: "UOM-001",
+    fromUOM: "EA", fromUOMDescription: "Each",
+    toUOM: "EACH", toUOMDescription: "Each (alternate)",
+    conversionFactor: 1.0, conversionDirection: "multiply",
+    uomCategory: "Quantity",
+    erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 284, matchingAppliedYtd: 58, lastUsed: "2026-04-27",
+    notes: "Handles supplier invoices using EACH vs. EA in ERP. No numeric conversion required.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-01-15T10:00:00Z", action: "Created", user: "J. Rivera", details: "Added for Tech Solutions invoices" },
+    ],
+  },
+  {
+    id: "UOM-002",
+    fromUOM: "KG", fromUOMDescription: "Kilogram",
+    toUOM: "LB", toUOMDescription: "Pound",
+    conversionFactor: 2.20462, conversionDirection: "multiply",
+    uomCategory: "Weight",
+    erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+      { entityCode: "US02", entityName: "Acme Corp US West" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 412, matchingAppliedYtd: 94, lastUsed: "2026-04-25",
+    notes: "Used when suppliers invoice in KG but ERP purchase orders are denominated in LB.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2025-07-01T09:00:00Z", action: "Updated", user: "A. Torres", details: "Factor corrected from 2.205 to 2.20462" },
+    ],
+  },
+  {
+    id: "UOM-003",
+    fromUOM: "LB", fromUOMDescription: "Pound",
+    toUOM: "KG", toUOMDescription: "Kilogram",
+    conversionFactor: 0.453592, conversionDirection: "multiply",
+    uomCategory: "Weight",
+    erpSystemId: "Oracle", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd" },
+      { entityCode: "DE01", entityName: "Acme GmbH" },
+    ],
+    uomStatus: "Active", usageYtd: 178, matchingAppliedYtd: 41, lastUsed: "2026-04-20",
+    notes: "Applied during EMEA invoice validation where supplier weights are in imperial units.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle Fusion" },
+    ],
+  },
+  {
+    id: "UOM-004",
+    fromUOM: "M", fromUOMDescription: "Metre",
+    toUOM: "FT", toUOMDescription: "Foot",
+    conversionFactor: 3.28084, conversionDirection: "multiply",
+    uomCategory: "Length",
+    erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 62, matchingAppliedYtd: 18, lastUsed: "2026-03-14",
+    notes: "Construction and facilities procurement. Supplier invoices in metres, PO in feet.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+      { date: "2026-02-01T11:00:00Z", action: "Created", user: "S. Patel", details: "Added for facilities supplier onboarding" },
+    ],
+  },
+  {
+    id: "UOM-005",
+    fromUOM: "FT", fromUOMDescription: "Foot",
+    toUOM: "M", toUOMDescription: "Metre",
+    conversionFactor: 0.3048, conversionDirection: "multiply",
+    uomCategory: "Length",
+    erpSystemId: "Oracle", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd" },
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 37, matchingAppliedYtd: 9, lastUsed: "2026-02-28",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle Fusion" },
+    ],
+  },
+  {
+    id: "UOM-006",
+    fromUOM: "L", fromUOMDescription: "Litre",
+    toUOM: "GAL", toUOMDescription: "US Gallon",
+    conversionFactor: 0.264172, conversionDirection: "multiply",
+    uomCategory: "Volume",
+    erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+    ],
+    uomStatus: "Active", usageYtd: 54, matchingAppliedYtd: 12, lastUsed: "2026-04-10",
+    notes: "Chemical and consumable supplies. Supplier uses litres, ERP PO is in US gallons.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "UOM-007",
+    fromUOM: "GAL", fromUOMDescription: "US Gallon",
+    toUOM: "L", toUOMDescription: "Litre",
+    conversionFactor: 3.78541, conversionDirection: "multiply",
+    uomCategory: "Volume",
+    erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd" },
+      { entityCode: "DE01", entityName: "Acme GmbH" },
+    ],
+    uomStatus: "Active", usageYtd: 29, matchingAppliedYtd: 7, lastUsed: "2026-03-31",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "UOM-008",
+    fromUOM: "M2", fromUOMDescription: "Square Metre",
+    toUOM: "SFT", toUOMDescription: "Square Foot",
+    conversionFactor: 10.7639, conversionDirection: "multiply",
+    uomCategory: "Area",
+    erpSystemId: "Oracle", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+      { entityCode: "CA01", entityName: "Acme Canada Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 21, matchingAppliedYtd: 5, lastUsed: "2026-02-14",
+    notes: "Real estate and workspace leasing invoices.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from Oracle Fusion" },
+    ],
+  },
+  {
+    id: "UOM-009",
+    fromUOM: "PC", fromUOMDescription: "Piece",
+    toUOM: "EA", toUOMDescription: "Each",
+    conversionFactor: 1.0, conversionDirection: "multiply",
+    uomCategory: "Quantity",
+    erpSystemId: "NetSuite", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 133, matchingAppliedYtd: 22, lastUsed: "2026-04-22",
+    notes: "APAC suppliers invoice in PC; NetSuite uses EA as the base quantity unit.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from NetSuite" },
+    ],
+  },
+  {
+    id: "UOM-010",
+    fromUOM: "MT", fromUOMDescription: "Metric Tonne",
+    toUOM: "KG", toUOMDescription: "Kilogram",
+    conversionFactor: 1000.0, conversionDirection: "multiply",
+    uomCategory: "Weight",
+    erpSystemId: "SAP", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "DE01", entityName: "Acme GmbH" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 88, matchingAppliedYtd: 19, lastUsed: "2026-04-18",
+    notes: "Raw material and bulk commodity purchasing. Suppliers invoice per metric tonne.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from SAP S/4HANA" },
+    ],
+  },
+  {
+    id: "UOM-011",
+    fromUOM: "IN", fromUOMDescription: "Inch",
+    toUOM: "CM", toUOMDescription: "Centimetre",
+    conversionFactor: 2.54, conversionDirection: "multiply",
+    uomCategory: "Length",
+    erpSystemId: "D365", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+    ],
+    uomStatus: "Inactive", usageYtd: 0, matchingAppliedYtd: 0,
+    notes: "Deprecated — replaced by M→FT rule. Retained for historical match audit purposes.",
+    activity: [
+      { date: "2026-03-10T08:45:00Z", action: "ERP Sync", user: "System", details: "Synced from D365" },
+      { date: "2026-01-10T14:00:00Z", action: "Deactivated", user: "J. Rivera", details: "Superseded by UOM-004 and UOM-005" },
+    ],
+  },
+  {
+    id: "UOM-012",
+    fromUOM: "HR", fromUOMDescription: "Hour",
+    toUOM: "DAY", toUOMDescription: "Day (8-hour)",
+    conversionFactor: 0.125, conversionDirection: "multiply",
+    uomCategory: "Time",
+    erpSystemId: "Alevate", lastSyncedAt: "2026-03-10T08:45:00Z",
+    entityAssignments: [
+      { entityCode: "US01", entityName: "Acme Corp US HQ" },
+      { entityCode: "UK01", entityName: "Acme Corp UK Ltd" },
+      { entityCode: "SG01", entityName: "Acme Singapore Pte Ltd" },
+    ],
+    uomStatus: "Active", usageYtd: 196, matchingAppliedYtd: 47, lastUsed: "2026-04-26",
+    notes: "Professional services and consulting invoices. Normalises hourly to day-rate POs assuming 8-hour working day.",
+    activity: [
+      { date: "2026-01-08T09:30:00Z", action: "Created", user: "S. Patel", details: "Alevate-managed rule for professional services" },
+      { date: "2026-02-14T10:15:00Z", action: "Updated", user: "A. Torres", details: "Extended to SG01 entity" },
+    ],
+  },
+];

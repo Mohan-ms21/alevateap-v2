@@ -42,6 +42,8 @@ import CostCentersList from "@/pages/master-data/CostCentersList";
 import CostCenterDetail from "@/pages/master-data/CostCenterDetail";
 import ProfitCentersList from "@/pages/master-data/ProfitCentersList";
 import ProfitCenterDetail from "@/pages/master-data/ProfitCenterDetail";
+import UOMConversionsList from "@/pages/master-data/UOMConversionsList";
+import UOMConversionDetail from "@/pages/master-data/UOMConversionDetail";
 import Users from "@/pages/Users";
 import Settings from "@/pages/Settings";
 import Agents from "@/pages/Agents";
@@ -106,6 +108,8 @@ function Router() {
       <Route path="/master-data/cost-centers" component={CostCentersList} />
       <Route path="/master-data/profit-centers/:centerId" component={ProfitCenterDetail} />
       <Route path="/master-data/profit-centers" component={ProfitCentersList} />
+      <Route path="/master-data/uom-conversions/:ruleId" component={UOMConversionDetail} />
+      <Route path="/master-data/uom-conversions" component={UOMConversionsList} />
       <Route path="/master-data/entities/:entityId" component={EntityDetail} />
       <Route path="/master-data/entities" component={EntitiesList} />
       <Route path="/master-data" component={MasterDataLanding} />

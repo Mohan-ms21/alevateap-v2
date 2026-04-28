@@ -19,7 +19,7 @@ import {
 } from "@/data/masterDataMockData";
 import type { EntitySummary } from "@/data/masterDataMockData";
 
-const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements", "tax-codes", "currencies", "payment-methods", "payment-terms", "entities"]);
+const enabledEntities = new Set(["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements", "uom-conversions", "tax-codes", "currencies", "payment-methods", "payment-terms", "entities"]);
 
 const sectionDefinitions = [
   {
@@ -30,7 +30,7 @@ const sectionDefinitions = [
   {
     label: "Coding Dimensions",
     subtitle: "Account assignment objects used when coding invoice lines",
-    slugs: ["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements"],
+    slugs: ["gl-accounts", "cost-centers", "profit-centers", "internal-orders", "wbs-elements", "uom-conversions"],
   },
   {
     label: "Tax & Compliance",
