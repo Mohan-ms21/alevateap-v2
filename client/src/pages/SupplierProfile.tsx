@@ -87,6 +87,7 @@ import {
   ArrowRight,
   Bell,
   XCircle,
+  Phone,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -130,6 +131,7 @@ interface Contact {
   contactType: string;
   contactFullName: string;
   contactEmail: string;
+  contactPhone?: string;
   contactAddress: string;
   contactCity: string;
   contactRegion: string;
@@ -339,6 +341,7 @@ const mockSuppliers: Record<string, SupplierData> = {
         contactType: "Finance",
         contactFullName: "Martha Smith",
         contactEmail: "martha@acme.com",
+        contactPhone: "+1 (212) 555-0142",
         contactAddress: "42 Wall Street",
         contactCity: "New York",
         contactRegion: "NY",
@@ -350,6 +353,7 @@ const mockSuppliers: Record<string, SupplierData> = {
         contactType: "AP",
         contactFullName: "David Chen",
         contactEmail: "d.chen@acme.com",
+        contactPhone: "+1 (212) 555-0189",
         contactAddress: "42 Wall Street",
         contactCity: "New York",
         contactRegion: "NY",
@@ -2747,6 +2751,7 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
     contactType: "",
     contactFullName: "",
     contactEmail: "",
+    contactPhone: "",
     contactAddress: "",
     contactCity: "",
     contactRegion: "",
@@ -2762,6 +2767,7 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
           contactType: editingContact.contactType,
           contactFullName: editingContact.contactFullName,
           contactEmail: editingContact.contactEmail,
+          contactPhone: editingContact.contactPhone || "",
           contactAddress: editingContact.contactAddress,
           contactCity: editingContact.contactCity,
           contactRegion: editingContact.contactRegion,
@@ -2770,7 +2776,7 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
           isPrimary: editingContact.isPrimary ?? false,
         });
       } else {
-        setFormData({ contactType: "", contactFullName: "", contactEmail: "", contactAddress: "", contactCity: "", contactRegion: "", contactPostalcode: "", contactCountryCode: "", isPrimary: false });
+        setFormData({ contactType: "", contactFullName: "", contactEmail: "", contactPhone: "", contactAddress: "", contactCity: "", contactRegion: "", contactPostalcode: "", contactCountryCode: "", isPrimary: false });
       }
     }
   }, [isOpen, editingContact]);
@@ -2811,9 +2817,15 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
               </Select>
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Email <span className="text-destructive">*</span></Label>
-            <Input type="email" value={formData.contactEmail} onChange={(e) => setFormData(p => ({ ...p, contactEmail: e.target.value }))} placeholder="jane@example.com" data-testid="input-contact-email" />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Email <span className="text-destructive">*</span></Label>
+              <Input type="email" value={formData.contactEmail} onChange={(e) => setFormData(p => ({ ...p, contactEmail: e.target.value }))} placeholder="jane@example.com" data-testid="input-contact-email" />
+            </div>
+            <div className="space-y-2">
+              <Label>Phone Number</Label>
+              <Input type="tel" value={formData.contactPhone} onChange={(e) => setFormData(p => ({ ...p, contactPhone: e.target.value }))} placeholder="+1 (555) 000-0000" data-testid="input-contact-phone" />
+            </div>
           </div>
           <div className="space-y-2">
             <Label>Address</Label>
@@ -3565,7 +3577,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
   };
 
   return (
-    <div className="flex flex-col gap-5 max-w-4xl">
+    <div className="flex flex-col gap-5">
       {isEditing && (
         <div className="flex items-center gap-3 p-3 rounded-md bg-blue-50 border border-blue-200 dark:bg-blue-900/20 dark:border-blue-800" data-testid="banner-editing-mode">
           <Edit className="h-4 w-4 text-[#1F84FF] flex-shrink-0" />
@@ -3573,141 +3585,125 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
         </div>
       )}
 
-      <SectionCard title="General Information" editMode={isEditing}>
-        <div className="space-y-6">
-          <div>
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Name & Classification</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-              <LockedField label="Supplier Number" value={<span className="font-mono">{supplier.supplierNumber}</span>} erp={supplier.sourceSystem} />
-              <LockedField label="ERP System" value={<ErpBadge erp={supplier.sourceSystem} />} erp={supplier.sourceSystem} />
-              <LockedField label="Legal Name / Primary Name" value={supplier.supplierNameLine1} erp={supplier.sourceSystem} />
-              <LockedField label="Additional Name Line 1" value={supplier.supplierNameLine2 || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="Additional Name Line 2" value={supplier.supplierNameLine3 || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="Industry Sector" value={supplier.industry || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="One-Time Supplier" value={supplier.isOneTimeSupplier ? "Yes" : "No"} erp={supplier.sourceSystem} />
-              <LockedField label="Blocked for Posting" value={
-                <span className={supplier.isBlockedForPosting ? "text-[#E53935] font-medium" : ""}>
-                  {supplier.isBlockedForPosting ? "Yes" : "No"}
-                </span>
-              } erp={supplier.sourceSystem} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+        {/* General Information card */}
+        <SectionCard title="General Information" editMode={isEditing}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <LockedField label="Supplier Number" value={<span className="font-mono">{supplier.supplierNumber}</span>} erp={supplier.sourceSystem} />
+            <LockedField label="ERP System" value={<ErpBadge erp={supplier.sourceSystem} />} erp={supplier.sourceSystem} />
+            <LockedField label="Legal Name / Primary Name" value={supplier.supplierNameLine1} erp={supplier.sourceSystem} />
+            <LockedField label="Additional Name Line 1" value={supplier.supplierNameLine2 || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="Additional Name Line 2" value={supplier.supplierNameLine3 || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="Industry Sector" value={supplier.industry || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="Default Currency" value={supplier.purchaseOrderCurrency} erp={supplier.sourceSystem} />
+            <LockedField label="One-Time Supplier" value={supplier.isOneTimeSupplier ? "Yes" : "No"} erp={supplier.sourceSystem} />
+            <LockedField label="Blocked for Posting" value={
+              <span className={supplier.isBlockedForPosting ? "text-[#E53935] font-medium" : ""}>
+                {supplier.isBlockedForPosting ? "Yes" : "No"}
+              </span>
+            } erp={supplier.sourceSystem} />
 
-              {isSap ? (
-                <>
-                  <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
-                  <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
-                  <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
-                  <LockedField label="Reconciliation Account" value={supplier.reconciliationAccount || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
-                </>
-              ) : (
-                <div className="col-span-2">
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                    onClick={() => setShowAdvancedErp((v) => !v)}
-                    data-testid="button-toggle-advanced-erp"
-                  >
-                    {showAdvancedErp ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                    Advanced ERP Fields
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span><Info className="h-3 w-3 text-muted-foreground/60" /></span>
-                      </TooltipTrigger>
-                      <TooltipContent className="max-w-[240px] text-xs">{sapTooltip}</TooltipContent>
-                    </Tooltip>
-                  </button>
-                  {showAdvancedErp && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 mt-3 pt-3 border-t border-dashed">
-                      <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} />
-                      <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} />
-                      <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} />
-                      <LockedField label="Reconciliation Account" value={supplier.reconciliationAccount || "\u2014"} erp={supplier.sourceSystem} />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {isEditing && editData ? (
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-xs text-muted-foreground">Supplier Category</span>
-                  <Select
-                    value={editData.vendorCategory}
-                    onValueChange={(val) => updateField("vendorCategory", val)}
-                  >
-                    <SelectTrigger data-testid="select-vendor-category">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="strategic">Strategic</SelectItem>
-                      <SelectItem value="preferred">Preferred</SelectItem>
-                      <SelectItem value="standard">Standard</SelectItem>
-                      <SelectItem value="occasional">Occasional</SelectItem>
-                      <SelectItem value="one_time">One-Time</SelectItem>
-                      <SelectItem value="high_risk">High Risk</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              ) : (
-                <ReadOnlyField label="Supplier Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
-              )}
-            </div>
-          </div>
-
-          <Separator />
-
-          <div>
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Contact & Communication</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-              <LockedField label="Phone Number" value={supplier.supplierPhoneNumber} erp={supplier.sourceSystem} />
-              <LockedField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} erp={supplier.sourceSystem} />
-              <LockedField label="Default Currency" value={supplier.purchaseOrderCurrency} erp={supplier.sourceSystem} />
-            </div>
-          </div>
-
-          <Separator />
-
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Address</h4>
-              <div className="flex items-center gap-1">
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground" onClick={copyAddress} data-testid="button-copy-address">
-                      <Copy className="h-3.5 w-3.5 mr-1" />
-                      Copy Address
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent className="text-xs">Copy full address to clipboard</TooltipContent>
-                </Tooltip>
-                {(() => {
-                  const parts = [supplier.houseNumber, supplier.streetName, supplier.supplierCityName, supplier.regionCode, supplier.postalCode, countryNames[supplier.supplierCountry] || supplier.supplierCountry].filter(Boolean);
-                  if (parts.length < 3) return null;
-                  const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(parts.join(", "))}`;
-                  return (
-                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-[#1F84FF]" asChild data-testid="button-open-maps">
-                      <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
-                        <MapPin className="h-3.5 w-3.5 mr-1" />
-                        Open in Google Maps
-                        <ExternalLink className="h-3 w-3 ml-1" />
-                      </a>
-                    </Button>
-                  );
-                })()}
+            {isSap ? (
+              <>
+                <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                <LockedField label="Reconciliation Account" value={supplier.reconciliationAccount || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+              </>
+            ) : (
+              <div className="col-span-2">
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={() => setShowAdvancedErp((v) => !v)}
+                  data-testid="button-toggle-advanced-erp"
+                >
+                  {showAdvancedErp ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  Advanced ERP Fields
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span><Info className="h-3 w-3 text-muted-foreground/60" /></span>
+                    </TooltipTrigger>
+                    <TooltipContent className="max-w-[240px] text-xs">{sapTooltip}</TooltipContent>
+                  </Tooltip>
+                </button>
+                {showAdvancedErp && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 mt-3 pt-3 border-t border-dashed">
+                    <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} />
+                    <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} />
+                    <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} />
+                    <LockedField label="Reconciliation Account" value={supplier.reconciliationAccount || "\u2014"} erp={supplier.sourceSystem} />
+                  </div>
+                )}
               </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-              <LockedField label="Building / Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
-              <LockedField label="Street Name" value={supplier.streetName || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="District" value={supplier.district || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="City" value={supplier.supplierCityName} erp={supplier.sourceSystem} />
-              <LockedField label="Region / State" value={supplier.regionCode} erp={supplier.sourceSystem} />
-              <LockedField label="Postal Code" value={supplier.postalCode} erp={supplier.sourceSystem} />
-              <LockedField label="PO Box" value={supplier.poBox || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="PO Box Postal Code" value={supplier.poBoxPostalCode || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="Country" value={`${supplier.supplierCountry} ${countryNames[supplier.supplierCountry] || ""}`} erp={supplier.sourceSystem} />
-            </div>
+            )}
+
+            {isEditing && editData ? (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted-foreground">Supplier Category</span>
+                <Select
+                  value={editData.vendorCategory}
+                  onValueChange={(val) => updateField("vendorCategory", val)}
+                >
+                  <SelectTrigger data-testid="select-vendor-category">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="strategic">Strategic</SelectItem>
+                    <SelectItem value="preferred">Preferred</SelectItem>
+                    <SelectItem value="standard">Standard</SelectItem>
+                    <SelectItem value="occasional">Occasional</SelectItem>
+                    <SelectItem value="one_time">One-Time</SelectItem>
+                    <SelectItem value="high_risk">High Risk</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <ReadOnlyField label="Supplier Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
+            )}
           </div>
-        </div>
-      </SectionCard>
+        </SectionCard>
+
+        {/* Address card */}
+        <SectionCard title="Address">
+          <div className="flex items-center gap-1 mb-4">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="sm" className="text-xs h-7 px-2" onClick={copyAddress} data-testid="button-copy-address">
+                  <Copy className="h-3.5 w-3.5 mr-1" />
+                  Copy Address
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="text-xs">Copy full address to clipboard</TooltipContent>
+            </Tooltip>
+            {(() => {
+              const parts = [supplier.houseNumber, supplier.streetName, supplier.supplierCityName, supplier.regionCode, supplier.postalCode, countryNames[supplier.supplierCountry] || supplier.supplierCountry].filter(Boolean);
+              if (parts.length < 3) return null;
+              const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(parts.join(", "))}`;
+              return (
+                <Button variant="outline" size="sm" className="text-xs h-7 px-2 text-[#1F84FF] border-[#1F84FF]/30" asChild data-testid="button-open-maps">
+                  <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                    <MapPin className="h-3.5 w-3.5 mr-1" />
+                    Open in Google Maps
+                    <ExternalLink className="h-3 w-3 ml-1" />
+                  </a>
+                </Button>
+              );
+            })()}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            <LockedField label="Building / Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
+            <LockedField label="Street Name" value={supplier.streetName || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="District" value={supplier.district || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="City" value={supplier.supplierCityName} erp={supplier.sourceSystem} />
+            <LockedField label="Region / State" value={supplier.regionCode} erp={supplier.sourceSystem} />
+            <LockedField label="Postal Code" value={supplier.postalCode} erp={supplier.sourceSystem} />
+            <LockedField label="PO Box" value={supplier.poBox || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="PO Box Postal Code" value={supplier.poBoxPostalCode || "\u2014"} erp={supplier.sourceSystem} />
+            <LockedField label="Country" value={`${supplier.supplierCountry} ${countryNames[supplier.supplierCountry] || ""}`} erp={supplier.sourceSystem} />
+          </div>
+        </SectionCard>
+      </div>
 
       {isEditing && (
         <div className="flex items-center justify-end gap-3 pt-2 pb-4" data-testid="edit-actions-footer">
@@ -3999,7 +3995,14 @@ function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, o
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap justify-end">
                   {contact.isPrimary && (
-                    <Badge variant="outline" className="text-[10px] border-[#FA1468] text-[#FA1468] no-default-hover-elevate no-default-active-elevate" data-testid={`badge-primary-${idx}`}>Primary</Badge>
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide no-default-hover-elevate no-default-active-elevate"
+                      style={{ backgroundColor: "#FA1468", color: "#fff" }}
+                      data-testid={`badge-primary-${idx}`}
+                    >
+                      <Star className="h-2.5 w-2.5 fill-white" />
+                      PRIMARY
+                    </span>
                   )}
                   {!isErp && (
                     <Badge variant="secondary" className="text-[10px]" data-testid={`badge-alevate-${idx}`}>Alevate</Badge>
@@ -4024,6 +4027,18 @@ function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, o
                     {contact.contactEmail}
                   </a>
                 </div>
+                {contact.contactPhone && (
+                  <div className="flex items-center gap-2">
+                    <Phone className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                    <a
+                      href={`tel:${contact.contactPhone}`}
+                      className="text-muted-foreground hover:text-foreground transition-colors"
+                      data-testid={`link-contact-phone-${idx}`}
+                    >
+                      {contact.contactPhone}
+                    </a>
+                  </div>
+                )}
                 <div className="flex items-start gap-2">
                   <MapPin className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />
                   <div className="text-muted-foreground text-xs">
