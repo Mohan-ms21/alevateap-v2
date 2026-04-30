@@ -1,0 +1,311 @@
+You are updating the Alevate AP v2.0 Suppliers module.
+
+Files:
+- client/src/pages/Suppliers.tsx
+- client/src/pages/SupplierProfile.tsx
+- Any shared field/display components used by Supplier Profile
+
+Business context:
+Alevate AP is an enterprise, multi-ERP Accounts Payable automation platform. Suppliers are master-data entities imported from the customer’s ERP. ERP is the master of record. Alevate AP should not become a full supplier master-data maintenance tool. Most supplier fields must be read-only and clearly marked as ERP-managed. Alevate may manage only operational AP-specific fields such as supplier categorization, invoice submission preferences, portal contacts, notes, watchlist, risk/compliance workflow status, and verification/audit metadata.
+
+Alevate AP supports multiple ERP systems including SAP, Oracle, NetSuite, Dynamics, and future custom ERPs. Some fields are SAP-heavy or ERP-specific. These should not confuse non-SAP users. If a field is SAP-specific, either:
+1. Show it conditionally only when ERP system = SAP, or
+2. Keep it visible under an “Advanced ERP Fields” section with a tooltip: “Relevant for SAP ERP environments. Field is synced from ERP and read-only in Alevate.”
+
+Main goals:
+1. Clean duplicate fields across Overview, Identity, Banking, Tax & Compliance.
+2. Clarify field ownership: ERP-owned vs Alevate-owned.
+3. Improve field dictionary readiness by organizing fields by business meaning, source, editability, and ERP relevance.
+4. Make Supplier Profile enterprise-ready for multi-ERP customers.
+
+Required changes:
+
+1. Fix Header Metadata
+- Do not show “Member since Jan 2023” as Last Synced.
+- Show these as separate fields:
+  - Last Synced: actual ERP sync timestamp
+  - Member Since: supplier creation/onboarding date
+  - ERP Source: SAP / Oracle / NetSuite / Dynamics
+- Business context: Last synced is integration/audit metadata. Member since is supplier lifecycle metadata.
+
+2. Supplier Category
+- Keep Supplier Category as Alevate-owned and editable.
+- Do not treat it as ERP-owned.
+- Use dropdown values:
+  - Strategic
+  - Preferred
+  - Standard
+  - Occasional
+  - One-Time
+  - High Risk
+- Business context: ERP usually has technical classifications such as account group. Alevate Supplier Category is an AP/procurement operational segmentation used for automation, risk, and reporting.
+
+3. Match Rate KPI
+- Add tooltip:
+  “Match Rate = percentage of this supplier’s invoices that matched successfully to PO/GR/contract without exception during the selected period.”
+- Label subtext should say “Last 90 days” or respect selected timeframe.
+- Business context: Match rate measures supplier invoice quality and automation readiness.
+
+4. Unused Credits KPI
+- Change wording from:
+  “Across 2 invoices”
+  to:
+  “Across 2 credit notes”
+  or:
+  “Across 2 open credit balances”
+- Preferred text:
+  “$1,200 across 2 open credit notes”
+- Business context: Credits come from credit notes, overpayments, or open credit balances, not normal supplier invoices.
+
+5. Move Invoice Preferences out of Identity
+Remove from Identity > Contact & Communication:
+- Invoice Submission Method
+- Preferred Invoice Format
+
+Create or use a section named “Invoice Preferences” under Portal tab or Overview summary.
+Fields:
+- Invoice Submission Method
+- Preferred Invoice Format
+- Source: Alevate
+- Editable: Yes
+- Business context: These are Alevate operational preferences used for invoice intake and supplier portal strategy. They are not core ERP identity fields.
+
+6. Entity Assignments Duplication
+- Remove full Entity Assignments table from Identity if already shown in Overview.
+- Keep one clean Entity Assignments section.
+- Preferred:
+  - Overview: summary table with Company Code / Entity, ERP, Role, Active
+  - Detailed payment-related fields must not be duplicated here.
+- Business context: Supplier may be active in multiple legal entities and ERPs. Entity assignment is important, but duplication creates confusion.
+
+7. Name Fields
+Rename:
+- Legal Name (Line 1) → Legal Name / Primary Name
+- Name Line 2 → Additional Name Line 1
+- Name Line 3 → Additional Name Line 2
+Keep all as ERP-owned/read-only.
+- Business context: Multiple name lines are common in ERPs, but the UI should use human-friendly labels.
+
+8. SAP-heavy / ERP-specific Fields
+Fields:
+- Account Group
+- Head Office Number
+- Alternative Payee
+- Reconciliation Account
+- Bank Control Key / Control Key
+
+Update behavior:
+- If ERP = SAP, show these fields normally but with lock icon and tooltip.
+- If ERP ≠ SAP, move them to collapsed “Advanced ERP Fields” or hide if empty.
+- Tooltip for SAP-heavy fields:
+  “Relevant for SAP ERP environments. Synced from ERP and read-only in Alevate.”
+- Business context:
+  - Account Group: ERP vendor classification, often SAP-specific.
+  - Head Office Number: vendor hierarchy / parent supplier relationship.
+  - Alternative Payee: payment may be made to another supplier/entity.
+  - Reconciliation Account: accounting control account used in ERP posting.
+  - Control Key: bank validation/control field, common in SAP bank master data.
+
+9. Banking Tab
+Keep only banking and payment-sensitive information:
+- Bank name
+- Account holder
+- Masked account number
+- IBAN
+- SWIFT/BIC
+- Bank number
+- Bank country
+- Control key, conditional/SAP tooltip
+- Valid from
+- Primary badge
+- Bank changed flag
+- Request ERP Change button
+
+Add top banner:
+“Bank account data is managed in ERP. Alevate tracks verification and risk status based on ERP sync changes.”
+
+Add Bank Verification Status:
+- Verified
+- Pending Verification
+- Changed in ERP
+- Unverified
+
+Bank Change History:
+- Source bank change timestamp: ERP sync / ERP change data
+- Verification Status: Alevate-owned
+- Reviewed By: Alevate-owned
+- Reviewed Date: Alevate-owned
+- Notes: Alevate-owned
+- Business context: ERP owns bank master data. Alevate owns fraud/risk verification workflow around bank changes.
+
+Remove VAT Accounts from Banking.
+
+10. Contacts Tab
+Fix Contact Type dropdown.
+Remove:
+- Primary Contact as a contact type
+
+Use contact types:
+- AP Contact
+- Payment Contact
+- Tax Contact
+- Sales Contact
+- Escalation Contact
+- Other
+
+Add separate checkbox/toggle:
+- Primary Contact
+
+Rules:
+- A supplier can have one primary contact overall, or one primary per contact type if easier.
+- ERP contacts are read-only with lock icon.
+- Alevate contacts are editable/deletable.
+- Add Contact creates Alevate-owned contact only.
+- Business context: “Primary” is a role/flag, not a contact type.
+
+11. Watchlist
+Keep watchlist button only if it has visible value.
+Add tooltip:
+“Add supplier to watchlist to receive alerts for risk, banking, portal, and compliance changes.”
+If no watchlist behavior exists, keep the icon but add placeholder behavior/toast:
+“Supplier added to watchlist. Alerts will appear in future dashboard updates.”
+- Business context: Watchlist is useful for high-risk, strategic, or under-review suppliers.
+
+12. Tax & Compliance Tab
+Organize into sections:
+
+A. Tax Identification
+Keep:
+- Tax ID Type
+- Tax Number 1
+- Tax Number 2
+- Tax Jurisdiction
+Remove single VAT Registration field if VAT Accounts table exists.
+
+B. VAT / GST Registrations
+Use multi-row table:
+- Country / Region
+- Registration Type: VAT / GST / HST / PST / QST / ABN / JCT / Other
+- Registration Number
+- Source: ERP / Alevate / External Verification
+- Verification Status
+- Valid From
+- Valid To
+
+Business context: Suppliers may have multiple VAT/GST registrations across countries. A single VAT Registration field is insufficient for global customers.
+
+C. Withholding Tax
+Replace single WHT block with multi-row table:
+- Country / Entity
+- Subject to WHT
+- WHT Type
+- WHT Code
+- Rate
+- Income Type / 1099 Box where applicable
+- Valid From
+- Valid To
+- Source
+
+Business context: Multiple withholding tax types/codes per supplier are valid in enterprise ERPs, especially SAP and global deployments.
+
+D. Compliance Status
+Keep and expand:
+- Sanctions Screening
+- Bank Account Verification
+- Tax ID Verification
+- VAT/GST Validation
+- WHT/1099 Completeness
+- Last Checked
+- Source
+
+Remove:
+- Purchase Order Currency from Tax & Compliance.
+Business context: PO currency is transaction/procurement data, not supplier tax compliance data.
+
+13. VAT Duplication
+Remove duplicate VAT Registration single field.
+Keep VAT/GST registrations only in the VAT/GST table.
+- Business context: Avoid conflicting single-value vs multi-value tax model.
+
+14. Address
+Keep Open in Maps link.
+Add Copy Address button if simple.
+Address remains ERP-owned/read-only.
+- Business context: Useful for AP and supplier support, but must not imply Alevate edits ERP address.
+
+15. Field Ownership Rendering
+Create or reuse reusable components:
+
+ERPReadOnlyField props:
+- label
+- value
+- sourceSystem
+- erpSpecific?: boolean
+- erpSpecificLabel?: string
+- tooltip
+
+Tooltip default:
+“Managed in {ERP}. Update this field in ERP. Changes will appear in Alevate after the next sync.”
+
+AlevateEditableField props:
+- label
+- value
+- editMode
+- controlType
+- options
+- onChange
+- tooltip
+
+Tooltip default:
+“Managed in Alevate. Changes are stored locally and do not update ERP.”
+
+16. Field Dictionary Metadata
+Add inline metadata structure for major supplier fields so this can later become a field dictionary.
+
+Example:
+{
+  key: "supplierCategory",
+  label: "Supplier Category",
+  businessMeaning: "Alevate AP operational segmentation used for supplier risk, automation, and reporting.",
+  sourceOfRecord: "Alevate",
+  editableInAlevate: true,
+  erpSpecific: false,
+  applicableErps: ["SAP", "Oracle", "NetSuite", "Dynamics", "Generic"],
+  section: "Overview / Preferences"
+}
+
+For SAP-heavy fields:
+{
+  key: "alternativePayee",
+  label: "Alternative Payee",
+  businessMeaning: "Indicates that payment may be directed to a different supplier or payee record.",
+  sourceOfRecord: "ERP",
+  editableInAlevate: false,
+  erpSpecific: true,
+  applicableErps: ["SAP"],
+  section: "Advanced ERP Fields"
+}
+
+17. Acceptance Criteria
+- Last Synced and Member Since are separate.
+- Supplier Category is editable in Alevate.
+- Match Rate tooltip exists.
+- Unused Credits says credit notes/open credits, not invoices.
+- Invoice Submission Method and Preferred Invoice Format are moved out of Identity.
+- Entity Assignments are not duplicated.
+- Legal name field labels are user-friendly.
+- SAP-heavy fields are conditional or clearly marked with SAP-relevant tooltip.
+- Banking no longer contains VAT Accounts.
+- Bank Change History separates ERP source data from Alevate verification workflow.
+- Contact type dropdown no longer contains Primary Contact.
+- Primary Contact is a checkbox/toggle.
+- Tax & Compliance supports multiple VAT/GST registrations.
+- Tax & Compliance supports multiple WHT entries.
+- Purchase Order Currency is removed from Tax & Compliance.
+- VAT Registration single field duplication is removed.
+- Open in Maps remains.
+- Existing routes remain working:
+  - /suppliers
+  - /suppliers/:supplierId
+- Preserve existing styling and data-testid values wherever possible.
+- Do not introduce unrelated modules or large navigation changes.

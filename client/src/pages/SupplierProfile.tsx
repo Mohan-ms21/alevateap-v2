@@ -119,6 +119,10 @@ interface BankAccount {
 interface VatAccount {
   supplierCountry: string;
   vatRegistrationNumber: string;
+  registrationType?: string;
+  verificationStatus?: string;
+  validFrom?: string;
+  validTo?: string;
   source?: "erp" | "alevate";
 }
 
@@ -132,6 +136,7 @@ interface Contact {
   contactPostalcode: string;
   contactCountryCode: string;
   source: "erp" | "alevate";
+  isPrimary?: boolean;
 }
 
 interface PortalUser {
@@ -327,7 +332,7 @@ const mockSuppliers: Record<string, SupplierData> = {
       }
     ],
     vatAccounts: [
-      { supplierCountry: "US", vatRegistrationNumber: "US123456789" }
+      { supplierCountry: "US", vatRegistrationNumber: "US123456789", registrationType: "TIN/EIN", verificationStatus: "verified", validFrom: "2020-01-01", source: "erp" }
     ],
     contacts: [
       {
@@ -450,7 +455,8 @@ const mockSuppliers: Record<string, SupplierData> = {
       }
     ],
     vatAccounts: [
-      { supplierCountry: "JP", vatRegistrationNumber: "JP456789012" }
+      { supplierCountry: "JP", vatRegistrationNumber: "JP456789012", registrationType: "JCT", verificationStatus: "verified", validFrom: "2021-04-01", source: "erp" },
+      { supplierCountry: "SG", vatRegistrationNumber: "SG901234567", registrationType: "GST", verificationStatus: "pending", validFrom: "2023-01-01", source: "erp" }
     ],
     contacts: [
       {
@@ -632,7 +638,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-002", BankCountryCode: "US", BankID: "CITIUS33", bankAccountNumber: "XXXXXX5432", bankControlKey: "CHK", bankName: "Citibank", bankNumber: "21000089", swiftCode: "CITIUS33", bankAccountHolderName: "TechSupply Inc.", IBAN: "", validFromDate: "2023-03-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "US", vatRegistrationNumber: "US987654321" }],
+    vatAccounts: [{ supplierCountry: "US", vatRegistrationNumber: "US987654321", registrationType: "TIN/EIN", verificationStatus: "verified", validFrom: "2023-03-01", source: "erp" }],
     contacts: [
       { contactType: "Sales", contactFullName: "John Davis", contactEmail: "john.davis@techsupply.com", contactAddress: "500 Market Street", contactCity: "San Francisco", contactRegion: "CA", contactPostalcode: "94105", contactCountryCode: "US", source: "erp" },
       { contactType: "AP", contactFullName: "Lisa Park", contactEmail: "l.park@techsupply.com", contactAddress: "500 Market Street", contactCity: "San Francisco", contactRegion: "CA", contactPostalcode: "94105", contactCountryCode: "US", source: "alevate" }
@@ -710,7 +716,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-004", BankCountryCode: "US", BankID: "CHASUS33", bankAccountNumber: "XXXXXX8901", bankControlKey: "CHK", bankName: "JPMorgan Chase", bankNumber: "21000021", swiftCode: "CHASUS33", bankAccountHolderName: "Premium Office Supplies", IBAN: "", validFromDate: "2024-06-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "US", vatRegistrationNumber: "US334455667" }],
+    vatAccounts: [{ supplierCountry: "US", vatRegistrationNumber: "US334455667", registrationType: "TIN/EIN", verificationStatus: "verified", validFrom: "2024-06-01", source: "erp" }],
     contacts: [
       { contactType: "Sales", contactFullName: "Sarah Johnson", contactEmail: "sarah.j@premiumoffice.com", contactAddress: "200 Michigan Avenue", contactCity: "Chicago", contactRegion: "IL", contactPostalcode: "60601", contactCountryCode: "US", source: "erp" }
     ],
@@ -922,7 +928,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-007", BankCountryCode: "DE", BankID: "DEUTDEFF", bankAccountNumber: "XXXXXX6543", bankControlKey: "SAV", bankName: "Deutsche Bank", bankNumber: "10070024", swiftCode: "DEUTDEFF", bankAccountHolderName: "SecureTech Solutions GmbH", IBAN: "DE89370400440532013000", validFromDate: "2024-01-01", isPrimary: true, bankChangedFlag: true }
     ],
-    vatAccounts: [{ supplierCountry: "DE", vatRegistrationNumber: "DE223344556" }],
+    vatAccounts: [{ supplierCountry: "DE", vatRegistrationNumber: "DE223344556", registrationType: "VAT", verificationStatus: "verified", validFrom: "2024-01-01", source: "erp" }],
     contacts: [
       { contactType: "Finance", contactFullName: "Hans Mueller", contactEmail: "h.mueller@securetech.de", contactAddress: "15 Friedrichstrasse", contactCity: "Berlin", contactRegion: "BE", contactPostalcode: "10115", contactCountryCode: "DE", source: "erp" }
     ],
@@ -991,7 +997,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-009", BankCountryCode: "SG", BankID: "DBSSSGSG", bankAccountNumber: "XXXXXX9012", bankControlKey: "SAV", bankName: "DBS Bank", bankNumber: "7171", swiftCode: "DBSSSGSG", bankAccountHolderName: "CloudHost Pro Pte Ltd", IBAN: "", validFromDate: "2024-01-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "SG", vatRegistrationNumber: "SG112233445" }],
+    vatAccounts: [{ supplierCountry: "SG", vatRegistrationNumber: "SG112233445", registrationType: "GST", verificationStatus: "pending", validFrom: "2024-01-01", source: "erp" }],
     contacts: [
       { contactType: "Sales", contactFullName: "Wei Chen", contactEmail: "wei.chen@cloudhost.io", contactAddress: "1 Raffles Place", contactCity: "Singapore", contactRegion: "SG", contactPostalcode: "048583", contactCountryCode: "SG", source: "erp" },
       { contactType: "Support", contactFullName: "Mei Ling Tan", contactEmail: "m.tan@cloudhost.io", contactAddress: "1 Raffles Place", contactCity: "Singapore", contactRegion: "SG", contactPostalcode: "048583", contactCountryCode: "SG", source: "alevate" }
@@ -1218,7 +1224,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-012", BankCountryCode: "DE", BankID: "COBADEFF", bankAccountNumber: "XXXXXX1234", bankControlKey: "SAV", bankName: "Commerzbank", bankNumber: "70040041", swiftCode: "COBADEFF", bankAccountHolderName: "GreenEnergy Systems AG", IBAN: "DE27100777770209299700", validFromDate: "2024-06-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "DE", vatRegistrationNumber: "DE445566778" }],
+    vatAccounts: [{ supplierCountry: "DE", vatRegistrationNumber: "DE445566778", registrationType: "VAT", verificationStatus: "verified", validFrom: "2023-06-01", source: "erp" }],
     contacts: [
       { contactType: "Sales", contactFullName: "Klaus Weber", contactEmail: "k.weber@greenenergy.de", contactAddress: "22 Marienplatz", contactCity: "Munich", contactRegion: "BY", contactPostalcode: "80331", contactCountryCode: "DE", source: "erp" },
       { contactType: "AP", contactFullName: "Anna Schmidt", contactEmail: "a.schmidt@greenenergy.de", contactAddress: "22 Marienplatz", contactCity: "Munich", contactRegion: "BY", contactPostalcode: "80331", contactCountryCode: "DE", source: "alevate" }
@@ -1431,7 +1437,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-015", BankCountryCode: "MX", BankID: "BABORKMX", bankAccountNumber: "XXXXXX6789", bankControlKey: "CHK", bankName: "Banorte", bankNumber: "072", swiftCode: "BABORKMX", bankAccountHolderName: "Alpha Manufacturing SA de CV", IBAN: "", validFromDate: "2024-01-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "MX", vatRegistrationNumber: "MX334455668" }],
+    vatAccounts: [{ supplierCountry: "MX", vatRegistrationNumber: "MX334455668", registrationType: "RFC", verificationStatus: "verified", validFrom: "2022-01-01", source: "erp" }],
     contacts: [
       { contactType: "AP", contactFullName: "Carlos Rodriguez", contactEmail: "c.rodriguez@alphamfg.mx", contactAddress: "450 Av. Constitución", contactCity: "Monterrey", contactRegion: "NL", contactPostalcode: "64000", contactCountryCode: "MX", source: "erp" }
     ],
@@ -1502,7 +1508,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-016", BankCountryCode: "AU", BankID: "ANZBAU3M", bankAccountNumber: "XXXXXX2345", bankControlKey: "SAV", bankName: "ANZ Bank", bankNumber: "013000", swiftCode: "ANZBAU3M", bankAccountHolderName: "Beta Distribution Pty Ltd", IBAN: "", validFromDate: "2025-01-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "AU", vatRegistrationNumber: "AU223344557" }],
+    vatAccounts: [{ supplierCountry: "AU", vatRegistrationNumber: "AU223344557", registrationType: "GST", verificationStatus: "verified", validFrom: "2023-01-01", source: "erp" }],
     contacts: [
       { contactType: "Sales", contactFullName: "Oliver Scott", contactEmail: "o.scott@betadist.com.au", contactAddress: "100 George Street", contactCity: "Sydney", contactRegion: "NSW", contactPostalcode: "2000", contactCountryCode: "AU", source: "erp" }
     ],
@@ -1577,7 +1583,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-017", BankCountryCode: "FR", BankID: "BNPAFRPP", bankAccountNumber: "XXXXXX8901", bankControlKey: "SAV", bankName: "BNP Paribas", bankNumber: "30004", swiftCode: "BNPAFRPP", bankAccountHolderName: "Gamma Services SARL", IBAN: "FR7630004000031234567890143", validFromDate: "2025-01-01", isPrimary: true, bankChangedFlag: false }
     ],
-    vatAccounts: [{ supplierCountry: "FR", vatRegistrationNumber: "FR112233446" }],
+    vatAccounts: [{ supplierCountry: "FR", vatRegistrationNumber: "FR112233446", registrationType: "VAT", verificationStatus: "verified", validFrom: "2021-01-01", source: "erp" }],
     contacts: [
       { contactType: "Finance", contactFullName: "Pierre Dubois", contactEmail: "p.dubois@gammaservices.fr", contactAddress: "8 Rue de Rivoli", contactCity: "Paris", contactRegion: "IDF", contactPostalcode: "75001", contactCountryCode: "FR", source: "erp" },
       { contactType: "AP", contactFullName: "Marie Laurent", contactEmail: "m.laurent@gammaservices.fr", contactAddress: "8 Rue de Rivoli", contactCity: "Paris", contactRegion: "IDF", contactPostalcode: "75001", contactCountryCode: "FR", source: "alevate" }
@@ -1656,7 +1662,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     bankAccounts: [
       { supplierBankID: "VB-018", BankCountryCode: "CA", BankID: "ROYCCAT2", bankAccountNumber: "XXXXXX5678", bankControlKey: "CHK", bankName: "Royal Bank of Canada", bankNumber: "003", swiftCode: "ROYCCAT2", bankAccountHolderName: "Delta Contractors Ltd", IBAN: "", validFromDate: "2025-11-01", isPrimary: true, bankChangedFlag: true }
     ],
-    vatAccounts: [{ supplierCountry: "CA", vatRegistrationNumber: "CA778899002" }],
+    vatAccounts: [{ supplierCountry: "CA", vatRegistrationNumber: "CA778899002", registrationType: "GST/HST", verificationStatus: "pending", validFrom: "2024-03-01", source: "erp" }],
     contacts: [
       { contactType: "Finance", contactFullName: "Sophie Martin", contactEmail: "s.martin@deltacontractors.ca", contactAddress: "100 King Street West", contactCity: "Toronto", contactRegion: "ON", contactPostalcode: "M5H 2N2", contactCountryCode: "CA", source: "erp" }
     ],
@@ -1908,12 +1914,24 @@ function VendorCategoryBadge({ category }: { category: string }) {
   const colorMap: Record<string, string> = {
     strategic: "bg-[#E35284]/15 text-[#E35284]",
     preferred: "bg-[#04999A]/15 text-[#04999A]",
-    approved: "bg-[#2E9B9B]/15 text-[#2E9B9B]",
     standard: "bg-[#E5E7E8] text-[#374151] dark:bg-gray-700 dark:text-gray-300",
+    occasional: "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400",
+    one_time: "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400",
     "one-time": "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400",
+    high_risk: "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400",
     "high risk": "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400",
   };
-  const label = category.charAt(0).toUpperCase() + category.slice(1);
+  const labelMap: Record<string, string> = {
+    strategic: "Strategic",
+    preferred: "Preferred",
+    standard: "Standard",
+    occasional: "Occasional",
+    one_time: "One-Time",
+    "one-time": "One-Time",
+    high_risk: "High Risk",
+    "high risk": "High Risk",
+  };
+  const label = labelMap[category] || (category.charAt(0).toUpperCase() + category.slice(1));
   return (
     <Badge data-testid="badge-vendor-category" className={`${colorMap[category] || colorMap["standard"]} border-0`}>
       {label}
@@ -2363,7 +2381,9 @@ export default function SupplierProfile() {
                   {watchlistFlag ? <Star className="h-4 w-4 text-[#F59E0B]" /> : <StarOff className="h-4 w-4" />}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{watchlistFlag ? "Remove from My Watchlist" : "Add to My Watchlist"}</TooltipContent>
+              <TooltipContent className="max-w-[260px] text-xs">
+                {watchlistFlag ? "Remove from watchlist" : "Add supplier to watchlist to receive alerts for risk, banking, portal, and compliance changes."}
+              </TooltipContent>
             </Tooltip>
             <Button variant="outline" size="sm" onClick={handleSync} disabled={isSyncing} data-testid="button-sync-now">
               <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
@@ -2424,7 +2444,7 @@ export default function SupplierProfile() {
           <KpiTile label="Spend YTD" value={formatCurrency(supplier.spendYtd)} sub="+12% vs last year" />
           <KpiTile label="Risk Score" value={String(supplier.riskScore)} sub={supplier.riskLevel === "low" ? "Low Risk" : supplier.riskLevel === "medium" ? "Medium Risk" : "High Risk"} valueColor={getRiskColor(supplier.riskScore)} />
           <KpiTile label="Match Rate" value={`${supplier.matchRate}%`} sub="Last 90 days" />
-          <KpiTile label="Unused Credits" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across 2 invoices" : "No credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
+          <KpiTile label="Unused Credits" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across 2 open credit notes" : "No credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
           <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Supplier Trust" />
         </div>
       </div>
@@ -2525,6 +2545,9 @@ export default function SupplierProfile() {
             onRevokeUser={(idx) => { setRevokingUserIndex(idx); setShowRevokeUserDialog(true); }}
             onSendMessage={() => setShowSendMessageModal(true)}
             deactivationInfo={deactivationInfo}
+            isEditing={isEditing}
+            editData={editData}
+            updateField={updateField}
           />
         )}
         {activeTab === "activity" && (
@@ -2729,6 +2752,7 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
     contactRegion: "",
     contactPostalcode: "",
     contactCountryCode: "",
+    isPrimary: false,
   });
 
   useEffect(() => {
@@ -2743,9 +2767,10 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
           contactRegion: editingContact.contactRegion,
           contactPostalcode: editingContact.contactPostalcode,
           contactCountryCode: editingContact.contactCountryCode,
+          isPrimary: editingContact.isPrimary ?? false,
         });
       } else {
-        setFormData({ contactType: "", contactFullName: "", contactEmail: "", contactAddress: "", contactCity: "", contactRegion: "", contactPostalcode: "", contactCountryCode: "" });
+        setFormData({ contactType: "", contactFullName: "", contactEmail: "", contactAddress: "", contactCity: "", contactRegion: "", contactPostalcode: "", contactCountryCode: "", isPrimary: false });
       }
     }
   }, [isOpen, editingContact]);
@@ -2781,7 +2806,6 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
                   <SelectItem value="Tax Contact">Tax Contact</SelectItem>
                   <SelectItem value="Sales Contact">Sales Contact</SelectItem>
                   <SelectItem value="Escalation Contact">Escalation Contact</SelectItem>
-                  <SelectItem value="Primary Contact">Primary Contact</SelectItem>
                   <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
               </Select>
@@ -2814,6 +2838,19 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
               <Label>Country Code</Label>
               <Input value={formData.contactCountryCode} onChange={(e) => setFormData(p => ({ ...p, contactCountryCode: e.target.value }))} placeholder="US" data-testid="input-contact-country" />
             </div>
+          </div>
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              type="checkbox"
+              id="isPrimary"
+              checked={formData.isPrimary}
+              onChange={(e) => setFormData(p => ({ ...p, isPrimary: e.target.checked }))}
+              className="h-4 w-4 rounded border-input accent-primary cursor-pointer"
+              data-testid="checkbox-is-primary"
+            />
+            <Label htmlFor="isPrimary" className="cursor-pointer text-sm font-normal">
+              Mark as Primary Contact
+            </Label>
           </div>
         </div>
         <DialogFooter>
@@ -3240,7 +3277,7 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
 
   const intelligenceItems: { icon: typeof CheckCircle2; color: string; text: string; severity: "green" | "amber" | "red" | "neutral" }[] = [
     supplier.unusedCredits > 0
-      ? { icon: AlertTriangle, color: "#F59E0B", text: `Unused credits: ${formatCurrency(supplier.unusedCredits)} across 2 invoices`, severity: "amber" }
+      ? { icon: AlertTriangle, color: "#F59E0B", text: `Unused credits: ${formatCurrency(supplier.unusedCredits)} across 2 open credit notes`, severity: "amber" }
       : { icon: CheckCircle2, color: "#16A34A", text: "No unused credits outstanding", severity: "green" },
     supplier.bankChangedFlag
       ? { icon: AlertTriangle, color: "#E53935", text: "Bank details changed recently — verify before processing payments", severity: "red" }
@@ -3291,7 +3328,8 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                   : "text-muted-foreground"
                 }`}>{portalStatusLabel}</span>
               )},
-              { label: "Last Synced", value: supplier.memberSince ? `Member since ${supplier.memberSince}` : "—" },
+              { label: "Last Synced", value: "2 hours ago" },
+              { label: "Member Since", value: supplier.memberSince || "—" },
             ]}
           />
         </SectionCard>
@@ -3458,6 +3496,23 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
   onSave: () => void;
   onCancel: () => void;
 }) {
+  const [showAdvancedErp, setShowAdvancedErp] = useState(false);
+  const isSap = supplier.sourceSystem === "SAP";
+  const sapTooltip = "Relevant for SAP ERP environments. Synced from ERP and read-only in Alevate.";
+
+  const copyAddress = () => {
+    const parts = [
+      supplier.houseNumber,
+      supplier.streetName,
+      supplier.district,
+      supplier.supplierCityName,
+      supplier.regionCode,
+      supplier.postalCode,
+      countryNames[supplier.supplierCountry] || supplier.supplierCountry,
+    ].filter(Boolean);
+    navigator.clipboard.writeText(parts.join(", "));
+  };
+
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
       {isEditing && (
@@ -3474,10 +3529,9 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
               <LockedField label="Supplier Number" value={<span className="font-mono">{supplier.supplierNumber}</span>} erp={supplier.sourceSystem} />
               <LockedField label="ERP System" value={<ErpBadge erp={supplier.sourceSystem} />} erp={supplier.sourceSystem} />
-              <LockedField label="Legal Name (Line 1)" value={supplier.supplierNameLine1} erp={supplier.sourceSystem} />
-              <LockedField label="Name Line 2" value={supplier.supplierNameLine2 || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="Name Line 3" value={supplier.supplierNameLine3 || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} />
+              <LockedField label="Legal Name / Primary Name" value={supplier.supplierNameLine1} erp={supplier.sourceSystem} />
+              <LockedField label="Additional Name Line 1" value={supplier.supplierNameLine2 || "\u2014"} erp={supplier.sourceSystem} />
+              <LockedField label="Additional Name Line 2" value={supplier.supplierNameLine3 || "\u2014"} erp={supplier.sourceSystem} />
               <LockedField label="Industry Sector" value={supplier.industry || "\u2014"} erp={supplier.sourceSystem} />
               <LockedField label="One-Time Supplier" value={supplier.isOneTimeSupplier ? "Yes" : "No"} erp={supplier.sourceSystem} />
               <LockedField label="Blocked for Posting" value={
@@ -3485,8 +3539,41 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
                   {supplier.isBlockedForPosting ? "Yes" : "No"}
                 </span>
               } erp={supplier.sourceSystem} />
-              <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} />
-              <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} />
+
+              {isSap ? (
+                <>
+                  <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                  <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                  <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                  <LockedField label="Reconciliation Account" value={supplier.reconciliationAccount || "\u2014"} erp={supplier.sourceSystem} sapTooltip={sapTooltip} />
+                </>
+              ) : (
+                <div className="col-span-2">
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    onClick={() => setShowAdvancedErp((v) => !v)}
+                    data-testid="button-toggle-advanced-erp"
+                  >
+                    {showAdvancedErp ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    Advanced ERP Fields
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span><Info className="h-3 w-3 text-muted-foreground/60" /></span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-[240px] text-xs">{sapTooltip}</TooltipContent>
+                    </Tooltip>
+                  </button>
+                  {showAdvancedErp && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 mt-3 pt-3 border-t border-dashed">
+                      <LockedField label="Account Group" value={supplier.supplierAccountGroup} erp={supplier.sourceSystem} />
+                      <LockedField label="Head Office Number" value={supplier.headOfficeNumber || "\u2014"} erp={supplier.sourceSystem} />
+                      <LockedField label="Alternative Payee" value={supplier.alternativePayee || "\u2014"} erp={supplier.sourceSystem} />
+                      <LockedField label="Reconciliation Account" value={supplier.reconciliationAccount || "\u2014"} erp={supplier.sourceSystem} />
+                    </div>
+                  )}
+                </div>
+              )}
 
               {isEditing && editData ? (
                 <div className="flex flex-col gap-1.5">
@@ -3501,10 +3588,10 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
                     <SelectContent>
                       <SelectItem value="strategic">Strategic</SelectItem>
                       <SelectItem value="preferred">Preferred</SelectItem>
-                      <SelectItem value="approved">Approved</SelectItem>
                       <SelectItem value="standard">Standard</SelectItem>
+                      <SelectItem value="occasional">Occasional</SelectItem>
                       <SelectItem value="one_time">One-Time</SelectItem>
-                      <SelectItem value="high_risk">High-Risk</SelectItem>
+                      <SelectItem value="high_risk">High Risk</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -3522,59 +3609,24 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
               <LockedField label="Phone Number" value={supplier.supplierPhoneNumber} erp={supplier.sourceSystem} />
               <LockedField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} erp={supplier.sourceSystem} />
               <LockedField label="Default Currency" value={supplier.purchaseOrderCurrency} erp={supplier.sourceSystem} />
-
-              {isEditing && editData ? (
-                <>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Invoice Submission Method</span>
-                    <Select
-                      value={editData.invoiceSubmissionMethod}
-                      onValueChange={(val) => updateField("invoiceSubmissionMethod", val)}
-                    >
-                      <SelectTrigger data-testid="select-invoice-method">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="EDI">EDI</SelectItem>
-                        <SelectItem value="Portal">Portal</SelectItem>
-                        <SelectItem value="Email">Email</SelectItem>
-                        <SelectItem value="API">API</SelectItem>
-                        <SelectItem value="Paper">Paper</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-xs text-muted-foreground">Preferred Invoice Format</span>
-                    <Select
-                      value={editData.preferredInvoiceFormat}
-                      onValueChange={(val) => updateField("preferredInvoiceFormat", val)}
-                    >
-                      <SelectTrigger data-testid="select-invoice-format">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="PDF">PDF</SelectItem>
-                        <SelectItem value="PEPPOL">PEPPOL</SelectItem>
-                        <SelectItem value="X12 810">X12 810</SelectItem>
-                        <SelectItem value="UBL">UBL</SelectItem>
-                        <SelectItem value="CSV">CSV</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <ReadOnlyField label="Invoice Submission Method" value={supplier.invoiceSubmissionMethod} />
-                  <ReadOnlyField label="Preferred Invoice Format" value={supplier.preferredInvoiceFormat} />
-                </>
-              )}
             </div>
           </div>
 
           <Separator />
 
           <div>
-            <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Address</h4>
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Address</h4>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground" onClick={copyAddress} data-testid="button-copy-address">
+                    <Copy className="h-3.5 w-3.5 mr-1" />
+                    Copy Address
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="text-xs">Copy full address to clipboard</TooltipContent>
+              </Tooltip>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
               <LockedField label="Building / Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
               <LockedField label="Street Name" value={supplier.streetName || "\u2014"} erp={supplier.sourceSystem} />
@@ -3588,41 +3640,6 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
             </div>
           </div>
         </div>
-      </SectionCard>
-
-      <SectionCard title="Entity Assignments">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Company Code</TableHead>
-              <TableHead>Entity Name</TableHead>
-              <TableHead>ERP</TableHead>
-              <TableHead>Payment Terms</TableHead>
-              <TableHead>Payment Method</TableHead>
-              <TableHead>Payment Block</TableHead>
-              <TableHead>Active</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {supplier.companyCodes.map((cc) => (
-              <TableRow key={cc.companyCode}>
-                <TableCell className="font-medium">{cc.companyCode}</TableCell>
-                <TableCell>{cc.entityName}</TableCell>
-                <TableCell><ErpBadge erp={cc.erp} /></TableCell>
-                <TableCell>{cc.paymentTermCode}</TableCell>
-                <TableCell>{cc.paymentMethodID}</TableCell>
-                <TableCell>{cc.paymentBlockIndicator === "Y" ? "Blocked" : "None"}</TableCell>
-                <TableCell>
-                  {cc.active ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-                  ) : (
-                    <span className="text-muted-foreground">\u2014</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
       </SectionCard>
 
       {isEditing && (
@@ -3644,7 +3661,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
   );
 }
 
-function LockedField({ label, value, erp }: { label: string; value: React.ReactNode; erp: string }) {
+function LockedField({ label, value, erp, sapTooltip }: { label: string; value: React.ReactNode; erp: string; sapTooltip?: string }) {
   return (
     <div className="flex flex-col gap-0.5">
       <Tooltip>
@@ -3652,10 +3669,11 @@ function LockedField({ label, value, erp }: { label: string; value: React.ReactN
           <span className="text-xs text-muted-foreground flex items-center gap-1 cursor-default w-fit">
             <Lock className="h-3 w-3" />
             {label}
+            {sapTooltip && <Info className="h-3 w-3 text-muted-foreground/50" />}
           </span>
         </TooltipTrigger>
         <TooltipContent side="top" className="max-w-xs text-xs">
-          Managed in {erp}. To update, change in your ERP system — changes will appear in Alevate on the next sync.
+          {sapTooltip || `Managed in ${erp}. To update, change in your ERP system — changes will appear in Alevate on the next sync.`}
         </TooltipContent>
       </Tooltip>
       <span className="text-sm text-foreground">{value || "\u2014"}</span>
@@ -4006,56 +4024,47 @@ function FieldRow({ label, value }: { label: string; value: React.ReactNode }) {
 function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { supplier: SupplierData; vatAccounts: VatAccount[]; onAddVAT: () => void; onDeleteVAT: (idx: number) => void }) {
   return (
     <div className="space-y-6">
-      <SectionCard title="Tax Identification">
+      <SectionCard title="A. Tax Identification">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
-          <FieldRow label="Tax ID Type" value="TIN" />
-          <FieldRow label="Tax Number 1" value={supplier.taxNumber1} />
-          <FieldRow label="Tax Number 2" value={undefined} />
-          <FieldRow label="VAT Registration" value={supplier.vatRegistrationNumber} />
-          <FieldRow label="Tax Jurisdiction" value={supplier.taxJurisdiction} />
-          <FieldRow label="Purchase Order Currency" value={supplier.purchaseOrderCurrency} />
+          <LockedField label="Tax ID Type" value="TIN" erp={supplier.sourceSystem} />
+          <LockedField label="Tax Number 1" value={supplier.taxNumber1} erp={supplier.sourceSystem} />
+          <LockedField label="Tax Number 2" value={undefined} erp={supplier.sourceSystem} />
+          <LockedField label="Tax Jurisdiction" value={supplier.taxJurisdiction} erp={supplier.sourceSystem} />
         </div>
       </SectionCard>
 
-      <SectionCard title="Withholding Tax (WHT)">
-        {supplier.whtSubject ? (
-          <>
-            <div className="flex items-center gap-2 p-3 rounded-md mb-4 text-sm" style={{ backgroundColor: "#FEF3C7", border: "1px solid #F59E0B" }}>
-              <AlertTriangle className="h-4 w-4 flex-shrink-0" style={{ color: "#F59E0B" }} />
-              <span>This supplier is subject to Withholding Tax</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
-              <FieldRow label="Subject to WHT" value="Yes" />
-              <FieldRow label="WHT Tax Code" value={supplier.whtTaxCode || "W01"} />
-              <FieldRow label="WHT Type" value={supplier.whtType || "US 1099"} />
-              <FieldRow label="1099 Required" value={supplier.form1099Required ? "Yes" : "No"} />
-              <FieldRow label="1099 Box" value={supplier.form1099Box || "NEC Box 1"} />
-            </div>
-          </>
-        ) : (
-          <div className="flex items-center gap-2 p-3 rounded-md text-sm text-muted-foreground bg-muted/50">
-            <Info className="h-4 w-4 flex-shrink-0" />
-            <span>Withholding Tax does not apply to this supplier.</span>
-          </div>
-        )}
-      </SectionCard>
-
-      <SectionCard title="VAT Accounts">
+      <SectionCard title="B. VAT / GST Registrations">
         {vatAccounts.length > 0 ? (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Country</TableHead>
-                <TableHead>VAT Registration Number</TableHead>
-                <TableHead className="w-[100px]">Source</TableHead>
-                <TableHead className="w-[60px]"></TableHead>
+                <TableHead>Country / Region</TableHead>
+                <TableHead>Registration Type</TableHead>
+                <TableHead>Registration Number</TableHead>
+                <TableHead>Verification</TableHead>
+                <TableHead>Valid From</TableHead>
+                <TableHead>Valid To</TableHead>
+                <TableHead className="w-[80px]">Source</TableHead>
+                <TableHead className="w-[48px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {vatAccounts.map((vat, idx) => (
                 <TableRow key={idx} data-testid={`row-vat-${idx}`}>
                   <TableCell className="font-medium">{vat.supplierCountry}</TableCell>
+                  <TableCell className="text-sm">{vat.registrationType || "VAT"}</TableCell>
                   <TableCell className="font-mono text-sm">{vat.vatRegistrationNumber}</TableCell>
+                  <TableCell>
+                    {vat.verificationStatus === "verified" ? (
+                      <span className="flex items-center gap-1 text-[#16A34A] text-xs font-medium">
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Verified
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">{vat.verificationStatus || "Unverified"}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{vat.validFrom || "—"}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{vat.validTo || "—"}</TableCell>
                   <TableCell>
                     {vat.source === "alevate" ? (
                       <Badge variant="secondary" className="text-[10px]">Alevate</Badge>
@@ -4075,48 +4084,106 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
             </TableBody>
           </Table>
         ) : (
-          <p className="text-sm text-muted-foreground">No VAT accounts configured.</p>
+          <p className="text-sm text-muted-foreground">No VAT / GST registrations configured.</p>
         )}
-        <div className="flex items-center gap-2 mt-2">
+        <div className="flex items-center gap-2 mt-3">
           <Button variant="ghost" size="sm" className="px-0 text-[#1F84FF]" onClick={onAddVAT} data-testid="button-add-vat">
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Add VAT Account
+            Add Registration
           </Button>
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="cursor-default"><Info className="h-3.5 w-3.5 text-muted-foreground" /></span>
             </TooltipTrigger>
             <TooltipContent className="text-xs max-w-[240px]">
-              Supplemental VAT accounts added here are managed by Alevate and will not sync back to your ERP.
+              Supplemental VAT/GST registrations added here are managed by Alevate and will not sync back to your ERP. ERP registrations are read-only.
             </TooltipContent>
           </Tooltip>
         </div>
       </SectionCard>
 
-      <SectionCard title="Compliance Status">
-        <div className="space-y-3">
-          {[
-            { check: "Tax ID Verified", status: "verified", icon: CheckCircle2, color: "#16A34A" },
-            { check: "DUNS / D&B", status: "not_linked", icon: AlertTriangle, color: "#F59E0B" },
-            { check: "Sanctions Screening", status: "clear", icon: ShieldCheck, color: "#16A34A" },
-          ].map((item, idx) => (
-            <div key={idx} className="flex items-center justify-between py-2 border-b last:border-0" data-testid={`row-compliance-${idx}`}>
-              <span className="text-sm">{item.check}</span>
-              <div className="flex items-center gap-1.5">
-                <item.icon className="h-4 w-4" style={{ color: item.color }} />
-                <span className="text-sm font-medium" style={{ color: item.color }}>
-                  {item.status === "verified" ? "Verified" : item.status === "clear" ? "Clear" : "Not Linked"}
-                </span>
-              </div>
+      <SectionCard title="C. Withholding Tax (WHT)">
+        {supplier.whtSubject || supplier.form1099Required ? (
+          <>
+            <div className="flex items-center gap-2 p-3 rounded-md mb-4 text-sm bg-amber-50 dark:bg-amber-900/10 border border-[#F59E0B]">
+              <AlertTriangle className="h-4 w-4 flex-shrink-0 text-[#F59E0B]" />
+              <span>This supplier is subject to Withholding Tax</span>
             </div>
-          ))}
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Country / Entity</TableHead>
+                  <TableHead>Subject to WHT</TableHead>
+                  <TableHead>WHT Type</TableHead>
+                  <TableHead>WHT Code</TableHead>
+                  <TableHead>Income Type / 1099 Box</TableHead>
+                  <TableHead>Valid From</TableHead>
+                  <TableHead>Valid To</TableHead>
+                  <TableHead className="w-[60px]">Source</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow data-testid="row-wht-0">
+                  <TableCell className="font-medium">{supplier.supplierCountry || "US"}</TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1 text-[#16A34A] text-xs font-medium">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Yes
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-sm">{supplier.whtType || "US 1099"}</TableCell>
+                  <TableCell className="font-mono text-sm">{supplier.whtTaxCode || "W01"}</TableCell>
+                  <TableCell className="text-sm">{supplier.form1099Box || (supplier.form1099Required ? "NEC Box 1" : "—")}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">—</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">—</TableCell>
+                  <TableCell><span className="text-xs text-muted-foreground">ERP</span></TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </>
+        ) : (
+          <div className="flex items-center gap-2 p-3 rounded-md text-sm text-muted-foreground bg-muted/50">
+            <Info className="h-4 w-4 flex-shrink-0" />
+            <span>Withholding Tax does not apply to this supplier.</span>
+          </div>
+        )}
+      </SectionCard>
+
+      <SectionCard title="D. Compliance Status">
+        <div className="grid grid-cols-[1fr_120px_120px_80px] gap-2 pb-1.5 mb-1.5 border-b text-[10px] text-muted-foreground/70 uppercase tracking-wide">
+          <span>Check</span>
+          <span>Status</span>
+          <span>Last Checked</span>
+          <span className="text-right">Source</span>
+        </div>
+        <div className="space-y-0">
+          {[
+            { check: "Sanctions Screening", status: "clear", icon: ShieldCheck, color: "#16A34A", label: "Clear", lastChecked: "Apr 28, 2026", source: "Alevate" },
+            { check: "Bank Account Verification", status: "verified", icon: CheckCircle2, color: "#16A34A", label: "Verified", lastChecked: "Apr 15, 2026", source: "Alevate" },
+            { check: "Tax ID Verification", status: "verified", icon: CheckCircle2, color: "#16A34A", label: "Verified", lastChecked: "Jan 10, 2026", source: "ERP" },
+            { check: "VAT / GST Validation", status: "verified", icon: CheckCircle2, color: "#16A34A", label: "Validated", lastChecked: "Jan 10, 2026", source: "ERP" },
+            { check: "WHT / 1099 Completeness", status: supplier.whtSubject || supplier.form1099Required ? "complete" : "n_a", icon: supplier.whtSubject || supplier.form1099Required ? CheckCircle2 : Info, color: supplier.whtSubject || supplier.form1099Required ? "#16A34A" : "#9CA3AF", label: supplier.whtSubject || supplier.form1099Required ? "Complete" : "N/A", lastChecked: supplier.whtSubject || supplier.form1099Required ? "Mar 1, 2026" : "—", source: "Alevate" },
+            { check: "DUNS / D&B", status: "not_linked", icon: AlertTriangle, color: "#F59E0B", label: "Not Linked", lastChecked: "—", source: "—" },
+          ].map((item, idx) => {
+            const ItemIcon = item.icon;
+            return (
+              <div key={idx} className="grid grid-cols-[1fr_120px_120px_80px] gap-2 items-center py-2.5 border-b last:border-0 text-sm" data-testid={`row-compliance-${idx}`}>
+                <span className="font-medium">{item.check}</span>
+                <div className="flex items-center gap-1.5">
+                  <ItemIcon className="h-3.5 w-3.5 flex-shrink-0" style={{ color: item.color }} />
+                  <span className="font-medium text-xs" style={{ color: item.color }}>{item.label}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">{item.lastChecked}</span>
+                <span className="text-xs text-muted-foreground text-right">{item.source}</span>
+              </div>
+            );
+          })}
         </div>
       </SectionCard>
     </div>
   );
 }
 
-function PortalTab({ supplier, toast, portalStatus, portalUsers, portalCommLog, onDeactivate, onReactivate, onSendInvitation, onResendInvitation, onCancelInvitation, onInviteUser, onRevokeUser, onSendMessage, deactivationInfo }: {
+function PortalTab({ supplier, toast, portalStatus, portalUsers, portalCommLog, onDeactivate, onReactivate, onSendInvitation, onResendInvitation, onCancelInvitation, onInviteUser, onRevokeUser, onSendMessage, deactivationInfo, isEditing, editData, updateField }: {
   supplier: SupplierData;
   toast: ReturnType<typeof useToast>["toast"];
   portalStatus: string;
@@ -4131,6 +4198,9 @@ function PortalTab({ supplier, toast, portalStatus, portalUsers, portalCommLog, 
   onRevokeUser: (idx: number) => void;
   onSendMessage: () => void;
   deactivationInfo: { date: string; by: string; reason: string };
+  isEditing: boolean;
+  editData: EditableSupplierFields | null;
+  updateField: <K extends keyof EditableSupplierFields>(field: K, value: EditableSupplierFields[K]) => void;
 }) {
   const status = portalStatus;
 
@@ -4317,10 +4387,57 @@ function PortalTab({ supplier, toast, portalStatus, portalUsers, portalCommLog, 
       </div>
 
       <div className="order-3 lg:order-3 lg:col-start-1">
-        <SectionCard title="Invoice Submission Preferences">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-            <ReadOnlyField label="Submission Method" value={supplier.invoiceSubmissionMethod} />
-            <ReadOnlyField label="Preferred Format" value={supplier.preferredInvoiceFormat} />
+        <SectionCard title="Invoice Preferences" editMode={isEditing}>
+          <div className="mb-3 flex items-start gap-2 p-3 rounded-md bg-secondary/40 text-xs text-muted-foreground">
+            <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
+            <span>Invoice Preferences are managed in Alevate and do not sync back to ERP. Use the Edit button to update these values.</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+            {isEditing && editData ? (
+              <>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs text-muted-foreground">Invoice Submission Method</span>
+                  <Select
+                    value={editData.invoiceSubmissionMethod}
+                    onValueChange={(val) => updateField("invoiceSubmissionMethod", val)}
+                  >
+                    <SelectTrigger data-testid="select-invoice-method">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="EDI">EDI</SelectItem>
+                      <SelectItem value="Portal">Portal</SelectItem>
+                      <SelectItem value="Email">Email</SelectItem>
+                      <SelectItem value="API">API</SelectItem>
+                      <SelectItem value="Paper">Paper</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs text-muted-foreground">Preferred Invoice Format</span>
+                  <Select
+                    value={editData.preferredInvoiceFormat}
+                    onValueChange={(val) => updateField("preferredInvoiceFormat", val)}
+                  >
+                    <SelectTrigger data-testid="select-invoice-format">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PDF">PDF</SelectItem>
+                      <SelectItem value="PEPPOL">PEPPOL</SelectItem>
+                      <SelectItem value="X12 810">X12 810</SelectItem>
+                      <SelectItem value="UBL">UBL</SelectItem>
+                      <SelectItem value="CSV">CSV</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            ) : (
+              <>
+                <ReadOnlyField label="Invoice Submission Method" value={supplier.invoiceSubmissionMethod} />
+                <ReadOnlyField label="Preferred Invoice Format" value={supplier.preferredInvoiceFormat} />
+              </>
+            )}
             <ReadOnlyField label="Accounting Clerk Email" value={supplier.accountingClerkEmail} />
             <ReadOnlyField label="Invoice Currency" value={supplier.purchaseOrderCurrency} />
           </div>
