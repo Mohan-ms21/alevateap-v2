@@ -2193,9 +2193,9 @@ export default function SupplierProfile() {
     setDeletingContactIndex(null);
   };
 
-  const handleAddVAT = (country: string, vatNumber: string) => {
-    setVatAccounts(prev => [...prev, { supplierCountry: country, vatRegistrationNumber: vatNumber, source: "alevate" as const }]);
-    toast({ title: "VAT account added" });
+  const handleAddVAT = (country: string, vatNumber: string, registrationType?: string, verificationStatus?: string, validFrom?: string, validTo?: string) => {
+    setVatAccounts(prev => [...prev, { supplierCountry: country, vatRegistrationNumber: vatNumber, registrationType, verificationStatus: verificationStatus || "pending", validFrom, validTo, source: "alevate" as const }]);
+    toast({ title: "VAT registration added" });
   };
 
   const addCommLogEntry = (event: string, sentTo: string) => {
@@ -2891,47 +2891,98 @@ function DeleteContactDialog({ isOpen, onClose, onConfirm, contactName }: {
 function AddVATAccountModal({ isOpen, onClose, onSave }: {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (country: string, vatNumber: string) => void;
+  onSave: (country: string, vatNumber: string, registrationType?: string, verificationStatus?: string, validFrom?: string, validTo?: string) => void;
 }) {
   const [country, setCountry] = useState("");
   const [vatNumber, setVatNumber] = useState("");
+  const [registrationType, setRegistrationType] = useState("");
+  const [verificationStatus, setVerificationStatus] = useState("pending");
+  const [validFrom, setValidFrom] = useState("");
+  const [validTo, setValidTo] = useState("");
 
   useEffect(() => {
     if (isOpen) {
       setCountry("");
       setVatNumber("");
+      setRegistrationType("");
+      setVerificationStatus("pending");
+      setValidFrom("");
+      setValidTo("");
     }
   }, [isOpen]);
 
   const handleSubmit = () => {
     if (country.trim() && vatNumber.trim()) {
-      onSave(country.trim(), vatNumber.trim());
+      onSave(country.trim(), vatNumber.trim(), registrationType || undefined, verificationStatus || undefined, validFrom || undefined, validTo || undefined);
       onClose();
     }
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="sm:max-w-[420px]">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Add VAT Account</DialogTitle>
+          <DialogTitle>Add VAT / GST Registration</DialogTitle>
           <DialogDescription>
-            Add a supplemental VAT registration. This entry will be managed by Alevate and will not sync back to your ERP.
+            Add a supplemental VAT / GST registration. This entry will be managed by Alevate and will not sync back to your ERP.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <Label>Country <span className="text-destructive">*</span></Label>
-            <Input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Germany" data-testid="input-vat-country" />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Country <span className="text-destructive">*</span></Label>
+              <Input value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. DE" data-testid="input-vat-country" />
+            </div>
+            <div className="space-y-2">
+              <Label>Registration Type</Label>
+              <Select value={registrationType} onValueChange={setRegistrationType}>
+                <SelectTrigger data-testid="select-vat-type">
+                  <SelectValue placeholder="Select type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="VAT">VAT</SelectItem>
+                  <SelectItem value="GST">GST</SelectItem>
+                  <SelectItem value="JCT">JCT (Japan)</SelectItem>
+                  <SelectItem value="TIN/EIN">TIN / EIN</SelectItem>
+                  <SelectItem value="RFC">RFC (Mexico)</SelectItem>
+                  <SelectItem value="GST/HST">GST / HST (Canada)</SelectItem>
+                  <SelectItem value="Other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
           <div className="space-y-2">
-            <Label>VAT Registration Number <span className="text-destructive">*</span></Label>
+            <Label>Registration Number <span className="text-destructive">*</span></Label>
             <Input value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="e.g. DE123456789" data-testid="input-vat-number" />
+          </div>
+          <div className="space-y-2">
+            <Label>Verification Status</Label>
+            <Select value={verificationStatus} onValueChange={setVerificationStatus}>
+              <SelectTrigger data-testid="select-vat-status">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="verified">Verified</SelectItem>
+                <SelectItem value="pending">Pending</SelectItem>
+                <SelectItem value="unverified">Unverified</SelectItem>
+                <SelectItem value="expired">Expired</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Valid From</Label>
+              <Input type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} data-testid="input-vat-valid-from" />
+            </div>
+            <div className="space-y-2">
+              <Label>Valid To <span className="text-xs text-muted-foreground">(optional)</span></Label>
+              <Input type="date" value={validTo} onChange={(e) => setValidTo(e.target.value)} data-testid="input-vat-valid-to" />
+            </div>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!country.trim() || !vatNumber.trim()} data-testid="button-save-vat">Add VAT Account</Button>
+          <Button onClick={handleSubmit} disabled={!country.trim() || !vatNumber.trim()} data-testid="button-save-vat">Add Registration</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -3339,7 +3390,7 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Company Code</TableHead>
+                <TableHead>Entity Code</TableHead>
                 <TableHead>Entity Name</TableHead>
                 <TableHead>ERP</TableHead>
                 <TableHead>Active</TableHead>
@@ -3617,15 +3668,31 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
           <div>
             <div className="flex items-center justify-between mb-3">
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Address</h4>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground" onClick={copyAddress} data-testid="button-copy-address">
-                    <Copy className="h-3.5 w-3.5 mr-1" />
-                    Copy Address
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent className="text-xs">Copy full address to clipboard</TooltipContent>
-              </Tooltip>
+              <div className="flex items-center gap-1">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-muted-foreground" onClick={copyAddress} data-testid="button-copy-address">
+                      <Copy className="h-3.5 w-3.5 mr-1" />
+                      Copy Address
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="text-xs">Copy full address to clipboard</TooltipContent>
+                </Tooltip>
+                {(() => {
+                  const parts = [supplier.houseNumber, supplier.streetName, supplier.supplierCityName, supplier.regionCode, supplier.postalCode, countryNames[supplier.supplierCountry] || supplier.supplierCountry].filter(Boolean);
+                  if (parts.length < 3) return null;
+                  const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(parts.join(", "))}`;
+                  return (
+                    <Button variant="ghost" size="sm" className="text-xs h-7 px-2 text-[#1F84FF]" asChild data-testid="button-open-maps">
+                      <a href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                        <MapPin className="h-3.5 w-3.5 mr-1" />
+                        Open in Google Maps
+                        <ExternalLink className="h-3 w-3 ml-1" />
+                      </a>
+                    </Button>
+                  );
+                })()}
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
               <LockedField label="Building / Number" value={supplier.houseNumber} erp={supplier.sourceSystem} />
@@ -3930,7 +3997,10 @@ function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, o
                     <p className="text-xs text-muted-foreground">{contact.contactType}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  {contact.isPrimary && (
+                    <Badge variant="outline" className="text-[10px] border-[#FA1468] text-[#FA1468] no-default-hover-elevate no-default-active-elevate" data-testid={`badge-primary-${idx}`}>Primary</Badge>
+                  )}
                   {!isErp && (
                     <Badge variant="secondary" className="text-[10px]" data-testid={`badge-alevate-${idx}`}>Alevate</Badge>
                   )}
@@ -4024,7 +4094,7 @@ function FieldRow({ label, value }: { label: string; value: React.ReactNode }) {
 function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { supplier: SupplierData; vatAccounts: VatAccount[]; onAddVAT: () => void; onDeleteVAT: (idx: number) => void }) {
   return (
     <div className="space-y-6">
-      <SectionCard title="A. Tax Identification">
+      <SectionCard title="Tax Identification">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3">
           <LockedField label="Tax ID Type" value="TIN" erp={supplier.sourceSystem} />
           <LockedField label="Tax Number 1" value={supplier.taxNumber1} erp={supplier.sourceSystem} />
@@ -4033,7 +4103,7 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
         </div>
       </SectionCard>
 
-      <SectionCard title="B. VAT / GST Registrations">
+      <SectionCard title="VAT / GST Registrations">
         {vatAccounts.length > 0 ? (
           <Table>
             <TableHeader>
@@ -4102,7 +4172,7 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
         </div>
       </SectionCard>
 
-      <SectionCard title="C. Withholding Tax (WHT)">
+      <SectionCard title="Withholding Tax (WHT)">
         {supplier.whtSubject || supplier.form1099Required ? (
           <>
             <div className="flex items-center gap-2 p-3 rounded-md mb-4 text-sm bg-amber-50 dark:bg-amber-900/10 border border-[#F59E0B]">
@@ -4148,7 +4218,7 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
         )}
       </SectionCard>
 
-      <SectionCard title="D. Compliance Status">
+      <SectionCard title="Compliance Status">
         <div className="grid grid-cols-[1fr_120px_120px_80px] gap-2 pb-1.5 mb-1.5 border-b text-[10px] text-muted-foreground/70 uppercase tracking-wide">
           <span>Check</span>
           <span>Status</span>
