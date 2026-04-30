@@ -12,3 +12,9 @@ id = "lLOpRAnaE-jOZ70k2z19C"
 uri = "file://JIRA_EPIC_GlobalSettings.md"
 type = "text"
 title = "JIRA Epic — Settings: Global Settings Page"
+
+[[outputs]]
+id = "hwlRKlazbin9LNCU4_VA7"
+uri = "file://JIRA/PRD/ALEVATE_AP_PRODUCT_PROMPT.md"
+type = "text"
+title = "Alevate AP — Product Brainstorming Prompt"
