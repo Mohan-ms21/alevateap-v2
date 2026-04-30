@@ -2473,7 +2473,7 @@ export default function SupplierProfile() {
       </div>
 
       <div className="flex-1 p-6">
-        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} onTrustChange={handleTrustDropdownChange} internalNotes={internalNotes} onAddNote={handleAddNote} />}
+        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} onTrustChange={handleTrustDropdownChange} internalNotes={internalNotes} onAddNote={handleAddNote} portalStatus={portalStatus} />}
         {activeTab === "identity" && (
           <IdentityTab
             supplier={supplier}
@@ -2777,9 +2777,11 @@ function AddContactModal({ isOpen, onClose, onSave, editingContact }: {
                 <SelectTrigger data-testid="select-contact-type"><SelectValue placeholder="Select type" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="AP Contact">AP Contact</SelectItem>
-                  <SelectItem value="Sales Contact">Sales Contact</SelectItem>
-                  <SelectItem value="Primary Contact">Primary Contact</SelectItem>
+                  <SelectItem value="Payment Contact">Payment Contact</SelectItem>
                   <SelectItem value="Tax Contact">Tax Contact</SelectItem>
+                  <SelectItem value="Sales Contact">Sales Contact</SelectItem>
+                  <SelectItem value="Escalation Contact">Escalation Contact</SelectItem>
+                  <SelectItem value="Primary Contact">Primary Contact</SelectItem>
                   <SelectItem value="Other">Other</SelectItem>
                 </SelectContent>
               </Select>
@@ -3222,15 +3224,48 @@ function KpiTile({ label, value, sub, valueColor, badge }: { label: string; valu
   );
 }
 
-function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAddNote }: { supplier: SupplierData; trustScore: string; onTrustChange: (v: string) => void; internalNotes: { text: string; author: string; date: string }[]; onAddNote: (text: string) => void }) {
+function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAddNote, portalStatus }: {
+  supplier: SupplierData;
+  trustScore: string;
+  onTrustChange: (v: string) => void;
+  internalNotes: { text: string; author: string; date: string }[];
+  onAddNote: (text: string) => void;
+  portalStatus: string;
+}) {
+  const portalStatusLabel =
+    portalStatus === "registered" || portalStatus === "active" ? "Active"
+    : portalStatus === "invited" ? "Invitation Sent"
+    : portalStatus === "deactivated" ? "Deactivated"
+    : "Not Invited";
+
+  const intelligenceItems: { icon: typeof CheckCircle2; color: string; text: string; severity: "green" | "amber" | "red" | "neutral" }[] = [
+    supplier.unusedCredits > 0
+      ? { icon: AlertTriangle, color: "#F59E0B", text: `Unused credits: ${formatCurrency(supplier.unusedCredits)} across 2 invoices`, severity: "amber" }
+      : { icon: CheckCircle2, color: "#16A34A", text: "No unused credits outstanding", severity: "green" },
+    supplier.bankChangedFlag
+      ? { icon: AlertTriangle, color: "#E53935", text: "Bank details changed recently — verify before processing payments", severity: "red" }
+      : { icon: CheckCircle2, color: "#16A34A", text: "Bank details stable — no recent changes", severity: "green" },
+    supplier.riskScore < 40
+      ? { icon: AlertTriangle, color: "#E53935", text: `High risk score (${supplier.riskScore}) — requires attention`, severity: "red" }
+      : supplier.riskScore < 70
+        ? { icon: AlertTriangle, color: "#F59E0B", text: `Medium risk score (${supplier.riskScore}) — monitor closely`, severity: "amber" }
+        : { icon: CheckCircle2, color: "#16A34A", text: `Low risk score (${supplier.riskScore}) — no concerns`, severity: "green" },
+    { icon: AlertTriangle, color: "#F59E0B", text: "2 invoice exceptions in the last 90 days", severity: "amber" },
+    portalStatus === "registered" || portalStatus === "active"
+      ? { icon: CheckCircle2, color: "#16A34A", text: "Supplier Portal registered and active", severity: "green" }
+      : portalStatus === "invited"
+        ? { icon: AlertTriangle, color: "#F59E0B", text: "Portal invitation pending — supplier not yet registered", severity: "amber" }
+        : { icon: Info, color: "#6B7280", text: "Supplier not yet invited to Alevate Portal", severity: "neutral" },
+    { icon: ShieldCheck, color: "#16A34A", text: "No active compliance issues", severity: "green" },
+  ];
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_0.54fr] gap-5">
       <div className="flex flex-col gap-5">
-        <SectionCard title="Supplier Identity">
+        <SectionCard title="Supplier Summary">
           <FieldGrid
             fields={[
-              { label: "Legal Name", value: supplier.supplierNameLine1, locked: true },
-              { label: "Trading Name", value: supplier.supplierNameLine2 || "\u2014" },
+              { label: "Legal Name", value: supplier.supplierNameLine1 },
               { label: "Supplier Number", value: (
                 <span className="flex items-center gap-1.5">
                   <span className="font-mono">{supplier.supplierNumber}</span>
@@ -3243,62 +3278,74 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                     <TooltipContent>Copy to clipboard</TooltipContent>
                   </Tooltip>
                 </span>
-              ), mono: false },
-              { label: "Account Group", value: supplier.supplierAccountGroup, locked: true },
-              { label: "Industry", value: supplier.industry, locked: true },
-              { label: "One-Time Supplier", value: supplier.isOneTimeSupplier ? "Yes" : "No" },
-              { label: "Head Office", value: supplier.headOfficeNumber || "\u2014" },
+              )},
+              { label: "ERP System", value: <ErpBadge erp={supplier.sourceSystem} /> },
+              { label: "Country", value: countryNames[supplier.supplierCountry] ? `${countryNames[supplier.supplierCountry]} (${supplier.supplierCountry})` : supplier.supplierCountry },
+              { label: "Status", value: <StatusBadge status={supplier.status} /> },
+              { label: "Supplier Category", value: <VendorCategoryBadge category={supplier.vendorCategory} /> },
+              { label: "Portal Status", value: (
+                <span className={`text-sm font-medium ${
+                  portalStatus === "registered" || portalStatus === "active" ? "text-[#16A34A]"
+                  : portalStatus === "invited" ? "text-[#F59E0B]"
+                  : portalStatus === "deactivated" ? "text-[#E53935]"
+                  : "text-muted-foreground"
+                }`}>{portalStatusLabel}</span>
+              )},
+              { label: "Last Synced", value: supplier.memberSince ? `Member since ${supplier.memberSince}` : "—" },
             ]}
           />
         </SectionCard>
 
-        <SectionCard title="Address">
-          <div className="text-sm text-foreground space-y-0.5">
-            <p>{supplier.houseNumber} {supplier.streetName || ""}</p>
-            {supplier.district && <p>{supplier.district}, {supplier.supplierCityName} {supplier.postalCode}</p>}
-            {!supplier.district && <p>{supplier.supplierCityName}, {supplier.regionCode} {supplier.postalCode}</p>}
-            <p>{countryNames[supplier.supplierCountry] || supplier.supplierCountry} ({supplier.supplierCountry})</p>
-          </div>
-          <a href={`https://maps.google.com/?q=${encodeURIComponent(`${supplier.houseNumber} ${supplier.streetName || ""} ${supplier.supplierCityName} ${supplier.supplierCountry}`)}`} target="_blank" rel="noopener noreferrer" className="text-[hsl(var(--link))] text-sm flex items-center gap-1 mt-2 hover:underline" data-testid="link-open-maps">
-            <MapPin className="h-3.5 w-3.5" /> Open in Maps
-          </a>
-        </SectionCard>
-
         <SectionCard title="Entity Assignments">
-          <p className="text-sm text-muted-foreground mb-3">Active in {supplier.companyCodes.length} entities</p>
+          <p className="text-sm text-muted-foreground mb-3">Active in {supplier.companyCodes.length} {supplier.companyCodes.length === 1 ? "entity" : "entities"}</p>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Entity</TableHead>
+                <TableHead>Company Code</TableHead>
+                <TableHead>Entity Name</TableHead>
                 <TableHead>ERP</TableHead>
+                <TableHead>Active</TableHead>
                 <TableHead>Role</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {supplier.companyCodes.map((cc, i) => (
                 <TableRow key={cc.companyCode}>
-                  <TableCell>
-                    <span className="font-medium">{cc.companyCode}</span>
-                    <span className="text-muted-foreground ml-1.5">&middot; {cc.entityName}</span>
-                  </TableCell>
+                  <TableCell className="font-medium font-mono text-sm">{cc.companyCode}</TableCell>
+                  <TableCell>{cc.entityName}</TableCell>
                   <TableCell><ErpBadge erp={cc.erp} /></TableCell>
-                  <TableCell>{i === 0 ? "Primary" : "Secondary"}</TableCell>
+                  <TableCell>
+                    {cc.active
+                      ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                      : <span className="text-muted-foreground text-sm">—</span>
+                    }
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-sm text-muted-foreground">{i === 0 ? "Primary" : "Secondary"}</span>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </SectionCard>
 
-        <SectionCard title="Payment Configuration">
-          <FieldGrid
-            fields={[
-              { label: "Payment Terms", value: `${supplier.companyCodes[0]?.paymentTermCode || "\u2014"} \u2014 Net 30 Days`, locked: true },
-              { label: "Payment Method", value: supplier.companyCodes[0]?.paymentMethodID || "\u2014", locked: true },
-              { label: "Default Currency", value: supplier.purchaseOrderCurrency },
-              { label: "Payment Block", value: supplier.companyCodes[0]?.paymentBlockIndicator === "Y" ? "Blocked" : "None", locked: true },
-              { label: "Reconciliation Account", value: supplier.reconciliationAccount || "\u2014", locked: true },
-            ]}
-          />
+        <SectionCard title="Supplier Intelligence">
+          <div className="space-y-2.5">
+            {intelligenceItems.map((item, idx) => {
+              const ItemIcon = item.icon;
+              const bgColor =
+                item.severity === "red" ? "bg-red-50 dark:bg-red-900/10"
+                : item.severity === "amber" ? "bg-amber-50 dark:bg-amber-900/10"
+                : item.severity === "green" ? "bg-green-50 dark:bg-green-900/10"
+                : "bg-muted/40";
+              return (
+                <div key={idx} className={`flex items-center gap-2.5 px-3 py-2 rounded-md ${bgColor}`} data-testid={`intelligence-item-${idx}`}>
+                  <ItemIcon className="h-4 w-4 flex-shrink-0" style={{ color: item.color }} />
+                  <span className="text-sm">{item.text}</span>
+                </div>
+              );
+            })}
+          </div>
         </SectionCard>
       </div>
 
@@ -3307,11 +3354,39 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
           <RiskScoreGauge score={supplier.riskScore} />
           <Separator className="my-4" />
           <div className="grid grid-cols-2 gap-4">
+            <div className="text-center">
+              <p className="text-lg font-semibold text-foreground">{formatCurrency(supplier.spendYtd)}</p>
+              <p className="text-xs text-muted-foreground">Spend YTD</p>
+            </div>
+            <div className="text-center">
+              <p className="text-lg font-semibold text-foreground">{supplier.matchRate}%</p>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <p className="text-xs text-muted-foreground cursor-help inline-flex items-center gap-0.5">
+                    Match Rate <Info className="h-3 w-3" />
+                  </p>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[200px] text-xs">Percentage of invoices that matched POs or contracts automatically in the last 90 days.</TooltipContent>
+              </Tooltip>
+            </div>
             <MiniStat label="Invoice Count YTD" value={String(supplier.invoiceCountYtd)} />
             <MiniStat label="Avg Invoice Value" value={formatCurrency(supplier.avgInvoiceValue)} />
             <MiniStat label="On-Time Payment" value={`${supplier.onTimePaymentRate}%`} />
             <MiniStat label="Days to Approval" value={String(supplier.avgDaysToApproval)} />
           </div>
+          {supplier.unusedCredits > 0 && (
+            <div className="mt-4 flex items-center gap-2 px-3 py-2 rounded-md bg-amber-50 dark:bg-amber-900/10">
+              <AlertTriangle className="h-3.5 w-3.5 text-[#F59E0B] flex-shrink-0" />
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-xs cursor-help">
+                    Unused Credits: <span className="font-semibold text-[#F59E0B]">{formatCurrency(supplier.unusedCredits)}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-[200px] text-xs">Credit memos not yet applied to outstanding invoices.</TooltipContent>
+              </Tooltip>
+            </div>
+          )}
         </SectionCard>
 
         <SectionCard title="Supplier Trust">
@@ -3320,10 +3395,7 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
               <span className="text-sm font-medium text-foreground">
                 {trustScore === "high" ? "High" : trustScore === "medium" ? "Medium" : "Low"}
               </span>
-              <Select
-                value={trustScore}
-                onValueChange={onTrustChange}
-              >
+              <Select value={trustScore} onValueChange={onTrustChange}>
                 <SelectTrigger className="w-[140px]" data-testid="select-trust-override">
                   <SelectValue />
                 </SelectTrigger>
@@ -3335,7 +3407,14 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
               </Select>
             </div>
             <TrustScorePill level={trustScore} />
-            <p className="text-[11px] text-muted-foreground">Manual override &mdash; use dropdown to adjust trust score</p>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <p className="text-[11px] text-muted-foreground cursor-help">
+                  Trust Score reflects supplier reliability based on payment history, account stability, and exception rate. Distinct from Risk Score.
+                </p>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-[220px] text-xs">Risk Score = operational/fraud/compliance risk. Trust Score = supplier reliability over time.</TooltipContent>
+            </Tooltip>
             <div className="mt-2 space-y-2 text-sm">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
@@ -3605,7 +3684,12 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
 }) {
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
-      <h2 className="text-lg font-semibold text-foreground">Bank Accounts</h2>
+      <div className="flex items-start gap-3 p-3 rounded-md bg-muted/50 border border-[hsl(var(--card-border))]" data-testid="banner-managed-in-erp">
+        <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+        <p className="text-sm text-muted-foreground">
+          Bank accounts are managed in <span className="font-medium text-foreground">{supplier.sourceSystem}</span>. All banking data shown here is read-only and synced from your ERP. To update banking details, make changes in {supplier.sourceSystem} — they will appear in Alevate on the next scheduled sync.
+        </p>
+      </div>
 
       {supplier.bankChangedFlag && !bankChangeAcknowledged && (
         <div className="flex items-start gap-3 p-3 rounded-md bg-[#FEF3C7] border border-[#F59E0B] dark:bg-amber-900/20 dark:border-amber-700" data-testid="banner-bank-changed">
@@ -3634,9 +3718,9 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
             <Card key={bank.supplierBankID} data-testid={`card-bank-${bank.supplierBankID}`}>
               <CardContent className="p-5">
                 <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <Lock className="h-4 w-4 text-muted-foreground" />
-                    <Building2 className="h-5 w-5 text-muted-foreground" />
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                    <Building2 className="h-5 w-5 text-muted-foreground flex-shrink-0" />
                     <span className="font-semibold text-foreground">{bank.bankName}</span>
                     {bank.isPrimary && (
                       <Badge className="bg-[#16A34A] text-white border-0" data-testid="badge-primary-bank">Primary</Badge>
@@ -3644,6 +3728,13 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
                     {bank.bankChangedFlag && (
                       <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-0">Changed</Badge>
                     )}
+                    <Badge
+                      className="no-default-hover-elevate no-default-active-elevate border-0 text-[10px]"
+                      style={{ backgroundColor: bank.bankChangedFlag ? "#FEF3C7" : "#D1FAE5", color: bank.bankChangedFlag ? "#B45309" : "#065F46" }}
+                      data-testid={`badge-bank-verification-${bank.supplierBankID}`}
+                    >
+                      {bank.bankChangedFlag ? "Changed in ERP" : "Verified"}
+                    </Badge>
                   </div>
                 </div>
 
@@ -3711,46 +3802,52 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
         })
       )}
 
-      {supplier.vatAccounts.length > 0 && (
-        <SectionCard title="VAT Registration Accounts">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8"></TableHead>
-                <TableHead>Country</TableHead>
-                <TableHead>VAT Registration Number</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {supplier.vatAccounts.map((vat, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <span className="cursor-default"><Lock className="h-3.5 w-3.5 text-muted-foreground" /></span>
-                      </TooltipTrigger>
-                      <TooltipContent className="text-xs">Managed in {supplier.sourceSystem}</TooltipContent>
-                    </Tooltip>
-                  </TableCell>
-                  <TableCell>{vat.supplierCountry}</TableCell>
-                  <TableCell className="font-mono">{vat.vatRegistrationNumber}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </SectionCard>
-      )}
+      <SectionCard title="Bank Change History">
+        <div className="space-y-3" data-testid="bank-change-history">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">Last Changed Date</span>
+              <span className="text-sm text-foreground">{supplier.bankChangedFlag ? "Mar 15, 2025" : "—"}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">Changed In</span>
+              <span className="text-sm text-foreground">{supplier.bankChangedFlag ? supplier.sourceSystem : "—"}</span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">Verification Status</span>
+              <span className="text-sm text-foreground">
+                {supplier.bankChangedFlag ? (
+                  <span className="text-[#F59E0B] font-medium">Pending Verification</span>
+                ) : (
+                  <span className="text-[#16A34A] font-medium">Verified</span>
+                )}
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">Reviewed By</span>
+              <span className="text-sm text-foreground">{supplier.bankChangedFlag ? "Pending reviewer assignment" : "AP Team"}</span>
+            </div>
+          </div>
+          {supplier.bankChangedFlag && (
+            <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 mt-2">
+              <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
+              <span>Bank details were recently updated in {supplier.sourceSystem}. Review and verify before processing any payments to this supplier.</span>
+            </div>
+          )}
+        </div>
+      </SectionCard>
     </div>
   );
 }
 
 const contactTypeColors: Record<string, string> = {
-  Finance: "#04999A",
-  AP: "#2E9B9B",
-  Sales: "#E35284",
-  Legal: "#8647A7",
-  Operations: "#1E4C4F",
-  IT: "#948BB5",
+  "AP Contact": "#2E9B9B",
+  "Payment Contact": "#1F84FF",
+  "Tax Contact": "#8647A7",
+  "Sales Contact": "#E35284",
+  "Escalation Contact": "#E53935",
+  "Primary Contact": "#04999A",
+  "Other": "#6B7280",
 };
 
 function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, onDeleteContact }: {
@@ -3769,6 +3866,11 @@ function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, o
           <Plus className="h-4 w-4 mr-1.5" />
           Add Contact
         </Button>
+      </div>
+
+      <div className="flex items-start gap-2 p-3 rounded-md bg-muted/50 border border-[hsl(var(--card-border))] text-xs text-muted-foreground" data-testid="banner-contacts-info">
+        <Info className="h-3.5 w-3.5 flex-shrink-0 mt-0.5" />
+        <span>ERP contacts are synced from <span className="font-medium text-foreground">{supplier.sourceSystem}</span> and are read-only. Alevate contacts are managed locally and do not update the ERP.</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -4362,11 +4464,24 @@ const activityEventConfig: Record<string, { icon: typeof FileText; color: string
   exception_resolved: { icon: ShieldCheck, color: "#16A34A" },
   portal_invitation: { icon: Mail, color: "#1F84FF" },
   portal_registered: { icon: UserCheck, color: "#16A34A" },
-  bank_changed: { icon: Landmark, color: "#F59E0B" },
+  portal_deactivated: { icon: Ban, color: "#E53935" },
+  bank_changed: { icon: Landmark, color: "#E53935" },
   vendor_blocked: { icon: Lock, color: "#E53935" },
+  vendor_unblocked: { icon: CheckCircle2, color: "#16A34A" },
+  tax_verification_failed: { icon: AlertTriangle, color: "#E53935" },
+  sanctions_failed: { icon: AlertTriangle, color: "#E53935" },
+  compliance: { icon: ShieldCheck, color: "#8647A7" },
   manual_edit: { icon: Pencil, color: "#666F7F" },
   erp_sync: { icon: RefreshCw, color: "#666F7F" },
 };
+
+const HIGH_RISK_EVENT_TYPES = new Set([
+  "bank_changed",
+  "vendor_blocked",
+  "tax_verification_failed",
+  "sanctions_failed",
+  "portal_deactivated",
+]);
 
 function ActivityTab({ supplier }: { supplier: SupplierData }) {
   const [dateRange, setDateRange] = useState("90d");
@@ -4448,7 +4563,9 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
           <option value="invoice_received">Invoice</option>
           <option value="exception_raised">Exception</option>
           <option value="portal_invitation">Portal</option>
-          <option value="erp_sync">System</option>
+          <option value="erp_sync">ERP Sync</option>
+          <option value="bank_changed">Banking</option>
+          <option value="compliance">Compliance</option>
           <option value="manual_edit">Manual</option>
         </select>
       </div>
@@ -4457,11 +4574,14 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
         {visibleActivity.map((event, idx) => {
           const config = activityEventConfig[event.type] || { icon: Info, color: "#666F7F" };
           const EventIcon = config.icon;
+          const isHighRisk = HIGH_RISK_EVENT_TYPES.has(event.type);
 
           return (
             <div
               key={idx}
-              className="flex items-start gap-3 py-3 border-b last:border-0"
+              className={`flex items-start gap-3 py-3 border-b last:border-0 ${
+                isHighRisk ? "bg-red-50 dark:bg-red-900/10 px-2" : ""
+              }`}
               data-testid={`activity-item-${idx}`}
             >
               <div
@@ -4471,9 +4591,19 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
                 <EventIcon className="h-4 w-4" style={{ color: config.color }} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium" data-testid={`text-activity-title-${idx}`}>
-                  {event.title}
-                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-medium" data-testid={`text-activity-title-${idx}`}>
+                    {event.title}
+                  </p>
+                  {isHighRisk && (
+                    <Badge
+                      className="no-default-hover-elevate no-default-active-elevate text-[10px] border-0"
+                      style={{ backgroundColor: "#FEE2E2", color: "#991B1B" }}
+                    >
+                      High Risk
+                    </Badge>
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground mt-0.5">{event.detail}</p>
               </div>
               <span className="text-xs text-muted-foreground flex-shrink-0 whitespace-nowrap">

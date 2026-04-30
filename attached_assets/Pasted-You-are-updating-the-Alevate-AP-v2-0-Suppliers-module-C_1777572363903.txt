@@ -1,0 +1,306 @@
+You are updating the Alevate AP v2.0 Suppliers module.
+
+Context:
+The Suppliers module is the Vendor Master management hub. Supplier/vendor data is imported from the customer’s ERP and is ERP-owned. Alevate AP supports multi-ERP customers, so supplier records may come from SAP, Oracle, NetSuite, Dynamics, or future ERPs. Alevate AP should not behave like the master-data editor for ERP-owned fields. Only Alevate-owned operational fields should be editable.
+
+Reference current implementation:
+- Suppliers list: client/src/pages/Suppliers.tsx
+- Supplier profile: client/src/pages/SupplierProfile.tsx
+- Current module has two views: Supplier List and Supplier 360 Profile.
+- ERP-owned fields are read-only with lock indicators.
+- Only these fields should remain editable in Alevate:
+  1. vendorCategory
+  2. invoiceSubmissionMethod
+  3. preferredInvoiceFormat
+
+Goal:
+Clean up duplicate supplier fields and simplify the Supplier 360 profile so it is enterprise-ready, ERP-agnostic, and aligned to the principle “ERP is master of record.”
+
+Main UX cleanup:
+1. Remove duplication between Overview and Identity tabs.
+2. Keep Overview as an executive summary only.
+3. Keep Identity as the detailed ERP master-data view.
+4. Keep Banking as bank/payment-sensitive information only.
+5. Keep Tax & Compliance as tax/compliance information only.
+6. Keep Contacts as contact management only.
+7. Keep Activity as the audit/event timeline only.
+
+Required changes:
+
+A. Supplier Profile — Overview Tab
+
+Change Overview to show only summary/actionable sections:
+
+1. Supplier Summary Card
+Show:
+- Legal name
+- Supplier number
+- ERP system
+- Country
+- Status
+- Supplier category
+- Portal status
+- Last synced timestamp
+
+Do NOT repeat full address, tax numbers, detailed payment terms, bank fields, or full identity fields here.
+
+2. Performance & Risk Summary
+Keep:
+- Spend YTD
+- Risk score
+- Match rate
+- Unused credits
+- Trust score
+- Invoice count YTD
+- On-time payment rate
+- Avg days to approval
+
+Add short explanation text or tooltip for:
+- Risk score
+- Trust score
+- Match rate
+- Unused credits
+
+3. Entity Assignments Summary
+Show only:
+- Company code
+- Entity name
+- ERP
+- Active/inactive
+- Role: Primary / Secondary
+
+Do not repeat payment terms, payment method, payment block here. Those belong in Banking/Payment Configuration or detailed entity view.
+
+4. Supplier Intelligence / Action Required Card
+Add a new card that summarizes operational actions:
+Examples:
+- “Unused credits available: $1,200 across 2 invoices”
+- “Bank details stable”
+- “2 invoice exceptions in last 90 days”
+- “Portal registered”
+- “No compliance issues”
+Use severity indicators: green, amber, red.
+
+B. Supplier Profile — Identity Tab
+
+Identity should become the single source for ERP master-data identity fields.
+
+Keep these ERP-owned read-only fields:
+- Supplier number
+- ERP system
+- Legal name line 1
+- Name line 2
+- Name line 3
+- Account group
+- Industry sector
+- One-time supplier
+- Blocked for posting
+- Head office number
+- Alternative payee
+- Supplier category
+- Phone number
+- Accounting clerk email
+- Default currency
+- Invoice submission method
+- Preferred invoice format
+- Full address fields:
+  - Building / number
+  - Street name
+  - District
+  - City
+  - Region/state
+  - Postal code
+  - PO box
+  - PO box postal code
+  - Country
+
+Keep lock icons/tooltips on ERP-owned fields.
+For Alevate-owned fields, make them editable only in edit mode:
+- Supplier category / vendorCategory
+- Invoice submission method
+- Preferred invoice format
+
+Remove any payment configuration fields from Identity if they are duplicated elsewhere.
+
+C. Supplier Profile — Banking Tab
+
+Banking tab should include only bank/payment-sensitive data.
+
+Keep:
+- Bank accounts
+- Bank name
+- Account holder
+- Masked account number
+- IBAN
+- SWIFT/BIC
+- Bank number
+- Bank country
+- Control key
+- Valid from
+- Primary badge
+- Bank changed flag
+- Request ERP Change button
+
+Add:
+- Bank verification status badge:
+  - Verified
+  - Pending verification
+  - Changed in ERP
+  - Unverified
+- “Managed in ERP” explanation banner at top.
+- Bank change history placeholder section:
+  - Last changed date
+  - Changed in ERP
+  - Verification status
+  - Reviewed by / pending reviewer
+
+Remove VAT Accounts from Banking tab. VAT belongs only in Tax & Compliance.
+
+D. Supplier Profile — Tax & Compliance Tab
+
+Tax & Compliance should be the only place for:
+- Tax ID Type
+- Tax Number 1
+- Tax Number 2
+- VAT Registration
+- VAT Accounts
+- Tax Jurisdiction
+- Purchase Order Currency
+- Withholding Tax
+- 1099 information
+- Sanctions screening
+- Tax ID verification
+- Compliance status
+
+Do not duplicate VAT Accounts in Banking.
+Add clear source labels:
+- ERP
+- Alevate
+- External verification, if applicable
+
+E. Supplier Profile — Contacts Tab
+
+Keep contacts separate.
+
+Required behavior:
+- ERP contacts are read-only with lock icon.
+- Alevate contacts are editable/deletable.
+- Add Contact should create Alevate-owned contacts only.
+
+Update contact types to AP-relevant options:
+- AP Contact
+- Payment Contact
+- Tax Contact
+- Sales Contact
+- Escalation Contact
+- Primary Contact
+- Other
+
+Add helper text:
+“ERP contacts are synced from the ERP. Alevate contacts are managed locally and do not update the ERP.”
+
+F. Supplier Profile — Activity Tab
+
+Keep current activity feed but improve filters:
+- All Events
+- Invoice
+- Exception
+- Portal
+- ERP Sync
+- Banking
+- Compliance
+- Manual
+
+Highlight high-risk events:
+- Bank details changed
+- Supplier blocked/unblocked
+- Tax verification failed
+- Sanctions screening failed
+- Portal deactivated
+
+G. Supplier List Page
+
+Review table columns and avoid unnecessary fields.
+
+Recommended list columns:
+- Supplier Identity
+- Country
+- ERP
+- Entity
+- Primary Contact
+- Tax / VAT ID
+- Portal Status
+- Spend
+- Risk
+- Actions
+
+Add optional hidden/advanced columns later:
+- Bank Status
+- Payment Terms
+- Supplier Status
+- Last Activity
+- Match Rate
+- Unused Credits
+
+Do not overload the default table. Keep it operational and scannable.
+
+H. Field ownership logic
+
+Implement a reusable field rendering pattern:
+
+ERP-owned field:
+- Read-only
+- Lock icon
+- Tooltip: “Managed in {ERP}. Update this field in the ERP. Changes will appear in Alevate after the next sync.”
+
+Alevate-owned field:
+- Editable only in edit mode
+- No ERP lock
+- Audit changes locally
+
+Create or reuse a component such as:
+- ReadOnlyERPField
+- EditableAlevateField
+
+I. Remove / consolidate duplicate fields
+
+Remove these duplications:
+- Address shown in both Overview and Identity → keep full address only in Identity; show only country/city summary in Overview if needed.
+- Entity assignments shown in both Overview and Identity → keep summary in Overview; detailed payment-related entity data should not be repeated unless needed.
+- VAT Accounts shown in Banking and Tax → keep only in Tax & Compliance.
+- Payment terms/payment method/payment block shown in Overview and Entity Assignments → show payment-sensitive configuration only in Banking or a dedicated Payment Configuration section.
+- Trust Score and Risk Score overlap → keep both but add clear descriptions:
+  - Risk Score = operational/fraud/compliance risk
+  - Trust Score = supplier reliability based on payment history, stability, and exception rate
+
+J. Multi-ERP readiness
+
+Ensure fields are ERP-neutral where possible.
+Avoid SAP-only labels unless specifically needed.
+For SAP-specific fields, use generic label + optional ERP source hint.
+
+Examples:
+- “Account Group” is acceptable, but show as ERP-owned.
+- “Reconciliation Account” should be under payment/accounting configuration, not Overview.
+- “Tax Jurisdiction” should remain in Tax & Compliance.
+- “Company Code” can stay because many ERPs have equivalent legal entity concepts, but label can be “Company Code / Entity”.
+
+K. Acceptance criteria
+
+1. Overview tab no longer duplicates full Identity, Banking, or Tax data.
+2. Identity tab is the single detailed supplier master-data view.
+3. Banking tab no longer contains VAT Accounts.
+4. Tax & Compliance tab contains VAT Accounts.
+5. ERP-owned fields are consistently locked and read-only.
+6. Only vendorCategory, invoiceSubmissionMethod, and preferredInvoiceFormat are editable in Alevate.
+7. Supplier List remains clean and scannable.
+8. Supplier Profile feels like a Supplier 360 intelligence view, not a raw ERP data dump.
+9. No routes should break:
+   - /suppliers
+   - /suppliers/:supplierId
+10. Preserve existing data-testid attributes where possible. Add new test IDs only when needed.
+11. Do not remove existing mock data unless replacing with a cleaner structure.
+12. Keep the visual style consistent with current Alevate AP design.
+
+Important:
+Do not add unrelated new modules. Focus only on Suppliers.tsx and SupplierProfile.tsx cleanup.
