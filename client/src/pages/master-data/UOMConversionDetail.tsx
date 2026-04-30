@@ -71,11 +71,19 @@ export default function UOMConversionDetail() {
 
   if (!rule) {
     return (
-      <div className="flex items-center justify-center h-64 text-muted-foreground" data-testid="page-uom-not-found">
-        <div className="text-center space-y-2">
-          <ArrowRightLeft className="h-10 w-10 mx-auto opacity-30" />
-          <p className="font-medium">UOM Conversion rule not found</p>
-          <Link href="/master-data/uom-conversions" className="text-sm text-[#FA1468]">Back to UOM Conversions</Link>
+      <div className="space-y-6" data-testid="page-uom-not-found">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/master-data/uom-conversions" className="hover:text-foreground transition-colors flex items-center gap-1">
+            <ChevronLeft className="h-3.5 w-3.5" />
+            UOM Conversions
+          </Link>
+        </div>
+        <div className="text-center py-16">
+          <h2 className="text-lg font-semibold">Rule Not Found</h2>
+          <p className="text-muted-foreground mt-1">The UOM conversion rule you're looking for doesn't exist.</p>
+          <Link href="/master-data/uom-conversions">
+            <Button variant="outline" className="mt-4">Back to UOM Conversions</Button>
+          </Link>
         </div>
       </div>
     );
@@ -95,14 +103,9 @@ export default function UOMConversionDetail() {
   return (
     <div className="space-y-6" data-testid="page-uom-conversion-detail">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/master-data" className="transition-colors flex items-center gap-1" data-testid="link-breadcrumb-master-data">
-          <ChevronLeft className="h-3.5 w-3.5" />
-          Master Data
-        </Link>
+        <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
         <span>/</span>
-        <Link href="/master-data/uom-conversions" className="transition-colors" data-testid="link-breadcrumb-uom-list">
-          UOM Conversions
-        </Link>
+        <Link href="/master-data/uom-conversions" className="transition-colors" data-testid="link-breadcrumb-uom-list">UOM Conversions</Link>
         <span>/</span>
         <span className="text-foreground font-medium">{rule.id}</span>
       </div>

@@ -141,15 +141,19 @@ export default function EntityDetail() {
 
   if (!entity || !localEntity) {
     return (
-      <div className="flex items-center justify-center h-full p-8">
-        <div className="text-center">
+      <div className="space-y-6 p-6" data-testid="page-entity-not-found">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/master-data/entities" className="hover:text-foreground transition-colors flex items-center gap-1" data-testid="link-breadcrumb-entities">
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Entities
+          </Link>
+        </div>
+        <div className="text-center py-16">
           <Building2 className="h-12 w-12 mx-auto mb-4 text-muted-foreground/50" />
-          <h2 className="text-lg font-semibold mb-2" data-testid="text-entity-not-found">Entity Not Found</h2>
-          <p className="text-sm text-muted-foreground mb-4">The entity you are looking for does not exist.</p>
+          <h2 className="text-lg font-semibold" data-testid="text-entity-not-found">Entity Not Found</h2>
+          <p className="text-muted-foreground mt-1">The entity you are looking for does not exist.</p>
           <Link href="/master-data/entities">
-            <Button variant="outline" data-testid="button-back-to-entities">
-              <ChevronLeft className="h-4 w-4 mr-1" /> Back to Entities
-            </Button>
+            <Button variant="outline" className="mt-4" data-testid="button-back-to-entities">Back to Entities</Button>
           </Link>
         </div>
       </div>
@@ -294,13 +298,13 @@ export default function EntityDetail() {
         <div className="max-w-6xl mx-auto px-6 py-6 space-y-6">
           <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/svg+xml" className="hidden" onChange={handleLogoUpload} data-testid="input-logo-upload" />
 
-          <nav className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="breadcrumb-nav">
-            <Link href="/master-data" className="hover:text-foreground transition-colors" data-testid="breadcrumb-master-data">Master Data</Link>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="breadcrumb-nav">
+            <Link href="/master-data" className="transition-colors" data-testid="link-breadcrumb-master-data">Master Data</Link>
             <span>/</span>
-            <Link href="/master-data/entities" className="hover:text-foreground transition-colors" data-testid="breadcrumb-entities">Entities</Link>
+            <Link href="/master-data/entities" className="transition-colors" data-testid="link-breadcrumb-entities">Entities</Link>
             <span>/</span>
-            <span className="text-foreground font-medium" data-testid="breadcrumb-current">{entity.entityName}</span>
-          </nav>
+            <span className="text-foreground font-medium" data-testid="link-breadcrumb-current">{entity.entityName}</span>
+          </div>
 
           <div className="flex items-start gap-5">
             <div className="relative group/avatar flex-shrink-0">
