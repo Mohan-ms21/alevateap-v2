@@ -159,11 +159,17 @@ export default function EntitiesList() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 p-4 border-b flex-wrap">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/master-data")} data-testid="button-back-master-data">
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex flex-col gap-3 p-4 border-b">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Link href="/master-data" className="transition-colors flex items-center gap-1" data-testid="link-breadcrumb-master-data">
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Master Data
+          </Link>
+          <span>/</span>
+          <span className="text-foreground font-medium">Entities</span>
+        </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <Building2 className="h-5 w-5 text-muted-foreground flex-shrink-0" />
           <div>
             <h1 className="text-lg font-semibold leading-tight" data-testid="text-page-title">Entities</h1>
@@ -185,6 +191,7 @@ export default function EntitiesList() {
             <Download className="h-3.5 w-3.5 mr-1.5" />
             Export
           </Button>
+        </div>
         </div>
       </div>
 
