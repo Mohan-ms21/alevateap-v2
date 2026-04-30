@@ -6,3 +6,9 @@ id = "_Zw0aMg55JFuGkPg_ITnz"
 uri = "file://FEATURE_LIST.md"
 type = "text"
 title = "Alevate AP v2.0 — Feature List (updated)"
+
+[[outputs]]
+id = "lLOpRAnaE-jOZ70k2z19C"
+uri = "file://JIRA_EPIC_GlobalSettings.md"
+type = "text"
+title = "JIRA Epic — Settings: Global Settings Page"
