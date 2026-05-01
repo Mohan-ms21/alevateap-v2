@@ -1291,13 +1291,13 @@ function AccessMatrixSection() {
         <Input placeholder="Search permissions..." value={searchPerm} onChange={e => setSearchPerm(e.target.value)} className="pl-9 h-8 text-sm" data-testid="input-search-matrix" />
       </div>
 
-      <div className="overflow-x-auto rounded-md border">
+      <div className="overflow-auto rounded-md border max-h-[60vh]">
         <Table>
-          <TableHeader>
+          <TableHeader className="sticky top-0 z-20">
             <TableRow className="bg-muted/40">
-              <TableHead className="w-72 sticky left-0 bg-muted/40 z-10">Module / Action Permission</TableHead>
+              <TableHead className="w-72 sticky left-0 bg-muted/40 z-30">Module / Action Permission</TableHead>
               {systemRoles.map(r => (
-                <TableHead key={r} className="text-center text-xs min-w-[110px] whitespace-nowrap">
+                <TableHead key={r} className="text-center text-xs min-w-[110px] whitespace-nowrap bg-muted/40">
                   <div className="flex flex-col items-center gap-0.5">
                     <span>{r}</span>
                     <Lock className="h-3 w-3 text-muted-foreground/50" />
