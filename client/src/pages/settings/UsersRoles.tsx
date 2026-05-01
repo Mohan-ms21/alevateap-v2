@@ -1292,28 +1292,30 @@ function AccessMatrixSection() {
       </div>
 
       <div className="overflow-auto rounded-md border max-h-[60vh]">
-        <Table>
-          <TableHeader className="sticky top-0 z-20">
-            <TableRow className="bg-muted/40">
-              <TableHead className="w-72 sticky left-0 bg-muted/40 z-30">Module / Action Permission</TableHead>
+        <table className="w-full caption-bottom text-sm border-separate border-spacing-0">
+          <thead>
+            <tr className="bg-muted/40">
+              <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground w-72 sticky top-0 left-0 bg-muted/40 z-30 border-b border-r">
+                Module / Action Permission
+              </th>
               {systemRoles.map(r => (
-                <TableHead key={r} className="text-center text-xs min-w-[110px] whitespace-nowrap bg-muted/40">
+                <th key={r} className="h-12 px-4 text-center align-middle font-medium text-muted-foreground min-w-[110px] whitespace-nowrap sticky top-0 bg-muted/40 z-20 border-b">
                   <div className="flex flex-col items-center gap-0.5">
-                    <span>{r}</span>
+                    <span className="text-xs">{r}</span>
                     <Lock className="h-3 w-3 text-muted-foreground/50" />
                   </div>
-                </TableHead>
+                </th>
               ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+            </tr>
+          </thead>
+          <tbody>
             {filteredModules.map(mod => {
               const expanded = searchPerm ? true : expandedModules.has(mod.id);
               return (
                 <Fragment key={mod.id}>
                   {/* Module Access Row */}
-                  <TableRow className="bg-muted/20 hover:bg-muted/30">
-                    <TableCell className="sticky left-0 bg-muted/20 z-10">
+                  <tr className="bg-muted/20 hover:bg-muted/30 border-b">
+                    <td className="p-4 align-middle sticky left-0 bg-muted/20 z-10 border-r">
                       <button
                         className="flex items-center gap-2 text-sm font-semibold w-full text-left"
                         onClick={() => !searchPerm && toggleModule(mod.id)}
@@ -1322,11 +1324,11 @@ function AccessMatrixSection() {
                         <span>{mod.label}</span>
                         <span className="text-[10px] font-normal bg-muted px-1.5 py-0.5 rounded text-muted-foreground">Module Access</span>
                       </button>
-                    </TableCell>
+                    </td>
                     {systemRoles.map(role => {
                       const enabled = hasModuleAccess(ROLE_PERMISSIONS[role] || {}, mod.id);
                       return (
-                        <TableCell key={role} className="text-center">
+                        <td key={role} className="p-4 align-middle text-center">
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div className="flex justify-center">
@@ -1337,16 +1339,16 @@ function AccessMatrixSection() {
                             </TooltipTrigger>
                             <TooltipContent className="text-xs">{enabled ? `${role}: Module Access granted` : `${role}: No module access`}</TooltipContent>
                           </Tooltip>
-                        </TableCell>
+                        </td>
                       );
                     })}
-                  </TableRow>
+                  </tr>
                   {/* Action Permission Rows */}
                   {expanded && mod.actions.map(action => {
                     const isSensitive = mod.sensitive.includes(action);
                     return (
-                      <TableRow key={`action-${mod.id}-${action}`}>
-                        <TableCell className="sticky left-0 bg-background z-10 pl-8">
+                      <tr key={`action-${mod.id}-${action}`} className="border-b hover:bg-muted/50">
+                        <td className="p-4 align-middle sticky left-0 bg-background z-10 pl-8 border-r">
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                             <span>{action}</span>
                             {isSensitive && (
@@ -1358,28 +1360,28 @@ function AccessMatrixSection() {
                               </Tooltip>
                             )}
                           </div>
-                        </TableCell>
+                        </td>
                         {systemRoles.map(role => {
                           const enabled = hasActionPermission(ROLE_PERMISSIONS[role] || {}, mod.id, action);
                           return (
-                            <TableCell key={role} className="text-center">
+                            <td key={role} className="p-4 align-middle text-center">
                               <div className="flex justify-center">
                                 {enabled
                                   ? <Check className="h-3.5 w-3.5 text-emerald-500" />
                                   : <span className="text-muted-foreground/30 text-sm">·</span>
                                 }
                               </div>
-                            </TableCell>
+                            </td>
                           );
                         })}
-                      </TableRow>
+                      </tr>
                     );
                   })}
                 </Fragment>
               );
             })}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
       </div>
     </div>
   );
