@@ -24,7 +24,7 @@ function readStoredMode(): AIMode {
     const v = localStorage.getItem(STORAGE_KEY_MODE);
     if (v === "rules-only" || v === "ai-assisted" || v === "ai-agents") return v;
   } catch {}
-  return "ai-assisted";
+  return "rules-only";
 }
 
 function readStoredThreshold(): number {
