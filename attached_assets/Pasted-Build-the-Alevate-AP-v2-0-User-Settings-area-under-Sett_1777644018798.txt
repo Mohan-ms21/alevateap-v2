@@ -1,0 +1,552 @@
+Build the Alevate AP v2.0 User Settings area under Settings.
+
+Focus only on these three left-navigation menus under “User Settings”:
+1. User Management
+2. Roles & Permissions
+3. Groups
+
+Business context:
+Alevate AP is an enterprise cloud Accounts Payable automation platform used by large multi-entity, multi-ERP customers. User access must support role-based access control, group-based assignment, entity scoping, and segregation-of-duties controls. The product supports L1 and L2 permissions:
+- L1 permissions = module-level access, e.g. Invoices, Approvals, Suppliers, Business Rules, Settings.
+- L2 permissions = action-level permissions inside each module, e.g. View, Create, Edit, Delete, Approve, Resolve, Post, Export, Reveal Bank Details.
+
+Use the attached Serrala User Management design template as the visual inspiration:
+- Settings page with left-side settings navigation
+- User Management list with Users and User Invites tabs
+- User profile page with Basic Details, Organisation Details, Roles & Permissions, Group Memberships
+- Roles and Groups as separate pages
+- Serrala/Alevate visual style with cards, tables, tabs, pink primary action buttons, clean enterprise layout
+
+Routes / navigation:
+- Settings landing page should show cards, including “User & Roles”
+- Clicking User & Roles opens User Settings
+- User Settings left nav:
+  - User Management
+  - Roles & Permissions
+  - Groups
+
+Core role model:
+Create 7 locked default system roles:
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+System roles:
+- Cannot be deleted
+- Cannot be directly modified
+- Can be cloned into custom roles
+- Show “System Role” badge
+- Show lock icon
+
+Custom roles:
+- Can be created, edited, deleted
+- Can inherit from/cloned from a system role
+- Show “Custom Role” badge
+
+Important product rule:
+Separate these three concepts clearly:
+- Role = what screens/actions a user can access
+- Group = how users are assigned/routed/escalated
+- Delegation of Authority / DoA = how much money a user can approve
+Do not treat role as approval limit. Approval limit should be shown as a separate optional field or placeholder, not hardcoded into role.
+
+A. User Management page
+
+Build tabs:
+- Users
+- User Invites
+
+Users tab:
+Show KPI cards:
+- Total Users
+- Active Users
+- Pending Invites
+- Locked / Suspended Users
+
+User table columns:
+- User
+  - avatar initials
+  - full name
+  - email
+- Role(s)
+- Group(s)
+- Department
+- Entity Scope
+- ERP Scope
+- Status
+- Last Login
+- Actions
+
+Statuses:
+- Active
+- Inactive
+- Invited
+- Invite Expired
+- Locked
+- Suspended
+
+Actions:
+- View User
+- Edit User
+- Deactivate / Activate
+- Resend Invite where applicable
+- Delete only for invited or inactive mock users if safe
+
+Invite User button:
+Open modal with fields:
+- First Name
+- Last Name
+- Email
+- Department
+- Job Title
+- Reports To
+- Product Access: Alevate AP checked by default
+- Entity Scope multi-select
+- ERP Scope multi-select
+- Assign Role(s)
+- Assign Group(s)
+- Send Invite button
+
+User Invites tab:
+Table columns:
+- Email
+- Status: Sent / Expired / Accepted / Cancelled
+- Invited On
+- Expired On
+- Invited By
+- Assigned Roles
+- Assigned Groups
+- Actions: Resend, Cancel/Delete
+
+User profile view:
+Use template layout:
+- Breadcrumb: User Management > View User
+- Profile: Full Name
+- Basic Details:
+  - Full Name
+  - Email
+  - Status
+  - Created On
+  - Created By
+  - Last Modified
+  - Last Modified By
+  - Last Login
+  - Authentication Method: SSO / Local / External SSO
+  - MFA Status
+- Organisation Details:
+  - Company Name
+  - Company Location
+  - Department
+  - Job Title
+  - Reports To
+- Alevate AP Access Scope:
+  - Product Access
+  - Entity Scope
+  - ERP Scope
+  - Cost Center Scope placeholder
+  - Supplier Visibility Scope placeholder
+- Roles & Permissions table:
+  - Role Name
+  - Role Type
+  - Product Access
+  - Assigned Via: Direct / Group / SSO
+  - Assigned On
+  - Actions
+- Group Memberships table:
+  - Group Name
+  - Group Role
+  - Assigned Via
+  - Assigned On
+  - Actions
+- Audit mini timeline:
+  - User created
+  - Role assigned
+  - Group assigned
+  - Entity scope updated
+  - User deactivated/reactivated
+
+B. Roles & Permissions page
+
+Page purpose:
+Manage system and custom roles, including L1 and L2 permissions.
+
+Layout:
+- KPI cards:
+  - Total Roles
+  - System Roles
+  - Custom Roles
+  - Users Assigned
+- Tabs:
+  - Roles
+  - Permission Matrix
+
+Roles tab:
+Role cards or table for the 7 system roles and sample custom roles.
+
+Each role card should show:
+- Role name
+- Role type: System / Custom
+- Description
+- Users assigned count
+- Key permissions chips
+- Entity scope behavior: Global / Scoped by user
+- Actions:
+  - View
+  - Clone
+  - Edit only for custom roles
+  - Delete only for custom roles
+
+System role definitions:
+
+AP Specialist:
+Description: Day-to-day invoice processing, exception handling, and queue work.
+Default access:
+- Invoices: View, Edit Coding, Edit Header, Submit for Approval
+- Exceptions: View, Resolve, Add Notes, Request Credit
+- Suppliers: View, Add Alevate Contact, View Non-sensitive Details
+- Business Rules: View Only
+- Settings: No access
+
+AP Manager:
+Description: Team oversight, AP configuration, queue management, and escalation handling.
+Default access:
+- Invoices: View, Edit, Reopen, Submit, Assign
+- Approvals: View
+- Exceptions: View, Resolve, Force Match, Place on Hold, Reassign
+- Suppliers: View, Edit Alevate-owned Fields, View Bank Verification Status
+- Business Rules: Create/Edit/Test/Activate
+- Settings: Limited AP settings, users read-only unless also Admin
+
+Admin:
+Description: System configuration, integrations, user administration.
+Default access:
+- Settings: Manage Users, Roles, Groups, ERP Integrations, AI Mode
+- Business Rules: Full
+- Master Data: View
+Important: Admin does not automatically receive invoice approval authority.
+
+Approver:
+Description: Approve invoices assigned through workflow and DoA.
+Default access:
+- Approvals: View, Approve, Reject, Delegate
+- Invoices: View assigned invoices
+- Exceptions: View linked exceptions
+- Suppliers: View basic supplier details
+No settings access.
+
+Buyer:
+Description: Resolve PO/procurement-related invoice issues.
+Default access:
+- Purchase Orders: View
+- Invoices: View related invoices
+- Exceptions: Resolve PO variance, Add Notes
+- Suppliers: View supplier basics
+No AP settings.
+
+Requisitioner:
+Description: Create purchase requests and track related invoices/POs.
+Default access:
+- Purchase Orders/Requisitions: View/Create placeholder
+- Invoices: View own/requested invoices
+- Approvals: View own approvals if applicable
+No supplier banking/tax, no settings.
+
+MDM Specialist:
+Description: Review supplier master-data issues and support vendor/tax/bank verification workflows.
+Default access:
+- Suppliers: View, Review Master Data Issues, Request ERP Change, Verify Tax ID, Verify Bank Change
+- Master Data: View
+- Exceptions: View supplier/master-data exceptions
+Important: Cannot directly edit ERP-owned supplier fields in Alevate.
+
+Permission Matrix tab:
+Create L1/L2 permission matrix.
+
+L1 modules:
+- Dashboard
+- Invoices
+- Approvals
+- Resolution Center
+- Suppliers
+- Purchase Orders
+- Master Data
+- Business Rules
+- Digital Workforce
+- Analytics
+- Settings
+- ERP Integration
+
+L2 permissions by module:
+
+Invoices:
+- View All
+- View Assigned
+- Create
+- Edit Header
+- Edit Coding
+- Submit for Approval
+- Reopen
+- Cancel
+- Post to ERP
+- Export
+
+Approvals:
+- View
+- Approve
+- Reject
+- Delegate
+- Reassign
+- Override Approval
+
+Resolution Center:
+- View
+- Resolve Exception
+- Force Match
+- Place on Hold
+- Request Credit
+- Assign/Reassign
+- Add Notes
+
+Suppliers:
+- View
+- Edit Alevate-owned Fields
+- Add Alevate Contact
+- View Bank Details
+- Reveal Bank Account
+- Request ERP Change
+- Verify Bank Change
+- Verify Tax ID
+- Export
+
+Purchase Orders:
+- View
+- View Linked Invoices
+- Resolve PO Variance
+- Add Notes
+
+Master Data:
+- View
+- View Sync History
+- Request ERP Refresh
+- Export
+
+Business Rules:
+- View
+- Create
+- Edit
+- Test / Simulate
+- Activate / Deactivate
+- Delete
+- View Audit History
+
+Digital Workforce:
+- View Agents
+- Configure Agents
+- View Agent Decisions
+- Override Agent Decision
+- Manage Confidence Thresholds
+
+Analytics:
+- View
+- Export
+- Schedule Reports
+
+Settings:
+- View
+- Manage Global Settings
+- Manage Users
+- Manage Roles
+- Manage Groups
+- Manage Security
+- Manage AI Mode
+
+ERP Integration:
+- View
+- Configure Connector
+- Manage Sync Schedule
+- Retry Failed Sync
+- View API Logs
+- Manage API Keys
+- Manage SFTP Users
+
+Matrix behavior:
+- Rows = modules and L2 permissions
+- Columns = roles
+- System role permissions disabled/read-only
+- Custom role permissions editable
+- L1 checkbox controls all L2 permissions under module
+- L2 permissions can be individually toggled
+- Show inherited/disabled state visually
+
+C. Groups page
+
+Purpose:
+Groups are used for assignment, routing, escalation, notifications, and SSO mapping.
+
+Group types:
+- Access Group
+- Approval Group
+- Exception Queue
+- Notification Group
+- SSO-Mapped Group
+
+Default groups:
+- AP Team
+- AP Managers
+- Finance Controllers
+- Approvers
+- Procurement Team
+- Buyers
+- Tax Team
+- MDM Team
+- ERP Admins
+- Audit Team
+- Executive Approvers
+
+Groups table columns:
+- Group Name
+- Group Type
+- Members Count
+- Assigned Roles
+- Entity Scope
+- Used In
+- Status
+- Actions
+
+Used In examples:
+- Approval Routing
+- Exception Assignment
+- Notifications
+- SLA Escalations
+- SSO Mapping
+
+Group detail page/modal:
+- Basic Details:
+  - Group Name
+  - Description
+  - Group Type
+  - Status
+- Members:
+  - Add/remove users
+  - Member role: Member / Manager / Viewer
+- Assigned Roles:
+  - Roles inherited by group members
+- Entity Scope:
+  - Company codes/entities
+  - ERP scope
+- Usage:
+  - Business rules using this group
+  - Approval routing rules using this group
+  - Escalation rules using this group
+- Audit history
+
+D. L1 and L2 permissions UX
+
+Clearly show:
+- L1 Permission = module access
+- L2 Permission = specific action access
+
+Example UI:
+Module card:
+Invoices [L1 enabled]
+  - View All
+  - View Assigned
+  - Edit Header
+  - Edit Coding
+  - Submit for Approval
+  - Post to ERP
+
+Rules:
+- If L1 is disabled, all L2 actions disabled.
+- If any L2 is enabled, L1 becomes enabled.
+- Some sensitive permissions require warning badges:
+  - Reveal Bank Account
+  - Post to ERP
+  - Force Match
+  - Manage AI Mode
+  - Manage ERP Integration
+  - Delete Business Rules
+
+E. Segregation of Duties Controls
+
+Add visible card or section in Roles & Permissions:
+“Segregation of Duties Controls”
+
+Controls:
+- Invoice creator cannot approve same invoice
+- User who verifies bank changes cannot approve related payment/invoice
+- Admin does not automatically have approval authority
+- AP Specialist cannot approve unless granted DoA
+- MDM Specialist cannot both request and verify same bank/tax change
+- Buyer cannot approve own PO-related invoice unless allowed by policy
+
+For now, make these read-only controls with enabled toggles or locked badges.
+
+F. Design requirements
+
+Follow the attached Serrala template style:
+- White/very light grey background
+- Card-based sections
+- Pink primary buttons
+- Left-side settings navigation
+- Top product tabs can remain if already used
+- Tables with pale pink headers
+- Clean enterprise spacing
+- Badges for status, role type, product access
+- Search bar in each major table
+- Pagination placeholders where appropriate
+
+G. Mock data
+
+Create realistic mock data:
+Users:
+- Mohan Kumar — AP Manager
+- Sarah Johnson — AP Specialist
+- Mike Chen — Approver
+- Emma Wilson — AP Specialist
+- David Lee — Buyer
+- Lisa Wang — Requisitioner
+- James Thompson — Admin
+- Rachel Green — MDM Specialist
+
+Use realistic departments:
+- Finance
+- Procurement
+- Operations
+- IT
+- Tax
+- Master Data
+
+Use realistic entity scopes:
+- US-100
+- US-101
+- CA-300
+- DE-200
+- UK-400
+- JP-500
+
+Use ERP scopes:
+- SAP
+- Oracle
+- NetSuite
+- Dynamics
+
+H. Acceptance criteria
+
+- User Settings has exactly three left-nav items: User Management, Roles & Permissions, Groups.
+- User Management has Users and User Invites tabs.
+- User profile page includes Basic Details, Organisation Details, Alevate AP Access Scope, Roles & Permissions, Group Memberships, and Audit History.
+- Roles & Permissions includes the 7 locked system roles.
+- System roles cannot be deleted or edited directly.
+- Custom role creation/cloning is supported in mock UI.
+- Permission Matrix supports L1 module permissions and L2 action permissions.
+- Groups page supports group list and group detail.
+- Groups can assign roles and entity scope.
+- Entity Scope and ERP Scope are visible in user and group management.
+- Segregation of Duties section is present.
+- UI visually follows the attached Serrala User Management template.
+- Do not break existing Settings navigation or other Alevate AP pages.
