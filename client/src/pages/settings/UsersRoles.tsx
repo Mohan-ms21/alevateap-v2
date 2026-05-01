@@ -695,13 +695,6 @@ function UserManagementSection() {
     );
   }, [search]);
 
-  const kpis = [
-    { label: "Total Users", value: mockUsers.length, icon: Users, color: "#1F84FF" },
-    { label: "Active Users", value: mockUsers.filter(u => u.status === "active").length, icon: UserCheck, color: "#22c55e" },
-    { label: "Pending Invites", value: mockInvites.filter(i => i.status === "sent").length, icon: Mail, color: "#f59e0b" },
-    { label: "Locked / Suspended", value: mockUsers.filter(u => u.status === "locked" || u.status === "suspended").length, icon: Lock, color: "#ef4444" },
-  ];
-
   if (selectedUser) {
     return <UserProfileView user={selectedUser} onBack={() => setSelectedUser(null)} />;
   }
@@ -717,19 +710,6 @@ function UserManagementSection() {
           <Plus className="h-4 w-4 mr-1.5" />
           Invite User
         </Button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map(k => (
-          <Card key={k.label} className="p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-muted-foreground font-medium">{k.label}</span>
-              <k.icon className="h-4 w-4 text-muted-foreground" style={{ color: k.color }} />
-            </div>
-            <p className="text-2xl font-bold">{k.value}</p>
-          </Card>
-        ))}
       </div>
 
       <Tabs defaultValue="users">
@@ -1041,13 +1021,6 @@ function RolesPermissionsSection() {
   const systemRoles = mockRoles.filter(r => r.type === "system");
   const customRoles = mockRoles.filter(r => r.type === "custom");
 
-  const kpis = [
-    { label: "Total Roles", value: mockRoles.length, color: "#1F84FF" },
-    { label: "System Roles", value: systemRoles.length, color: "#FA1468" },
-    { label: "Custom Roles", value: customRoles.length, color: "#8b5cf6" },
-    { label: "Users Assigned", value: mockUsers.length, color: "#22c55e" },
-  ];
-
   function handleClone(role: Role) {
     toast({ title: "Role cloned", description: `"${role.name}" has been cloned. Edit the new custom role.` });
   }
@@ -1063,16 +1036,6 @@ function RolesPermissionsSection() {
           <Plus className="h-4 w-4 mr-1.5" />
           Create Custom Role
         </Button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map(k => (
-          <Card key={k.label} className="p-4">
-            <p className="text-xs text-muted-foreground font-medium mb-1">{k.label}</p>
-            <p className="text-2xl font-bold" style={{ color: k.color }}>{k.value}</p>
-          </Card>
-        ))}
       </div>
 
       <Tabs defaultValue="roles">
@@ -1215,13 +1178,6 @@ function GroupsSection() {
     return mockGroups.filter(g => g.name.toLowerCase().includes(s) || g.usedIn.some(u => u.toLowerCase().includes(s)));
   }, [search]);
 
-  const kpis = [
-    { label: "Total Groups", value: mockGroups.length, color: "#1F84FF" },
-    { label: "Approval Groups", value: mockGroups.filter(g => g.type === "approval").length, color: "#FA1468" },
-    { label: "Exception Queues", value: mockGroups.filter(g => g.type === "exception_queue").length, color: "#f59e0b" },
-    { label: "SSO-Mapped", value: mockGroups.filter(g => g.type === "sso_mapped").length, color: "#8b5cf6" },
-  ];
-
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -1233,15 +1189,6 @@ function GroupsSection() {
           <Plus className="h-4 w-4 mr-1.5" />
           Create Group
         </Button>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {kpis.map(k => (
-          <Card key={k.label} className="p-4">
-            <p className="text-xs text-muted-foreground font-medium mb-1">{k.label}</p>
-            <p className="text-2xl font-bold" style={{ color: k.color }}>{k.value}</p>
-          </Card>
-        ))}
       </div>
 
       <div className="relative">
