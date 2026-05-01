@@ -1,0 +1,740 @@
+Update the Alevate AP v2.0 Roles & Permissions / Roles & Access Control experience based on the latest product review.
+
+Context:
+Alevate AP v2.0 is an enterprise-grade, AI-native Accounts Payable automation platform for multi-entity and multi-ERP customers. Access control must support self-service onboarding, strong auditability, segregation of duties, and financial governance.
+
+Core access model:
+Keep these concepts separate:
+1. Role = what product modules/actions a user can access
+2. Scope = where the user can act, e.g. entity, company code, ERP, supplier, department
+3. Group = assignment, routing, escalation, notifications, and SSO mapping
+4. DoA / Delegation of Authority = how much a user can approve
+5. Approval Routing Rule = when/how a user is selected as an approver
+
+Do NOT encode approval amount limits inside roles.
+
+Approval eligibility rule:
+A user can approve an invoice only if all are true:
+- User has the Approvals > Approve action permission
+- User is within the invoice’s entity/company-code/ERP scope
+- User is selected by an approval routing rule or DoA tier
+- Invoice amount falls within the applicable DoA tier
+- No segregation-of-duties control blocks the user
+
+====================================================
+1. Rename customer-facing labels
+====================================================
+
+Update the page title from:
+“Roles & Permissions”
+
+To:
+“Roles & Access Control”
+
+Update subtitle to:
+“Manage system and custom roles, module access, action permissions, and sensitive controls.”
+
+Use these terms:
+- Module Access = top-level product area access
+- Action Permissions = specific actions within a module
+- Access Matrix = permission grid
+- Sensitive Permissions = elevated-risk permissions
+- Segregation of Duties = conflict-prevention controls
+
+Do NOT show L1/L2 terminology in the customer-facing UI.
+
+Internal keys may still use l1/l2 if needed, but UI must not display L1/L2.
+
+====================================================
+2. Update tabs
+====================================================
+
+Tabs should be:
+- Roles
+- Access Matrix
+- Sensitive Permissions
+- Segregation of Duties
+
+Keep existing route behavior where possible, but update labels.
+
+====================================================
+3. Roles tab changes
+====================================================
+
+Keep the 7 default system roles:
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+System roles:
+- Read-only
+- Cannot be edited directly
+- Cannot be deleted
+- Can be cloned into a custom role
+- Show “System Role” badge
+- Show lock icon on role card only, not repeatedly everywhere
+- Role card action menu should include:
+  - View Details
+  - Clone Role
+  - Compare Permissions
+
+Custom roles:
+- Can be created
+- Can be edited
+- Can be deleted
+- Can be cloned
+- Show “Custom Role” badge
+
+Do not add Controller or CFO as default system roles.
+Controller, CFO, Finance Director, Department Head, Cost Center Owner, etc. should be represented as user groups, job titles, hierarchy-based approvers, or customer-created custom roles.
+
+Role card improvement:
+Each role card should show:
+- Role name
+- System Role / Custom Role badge
+- Short description
+- User count
+- Scope behavior:
+  - Global
+  - Scoped by user
+  - Assigned only
+  - Own only
+  - Related only
+- Key permission chips
+- View Details action
+
+====================================================
+4. Replace right-side role drawer with full-page role detail
+====================================================
+
+Currently, clicking a system role opens a right-side slider/drawer. Replace this with full-page role detail view.
+
+Clicking “View Details” on a role should navigate to:
+
+Settings > User & Roles > Roles & Access Control > [Role Name]
+
+Example:
+Settings > User & Roles > Roles & Access Control > AP Specialist
+
+Full-page role detail layout:
+
+Header:
+- Role name
+- System Role / Custom Role badge
+- Read-only indicator for system roles
+- User count
+- Module count
+- Sensitive permission count
+- Scope behavior
+- Buttons:
+  - Back
+  - Clone Role
+  - Edit Role, custom roles only
+  - Delete Role, custom roles only
+
+Tabs in role detail:
+- Overview
+- Assigned Users
+- Module Access
+- Action Permissions
+- Sensitive Permissions
+- Segregation of Duties Impact
+- Audit History
+
+System role detail page:
+Show banner:
+“This is a system role. System roles are read-only. Clone this role to create a custom role.”
+
+Custom role detail page:
+Allow editing permissions, assigned users, and description.
+
+Remove or disable the right-side drawer for role detail. It can be kept only as a quick hover preview if already implemented, but primary navigation must be full-page.
+
+====================================================
+5. Access Matrix UX changes
+====================================================
+
+Access Matrix helper text:
+“Module Access controls which product areas a role can open. Action Permissions control what users can do inside each area. System roles are read-only. Clone a system role to create a custom role.”
+
+Legend:
+- Green check = Allowed
+- Dash = Not allowed
+- Warning icon = Sensitive permission
+- Lock icon = System role read-only
+
+Lock icon rule:
+Do not show lock icons under every role column header unless needed.
+Preferred:
+- Show one helper message above matrix: “System role columns are read-only.”
+- Show lock icon only on system role badge/card or as a subtle tooltip in the role header.
+- Avoid repetitive lock icons on every role column.
+
+Matrix behavior:
+- Sticky first column
+- Sticky role header
+- Expand/collapse module rows
+- Search permissions
+- Filter by module
+- Filter by role
+- Filter by sensitive permissions only
+- Filter by unassigned permissions
+- Filter by custom-role-only permissions
+- System role columns read-only
+- Custom role columns editable
+- Module Access row controls the actions below it
+- If Module Access is disabled, all Action Permissions below are disabled
+
+====================================================
+6. Replace pure checkmark model with scope-aware access
+====================================================
+
+The matrix currently uses mostly checkmark/dash. Add scope-aware access labels where permission meaning depends on role.
+
+Support access values:
+- Full
+- Scoped
+- Assigned Only
+- Own Only
+- Related Only
+- No Access
+
+Examples:
+AP Specialist:
+- Invoices: Scoped
+- Invoice Detail: Scoped
+- Resolution Center: Scoped / Assigned
+- Suppliers: Scoped
+
+Approver:
+- Invoices: Assigned Only
+- Approvals: Assigned Only
+- Invoice Detail: View Assigned
+- Suppliers: Basic / Assigned Context Only
+
+Buyer:
+- Purchase Orders: Related Only
+- Invoices: Related Only
+- Resolution Center: Assigned PO Exceptions Only
+
+Requisitioner:
+- Invoices: Own Only
+- Purchase Orders: Own Only
+
+Admin:
+- Settings: Full
+- ERP Integration: Full
+- Invoices: View only or Scoped, but Admin should not automatically approve
+
+MDM Specialist:
+- Suppliers: Scoped
+- Master Data: Scoped
+- Invoices: No Access unless supplier/master-data exception context
+
+Where the matrix cell is simple boolean, checkmark/dash is fine. Where meaning depends on scope, display the label.
+
+====================================================
+7. Fix unassigned sensitive permissions
+====================================================
+
+Some permissions such as Unlock invoice, Withdraw invoice, Post to ERP, Override approval, and Bypass pending approvals currently have no default system role. This is acceptable only if the UI explains it.
+
+For any sensitive permission with no default system role, show:
+“No default system role — assign via custom role only.”
+
+Add this explanation in the Sensitive Permissions tab and Access Matrix tooltip.
+
+Recommended handling:
+
+Unlock invoice:
+- Default: AP Manager OR no default system role depending on customer risk posture
+- Mark sensitive
+- Requires reason
+- Always audit logged
+- Suggested recommended role: AP Manager / Custom Invoice Control Admin
+
+Withdraw invoice:
+Split into:
+1. Withdraw own invoice before approval
+   - AP Specialist can be allowed
+2. Withdraw invoice from active workflow
+   - AP Manager or custom role only
+   - Sensitive
+   - Requires reason
+
+Post to ERP:
+- Do not assign to Admin by default purely because they are Admin
+- Recommended default: AP Manager only if manual posting is enabled
+- Otherwise custom role only: AP Posting Specialist
+- Sensitive
+- Requires audit log
+- Optionally requires reason
+
+Override approval:
+- No default system role
+- Custom elevated role only
+- Sensitive
+- Requires reason
+- Audit logged
+
+Bypass pending approvals:
+- No default system role
+- Custom elevated role only
+- Sensitive
+- Requires reason
+- Audit logged
+
+Delete attachment:
+Split into:
+1. Delete own uploaded attachment before submission
+   - AP Specialist
+2. Delete any attachment
+   - AP Manager / Admin
+   - Sensitive
+   - Requires reason
+
+Generate audit packet:
+- AP Manager and Admin should have access
+- Sensitive
+- Audit logged
+
+Short pay:
+- AP Manager
+- AP Specialist can request/recommend only, not execute by default
+
+Accept variance:
+- AP Manager
+- Sensitive
+- Requires reason
+
+Resolve duplicate detected:
+- AP Manager by default
+- AP Specialist can flag/recommend only
+
+Resolve vendor blocked:
+- MDM Specialist / AP Manager can investigate
+- No permission should override ERP vendor block directly
+
+Deactivate supplier portal access:
+- AP Manager or Admin
+- Sensitive
+- Requires reason
+
+====================================================
+8. Reconcile Access Matrix and Sensitive Permissions inconsistencies
+====================================================
+
+Ensure the same permission has the same default role assignment everywhere.
+
+Example:
+If Post to ERP is unassigned in Access Matrix, it must not appear as assigned to Admin in Sensitive Permissions.
+
+Sensitive Permissions tab must derive its “Assigned Roles” from the same source as the Access Matrix.
+
+Approve invoice:
+- Mark as sensitive
+- Assigned to Approver role by default
+- Audit logged
+- DoA gated
+- Does not require reason for normal approval
+- Requires reason for rejection/override/return to AP depending on action
+
+====================================================
+9. Sensitive Permissions tab improvements
+====================================================
+
+Keep risk categories:
+- Financial Risk
+- Supplier / Fraud Risk
+- System Risk
+- Audit / Data Risk
+
+Columns:
+- Permission
+- Module
+- Risk Category
+- Assigned Roles
+- Assignment Policy
+- Requires Reason
+- Audit Logged
+- Recommended Role
+
+Assignment Policy values:
+- Default system role
+- Custom role only
+- Configurable
+- Not recommended
+
+For custom-role-only permissions, show badge:
+“Custom Role Only”
+
+Sensitive permissions must include at minimum:
+
+Financial Risk:
+- Approve invoice
+- Reject invoice
+- Return to AP
+- Override approval
+- Bypass pending approvals
+- Restart approval chain
+- Add approver
+- Remove approver
+- Reassign approval
+- Post to ERP
+- Accept variance
+- Short pay
+- Change invoice status
+- Withdraw invoice
+- Unlock invoice
+
+Supplier / Fraud Risk:
+- Reveal bank account
+- Verify bank change
+- Verify tax ID
+- Request ERP supplier change
+- Deactivate supplier portal access
+- Bulk deactivate portal access
+
+System Risk:
+- Manage users
+- Manage roles
+- Manage groups
+- Manage security
+- Manage API keys
+- Manage SFTP users
+- Configure ERP connector
+- Manage sync schedule
+- Retry failed sync
+- Manage AI settings
+- Manage confidence thresholds
+- Manage autonomy mode
+
+Audit / Data Risk:
+- Generate audit packet
+- Download audit packet
+- Export master data
+- Export settings audit
+- View field-level changes
+- Delete rule
+- Delete attachment
+- Delete invoice line
+- Bulk change status
+
+====================================================
+10. Segregation of Duties terminology cleanup
+====================================================
+
+Current statuses include:
+- Locked by System
+- Enabled
+- Configured in Global Settings
+- Configured in Routing Rules
+
+Replace with clearer labels:
+
+Control Type:
+- System-Enforced
+- Configurable
+
+Status:
+- Active
+- Enabled
+- Disabled
+
+Configuration Source:
+- System
+- Global Settings
+- Approval Routing Rules
+
+Use this helper text:
+“System-enforced controls cannot be disabled. Configurable controls can be managed from Global Settings or Approval Routing Rules by authorized administrators. All changes are audit logged.”
+
+====================================================
+11. Which SoD controls are editable?
+====================================================
+
+System-enforced controls cannot be disabled by Admin.
+
+System-Enforced / Active:
+- Admin does not automatically receive invoice approval authority
+- MDM Specialist cannot directly edit ERP-owned master data in Alevate
+- ERP-owned fields remain read-only in Alevate
+- Immutable audit trail is maintained
+- User who verifies bank change cannot approve related invoice/payment
+- User who requests supplier ERP change cannot verify the same change
+
+Configurable controls can be enabled/disabled only by users with Manage Approval Governance permission.
+
+Configurable:
+- Invoice creator cannot approve same invoice
+- Last AP processor cannot be final approver
+- Buyer cannot approve own PO-related invoice unless explicitly allowed
+- Approval chain restarts when invoice amount increases beyond threshold
+- Approval chain restarts when supplier, coding, or bank-sensitive fields change
+
+For configurable controls:
+- Show status Enabled/Disabled
+- Show configuration location
+- Show “Edit in Global Settings” or “Edit in Approval Routing Rules” link
+- Require reason when disabling
+- Audit log all changes
+
+====================================================
+12. Segregation of Duties tab layout
+====================================================
+
+Replace current table with:
+
+Columns:
+- Control
+- Description
+- Control Type
+- Status
+- Configuration Source
+- Last Modified
+- Actions
+
+Actions:
+- View details
+- Edit configuration, only for configurable controls
+- Disabled for system-enforced controls
+
+Example row:
+Control: Admin does not automatically receive invoice approval authority
+Description: Admin role grants system access but not financial approval authority.
+Control Type: System-Enforced
+Status: Active
+Configuration Source: System
+Actions: View Details
+
+Example row:
+Control: Buyer cannot approve own PO-related invoice
+Description: Prevents buyers from approving invoices linked to POs they created or own.
+Control Type: Configurable
+Status: Enabled
+Configuration Source: Global Settings
+Actions: Edit in Global Settings
+
+====================================================
+13. Update role permission defaults
+====================================================
+
+AP Specialist:
+Allowed:
+- Dashboard: personal/team scoped
+- Invoices: view assigned/all in scope, edit invoice header, edit invoice fields, edit line items, edit coding, add attachment, add internal comment, add supplier-visible comment, mention users, submit for approval
+- Invoice Detail: view all tabs, edit operational fields, edit line allocation, add comments, add attachments
+- Resolution Center: view assigned/all in scope, resolve basic exceptions, fix missing GL, request credit, place on hold, add notes
+- Suppliers: view, add/edit Alevate contact, send supplier email, add internal note
+- Purchase Orders: view, view linked invoices
+- Master Data: view only
+- Business Rules: view only
+
+Not allowed:
+- Approve invoice
+- Post to ERP
+- Reveal bank account
+- Verify bank change
+- Override approval
+- Force match
+- Manage settings
+- Manage users/roles/groups
+- Manage ERP integrations
+- Manage AI mode
+
+AP Manager:
+Allowed:
+- Full AP operational control
+- Assign/reassign invoices
+- Assign unassigned invoices
+- Unlock invoice, optional default but sensitive
+- Withdraw invoice from active workflow, optional default but sensitive
+- Resolution Center force match, accept variance, short pay, bulk assign, bulk resolve
+- Supplier Alevate-owned field edits
+- Request ERP supplier change
+- Business Rules create/edit/test/activate
+- Generate audit packet
+- Analytics view/export
+
+Not automatically allowed:
+- Approve invoices unless selected by DoA/routing
+- Manage users/roles/groups
+- Manage ERP integration
+- Manage AI mode
+
+Admin:
+Allowed:
+- Settings full
+- ERP Integration full
+- Business Rules full
+- Digital Workforce full
+- Master Data sync controls
+- Audit & Exports full
+
+Not automatically allowed:
+- Approve invoices
+- Override approval
+- Bypass approvals
+- Post to ERP, unless explicitly configured
+- Financial approval authority
+
+Approver:
+Allowed:
+- View assigned approvals
+- Approve invoice
+- Reject invoice
+- Return to AP
+- Request information
+- Delegate approval
+- Add approval comment
+- View DoA limits
+- View assigned invoice
+- View attachments/comments/audit summary
+
+Not allowed:
+- Edit coding
+- Edit line items
+- Resolve AP exceptions
+- Reveal bank details
+- Add/remove approvers
+- Restart chain
+- Override approval
+- Manage rules/settings
+
+Buyer:
+Allowed:
+- View related POs
+- View linked invoices
+- Resolve PO variance
+- Resolve missing GR / quantity variance where assigned
+- Add PO note
+- Add internal comment
+- View supplier basics
+
+Not allowed:
+- Edit invoice accounting
+- Approve by default
+- Reveal bank details
+- Manage supplier master data
+- Manage AP rules/settings
+
+Requisitioner:
+Allowed:
+- View own/requested POs
+- View own/requested invoices
+- Add comments
+- View own approvals if assigned
+
+Not allowed:
+- View all invoices
+- Edit invoices
+- Resolve exceptions
+- View supplier bank/tax
+- Manage settings/rules
+- Approve unless separately routed and DoA-eligible
+
+MDM Specialist:
+Allowed:
+- Suppliers full view
+- Request ERP supplier change
+- Verify tax ID
+- Verify bank change
+- View bank change history
+- Add internal supplier note
+- Master Data view/sync history/request refresh/export
+- Resolve supplier/master-data exceptions
+- View master-data audit
+
+Not allowed:
+- Approve invoices
+- Post to ERP
+- Force match
+- Edit ERP-owned fields directly
+- Manage AI mode
+- Manage approval routing by default
+
+====================================================
+14. Add custom-role-only messaging
+====================================================
+
+Where no default role has a permission, do not leave it looking accidental.
+
+Show:
+“Custom Role Only”
+
+Tooltip:
+“This permission is not assigned to any default system role because it carries elevated operational, financial, or audit risk. Clone a system role or create a custom role to assign it.”
+
+====================================================
+15. User Profile approval authority display
+====================================================
+
+Add or improve User Profile section:
+“Approval Authority”
+
+Fields:
+- Can approve invoices: Yes/No
+- Approve action permission source: Direct Role / Group / SSO / Custom Role
+- DoA eligibility:
+  - No DoA assigned
+  - Eligible via role in tier
+  - Eligible via group in tier
+  - Eligible as specific user
+  - Eligible as hierarchy approver
+- Entity scope
+- ERP scope
+- Currency
+- Amount range
+- Approval chain participation
+- Require all
+- Delegation active
+- Current delegate, if any
+
+If user has Approver role but no DoA eligibility, show:
+“User has approval action permission but is not currently included in any DoA tier or approval routing rule.”
+
+====================================================
+16. Global Settings / Approval Routing helper copy
+====================================================
+
+Add helper text wherever relevant.
+
+Roles & Access Control:
+“Roles grant capability. Financial authority is controlled by DoA tiers and approval routing rules.”
+
+Global Settings > Approval Governance:
+“These DoA tiers determine approval amount thresholds. Users must also have Approve action permission and valid entity scope.”
+
+Approval Routing Rule Builder:
+“Apply Financial Policy uses the DoA tiers configured in Global Settings. Custom Workflow lets you define specific users, groups, roles, or hierarchy-based approvers.”
+
+====================================================
+17. Acceptance criteria
+====================================================
+
+- Page title updated to Roles & Access Control.
+- UI does not show L1/L2.
+- Tabs are Roles, Access Matrix, Sensitive Permissions, Segregation of Duties.
+- Lock icons are not repeated unnecessarily in every role column header.
+- System role detail opens in full-page view, not right drawer.
+- System roles are read-only and cloneable.
+- Custom roles are editable.
+- Access Matrix supports scope-aware values: Full, Scoped, Assigned Only, Own Only, Related Only, No Access.
+- Unassigned sensitive permissions show “Custom Role Only” or “No default system role.”
+- Access Matrix and Sensitive Permissions use the same permission assignment data.
+- Sensitive Permissions tab includes assignment policy and recommended role.
+- SoD labels changed from Locked by System/Enabled to System-Enforced/Configurable and Active/Enabled/Disabled.
+- SoD page clearly explains which controls Admin can and cannot disable.
+- Configurable SoD controls link to Global Settings or Approval Routing Rules.
+- Disabling configurable SoD controls requires reason and audit log.
+- Broad risky permissions are split where specified:
+  - Withdraw own invoice vs withdraw active workflow
+  - Delete own attachment vs delete any attachment
+- Approval limits are not stored inside roles.
+- User Profile shows Approval Authority section.
+- Preserve current visual style, pink primary actions, cards, tables, badges, and existing routes where possible.
+- Do not break existing Settings, User Management, Groups, Business Rules, Global Settings, Invoices, Approvals, or Resolution Center pages.

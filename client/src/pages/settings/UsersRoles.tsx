@@ -15,7 +15,6 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { useToast } from "@/hooks/use-toast";
@@ -68,6 +67,8 @@ interface UserInvite {
   assignedGroups: string[];
 }
 
+type ScopeBehavior = "global" | "scoped" | "assigned" | "own" | "related";
+
 interface Role {
   id: string;
   name: string;
@@ -75,7 +76,7 @@ interface Role {
   description: string;
   usersCount: number;
   keyPermissions: string[];
-  entityScopeBehavior: "global" | "scoped";
+  entityScopeBehavior: ScopeBehavior;
   clonedFrom?: string;
 }
 
@@ -117,9 +118,9 @@ const mockRoles: Role[] = [
   { id: "r1", name: "AP Specialist", type: "system", description: "Day-to-day invoice processing, exception handling, comments, coding corrections, supplier communication, and queue work.", usersCount: 3, keyPermissions: ["Invoices: View, Edit, Coding", "Exceptions: View, Resolve", "Suppliers: View, Contact"], entityScopeBehavior: "scoped" },
   { id: "r2", name: "AP Manager", type: "system", description: "AP team oversight, exception escalation, queue management, business rule management, and operational governance.", usersCount: 1, keyPermissions: ["Invoices: Full operational control", "Business Rules: Create/Edit/Activate", "Exceptions: Force Match, Bulk Resolve"], entityScopeBehavior: "scoped" },
   { id: "r3", name: "Admin", type: "system", description: "System configuration, integrations, user administration, security, and AI/global settings. Admin does not automatically receive invoice approval authority.", usersCount: 2, keyPermissions: ["Settings: Full", "Users & Roles: Manage", "ERP Integration: Configure"], entityScopeBehavior: "global" },
-  { id: "r4", name: "Approver", type: "system", description: "Reviews and approves/rejects invoices assigned through approval routing and DoA. Approval amount is determined by DoA tiers, not by this role alone.", usersCount: 2, keyPermissions: ["Approvals: Approve/Reject/Delegate", "Invoices: View Assigned", "DoA: View limits"], entityScopeBehavior: "scoped" },
-  { id: "r5", name: "Buyer", type: "system", description: "Procurement support role for PO-related invoice issues, PO variance resolution, and buyer comments.", usersCount: 1, keyPermissions: ["Purchase Orders: View, Resolve Variance", "Exceptions: PO/GR/Quantity Variance", "Invoices: View Related"], entityScopeBehavior: "scoped" },
-  { id: "r6", name: "Requisitioner", type: "system", description: "Light user who can view own/requested invoices and POs, and participate only when assigned.", usersCount: 1, keyPermissions: ["Purchase Orders: View Own", "Invoices: View Own/Requested", "Approvals: View Own"], entityScopeBehavior: "scoped" },
+  { id: "r4", name: "Approver", type: "system", description: "Reviews and approves/rejects invoices assigned through approval routing and DoA. Approval amount is determined by DoA tiers, not by this role alone.", usersCount: 2, keyPermissions: ["Approvals: Approve/Reject/Delegate", "Invoices: View Assigned", "DoA: View limits"], entityScopeBehavior: "assigned" },
+  { id: "r5", name: "Buyer", type: "system", description: "Procurement support role for PO-related invoice issues, PO variance resolution, and buyer comments.", usersCount: 1, keyPermissions: ["Purchase Orders: View, Resolve Variance", "Exceptions: PO/GR/Quantity Variance", "Invoices: View Related"], entityScopeBehavior: "related" },
+  { id: "r6", name: "Requisitioner", type: "system", description: "Light user who can view own/requested invoices and POs, and participate only when assigned.", usersCount: 1, keyPermissions: ["Purchase Orders: View Own", "Invoices: View Own/Requested", "Approvals: View Own"], entityScopeBehavior: "own" },
   { id: "r7", name: "MDM Specialist", type: "system", description: "Master-data and supplier-data specialist who can review supplier, tax, bank, and ERP sync issues. Cannot directly edit ERP-owned master data in Alevate.", usersCount: 1, keyPermissions: ["Suppliers: Verify Tax ID, Bank Change", "Master Data: View, Request Refresh", "Exceptions: Supplier Exceptions"], entityScopeBehavior: "scoped" },
   { id: "r8", name: "AP Lead", type: "custom", description: "Extended AP Specialist with team-lead permissions across multiple entities.", usersCount: 1, keyPermissions: ["Invoices: Reopen, Assign", "Exceptions: Reassign, Force Match", "Suppliers: Edit Alevate Fields"], entityScopeBehavior: "scoped", clonedFrom: "AP Specialist" },
   { id: "r9", name: "Finance Controller", type: "custom", description: "Approver role extended with analytics and reporting access.", usersCount: 1, keyPermissions: ["Approvals: Full", "Analytics: View, Export", "Suppliers: View Bank Details"], entityScopeBehavior: "global", clonedFrom: "Approver" },
@@ -332,12 +333,17 @@ const ROLE_PERMISSIONS: Record<string, Record<string, string[]>> = {
 
 // ─── Sensitive Permissions Data ──────────────────────────────────────────────────
 
+type AssignmentPolicy = "Default system role" | "Custom role only" | "Configurable" | "Not recommended";
+
 interface SensitivePerm {
   name: string;
   module: string;
+  riskCategory: string;
   requiresReason: boolean;
   recommendedRole: string;
   assignedRoles: string[];
+  assignmentPolicy: AssignmentPolicy;
+  note?: string;
 }
 
 interface SensitiveCategory {
@@ -353,76 +359,99 @@ const SENSITIVE_CATEGORIES: SensitiveCategory[] = [
     id: "financial", label: "Financial Risk", description: "Permissions that can affect payment, posting, or approval integrity.",
     color: "#ef4444",
     items: [
-      { name: "Approve invoice", module: "Approvals", requiresReason: false, recommendedRole: "Approver", assignedRoles: ["Approver"] },
-      { name: "Override approval", module: "Approvals", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Bypass pending approvals", module: "Approvals", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Post to ERP", module: "Invoices", requiresReason: false, recommendedRole: "AP Manager", assignedRoles: ["Admin"] },
-      { name: "Accept variance", module: "Resolution Center", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"] },
-      { name: "Short pay", module: "Resolution Center", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"] },
-      { name: "Change invoice status", module: "Invoices", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+      { name: "Approve invoice", module: "Approvals", riskCategory: "Financial Risk", requiresReason: false, recommendedRole: "Approver", assignedRoles: ["Approver"], assignmentPolicy: "Default system role" },
+      { name: "Reject invoice", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "Approver", assignedRoles: ["Approver"], assignmentPolicy: "Default system role" },
+      { name: "Return to AP", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "Approver / AP Manager", assignedRoles: ["Approver", "AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Override approval", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "Custom elevated role", assignedRoles: [], assignmentPolicy: "Custom role only", note: "No default system role — assign via custom role only." },
+      { name: "Bypass pending approvals", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "Custom elevated role", assignedRoles: [], assignmentPolicy: "Custom role only", note: "No default system role — assign via custom role only." },
+      { name: "Restart approval chain", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Add approver", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Remove approver", module: "Approvals", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Reassign approval", module: "Approvals", riskCategory: "Financial Risk", requiresReason: false, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Post to ERP", module: "Invoices", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager / AP Posting Specialist", assignedRoles: [], assignmentPolicy: "Custom role only", note: "No default system role — recommended: AP Manager only if manual posting is enabled, otherwise custom role." },
+      { name: "Accept variance", module: "Resolution Center", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Short pay", module: "Resolution Center", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Change invoice status", module: "Invoices", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Withdraw own invoice before approval", module: "Invoices", riskCategory: "Financial Risk", requiresReason: false, recommendedRole: "AP Specialist", assignedRoles: ["AP Specialist"], assignmentPolicy: "Default system role" },
+      { name: "Withdraw invoice from active workflow", module: "Invoices", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Unlock invoice", module: "Invoices", riskCategory: "Financial Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: [], assignmentPolicy: "Configurable", note: "No default system role — recommended: AP Manager. Configurable per customer risk posture." },
     ],
   },
   {
     id: "supplier_fraud", label: "Supplier / Fraud Risk", description: "Permissions related to supplier identity, bank details, and portal access.",
     color: "#f59e0b",
     items: [
-      { name: "Reveal bank account", module: "Suppliers", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"] },
-      { name: "Verify bank change", module: "Suppliers", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"] },
-      { name: "Verify tax ID", module: "Suppliers", requiresReason: false, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"] },
-      { name: "Request ERP supplier change", module: "Suppliers", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist", "AP Manager"] },
-      { name: "Deactivate supplier portal access", module: "Suppliers", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+      { name: "Reveal bank account", module: "Suppliers", riskCategory: "Supplier / Fraud Risk", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"], assignmentPolicy: "Default system role" },
+      { name: "Verify bank change", module: "Suppliers", riskCategory: "Supplier / Fraud Risk", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"], assignmentPolicy: "Default system role" },
+      { name: "Verify tax ID", module: "Suppliers", riskCategory: "Supplier / Fraud Risk", requiresReason: false, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"], assignmentPolicy: "Default system role" },
+      { name: "Request ERP supplier change", module: "Suppliers", riskCategory: "Supplier / Fraud Risk", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist", "AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Deactivate supplier portal access", module: "Suppliers", riskCategory: "Supplier / Fraud Risk", requiresReason: true, recommendedRole: "AP Manager / Admin", assignedRoles: ["AP Manager", "Admin"], assignmentPolicy: "Default system role" },
+      { name: "Bulk deactivate portal access", module: "Suppliers", riskCategory: "Supplier / Fraud Risk", requiresReason: true, recommendedRole: "Admin", assignedRoles: [], assignmentPolicy: "Custom role only", note: "No default system role — assign via custom role only." },
     ],
   },
   {
     id: "system", label: "System Risk", description: "Permissions that affect user access, integrations, and AI configuration.",
     color: "#8b5cf6",
     items: [
-      { name: "Manage users", module: "Settings", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage roles", module: "Settings", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage groups", module: "Settings", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage API keys", module: "ERP Integration", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage SFTP users", module: "ERP Integration", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Configure ERP connector", module: "ERP Integration", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage AI settings", module: "Settings", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage confidence thresholds", module: "Digital Workforce", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Manage autonomy mode", module: "Digital Workforce", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage users", module: "Settings", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage roles", module: "Settings", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage groups", module: "Settings", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage security", module: "Settings", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage API keys", module: "ERP Integration", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage SFTP users", module: "ERP Integration", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Configure ERP connector", module: "ERP Integration", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage sync schedule", module: "ERP Integration", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Retry failed sync", module: "ERP Integration", riskCategory: "System Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage AI settings", module: "Settings", riskCategory: "System Risk", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage confidence thresholds", module: "Digital Workforce", riskCategory: "System Risk", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Manage autonomy mode", module: "Digital Workforce", riskCategory: "System Risk", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
     ],
   },
   {
     id: "audit_data", label: "Audit / Data Risk", description: "Permissions that affect audit integrity, data exports, and rule management.",
     color: "#06b6d4",
     items: [
-      { name: "Generate audit packet", module: "Audit & Exports", requiresReason: false, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
-      { name: "Export master data", module: "Audit & Exports", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin", "MDM Specialist"] },
-      { name: "Export settings audit", module: "Audit & Exports", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "View field-level changes", module: "Audit & Exports", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin", "AP Manager"] },
-      { name: "Delete rule", module: "Business Rules", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
-      { name: "Delete attachment", module: "Invoices", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+      { name: "Generate audit packet", module: "Audit & Exports", riskCategory: "Audit / Data Risk", requiresReason: false, recommendedRole: "AP Manager / Admin", assignedRoles: ["AP Manager", "Admin"], assignmentPolicy: "Default system role" },
+      { name: "Download audit packet", module: "Audit & Exports", riskCategory: "Audit / Data Risk", requiresReason: false, recommendedRole: "AP Manager / Admin", assignedRoles: ["AP Manager", "Admin"], assignmentPolicy: "Default system role" },
+      { name: "Export master data", module: "Audit & Exports", riskCategory: "Audit / Data Risk", requiresReason: false, recommendedRole: "Admin / MDM Specialist", assignedRoles: ["Admin", "MDM Specialist"], assignmentPolicy: "Default system role" },
+      { name: "Export settings audit", module: "Audit & Exports", riskCategory: "Audit / Data Risk", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "View field-level changes", module: "Audit & Exports", riskCategory: "Audit / Data Risk", requiresReason: false, recommendedRole: "Admin / AP Manager", assignedRoles: ["Admin", "AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Delete rule", module: "Business Rules", riskCategory: "Audit / Data Risk", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"], assignmentPolicy: "Default system role" },
+      { name: "Delete own attachment before submission", module: "Invoices", riskCategory: "Audit / Data Risk", requiresReason: false, recommendedRole: "AP Specialist", assignedRoles: ["AP Specialist"], assignmentPolicy: "Default system role" },
+      { name: "Delete any attachment", module: "Invoices", riskCategory: "Audit / Data Risk", requiresReason: true, recommendedRole: "AP Manager / Admin", assignedRoles: ["AP Manager", "Admin"], assignmentPolicy: "Default system role" },
+      { name: "Delete invoice line", module: "Invoices", riskCategory: "Audit / Data Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
+      { name: "Bulk change status", module: "Invoices", riskCategory: "Audit / Data Risk", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"], assignmentPolicy: "Default system role" },
     ],
   },
 ];
 
 // ─── Segregation of Duties Data ──────────────────────────────────────────────────
 
-type SoDStatus = "enabled" | "locked" | "global-settings" | "routing-rules";
+type SoDControlType = "System-Enforced" | "Configurable";
+type SoDActiveStatus = "Active" | "Enabled" | "Disabled";
+type SoDConfigSource = "System" | "Global Settings" | "Approval Routing Rules";
 
 interface SoDControl {
   id: string;
   label: string;
   description: string;
-  status: SoDStatus;
+  controlType: SoDControlType;
+  status: SoDActiveStatus;
+  configSource: SoDConfigSource;
+  lastModified: string;
 }
 
 const SOD_CONTROLS: SoDControl[] = [
-  { id: "sod1", label: "Invoice creator cannot approve the same invoice", description: "Prevents self-approval of invoices a user created or submitted.", status: "locked" },
-  { id: "sod2", label: "Last AP processor cannot be final approver", description: "The most recent AP team member to process an invoice cannot be the last approver in the chain.", status: "enabled" },
-  { id: "sod3", label: "User who verifies bank change cannot approve related invoice/payment", description: "Separates bank verification from financial approval authority.", status: "locked" },
-  { id: "sod4", label: "User who requests ERP supplier change cannot verify the same change", description: "Requires a second user to verify any change requested by the originator.", status: "locked" },
-  { id: "sod5", label: "Admin does not automatically receive invoice approval authority", description: "Admin role grants system access but not approval authority. Approval requires an Approver role or DoA assignment.", status: "locked" },
-  { id: "sod6", label: "Buyer cannot approve own PO-related invoice unless explicitly allowed", description: "Prevents buyers from approving invoices linked to POs they raised.", status: "global-settings" },
-  { id: "sod7", label: "MDM Specialist cannot edit ERP-owned master data directly in Alevate", description: "All ERP-owned fields are read-only in Alevate. MDM Specialists can only request changes via ERP workflow.", status: "locked" },
-  { id: "sod8", label: "Approval chain restarts when invoice amount increases beyond threshold", description: "Configured in Global Settings > Approval Governance.", status: "global-settings" },
-  { id: "sod9", label: "Approval chain restarts when supplier, coding, or bank-sensitive fields change", description: "Configured in Approval Routing Rules.", status: "routing-rules" },
+  { id: "sod1", label: "Invoice creator cannot approve the same invoice", description: "Prevents self-approval of invoices a user created or submitted.", controlType: "Configurable", status: "Enabled", configSource: "Global Settings", lastModified: "Jan 15, 2025" },
+  { id: "sod2", label: "Last AP processor cannot be final approver", description: "The most recent AP team member to process an invoice cannot be the last approver in the chain.", controlType: "Configurable", status: "Enabled", configSource: "Global Settings", lastModified: "Jan 15, 2025" },
+  { id: "sod3", label: "User who verifies bank change cannot approve related invoice/payment", description: "Separates bank verification from financial approval authority.", controlType: "System-Enforced", status: "Active", configSource: "System", lastModified: "—" },
+  { id: "sod4", label: "User who requests ERP supplier change cannot verify the same change", description: "Requires a second user to verify any change requested by the originator.", controlType: "System-Enforced", status: "Active", configSource: "System", lastModified: "—" },
+  { id: "sod5", label: "Admin does not automatically receive invoice approval authority", description: "Admin role grants system access but not financial approval authority. Approval requires an Approver role or DoA assignment.", controlType: "System-Enforced", status: "Active", configSource: "System", lastModified: "—" },
+  { id: "sod6", label: "ERP-owned fields remain read-only in Alevate", description: "Fields owned by the connected ERP cannot be edited directly. MDM Specialists can only request changes via ERP workflow.", controlType: "System-Enforced", status: "Active", configSource: "System", lastModified: "—" },
+  { id: "sod7", label: "Immutable audit trail is maintained", description: "All approval, financial, and access-control events are permanently recorded and cannot be deleted or modified.", controlType: "System-Enforced", status: "Active", configSource: "System", lastModified: "—" },
+  { id: "sod8", label: "Buyer cannot approve own PO-related invoice unless explicitly allowed", description: "Prevents buyers from approving invoices linked to POs they raised.", controlType: "Configurable", status: "Enabled", configSource: "Global Settings", lastModified: "Mar 2, 2025" },
+  { id: "sod9", label: "Approval chain restarts when invoice amount increases beyond threshold", description: "Amount threshold is configured in Global Settings > Approval Governance.", controlType: "Configurable", status: "Enabled", configSource: "Global Settings", lastModified: "Feb 10, 2025" },
+  { id: "sod10", label: "Approval chain restarts when supplier, coding, or bank-sensitive fields change", description: "Triggers are configured in Approval Routing Rules. Ensures changes to critical fields re-enter approval workflow.", controlType: "Configurable", status: "Enabled", configSource: "Approval Routing Rules", lastModified: "Feb 10, 2025" },
 ];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
@@ -1032,165 +1061,328 @@ function UserManagementSection() {
   );
 }
 
-// ─── Role Detail Sheet & Role Card ──────────────────────────────────────────────
+// ─── Role Detail Page (full-page, replaces drawer) ──────────────────────────────
 
-function RoleDetailSheet({ role, onClose, onClone }: { role: Role; onClose: () => void; onClone: () => void }) {
+function RoleDetailPage({ role, onBack, onClone }: { role: Role; onBack: () => void; onClone: () => void }) {
   const isSystem = role.type === "system";
   const rolePerms = ROLE_PERMISSIONS[role.name] || {};
   const assignedUsers = mockUsers.filter(u => u.roles.some(r => r === role.name || r === `Custom: ${role.name}`));
-
   const modulesWithAccess = MODULES.filter(m => (rolePerms[m.id]?.length ?? 0) > 0);
   const sensitiveGranted = modulesWithAccess.flatMap(m =>
     (rolePerms[m.id] || []).filter(a => m.sensitive.includes(a)).map(a => ({ action: a, module: m.label }))
   );
+  const [activeTab, setActiveTab] = useState("overview");
 
   return (
-    <Sheet open onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full max-w-xl overflow-y-auto p-0">
-        {/* Header */}
-        <div className="px-6 py-5 border-b flex items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <SheetTitle className="text-lg font-semibold">{role.name}</SheetTitle>
-              {isSystem
-                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"><Lock className="h-3 w-3" />System Role</span>
-                : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">Custom Role</span>
-              }
-            </div>
-            {role.clonedFrom && <p className="text-xs text-muted-foreground mt-1">Cloned from: {role.clonedFrom}</p>}
-            <p className="text-sm text-muted-foreground mt-2">{role.description}</p>
-          </div>
-        </div>
+    <div className="space-y-5">
+      {/* Breadcrumb + back */}
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back-role-detail">
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <nav className="flex items-center gap-1 text-sm text-muted-foreground flex-wrap">
+          <button onClick={onBack} className="hover:text-foreground transition-colors">Roles & Access Control</button>
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-foreground font-medium">{role.name}</span>
+        </nav>
+      </div>
 
-        <div className="px-6 py-5 space-y-6">
-          {/* Quick stats */}
-          <div className="grid grid-cols-3 gap-3">
+      {/* System role banner */}
+      {isSystem && (
+        <div className="flex items-start gap-3 rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-900/10 px-4 py-3">
+          <Lock className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-blue-700 dark:text-blue-400">
+            This is a system role. System roles are read-only. Clone this role to create a custom role.
+          </p>
+        </div>
+      )}
+
+      {/* Header card */}
+      <div className="flex items-start gap-4 p-5 rounded-lg border bg-card flex-wrap">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            {isSystem && <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0" />}
+            <h2 className="text-xl font-semibold">{role.name}</h2>
+            {isSystem
+              ? <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">System Role</span>
+              : <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">Custom Role</span>
+            }
+            {isSystem && <span className="text-xs text-muted-foreground italic">Read-only</span>}
+          </div>
+          {role.clonedFrom && <p className="text-xs text-muted-foreground mt-1">Cloned from: {role.clonedFrom}</p>}
+          <p className="text-sm text-muted-foreground mt-2 max-w-2xl">{role.description}</p>
+
+          <div className="flex flex-wrap gap-4 mt-3">
             {[
-              { label: "Users", value: assignedUsers.length || role.usersCount },
-              { label: "Modules", value: modulesWithAccess.length },
-              { label: "Scope", value: role.entityScopeBehavior === "global" ? "Global" : "Per user" },
-            ].map(s => (
-              <Card key={s.label} className="p-3 text-center">
-                <p className="text-lg font-semibold">{s.value}</p>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-              </Card>
+              { label: "Users", value: assignedUsers.length || role.usersCount, icon: Users },
+              { label: "Modules", value: modulesWithAccess.length, icon: Shield },
+              { label: "Sensitive Permissions", value: sensitiveGranted.length, icon: AlertTriangle },
+              { label: "Scope", value: SCOPE_LABELS[role.entityScopeBehavior], icon: Globe },
+            ].map(({ label, value, icon: Icon }) => (
+              <div key={label} className="flex items-center gap-1.5">
+                <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">{label}:</span>
+                <span className="text-xs font-semibold">{value}</span>
+              </div>
             ))}
           </div>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button variant="outline" size="sm" onClick={onBack} data-testid="button-back-role-header">
+            <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />Back
+          </Button>
+          <Button variant="outline" size="sm" onClick={onClone} data-testid={`button-clone-role-${role.id}`}>
+            <Copy className="h-3.5 w-3.5 mr-1.5" />Clone Role
+          </Button>
+          {!isSystem && (
+            <>
+              <Button variant="outline" size="sm" data-testid={`button-edit-role-${role.id}`}>
+                <Pencil className="h-3.5 w-3.5 mr-1.5" />Edit Role
+              </Button>
+              <Button variant="outline" size="sm" className="text-destructive border-destructive/30" data-testid={`button-delete-role-${role.id}`}>
+                <Trash2 className="h-3.5 w-3.5 mr-1.5" />Delete Role
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
 
-          {/* Assigned users */}
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Assigned Users</h3>
-            {assignedUsers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No users currently assigned to this role.</p>
-            ) : (
-              <div className="space-y-2">
-                {assignedUsers.map(u => (
-                  <div key={u.id} className="flex items-center gap-3">
-                    <Avatar className="h-7 w-7">
-                      <AvatarFallback className="text-xs">{u.avatarInitials}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{u.firstName} {u.lastName}</p>
-                      <p className="text-xs text-muted-foreground truncate">{u.jobTitle}</p>
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="users">Assigned Users</TabsTrigger>
+          <TabsTrigger value="module-access">Module Access</TabsTrigger>
+          <TabsTrigger value="action-perms">Action Permissions</TabsTrigger>
+          <TabsTrigger value="sensitive">Sensitive Permissions</TabsTrigger>
+          <TabsTrigger value="audit">Audit History</TabsTrigger>
+        </TabsList>
+
+        {/* Overview tab */}
+        <TabsContent value="overview" className="mt-4 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Role Summary</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {[
+                  ["Role Name", role.name],
+                  ["Type", isSystem ? "System Role" : "Custom Role"],
+                  ["Scope Behavior", SCOPE_LABELS[role.entityScopeBehavior]],
+                  ["Users Assigned", String(assignedUsers.length || role.usersCount)],
+                  ["Modules with Access", String(modulesWithAccess.length)],
+                  ["Sensitive Permissions", String(sensitiveGranted.length)],
+                  ...(role.clonedFrom ? [["Cloned From", role.clonedFrom]] : []),
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-start justify-between gap-4">
+                    <span className="text-xs text-muted-foreground w-40 flex-shrink-0">{label}</span>
+                    <span className="text-sm text-right">{value}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Key Permissions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-1.5">
+                  {role.keyPermissions.map(p => <span key={p} className="text-xs bg-muted px-2 py-1 rounded">{p}</span>)}
+                </div>
+                {sensitiveGranted.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-2 flex items-center gap-1"><AlertTriangle className="h-3 w-3" />Sensitive ({sensitiveGranted.length})</p>
+                    <div className="flex flex-wrap gap-1">
+                      {sensitiveGranted.slice(0, 6).map(s => (
+                        <span key={`${s.module}-${s.action}`} className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 px-1.5 py-0.5 rounded">{s.action}</span>
+                      ))}
+                      {sensitiveGranted.length > 6 && <span className="text-[10px] text-muted-foreground">+{sensitiveGranted.length - 6} more</span>}
                     </div>
-                    <Badge variant="outline" className="text-xs flex-shrink-0">{u.status}</Badge>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          <div className="rounded-md border bg-muted/20 px-4 py-3">
+            <p className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">Note: </span>
+              Roles grant capability. Financial approval authority is controlled by DoA tiers and approval routing rules — not by this role alone.
+            </p>
+          </div>
+        </TabsContent>
+
+        {/* Assigned Users tab */}
+        <TabsContent value="users" className="mt-4">
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+              <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assigned Users</CardTitle>
+              {!isSystem && <Button variant="outline" size="sm"><Plus className="h-3.5 w-3.5 mr-1" />Add Users</Button>}
+            </CardHeader>
+            <CardContent className="p-0">
+              {assignedUsers.length === 0 ? (
+                <div className="px-4 py-8 text-center text-sm text-muted-foreground">No users currently assigned to this role.</div>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>User</TableHead>
+                      <TableHead>Job Title</TableHead>
+                      <TableHead>Department</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {assignedUsers.map(u => (
+                      <TableRow key={u.id}>
+                        <TableCell>
+                          <div className="flex items-center gap-2.5">
+                            <Avatar className="h-7 w-7"><AvatarFallback className="text-xs" style={{ backgroundColor: "#FA1468", color: "#fff" }}>{u.avatarInitials}</AvatarFallback></Avatar>
+                            <div>
+                              <p className="text-sm font-medium">{u.firstName} {u.lastName}</p>
+                              <p className="text-xs text-muted-foreground">{u.email}</p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-sm">{u.jobTitle}</TableCell>
+                        <TableCell className="text-sm">{u.department}</TableCell>
+                        <TableCell>{statusBadge(u.status)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Module Access tab */}
+        <TabsContent value="module-access" className="mt-4 space-y-3">
+          {modulesWithAccess.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No module access granted to this role.</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {MODULES.map(mod => {
+                const has = (rolePerms[mod.id]?.length ?? 0) > 0;
+                return (
+                  <div key={mod.id} className={`flex items-center gap-3 rounded-md border px-3 py-2.5 ${has ? "" : "opacity-40"}`}>
+                    <div className={`h-5 w-5 rounded flex items-center justify-center flex-shrink-0 ${has ? "bg-emerald-100 dark:bg-emerald-900/30" : "bg-muted"}`}>
+                      {has ? <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> : <span className="text-muted-foreground text-xs">—</span>}
+                    </div>
+                    <span className="text-sm">{mod.label}</span>
+                    {has && <span className="ml-auto text-xs text-muted-foreground">{rolePerms[mod.id]?.length} actions</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Action Permissions tab */}
+        <TabsContent value="action-perms" className="mt-4 space-y-4">
+          {modulesWithAccess.map(mod => {
+            const actions = rolePerms[mod.id] || [];
+            const sensCount = actions.filter(a => mod.sensitive.includes(a)).length;
+            return (
+              <div key={mod.id} className="rounded-md border p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{mod.label}</span>
+                  <div className="flex items-center gap-1.5">
+                    {sensCount > 0 && (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                        <AlertTriangle className="h-2.5 w-2.5" />{sensCount} sensitive
+                      </span>
+                    )}
+                    <span className="text-[10px] text-muted-foreground">{actions.length} of {mod.actions.length} actions</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {actions.map(a => {
+                    const isSens = mod.sensitive.includes(a);
+                    return (
+                      <span key={a} className={`text-[10px] px-1.5 py-0.5 rounded ${isSens ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" : "bg-muted text-muted-foreground"}`}>
+                        {a}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </TabsContent>
+
+        {/* Sensitive Permissions tab */}
+        <TabsContent value="sensitive" className="mt-4">
+          {sensitiveGranted.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No sensitive permissions granted to this role.</p>
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/20">
+                      <TableHead className="text-xs">Permission</TableHead>
+                      <TableHead className="text-xs">Module</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sensitiveGranted.map(s => (
+                      <TableRow key={`${s.module}-${s.action}`}>
+                        <TableCell>
+                          <div className="flex items-center gap-1.5 text-sm">
+                            <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                            {s.action}
+                          </div>
+                        </TableCell>
+                        <TableCell><Badge variant="outline" className="text-xs">{s.module}</Badge></TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        {/* Audit History tab */}
+        <TabsContent value="audit" className="mt-4">
+          <Card>
+            <CardContent className="pt-4">
+              <div className="space-y-3">
+                {[
+                  { date: "Jan 15, 2023", label: "Role created (system default)" },
+                  { date: "Mar 2, 2024", label: "Key permissions description updated" },
+                  { date: "Nov 10, 2024", label: "Scope behavior reviewed — no change" },
+                ].map((ev, i, arr) => (
+                  <div key={i} className="flex items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <div className="h-2 w-2 rounded-full mt-1 flex-shrink-0" style={{ backgroundColor: "#FA1468" }} />
+                      {i < arr.length - 1 && <div className="w-px flex-1 bg-border mt-1 h-6" />}
+                    </div>
+                    <div>
+                      <p className="text-sm">{ev.label}</p>
+                      <p className="text-xs text-muted-foreground">{ev.date}</p>
+                    </div>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-
-          <Separator />
-
-          {/* Module access */}
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Module Access</h3>
-            {modulesWithAccess.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No module access granted.</p>
-            ) : (
-              <div className="space-y-3">
-                {modulesWithAccess.map(mod => {
-                  const actions = rolePerms[mod.id] || [];
-                  const sensCount = actions.filter(a => mod.sensitive.includes(a)).length;
-                  return (
-                    <div key={mod.id} className="rounded-md border p-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">{mod.label}</span>
-                        <div className="flex items-center gap-1.5">
-                          {sensCount > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-                              <AlertTriangle className="h-2.5 w-2.5" />{sensCount} sensitive
-                            </span>
-                          )}
-                          <span className="text-[10px] text-muted-foreground">{actions.length} actions</span>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {actions.map(a => {
-                          const isSens = mod.sensitive.includes(a);
-                          return (
-                            <span key={a} className={`text-[10px] px-1.5 py-0.5 rounded ${isSens ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" : "bg-muted text-muted-foreground"}`}>
-                              {a}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Sensitive permissions summary */}
-          {sensitiveGranted.length > 0 && (
-            <>
-              <Separator />
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400 mb-3 flex items-center gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  Sensitive Permissions ({sensitiveGranted.length})
-                </h3>
-                <div className="space-y-1.5">
-                  {sensitiveGranted.map(s => (
-                    <div key={`${s.module}-${s.action}`} className="flex items-center justify-between gap-2 text-sm">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-                        <span>{s.action}</span>
-                      </div>
-                      <Badge variant="outline" className="text-xs flex-shrink-0">{s.module}</Badge>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          <Separator />
-
-          {/* Actions */}
-          <div className="flex gap-2 flex-wrap pb-2">
-            <Button variant="outline" onClick={onClone} data-testid={`button-clone-role-${role.id}`}>
-              <Copy className="h-4 w-4 mr-2" />Clone Role
-            </Button>
-            {!isSystem && (
-              <>
-                <Button variant="outline" data-testid={`button-edit-role-${role.id}`}>
-                  <Pencil className="h-4 w-4 mr-2" />Edit Role
-                </Button>
-                <Button variant="outline" className="text-destructive border-destructive/30" data-testid={`button-delete-role-${role.id}`}>
-                  <Trash2 className="h-4 w-4 mr-2" />Delete
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }
 
 // ─── Role Card ───────────────────────────────────────────────────────────────────
+
+const SCOPE_LABELS: Record<ScopeBehavior, string> = {
+  global: "Global",
+  scoped: "Scoped by user",
+  assigned: "Assigned Only",
+  own: "Own Only",
+  related: "Related Only",
+};
 
 function RoleCard({ role, onClone, onSelect }: { role: Role; onClone: () => void; onSelect: () => void }) {
   const isSystem = role.type === "system";
@@ -1203,23 +1395,25 @@ function RoleCard({ role, onClone, onSelect }: { role: Role; onClone: () => void
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1">
           <div className="flex items-center gap-2 flex-wrap">
+            {isSystem && <Lock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />}
             <span className="font-semibold text-sm">{role.name}</span>
             {isSystem
-              ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"><Lock className="h-3 w-3" />System Role</span>
-              : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">Custom Role</span>
+              ? <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">System Role</span>
+              : <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">Custom Role</span>
             }
           </div>
           {role.clonedFrom && <p className="text-xs text-muted-foreground mt-0.5">Cloned from: {role.clonedFrom}</p>}
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={e => e.stopPropagation()}><MoreVertical className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={e => e.stopPropagation()} data-testid={`button-role-menu-${role.id}`}><MoreVertical className="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={e => { e.stopPropagation(); onSelect(); }}><Eye className="h-4 w-4 mr-2" />View</DropdownMenuItem>
-            <DropdownMenuItem onClick={e => { e.stopPropagation(); onClone(); }}><Copy className="h-4 w-4 mr-2" />Clone</DropdownMenuItem>
-            {!isSystem && <DropdownMenuItem onClick={e => e.stopPropagation()}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>}
-            {!isSystem && <DropdownMenuItem className="text-destructive" onClick={e => e.stopPropagation()}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>}
+            <DropdownMenuItem onClick={e => { e.stopPropagation(); onSelect(); }}><Eye className="h-4 w-4 mr-2" />View Details</DropdownMenuItem>
+            <DropdownMenuItem onClick={e => { e.stopPropagation(); onClone(); }}><Copy className="h-4 w-4 mr-2" />Clone Role</DropdownMenuItem>
+            <DropdownMenuItem onClick={e => e.stopPropagation()}><Shield className="h-4 w-4 mr-2" />Compare Permissions</DropdownMenuItem>
+            {!isSystem && <DropdownMenuItem onClick={e => e.stopPropagation()}><Pencil className="h-4 w-4 mr-2" />Edit Role</DropdownMenuItem>}
+            {!isSystem && <DropdownMenuItem className="text-destructive" onClick={e => e.stopPropagation()}><Trash2 className="h-4 w-4 mr-2" />Delete Role</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -1231,7 +1425,7 @@ function RoleCard({ role, onClone, onSelect }: { role: Role; onClone: () => void
       </div>
       <div className="flex items-center justify-between text-xs text-muted-foreground pt-1 border-t">
         <span className="flex items-center gap-1"><Users className="h-3 w-3" />{role.usersCount} users</span>
-        <span className="flex items-center gap-1"><Globe className="h-3 w-3" />{role.entityScopeBehavior === "global" ? "Global" : "Scoped by user"}</span>
+        <span className="flex items-center gap-1"><Globe className="h-3 w-3" />{SCOPE_LABELS[role.entityScopeBehavior]}</span>
       </div>
     </Card>
   );
@@ -1344,19 +1538,21 @@ function AccessMatrixSection() {
         <Input placeholder="Search permissions..." value={searchPerm} onChange={e => setSearchPerm(e.target.value)} className="pl-9 h-8 text-sm" data-testid="input-search-matrix" />
       </div>
 
+      <div className="rounded-md border bg-muted/20 px-3 py-2 flex items-center gap-2">
+        <Lock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+        <p className="text-xs text-muted-foreground">System role columns are read-only. Clone a system role to create an editable custom role.</p>
+      </div>
+
       <div className="overflow-auto rounded-md border max-h-[60vh]">
         <table className="w-full caption-bottom text-sm border-separate border-spacing-0">
           <thead>
             <tr className="bg-muted/40">
-              <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground w-72 sticky top-0 left-0 bg-muted/40 z-30 border-b border-r">
+              <th className="h-10 px-4 text-left align-middle font-medium text-muted-foreground w-72 sticky top-0 left-0 bg-muted/40 z-30 border-b border-r">
                 Module / Action Permission
               </th>
               {systemRoles.map(r => (
-                <th key={r} className="h-12 px-4 text-center align-middle font-medium text-muted-foreground min-w-[110px] whitespace-nowrap sticky top-0 bg-muted/40 z-20 border-b">
-                  <div className="flex flex-col items-center gap-0.5">
-                    <span className="text-xs">{r}</span>
-                    <Lock className="h-3 w-3 text-muted-foreground/50" />
-                  </div>
+                <th key={r} className="h-10 px-4 text-center align-middle font-medium text-muted-foreground min-w-[110px] whitespace-nowrap sticky top-0 bg-muted/40 z-20 border-b">
+                  <span className="text-xs">{r}</span>
                 </th>
               ))}
             </tr>
@@ -1442,12 +1638,19 @@ function AccessMatrixSection() {
 
 // ─── Sensitive Permissions Section ──────────────────────────────────────────────
 
+const ASSIGNMENT_POLICY_COLORS: Record<AssignmentPolicy, string> = {
+  "Default system role": "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
+  "Custom role only": "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400",
+  "Configurable": "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
+  "Not recommended": "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+};
+
 function SensitivePermissionsSection() {
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        Sensitive permissions carry elevated risk and require careful assignment. All sensitive permissions are always logged in the audit trail.
-        Roles grant capability — financial authority comes from DoA tiers in Global Settings.
+        Sensitive permissions carry elevated risk and require careful assignment. All sensitive permissions are always audit logged.
+        Unassigned permissions must be granted via a custom role. Roles grant capability — financial authority comes from DoA tiers in Global Settings.
       </p>
       {SENSITIVE_CATEGORIES.map(cat => (
         <Card key={cat.id} className="overflow-hidden">
@@ -1464,6 +1667,7 @@ function SensitivePermissionsSection() {
                   <TableHead className="text-xs">Permission</TableHead>
                   <TableHead className="text-xs">Module</TableHead>
                   <TableHead className="text-xs">Assigned Roles</TableHead>
+                  <TableHead className="text-xs">Assignment Policy</TableHead>
                   <TableHead className="text-xs text-center">Requires Reason</TableHead>
                   <TableHead className="text-xs text-center">Audit Logged</TableHead>
                   <TableHead className="text-xs">Recommended Role</TableHead>
@@ -1473,16 +1677,40 @@ function SensitivePermissionsSection() {
                 {cat.items.map(perm => (
                   <TableRow key={perm.name}>
                     <TableCell>
-                      <div className="flex items-center gap-1.5 text-sm font-medium">
-                        <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-                        {perm.name}
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-sm font-medium">
+                          <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                          {perm.name}
+                        </div>
+                        {perm.note && (
+                          <p className="text-[10px] text-muted-foreground pl-5">{perm.note}</p>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell><Badge variant="outline" className="text-xs">{perm.module}</Badge></TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        {perm.assignedRoles.map(r => <Badge key={r} variant="secondary" className="text-xs">{r}</Badge>)}
+                        {perm.assignedRoles.length > 0
+                          ? perm.assignedRoles.map(r => <Badge key={r} variant="secondary" className="text-xs">{r}</Badge>)
+                          : (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400 cursor-help">
+                                  Custom Role Only
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent className="text-xs max-w-xs">
+                                This permission is not assigned to any default system role because it carries elevated operational, financial, or audit risk. Clone a system role or create a custom role to assign it.
+                              </TooltipContent>
+                            </Tooltip>
+                          )
+                        }
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`inline-flex items-center text-[10px] px-2 py-0.5 rounded-full font-medium ${ASSIGNMENT_POLICY_COLORS[perm.assignmentPolicy]}`}>
+                        {perm.assignmentPolicy}
+                      </span>
                     </TableCell>
                     <TableCell className="text-center">
                       {perm.requiresReason
@@ -1510,13 +1738,6 @@ function SensitivePermissionsSection() {
 // ─── Segregation of Duties Section ──────────────────────────────────────────────
 
 function SoDSection() {
-  const statusConfig: Record<SoDStatus, { label: string; color: string; description: string }> = {
-    locked: { label: "Locked by System", color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", description: "System-enforced, cannot be modified" },
-    enabled: { label: "Enabled", color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400", description: "Active platform control" },
-    "global-settings": { label: "Configured in Global Settings", color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400", description: "Configure in Global Settings > Approval Governance" },
-    "routing-rules": { label: "Configured in Routing Rules", color: "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400", description: "Configure in Approval Routing Business Rules" },
-  };
-
   return (
     <div className="space-y-5">
       <div className="rounded-md border bg-amber-50 dark:bg-amber-900/10 px-4 py-3 flex gap-3">
@@ -1524,41 +1745,75 @@ function SoDSection() {
         <div>
           <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Segregation of Duties</p>
           <p className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-0.5">
-            These controls enforce separation between key AP activities to prevent fraud, conflicts of interest, and unauthorised approvals.
-            Locked controls cannot be modified. Others are configured via Global Settings or Approval Routing Rules.
+            System-enforced controls cannot be disabled. Configurable controls can be managed from Global Settings or Approval Routing Rules by authorized administrators. All changes are audit logged.
           </p>
         </div>
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/20">
-              <TableHead>Control</TableHead>
+              <TableHead className="text-xs min-w-[240px]">Control</TableHead>
+              <TableHead className="text-xs">Control Type</TableHead>
               <TableHead className="text-xs">Status</TableHead>
+              <TableHead className="text-xs">Configuration Source</TableHead>
+              <TableHead className="text-xs">Last Modified</TableHead>
+              <TableHead className="text-xs">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {SOD_CONTROLS.map(ctrl => {
-              const cfg = statusConfig[ctrl.status];
+              const isSystemEnforced = ctrl.controlType === "System-Enforced";
               return (
                 <TableRow key={ctrl.id}>
                   <TableCell>
-                    <div className="flex items-start gap-2.5">
-                      <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-                        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">{ctrl.label}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{ctrl.description}</p>
-                      </div>
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium">{ctrl.label}</p>
+                      <p className="text-xs text-muted-foreground">{ctrl.description}</p>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
-                      {ctrl.status === "locked" && <Lock className="h-3 w-3" />}
-                      {cfg.label}
-                    </span>
+                    {isSystemEnforced ? (
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-medium">
+                        <Lock className="h-3 w-3" />System-Enforced
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 font-medium">
+                        Configurable
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {ctrl.status === "Active" ? (
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 font-medium">
+                        <Check className="h-3 w-3" />Active
+                      </span>
+                    ) : ctrl.status === "Enabled" ? (
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 font-medium">
+                        <Check className="h-3 w-3" />Enabled
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-medium">Disabled</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-xs text-muted-foreground">{ctrl.configSource}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-xs text-muted-foreground">{ctrl.lastModified}</span>
+                  </TableCell>
+                  <TableCell>
+                    {isSystemEnforced ? (
+                      <Button variant="ghost" size="sm" className="text-xs h-7 px-2">
+                        <Eye className="h-3.5 w-3.5 mr-1" />View Details
+                      </Button>
+                    ) : (
+                      <Button variant="ghost" size="sm" className="text-xs h-7 px-2" style={{ color: "#FA1468" }}>
+                        <Settings className="h-3.5 w-3.5 mr-1" />
+                        {ctrl.configSource === "Global Settings" ? "Edit in Global Settings" : "Edit in Routing Rules"}
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               );
@@ -1569,10 +1824,8 @@ function SoDSection() {
 
       <Card className="p-4 bg-muted/20">
         <p className="text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">How this works with approval authority: </span>
-          Roles grant approval capability. Financial authority is controlled by DoA tiers and approval routing rules in Global Settings.
-          A user can only approve an invoice if they have the Approve action permission, fall within the matching DoA tier, are within the invoice's entity scope,
-          and are selected by the approval routing rule.
+          <span className="font-medium text-foreground">Approval authority: </span>
+          A user can approve an invoice only if they have the Approve action permission, fall within the invoice's entity/company-code/ERP scope, are selected by an approval routing rule or DoA tier, and no segregation-of-duties control blocks them.
         </p>
       </Card>
     </div>
@@ -1592,20 +1845,22 @@ function RolesPermissionsSection() {
     toast({ title: "Role cloned", description: `"${role.name}" has been cloned. Edit the new custom role.` });
   }
 
-  return (
-    <>
-    {selectedRole && (
-      <RoleDetailSheet
+  if (selectedRole) {
+    return (
+      <RoleDetailPage
         role={selectedRole}
-        onClose={() => setSelectedRole(null)}
+        onBack={() => setSelectedRole(null)}
         onClone={() => { handleClone(selectedRole); setSelectedRole(null); }}
       />
-    )}
+    );
+  }
+
+  return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-lg font-semibold">Roles & Permissions</h2>
-          <p className="text-sm text-muted-foreground">Manage system and custom roles, module access, and action permissions.</p>
+          <h2 className="text-lg font-semibold">Roles & Access Control</h2>
+          <p className="text-sm text-muted-foreground">Manage system and custom roles, module access, action permissions, and sensitive controls.</p>
         </div>
         {hasAction("settings", "manage-roles") && (
           <Button style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-create-role">
@@ -1613,6 +1868,12 @@ function RolesPermissionsSection() {
             Create Custom Role
           </Button>
         )}
+      </div>
+
+      <div className="rounded-md border bg-muted/20 px-4 py-2.5">
+        <p className="text-xs text-muted-foreground">
+          Roles grant capability. Financial authority is controlled by DoA tiers and approval routing rules.
+        </p>
       </div>
 
       <Tabs defaultValue="roles">
@@ -1659,7 +1920,6 @@ function RolesPermissionsSection() {
         </TabsContent>
       </Tabs>
     </div>
-    </>
   );
 }
 
@@ -1859,7 +2119,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "USER SETTINGS",
     items: [
       { id: "user-management", label: "User Management", icon: Users },
-      { id: "roles-permissions", label: "Roles & Permissions", icon: Shield },
+      { id: "roles-permissions", label: "Roles & Access Control", icon: Shield },
       { id: "groups", label: "Groups", icon: Users2 },
     ],
   },
