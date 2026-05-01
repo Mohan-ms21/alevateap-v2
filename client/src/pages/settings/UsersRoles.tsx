@@ -743,7 +743,7 @@ function UserManagementSection() {
               </TableHeader>
               <TableBody>
                 {filteredUsers.map(u => (
-                  <TableRow key={u.id} className="cursor-pointer hover-elevate" data-testid={`row-user-${u.id}`}>
+                  <TableRow key={u.id} className="cursor-pointer hover-elevate" data-testid={`row-user-${u.id}`} onClick={() => setSelectedUser(u)}>
                     <TableCell>
                       <div className="flex items-center gap-2.5">
                         <Avatar className="h-8 w-8 flex-shrink-0">
@@ -780,7 +780,7 @@ function UserManagementSection() {
                     </TableCell>
                     <TableCell>{statusBadge(u.status)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{u.lastLogin}</TableCell>
-                    <TableCell>
+                    <TableCell onClick={e => e.stopPropagation()}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon" data-testid={`button-user-actions-${u.id}`}><MoreVertical className="h-4 w-4" /></Button>
