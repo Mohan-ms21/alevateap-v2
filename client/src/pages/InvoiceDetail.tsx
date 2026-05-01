@@ -654,8 +654,8 @@ export default function InvoiceDetail() {
     comments: true, attachments: true, lockHistory: true, exceptionHistory: true,
   });
 
-  // Edit Invoice Header dialog
-  const [showEditHeaderDialog, setShowEditHeaderDialog] = useState(false);
+  // Inline edit header
+  const [isEditingHeader, setIsEditingHeader] = useState(false);
   const [editHeaderForm, setEditHeaderForm] = useState<Partial<InvoiceHeader>>({});
 
   // Add Line Item dialog
@@ -710,13 +710,18 @@ export default function InvoiceDetail() {
       contractReference: invoice.contractReference,
       currentAssignee: invoice.currentAssignee,
     });
-    setShowEditHeaderDialog(true);
+    setIsEditingHeader(true);
+    setActiveTab("details");
   };
 
   const handleSaveHeader = () => {
     setInvoice(prev => ({ ...prev, ...editHeaderForm }));
-    setShowEditHeaderDialog(false);
+    setIsEditingHeader(false);
     toast({ title: "Invoice updated", description: "Header fields have been saved successfully." });
+  };
+
+  const handleCancelHeader = () => {
+    setIsEditingHeader(false);
   };
 
   const openAddLine = () => {
@@ -1485,6 +1490,8 @@ export default function InvoiceDetail() {
                     chatTab={chatTab} setChatTab={setChatTab}
                     onOpenAuditPacket={() => setShowAuditPacketModal(true)}
                     onEditHeader={openEditHeader} onAddLine={openAddLine}
+                    isEditingHeader={isEditingHeader} onSaveHeader={handleSaveHeader} onCancelHeader={handleCancelHeader}
+                    editHeaderForm={editHeaderForm} setEditHeaderForm={setEditHeaderForm}
                   />
                 </div>
               </div>
@@ -1510,6 +1517,8 @@ export default function InvoiceDetail() {
                   chatTab={chatTab} setChatTab={setChatTab}
                   onOpenAuditPacket={() => setShowAuditPacketModal(true)}
                   onEditHeader={openEditHeader} onAddLine={openAddLine}
+                  isEditingHeader={isEditingHeader} onSaveHeader={handleSaveHeader} onCancelHeader={handleCancelHeader}
+                  editHeaderForm={editHeaderForm} setEditHeaderForm={setEditHeaderForm}
                 />
               </div>
             </div>
@@ -2043,96 +2052,6 @@ export default function InvoiceDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Edit Invoice Header Dialog ── */}
-      <Dialog open={showEditHeaderDialog} onOpenChange={setShowEditHeaderDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Edit Invoice Header</DialogTitle>
-            <DialogDescription>Update the editable fields for this invoice. Changes will be saved to the audit trail.</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-4 py-4">
-            <div className="space-y-2">
-              <Label>Invoice Type</Label>
-              <Select value={editHeaderForm.invoiceType ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, invoiceType: v }))}>
-                <SelectTrigger data-testid="select-invoice-type"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Standard Invoice">Standard Invoice</SelectItem>
-                  <SelectItem value="Credit Memo">Credit Memo</SelectItem>
-                  <SelectItem value="Debit Memo">Debit Memo</SelectItem>
-                  <SelectItem value="Proforma Invoice">Proforma Invoice</SelectItem>
-                  <SelectItem value="Recurring Invoice">Recurring Invoice</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Currency</Label>
-              <Select value={editHeaderForm.currency ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currency: v }))}>
-                <SelectTrigger data-testid="select-currency"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="USD">USD — US Dollar</SelectItem>
-                  <SelectItem value="EUR">EUR — Euro</SelectItem>
-                  <SelectItem value="GBP">GBP — British Pound</SelectItem>
-                  <SelectItem value="SGD">SGD — Singapore Dollar</SelectItem>
-                  <SelectItem value="JPY">JPY — Japanese Yen</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Invoice Date</Label>
-              <Input type="date" value={editHeaderForm.invoiceDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
-            </div>
-            <div className="space-y-2">
-              <Label>Posting Date</Label>
-              <Input type="date" value={editHeaderForm.postingDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, postingDate: e.target.value }))} data-testid="input-posting-date" />
-            </div>
-            <div className="space-y-2">
-              <Label>Due Date</Label>
-              <Input type="date" value={editHeaderForm.dueDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, dueDate: e.target.value }))} data-testid="input-due-date" />
-            </div>
-            <div className="space-y-2">
-              <Label>Payment Terms</Label>
-              <Select value={editHeaderForm.paymentTerms ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, paymentTerms: v }))}>
-                <SelectTrigger data-testid="select-payment-terms"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Net 15">Net 15</SelectItem>
-                  <SelectItem value="Net 30">Net 30</SelectItem>
-                  <SelectItem value="Net 45">Net 45</SelectItem>
-                  <SelectItem value="Net 60">Net 60</SelectItem>
-                  <SelectItem value="Net 90">Net 90</SelectItem>
-                  <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
-                  <SelectItem value="2/10 Net 30">2/10 Net 30</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>PO Number</Label>
-              <Input value={editHeaderForm.poNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-po-number" />
-            </div>
-            <div className="space-y-2">
-              <Label>Contract Reference</Label>
-              <Input value={editHeaderForm.contractReference ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, contractReference: e.target.value }))} placeholder="e.g. CTR-2024-0099" data-testid="input-contract-ref" />
-            </div>
-            <div className="col-span-2 space-y-2">
-              <Label>Current Assignee</Label>
-              <Select value={editHeaderForm.currentAssignee ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currentAssignee: v }))}>
-                <SelectTrigger data-testid="select-assignee"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="David Chen">David Chen</SelectItem>
-                  <SelectItem value="Maria Garcia">Maria Garcia</SelectItem>
-                  <SelectItem value="Sarah Johnson">Sarah Johnson</SelectItem>
-                  <SelectItem value="John Smith">John Smith</SelectItem>
-                  <SelectItem value="Lisa Wang">Lisa Wang</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowEditHeaderDialog(false)} data-testid="button-cancel-edit-header">Cancel</Button>
-            <Button onClick={handleSaveHeader} data-testid="button-save-header">Save Changes</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* ── Add Line Item Dialog ── */}
       <Dialog open={showAddLineDialog} onOpenChange={setShowAddLineDialog}>
         <DialogContent className="max-w-2xl">
@@ -2325,6 +2244,11 @@ interface InvoiceContentProps {
   onOpenAuditPacket: () => void;
   onEditHeader: () => void;
   onAddLine: () => void;
+  isEditingHeader: boolean;
+  onSaveHeader: () => void;
+  onCancelHeader: () => void;
+  editHeaderForm: Partial<InvoiceHeader>;
+  setEditHeaderForm: React.Dispatch<React.SetStateAction<Partial<InvoiceHeader>>>;
 }
 
 function IntelligencePanel({
@@ -2666,6 +2590,7 @@ function InvoiceContent({
   highlightedLineIds, setHighlightedLineIds, processingMode,
   activeTab, setActiveTab, chatTab, setChatTab, onOpenAuditPacket,
   onEditHeader, onAddLine,
+  isEditingHeader, onSaveHeader, onCancelHeader, editHeaderForm, setEditHeaderForm,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -3077,23 +3002,135 @@ function InvoiceContent({
             <div className="space-y-4">
               <Card data-testid="card-invoice-details" id="section-details" style={{ scrollMarginTop: "140px" }}>
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" onClick={onEditHeader} data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base font-medium">Invoice Details</CardTitle>
+                    {isEditingHeader ? (
+                      <div className="flex items-center gap-2">
+                        <Button variant="outline" size="sm" onClick={onCancelHeader} data-testid="button-cancel-edit-header">Cancel</Button>
+                        <Button size="sm" onClick={onSaveHeader} data-testid="button-save-header">Save Changes</Button>
+                      </div>
+                    ) : (
+                      <Button variant="ghost" size="sm" onClick={onEditHeader} data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    <FieldDisplay label="Invoice Type" value={invoice.invoiceType} testId="field-invoice-type" />
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-invoice-type">
+                        <p className="text-xs text-muted-foreground">Invoice Type</p>
+                        <Select value={editHeaderForm.invoiceType ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, invoiceType: v }))}>
+                          <SelectTrigger data-testid="select-invoice-type"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Standard Invoice">Standard Invoice</SelectItem>
+                            <SelectItem value="Credit Memo">Credit Memo</SelectItem>
+                            <SelectItem value="Debit Memo">Debit Memo</SelectItem>
+                            <SelectItem value="Proforma Invoice">Proforma Invoice</SelectItem>
+                            <SelectItem value="Recurring Invoice">Recurring Invoice</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Invoice Type" value={invoice.invoiceType} testId="field-invoice-type" />
+                    )}
                     <FieldDisplay label="Source" value={invoice.source} testId="field-source" />
-                    <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-invoice-date">
+                        <p className="text-xs text-muted-foreground">Invoice Date</p>
+                        <Input type="date" value={editHeaderForm.invoiceDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    )}
                     <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} />
-                    <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
-                    <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" />
-                    <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-payment-terms" icon={<CreditCard className="h-3.5 w-3.5" />} />
-                    <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-posting-date">
+                        <p className="text-xs text-muted-foreground">Posting Date</p>
+                        <Input type="date" value={editHeaderForm.postingDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, postingDate: e.target.value }))} data-testid="input-posting-date" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    )}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-due-date">
+                        <p className="text-xs text-muted-foreground">Due Date</p>
+                        <Input type="date" value={editHeaderForm.dueDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, dueDate: e.target.value }))} data-testid="input-due-date" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Due Date" value={invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "—"} testId="field-due-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    )}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-currency">
+                        <p className="text-xs text-muted-foreground">Currency</p>
+                        <Select value={editHeaderForm.currency ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currency: v }))}>
+                          <SelectTrigger data-testid="select-currency"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="USD">USD — US Dollar</SelectItem>
+                            <SelectItem value="EUR">EUR — Euro</SelectItem>
+                            <SelectItem value="GBP">GBP — British Pound</SelectItem>
+                            <SelectItem value="SGD">SGD — Singapore Dollar</SelectItem>
+                            <SelectItem value="JPY">JPY — Japanese Yen</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" />
+                    )}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-payment-terms">
+                        <p className="text-xs text-muted-foreground">Payment Terms</p>
+                        <Select value={editHeaderForm.paymentTerms ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, paymentTerms: v }))}>
+                          <SelectTrigger data-testid="select-payment-terms"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Net 15">Net 15</SelectItem>
+                            <SelectItem value="Net 30">Net 30</SelectItem>
+                            <SelectItem value="Net 45">Net 45</SelectItem>
+                            <SelectItem value="Net 60">Net 60</SelectItem>
+                            <SelectItem value="Net 90">Net 90</SelectItem>
+                            <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
+                            <SelectItem value="2/10 Net 30">2/10 Net 30</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-payment-terms" icon={<CreditCard className="h-3.5 w-3.5" />} />
+                    )}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-assignee">
+                        <p className="text-xs text-muted-foreground">Current Assignee</p>
+                        <Select value={editHeaderForm.currentAssignee ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currentAssignee: v }))}>
+                          <SelectTrigger data-testid="select-assignee"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="David Chen">David Chen</SelectItem>
+                            <SelectItem value="Maria Garcia">Maria Garcia</SelectItem>
+                            <SelectItem value="Sarah Johnson">Sarah Johnson</SelectItem>
+                            <SelectItem value="John Smith">John Smith</SelectItem>
+                            <SelectItem value="Lisa Wang">Lisa Wang</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
+                    )}
                   </div>
                   <Separator className="my-4" />
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable />
-                    <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-po-number">
+                        <p className="text-xs text-muted-foreground">PO Number</p>
+                        <Input value={editHeaderForm.poNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-po-number" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable />
+                    )}
+                    {isEditingHeader ? (
+                      <div className="space-y-1" data-testid="field-contract">
+                        <p className="text-xs text-muted-foreground">Contract Reference</p>
+                        <Input value={editHeaderForm.contractReference ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, contractReference: e.target.value }))} placeholder="e.g. CTR-2024-0099" data-testid="input-contract-ref" />
+                      </div>
+                    ) : (
+                      <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
+                    )}
                     <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable />
                     <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" />
                   </div>
