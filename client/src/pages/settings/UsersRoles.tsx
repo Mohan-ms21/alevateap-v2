@@ -1,4 +1,5 @@
-import { useState, useMemo, Fragment } from "react";
+import { useState, useMemo, Fragment, useCallback } from "react";
+import * as XLSX from "xlsx";
 import { Link } from "wouter";
 import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,7 +23,7 @@ import {
   Users, Shield, Users2, Search, Plus, Pencil, Trash2, Eye, Mail, Lock, Copy,
   ChevronRight, Check, AlertTriangle, Clock, UserCheck, UserX, Send, X,
   Building2, Globe, KeyRound, Server, Info, ChevronDown, ChevronUp, MoreVertical,
-  ArrowLeft, ShieldCheck, ShieldAlert, Settings, CreditCard, LifeBuoy,
+  ArrowLeft, ShieldCheck, ShieldAlert, Settings, CreditCard, LifeBuoy, Download,
 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -1271,6 +1272,52 @@ function AccessMatrixSection() {
       .filter(mod => mod._forceExpand);
   }, [searchPerm]);
 
+  const handleExport = useCallback(() => {
+    const rows: (string | boolean)[][] = [];
+
+    // Header row
+    rows.push(["Module", "Row Type", "Permission / Action", "Sensitive", ...systemRoles]);
+
+    MODULES.forEach(mod => {
+      // Module access row
+      const moduleRow: (string | boolean)[] = [
+        mod.label,
+        "Module Access",
+        mod.moduleAccess,
+        false,
+        ...systemRoles.map(role => hasModuleAccess(ROLE_PERMISSIONS[role] || {}, mod.id)),
+      ];
+      rows.push(moduleRow);
+
+      // Action permission rows
+      mod.actions.forEach(action => {
+        const actionRow: (string | boolean)[] = [
+          mod.label,
+          "Action Permission",
+          action,
+          mod.sensitive.includes(action),
+          ...systemRoles.map(role => hasActionPermission(ROLE_PERMISSIONS[role] || {}, mod.id, action)),
+        ];
+        rows.push(actionRow);
+      });
+    });
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+
+    // Column widths
+    ws["!cols"] = [
+      { wch: 22 }, // Module
+      { wch: 16 }, // Row Type
+      { wch: 40 }, // Permission
+      { wch: 10 }, // Sensitive
+      ...systemRoles.map(() => ({ wch: 16 })),
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Access Matrix");
+    XLSX.writeFile(wb, "Alevate_Access_Matrix.xlsx");
+  }, []);
+
   return (
     <div className="space-y-3">
       <div className="flex items-start justify-between gap-4 flex-wrap">
@@ -1278,11 +1325,17 @@ function AccessMatrixSection() {
           Module Access controls which product areas a role can open. Action Permissions control what users can do inside each area.
           System roles are read-only — clone a system role to create a custom role.
         </p>
-        <div className="flex items-center gap-4 text-xs text-muted-foreground flex-shrink-0">
-          <span className="flex items-center gap-1"><Check className="h-3 w-3 text-emerald-500" /> Allowed</span>
-          <span className="flex items-center gap-1"><span className="text-muted-foreground/40">·</span> Not allowed</span>
-          <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-amber-500" /> Sensitive</span>
-          <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-muted-foreground" /> Read-only</span>
+        <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
+          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1"><Check className="h-3 w-3 text-emerald-500" /> Allowed</span>
+            <span className="flex items-center gap-1"><span className="text-muted-foreground/40">·</span> Not allowed</span>
+            <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-amber-500" /> Sensitive</span>
+            <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-muted-foreground" /> Read-only</span>
+          </div>
+          <Button variant="outline" size="sm" onClick={handleExport} data-testid="button-export-access-matrix">
+            <Download className="h-4 w-4 mr-1.5" />
+            Export XLSX
+          </Button>
         </div>
       </div>
 
