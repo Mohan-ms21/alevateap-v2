@@ -705,7 +705,7 @@ function UserProfileView({ user, onBack }: { user: AppUser; onBack: () => void }
       {/* Roles */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3 gap-2">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Roles & Access Control</CardTitle>
+          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Roles & Permissions</CardTitle>
           <Button variant="outline" size="sm" data-testid="button-assign-role"><Plus className="h-3.5 w-3.5 mr-1" />Assign Role</Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -1377,7 +1377,7 @@ function RolesPermissionsSection() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-lg font-semibold">Roles & Access Control</h2>
+          <h2 className="text-lg font-semibold">Roles & Permissions</h2>
           <p className="text-sm text-muted-foreground">Manage system and custom roles, module access, and action permissions.</p>
         </div>
         {hasAction("settings", "manage-roles") && (
@@ -1638,7 +1638,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "USER SETTINGS",
     items: [
       { id: "user-management", label: "User Management", icon: Users },
-      { id: "roles-permissions", label: "Roles & Access Control", icon: Shield },
+      { id: "roles-permissions", label: "Roles & Permissions", icon: Shield },
       { id: "groups", label: "Groups", icon: Users2 },
     ],
   },
