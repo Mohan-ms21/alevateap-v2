@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { useRoute, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -2061,6 +2062,7 @@ const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: 
 ];
 
 export default function SupplierProfile() {
+  const { hasAction } = useRoleImpersonation();
   const [, params] = useRoute("/suppliers/:supplierId");
   const supplierId = params?.supplierId || "1";
   const supplier = getSupplierById(supplierId);
@@ -2409,10 +2411,12 @@ export default function SupplierProfile() {
                 </Button>
               </>
             ) : (
-              <Button variant="outline" onClick={startEditing} data-testid="button-edit-supplier">
-                <Edit className="h-4 w-4 mr-1.5" />
-                Edit
-              </Button>
+              hasAction("suppliers", "edit") && (
+                <Button variant="outline" onClick={startEditing} data-testid="button-edit-supplier">
+                  <Edit className="h-4 w-4 mr-1.5" />
+                  Edit
+                </Button>
+              )
             )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -3763,6 +3767,7 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
   onAcknowledge: () => void;
   onRequestERPChange: (context: string) => void;
 }) {
+  const { hasAction } = useRoleImpersonation();
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
       <div className="flex items-start gap-3 p-3 rounded-md bg-muted/50 border border-[hsl(var(--card-border))]" data-testid="banner-managed-in-erp">
@@ -3843,14 +3848,16 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
                         </TooltipTrigger>
                         <TooltipContent>Copy</TooltipContent>
                       </Tooltip>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button onClick={() => toggleReveal(bank.supplierBankID)} data-testid={`button-reveal-account-${bank.supplierBankID}`}>
-                            {isRevealed ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" /> : <Eye className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />}
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent>{isRevealed ? "Hide" : "Reveal"}</TooltipContent>
-                      </Tooltip>
+                      {hasAction("suppliers", "reveal-bank-details") && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button onClick={() => toggleReveal(bank.supplierBankID)} data-testid={`button-reveal-account-${bank.supplierBankID}`}>
+                              {isRevealed ? <EyeOff className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" /> : <Eye className="h-3.5 w-3.5 text-muted-foreground hover:text-foreground" />}
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent>{isRevealed ? "Hide" : "Reveal"}</TooltipContent>
+                        </Tooltip>
+                      )}
                     </span>
                   </div>
                   <LockedField label="IBAN" value={bank.IBAN ? <span className="font-mono">{bank.IBAN}</span> : "\u2014"} erp={supplier.sourceSystem} />

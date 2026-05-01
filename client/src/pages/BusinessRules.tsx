@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import RuleConfigurationForm, { 
   type RuleFormValues, 
@@ -4093,6 +4094,7 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
 export default function BusinessRules() {
   const { toast } = useToast();
   const { aiMode: currentAIMode } = useSettings();
+  const { hasAction } = useRoleImpersonation();
   const [rules, setRules] = useState<BusinessRule[]>(initialRules);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
@@ -5605,10 +5607,12 @@ export default function BusinessRules() {
               data-testid="input-search-rules"
             />
           </div>
-          <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
-            <Plus className="h-4 w-4 mr-2" />
-            Create Rule
-          </Button>
+          {hasAction("business-rules", "create") && (
+            <Button size="sm" onClick={openDialog} data-testid="button-create-rule">
+              <Plus className="h-4 w-4 mr-2" />
+              Create Rule
+            </Button>
+          )}
         </div>
       </div>
       <div className="flex items-center justify-between">
@@ -10864,16 +10868,18 @@ export default function BusinessRules() {
                         ) : (
                           <div className="border-2 border-dashed border-muted-foreground/30 rounded-md p-8 text-center">
                             <p className="text-muted-foreground text-sm italic">No rules configured for this phase.</p>
-                            <Button 
-                              variant="outline" 
-                              size="sm"
-                              className="mt-3" 
-                              onClick={openDialog}
-                              data-testid={`button-create-rule-phase-${phaseDef.phase}`}
-                            >
-                              <Plus className="h-4 w-4 mr-1" />
-                              Add Rule
-                            </Button>
+                            {hasAction("business-rules", "create") && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-3"
+                                onClick={openDialog}
+                                data-testid={`button-create-rule-phase-${phaseDef.phase}`}
+                              >
+                                <Plus className="h-4 w-4 mr-1" />
+                                Add Rule
+                              </Button>
+                            )}
                           </div>
                         )}
                       </div>

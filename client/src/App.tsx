@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -8,6 +8,8 @@ import { AppSidebar } from "@/components/AppSidebar";
 import TopNav from "@/components/TopNav";
 import { PageLoaderProvider } from "@/components/PageLoader";
 import { GuideManagerProvider, HelpButton } from "@/components/GuideManager";
+import { RoleImpersonationProvider, useRoleImpersonation } from "@/context/RoleImpersonationContext";
+import AccessDenied from "@/pages/AccessDenied";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import Invoices from "@/pages/Invoices";
@@ -68,6 +70,15 @@ import Currencies from "@/pages/settings/master-data/Currencies";
 import PaymentMethods from "@/pages/settings/master-data/PaymentMethods";
 import PaymentTerms from "@/pages/settings/master-data/PaymentTerms";
 import { SettingsProvider } from "@/context/SettingsContext";
+
+function LocationGuard({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const { canViewRoute, isAdmin } = useRoleImpersonation();
+  if (!isAdmin && !canViewRoute(location)) {
+    return <AccessDenied />;
+  }
+  return <>{children}</>;
+}
 
 function Router() {
   return (
@@ -146,6 +157,7 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <RoleImpersonationProvider>
       <SettingsProvider>
       <TooltipProvider>
         <PageLoaderProvider>
@@ -156,7 +168,9 @@ export default function App() {
                 <div className="flex flex-col flex-1 overflow-hidden">
                   <TopNav />
                   <main className="flex-1 overflow-y-auto p-6">
-                    <Router />
+                    <LocationGuard>
+                      <Router />
+                    </LocationGuard>
                   </main>
                 </div>
               </div>
@@ -166,6 +180,7 @@ export default function App() {
         </PageLoaderProvider>
       </TooltipProvider>
       </SettingsProvider>
+      </RoleImpersonationProvider>
     </QueryClientProvider>
   );
 }

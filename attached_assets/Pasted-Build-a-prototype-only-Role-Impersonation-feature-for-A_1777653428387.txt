@@ -1,0 +1,490 @@
+Build a prototype-only Role Impersonation feature for Alevate AP v2.0.
+
+Business context:
+Alevate AP has 7 locked standard system roles:
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+In production, access will be controlled by authentication, authorization, SSO, RBAC, groups, entity scope, ERP scope, and DoA policies. But this is a Replit prototype, so we need a top-bar role impersonation dropdown to simulate how different real users experience the product.
+
+Goal:
+Add a top-bar dropdown that allows switching between the 7 system roles. When a role is selected, the entire product should immediately apply that role’s permissions:
+- left navigation visibility
+- page access
+- table/action buttons
+- edit/delete/create buttons
+- approval actions
+- exception actions
+- supplier banking/tax visibility
+- business rules access
+- settings access
+- digital workforce access
+- ERP integration access
+
+This must work globally across the product, not only on the User Settings page.
+
+Important:
+There should not be feature/access gaps. If a role does not have access, hide or disable the feature consistently. Admin must always be able to see everything, including feature gaps, hidden modules, coming soon modules, and restricted admin-only controls.
+
+A. Add global impersonation state
+
+Create a global context/provider:
+- RoleImpersonationContext
+or extend existing Settings/Auth context if easier.
+
+State:
+- currentRole
+- currentUser
+- permissions
+- entityScope
+- erpScope
+- isImpersonating = true
+
+Persist selected role in localStorage so refresh keeps role.
+
+Default role:
+- Admin
+
+Top bar dropdown:
+Label:
+“Viewing as: [Role]”
+
+Dropdown options:
+- Admin
+- AP Manager
+- AP Specialist
+- Approver
+- Buyer
+- Requisitioner
+- MDM Specialist
+
+Show warning badge:
+“Prototype impersonation”
+
+Tooltip:
+“Prototype only. In production, access is enforced through authentication and authorization.”
+
+B. Mock user profiles per role
+
+Create one mock user per role:
+
+Admin:
+- Name: James Thompson
+- Email: james.thompson@company.com
+- Department: IT
+- Entity Scope: Global
+- ERP Scope: All ERPs
+
+AP Manager:
+- Name: Mohan Kumar
+- Email: mohan@serrala.com
+- Department: Finance
+- Entity Scope: US-100, CA-300, DE-200
+- ERP Scope: SAP, Oracle
+
+AP Specialist:
+- Name: Sarah Johnson
+- Email: sarah.johnson@company.com
+- Department: Finance
+- Entity Scope: US-100, CA-300
+- ERP Scope: SAP
+
+Approver:
+- Name: Mike Chen
+- Email: mike.chen@company.com
+- Department: Operations
+- Entity Scope: US-100
+- ERP Scope: SAP
+- DoA placeholder: $25,000
+
+Buyer:
+- Name: David Lee
+- Email: david.lee@company.com
+- Department: Procurement
+- Entity Scope: US-100, US-101
+- ERP Scope: SAP
+
+Requisitioner:
+- Name: Lisa Wang
+- Email: lisa.wang@company.com
+- Department: Operations
+- Entity Scope: US-100
+- ERP Scope: SAP
+
+MDM Specialist:
+- Name: Rachel Green
+- Email: rachel.green@company.com
+- Department: Master Data
+- Entity Scope: Global
+- ERP Scope: All ERPs
+
+When role changes:
+- Update avatar/name/email in top bar
+- Update visible navigation
+- Update permissions everywhere
+
+C. Permission model
+
+Create centralized permission map.
+
+Use L1 and L2 permissions:
+- L1 = module/page access
+- L2 = specific actions
+
+Permission check helper functions:
+- hasModuleAccess(moduleKey)
+- hasPermission(moduleKey, actionKey)
+- canViewPage(routeKey)
+- canPerform(actionKey)
+- requirePermission(moduleKey, actionKey)
+- filterByEntityScope(records)
+- filterByErpScope(records)
+
+Admin:
+- Full access to everything.
+- Can see all navigation items and all buttons.
+- Can see restricted/coming soon/admin-only placeholders.
+- Can see feature gaps if implemented as disabled placeholders.
+
+AP Manager:
+Access:
+- Dashboard
+- Invoices
+- Approvals
+- Resolution Center
+- Suppliers
+- Purchase Orders
+- Master Data
+- Business Rules
+- Analytics
+- Settings limited to User Settings view-only and AP configuration if present
+Actions:
+- Invoice view/edit/reopen/assign/submit
+- Exception resolve/force match/place hold/reassign/request credit
+- Supplier view/edit Alevate-owned fields/view bank verification status
+- Business rules create/edit/test/activate
+- Approvals view, but approval authority depends on DoA placeholder
+No access:
+- ERP Integration admin
+- Manage API keys/SFTP
+- Manage AI mode unless explicitly admin
+
+AP Specialist:
+Access:
+- Dashboard
+- Invoices
+- Resolution Center
+- Suppliers
+- Purchase Orders
+- Master Data view
+Actions:
+- Invoice view assigned/entity-scope invoices
+- Edit invoice header/coding where allowed
+- Submit for approval
+- Resolve assigned exceptions
+- Add notes
+- Request credit
+- Supplier view basic details
+- Add Alevate supplier contact
+No access:
+- Business Rules edit
+- Settings
+- ERP Integration
+- Digital Workforce configuration
+- Reveal bank account
+- Post to ERP unless explicitly allowed
+
+Approver:
+Access:
+- Dashboard limited
+- Approvals
+- Invoices assigned/approval-related only
+- Suppliers basic view
+Actions:
+- Approve
+- Reject
+- Delegate
+- Add approval comment
+- View invoice context and audit trail
+No access:
+- Edit invoice coding/header
+- Supplier banking/tax sensitive data
+- Business Rules
+- Settings
+- Resolution Center full queue
+
+Buyer:
+Access:
+- Dashboard limited
+- Purchase Orders
+- Invoices linked to their POs
+- Resolution Center for PO/procurement exceptions
+- Suppliers basic view
+Actions:
+- View POs
+- View linked invoices
+- Resolve PO price/quantity variance
+- Add notes
+- Respond to AP questions
+No access:
+- Invoice posting
+- Approval unless separately assigned
+- Supplier banking
+- Business Rules
+- Settings
+
+Requisitioner:
+Access:
+- Dashboard very limited
+- Purchase Orders/Requisitions placeholder
+- Invoices they requested/created only
+- Approvals if assigned
+Actions:
+- View own/requested invoices
+- View PO/requisition status
+- Add comments
+No access:
+- Supplier master
+- Banking/tax
+- Business Rules
+- Settings
+- Resolution Center full queue
+
+MDM Specialist:
+Access:
+- Master Data
+- Suppliers
+- Resolution Center for master-data exceptions
+- Invoices view where master-data issue is involved
+Actions:
+- View supplier master data
+- Request ERP change
+- Verify tax ID
+- Verify bank change
+- View sync history
+- Resolve supplier/master-data exceptions
+No access:
+- Direct edit ERP-owned supplier fields
+- Invoice approval
+- Business Rules edit unless custom permission
+- ERP connector admin unless custom permission
+
+D. Navigation behavior
+
+Apply role permissions to left navigation.
+
+Admin sees all:
+- Dashboard
+- Invoices
+- Approvals
+- Resolution Center
+- AI Insights
+- Analytics
+- Suppliers
+- Purchase Orders
+- Master Data
+- Business Rules
+- Digital Workforce
+- Settings
+
+AP Manager sees:
+- Dashboard
+- Invoices
+- Approvals
+- Resolution Center
+- Analytics
+- Suppliers
+- Purchase Orders
+- Master Data
+- Business Rules
+- Settings limited
+
+AP Specialist sees:
+- Dashboard
+- Invoices
+- Resolution Center
+- Suppliers
+- Purchase Orders
+- Master Data
+
+Approver sees:
+- Dashboard
+- Approvals
+- Invoices limited
+
+Buyer sees:
+- Dashboard
+- Purchase Orders
+- Resolution Center limited
+- Invoices linked
+- Suppliers basic
+
+Requisitioner sees:
+- Dashboard
+- Purchase Orders/Requisitions
+- Invoices limited
+- Approvals if assigned
+
+MDM Specialist sees:
+- Dashboard
+- Suppliers
+- Master Data
+- Resolution Center limited
+- Invoices limited
+
+If user manually navigates to restricted route:
+Show Access Denied page:
+- “You do not have access to this page as [Role].”
+- Button: “Switch to Admin”
+- Button: “Go to Dashboard”
+Admin should never see Access Denied.
+
+E. Action-level visibility
+
+Create reusable component wrappers:
+- PermissionGate
+- ModuleGate
+- RoleGate
+- RestrictedButton
+- RestrictedMenuItem
+
+Behavior:
+- For restricted normal users: hide action if it creates confusion.
+- For Admin: always show.
+- Optional: in prototype debug mode, show disabled action with tooltip “Not available for [Role]”.
+
+Apply to:
+Invoices:
+- Edit
+- Delete
+- Submit
+- Post to ERP
+- Reopen
+- Export
+- Assign
+- Add note
+
+Approvals:
+- Approve
+- Reject
+- Delegate
+- Reassign
+- Override
+
+Resolution Center:
+- Resolve
+- Force Match
+- Request Credit
+- Place on Hold
+- Assign/Reassign
+- Auto-accept
+- Auto-reject
+
+Suppliers:
+- Edit supplier
+- Add contact
+- Delete Alevate contact
+- View/reveal bank details
+- Request ERP change
+- Verify bank/tax
+- Invite/deactivate portal
+- Export
+
+Business Rules:
+- Create rule
+- Edit rule
+- Delete rule
+- Activate/deactivate
+- Test/simulate
+- View audit
+
+Digital Workforce:
+- Configure agent
+- Override agent
+- Change confidence threshold
+
+Settings:
+- Manage users
+- Manage roles
+- Manage groups
+- Manage ERP integration
+- Manage global settings
+- Manage AI mode
+
+F. Data scoping
+
+Apply entity and ERP scoping to mock data.
+
+Examples:
+- AP Specialist with US-100 and CA-300 only sees invoices/suppliers/POs/master data for those entities.
+- Buyer sees only PO-linked invoices/POs in assigned entities.
+- Approver sees only approvals assigned to them or within mock approval queue.
+- MDM Specialist sees supplier/master-data records globally but cannot perform non-MDM actions.
+- Admin sees all records.
+
+Add small badge near page headers:
+“Scope: US-100, CA-300 · ERP: SAP”
+Admin:
+“Scope: Global · ERP: All”
+
+G. User experience details
+
+Top bar:
+- Replace static user name/avatar with current mock user from impersonated role.
+- Add role dropdown near user avatar or tenant selector.
+- Show current role badge.
+
+Example:
+[Viewing as: AP Specialist v]
+Sarah Johnson
+sarah.johnson@company.com
+
+When switching role:
+- Show toast: “Now viewing Alevate AP as AP Specialist”
+- Recalculate permissions immediately
+- Redirect to dashboard if current page is not allowed
+
+H. Admin feature gap visibility
+
+Admin should see all:
+- All nav items
+- Coming Soon badges
+- Disabled placeholders
+- Admin-only buttons
+- Feature gap indicators
+
+Add optional Admin-only dev panel:
+“Access Debug”
+- Current role
+- Current user
+- Entity scope
+- ERP scope
+- Enabled modules count
+- Enabled permissions count
+
+This can be collapsible and visible only to Admin.
+
+I. Acceptance criteria
+
+1. Top bar has role impersonation dropdown with all 7 standard roles.
+2. Default role is Admin.
+3. Selected role persists after refresh.
+4. Top bar user name/email/avatar changes with selected role.
+5. Navigation changes based on role.
+6. Restricted routes show Access Denied with Switch to Admin option.
+7. Admin can access and see everything.
+8. Buttons/actions/menus across product respect permissions.
+9. Supplier sensitive actions like reveal bank details are hidden or disabled for unauthorized roles.
+10. Business Rules create/edit/delete are available only to permitted roles.
+11. Settings management actions are Admin-only unless explicitly allowed.
+12. Entity and ERP scope badges show on major pages.
+13. Mock data is filtered by entity/ERP where relevant.
+14. Permission logic is centralized, not hardcoded individually in every component.
+15. Add reusable PermissionGate / RoleGate utilities.
+16. No existing routes or pages should break.
+17. Keep this clearly marked as prototype-only impersonation.

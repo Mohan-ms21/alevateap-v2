@@ -27,7 +27,16 @@ Alevate AP features a multi-tenancy and multi-ERP architecture with isolated dat
     *   **Storage**: Azure Blob Storage
     *   **Container Orchestration**: Azure Kubernetes Service (AKS) or Azure Container Apps
 *   **AI/ML Capabilities**: Integrates six core AI agents for classification, matching, coding, validation, approval optimization, and exception resolution, supporting rule-based, AI-assisted, and agentic AI processing modes.
-*   **Role-Based Access Control**: Defines standard roles with specific permissions.
+*   **Role-Based Access Control**: Defines standard roles with specific permissions. Prototype role impersonation system is implemented via `RoleImpersonationContext` — see below.
+
+**Role Impersonation System (Prototype):**
+- `client/src/context/RoleImpersonationContext.tsx`: Global context with 7 system roles (Admin, AP Manager, AP Specialist, Approver, Buyer, Requisitioner, MDM Specialist). Exposes `currentRole`, `currentUser` (mock user profile), `setRole`, `hasModule`, `hasAction`, `canViewRoute`, `isAdmin`, `scopeLabel`, `erpLabel`. Role persists in `localStorage` under key `alevate_impersonated_role`.
+- `client/src/components/PermissionGate.tsx`: Reusable gate components — `PermissionGate` (hides by action), `ModuleGate` (hides by module), `RoleGate` (hides by role list), `RestrictedWrapper` (disabled with tooltip).
+- `client/src/pages/AccessDenied.tsx`: Shown by `LocationGuard` in `App.tsx` when current role lacks module access for the current route.
+- `client/src/components/TopNav.tsx`: "Viewing as: [Role]" dropdown with amber "Prototype" badge and tooltip. Updates user avatar/name/email from mock user profiles. Scope (entity + ERP) shown in dropdown menu.
+- `client/src/components/AppSidebar.tsx`: Nav items filtered by `hasModule(item.module)` — each item has a `module: ModuleKey` property.
+- `App.tsx`: `LocationGuard` wraps `<Router>`, shows `AccessDenied` for restricted routes. `RoleImpersonationProvider` wraps entire app.
+- Action gates applied: BusinessRules (create rule), Agents (hire agent), SupplierProfile (edit + reveal bank), Invoices (create), settings/UsersRoles (invite user, create role, create group).
 
 **Key Feature Specifications:**
 

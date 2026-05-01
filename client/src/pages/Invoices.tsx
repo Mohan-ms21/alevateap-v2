@@ -2,9 +2,11 @@ import InvoiceTable, { Invoice } from "@/components/InvoiceTable";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { useLocation, Link } from "wouter";
+import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 
 export default function Invoices() {
   const [, setLocation] = useLocation();
+  const { hasAction } = useRoleImpersonation();
   
   const mockInvoices: Invoice[] = [
     {
@@ -793,12 +795,14 @@ export default function Invoices() {
           <p className="text-muted-foreground mt-0.5 text-sm">Manage and process all invoices</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/invoices/create">
-            <Button size="sm" data-testid="button-create-invoice">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Invoice
-            </Button>
-          </Link>
+          {hasAction("invoices", "create") && (
+            <Link href="/invoices/create">
+              <Button size="sm" data-testid="button-create-invoice">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Invoice
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 

@@ -1,5 +1,6 @@
 import { useState, useMemo, Fragment } from "react";
 import { Link } from "wouter";
+import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -680,6 +681,7 @@ function UserProfileView({ user, onBack }: { user: AppUser; onBack: () => void }
 // ─── User Management Section ────────────────────────────────────────────────────
 
 function UserManagementSection() {
+  const { hasAction } = useRoleImpersonation();
   const [search, setSearch] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<AppUser | null>(null);
@@ -706,10 +708,12 @@ function UserManagementSection() {
           <h2 className="text-lg font-semibold">User Management</h2>
           <p className="text-sm text-muted-foreground">Manage users for Alevate AP</p>
         </div>
-        <Button onClick={() => setInviteOpen(true)} style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-invite-user">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Invite User
-        </Button>
+        {hasAction("settings", "manage-users") && (
+          <Button onClick={() => setInviteOpen(true)} style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-invite-user">
+            <Plus className="h-4 w-4 mr-1.5" />
+            Invite User
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="users">
@@ -1018,6 +1022,7 @@ function PermissionMatrixSection() {
 
 function RolesPermissionsSection() {
   const { toast } = useToast();
+  const { hasAction } = useRoleImpersonation();
   const systemRoles = mockRoles.filter(r => r.type === "system");
   const customRoles = mockRoles.filter(r => r.type === "custom");
 
@@ -1032,10 +1037,12 @@ function RolesPermissionsSection() {
           <h2 className="text-lg font-semibold">Roles & Permissions</h2>
           <p className="text-sm text-muted-foreground">Manage system and custom roles with L1/L2 permission control</p>
         </div>
-        <Button style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-create-role">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Create Custom Role
-        </Button>
+        {hasAction("settings", "manage-roles") && (
+          <Button style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-create-role">
+            <Plus className="h-4 w-4 mr-1.5" />
+            Create Custom Role
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="roles">
@@ -1169,6 +1176,7 @@ function GroupDetailModal({ group, onClose }: { group: Group; onClose: () => voi
 }
 
 function GroupsSection() {
+  const { hasAction } = useRoleImpersonation();
   const [search, setSearch] = useState("");
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
 
@@ -1185,10 +1193,12 @@ function GroupsSection() {
           <h2 className="text-lg font-semibold">Groups</h2>
           <p className="text-sm text-muted-foreground">Manage groups used for routing, escalation, notifications, and SSO mapping</p>
         </div>
-        <Button style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-create-group">
-          <Plus className="h-4 w-4 mr-1.5" />
-          Create Group
-        </Button>
+        {hasAction("settings", "manage-groups") && (
+          <Button style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-create-group">
+            <Plus className="h-4 w-4 mr-1.5" />
+            Create Group
+          </Button>
+        )}
       </div>
 
       <div className="relative">

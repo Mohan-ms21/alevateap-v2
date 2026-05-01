@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { 
   Bot, Plus, Settings, Play, Pause, Edit, Trash2,
   CheckCircle, AlertTriangle, Brain, Zap, MessageSquare, 
@@ -925,6 +926,7 @@ function PipelineAgentRow({ agent, onViewLogs }: { agent: AgentConfig; onViewLog
 
 export default function Agents() {
   const { aiMode: currentAIMode } = useSettings();
+  const { hasAction } = useRoleImpersonation();
   const [agents, setAgents] = useState<AgentConfig[]>([...preTrainedAgents, ...mockAgents]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [dialogStep, setDialogStep] = useState<"select" | "configure">("select");
@@ -1052,10 +1054,12 @@ export default function Agents() {
           </h1>
           <p className="text-muted-foreground mt-1">Hire, train, and manage specialized AI agents to autonomously run your AP operations</p>
         </div>
-        <Button onClick={openCreateDialog} data-testid="button-hire-agent">
-          <Plus className="h-4 w-4 mr-2" />
-          Hire Agent
-        </Button>
+        {hasAction("digital-workforce", "configure") && (
+          <Button onClick={openCreateDialog} data-testid="button-hire-agent">
+            <Plus className="h-4 w-4 mr-2" />
+            Hire Agent
+          </Button>
+        )}
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) handleCloseDialog(); }}>
@@ -1424,10 +1428,12 @@ export default function Agents() {
                     <p className="font-medium text-muted-foreground">No specialized agents yet</p>
                     <p className="text-xs text-muted-foreground/70 mt-1 max-w-xs mx-auto">Hire custom agents for your unique business rules, vendor-specific edge cases, and subsidiary compliance requirements.</p>
                   </div>
-                  <Button onClick={openCreateDialog} data-testid="button-hire-first-agent">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Hire your first Specialized Agent
-                  </Button>
+                  {hasAction("digital-workforce", "configure") && (
+                    <Button onClick={openCreateDialog} data-testid="button-hire-first-agent">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Hire your first Specialized Agent
+                    </Button>
+                  )}
                   <div className="border-t pt-4">
                     <p className="text-xs text-muted-foreground font-medium mb-3">Popular use cases</p>
                     <div className="flex flex-wrap justify-center gap-2">
