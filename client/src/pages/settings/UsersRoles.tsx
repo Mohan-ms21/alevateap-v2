@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
 import { useToast } from "@/hooks/use-toast";
@@ -1030,12 +1031,174 @@ function UserManagementSection() {
   );
 }
 
-// ─── Role Card ──────────────────────────────────────────────────────────────────
+// ─── Role Detail Sheet & Role Card ──────────────────────────────────────────────
 
-function RoleCard({ role, onClone }: { role: Role; onClone: () => void }) {
+function RoleDetailSheet({ role, onClose, onClone }: { role: Role; onClose: () => void; onClone: () => void }) {
+  const isSystem = role.type === "system";
+  const rolePerms = ROLE_PERMISSIONS[role.name] || {};
+  const assignedUsers = mockUsers.filter(u => u.roles.some(r => r === role.name || r === `Custom: ${role.name}`));
+
+  const modulesWithAccess = MODULES.filter(m => (rolePerms[m.id]?.length ?? 0) > 0);
+  const sensitiveGranted = modulesWithAccess.flatMap(m =>
+    (rolePerms[m.id] || []).filter(a => m.sensitive.includes(a)).map(a => ({ action: a, module: m.label }))
+  );
+
+  return (
+    <Sheet open onOpenChange={onClose}>
+      <SheetContent side="right" className="w-full max-w-xl overflow-y-auto p-0">
+        {/* Header */}
+        <div className="px-6 py-5 border-b flex items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <SheetTitle className="text-lg font-semibold">{role.name}</SheetTitle>
+              {isSystem
+                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"><Lock className="h-3 w-3" />System Role</span>
+                : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400">Custom Role</span>
+              }
+            </div>
+            {role.clonedFrom && <p className="text-xs text-muted-foreground mt-1">Cloned from: {role.clonedFrom}</p>}
+            <p className="text-sm text-muted-foreground mt-2">{role.description}</p>
+          </div>
+        </div>
+
+        <div className="px-6 py-5 space-y-6">
+          {/* Quick stats */}
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: "Users", value: assignedUsers.length || role.usersCount },
+              { label: "Modules", value: modulesWithAccess.length },
+              { label: "Scope", value: role.entityScopeBehavior === "global" ? "Global" : "Per user" },
+            ].map(s => (
+              <Card key={s.label} className="p-3 text-center">
+                <p className="text-lg font-semibold">{s.value}</p>
+                <p className="text-xs text-muted-foreground">{s.label}</p>
+              </Card>
+            ))}
+          </div>
+
+          {/* Assigned users */}
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Assigned Users</h3>
+            {assignedUsers.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No users currently assigned to this role.</p>
+            ) : (
+              <div className="space-y-2">
+                {assignedUsers.map(u => (
+                  <div key={u.id} className="flex items-center gap-3">
+                    <Avatar className="h-7 w-7">
+                      <AvatarFallback className="text-xs">{u.avatarInitials}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{u.firstName} {u.lastName}</p>
+                      <p className="text-xs text-muted-foreground truncate">{u.jobTitle}</p>
+                    </div>
+                    <Badge variant="outline" className="text-xs flex-shrink-0">{u.status}</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <Separator />
+
+          {/* Module access */}
+          <div>
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Module Access</h3>
+            {modulesWithAccess.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No module access granted.</p>
+            ) : (
+              <div className="space-y-3">
+                {modulesWithAccess.map(mod => {
+                  const actions = rolePerms[mod.id] || [];
+                  const sensCount = actions.filter(a => mod.sensitive.includes(a)).length;
+                  return (
+                    <div key={mod.id} className="rounded-md border p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium">{mod.label}</span>
+                        <div className="flex items-center gap-1.5">
+                          {sensCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                              <AlertTriangle className="h-2.5 w-2.5" />{sensCount} sensitive
+                            </span>
+                          )}
+                          <span className="text-[10px] text-muted-foreground">{actions.length} actions</span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {actions.map(a => {
+                          const isSens = mod.sensitive.includes(a);
+                          return (
+                            <span key={a} className={`text-[10px] px-1.5 py-0.5 rounded ${isSens ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" : "bg-muted text-muted-foreground"}`}>
+                              {a}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Sensitive permissions summary */}
+          {sensitiveGranted.length > 0 && (
+            <>
+              <Separator />
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400 mb-3 flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5" />
+                  Sensitive Permissions ({sensitiveGranted.length})
+                </h3>
+                <div className="space-y-1.5">
+                  {sensitiveGranted.map(s => (
+                    <div key={`${s.module}-${s.action}`} className="flex items-center justify-between gap-2 text-sm">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                        <span>{s.action}</span>
+                      </div>
+                      <Badge variant="outline" className="text-xs flex-shrink-0">{s.module}</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          <Separator />
+
+          {/* Actions */}
+          <div className="flex gap-2 flex-wrap pb-2">
+            <Button variant="outline" onClick={onClone} data-testid={`button-clone-role-${role.id}`}>
+              <Copy className="h-4 w-4 mr-2" />Clone Role
+            </Button>
+            {!isSystem && (
+              <>
+                <Button variant="outline" data-testid={`button-edit-role-${role.id}`}>
+                  <Pencil className="h-4 w-4 mr-2" />Edit Role
+                </Button>
+                <Button variant="outline" className="text-destructive border-destructive/30" data-testid={`button-delete-role-${role.id}`}>
+                  <Trash2 className="h-4 w-4 mr-2" />Delete
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// ─── Role Card ───────────────────────────────────────────────────────────────────
+
+function RoleCard({ role, onClone, onSelect }: { role: Role; onClone: () => void; onSelect: () => void }) {
   const isSystem = role.type === "system";
   return (
-    <Card className="p-4 flex flex-col gap-3" data-testid={`card-role-${role.id}`}>
+    <Card
+      className="p-4 flex flex-col gap-3 cursor-pointer hover-elevate"
+      data-testid={`card-role-${role.id}`}
+      onClick={onSelect}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1">
           <div className="flex items-center gap-2 flex-wrap">
@@ -1049,13 +1212,13 @@ function RoleCard({ role, onClone }: { role: Role; onClone: () => void }) {
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" onClick={e => e.stopPropagation()}><MoreVertical className="h-4 w-4" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem><Eye className="h-4 w-4 mr-2" />View</DropdownMenuItem>
-            <DropdownMenuItem onClick={onClone}><Copy className="h-4 w-4 mr-2" />Clone</DropdownMenuItem>
-            {!isSystem && <DropdownMenuItem><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>}
-            {!isSystem && <DropdownMenuItem className="text-destructive"><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>}
+            <DropdownMenuItem onClick={e => { e.stopPropagation(); onSelect(); }}><Eye className="h-4 w-4 mr-2" />View</DropdownMenuItem>
+            <DropdownMenuItem onClick={e => { e.stopPropagation(); onClone(); }}><Copy className="h-4 w-4 mr-2" />Clone</DropdownMenuItem>
+            {!isSystem && <DropdownMenuItem onClick={e => e.stopPropagation()}><Pencil className="h-4 w-4 mr-2" />Edit</DropdownMenuItem>}
+            {!isSystem && <DropdownMenuItem className="text-destructive" onClick={e => e.stopPropagation()}><Trash2 className="h-4 w-4 mr-2" />Delete</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -1366,6 +1529,7 @@ function SoDSection() {
 function RolesPermissionsSection() {
   const { toast } = useToast();
   const { hasAction } = useRoleImpersonation();
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const systemRoles = mockRoles.filter(r => r.type === "system");
   const customRoles = mockRoles.filter(r => r.type === "custom");
 
@@ -1374,6 +1538,14 @@ function RolesPermissionsSection() {
   }
 
   return (
+    <>
+    {selectedRole && (
+      <RoleDetailSheet
+        role={selectedRole}
+        onClose={() => setSelectedRole(null)}
+        onClone={() => { handleClone(selectedRole); setSelectedRole(null); }}
+      />
+    )}
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
@@ -1403,7 +1575,7 @@ function RolesPermissionsSection() {
               System Roles — Read Only
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-              {systemRoles.map(r => <RoleCard key={r.id} role={r} onClone={() => handleClone(r)} />)}
+              {systemRoles.map(r => <RoleCard key={r.id} role={r} onClone={() => handleClone(r)} onSelect={() => setSelectedRole(r)} />)}
             </div>
           </div>
           {customRoles.length > 0 && (
@@ -1413,7 +1585,7 @@ function RolesPermissionsSection() {
                 Custom Roles
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {customRoles.map(r => <RoleCard key={r.id} role={r} onClone={() => handleClone(r)} />)}
+                {customRoles.map(r => <RoleCard key={r.id} role={r} onClone={() => handleClone(r)} onSelect={() => setSelectedRole(r)} />)}
               </div>
             </div>
           )}
@@ -1432,6 +1604,7 @@ function RolesPermissionsSection() {
         </TabsContent>
       </Tabs>
     </div>
+    </>
   );
 }
 
