@@ -1397,13 +1397,6 @@ function RolesPermissionsSection() {
         </TabsList>
 
         <TabsContent value="roles" className="mt-4 space-y-4">
-          <div className="rounded-md border bg-blue-50 dark:bg-blue-900/10 px-4 py-3 flex gap-3">
-            <Info className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-blue-700 dark:text-blue-300">
-              Roles grant approval capability. Financial authority is controlled by DoA tiers and approval routing rules —
-              not encoded inside roles. See <span className="font-medium">Global Settings &gt; Approval Governance</span> to configure DoA tiers.
-            </p>
-          </div>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3 flex items-center gap-2">
               <Lock className="h-3.5 w-3.5" />
