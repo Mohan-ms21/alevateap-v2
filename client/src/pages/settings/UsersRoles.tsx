@@ -112,13 +112,13 @@ const mockInvites: UserInvite[] = [
 ];
 
 const mockRoles: Role[] = [
-  { id: "r1", name: "AP Specialist", type: "system", description: "Day-to-day invoice processing, exception handling, and queue work.", usersCount: 3, keyPermissions: ["Invoices: View, Edit Coding", "Exceptions: View, Resolve", "Suppliers: View"], entityScopeBehavior: "scoped" },
-  { id: "r2", name: "AP Manager", type: "system", description: "Team oversight, AP configuration, queue management, and escalation handling.", usersCount: 1, keyPermissions: ["Invoices: Full", "Business Rules: Create/Edit", "Exceptions: Force Match"], entityScopeBehavior: "scoped" },
-  { id: "r3", name: "Admin", type: "system", description: "System configuration, integrations, and user administration. Does not grant invoice approval authority.", usersCount: 2, keyPermissions: ["Settings: Full", "Users & Roles: Manage", "ERP Integration: Configure"], entityScopeBehavior: "global" },
-  { id: "r4", name: "Approver", type: "system", description: "Approve invoices assigned through workflow and delegation of authority.", usersCount: 2, keyPermissions: ["Approvals: Approve/Reject", "Invoices: View Assigned", "Exceptions: View"], entityScopeBehavior: "scoped" },
-  { id: "r5", name: "Buyer", type: "system", description: "Resolve PO/procurement-related invoice issues.", usersCount: 1, keyPermissions: ["Purchase Orders: View", "Exceptions: Resolve PO Variance", "Invoices: View Related"], entityScopeBehavior: "scoped" },
-  { id: "r6", name: "Requisitioner", type: "system", description: "Create purchase requests and track related invoices and POs.", usersCount: 1, keyPermissions: ["Purchase Orders: View/Create", "Invoices: View Own", "Approvals: View Own"], entityScopeBehavior: "scoped" },
-  { id: "r7", name: "MDM Specialist", type: "system", description: "Review supplier master-data issues and support vendor/tax/bank verification workflows.", usersCount: 1, keyPermissions: ["Suppliers: Verify Tax ID, Bank Change", "Master Data: View", "Exceptions: Supplier Exceptions"], entityScopeBehavior: "scoped" },
+  { id: "r1", name: "AP Specialist", type: "system", description: "Day-to-day invoice processing, exception handling, comments, coding corrections, supplier communication, and queue work.", usersCount: 3, keyPermissions: ["Invoices: View, Edit, Coding", "Exceptions: View, Resolve", "Suppliers: View, Contact"], entityScopeBehavior: "scoped" },
+  { id: "r2", name: "AP Manager", type: "system", description: "AP team oversight, exception escalation, queue management, business rule management, and operational governance.", usersCount: 1, keyPermissions: ["Invoices: Full operational control", "Business Rules: Create/Edit/Activate", "Exceptions: Force Match, Bulk Resolve"], entityScopeBehavior: "scoped" },
+  { id: "r3", name: "Admin", type: "system", description: "System configuration, integrations, user administration, security, and AI/global settings. Admin does not automatically receive invoice approval authority.", usersCount: 2, keyPermissions: ["Settings: Full", "Users & Roles: Manage", "ERP Integration: Configure"], entityScopeBehavior: "global" },
+  { id: "r4", name: "Approver", type: "system", description: "Reviews and approves/rejects invoices assigned through approval routing and DoA. Approval amount is determined by DoA tiers, not by this role alone.", usersCount: 2, keyPermissions: ["Approvals: Approve/Reject/Delegate", "Invoices: View Assigned", "DoA: View limits"], entityScopeBehavior: "scoped" },
+  { id: "r5", name: "Buyer", type: "system", description: "Procurement support role for PO-related invoice issues, PO variance resolution, and buyer comments.", usersCount: 1, keyPermissions: ["Purchase Orders: View, Resolve Variance", "Exceptions: PO/GR/Quantity Variance", "Invoices: View Related"], entityScopeBehavior: "scoped" },
+  { id: "r6", name: "Requisitioner", type: "system", description: "Light user who can view own/requested invoices and POs, and participate only when assigned.", usersCount: 1, keyPermissions: ["Purchase Orders: View Own", "Invoices: View Own/Requested", "Approvals: View Own"], entityScopeBehavior: "scoped" },
+  { id: "r7", name: "MDM Specialist", type: "system", description: "Master-data and supplier-data specialist who can review supplier, tax, bank, and ERP sync issues. Cannot directly edit ERP-owned master data in Alevate.", usersCount: 1, keyPermissions: ["Suppliers: Verify Tax ID, Bank Change", "Master Data: View, Request Refresh", "Exceptions: Supplier Exceptions"], entityScopeBehavior: "scoped" },
   { id: "r8", name: "AP Lead", type: "custom", description: "Extended AP Specialist with team-lead permissions across multiple entities.", usersCount: 1, keyPermissions: ["Invoices: Reopen, Assign", "Exceptions: Reassign, Force Match", "Suppliers: Edit Alevate Fields"], entityScopeBehavior: "scoped", clonedFrom: "AP Specialist" },
   { id: "r9", name: "Finance Controller", type: "custom", description: "Approver role extended with analytics and reporting access.", usersCount: 1, keyPermissions: ["Approvals: Full", "Analytics: View, Export", "Suppliers: View Bank Details"], entityScopeBehavior: "global", clonedFrom: "Approver" },
 ];
@@ -137,168 +137,290 @@ const mockGroups: Group[] = [
   { id: "g11", name: "Executive Approvers", type: "approval", membersCount: 2, assignedRoles: ["Approver"], entityScope: ["US-100", "US-101", "EU-200", "JP-500"], usedIn: ["Approval Routing", "SLA Escalations"], status: "active" },
 ];
 
-// ─── Permission Matrix Data ─────────────────────────────────────────────────────
+// ─── Access Matrix Data ─────────────────────────────────────────────────────────
 
-const L1_MODULES = [
+const MODULES = [
   {
-    id: "invoices", label: "Invoices",
-    l2: ["View All", "View Assigned", "Create", "Edit Header", "Edit Coding", "Submit for Approval", "Reopen", "Cancel", "Post to ERP", "Export"],
-    sensitive: ["Post to ERP"],
+    id: "dashboard", label: "Dashboard", moduleAccess: "Access Dashboard",
+    actions: ["View AP summary", "View team workload", "View personal workload", "View automation metrics", "Export dashboard"],
+    sensitive: ["Export dashboard"],
   },
   {
-    id: "approvals", label: "Approvals",
-    l2: ["View", "Approve", "Reject", "Delegate", "Reassign", "Override Approval"],
-    sensitive: ["Override Approval"],
+    id: "invoices", label: "Invoices", moduleAccess: "Access Invoices",
+    actions: ["View all invoices in scope", "View assigned invoices", "View own/requested invoices", "Create invoice", "Edit invoice header", "Edit coding", "Edit line items", "Submit for approval", "Assign invoice", "Reassign invoice", "Unlock invoice", "Withdraw invoice", "Change invoice status", "Post to ERP", "Add internal comment", "Add supplier-visible comment", "Add attachment", "Delete attachment", "Bulk reassign", "Bulk export", "Bulk generate audit packets", "Export invoice PDF"],
+    sensitive: ["Unlock invoice", "Change invoice status", "Post to ERP", "Delete attachment", "Bulk generate audit packets"],
   },
   {
-    id: "resolution", label: "Resolution Center",
-    l2: ["View", "Resolve Exception", "Force Match", "Place on Hold", "Request Credit", "Assign/Reassign", "Add Notes"],
-    sensitive: ["Force Match"],
+    id: "invoice_detail", label: "Invoice Detail", moduleAccess: "Access Invoice Detail",
+    actions: ["View invoice details", "View line items", "View attachments", "View approvals", "View audit trail", "Edit invoice detail", "Edit line allocation", "Edit tax summary", "Add approval comment", "Add internal note", "Add supplier message", "Generate audit packet", "Export audit trail"],
+    sensitive: ["Edit line allocation", "Edit tax summary", "Generate audit packet"],
   },
   {
-    id: "suppliers", label: "Suppliers",
-    l2: ["View", "Edit Alevate-owned Fields", "Add Alevate Contact", "View Bank Details", "Reveal Bank Account", "Request ERP Change", "Verify Bank Change", "Verify Tax ID", "Export"],
-    sensitive: ["Reveal Bank Account", "Verify Bank Change"],
+    id: "approvals", label: "Approvals", moduleAccess: "Access Approvals",
+    actions: ["View assigned approvals", "View all approvals in scope", "Approve invoice", "Reject invoice", "Return to AP", "Request information", "Delegate approval", "Reassign approval", "View DoA limits", "Add approver", "Remove approver", "Restart approval chain", "Bypass pending approvals", "Override approval", "Send reminder", "Add approval comment", "View approval chain", "View approval SLA"],
+    sensitive: ["Override approval", "Add approver", "Remove approver", "Restart approval chain", "Bypass pending approvals", "Reassign approval"],
   },
   {
-    id: "purchase_orders", label: "Purchase Orders",
-    l2: ["View", "View Linked Invoices", "Resolve PO Variance", "Add Notes"],
-    sensitive: [],
+    id: "resolution", label: "Resolution Center", moduleAccess: "Access Resolution Center",
+    actions: ["View all exceptions in scope", "View assigned exceptions", "Assign unassigned exceptions", "Reassign exceptions", "Resolve exception", "Accept variance", "Short pay", "Request credit", "Fix missing GL account", "Fix missing PO", "Resolve PO variance", "Resolve duplicate detected", "Resolve vendor blocked", "Place on hold", "Return to AP", "Add resolution note", "Bulk resolve", "Bulk assign", "Export exceptions"],
+    sensitive: ["Accept variance", "Short pay", "Bulk resolve", "Resolve duplicate detected", "Resolve vendor blocked"],
   },
   {
-    id: "master_data", label: "Master Data",
-    l2: ["View", "View Sync History", "Request ERP Refresh", "Export"],
-    sensitive: [],
+    id: "suppliers", label: "Suppliers", moduleAccess: "Access Suppliers",
+    actions: ["View supplier list", "View supplier 360", "View supplier contacts", "View supplier portal status", "Edit Alevate-owned supplier fields", "Add Alevate contact", "Send supplier email", "Invite supplier to portal", "Deactivate supplier portal access", "View bank details", "Reveal bank account", "View bank change history", "Verify bank change", "Verify tax ID", "Add supplier internal note", "Request ERP supplier change", "Sync supplier from ERP", "Export suppliers"],
+    sensitive: ["Reveal bank account", "Verify bank change", "Verify tax ID", "Deactivate supplier portal access", "Request ERP supplier change"],
   },
   {
-    id: "business_rules", label: "Business Rules",
-    l2: ["View", "Create", "Edit", "Test / Simulate", "Activate / Deactivate", "Delete", "View Audit History"],
-    sensitive: ["Delete"],
+    id: "purchase_orders", label: "Purchase Orders", moduleAccess: "Access Purchase Orders",
+    actions: ["View PO list", "View PO detail", "View PO lines", "View linked invoices", "View matching status", "Resolve PO variance", "Add PO note", "Sync POs from ERP", "Export POs"],
+    sensitive: ["Sync POs from ERP", "Resolve PO variance"],
   },
   {
-    id: "digital_workforce", label: "Digital Workforce",
-    l2: ["View Agents", "Configure Agents", "View Agent Decisions", "Override Agent Decision", "Manage Confidence Thresholds"],
-    sensitive: ["Override Agent Decision", "Manage Confidence Thresholds"],
+    id: "master_data", label: "Master Data", moduleAccess: "Access Master Data",
+    actions: ["View master data hub", "View entities", "View GL accounts", "View cost centers", "View payment terms", "View sync history", "View stale records", "View field mappings", "Request ERP refresh", "Sync all", "Export master data"],
+    sensitive: ["Request ERP refresh", "Sync all", "Export master data", "View field mappings"],
   },
   {
-    id: "analytics", label: "Analytics",
-    l2: ["View", "Export", "Schedule Reports"],
-    sensitive: [],
+    id: "business_rules", label: "Business Rules", moduleAccess: "Access Business Rules",
+    actions: ["View rules", "View rule details", "Create rule", "Edit rule", "Delete rule", "Activate/deactivate rule", "Test/simulate rule", "View change history", "Manage auto-approval rules", "Manage approval routing rules", "Use AI assistant for rule creation", "Export rules", "Manage system safety nets"],
+    sensitive: ["Delete rule", "Activate/deactivate rule", "Manage auto-approval rules", "Manage approval routing rules", "Manage system safety nets"],
   },
   {
-    id: "settings", label: "Settings",
-    l2: ["View", "Manage Global Settings", "Manage Users", "Manage Roles", "Manage Groups", "Manage Security", "Manage AI Mode"],
-    sensitive: ["Manage AI Mode"],
+    id: "digital_workforce", label: "Digital Workforce", moduleAccess: "Access Digital Workforce",
+    actions: ["View agents", "View agent decisions", "View agent audit trail", "Configure agents", "Enable/disable agents", "Override agent recommendation", "Manage confidence thresholds", "Manage autonomy mode", "View AI explanations", "Export agent audit"],
+    sensitive: ["Configure agents", "Enable/disable agents", "Override agent recommendation", "Manage confidence thresholds", "Manage autonomy mode"],
   },
   {
-    id: "erp_integration", label: "ERP Integration",
-    l2: ["View", "Configure Connector", "Manage Sync Schedule", "Retry Failed Sync", "View API Logs", "Manage API Keys", "Manage SFTP Users"],
-    sensitive: ["Configure Connector", "Manage API Keys"],
+    id: "analytics", label: "Analytics", moduleAccess: "Access Analytics",
+    actions: ["View analytics", "View AP operations dashboard", "View supplier performance analytics", "View automation analytics", "Export reports", "Schedule reports", "Save analytics views"],
+    sensitive: ["Export reports", "Schedule reports"],
+  },
+  {
+    id: "settings", label: "Settings", moduleAccess: "Access Settings",
+    actions: ["View settings", "Manage global settings", "Manage AI settings", "Manage approval governance", "Manage users", "Manage roles", "Manage groups", "Manage security", "Manage DoA", "Manage support access", "Manage subscription"],
+    sensitive: ["Manage users", "Manage roles", "Manage groups", "Manage security", "Manage DoA", "Manage AI settings", "Manage approval governance"],
+  },
+  {
+    id: "erp_integration", label: "ERP Integration", moduleAccess: "Access ERP Integration",
+    actions: ["View integrations", "Configure connector", "Manage inbound API", "Manage import filters", "Manage sync schedule", "Retry failed sync", "View API logs", "Manage API keys", "Manage SFTP users", "View connection health", "Test connection"],
+    sensitive: ["Configure connector", "Manage API keys", "Manage SFTP users", "Manage sync schedule", "Retry failed sync"],
+  },
+  {
+    id: "audit_exports", label: "Audit & Exports", moduleAccess: "Access Audit & Exports",
+    actions: ["View audit trail", "View invoice journey", "View full audit", "Export audit trail", "Generate audit packet", "Download audit packet", "Export invoices", "Export line items", "Export suppliers", "Export master data", "Export settings audit", "View field-level changes"],
+    sensitive: ["Generate audit packet", "Download audit packet", "Export master data", "Export settings audit", "View field-level changes"],
   },
 ];
 
-// Which L2 permissions each system role has per module
+// Which action permissions each system role has per module
 const ROLE_PERMISSIONS: Record<string, Record<string, string[]>> = {
   "AP Specialist": {
-    invoices: ["View All", "View Assigned", "Edit Header", "Edit Coding", "Submit for Approval"],
+    dashboard: ["View personal workload", "View team workload", "View AP summary"],
+    invoices: ["View all invoices in scope", "View assigned invoices", "Edit invoice header", "Edit coding", "Edit line items", "Submit for approval", "Add internal comment", "Add supplier-visible comment", "Add attachment", "Export invoice PDF"],
+    invoice_detail: ["View invoice details", "View line items", "View attachments", "View audit trail", "Edit invoice detail", "Edit line allocation", "Add approval comment", "Add internal note", "Add supplier message"],
     approvals: [],
-    resolution: ["View", "Resolve Exception", "Place on Hold", "Request Credit", "Add Notes"],
-    suppliers: ["View", "Add Alevate Contact"],
-    purchase_orders: ["View"],
-    master_data: ["View"],
-    business_rules: ["View"],
+    resolution: ["View all exceptions in scope", "View assigned exceptions", "Resolve exception", "Request credit", "Fix missing GL account", "Fix missing PO", "Place on hold", "Return to AP", "Add resolution note"],
+    suppliers: ["View supplier list", "View supplier 360", "View supplier contacts", "Add Alevate contact", "Send supplier email", "Add supplier internal note"],
+    purchase_orders: ["View PO list", "View PO detail", "View linked invoices"],
+    master_data: ["View master data hub", "View entities", "View GL accounts", "View cost centers"],
+    business_rules: ["View rules", "View rule details"],
     digital_workforce: [],
     analytics: [],
     settings: [],
     erp_integration: [],
+    audit_exports: ["View audit trail", "View invoice journey", "Export invoices"],
   },
   "AP Manager": {
-    invoices: ["View All", "View Assigned", "Create", "Edit Header", "Edit Coding", "Submit for Approval", "Reopen", "Export"],
-    approvals: ["View"],
-    resolution: ["View", "Resolve Exception", "Force Match", "Place on Hold", "Request Credit", "Assign/Reassign", "Add Notes"],
-    suppliers: ["View", "Edit Alevate-owned Fields", "Add Alevate Contact", "View Bank Details"],
-    purchase_orders: ["View", "View Linked Invoices"],
-    master_data: ["View"],
-    business_rules: ["View", "Create", "Edit", "Test / Simulate", "Activate / Deactivate", "View Audit History"],
-    digital_workforce: ["View Agents", "View Agent Decisions"],
-    analytics: ["View"],
-    settings: ["View"],
-    erp_integration: ["View"],
+    dashboard: ["View AP summary", "View team workload", "View personal workload", "View automation metrics", "Export dashboard"],
+    invoices: ["View all invoices in scope", "View assigned invoices", "Create invoice", "Edit invoice header", "Edit coding", "Edit line items", "Submit for approval", "Assign invoice", "Reassign invoice", "Change invoice status", "Add internal comment", "Add supplier-visible comment", "Add attachment", "Bulk reassign", "Bulk export", "Export invoice PDF"],
+    invoice_detail: ["View invoice details", "View line items", "View attachments", "View approvals", "View audit trail", "Edit invoice detail", "Edit line allocation", "Edit tax summary", "Add approval comment", "Add internal note", "Add supplier message", "Export audit trail"],
+    approvals: ["View assigned approvals", "View all approvals in scope", "Return to AP", "Request information", "Reassign approval", "Send reminder", "Add approval comment", "View approval chain", "View approval SLA"],
+    resolution: ["View all exceptions in scope", "View assigned exceptions", "Assign unassigned exceptions", "Reassign exceptions", "Resolve exception", "Accept variance", "Request credit", "Fix missing GL account", "Fix missing PO", "Resolve PO variance", "Place on hold", "Return to AP", "Add resolution note", "Bulk resolve", "Bulk assign", "Export exceptions"],
+    suppliers: ["View supplier list", "View supplier 360", "View supplier contacts", "View supplier portal status", "Edit Alevate-owned supplier fields", "Add Alevate contact", "Send supplier email", "Invite supplier to portal", "View bank details", "View bank change history", "Add supplier internal note", "Sync supplier from ERP", "Export suppliers"],
+    purchase_orders: ["View PO list", "View PO detail", "View PO lines", "View linked invoices", "View matching status", "Resolve PO variance", "Add PO note", "Export POs"],
+    master_data: ["View master data hub", "View entities", "View GL accounts", "View cost centers", "View payment terms", "View sync history"],
+    business_rules: ["View rules", "View rule details", "Create rule", "Edit rule", "Activate/deactivate rule", "Test/simulate rule", "View change history", "Use AI assistant for rule creation", "Export rules"],
+    digital_workforce: ["View agents", "View agent decisions", "View agent audit trail", "View AI explanations"],
+    analytics: ["View analytics", "View AP operations dashboard", "View supplier performance analytics", "View automation analytics", "Export reports", "Save analytics views"],
+    settings: ["View settings", "Manage approval governance"],
+    erp_integration: ["View integrations", "View connection health"],
+    audit_exports: ["View audit trail", "View invoice journey", "View full audit", "Export audit trail", "Generate audit packet", "Download audit packet", "Export invoices", "Export line items"],
   },
   "Admin": {
-    invoices: ["View All"],
+    dashboard: ["View AP summary", "View team workload", "View automation metrics", "Export dashboard"],
+    invoices: ["View all invoices in scope"],
+    invoice_detail: ["View invoice details", "View line items", "View attachments", "View approvals", "View audit trail"],
     approvals: [],
-    resolution: ["View"],
-    suppliers: ["View"],
-    purchase_orders: ["View"],
-    master_data: ["View", "View Sync History", "Request ERP Refresh", "Export"],
-    business_rules: ["View", "Create", "Edit", "Test / Simulate", "Activate / Deactivate", "Delete", "View Audit History"],
-    digital_workforce: ["View Agents", "Configure Agents", "View Agent Decisions", "Manage Confidence Thresholds"],
-    analytics: ["View", "Export", "Schedule Reports"],
-    settings: ["View", "Manage Global Settings", "Manage Users", "Manage Roles", "Manage Groups", "Manage Security", "Manage AI Mode"],
-    erp_integration: ["View", "Configure Connector", "Manage Sync Schedule", "Retry Failed Sync", "View API Logs", "Manage API Keys", "Manage SFTP Users"],
+    resolution: ["View all exceptions in scope"],
+    suppliers: ["View supplier list", "View supplier 360", "Sync supplier from ERP"],
+    purchase_orders: ["View PO list", "View PO detail", "Sync POs from ERP"],
+    master_data: ["View master data hub", "View entities", "View GL accounts", "View cost centers", "View payment terms", "View sync history", "View stale records", "View field mappings", "Request ERP refresh", "Sync all", "Export master data"],
+    business_rules: ["View rules", "View rule details", "Create rule", "Edit rule", "Delete rule", "Activate/deactivate rule", "Test/simulate rule", "View change history", "Manage auto-approval rules", "Manage approval routing rules", "Manage system safety nets", "Export rules"],
+    digital_workforce: ["View agents", "View agent decisions", "View agent audit trail", "Configure agents", "Enable/disable agents", "Override agent recommendation", "Manage confidence thresholds", "Manage autonomy mode", "View AI explanations", "Export agent audit"],
+    analytics: ["View analytics", "View AP operations dashboard", "View supplier performance analytics", "View automation analytics", "Export reports", "Schedule reports", "Save analytics views"],
+    settings: ["View settings", "Manage global settings", "Manage AI settings", "Manage approval governance", "Manage users", "Manage roles", "Manage groups", "Manage security", "Manage DoA", "Manage support access", "Manage subscription"],
+    erp_integration: ["View integrations", "Configure connector", "Manage inbound API", "Manage import filters", "Manage sync schedule", "Retry failed sync", "View API logs", "Manage API keys", "Manage SFTP users", "View connection health", "Test connection"],
+    audit_exports: ["View audit trail", "View invoice journey", "View full audit", "Export audit trail", "Generate audit packet", "Download audit packet", "Export invoices", "Export line items", "Export suppliers", "Export master data", "Export settings audit", "View field-level changes"],
   },
   "Approver": {
-    invoices: ["View Assigned"],
-    approvals: ["View", "Approve", "Reject", "Delegate"],
-    resolution: ["View"],
-    suppliers: ["View"],
-    purchase_orders: ["View"],
+    dashboard: ["View personal workload"],
+    invoices: ["View assigned invoices"],
+    invoice_detail: ["View invoice details", "View line items", "View attachments", "View approvals", "View audit trail"],
+    approvals: ["View assigned approvals", "Approve invoice", "Reject invoice", "Return to AP", "Request information", "Delegate approval", "View DoA limits", "Add approval comment", "View approval chain", "View approval SLA"],
+    resolution: ["View all exceptions in scope"],
+    suppliers: ["View supplier list", "View supplier 360", "View supplier contacts"],
+    purchase_orders: ["View PO list", "View PO detail", "View linked invoices"],
     master_data: [],
     business_rules: [],
     digital_workforce: [],
     analytics: [],
     settings: [],
     erp_integration: [],
+    audit_exports: ["View audit trail", "View invoice journey"],
   },
   "Buyer": {
-    invoices: ["View Assigned"],
+    dashboard: ["View personal workload"],
+    invoices: ["View assigned invoices", "View own/requested invoices", "Add internal comment"],
+    invoice_detail: ["View invoice details", "View line items", "View attachments"],
     approvals: [],
-    resolution: ["View", "Resolve Exception", "Add Notes"],
-    suppliers: ["View"],
-    purchase_orders: ["View", "View Linked Invoices", "Resolve PO Variance", "Add Notes"],
-    master_data: ["View"],
+    resolution: ["View assigned exceptions", "Resolve exception", "Resolve PO variance", "Add resolution note"],
+    suppliers: ["View supplier list", "View supplier contacts"],
+    purchase_orders: ["View PO list", "View PO detail", "View PO lines", "View linked invoices", "View matching status", "Resolve PO variance", "Add PO note", "Export POs"],
+    master_data: ["View master data hub", "View entities"],
     business_rules: [],
     digital_workforce: [],
     analytics: [],
     settings: [],
     erp_integration: [],
+    audit_exports: [],
   },
   "Requisitioner": {
-    invoices: ["View Assigned"],
-    approvals: ["View"],
+    dashboard: ["View personal workload"],
+    invoices: ["View own/requested invoices"],
+    invoice_detail: ["View invoice details", "View line items"],
+    approvals: ["View assigned approvals"],
     resolution: [],
     suppliers: [],
-    purchase_orders: ["View", "View Linked Invoices"],
+    purchase_orders: ["View PO list", "View PO detail", "View linked invoices"],
     master_data: [],
     business_rules: [],
     digital_workforce: [],
     analytics: [],
     settings: [],
     erp_integration: [],
+    audit_exports: [],
   },
   "MDM Specialist": {
+    dashboard: ["View personal workload"],
     invoices: [],
+    invoice_detail: [],
     approvals: [],
-    resolution: ["View", "Add Notes"],
-    suppliers: ["View", "Request ERP Change", "Verify Bank Change", "Verify Tax ID", "Export"],
+    resolution: ["View assigned exceptions", "Resolve exception", "Add resolution note"],
+    suppliers: ["View supplier list", "View supplier 360", "View supplier contacts", "View bank details", "Reveal bank account", "View bank change history", "Verify bank change", "Verify tax ID", "Add supplier internal note", "Request ERP supplier change", "Export suppliers"],
     purchase_orders: [],
-    master_data: ["View", "View Sync History"],
+    master_data: ["View master data hub", "View entities", "View GL accounts", "View cost centers", "View payment terms", "View sync history", "View stale records", "Request ERP refresh", "Export master data"],
     business_rules: [],
     digital_workforce: [],
     analytics: [],
     settings: [],
-    erp_integration: ["View"],
+    erp_integration: ["View integrations", "View connection health"],
+    audit_exports: ["View audit trail", "Export suppliers", "Export master data"],
   },
 };
 
-const SOD_CONTROLS = [
-  { id: "sod1", label: "Invoice creator cannot approve the same invoice", enabled: true },
-  { id: "sod2", label: "User who verifies bank changes cannot approve related payment/invoice", enabled: true },
-  { id: "sod3", label: "Admin role does not automatically grant invoice approval authority", enabled: true },
-  { id: "sod4", label: "AP Specialist cannot approve unless explicitly granted Delegation of Authority", enabled: true },
-  { id: "sod5", label: "MDM Specialist cannot both request and verify the same bank/tax change", enabled: true },
-  { id: "sod6", label: "Buyer cannot approve their own PO-related invoice unless allowed by policy", enabled: false },
+// ─── Sensitive Permissions Data ──────────────────────────────────────────────────
+
+interface SensitivePerm {
+  name: string;
+  module: string;
+  requiresReason: boolean;
+  recommendedRole: string;
+  assignedRoles: string[];
+}
+
+interface SensitiveCategory {
+  id: string;
+  label: string;
+  description: string;
+  color: string;
+  items: SensitivePerm[];
+}
+
+const SENSITIVE_CATEGORIES: SensitiveCategory[] = [
+  {
+    id: "financial", label: "Financial Risk", description: "Permissions that can affect payment, posting, or approval integrity.",
+    color: "#ef4444",
+    items: [
+      { name: "Approve invoice", module: "Approvals", requiresReason: false, recommendedRole: "Approver", assignedRoles: ["Approver"] },
+      { name: "Override approval", module: "Approvals", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Bypass pending approvals", module: "Approvals", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Post to ERP", module: "Invoices", requiresReason: false, recommendedRole: "AP Manager", assignedRoles: ["Admin"] },
+      { name: "Accept variance", module: "Resolution Center", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"] },
+      { name: "Short pay", module: "Resolution Center", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager"] },
+      { name: "Change invoice status", module: "Invoices", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+    ],
+  },
+  {
+    id: "supplier_fraud", label: "Supplier / Fraud Risk", description: "Permissions related to supplier identity, bank details, and portal access.",
+    color: "#f59e0b",
+    items: [
+      { name: "Reveal bank account", module: "Suppliers", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"] },
+      { name: "Verify bank change", module: "Suppliers", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"] },
+      { name: "Verify tax ID", module: "Suppliers", requiresReason: false, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist"] },
+      { name: "Request ERP supplier change", module: "Suppliers", requiresReason: true, recommendedRole: "MDM Specialist", assignedRoles: ["MDM Specialist", "AP Manager"] },
+      { name: "Deactivate supplier portal access", module: "Suppliers", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+    ],
+  },
+  {
+    id: "system", label: "System Risk", description: "Permissions that affect user access, integrations, and AI configuration.",
+    color: "#8b5cf6",
+    items: [
+      { name: "Manage users", module: "Settings", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage roles", module: "Settings", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage groups", module: "Settings", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage API keys", module: "ERP Integration", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage SFTP users", module: "ERP Integration", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Configure ERP connector", module: "ERP Integration", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage AI settings", module: "Settings", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage confidence thresholds", module: "Digital Workforce", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Manage autonomy mode", module: "Digital Workforce", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+    ],
+  },
+  {
+    id: "audit_data", label: "Audit / Data Risk", description: "Permissions that affect audit integrity, data exports, and rule management.",
+    color: "#06b6d4",
+    items: [
+      { name: "Generate audit packet", module: "Audit & Exports", requiresReason: false, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+      { name: "Export master data", module: "Audit & Exports", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin", "MDM Specialist"] },
+      { name: "Export settings audit", module: "Audit & Exports", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "View field-level changes", module: "Audit & Exports", requiresReason: false, recommendedRole: "Admin", assignedRoles: ["Admin", "AP Manager"] },
+      { name: "Delete rule", module: "Business Rules", requiresReason: true, recommendedRole: "Admin", assignedRoles: ["Admin"] },
+      { name: "Delete attachment", module: "Invoices", requiresReason: true, recommendedRole: "AP Manager", assignedRoles: ["AP Manager", "Admin"] },
+    ],
+  },
+];
+
+// ─── Segregation of Duties Data ──────────────────────────────────────────────────
+
+type SoDStatus = "enabled" | "locked" | "global-settings" | "routing-rules";
+
+interface SoDControl {
+  id: string;
+  label: string;
+  description: string;
+  status: SoDStatus;
+}
+
+const SOD_CONTROLS: SoDControl[] = [
+  { id: "sod1", label: "Invoice creator cannot approve the same invoice", description: "Prevents self-approval of invoices a user created or submitted.", status: "locked" },
+  { id: "sod2", label: "Last AP processor cannot be final approver", description: "The most recent AP team member to process an invoice cannot be the last approver in the chain.", status: "enabled" },
+  { id: "sod3", label: "User who verifies bank change cannot approve related invoice/payment", description: "Separates bank verification from financial approval authority.", status: "locked" },
+  { id: "sod4", label: "User who requests ERP supplier change cannot verify the same change", description: "Requires a second user to verify any change requested by the originator.", status: "locked" },
+  { id: "sod5", label: "Admin does not automatically receive invoice approval authority", description: "Admin role grants system access but not approval authority. Approval requires an Approver role or DoA assignment.", status: "locked" },
+  { id: "sod6", label: "Buyer cannot approve own PO-related invoice unless explicitly allowed", description: "Prevents buyers from approving invoices linked to POs they raised.", status: "global-settings" },
+  { id: "sod7", label: "MDM Specialist cannot edit ERP-owned master data directly in Alevate", description: "All ERP-owned fields are read-only in Alevate. MDM Specialists can only request changes via ERP workflow.", status: "locked" },
+  { id: "sod8", label: "Approval chain restarts when invoice amount increases beyond threshold", description: "Configured in Global Settings > Approval Governance.", status: "global-settings" },
+  { id: "sod9", label: "Approval chain restarts when supplier, coding, or bank-sensitive fields change", description: "Configured in Approval Routing Rules.", status: "routing-rules" },
 ];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
@@ -583,7 +705,7 @@ function UserProfileView({ user, onBack }: { user: AppUser; onBack: () => void }
       {/* Roles */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3 gap-2">
-          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Roles & Permissions</CardTitle>
+          <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Roles & Access Control</CardTitle>
           <Button variant="outline" size="sm" data-testid="button-assign-role"><Plus className="h-3.5 w-3.5 mr-1" />Assign Role</Button>
         </CardHeader>
         <CardContent className="p-0">
@@ -651,6 +773,56 @@ function UserProfileView({ user, onBack }: { user: AppUser; onBack: () => void }
           </Table>
         </CardContent>
       </Card>
+
+      {/* Approval Authority */}
+      {(() => {
+        const hasApproverRole = user.roles.some(r => r === "Approver" || r.includes("Approver"));
+        const hasDoa = hasApproverRole && user.groups.some(g => ["Finance Controllers", "Executive Approvers", "Approvers"].includes(g));
+        const doaGroup = user.groups.find(g => ["Finance Controllers", "Executive Approvers", "Approvers"].includes(g));
+        return (
+          <Card>
+            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+              <CardTitle className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Approval Authority</CardTitle>
+              <Badge variant="outline" className="text-xs">DoA controlled</Badge>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!hasApproverRole ? (
+                <div className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <Info className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                  <span>This user does not have the Approver role and cannot approve invoices unless explicitly granted Delegation of Authority via an approval routing rule.</span>
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      ["Can Approve Invoices", hasApproverRole ? "Yes" : "No"],
+                      ["Permission Source", "Direct Role — Approver"],
+                      ["DoA Eligibility", hasDoa ? `Eligible via group: ${doaGroup}` : "No DoA assigned"],
+                      ["Entity Scope", user.entityScope.join(", ")],
+                      ["Amount Range", hasDoa ? (doaGroup === "Finance Controllers" ? "$10,001 – $50,000" : doaGroup === "Executive Approvers" ? "$50,001 – $500,000" : "Up to $10,000") : "—"],
+                      ["Require All", hasDoa ? "Yes" : "—"],
+                      ["Active Delegation", "None"],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex flex-col gap-0.5">
+                        <span className="text-xs text-muted-foreground">{label}</span>
+                        <span className="text-sm font-medium">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {!hasDoa && (
+                    <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-900/10 px-3 py-2">
+                      <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        User has approval action permission but is not currently included in any DoA tier or approval routing rule.
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* Audit Timeline */}
       <Card>
@@ -901,10 +1073,11 @@ function RoleCard({ role, onClone }: { role: Role; onClone: () => void }) {
   );
 }
 
-// ─── Permission Matrix ──────────────────────────────────────────────────────────
+// ─── Access Matrix ───────────────────────────────────────────────────────────────
 
-function PermissionMatrixSection() {
+function AccessMatrixSection() {
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set(["invoices"]));
+  const [searchPerm, setSearchPerm] = useState("");
   const systemRoles = ["AP Specialist", "AP Manager", "Admin", "Approver", "Buyer", "Requisitioner", "MDM Specialist"];
 
   function toggleModule(id: string) {
@@ -915,47 +1088,80 @@ function PermissionMatrixSection() {
     });
   }
 
-  function hasL1(rolePerms: Record<string, string[]>, moduleId: string) {
+  function hasModuleAccess(rolePerms: Record<string, string[]>, moduleId: string) {
     return (rolePerms[moduleId]?.length ?? 0) > 0;
   }
 
-  function hasL2(rolePerms: Record<string, string[]>, moduleId: string, permission: string) {
-    return rolePerms[moduleId]?.includes(permission) ?? false;
+  function hasActionPermission(rolePerms: Record<string, string[]>, moduleId: string, action: string) {
+    return rolePerms[moduleId]?.includes(action) ?? false;
   }
+
+  const filteredModules = useMemo(() => {
+    if (!searchPerm.trim()) return MODULES;
+    const s = searchPerm.toLowerCase();
+    return MODULES
+      .map(mod => ({
+        ...mod,
+        actions: mod.actions.filter(a => a.toLowerCase().includes(s)),
+        _forceExpand: mod.label.toLowerCase().includes(s) || mod.actions.some(a => a.toLowerCase().includes(s)),
+      }))
+      .filter(mod => mod._forceExpand);
+  }, [searchPerm]);
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">L1 = module access · L2 = specific action access. System role permissions are read-only.</p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <p className="text-sm text-muted-foreground max-w-xl">
+          Module Access controls which product areas a role can open. Action Permissions control what users can do inside each area.
+          System roles are read-only — clone a system role to create a custom role.
+        </p>
+        <div className="flex items-center gap-4 text-xs text-muted-foreground flex-shrink-0">
+          <span className="flex items-center gap-1"><Check className="h-3 w-3 text-emerald-500" /> Allowed</span>
+          <span className="flex items-center gap-1"><span className="text-muted-foreground/40">·</span> Not allowed</span>
+          <span className="flex items-center gap-1"><AlertTriangle className="h-3 w-3 text-amber-500" /> Sensitive</span>
+          <span className="flex items-center gap-1"><Lock className="h-3 w-3 text-muted-foreground" /> Read-only</span>
+        </div>
+      </div>
+
+      <div className="relative max-w-xs">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input placeholder="Search permissions..." value={searchPerm} onChange={e => setSearchPerm(e.target.value)} className="pl-9 h-8 text-sm" data-testid="input-search-matrix" />
+      </div>
+
       <div className="overflow-x-auto rounded-md border">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/40">
-              <TableHead className="w-64 sticky left-0 bg-muted/40">Module / Permission</TableHead>
+              <TableHead className="w-72 sticky left-0 bg-muted/40 z-10">Module / Action Permission</TableHead>
               {systemRoles.map(r => (
-                <TableHead key={r} className="text-center text-xs min-w-[120px]">{r}</TableHead>
+                <TableHead key={r} className="text-center text-xs min-w-[110px] whitespace-nowrap">
+                  <div className="flex flex-col items-center gap-0.5">
+                    <span>{r}</span>
+                    <Lock className="h-3 w-3 text-muted-foreground/50" />
+                  </div>
+                </TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {L1_MODULES.map(mod => {
-              const expanded = expandedModules.has(mod.id);
+            {filteredModules.map(mod => {
+              const expanded = searchPerm ? true : expandedModules.has(mod.id);
               return (
                 <Fragment key={mod.id}>
-                  {/* L1 Row */}
-                  <TableRow key={`l1-${mod.id}`} className="bg-muted/20 font-medium">
-                    <TableCell className="sticky left-0 bg-muted/20">
+                  {/* Module Access Row */}
+                  <TableRow className="bg-muted/20 hover:bg-muted/30">
+                    <TableCell className="sticky left-0 bg-muted/20 z-10">
                       <button
                         className="flex items-center gap-2 text-sm font-semibold w-full text-left"
-                        onClick={() => toggleModule(mod.id)}
+                        onClick={() => !searchPerm && toggleModule(mod.id)}
                       >
-                        {expanded ? <ChevronDown className="h-3.5 w-3.5 flex-shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 flex-shrink-0" />}
-                        {mod.label}
-                        <span className="text-[10px] font-normal text-muted-foreground ml-1">L1</span>
+                        {!searchPerm && (expanded ? <ChevronDown className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground" />)}
+                        <span>{mod.label}</span>
+                        <span className="text-[10px] font-normal bg-muted px-1.5 py-0.5 rounded text-muted-foreground">Module Access</span>
                       </button>
                     </TableCell>
                     {systemRoles.map(role => {
-                      const rolePerms = ROLE_PERMISSIONS[role] || {};
-                      const enabled = hasL1(rolePerms, mod.id);
+                      const enabled = hasModuleAccess(ROLE_PERMISSIONS[role] || {}, mod.id);
                       return (
                         <TableCell key={role} className="text-center">
                           <Tooltip>
@@ -966,40 +1172,38 @@ function PermissionMatrixSection() {
                                 </div>
                               </div>
                             </TooltipTrigger>
-                            <TooltipContent className="text-xs">{enabled ? `${role} has access to ${mod.label}` : `${role} has no access to ${mod.label}`}</TooltipContent>
+                            <TooltipContent className="text-xs">{enabled ? `${role}: Module Access granted` : `${role}: No module access`}</TooltipContent>
                           </Tooltip>
                         </TableCell>
                       );
                     })}
                   </TableRow>
-                  {/* L2 Rows */}
-                  {expanded && mod.l2.map(perm => {
-                    const isSensitive = mod.sensitive.includes(perm);
+                  {/* Action Permission Rows */}
+                  {expanded && mod.actions.map(action => {
+                    const isSensitive = mod.sensitive.includes(action);
                     return (
-                      <TableRow key={`l2-${mod.id}-${perm}`} className="border-l-2" style={{ borderLeftColor: "#FA1468" }}>
-                        <TableCell className="sticky left-0 bg-background pl-8">
+                      <TableRow key={`action-${mod.id}-${action}`}>
+                        <TableCell className="sticky left-0 bg-background z-10 pl-8">
                           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            {perm}
+                            <span>{action}</span>
                             {isSensitive && (
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <AlertTriangle className="h-3 w-3 text-amber-500 flex-shrink-0" />
+                                  <AlertTriangle className="h-3 w-3 text-amber-500 flex-shrink-0 cursor-help" />
                                 </TooltipTrigger>
-                                <TooltipContent className="text-xs">Sensitive permission — requires additional review</TooltipContent>
+                                <TooltipContent className="text-xs">Sensitive permission — see Sensitive Permissions tab</TooltipContent>
                               </Tooltip>
                             )}
-                            <span className="text-[10px] opacity-60">L2</span>
                           </div>
                         </TableCell>
                         {systemRoles.map(role => {
-                          const rolePerms = ROLE_PERMISSIONS[role] || {};
-                          const enabled = hasL2(rolePerms, mod.id, perm);
+                          const enabled = hasActionPermission(ROLE_PERMISSIONS[role] || {}, mod.id, action);
                           return (
                             <TableCell key={role} className="text-center">
                               <div className="flex justify-center">
                                 {enabled
                                   ? <Check className="h-3.5 w-3.5 text-emerald-500" />
-                                  : <span className="text-muted-foreground/40 text-xs">·</span>
+                                  : <span className="text-muted-foreground/30 text-sm">·</span>
                                 }
                               </div>
                             </TableCell>
@@ -1018,7 +1222,146 @@ function PermissionMatrixSection() {
   );
 }
 
-// ─── Roles & Permissions Section ────────────────────────────────────────────────
+// ─── Sensitive Permissions Section ──────────────────────────────────────────────
+
+function SensitivePermissionsSection() {
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground">
+        Sensitive permissions carry elevated risk and require careful assignment. All sensitive permissions are always logged in the audit trail.
+        Roles grant capability — financial authority comes from DoA tiers in Global Settings.
+      </p>
+      {SENSITIVE_CATEGORIES.map(cat => (
+        <Card key={cat.id} className="overflow-hidden">
+          <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderLeftColor: cat.color, borderLeftWidth: 3 }}>
+            <div>
+              <h3 className="font-semibold text-sm">{cat.label}</h3>
+              <p className="text-xs text-muted-foreground">{cat.description}</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/20">
+                  <TableHead className="text-xs">Permission</TableHead>
+                  <TableHead className="text-xs">Module</TableHead>
+                  <TableHead className="text-xs">Assigned Roles</TableHead>
+                  <TableHead className="text-xs text-center">Requires Reason</TableHead>
+                  <TableHead className="text-xs text-center">Audit Logged</TableHead>
+                  <TableHead className="text-xs">Recommended Role</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {cat.items.map(perm => (
+                  <TableRow key={perm.name}>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5 text-sm font-medium">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
+                        {perm.name}
+                      </div>
+                    </TableCell>
+                    <TableCell><Badge variant="outline" className="text-xs">{perm.module}</Badge></TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {perm.assignedRoles.map(r => <Badge key={r} variant="secondary" className="text-xs">{r}</Badge>)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {perm.requiresReason
+                        ? <Check className="h-4 w-4 text-emerald-500 mx-auto" />
+                        : <span className="text-muted-foreground/40 text-xs">—</span>
+                      }
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Check className="h-4 w-4 text-emerald-500 mx-auto" />
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{perm.recommendedRole}</span>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ─── Segregation of Duties Section ──────────────────────────────────────────────
+
+function SoDSection() {
+  const statusConfig: Record<SoDStatus, { label: string; color: string; description: string }> = {
+    locked: { label: "Locked by System", color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", description: "System-enforced, cannot be modified" },
+    enabled: { label: "Enabled", color: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400", description: "Active platform control" },
+    "global-settings": { label: "Configured in Global Settings", color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400", description: "Configure in Global Settings > Approval Governance" },
+    "routing-rules": { label: "Configured in Routing Rules", color: "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400", description: "Configure in Approval Routing Business Rules" },
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-md border bg-amber-50 dark:bg-amber-900/10 px-4 py-3 flex gap-3">
+        <ShieldAlert className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
+        <div>
+          <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Segregation of Duties</p>
+          <p className="text-xs text-amber-700/80 dark:text-amber-400/80 mt-0.5">
+            These controls enforce separation between key AP activities to prevent fraud, conflicts of interest, and unauthorised approvals.
+            Locked controls cannot be modified. Others are configured via Global Settings or Approval Routing Rules.
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-muted/20">
+              <TableHead>Control</TableHead>
+              <TableHead className="text-xs">Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {SOD_CONTROLS.map(ctrl => {
+              const cfg = statusConfig[ctrl.status];
+              return (
+                <TableRow key={ctrl.id}>
+                  <TableCell>
+                    <div className="flex items-start gap-2.5">
+                      <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{ctrl.label}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{ctrl.description}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${cfg.color}`}>
+                      {ctrl.status === "locked" && <Lock className="h-3 w-3" />}
+                      {cfg.label}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Card className="p-4 bg-muted/20">
+        <p className="text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">How this works with approval authority: </span>
+          Roles grant approval capability. Financial authority is controlled by DoA tiers and approval routing rules in Global Settings.
+          A user can only approve an invoice if they have the Approve action permission, fall within the matching DoA tier, are within the invoice's entity scope,
+          and are selected by the approval routing rule.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+// ─── Roles & Access Control Section ─────────────────────────────────────────────
 
 function RolesPermissionsSection() {
   const { toast } = useToast();
@@ -1034,8 +1377,8 @@ function RolesPermissionsSection() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
-          <h2 className="text-lg font-semibold">Roles & Permissions</h2>
-          <p className="text-sm text-muted-foreground">Manage system and custom roles with L1/L2 permission control</p>
+          <h2 className="text-lg font-semibold">Roles & Access Control</h2>
+          <p className="text-sm text-muted-foreground">Manage system and custom roles, module access, and action permissions.</p>
         </div>
         {hasAction("settings", "manage-roles") && (
           <Button style={{ backgroundColor: "#FA1468" }} className="text-white" data-testid="button-create-role">
@@ -1048,10 +1391,19 @@ function RolesPermissionsSection() {
       <Tabs defaultValue="roles">
         <TabsList data-testid="tabs-roles-permissions">
           <TabsTrigger value="roles" data-testid="tab-roles">Roles</TabsTrigger>
-          <TabsTrigger value="matrix" data-testid="tab-permission-matrix">Permission Matrix</TabsTrigger>
+          <TabsTrigger value="matrix" data-testid="tab-access-matrix">Access Matrix</TabsTrigger>
+          <TabsTrigger value="sensitive" data-testid="tab-sensitive-permissions">Sensitive Permissions</TabsTrigger>
+          <TabsTrigger value="sod" data-testid="tab-sod">Segregation of Duties</TabsTrigger>
         </TabsList>
 
         <TabsContent value="roles" className="mt-4 space-y-4">
+          <div className="rounded-md border bg-blue-50 dark:bg-blue-900/10 px-4 py-3 flex gap-3">
+            <Info className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-blue-700 dark:text-blue-300">
+              Roles grant approval capability. Financial authority is controlled by DoA tiers and approval routing rules —
+              not encoded inside roles. See <span className="font-medium">Global Settings &gt; Approval Governance</span> to configure DoA tiers.
+            </p>
+          </div>
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3 flex items-center gap-2">
               <Lock className="h-3.5 w-3.5" />
@@ -1072,37 +1424,18 @@ function RolesPermissionsSection() {
               </div>
             </div>
           )}
-
-          {/* Segregation of Duties */}
-          <Card className="p-5">
-            <div className="flex items-center gap-2 mb-4">
-              <ShieldAlert className="h-5 w-5 text-amber-500" />
-              <div>
-                <h3 className="font-semibold text-sm">Segregation of Duties Controls</h3>
-                <p className="text-xs text-muted-foreground">System-enforced controls to prevent conflicts of interest. These are read-only.</p>
-              </div>
-            </div>
-            <div className="space-y-3">
-              {SOD_CONTROLS.map(ctrl => (
-                <div key={ctrl.id} className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2">
-                    {ctrl.enabled
-                      ? <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0"><Check className="h-3 w-3 text-emerald-600" /></div>
-                      : <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center flex-shrink-0"><span className="text-muted-foreground text-xs">—</span></div>
-                    }
-                    <span className="text-sm">{ctrl.label}</span>
-                  </div>
-                  <Badge variant={ctrl.enabled ? "secondary" : "outline"} className="text-xs flex-shrink-0">
-                    {ctrl.enabled ? "Enforced" : "Disabled"}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          </Card>
         </TabsContent>
 
         <TabsContent value="matrix" className="mt-4">
-          <PermissionMatrixSection />
+          <AccessMatrixSection />
+        </TabsContent>
+
+        <TabsContent value="sensitive" className="mt-4">
+          <SensitivePermissionsSection />
+        </TabsContent>
+
+        <TabsContent value="sod" className="mt-4">
+          <SoDSection />
         </TabsContent>
       </Tabs>
     </div>
@@ -1305,7 +1638,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "USER SETTINGS",
     items: [
       { id: "user-management", label: "User Management", icon: Users },
-      { id: "roles-permissions", label: "Roles & Permissions", icon: Shield },
+      { id: "roles-permissions", label: "Roles & Access Control", icon: Shield },
       { id: "groups", label: "Groups", icon: Users2 },
     ],
   },

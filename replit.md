@@ -27,7 +27,7 @@ Alevate AP features a multi-tenancy and multi-ERP architecture with isolated dat
     *   **Storage**: Azure Blob Storage
     *   **Container Orchestration**: Azure Kubernetes Service (AKS) or Azure Container Apps
 *   **AI/ML Capabilities**: Integrates six core AI agents for classification, matching, coding, validation, approval optimization, and exception resolution, supporting rule-based, AI-assisted, and agentic AI processing modes.
-*   **Role-Based Access Control**: Defines standard roles with specific permissions. Prototype role impersonation system is implemented via `RoleImpersonationContext` — see below.
+*   **Role-Based Access Control**: Defines standard roles with specific permissions. Prototype role impersonation system is implemented via `RoleImpersonationContext` — see below. The Settings > "Roles & Access Control" page (formerly "Roles & Permissions") has 4 tabs: Roles, Access Matrix (14 modules, no L1/L2 labels, searchable), Sensitive Permissions (4 risk categories), Segregation of Duties (9 controls with status: locked/enabled/global-settings/routing-rules). UserProfileView has an "Approval Authority" card. Nav label updated throughout.
 
 **Role Impersonation System (Prototype):**
 - `client/src/context/RoleImpersonationContext.tsx`: Global context with 7 system roles (Admin, AP Manager, AP Specialist, Approver, Buyer, Requisitioner, MDM Specialist). Exposes `currentRole`, `currentUser` (mock user profile), `setRole`, `hasModule`, `hasAction`, `canViewRoute`, `isAdmin`, `scopeLabel`, `erpLabel`. Role persists in `localStorage` under key `alevate_impersonated_role`.

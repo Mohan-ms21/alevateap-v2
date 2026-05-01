@@ -1,0 +1,990 @@
+Update Alevate AP v2.0 Roles & Access Control.
+
+Context:
+Alevate AP is an enterprise cloud Accounts Payable automation platform for high-volume, multi-entity, multi-ERP customers. The product must support self-service access configuration, strong segregation of duties, auditability, and approval governance.
+
+The current Roles & Permissions page has a basic L1/L2 matrix. Update this to a more enterprise-ready Access Matrix.
+
+Important terminology:
+Do NOT show “L1” and “L2” in the user-facing UI.
+
+Use:
+- Module Access = top-level access to a product area
+- Action Permissions = specific actions inside that module
+- Access Matrix = permission grid
+- Roles & Access Control = page title or section name
+
+Internal implementation can still use l1/l2 keys if needed, but customer-facing labels should be Module Access and Action Permissions.
+
+Core access model:
+Separate these concepts clearly:
+1. Role = what screens/actions a user can access
+2. Group = assignment, routing, escalation, and SSO mapping
+3. Entity / ERP Scope = where the user can act
+4. Delegation of Authority / DoA = how much the user can approve
+5. Approval Routing Rules = when/how approvers are selected
+
+Do not encode monetary approval limits inside system roles.
+
+Approval authority logic:
+A user can approve an invoice only if:
+- The user has the Approvals > Approve action permission
+- The user is within the invoice’s entity/company-code scope
+- The user is selected by the approval route
+- The invoice amount falls within a DoA tier that routes to that user, user group, role, or hierarchy position
+- No segregation-of-duties rule blocks the user
+
+Example:
+David Chen has the “Approver” role and belongs to the “Finance Controllers” group.
+If Global Settings > Approval Governance defines:
+$10,001–$50,000 = AP Manager + Controller, Require All
+then David can approve invoices in that range only when:
+- He has Approve permission
+- He belongs to the Controller/Finance Controllers approval group or is selected by the routing rule
+- His entity scope includes the invoice entity
+- He did not create/process the invoice if self-approval blocking applies
+
+Global Settings integration:
+Global Settings > Approval Governance owns:
+- Financial Authority Limits / DoA tiers
+- Currency
+- Tier min/max
+- Approval chain
+- Require All
+- Self-approval block
+- Approval timeout
+- Reminder rules
+- Escalation / fallback assignee
+- Restart approval when amount, coding, or supplier changes
+
+Approval Routing Business Rules integration:
+Approval Routing rules can use:
+1. Custom Workflow
+   - Sequential
+   - Parallel
+   - Line-Item Split
+   - Specific users, groups, roles, hierarchy-relative approvers
+2. Apply Financial Policy / DoA
+   - Uses the DoA tiers from Global Settings
+   - Invoice amount determines the tier
+   - Approval chain comes from the matching tier
+
+Update the Roles & Access Control page accordingly.
+
+====================================================
+A. Rename and restructure page
+====================================================
+
+Current:
+Roles & Permissions
+L1/L2 permission control
+
+Change to:
+Roles & Access Control
+Manage system and custom roles, module access, and action permissions.
+
+Tabs:
+- Roles
+- Access Matrix
+- Sensitive Permissions
+- Segregation of Duties
+
+Keep existing left navigation:
+Settings > User Settings:
+- User Management
+- Roles & Access Control
+- Groups
+
+====================================================
+B. Roles tab
+====================================================
+
+Keep 7 locked default system roles:
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+System roles:
+- Read-only
+- Cannot be edited directly
+- Cannot be deleted
+- Can be cloned into a custom role
+- Show lock icon
+- Show “System Role” badge
+
+Custom roles:
+- Can be created
+- Can be edited
+- Can be deleted
+- Can be cloned from system role
+- Show “Custom Role” badge
+
+Important:
+Do not add Controller or CFO as default system roles.
+Controller, CFO, Finance Director, Department Head, Cost Center Owner, etc. should be modeled as:
+- User groups
+- Job titles
+- Hierarchy-relative approvers
+- Specific users in approval routing
+- Custom roles if a customer wants them
+
+Each role card should show:
+- Role name
+- System Role / Custom Role badge
+- Description
+- Users assigned count
+- Key permissions chips
+- Scope behavior: Global / Scoped by user
+- Actions: View, Clone, Edit custom role, Delete custom role
+
+Role descriptions:
+
+AP Specialist:
+Day-to-day invoice processing, exception handling, comments, coding corrections, supplier communication, and queue work.
+
+AP Manager:
+AP team oversight, exception escalation, queue management, business rule management, and operational governance.
+
+Admin:
+System configuration, integrations, user administration, security, and AI/global settings. Admin does not automatically receive invoice approval authority.
+
+Approver:
+Reviews and approves/rejects invoices assigned through approval routing and DoA. Approval amount comes from DoA, not role.
+
+Buyer:
+Procurement support role for PO-related invoice issues, PO variance resolution, and buyer comments.
+
+Requisitioner:
+Light user who can view own/requested invoices/POs and participate only when assigned.
+
+MDM Specialist:
+Master-data and supplier-data specialist who can review supplier, tax, bank, and ERP sync issues. Cannot directly edit ERP-owned master data in Alevate.
+
+====================================================
+C. Access Matrix tab
+====================================================
+
+Replace “Permission Matrix” wording with “Access Matrix”.
+
+Helper text:
+“Module Access controls which product areas a role can open. Action Permissions control what users can do inside each area. System roles are read-only. Clone a system role to create a custom role.”
+
+Legend:
+- Green check = Allowed
+- Dash = Not allowed
+- Warning icon = Sensitive permission
+- Lock icon = System role read-only
+
+Matrix behavior:
+- Sticky first column
+- Sticky role header
+- Expand/collapse modules
+- Search permissions
+- Filter by role
+- Filter by module
+- Filter: Sensitive permissions only
+- Filter: Differences from AP Specialist / AP Manager / Admin
+- System role columns are read-only
+- Custom role columns are editable
+- Module Access row controls all action permissions beneath it
+- If a user enables any action permission, Module Access becomes enabled
+- If Module Access is disabled, all action permissions under it are disabled
+
+====================================================
+D. Modules and action permissions
+====================================================
+
+Use these modules in the Access Matrix:
+
+1. Dashboard
+2. Invoices
+3. Invoice Detail
+4. Approvals
+5. Resolution Center
+6. Suppliers
+7. Purchase Orders
+8. Master Data
+9. Business Rules
+10. Digital Workforce
+11. Analytics
+12. Settings
+13. ERP Integration
+14. Audit & Exports
+
+Note:
+Suppliers and Purchase Orders are ERP-imported master data, but they remain separate left-nav shortcuts because AP users need fast access. In the permission taxonomy, show them as their own modules and optionally label them “Master Data Shortcut”.
+
+====================================================
+D1. Dashboard permissions
+====================================================
+
+Module Access:
+- Access Dashboard
+
+Action Permissions:
+- View AP summary
+- View team workload
+- View personal workload
+- View automation metrics
+- Export dashboard
+
+Default access:
+- AP Specialist: View personal/team scoped
+- AP Manager: Full
+- Admin: Full
+- Approver: Personal approval summary
+- Buyer: Related PO/invoice summary
+- Requisitioner: Own items only
+- MDM Specialist: Master-data issue summary
+
+====================================================
+D2. Invoices permissions
+====================================================
+
+Module Access:
+- Access Invoices
+
+Action Permissions:
+- View all invoices in scope
+- View assigned invoices
+- View own/requested invoices
+- Create invoice
+- Edit invoice header
+- Edit invoice fields
+- Edit line items
+- Edit coding
+- Edit tax
+- Edit other charges
+- Add invoice line
+- Delete invoice line
+- Assign invoice
+- Reassign invoice
+- Assign unassigned invoice
+- Forward invoice
+- Unlock invoice
+- Withdraw invoice
+- Change invoice status
+- Return invoice to AP team
+- Submit for approval
+- Reprocess invoice
+- Post to ERP
+- Add internal comment
+- Add supplier-visible comment
+- Mention users
+- Add attachment
+- Delete attachment
+- Reorder attachments
+- View supplier contacts
+- Add supplier contact from invoice
+- Send email to supplier
+- Save table view
+- Manage table columns
+- Bulk select invoices
+- Bulk reassign
+- Bulk remind approvers
+- Bulk export
+- Bulk generate audit packets
+- Bulk add comment
+- Bulk change status
+- Export invoice PDF
+- Export line items CSV
+- Download invoice document
+- Generate audit packet
+
+Sensitive permissions:
+- Unlock invoice
+- Change invoice status
+- Withdraw invoice
+- Post to ERP
+- Bulk change status
+- Bulk generate audit packets
+- Delete attachment
+- Delete invoice line
+
+====================================================
+D3. Invoice Detail permissions
+====================================================
+
+Module Access:
+- Access Invoice Detail
+
+Action Permissions:
+- View summary
+- View invoice details
+- View line items
+- View tax summary
+- View other charges
+- View attachments
+- View supplier contacts
+- View approvals
+- View comments
+- View audit trail
+- View rules applied
+- Run analyze
+- Edit invoice detail
+- Edit line allocation
+- Edit split coding
+- Edit tax summary
+- Edit other charges
+- Add/edit supplier contacts
+- Add approval comment
+- Add internal note
+- Add supplier message
+- Download invoice
+- Export invoice
+- Export audit trail
+- Generate audit packet
+
+Sensitive permissions:
+- Edit line allocation
+- Edit tax summary
+- Edit other charges
+- Generate audit packet
+
+====================================================
+D4. Approvals permissions
+====================================================
+
+Module Access:
+- Access Approvals
+
+Action Permissions:
+- View assigned approvals
+- View all approvals in scope
+- View delegated approvals
+- View approved/rejected history
+- Approve invoice
+- Reject invoice
+- Return to AP
+- Request information
+- Delegate approval
+- Reassign approval
+- Manage delegation
+- View DoA limits
+- Add approver
+- Remove approver
+- Insert approval step
+- Restart approval chain
+- Bypass pending approvals
+- Put approval on hold
+- Resume approval
+- Cancel approval
+- Send reminder
+- Override approval
+- Add approval comment
+- View approval chain
+- View approval SLA
+- View mini evidence
+- Open full invoice from approval card
+
+Sensitive permissions:
+- Override approval
+- Add approver
+- Remove approver
+- Restart approval chain
+- Bypass pending approvals
+- Cancel approval
+- Reassign approval
+
+Important:
+Approver role can approve only when selected by routing/DoA and within scope. Do not use role alone to determine approval limit.
+
+====================================================
+D5. Resolution Center permissions
+====================================================
+
+Module Access:
+- Access Resolution Center
+
+Action Permissions:
+- View all exceptions in scope
+- View assigned exceptions
+- View my tasks
+- View returned to AP
+- View unassigned
+- Assign unassigned exceptions
+- Reassign exceptions
+- Resolve exception
+- Accept variance
+- Short pay
+- Request credit
+- Assign GL account
+- Fix missing GL account
+- Fix missing PO
+- Fix tax variance
+- Resolve PO variance
+- Resolve missing goods receipt
+- Resolve duplicate detected
+- Resolve vendor blocked
+- Place on hold
+- Return to AP
+- Add resolution note
+- Add internal comment
+- Add supplier-visible comment
+- Bulk resolve
+- Bulk assign
+- Export exceptions
+- Save table view
+- Manage table columns
+- Group exceptions
+- Clear grouping
+
+Sensitive permissions:
+- Accept variance
+- Short pay
+- Bulk resolve
+- Force match
+- Resolve duplicate detected
+- Resolve vendor blocked
+
+====================================================
+D6. Suppliers permissions
+====================================================
+
+Module Access:
+- Access Suppliers
+
+Action Permissions:
+- View supplier list
+- View supplier 360
+- View supplier identity
+- View supplier contacts
+- View supplier tax & compliance
+- View supplier activity
+- View supplier portal status
+- Edit Alevate-owned supplier fields
+- Add Alevate contact
+- Edit Alevate contact
+- Delete Alevate contact
+- Mark primary contact
+- Send supplier email
+- Invite supplier to portal
+- Resend supplier portal invite
+- Deactivate supplier portal access
+- Reactivate supplier portal access
+- View bank details
+- Reveal bank account
+- View bank change history
+- Verify bank change
+- Verify tax ID
+- Add supplier internal note
+- Request ERP supplier change
+- Sync supplier from ERP
+- Export suppliers
+- Save supplier table view
+- Manage supplier table columns
+- Bulk portal invite
+- Bulk deactivate portal access
+- Bulk export suppliers
+
+Sensitive permissions:
+- Reveal bank account
+- Verify bank change
+- Verify tax ID
+- Deactivate supplier portal access
+- Request ERP supplier change
+- Bulk deactivate portal access
+
+====================================================
+D7. Purchase Orders permissions
+====================================================
+
+Module Access:
+- Access Purchase Orders
+
+Action Permissions:
+- View PO list
+- View PO detail
+- View PO lines
+- View linked invoices
+- View matching status
+- Resolve PO variance
+- Add PO note
+- Sync POs from ERP
+- Export POs
+- Save PO table view
+- Manage PO table columns
+
+Important:
+Purchase Orders are ERP-owned master data. Do not add create/edit PO permissions unless explicitly future-scoped.
+
+Sensitive permissions:
+- Sync POs from ERP
+- Resolve PO variance
+
+====================================================
+D8. Master Data permissions
+====================================================
+
+Module Access:
+- Access Master Data
+
+Action Permissions:
+- View master data hub
+- View entities
+- View GL accounts
+- View cost centers
+- View profit centers
+- View internal orders
+- View WBS elements
+- View tax codes
+- View currencies
+- View payment methods
+- View payment terms
+- View UOM conversions
+- View sync history
+- View stale records
+- View field mappings
+- Request ERP refresh
+- Sync all
+- Export master data
+
+Sensitive permissions:
+- Request ERP refresh
+- Sync all
+- Export master data
+- View field mappings
+
+====================================================
+D9. Business Rules permissions
+====================================================
+
+Module Access:
+- Access Business Rules
+
+Action Permissions:
+- View rules
+- View rule details
+- Create rule
+- Edit rule
+- Delete rule
+- Activate/deactivate rule
+- Test/simulate rule
+- Preview rule
+- View change history
+- Reorder rules
+- Reorder within phase
+- Manage data quality rules
+- Manage matching rules
+- Manage coding/allocation rules
+- Manage variance/control rules
+- Manage auto-approval rules
+- Manage approval routing rules
+- Use AI assistant for rule creation
+- Export rules
+- Manage system safety nets
+
+Sensitive permissions:
+- Delete rule
+- Activate/deactivate rule
+- Reorder rules
+- Manage auto-approval rules
+- Manage approval routing rules
+- Manage system safety nets
+
+====================================================
+D10. Digital Workforce permissions
+====================================================
+
+Module Access:
+- Access Digital Workforce
+
+Action Permissions:
+- View agents
+- View agent decisions
+- View agent audit trail
+- Configure agents
+- Enable/disable agents
+- Override agent recommendation
+- Manage confidence thresholds
+- Manage autonomy mode
+- View AI explanations
+- Export agent audit
+
+Sensitive permissions:
+- Configure agents
+- Enable/disable agents
+- Override agent recommendation
+- Manage confidence thresholds
+- Manage autonomy mode
+
+====================================================
+D11. Analytics permissions
+====================================================
+
+Module Access:
+- Access Analytics
+
+Action Permissions:
+- View analytics
+- View AP operations dashboard
+- View supplier performance analytics
+- View automation analytics
+- View cash/discount analytics
+- Export reports
+- Schedule reports
+- Save analytics views
+
+Sensitive permissions:
+- Export reports
+- Schedule reports
+
+====================================================
+D12. Settings permissions
+====================================================
+
+Module Access:
+- Access Settings
+
+Action Permissions:
+- View settings
+- Manage global settings
+- Manage AI settings
+- Manage posting and tax controls
+- Manage approval governance
+- Manage operational KPI targets
+- Manage audit settings
+- Manage users
+- Manage roles
+- Manage groups
+- Manage security
+- Manage DoA
+- Manage field settings
+- Manage custom fields
+- Manage field validation rules
+- Manage support access
+- Manage subscription
+
+Sensitive permissions:
+- Manage users
+- Manage roles
+- Manage groups
+- Manage security
+- Manage DoA
+- Manage AI settings
+- Manage approval governance
+- Manage posting and tax controls
+
+====================================================
+D13. ERP Integration permissions
+====================================================
+
+Module Access:
+- Access ERP Integration
+
+Action Permissions:
+- View integrations
+- Configure connector
+- Manage inbound API
+- Manage import filters
+- Manage sync schedule
+- Retry failed sync
+- View API logs
+- Manage API keys
+- Manage SFTP users
+- Export integration logs
+- View connection health
+- Test connection
+
+Sensitive permissions:
+- Configure connector
+- Manage API keys
+- Manage SFTP users
+- Manage sync schedule
+- Retry failed sync
+
+====================================================
+D14. Audit & Exports permissions
+====================================================
+
+Module Access:
+- Access Audit & Exports
+
+Action Permissions:
+- View audit trail
+- View invoice journey
+- View status timeline
+- View full audit
+- Export audit trail
+- Generate audit packet
+- Download audit packet
+- Export invoices
+- Export line items
+- Export suppliers
+- Export POs
+- Export master data
+- Export settings audit
+- View field-level changes
+
+Sensitive permissions:
+- Generate audit packet
+- Download audit packet
+- Export master data
+- Export settings audit
+- View field-level changes
+
+====================================================
+E. Default system role access
+====================================================
+
+Apply these defaults.
+
+AP Specialist:
+Allowed:
+- Dashboard: view personal/team scoped
+- Invoices: view assigned/all in scope, edit header, edit fields, edit line items, edit coding, add attachments, add comments, mention users, submit for approval
+- Invoice Detail: view all tabs, edit operational invoice fields, edit line allocation, add comments, add attachments
+- Resolution Center: view, resolve, assign GL, fix missing GL, request credit, place on hold, add notes
+- Suppliers: view, add/edit Alevate contact, send supplier email, add internal note
+- Purchase Orders: view, view linked invoices
+- Master Data: view only
+- Business Rules: view only
+Not allowed:
+- Approve invoice
+- Post to ERP
+- Reveal bank account
+- Verify bank change
+- Override approval
+- Manage settings
+- Manage users/roles/groups
+- Manage ERP integrations
+- Manage AI mode
+
+AP Manager:
+Allowed:
+- Dashboard: full AP operations view
+- Invoices: full operational control except sensitive posting if not configured
+- Invoice Detail: full operational edit
+- Approvals: view all, reassign, send reminder, return to AP, request info
+- Resolution Center: full including force match, bulk assign, bulk resolve
+- Suppliers: edit Alevate-owned fields, request ERP change, view bank verification status, add contacts
+- Purchase Orders: view and resolve PO variance
+- Master Data: view and sync history
+- Business Rules: create, edit, test, activate/deactivate, view audit
+- Analytics: view/export
+- Settings: view limited AP settings, manage approval governance if allowed
+Not automatically allowed:
+- Approve invoices unless also selected by DoA/routing
+- Manage users/roles/groups unless custom permission
+- Manage ERP integration
+- Manage AI mode
+
+Admin:
+Allowed:
+- Settings full
+- ERP Integration full
+- Business Rules full
+- Digital Workforce full
+- Master Data sync controls
+- Audit & Exports full
+Important:
+Admin does not automatically receive invoice approval authority.
+Admin can configure approval policies but should not approve invoices unless also assigned an approval role/DoA path.
+
+Approver:
+Allowed:
+- Approvals: view assigned, approve, reject, return to AP, request info, delegate, add approval comment, view DoA limits
+- Invoices: view assigned invoices, view attachments, view comments, view audit summary
+- Invoice Detail: view only
+- Suppliers: view basic supplier details
+- Purchase Orders: view linked PO
+Not allowed:
+- Edit coding
+- Edit line items
+- Resolve AP exceptions
+- Reveal bank details
+- Manage rules/settings
+- Add/remove approvers
+- Override approval unless custom role
+
+Buyer:
+Allowed:
+- Purchase Orders: view, view linked invoices, resolve PO variance, add PO note
+- Invoices: view related invoices
+- Resolution Center: view assigned PO exceptions, resolve PO variance, missing GR, quantity variance
+- Suppliers: view basic supplier details
+- Comments: add internal comments
+Not allowed:
+- Edit invoice accounting
+- Approve by default
+- Reveal bank details
+- Manage supplier master data
+- Manage AP rules/settings
+
+Requisitioner:
+Allowed:
+- Dashboard: own items
+- Purchase Orders: view own/requested POs
+- Invoices: view own/requested invoices
+- Approvals: view own approvals if assigned
+- Comments: add comments
+Not allowed:
+- View all invoices
+- Edit invoices
+- Resolve exceptions
+- View supplier bank/tax
+- Manage settings/rules
+- Approve unless separately granted by DoA/routing
+
+MDM Specialist:
+Allowed:
+- Suppliers: view full supplier profile, request ERP change, verify tax ID, verify bank change, view bank change history, add internal note
+- Master Data: view, view sync history, request ERP refresh, export
+- Resolution Center: view/resolve supplier and master-data exceptions
+- Audit: view master-data audit
+Not allowed:
+- Approve invoices
+- Post to ERP
+- Force match
+- Edit ERP-owned master data directly
+- Manage AI mode
+- Manage approval routing rules by default
+
+====================================================
+F. Sensitive Permissions tab
+====================================================
+
+Add a Sensitive Permissions tab.
+
+Show all sensitive permissions grouped by risk category:
+
+Financial Risk:
+- Approve invoice
+- Override approval
+- Post to ERP
+- Accept variance
+- Short pay
+- Change invoice status
+
+Supplier / Fraud Risk:
+- Reveal bank account
+- Verify bank change
+- Request ERP supplier change
+- Deactivate portal access
+
+System Risk:
+- Manage users
+- Manage roles
+- Manage groups
+- Manage API keys
+- Manage SFTP users
+- Configure ERP connector
+- Manage AI mode
+- Manage confidence thresholds
+
+Audit / Data Risk:
+- Generate audit packet
+- Export master data
+- Export settings audit
+- Delete business rules
+- Delete attachments
+
+For each sensitive permission show:
+- Permission name
+- Module
+- Risk category
+- Assigned roles
+- Requires reason? yes/no
+- Requires audit log? yes
+- Recommended default role
+
+====================================================
+G. Segregation of Duties tab
+====================================================
+
+Add a Segregation of Duties tab.
+
+Read-only controls for now:
+- Invoice creator cannot approve same invoice
+- Last AP processor cannot be final approver
+- User who verifies bank change cannot approve related invoice/payment
+- User who requests supplier ERP change cannot verify the same change
+- Admin does not automatically receive approval authority
+- Buyer cannot approve own PO-related invoice unless explicitly allowed
+- MDM Specialist cannot edit ERP-owned fields directly in Alevate
+- Approval chain restarts when invoice amount increases beyond configured threshold
+- Approval chain restarts when supplier, coding, or bank-sensitive fields change
+
+Show status:
+- Enabled
+- Locked by system
+- Configured in Global Settings
+- Configured in Approval Routing Rules
+
+====================================================
+H. User profile approval authority display
+====================================================
+
+Update User Profile page to show a new section:
+“Approval Authority”
+
+Fields:
+- Can approve invoices: Yes/No
+- Approval permission source: Direct Role / Group / SSO / Custom Role
+- DoA eligibility:
+  - No DoA assigned
+  - Eligible via role in tier
+  - Eligible via group in tier
+  - Eligible as specific user
+  - Eligible as hierarchy approver
+- Entity scope
+- Currency
+- Amount range
+- Approval chain participation
+- Require all: Yes/No
+- Delegation active: Yes/No
+- Current delegate, if any
+
+Example display:
+David Chen
+- Can approve: Yes
+- Permission: Approver role
+- DoA eligibility: Finance Controllers group
+- Entity scope: US-100, US-101
+- Amount range: $10,001–$50,000
+- Require all: Yes
+- Active delegation: None
+
+If user has Approver role but no DoA eligibility, show:
+“User has approval action permission but is not currently included in any DoA tier or approval routing rule.”
+
+====================================================
+I. Approval Routing / DoA integration helper
+====================================================
+
+Wherever possible, add helper copy:
+
+In Roles & Access Control:
+“Roles grant approval capability. Financial authority is controlled by DoA tiers and approval routing rules.”
+
+In Global Settings > Approval Governance:
+“These DoA tiers determine approval amount thresholds. Users must also have the Approve action permission and valid entity scope.”
+
+In Approval Routing Rule Builder:
+“Apply Financial Policy uses the DoA tiers configured in Global Settings. Custom Workflow lets you define specific users, groups, roles, or hierarchy-based approvers.”
+
+====================================================
+J. Acceptance criteria
+====================================================
+
+- UI no longer shows L1/L2 labels to customers.
+- Page says Module Access and Action Permissions.
+- Permission Matrix is renamed Access Matrix.
+- Roles & Permissions is renamed Roles & Access Control where applicable.
+- Matrix includes all modules and actions listed above.
+- Comments, attachments, approval actions, supplier email, audit packets, exports, bulk actions, saved views, unlock, forward, delegate/reassign, and approval-chain controls are included.
+- Sensitive permissions show warning icons.
+- System roles are read-only.
+- Custom roles can be edited.
+- Suppliers and Purchase Orders remain visible modules but can be described as Master Data Shortcuts.
+- User profile shows Approval Authority section.
+- Approval limits are not stored inside roles.
+- DoA and Approval Routing determine actual approval amount eligibility.
+- Segregation of Duties tab is present.
+- Global Settings and Approval Routing helper text explains how roles, DoA, and routing work together.
+- Preserve existing visual style, colors, cards, tables, and data-testid values where possible.
+- Do not break existing routes.
