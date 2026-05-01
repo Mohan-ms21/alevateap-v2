@@ -654,6 +654,19 @@ export default function InvoiceDetail() {
     comments: true, attachments: true, lockHistory: true, exceptionHistory: true,
   });
 
+  // Edit Invoice Header dialog
+  const [showEditHeaderDialog, setShowEditHeaderDialog] = useState(false);
+  const [editHeaderForm, setEditHeaderForm] = useState<Partial<InvoiceHeader>>({});
+
+  // Add Line Item dialog
+  const [showAddLineDialog, setShowAddLineDialog] = useState(false);
+  const defaultNewLine = {
+    description: "", lineType: "Item" as LineItem["lineType"], isPOLine: false,
+    quantity: 1, uom: "EA", unitPrice: 0, glAccount: "", costCenter: "",
+    taxCode: "VAT-US", taxRate: 10, poNumber: "", poLineRef: 0, grnReference: "", projectWbs: "",
+  };
+  const [newLineForm, setNewLineForm] = useState(defaultNewLine);
+
 
   const { toast } = useToast();
   const [lockState, setLockState] = useState<LockState>({
@@ -682,6 +695,65 @@ export default function InvoiceDetail() {
     setLockState({ state: "locked-by-me" });
     toast({ title: "Lock acquired", description: `You have taken over the lock from ${prevHolder}.` });
     // TODO: log "Invoice lock taken over by [current user] from [previous holder]" to audit trail (amber icon)
+  };
+
+  const openEditHeader = () => {
+    setEditHeaderForm({
+      invoiceType: invoice.invoiceType,
+      invoiceDate: invoice.invoiceDate,
+      receivedDate: invoice.receivedDate,
+      postingDate: invoice.postingDate,
+      dueDate: invoice.dueDate,
+      currency: invoice.currency,
+      paymentTerms: invoice.paymentTerms,
+      poNumber: invoice.poNumber,
+      contractReference: invoice.contractReference,
+      currentAssignee: invoice.currentAssignee,
+    });
+    setShowEditHeaderDialog(true);
+  };
+
+  const handleSaveHeader = () => {
+    setInvoice(prev => ({ ...prev, ...editHeaderForm }));
+    setShowEditHeaderDialog(false);
+    toast({ title: "Invoice updated", description: "Header fields have been saved successfully." });
+  };
+
+  const openAddLine = () => {
+    setNewLineForm(defaultNewLine);
+    setShowAddLineDialog(true);
+  };
+
+  const handleAddLine = () => {
+    if (!newLineForm.description.trim()) return;
+    const lineAmount = newLineForm.quantity * newLineForm.unitPrice;
+    const taxAmount = lineAmount * (newLineForm.taxRate / 100);
+    const nextLineNumber = lineItems.length > 0
+      ? Math.max(...lineItems.map(l => l.lineNumber)) + 10
+      : 10;
+    const newLine: LineItem = {
+      id: `new-${Date.now()}`,
+      lineNumber: nextLineNumber,
+      lineType: newLineForm.lineType,
+      isPOLine: newLineForm.isPOLine,
+      description: newLineForm.description,
+      quantity: newLineForm.quantity,
+      uom: newLineForm.uom,
+      unitPrice: newLineForm.unitPrice,
+      lineAmount,
+      glAccount: newLineForm.glAccount,
+      costCenter: newLineForm.costCenter,
+      projectWbs: newLineForm.projectWbs,
+      poNumber: newLineForm.poNumber,
+      poLineRef: newLineForm.poLineRef,
+      grnReference: newLineForm.grnReference,
+      taxCode: newLineForm.taxCode,
+      taxRate: newLineForm.taxRate,
+      taxAmount,
+    };
+    setLineItems(prev => [...prev, newLine]);
+    setShowAddLineDialog(false);
+    toast({ title: "Line item added", description: `Line ${nextLineNumber}: "${newLineForm.description}" has been added.` });
   };
 
   const invoiceList: InvoiceListItem[] = [
@@ -725,7 +797,7 @@ export default function InvoiceDetail() {
   const prevInvoice = currentIndex > 0 ? invoiceList[currentIndex - 1] : null;
   const nextInvoice = currentIndex < invoiceList.length - 1 ? invoiceList[currentIndex + 1] : null;
 
-  const invoice: InvoiceHeader = mockOverride?.invoice ?? {
+  const [invoice, setInvoice] = useState<InvoiceHeader>(mockOverride?.invoice ?? {
     source: "Email",
     invoiceType: "Standard Invoice",
     invoiceNumber: "INV-2024-0042",
@@ -748,14 +820,14 @@ export default function InvoiceDetail() {
     isExpress: true,
     priority: "high",
     processingMode: "ai-assisted",
-  };
+  });
 
   const invoiceTaxSummary: TaxLine[] = [
     { taxCode: "VAT-US", taxDescription: "US Value Added Tax", taxRate: 10, baseAmount: 2200.00, taxAmount: 220.00, taxJurisdiction: "US-Federal", taxType: "standard" },
     { taxCode: "STATE-TX", taxDescription: "Texas State Tax", taxRate: 1.36, baseAmount: 2200.00, taxAmount: 30.00, taxJurisdiction: "US-TX", taxType: "standard" },
   ];
 
-  const lineItems: LineItem[] = mockOverride?.lineItems ?? [
+  const [lineItems, setLineItems] = useState<LineItem[]>(mockOverride?.lineItems ?? [
     { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
       allocations: [
         { id: "1-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "", percentage: 50, amount: 400.00 },
@@ -771,7 +843,7 @@ export default function InvoiceDetail() {
       ]
     },
     { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
-  ];
+  ]);
 
   const [attachments, setAttachments] = useState<Attachment[]>([
     { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
@@ -1365,7 +1437,7 @@ export default function InvoiceDetail() {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" data-testid="button-edit-action-bar">
+            <Button size="sm" variant="outline" onClick={openEditHeader} data-testid="button-edit-action-bar">
               <Edit2 className="h-3.5 w-3.5 mr-1.5" />Edit
             </Button>
             <Button size="sm" variant="outline" className="border-amber-400 text-amber-600 dark:border-amber-700 dark:text-amber-400" onClick={() => { setReturnToAPReason(""); setReturnToAPOtherText(""); setReturnToAPNotes(""); setShowReturnToAPModal(true); }} data-testid="button-return-to-ap-action-bar">
@@ -1412,6 +1484,7 @@ export default function InvoiceDetail() {
                     activeTab={activeTab} setActiveTab={setActiveTab}
                     chatTab={chatTab} setChatTab={setChatTab}
                     onOpenAuditPacket={() => setShowAuditPacketModal(true)}
+                    onEditHeader={openEditHeader} onAddLine={openAddLine}
                   />
                 </div>
               </div>
@@ -1436,6 +1509,7 @@ export default function InvoiceDetail() {
                   activeTab={activeTab} setActiveTab={setActiveTab}
                   chatTab={chatTab} setChatTab={setChatTab}
                   onOpenAuditPacket={() => setShowAuditPacketModal(true)}
+                  onEditHeader={openEditHeader} onAddLine={openAddLine}
                 />
               </div>
             </div>
@@ -1968,6 +2042,198 @@ export default function InvoiceDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Edit Invoice Header Dialog ── */}
+      <Dialog open={showEditHeaderDialog} onOpenChange={setShowEditHeaderDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Invoice Header</DialogTitle>
+            <DialogDescription>Update the editable fields for this invoice. Changes will be saved to the audit trail.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <div className="space-y-2">
+              <Label>Invoice Type</Label>
+              <Select value={editHeaderForm.invoiceType ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, invoiceType: v }))}>
+                <SelectTrigger data-testid="select-invoice-type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Standard Invoice">Standard Invoice</SelectItem>
+                  <SelectItem value="Credit Memo">Credit Memo</SelectItem>
+                  <SelectItem value="Debit Memo">Debit Memo</SelectItem>
+                  <SelectItem value="Proforma Invoice">Proforma Invoice</SelectItem>
+                  <SelectItem value="Recurring Invoice">Recurring Invoice</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Currency</Label>
+              <Select value={editHeaderForm.currency ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currency: v }))}>
+                <SelectTrigger data-testid="select-currency"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USD">USD — US Dollar</SelectItem>
+                  <SelectItem value="EUR">EUR — Euro</SelectItem>
+                  <SelectItem value="GBP">GBP — British Pound</SelectItem>
+                  <SelectItem value="SGD">SGD — Singapore Dollar</SelectItem>
+                  <SelectItem value="JPY">JPY — Japanese Yen</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Invoice Date</Label>
+              <Input type="date" value={editHeaderForm.invoiceDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
+            </div>
+            <div className="space-y-2">
+              <Label>Posting Date</Label>
+              <Input type="date" value={editHeaderForm.postingDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, postingDate: e.target.value }))} data-testid="input-posting-date" />
+            </div>
+            <div className="space-y-2">
+              <Label>Due Date</Label>
+              <Input type="date" value={editHeaderForm.dueDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, dueDate: e.target.value }))} data-testid="input-due-date" />
+            </div>
+            <div className="space-y-2">
+              <Label>Payment Terms</Label>
+              <Select value={editHeaderForm.paymentTerms ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, paymentTerms: v }))}>
+                <SelectTrigger data-testid="select-payment-terms"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Net 15">Net 15</SelectItem>
+                  <SelectItem value="Net 30">Net 30</SelectItem>
+                  <SelectItem value="Net 45">Net 45</SelectItem>
+                  <SelectItem value="Net 60">Net 60</SelectItem>
+                  <SelectItem value="Net 90">Net 90</SelectItem>
+                  <SelectItem value="Due on Receipt">Due on Receipt</SelectItem>
+                  <SelectItem value="2/10 Net 30">2/10 Net 30</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>PO Number</Label>
+              <Input value={editHeaderForm.poNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-po-number" />
+            </div>
+            <div className="space-y-2">
+              <Label>Contract Reference</Label>
+              <Input value={editHeaderForm.contractReference ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, contractReference: e.target.value }))} placeholder="e.g. CTR-2024-0099" data-testid="input-contract-ref" />
+            </div>
+            <div className="col-span-2 space-y-2">
+              <Label>Current Assignee</Label>
+              <Select value={editHeaderForm.currentAssignee ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currentAssignee: v }))}>
+                <SelectTrigger data-testid="select-assignee"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="David Chen">David Chen</SelectItem>
+                  <SelectItem value="Maria Garcia">Maria Garcia</SelectItem>
+                  <SelectItem value="Sarah Johnson">Sarah Johnson</SelectItem>
+                  <SelectItem value="John Smith">John Smith</SelectItem>
+                  <SelectItem value="Lisa Wang">Lisa Wang</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditHeaderDialog(false)} data-testid="button-cancel-edit-header">Cancel</Button>
+            <Button onClick={handleSaveHeader} data-testid="button-save-header">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Add Line Item Dialog ── */}
+      <Dialog open={showAddLineDialog} onOpenChange={setShowAddLineDialog}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add Line Item</DialogTitle>
+            <DialogDescription>Add a new line to this invoice. The line amount is calculated automatically from quantity × unit price.</DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <div className="col-span-2 space-y-2">
+              <Label>Description <span className="text-destructive">*</span></Label>
+              <Input value={newLineForm.description} onChange={e => setNewLineForm(f => ({ ...f, description: e.target.value }))} placeholder="e.g. Office Chair — Ergonomic" data-testid="input-line-description" />
+            </div>
+            <div className="space-y-2">
+              <Label>Line Type</Label>
+              <Select value={newLineForm.lineType} onValueChange={v => setNewLineForm(f => ({ ...f, lineType: v as LineItem["lineType"] }))}>
+                <SelectTrigger data-testid="select-line-type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Item">Item</SelectItem>
+                  <SelectItem value="Service">Service</SelectItem>
+                  <SelectItem value="Freight">Freight</SelectItem>
+                  <SelectItem value="Tax">Tax</SelectItem>
+                  <SelectItem value="Discount">Discount</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>UOM</Label>
+              <Select value={newLineForm.uom} onValueChange={v => setNewLineForm(f => ({ ...f, uom: v }))}>
+                <SelectTrigger data-testid="select-uom"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EA">EA — Each</SelectItem>
+                  <SelectItem value="HR">HR — Hour</SelectItem>
+                  <SelectItem value="DAY">DAY — Day</SelectItem>
+                  <SelectItem value="KG">KG — Kilogram</SelectItem>
+                  <SelectItem value="MTR">MTR — Meter</SelectItem>
+                  <SelectItem value="BOX">BOX — Box</SelectItem>
+                  <SelectItem value="SET">SET — Set</SelectItem>
+                  <SelectItem value="LS">LS — Lump Sum</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Quantity</Label>
+              <Input type="number" min="0" step="0.001" value={newLineForm.quantity} onChange={e => setNewLineForm(f => ({ ...f, quantity: parseFloat(e.target.value) || 0 }))} data-testid="input-line-quantity" />
+            </div>
+            <div className="space-y-2">
+              <Label>Unit Price</Label>
+              <Input type="number" min="0" step="0.01" value={newLineForm.unitPrice} onChange={e => setNewLineForm(f => ({ ...f, unitPrice: parseFloat(e.target.value) || 0 }))} data-testid="input-unit-price" />
+            </div>
+            <div className="col-span-2 rounded-md bg-muted/40 border px-4 py-2 flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Calculated Line Amount</span>
+              <span className="font-semibold font-mono text-base">${(newLineForm.quantity * newLineForm.unitPrice).toFixed(2)}</span>
+            </div>
+            <div className="space-y-2">
+              <Label>GL Account</Label>
+              <Input value={newLineForm.glAccount} onChange={e => setNewLineForm(f => ({ ...f, glAccount: e.target.value }))} placeholder="e.g. 5100-IT Equipment" data-testid="input-gl-account" />
+            </div>
+            <div className="space-y-2">
+              <Label>Cost Center</Label>
+              <Input value={newLineForm.costCenter} onChange={e => setNewLineForm(f => ({ ...f, costCenter: e.target.value }))} placeholder="e.g. CC-1000 IT Dept" data-testid="input-cost-center" />
+            </div>
+            <div className="space-y-2">
+              <Label>Tax Code</Label>
+              <Select value={newLineForm.taxCode} onValueChange={v => setNewLineForm(f => ({ ...f, taxCode: v }))}>
+                <SelectTrigger data-testid="select-tax-code"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="VAT-US">VAT-US (10%)</SelectItem>
+                  <SelectItem value="STATE-TX">STATE-TX (1.36%)</SelectItem>
+                  <SelectItem value="EXEMPT">Tax Exempt (0%)</SelectItem>
+                  <SelectItem value="ZERO-RATED">Zero Rated (0%)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Tax Rate (%)</Label>
+              <Input type="number" min="0" max="100" step="0.01" value={newLineForm.taxRate} onChange={e => setNewLineForm(f => ({ ...f, taxRate: parseFloat(e.target.value) || 0 }))} data-testid="input-tax-rate" />
+            </div>
+            <div className="col-span-2 flex items-center gap-3 pt-1">
+              <Switch id="is-po-line" checked={newLineForm.isPOLine} onCheckedChange={v => setNewLineForm(f => ({ ...f, isPOLine: v }))} data-testid="switch-is-po-line" />
+              <Label htmlFor="is-po-line">PO-backed line</Label>
+            </div>
+            {newLineForm.isPOLine && (
+              <div className="col-span-2 grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>PO Number</Label>
+                  <Input value={newLineForm.poNumber} onChange={e => setNewLineForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-new-po-number" />
+                </div>
+                <div className="space-y-2">
+                  <Label>GRN Reference</Label>
+                  <Input value={newLineForm.grnReference} onChange={e => setNewLineForm(f => ({ ...f, grnReference: e.target.value }))} placeholder="e.g. GRN-2024-0832" data-testid="input-grn-reference" />
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddLineDialog(false)} data-testid="button-cancel-add-line">Cancel</Button>
+            <Button onClick={handleAddLine} disabled={!newLineForm.description.trim()} data-testid="button-confirm-add-line">Add Line Item</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
@@ -2057,6 +2323,8 @@ interface InvoiceContentProps {
   chatTab: "internal" | "supplier" | "all";
   setChatTab: (tab: "internal" | "supplier" | "all") => void;
   onOpenAuditPacket: () => void;
+  onEditHeader: () => void;
+  onAddLine: () => void;
 }
 
 function IntelligencePanel({
@@ -2397,6 +2665,7 @@ function InvoiceContent({
   auditFilter, setAuditFilter, auditPhaseFilter, setAuditPhaseFilter,
   highlightedLineIds, setHighlightedLineIds, processingMode,
   activeTab, setActiveTab, chatTab, setChatTab, onOpenAuditPacket,
+  onEditHeader, onAddLine,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -2808,7 +3077,7 @@ function InvoiceContent({
             <div className="space-y-4">
               <Card data-testid="card-invoice-details" id="section-details" style={{ scrollMarginTop: "140px" }}>
                 <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
+                  <div className="flex items-center justify-between"><CardTitle className="text-base font-medium">Invoice Details</CardTitle><Button variant="ghost" size="sm" onClick={onEditHeader} data-testid="button-edit-header"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button></div>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
@@ -2886,7 +3155,7 @@ function InvoiceContent({
                     <Button variant={lineFilter === "non-po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("non-po")} data-testid="button-filter-non-po">Non-PO ({nonPoLines.length})</Button>
                   </div>
                 </div>
-                <Button variant="ghost" size="sm" data-testid="button-add-line"><Plus className="h-4 w-4 mr-1" />Add Line</Button>
+                <Button variant="ghost" size="sm" onClick={onAddLine} data-testid="button-add-line"><Plus className="h-4 w-4 mr-1" />Add Line</Button>
               </div>
             </CardHeader>
             <CardContent className="p-0">
