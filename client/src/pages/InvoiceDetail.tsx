@@ -1,7 +1,8 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import { jsPDF } from "jspdf";
+import * as XLSX from "xlsx";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -128,6 +129,16 @@ interface LineItem {
   approvalStatus?: "pending" | "approved" | "rejected";
   approver?: string;
   allocations?: LineAllocation[];
+}
+
+interface OtherCharge {
+  id: string;
+  name: string;
+  description: string;
+  glAccount: string;
+  costCenter: string;
+  amount: number;
+  isProrated?: boolean;
 }
 
 interface Attachment {
@@ -658,8 +669,8 @@ export default function InvoiceDetail() {
   const [isEditingHeader, setIsEditingHeader] = useState(false);
   const [editHeaderForm, setEditHeaderForm] = useState<Partial<InvoiceHeader>>({});
 
-  // Add Line Item dialog
-  const [showAddLineDialog, setShowAddLineDialog] = useState(false);
+  // Inline Add Line (no dialog)
+  const [showInlineNewLine, setShowInlineNewLine] = useState(false);
   const defaultNewLine = {
     description: "", lineType: "Item" as LineItem["lineType"], isPOLine: false,
     quantity: 1, uom: "EA", unitPrice: 0, glAccount: "", costCenter: "",
@@ -667,6 +678,48 @@ export default function InvoiceDetail() {
   };
   const [newLineForm, setNewLineForm] = useState(defaultNewLine);
 
+  // Inline edit states for Line Items, Tax Summary, Other Charges
+  const [isEditingLines, setIsEditingLines] = useState(false);
+  const [editingLinesMap, setEditingLinesMap] = useState<Record<string, Partial<LineItem>>>({});
+  const [isEditingTax, setIsEditingTax] = useState(false);
+  const [editingTaxLines, setEditingTaxLines] = useState<TaxLine[]>([]);
+  const [isEditingCharges, setIsEditingCharges] = useState(false);
+  const [editingChargesMap, setEditingChargesMap] = useState<Record<string, Partial<OtherCharge>>>({});
+  const [showInlineNewCharge, setShowInlineNewCharge] = useState(false);
+  const defaultNewCharge: Omit<OtherCharge, "id"> = {
+    name: "", description: "", glAccount: "", costCenter: "", amount: 0,
+  };
+  const [newChargeForm, setNewChargeForm] = useState<Omit<OtherCharge, "id">>(defaultNewCharge);
+
+  // Other Charges state (was hardcoded)
+  const [otherCharges, setOtherCharges] = useState<OtherCharge[]>([
+    { id: "oc-1", name: "Shipping", description: "Standard Ground Delivery", glAccount: "6200-Freight", costCenter: "CC-1000-IT", amount: 45.00 },
+    { id: "oc-2", name: "Handling", description: "Packaging and handling fees", glAccount: "6210-Handling", costCenter: "CC-1000-IT", amount: 15.00, isProrated: true },
+    { id: "oc-3", name: "Miscellaneous", description: "Environmental fee", glAccount: "6300-Misc", costCenter: "", amount: 5.00 },
+  ]);
+
+  const [invoiceTaxSummary, setInvoiceTaxSummary] = useState<TaxLine[]>([
+    { taxCode: "VAT-US", taxDescription: "US Value Added Tax", taxRate: 10, baseAmount: 2200.00, taxAmount: 220.00, taxJurisdiction: "US-Federal", taxType: "standard" },
+    { taxCode: "STATE-TX", taxDescription: "Texas State Tax", taxRate: 1.36, baseAmount: 2200.00, taxAmount: 30.00, taxJurisdiction: "US-TX", taxType: "standard" },
+  ]);
+
+  const [lineItems, setLineItems] = useState<LineItem[]>(mockOverride?.lineItems ?? [
+    { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
+      allocations: [
+        { id: "1-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "", percentage: 50, amount: 400.00 },
+        { id: "1-2", glAccount: "5100-IT Equipment", costCenter: "CC-2000 Finance", project: "", percentage: 50, amount: 400.00 }
+      ]
+    },
+    { id: "2", lineNumber: 20, lineType: "Item", isPOLine: true, description: "Dell Monitor - 27\" 4K UHD", quantity: 4, uom: "EA", unitPrice: 150.00, lineAmount: 600.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 20, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 60.00 },
+    { id: "3", lineNumber: 30, lineType: "Item", isPOLine: true, description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 }, approvalStatus: "pending", approver: "David Chen",
+      allocations: [
+        { id: "3-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "PRJ-Alpha", percentage: 40, amount: 320.00 },
+        { id: "3-2", glAccount: "5100-IT Equipment", costCenter: "CC-2000 Finance", project: "PRJ-Beta", percentage: 35, amount: 280.00 },
+        { id: "3-3", glAccount: "5200-Peripherals", costCenter: "CC-3000 Ops", project: "", percentage: 25, amount: 200.00 }
+      ]
+    },
+    { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
+  ]);
 
   const { toast } = useToast();
   const [lockState, setLockState] = useState<LockState>({
@@ -726,7 +779,9 @@ export default function InvoiceDetail() {
 
   const openAddLine = () => {
     setNewLineForm(defaultNewLine);
-    setShowAddLineDialog(true);
+    setShowInlineNewLine(true);
+    setIsEditingLines(true);
+    setActiveTab("lines");
   };
 
   const handleAddLine = () => {
@@ -757,9 +812,178 @@ export default function InvoiceDetail() {
       taxAmount,
     };
     setLineItems(prev => [...prev, newLine]);
-    setShowAddLineDialog(false);
+    setShowInlineNewLine(false);
     toast({ title: "Line item added", description: `Line ${nextLineNumber}: "${newLineForm.description}" has been added.` });
   };
+
+  // Line Items edit handlers
+  const startEditLines = useCallback(() => {
+    const map: Record<string, Partial<LineItem>> = {};
+    lineItems.forEach(l => { map[l.id] = { ...l }; });
+    setEditingLinesMap(map);
+    setIsEditingLines(true);
+    setActiveTab("lines");
+  }, [lineItems]);
+
+  const saveEditLines = useCallback(() => {
+    setLineItems(prev => prev.map(l => {
+      const edited = editingLinesMap[l.id];
+      if (!edited) return l;
+      const qty = Number(edited.quantity ?? l.quantity);
+      const price = Number(edited.unitPrice ?? l.unitPrice);
+      const lineAmount = qty * price;
+      const taxRate = Number(edited.taxRate ?? l.taxRate);
+      return { ...l, ...edited, quantity: qty, unitPrice: price, lineAmount, taxAmount: lineAmount * (taxRate / 100) };
+    }));
+    setIsEditingLines(false);
+    toast({ title: "Line items saved", description: "All changes have been saved." });
+  }, [editingLinesMap, lineItems]);
+
+  const cancelEditLines = useCallback(() => {
+    setIsEditingLines(false);
+    setEditingLinesMap({});
+  }, []);
+
+  // Tax Summary edit handlers
+  const startEditTax = useCallback(() => {
+    setEditingTaxLines(invoiceTaxSummary.map(t => ({ ...t })));
+    setIsEditingTax(true);
+    setActiveTab("tax");
+  }, [invoiceTaxSummary]);
+
+  const saveEditTax = useCallback(() => {
+    setInvoiceTaxSummary(editingTaxLines.map(t => ({
+      ...t,
+      taxRate: Number(t.taxRate),
+      baseAmount: Number(t.baseAmount),
+      taxAmount: Number(t.baseAmount) * (Number(t.taxRate) / 100),
+    })));
+    setIsEditingTax(false);
+    toast({ title: "Tax summary saved", description: "Tax lines have been updated." });
+  }, [editingTaxLines]);
+
+  const cancelEditTax = useCallback(() => {
+    setIsEditingTax(false);
+    setEditingTaxLines([]);
+  }, []);
+
+  // Other Charges edit handlers
+  const startEditCharges = useCallback(() => {
+    const map: Record<string, Partial<OtherCharge>> = {};
+    otherCharges.forEach(c => { map[c.id] = { ...c }; });
+    setEditingChargesMap(map);
+    setIsEditingCharges(true);
+    setActiveTab("charges");
+  }, [otherCharges]);
+
+  const saveEditCharges = useCallback(() => {
+    setOtherCharges(prev => prev.map(c => {
+      const edited = editingChargesMap[c.id];
+      return edited ? { ...c, ...edited, amount: Number(edited.amount ?? c.amount) } : c;
+    }));
+    setIsEditingCharges(false);
+    toast({ title: "Charges saved", description: "Other charges have been updated." });
+  }, [editingChargesMap]);
+
+  const cancelEditCharges = useCallback(() => {
+    setIsEditingCharges(false);
+    setEditingChargesMap({});
+  }, []);
+
+  const handleAddCharge = useCallback(() => {
+    if (!newChargeForm.name.trim()) return;
+    const newCharge: OtherCharge = { id: `oc-${Date.now()}`, ...newChargeForm, amount: Number(newChargeForm.amount) };
+    setOtherCharges(prev => [...prev, newCharge]);
+    setShowInlineNewCharge(false);
+    setNewChargeForm(defaultNewCharge);
+    toast({ title: "Charge added", description: `"${newCharge.name}" has been added.` });
+  }, [newChargeForm]);
+
+  const handleDeleteCharge = useCallback((id: string) => {
+    setOtherCharges(prev => prev.filter(c => c.id !== id));
+    toast({ title: "Charge removed" });
+  }, []);
+
+  // XLSX Download for line items
+  const downloadLineItemsXLSX = useCallback(() => {
+    const rows = lineItems.map(l => ({
+      "Line #": l.lineNumber,
+      "Type": l.lineType,
+      "PO Line": l.isPOLine ? "Yes" : "No",
+      "Description": l.description,
+      "Qty": l.quantity,
+      "UOM": l.uom,
+      "Unit Price": l.unitPrice,
+      "Amount": l.lineAmount,
+      "GL Account": l.glAccount,
+      "Cost Center": l.costCenter,
+      "PO Number": l.poNumber,
+      "GRN Reference": l.grnReference,
+      "Tax Code": l.taxCode,
+      "Tax Rate %": l.taxRate,
+      "Tax Amount": l.taxAmount,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Line Items");
+    XLSX.writeFile(wb, `line-items-${invoice.invoiceNumber}.xlsx`);
+    toast({ title: "Downloaded", description: "Line items exported to XLSX." });
+  }, [lineItems]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // XLSX Import for line items
+  const importFileRef = useRef<HTMLInputElement>(null);
+
+  const handleImportLineItems = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = new Uint8Array(ev.target!.result as ArrayBuffer);
+        const wb = XLSX.read(data, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws);
+        setLineItems(prev => {
+          const updated = [...prev];
+          rows.forEach(row => {
+            const lineNum = Number(row["Line #"]);
+            const idx = updated.findIndex(l => l.lineNumber === lineNum);
+            if (idx !== -1) {
+              const qty = Number(row["Qty"] ?? updated[idx].quantity);
+              const price = Number(row["Unit Price"] ?? updated[idx].unitPrice);
+              const lineAmount = qty * price;
+              const taxRate = Number(row["Tax Rate %"] ?? updated[idx].taxRate);
+              updated[idx] = {
+                ...updated[idx],
+                description: String(row["Description"] ?? updated[idx].description),
+                quantity: qty,
+                uom: String(row["UOM"] ?? updated[idx].uom),
+                unitPrice: price,
+                lineAmount,
+                glAccount: String(row["GL Account"] ?? updated[idx].glAccount),
+                costCenter: String(row["Cost Center"] ?? updated[idx].costCenter),
+                taxCode: String(row["Tax Code"] ?? updated[idx].taxCode),
+                taxRate,
+                taxAmount: lineAmount * (taxRate / 100),
+              };
+            }
+          });
+          return updated;
+        });
+        toast({ title: "Imported", description: `${rows.length} rows processed from XLSX.` });
+      } catch {
+        toast({ title: "Import failed", description: "Could not parse the XLSX file.", variant: "destructive" });
+      }
+    };
+    reader.readAsArrayBuffer(file);
+    e.target.value = "";
+  }, []);
+
+  const handleDeleteLine = useCallback((id: string) => {
+    setLineItems(prev => prev.filter(l => l.id !== id));
+    setEditingLinesMap(prev => { const m = { ...prev }; delete m[id]; return m; });
+    toast({ title: "Line removed" });
+  }, []);
 
   const invoiceList: InvoiceListItem[] = [
     { id: "INV-2024-0040", invoiceNumber: "INV-2024-0040", supplierName: "Tech Solutions", amount: 1250.00, status: "Approved" },
@@ -826,29 +1050,6 @@ export default function InvoiceDetail() {
     priority: "high",
     processingMode: "ai-assisted",
   });
-
-  const invoiceTaxSummary: TaxLine[] = [
-    { taxCode: "VAT-US", taxDescription: "US Value Added Tax", taxRate: 10, baseAmount: 2200.00, taxAmount: 220.00, taxJurisdiction: "US-Federal", taxType: "standard" },
-    { taxCode: "STATE-TX", taxDescription: "Texas State Tax", taxRate: 1.36, baseAmount: 2200.00, taxAmount: 30.00, taxJurisdiction: "US-TX", taxType: "standard" },
-  ];
-
-  const [lineItems, setLineItems] = useState<LineItem[]>(mockOverride?.lineItems ?? [
-    { id: "1", lineNumber: 10, lineType: "Item", isPOLine: true, description: "Dell Laptop - Latitude 5520", quantity: 2, uom: "EA", unitPrice: 400.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 10, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00,
-      allocations: [
-        { id: "1-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "", percentage: 50, amount: 400.00 },
-        { id: "1-2", glAccount: "5100-IT Equipment", costCenter: "CC-2000 Finance", project: "", percentage: 50, amount: 400.00 }
-      ]
-    },
-    { id: "2", lineNumber: 20, lineType: "Item", isPOLine: true, description: "Dell Monitor - 27\" 4K UHD", quantity: 4, uom: "EA", unitPrice: 150.00, lineAmount: 600.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 20, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 60.00 },
-    { id: "3", lineNumber: 30, lineType: "Item", isPOLine: true, description: "Wireless Keyboard & Mouse Combo", quantity: 10, uom: "EA", unitPrice: 80.00, lineAmount: 800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1523", poLineRef: 30, grnReference: "GRN-2024-0832", taxCode: "VAT-US", taxRate: 10, taxAmount: 80.00, variance: { amount: 250, percent: 45.45 }, approvalStatus: "pending", approver: "David Chen",
-      allocations: [
-        { id: "3-1", glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", project: "PRJ-Alpha", percentage: 40, amount: 320.00 },
-        { id: "3-2", glAccount: "5100-IT Equipment", costCenter: "CC-2000 Finance", project: "PRJ-Beta", percentage: 35, amount: 280.00 },
-        { id: "3-3", glAccount: "5200-Peripherals", costCenter: "CC-3000 Ops", project: "", percentage: 25, amount: 200.00 }
-      ]
-    },
-    { id: "4", lineNumber: 40, lineType: "Service", isPOLine: false, description: "Express Shipping & Handling", quantity: 1, uom: "EA", unitPrice: 0.00, lineAmount: 0.00, glAccount: "6200-Freight", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 0, taxAmount: 0.00 },
-  ]);
 
   const [attachments, setAttachments] = useState<Attachment[]>([
     { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
@@ -1492,6 +1693,20 @@ export default function InvoiceDetail() {
                     onEditHeader={openEditHeader} onAddLine={openAddLine}
                     isEditingHeader={isEditingHeader} onSaveHeader={handleSaveHeader} onCancelHeader={handleCancelHeader}
                     editHeaderForm={editHeaderForm} setEditHeaderForm={setEditHeaderForm}
+                    isEditingLines={isEditingLines} onStartEditLines={startEditLines} onSaveEditLines={saveEditLines} onCancelEditLines={cancelEditLines}
+                    editingLinesMap={editingLinesMap} setEditingLinesMap={setEditingLinesMap}
+                    showInlineNewLine={showInlineNewLine} newLineForm={newLineForm} setNewLineForm={setNewLineForm}
+                    onConfirmAddLine={handleAddLine} onCancelAddLine={() => setShowInlineNewLine(false)}
+                    onDownloadLines={downloadLineItemsXLSX} importFileRef={importFileRef} onImportLines={handleImportLineItems}
+                    onDeleteLine={handleDeleteLine}
+                    isEditingTax={isEditingTax} onStartEditTax={startEditTax} onSaveEditTax={saveEditTax} onCancelEditTax={cancelEditTax}
+                    editingTaxLines={editingTaxLines} setEditingTaxLines={setEditingTaxLines}
+                    otherCharges={otherCharges} isEditingCharges={isEditingCharges}
+                    onStartEditCharges={startEditCharges} onSaveEditCharges={saveEditCharges} onCancelEditCharges={cancelEditCharges}
+                    editingChargesMap={editingChargesMap} setEditingChargesMap={setEditingChargesMap}
+                    showInlineNewCharge={showInlineNewCharge} setShowInlineNewCharge={setShowInlineNewCharge}
+                    newChargeForm={newChargeForm} setNewChargeForm={setNewChargeForm}
+                    onConfirmAddCharge={handleAddCharge} onDeleteCharge={handleDeleteCharge}
                   />
                 </div>
               </div>
@@ -1519,6 +1734,20 @@ export default function InvoiceDetail() {
                   onEditHeader={openEditHeader} onAddLine={openAddLine}
                   isEditingHeader={isEditingHeader} onSaveHeader={handleSaveHeader} onCancelHeader={handleCancelHeader}
                   editHeaderForm={editHeaderForm} setEditHeaderForm={setEditHeaderForm}
+                  isEditingLines={isEditingLines} onStartEditLines={startEditLines} onSaveEditLines={saveEditLines} onCancelEditLines={cancelEditLines}
+                  editingLinesMap={editingLinesMap} setEditingLinesMap={setEditingLinesMap}
+                  showInlineNewLine={showInlineNewLine} newLineForm={newLineForm} setNewLineForm={setNewLineForm}
+                  onConfirmAddLine={handleAddLine} onCancelAddLine={() => setShowInlineNewLine(false)}
+                  onDownloadLines={downloadLineItemsXLSX} importFileRef={importFileRef} onImportLines={handleImportLineItems}
+                  onDeleteLine={handleDeleteLine}
+                  isEditingTax={isEditingTax} onStartEditTax={startEditTax} onSaveEditTax={saveEditTax} onCancelEditTax={cancelEditTax}
+                  editingTaxLines={editingTaxLines} setEditingTaxLines={setEditingTaxLines}
+                  otherCharges={otherCharges} isEditingCharges={isEditingCharges}
+                  onStartEditCharges={startEditCharges} onSaveEditCharges={saveEditCharges} onCancelEditCharges={cancelEditCharges}
+                  editingChargesMap={editingChargesMap} setEditingChargesMap={setEditingChargesMap}
+                  showInlineNewCharge={showInlineNewCharge} setShowInlineNewCharge={setShowInlineNewCharge}
+                  newChargeForm={newChargeForm} setNewChargeForm={setNewChargeForm}
+                  onConfirmAddCharge={handleAddCharge} onDeleteCharge={handleDeleteCharge}
                 />
               </div>
             </div>
@@ -2052,107 +2281,6 @@ export default function InvoiceDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Add Line Item Dialog ── */}
-      <Dialog open={showAddLineDialog} onOpenChange={setShowAddLineDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Add Line Item</DialogTitle>
-            <DialogDescription>Add a new line to this invoice. The line amount is calculated automatically from quantity × unit price.</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-4 py-4">
-            <div className="col-span-2 space-y-2">
-              <Label>Description <span className="text-destructive">*</span></Label>
-              <Input value={newLineForm.description} onChange={e => setNewLineForm(f => ({ ...f, description: e.target.value }))} placeholder="e.g. Office Chair — Ergonomic" data-testid="input-line-description" />
-            </div>
-            <div className="space-y-2">
-              <Label>Line Type</Label>
-              <Select value={newLineForm.lineType} onValueChange={v => setNewLineForm(f => ({ ...f, lineType: v as LineItem["lineType"] }))}>
-                <SelectTrigger data-testid="select-line-type"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Item">Item</SelectItem>
-                  <SelectItem value="Service">Service</SelectItem>
-                  <SelectItem value="Freight">Freight</SelectItem>
-                  <SelectItem value="Tax">Tax</SelectItem>
-                  <SelectItem value="Discount">Discount</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>UOM</Label>
-              <Select value={newLineForm.uom} onValueChange={v => setNewLineForm(f => ({ ...f, uom: v }))}>
-                <SelectTrigger data-testid="select-uom"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="EA">EA — Each</SelectItem>
-                  <SelectItem value="HR">HR — Hour</SelectItem>
-                  <SelectItem value="DAY">DAY — Day</SelectItem>
-                  <SelectItem value="KG">KG — Kilogram</SelectItem>
-                  <SelectItem value="MTR">MTR — Meter</SelectItem>
-                  <SelectItem value="BOX">BOX — Box</SelectItem>
-                  <SelectItem value="SET">SET — Set</SelectItem>
-                  <SelectItem value="LS">LS — Lump Sum</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Quantity</Label>
-              <Input type="number" min="0" step="0.001" value={newLineForm.quantity} onChange={e => setNewLineForm(f => ({ ...f, quantity: parseFloat(e.target.value) || 0 }))} data-testid="input-line-quantity" />
-            </div>
-            <div className="space-y-2">
-              <Label>Unit Price</Label>
-              <Input type="number" min="0" step="0.01" value={newLineForm.unitPrice} onChange={e => setNewLineForm(f => ({ ...f, unitPrice: parseFloat(e.target.value) || 0 }))} data-testid="input-unit-price" />
-            </div>
-            <div className="col-span-2 rounded-md bg-muted/40 border px-4 py-2 flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Calculated Line Amount</span>
-              <span className="font-semibold font-mono text-base">${(newLineForm.quantity * newLineForm.unitPrice).toFixed(2)}</span>
-            </div>
-            <div className="space-y-2">
-              <Label>GL Account</Label>
-              <Input value={newLineForm.glAccount} onChange={e => setNewLineForm(f => ({ ...f, glAccount: e.target.value }))} placeholder="e.g. 5100-IT Equipment" data-testid="input-gl-account" />
-            </div>
-            <div className="space-y-2">
-              <Label>Cost Center</Label>
-              <Input value={newLineForm.costCenter} onChange={e => setNewLineForm(f => ({ ...f, costCenter: e.target.value }))} placeholder="e.g. CC-1000 IT Dept" data-testid="input-cost-center" />
-            </div>
-            <div className="space-y-2">
-              <Label>Tax Code</Label>
-              <Select value={newLineForm.taxCode} onValueChange={v => setNewLineForm(f => ({ ...f, taxCode: v }))}>
-                <SelectTrigger data-testid="select-tax-code"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="VAT-US">VAT-US (10%)</SelectItem>
-                  <SelectItem value="STATE-TX">STATE-TX (1.36%)</SelectItem>
-                  <SelectItem value="EXEMPT">Tax Exempt (0%)</SelectItem>
-                  <SelectItem value="ZERO-RATED">Zero Rated (0%)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Tax Rate (%)</Label>
-              <Input type="number" min="0" max="100" step="0.01" value={newLineForm.taxRate} onChange={e => setNewLineForm(f => ({ ...f, taxRate: parseFloat(e.target.value) || 0 }))} data-testid="input-tax-rate" />
-            </div>
-            <div className="col-span-2 flex items-center gap-3 pt-1">
-              <Switch id="is-po-line" checked={newLineForm.isPOLine} onCheckedChange={v => setNewLineForm(f => ({ ...f, isPOLine: v }))} data-testid="switch-is-po-line" />
-              <Label htmlFor="is-po-line">PO-backed line</Label>
-            </div>
-            {newLineForm.isPOLine && (
-              <div className="col-span-2 grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>PO Number</Label>
-                  <Input value={newLineForm.poNumber} onChange={e => setNewLineForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-new-po-number" />
-                </div>
-                <div className="space-y-2">
-                  <Label>GRN Reference</Label>
-                  <Input value={newLineForm.grnReference} onChange={e => setNewLineForm(f => ({ ...f, grnReference: e.target.value }))} placeholder="e.g. GRN-2024-0832" data-testid="input-grn-reference" />
-                </div>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddLineDialog(false)} data-testid="button-cancel-add-line">Cancel</Button>
-            <Button onClick={handleAddLine} disabled={!newLineForm.description.trim()} data-testid="button-confirm-add-line">Add Line Item</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
     </div>
   );
 }
@@ -2203,6 +2331,12 @@ interface JourneyStep {
   icon: React.ComponentType<{ className?: string }>;
 }
 
+type NewLineFormShape = {
+  description: string; lineType: LineItem["lineType"]; isPOLine: boolean;
+  quantity: number; uom: string; unitPrice: number; glAccount: string; costCenter: string;
+  taxCode: string; taxRate: number; poNumber: string; poLineRef: number; grnReference: string; projectWbs: string;
+};
+
 interface InvoiceContentProps {
   invoice: InvoiceHeader;
   invoiceTaxSummary: TaxLine[];
@@ -2217,7 +2351,7 @@ interface InvoiceContentProps {
   onAddComment: (comment: Comment) => void;
   onAddReply: (parentId: string, reply: Comment) => void;
   newComment: string;
-  setNewComment: (value: string) => void;
+  setNewComment: React.Dispatch<React.SetStateAction<string>>;
   isInternalComment: boolean;
   setIsInternalComment: (value: boolean) => void;
   auditTrail: AuditEvent[];
@@ -2249,6 +2383,43 @@ interface InvoiceContentProps {
   onCancelHeader: () => void;
   editHeaderForm: Partial<InvoiceHeader>;
   setEditHeaderForm: React.Dispatch<React.SetStateAction<Partial<InvoiceHeader>>>;
+  // Line Items editing
+  isEditingLines: boolean;
+  onStartEditLines: () => void;
+  onSaveEditLines: () => void;
+  onCancelEditLines: () => void;
+  editingLinesMap: Record<string, Partial<LineItem>>;
+  setEditingLinesMap: React.Dispatch<React.SetStateAction<Record<string, Partial<LineItem>>>>;
+  showInlineNewLine: boolean;
+  newLineForm: NewLineFormShape;
+  setNewLineForm: React.Dispatch<React.SetStateAction<NewLineFormShape>>;
+  onConfirmAddLine: () => void;
+  onCancelAddLine: () => void;
+  onDownloadLines: () => void;
+  importFileRef: React.RefObject<HTMLInputElement>;
+  onImportLines: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onDeleteLine: (id: string) => void;
+  // Tax editing
+  isEditingTax: boolean;
+  onStartEditTax: () => void;
+  onSaveEditTax: () => void;
+  onCancelEditTax: () => void;
+  editingTaxLines: TaxLine[];
+  setEditingTaxLines: React.Dispatch<React.SetStateAction<TaxLine[]>>;
+  // Other Charges
+  otherCharges: OtherCharge[];
+  isEditingCharges: boolean;
+  onStartEditCharges: () => void;
+  onSaveEditCharges: () => void;
+  onCancelEditCharges: () => void;
+  editingChargesMap: Record<string, Partial<OtherCharge>>;
+  setEditingChargesMap: React.Dispatch<React.SetStateAction<Record<string, Partial<OtherCharge>>>>;
+  showInlineNewCharge: boolean;
+  setShowInlineNewCharge: React.Dispatch<React.SetStateAction<boolean>>;
+  newChargeForm: Omit<OtherCharge, "id">;
+  setNewChargeForm: React.Dispatch<React.SetStateAction<Omit<OtherCharge, "id">>>;
+  onConfirmAddCharge: () => void;
+  onDeleteCharge: (id: string) => void;
 }
 
 function IntelligencePanel({
@@ -2591,6 +2762,13 @@ function InvoiceContent({
   activeTab, setActiveTab, chatTab, setChatTab, onOpenAuditPacket,
   onEditHeader, onAddLine,
   isEditingHeader, onSaveHeader, onCancelHeader, editHeaderForm, setEditHeaderForm,
+  isEditingLines, onStartEditLines, onSaveEditLines, onCancelEditLines, editingLinesMap, setEditingLinesMap,
+  showInlineNewLine, newLineForm, setNewLineForm, onConfirmAddLine, onCancelAddLine,
+  onDownloadLines, importFileRef, onImportLines, onDeleteLine,
+  isEditingTax, onStartEditTax, onSaveEditTax, onCancelEditTax, editingTaxLines, setEditingTaxLines,
+  otherCharges, isEditingCharges, onStartEditCharges, onSaveEditCharges, onCancelEditCharges,
+  editingChargesMap, setEditingChargesMap, showInlineNewCharge, setShowInlineNewCharge,
+  newChargeForm, setNewChargeForm, onConfirmAddCharge, onDeleteCharge,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -3181,261 +3359,494 @@ function InvoiceContent({
 
           {activeTab === "lines" && (
             <div className="space-y-4">
-                        <Card data-testid="card-line-items" id="section-lines" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <CardTitle className="text-base font-medium">Line Items</CardTitle>
-                  <div className="flex items-center gap-1">
-                    <Button variant={lineFilter === "all" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("all")} data-testid="button-filter-all">All ({poLines.length + nonPoLines.length})</Button>
-                    <Button variant={lineFilter === "po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("po")} data-testid="button-filter-po"><Package className="h-3 w-3 mr-1" />PO Lines ({poLines.length})</Button>
-                    <Button variant={lineFilter === "non-po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("non-po")} data-testid="button-filter-non-po">Non-PO ({nonPoLines.length})</Button>
-                  </div>
-                </div>
-                <Button variant="ghost" size="sm" onClick={onAddLine} data-testid="button-add-line"><Plus className="h-4 w-4 mr-1" />Add Line</Button>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto thin-scrollbar">
-                <Table>
-                  <TableHeader><TableRow className="bg-muted/30"><TableHead className="w-[30px]"></TableHead><TableHead className="w-[50px]">#</TableHead><TableHead className="w-[60px]">Type</TableHead><TableHead>Description</TableHead><TableHead className="text-right w-[70px]">Qty</TableHead><TableHead className="w-[50px]">UOM</TableHead><TableHead className="text-right w-[90px]">Unit Price</TableHead><TableHead className="text-right w-[100px]">Amount</TableHead><TableHead className="text-right w-[80px]">Tax</TableHead><TableHead className="w-[100px]">GL Account</TableHead><TableHead className="w-[90px]">Cost Center</TableHead><TableHead className="w-[100px]">PO Ref</TableHead><TableHead className="w-[60px]">Status</TableHead></TableRow></TableHeader>
-                  <TableBody>
-                    {lineItems.map((line) => {
-                      const isExpanded = expandedLineIds.includes(line.id);
-                      const isSplit = hasSplitAllocations(line);
-                      const allocations = getEffectiveAllocations(line);
-                      
-                      return (
+              {/* hidden file input for XLSX import */}
+              <input ref={importFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onImportLines} data-testid="input-import-lines" />
+              <Card data-testid="card-line-items" id="section-lines" style={{ scrollMarginTop: "140px" }}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-4 flex-wrap">
+                      <CardTitle className="text-base font-medium">Line Items</CardTitle>
+                      {!isEditingLines && (
+                        <div className="flex items-center gap-1">
+                          <Button variant={lineFilter === "all" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("all")} data-testid="button-filter-all">All ({poLines.length + nonPoLines.length})</Button>
+                          <Button variant={lineFilter === "po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("po")} data-testid="button-filter-po"><Package className="h-3 w-3 mr-1" />PO Lines ({poLines.length})</Button>
+                          <Button variant={lineFilter === "non-po" ? "secondary" : "ghost"} size="sm" className="h-7 text-xs" onClick={() => setLineFilter("non-po")} data-testid="button-filter-non-po">Non-PO ({nonPoLines.length})</Button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {isEditingLines ? (
                         <>
-                          <TableRow key={line.id} className={`${highlightedLineIds?.includes(line.id) ? 'bg-purple-100 dark:bg-purple-900/40 ring-2 ring-purple-400 ring-inset' : line.variance ? 'bg-destructive/5' : !line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} hover-elevate transition-colors duration-200`} data-testid={`row-line-${line.id}`}>
-                            <TableCell className="px-2">
-                              {isSplit && (
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="h-6 w-6" 
-                                  onClick={() => toggleLineExpansion(line.id)}
-                                  data-testid={`button-expand-line-${line.id}`}
-                                >
-                                  <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
-                                </Button>
-                              )}
-                            </TableCell>
-                            <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
-                            <TableCell><Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge></TableCell>
-                            <TableCell><div className="flex items-center gap-2"><span className="font-medium">{line.description}</span>{line.variance && <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>}</div>{!line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}</TableCell>
-                            <TableCell className="text-right font-mono">{line.quantity}</TableCell>
-                            <TableCell className="text-muted-foreground">{line.uom}</TableCell>
-                            <TableCell className="text-right font-mono">{formatCurrency(line.unitPrice)}</TableCell>
-                            <TableCell className="text-right font-mono font-medium">{formatCurrency(line.lineAmount)}</TableCell>
-                            <TableCell className="text-right font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></TableCell>
-                            <TableCell className="text-xs">
-                              {isSplit ? (
-                                <Badge 
-                                  variant="secondary" 
-                                  className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs"
-                                  onClick={() => toggleLineExpansion(line.id)}
-                                  data-testid={`badge-split-gl-${line.id}`}
-                                >
-                                  <GitBranch className="h-3 w-3" />
-                                  Split ({allocations.length})
-                                </Badge>
-                              ) : (
-                                line.glAccount
-                              )}
-                            </TableCell>
-                            <TableCell className="text-xs">
-                              {isSplit ? (
-                                <Badge 
-                                  variant="secondary" 
-                                  className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs"
-                                  onClick={() => toggleLineExpansion(line.id)}
-                                  data-testid={`badge-split-cc-${line.id}`}
-                                >
-                                  <GitBranch className="h-3 w-3" />
-                                  Split ({allocations.length})
-                                </Badge>
-                              ) : (
-                                line.costCenter
-                              )}
-                            </TableCell>
-                            <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
-                            <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
-                          </TableRow>
-                          
-                          {isExpanded && isSplit && (
-                            <TableRow key={`${line.id}-expansion`} className="bg-gray-50 dark:bg-gray-900/50" data-testid={`row-line-expansion-${line.id}`}>
-                              <TableCell colSpan={13} className="p-0">
-                                <div className="ml-8 mr-4 my-2 p-3 rounded-md border border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-950">
-                                  <div className="flex items-center justify-between mb-2">
-                                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Allocation Breakdown</span>
-                                    {(() => {
-                                      const totalPercent = allocations.reduce((sum, a) => sum + a.percentage, 0);
-                                      const isValid = totalPercent === 100;
-                                      return (
-                                        <Badge variant={isValid ? "default" : "destructive"} className={`text-xs ${isValid ? 'bg-[#30914c] hover:bg-[#30914c]/90 text-white' : ''}`} data-testid={`badge-alloc-validation-${line.id}`}>
-                                          {isValid ? 'Valid (100%)' : `Invalid (${totalPercent}%)`}
-                                        </Badge>
-                                      );
-                                    })()}
-                                  </div>
-                                  <Table>
-                                    <TableHeader>
-                                      <TableRow className="bg-muted/20">
-                                        <TableHead className="text-xs w-[150px]">GL Account</TableHead>
-                                        <TableHead className="text-xs w-[120px]">Cost Center</TableHead>
-                                        <TableHead className="text-xs w-[100px]">Project</TableHead>
-                                        <TableHead className="text-xs text-right w-[80px]">%</TableHead>
-                                        <TableHead className="text-xs text-right w-[100px]">Amount</TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      {allocations.map((alloc, idx) => (
-                                        <TableRow key={alloc.id} data-testid={`row-alloc-${line.id}-${idx}`}>
-                                          <TableCell className="text-xs font-mono py-1.5">
-                                            <Input 
-                                              value={alloc.glAccount} 
-                                              className="h-7 text-xs"
-                                              readOnly
-                                              data-testid={`input-alloc-gl-${line.id}-${idx}`}
-                                            />
-                                          </TableCell>
-                                          <TableCell className="text-xs py-1.5">
-                                            <Input 
-                                              value={alloc.costCenter} 
-                                              className="h-7 text-xs"
-                                              readOnly
-                                              data-testid={`input-alloc-cc-${line.id}-${idx}`}
-                                            />
-                                          </TableCell>
-                                          <TableCell className="text-xs py-1.5">
-                                            <Input 
-                                              value={alloc.project || "—"} 
-                                              className="h-7 text-xs"
-                                              readOnly
-                                              data-testid={`input-alloc-project-${line.id}-${idx}`}
-                                            />
-                                          </TableCell>
-                                          <TableCell className="text-right py-1.5">
-                                            <Input 
-                                              type="number"
-                                              value={alloc.percentage} 
-                                              className="h-7 text-xs text-right w-16"
-                                              data-testid={`input-alloc-percent-${line.id}-${idx}`}
-                                            />
-                                          </TableCell>
-                                          <TableCell className="text-right font-mono py-1.5">
-                                            <Input 
-                                              type="number"
-                                              value={alloc.amount.toFixed(2)} 
-                                              className="h-7 text-xs text-right w-24"
-                                              data-testid={`input-alloc-amount-${line.id}-${idx}`}
-                                            />
-                                          </TableCell>
-                                        </TableRow>
-                                      ))}
-                                    </TableBody>
-                                  </Table>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          )}
+                          <Button variant="ghost" size="sm" onClick={onAddLine} data-testid="button-add-line"><Plus className="h-4 w-4 mr-1" />Add Line</Button>
+                          <Button variant="ghost" size="sm" onClick={onCancelEditLines} data-testid="button-cancel-edit-lines"><X className="h-4 w-4 mr-1" />Cancel</Button>
+                          <Button size="sm" onClick={onSaveEditLines} data-testid="button-save-edit-lines"><Save className="h-4 w-4 mr-1" />Save Lines</Button>
                         </>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-              <div className="flex justify-between items-center p-4 border-t bg-muted/20"><div className="text-sm text-muted-foreground">{lineItems.length} line items</div><div className="text-right"><div className="text-sm text-muted-foreground">Lines Total</div><div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div></div></div>
-            </CardContent>
-          </Card>
+                      ) : (
+                        <>
+                          <Button variant="ghost" size="sm" onClick={onDownloadLines} data-testid="button-download-lines"><Download className="h-4 w-4 mr-1" />XLSX</Button>
+                          <Button variant="ghost" size="sm" onClick={() => importFileRef.current?.click()} data-testid="button-import-lines"><Upload className="h-4 w-4 mr-1" />Import</Button>
+                          <Button variant="ghost" size="sm" onClick={onStartEditLines} data-testid="button-start-edit-lines"><Pencil className="h-4 w-4 mr-1" />Edit</Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto thin-scrollbar">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-muted/30">
+                          {isEditingLines && <TableHead className="w-[36px]"></TableHead>}
+                          {!isEditingLines && <TableHead className="w-[30px]"></TableHead>}
+                          <TableHead className="w-[50px]">#</TableHead>
+                          <TableHead className="w-[70px]">Type</TableHead>
+                          <TableHead>Description</TableHead>
+                          <TableHead className="text-right w-[70px]">Qty</TableHead>
+                          <TableHead className="w-[55px]">UOM</TableHead>
+                          <TableHead className="text-right w-[100px]">Unit Price</TableHead>
+                          <TableHead className="text-right w-[100px]">Amount</TableHead>
+                          <TableHead className="text-right w-[80px]">Tax %</TableHead>
+                          <TableHead className="w-[120px]">GL Account</TableHead>
+                          <TableHead className="w-[110px]">Cost Center</TableHead>
+                          <TableHead className="w-[100px]">PO Ref</TableHead>
+                          {!isEditingLines && <TableHead className="w-[60px]">Status</TableHead>}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {lineItems.map((line) => {
+                          const isExpanded = expandedLineIds.includes(line.id);
+                          const isSplit = hasSplitAllocations(line);
+                          const allocations = getEffectiveAllocations(line);
+                          const editVals = editingLinesMap[line.id] ?? {};
+                          const edDesc = editVals.description ?? line.description;
+                          const edQty = editVals.quantity ?? line.quantity;
+                          const edUP = editVals.unitPrice ?? line.unitPrice;
+                          const edGL = editVals.glAccount ?? line.glAccount;
+                          const edCC = editVals.costCenter ?? line.costCenter;
+                          const edTR = editVals.taxRate ?? line.taxRate;
+
+                          const setField = (field: keyof LineItem, val: unknown) =>
+                            setEditingLinesMap(prev => ({ ...prev, [line.id]: { ...(prev[line.id] ?? {}), [field]: val } }));
+
+                          return (
+                            <>
+                              <TableRow key={line.id} className={`${!isEditingLines && highlightedLineIds?.includes(line.id) ? 'bg-purple-100 dark:bg-purple-900/40 ring-2 ring-purple-400 ring-inset' : !isEditingLines && line.variance ? 'bg-destructive/5' : !isEditingLines && !line.isPOLine ? 'bg-amber-50/50 dark:bg-amber-950/20' : ''} transition-colors duration-200`} data-testid={`row-line-${line.id}`}>
+                                {isEditingLines ? (
+                                  <TableCell className="px-1 py-1">
+                                    <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => onDeleteLine(line.id)} data-testid={`button-delete-line-${line.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                  </TableCell>
+                                ) : (
+                                  <TableCell className="px-2">
+                                    {isSplit && (
+                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => toggleLineExpansion(line.id)} data-testid={`button-expand-line-${line.id}`}>
+                                        <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`} />
+                                      </Button>
+                                    )}
+                                  </TableCell>
+                                )}
+                                <TableCell className="font-mono text-xs text-muted-foreground">{line.lineNumber}</TableCell>
+                                <TableCell><Badge variant={line.isPOLine ? "outline" : "secondary"} className="text-xs">{line.lineType}</Badge></TableCell>
+                                <TableCell>
+                                  {isEditingLines ? (
+                                    <Input value={edDesc} onChange={e => setField("description", e.target.value)} className="h-7 text-xs min-w-[140px]" data-testid={`input-edit-desc-${line.id}`} />
+                                  ) : (
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-medium">{line.description}</span>
+                                      {line.variance && <Tooltip><TooltipTrigger><Badge variant="destructive" className="text-xs">+{line.variance.percent.toFixed(1)}%</Badge></TooltipTrigger><TooltipContent>Price variance: +{formatCurrency(line.variance.amount)}</TooltipContent></Tooltip>}
+                                    </div>
+                                  )}
+                                  {!isEditingLines && !line.isPOLine && <span className="text-xs text-amber-600 dark:text-amber-400">Non-PO Line</span>}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {isEditingLines ? (
+                                    <Input type="number" value={edQty} onChange={e => setField("quantity", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-16" data-testid={`input-edit-qty-${line.id}`} />
+                                  ) : (
+                                    <span className="font-mono">{line.quantity}</span>
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-muted-foreground">{line.uom}</TableCell>
+                                <TableCell className="text-right">
+                                  {isEditingLines ? (
+                                    <Input type="number" value={edUP} onChange={e => setField("unitPrice", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-20" data-testid={`input-edit-up-${line.id}`} />
+                                  ) : (
+                                    <span className="font-mono">{formatCurrency(line.unitPrice)}</span>
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-right font-mono font-medium">
+                                  {isEditingLines ? (
+                                    <span className="text-xs font-mono text-muted-foreground">{formatCurrency((editVals.quantity ?? line.quantity) * (editVals.unitPrice ?? line.unitPrice))}</span>
+                                  ) : (
+                                    formatCurrency(line.lineAmount)
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  {isEditingLines ? (
+                                    <Input type="number" value={edTR} onChange={e => setField("taxRate", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-16" data-testid={`input-edit-taxrate-${line.id}`} />
+                                  ) : (
+                                    <span className="font-mono text-xs">{formatCurrency(line.taxAmount)}<span className="text-muted-foreground ml-1">({line.taxRate}%)</span></span>
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-xs">
+                                  {isEditingLines ? (
+                                    <Input value={edGL} onChange={e => setField("glAccount", e.target.value)} className="h-7 text-xs w-24" data-testid={`input-edit-gl-${line.id}`} />
+                                  ) : isSplit ? (
+                                    <Badge variant="secondary" className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs" onClick={() => toggleLineExpansion(line.id)} data-testid={`badge-split-gl-${line.id}`}><GitBranch className="h-3 w-3" />Split ({allocations.length})</Badge>
+                                  ) : (
+                                    line.glAccount
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-xs">
+                                  {isEditingLines ? (
+                                    <Input value={edCC} onChange={e => setField("costCenter", e.target.value)} className="h-7 text-xs w-24" data-testid={`input-edit-cc-${line.id}`} />
+                                  ) : isSplit ? (
+                                    <Badge variant="secondary" className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300 cursor-pointer gap-1 text-xs" onClick={() => toggleLineExpansion(line.id)} data-testid={`badge-split-cc-${line.id}`}><GitBranch className="h-3 w-3" />Split ({allocations.length})</Badge>
+                                  ) : (
+                                    line.costCenter
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-xs font-mono">{line.poNumber ? `${line.poNumber}:${line.poLineRef}` : "—"}</TableCell>
+                                {!isEditingLines && (
+                                  <TableCell>{line.approvalStatus && <Badge variant={line.approvalStatus === "approved" ? "default" : line.approvalStatus === "rejected" ? "destructive" : "secondary"} className="text-xs">{line.approvalStatus === "pending" ? "Pending" : line.approvalStatus === "approved" ? "Approved" : "Rejected"}</Badge>}</TableCell>
+                                )}
+                              </TableRow>
+
+                              {!isEditingLines && isExpanded && isSplit && (
+                                <TableRow key={`${line.id}-expansion`} className="bg-gray-50 dark:bg-gray-900/50" data-testid={`row-line-expansion-${line.id}`}>
+                                  <TableCell colSpan={13} className="p-0">
+                                    <div className="ml-8 mr-4 my-2 p-3 rounded-md border border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-950">
+                                      <div className="flex items-center justify-between mb-2">
+                                        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Allocation Breakdown</span>
+                                        {(() => {
+                                          const totalPercent = allocations.reduce((sum, a) => sum + a.percentage, 0);
+                                          const isValid = totalPercent === 100;
+                                          return (
+                                            <Badge variant={isValid ? "default" : "destructive"} className={`text-xs ${isValid ? 'bg-[#30914c] hover:bg-[#30914c]/90 text-white' : ''}`} data-testid={`badge-alloc-validation-${line.id}`}>
+                                              {isValid ? 'Valid (100%)' : `Invalid (${totalPercent}%)`}
+                                            </Badge>
+                                          );
+                                        })()}
+                                      </div>
+                                      <Table>
+                                        <TableHeader>
+                                          <TableRow className="bg-muted/20">
+                                            <TableHead className="text-xs w-[150px]">GL Account</TableHead>
+                                            <TableHead className="text-xs w-[120px]">Cost Center</TableHead>
+                                            <TableHead className="text-xs w-[100px]">Project</TableHead>
+                                            <TableHead className="text-xs text-right w-[80px]">%</TableHead>
+                                            <TableHead className="text-xs text-right w-[100px]">Amount</TableHead>
+                                          </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                          {allocations.map((alloc, idx) => (
+                                            <TableRow key={alloc.id} data-testid={`row-alloc-${line.id}-${idx}`}>
+                                              <TableCell className="text-xs font-mono py-1.5"><Input value={alloc.glAccount} className="h-7 text-xs" readOnly data-testid={`input-alloc-gl-${line.id}-${idx}`} /></TableCell>
+                                              <TableCell className="text-xs py-1.5"><Input value={alloc.costCenter} className="h-7 text-xs" readOnly data-testid={`input-alloc-cc-${line.id}-${idx}`} /></TableCell>
+                                              <TableCell className="text-xs py-1.5"><Input value={alloc.project || "—"} className="h-7 text-xs" readOnly data-testid={`input-alloc-project-${line.id}-${idx}`} /></TableCell>
+                                              <TableCell className="text-right py-1.5"><Input type="number" value={alloc.percentage} className="h-7 text-xs text-right w-16" data-testid={`input-alloc-percent-${line.id}-${idx}`} /></TableCell>
+                                              <TableCell className="text-right font-mono py-1.5"><Input type="number" value={alloc.amount.toFixed(2)} className="h-7 text-xs text-right w-24" data-testid={`input-alloc-amount-${line.id}-${idx}`} /></TableCell>
+                                            </TableRow>
+                                          ))}
+                                        </TableBody>
+                                      </Table>
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              )}
+                            </>
+                          );
+                        })}
+
+                        {/* Inline new line row */}
+                        {showInlineNewLine && (
+                          <TableRow className="bg-muted/20 border-t-2 border-primary/20" data-testid="row-new-line">
+                            <TableCell className="px-1 py-1">
+                              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={onCancelAddLine} data-testid="button-cancel-new-line"><X className="h-3.5 w-3.5" /></Button>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">New</TableCell>
+                            <TableCell>
+                              <Select value={newLineForm.lineType} onValueChange={v => setNewLineForm(f => ({ ...f, lineType: v as LineItem["lineType"] }))}>
+                                <SelectTrigger className="h-7 text-xs w-20" data-testid="select-new-line-type"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Item">Item</SelectItem>
+                                  <SelectItem value="Service">Service</SelectItem>
+                                  <SelectItem value="Freight">Freight</SelectItem>
+                                  <SelectItem value="Tax">Tax</SelectItem>
+                                  <SelectItem value="Discount">Discount</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                            <TableCell>
+                              <Input value={newLineForm.description} onChange={e => setNewLineForm(f => ({ ...f, description: e.target.value }))} placeholder="Description" className="h-7 text-xs min-w-[140px]" data-testid="input-new-line-desc" />
+                            </TableCell>
+                            <TableCell>
+                              <Input type="number" value={newLineForm.quantity} onChange={e => setNewLineForm(f => ({ ...f, quantity: parseFloat(e.target.value) || 0 }))} className="h-7 text-xs text-right w-16" data-testid="input-new-line-qty" />
+                            </TableCell>
+                            <TableCell>
+                              <Select value={newLineForm.uom} onValueChange={v => setNewLineForm(f => ({ ...f, uom: v }))}>
+                                <SelectTrigger className="h-7 text-xs w-16" data-testid="select-new-line-uom"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="EA">EA</SelectItem>
+                                  <SelectItem value="HR">HR</SelectItem>
+                                  <SelectItem value="DAY">DAY</SelectItem>
+                                  <SelectItem value="KG">KG</SelectItem>
+                                  <SelectItem value="LS">LS</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </TableCell>
+                            <TableCell>
+                              <Input type="number" value={newLineForm.unitPrice} onChange={e => setNewLineForm(f => ({ ...f, unitPrice: parseFloat(e.target.value) || 0 }))} className="h-7 text-xs text-right w-20" data-testid="input-new-line-price" />
+                            </TableCell>
+                            <TableCell className="text-right font-mono text-xs text-muted-foreground">{formatCurrency(newLineForm.quantity * newLineForm.unitPrice)}</TableCell>
+                            <TableCell>
+                              <Input type="number" value={newLineForm.taxRate} onChange={e => setNewLineForm(f => ({ ...f, taxRate: parseFloat(e.target.value) || 0 }))} className="h-7 text-xs text-right w-16" data-testid="input-new-line-taxrate" />
+                            </TableCell>
+                            <TableCell>
+                              <Input value={newLineForm.glAccount} onChange={e => setNewLineForm(f => ({ ...f, glAccount: e.target.value }))} placeholder="GL" className="h-7 text-xs w-24" data-testid="input-new-line-gl" />
+                            </TableCell>
+                            <TableCell>
+                              <Input value={newLineForm.costCenter} onChange={e => setNewLineForm(f => ({ ...f, costCenter: e.target.value }))} placeholder="CC" className="h-7 text-xs w-24" data-testid="input-new-line-cc" />
+                            </TableCell>
+                            <TableCell>
+                              <Input value={newLineForm.poNumber} onChange={e => setNewLineForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="PO#" className="h-7 text-xs w-24" data-testid="input-new-line-po" />
+                            </TableCell>
+                            <TableCell colSpan={isEditingLines ? 1 : 1} className="text-right">
+                              <Button size="sm" onClick={onConfirmAddLine} disabled={!newLineForm.description.trim()} data-testid="button-confirm-new-line">Add</Button>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
+                  <div className="flex justify-between items-center p-4 border-t bg-muted/20">
+                    <div className="text-sm text-muted-foreground">{lineItems.length} line items</div>
+                    <div className="text-right">
+                      <div className="text-sm text-muted-foreground">Lines Total</div>
+                      <div className="text-lg font-semibold">{formatCurrency(lineItems.reduce((sum, l) => sum + l.lineAmount, 0))}</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
           {activeTab === "tax" && (
             <div className="space-y-4">
-                        <Card data-testid="card-tax-summary" id="section-tax" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3"><CardTitle className="text-base font-medium">Tax Summary</CardTitle></CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader><TableRow className="bg-muted/30"><TableHead>Tax Code</TableHead><TableHead>Description</TableHead><TableHead>Jurisdiction</TableHead><TableHead className="text-right">Rate</TableHead><TableHead className="text-right">Base Amount</TableHead><TableHead className="text-right">Tax Amount</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  {invoiceTaxSummary.map((tax, idx) => (
-                    <TableRow key={idx} data-testid={`tax-row-${idx}`}>
-                      <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell><TableCell>{tax.taxDescription}</TableCell><TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell><TableCell className="text-right font-mono">{tax.taxRate}%</TableCell><TableCell className="text-right font-mono">{formatCurrency(tax.baseAmount)}</TableCell><TableCell className="text-right font-mono font-medium">{formatCurrency(tax.taxAmount)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Tax</div><div className="text-lg font-semibold">{formatCurrency(invoiceTaxSummary.reduce((sum, t) => sum + t.taxAmount, 0))}</div></div></div>
-            </CardContent>
-          </Card>
+              <Card data-testid="card-tax-summary" id="section-tax" style={{ scrollMarginTop: "140px" }}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base font-medium">Tax Summary</CardTitle>
+                    <div className="flex items-center gap-1">
+                      {isEditingTax ? (
+                        <>
+                          <Button variant="ghost" size="sm" onClick={onCancelEditTax} data-testid="button-cancel-edit-tax"><X className="h-4 w-4 mr-1" />Cancel</Button>
+                          <Button size="sm" onClick={onSaveEditTax} data-testid="button-save-edit-tax"><Save className="h-4 w-4 mr-1" />Save Tax</Button>
+                        </>
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={onStartEditTax} data-testid="button-start-edit-tax"><Pencil className="h-4 w-4 mr-1" />Edit</Button>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/30">
+                        <TableHead>Tax Code</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>Jurisdiction</TableHead>
+                        <TableHead className="text-right">Rate %</TableHead>
+                        <TableHead className="text-right">Base Amount</TableHead>
+                        <TableHead className="text-right">Tax Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(isEditingTax ? editingTaxLines : invoiceTaxSummary).map((tax, idx) => (
+                        <TableRow key={idx} data-testid={`tax-row-${idx}`}>
+                          <TableCell className="font-mono text-sm">{tax.taxCode}</TableCell>
+                          <TableCell>
+                            {isEditingTax ? (
+                              <Input value={editingTaxLines[idx]?.taxDescription ?? tax.taxDescription} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, taxDescription: e.target.value } : t))} className="h-7 text-xs" data-testid={`input-tax-desc-${idx}`} />
+                            ) : tax.taxDescription}
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{tax.taxJurisdiction}</TableCell>
+                          <TableCell className="text-right">
+                            {isEditingTax ? (
+                              <Input type="number" value={editingTaxLines[idx]?.taxRate ?? tax.taxRate} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, taxRate: parseFloat(e.target.value) || 0 } : t))} className="h-7 text-xs text-right w-20" data-testid={`input-tax-rate-${idx}`} />
+                            ) : (
+                              <span className="font-mono">{tax.taxRate}%</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {isEditingTax ? (
+                              <Input type="number" value={editingTaxLines[idx]?.baseAmount ?? tax.baseAmount} onChange={e => setEditingTaxLines(prev => prev.map((t, i) => i === idx ? { ...t, baseAmount: parseFloat(e.target.value) || 0 } : t))} className="h-7 text-xs text-right w-24" data-testid={`input-tax-base-${idx}`} />
+                            ) : (
+                              <span className="font-mono">{formatCurrency(tax.baseAmount)}</span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-mono font-medium">
+                            {isEditingTax
+                              ? formatCurrency((editingTaxLines[idx]?.baseAmount ?? tax.baseAmount) * ((editingTaxLines[idx]?.taxRate ?? tax.taxRate) / 100))
+                              : formatCurrency(tax.taxAmount)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <div className="flex justify-end p-4 border-t bg-muted/20">
+                    <div className="text-right">
+                      <div className="text-sm text-muted-foreground">Total Tax</div>
+                      <div className="text-lg font-semibold">{formatCurrency((isEditingTax ? editingTaxLines : invoiceTaxSummary).reduce((sum, t) => sum + (isEditingTax ? t.baseAmount * (t.taxRate / 100) : t.taxAmount), 0))}</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
           {activeTab === "charges" && (
             <div className="space-y-4">
-                        <Card data-testid="card-other-charges" id="section-charges" style={{ scrollMarginTop: "140px" }}>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-medium">Other Charges</CardTitle>
-                <Button variant="ghost" size="sm" data-testid="button-edit-charges"><Edit2 className="h-3.5 w-3.5 mr-1" />Edit</Button>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader><TableRow className="bg-muted/30"><TableHead>Charge Type</TableHead><TableHead>Description</TableHead><TableHead>GL Account</TableHead><TableHead>Cost Center</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
-                <TableBody>
-                  <TableRow data-testid="charge-row-shipping">
-                    <TableCell><div className="flex items-center gap-2"><Truck className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Shipping</span></div></TableCell>
-                    <TableCell className="text-muted-foreground">Standard Ground Delivery</TableCell>
-                    <TableCell><span className="font-mono text-sm">6200-Freight</span></TableCell>
-                    <TableCell><span className="font-mono text-sm">CC-1000-IT</span></TableCell>
-                    <TableCell className="text-right font-mono font-medium">{formatCurrency(45.00)}</TableCell>
-                  </TableRow>
-                  <TableRow data-testid="charge-row-handling">
-                    <TableCell><div className="flex items-center gap-2"><Package className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Handling</span></div></TableCell>
-                    <TableCell className="text-muted-foreground">Packaging and handling fees</TableCell>
-                    <TableCell><span className="font-mono text-sm">6210-Handling</span></TableCell>
-                    <TableCell>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Badge variant="secondary" className="bg-gray-100 text-gray-600 cursor-pointer text-xs gap-1" data-testid="badge-prorated-handling">
-                            Prorated <Info className="h-3 w-3" />
-                          </Badge>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" align="start" className="w-72 p-3">
-                          <div className="space-y-2">
-                            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Allocation Breakdown (By Value)</p>
-                            <div className="space-y-1.5">
-                              {calculateProration(15.00, lineItems).slice(0, 5).map((alloc, idx) => (
-                                <div key={idx} className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground truncate max-w-[180px]">#{alloc.lineNumber} {alloc.description}</span>
-                                  <span className="font-mono font-medium">{formatCurrency(alloc.allocatedAmount)}</span>
+              <Card data-testid="card-other-charges" id="section-charges" style={{ scrollMarginTop: "140px" }}>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base font-medium">Other Charges</CardTitle>
+                    <div className="flex items-center gap-1">
+                      {isEditingCharges ? (
+                        <>
+                          <Button variant="ghost" size="sm" onClick={() => setShowInlineNewCharge(true)} disabled={showInlineNewCharge} data-testid="button-add-charge"><Plus className="h-4 w-4 mr-1" />Add</Button>
+                          <Button variant="ghost" size="sm" onClick={onCancelEditCharges} data-testid="button-cancel-edit-charges"><X className="h-4 w-4 mr-1" />Cancel</Button>
+                          <Button size="sm" onClick={onSaveEditCharges} data-testid="button-save-edit-charges"><Save className="h-4 w-4 mr-1" />Save</Button>
+                        </>
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={onStartEditCharges} data-testid="button-start-edit-charges"><Pencil className="h-4 w-4 mr-1" />Edit</Button>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/30">
+                        {isEditingCharges && <TableHead className="w-[36px]"></TableHead>}
+                        <TableHead>Charge Type</TableHead>
+                        <TableHead>Description</TableHead>
+                        <TableHead>GL Account</TableHead>
+                        <TableHead>Cost Center</TableHead>
+                        <TableHead className="text-right">Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {otherCharges.map((charge) => {
+                        const ev = editingChargesMap[charge.id] ?? {};
+                        const edName = ev.name ?? charge.name;
+                        const edDesc = ev.description ?? charge.description;
+                        const edGL = ev.glAccount ?? charge.glAccount;
+                        const edCC = ev.costCenter ?? charge.costCenter;
+                        const edAmt = ev.amount ?? charge.amount;
+                        const setChargeField = (field: keyof OtherCharge, val: unknown) =>
+                          setEditingChargesMap(prev => ({ ...prev, [charge.id]: { ...(prev[charge.id] ?? {}), [field]: val } }));
+
+                        return (
+                          <TableRow key={charge.id} data-testid={`charge-row-${charge.id}`}>
+                            {isEditingCharges && (
+                              <TableCell className="px-1 py-1">
+                                <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => onDeleteCharge(charge.id)} data-testid={`button-delete-charge-${charge.id}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                              </TableCell>
+                            )}
+                            <TableCell>
+                              {isEditingCharges ? (
+                                <Input value={edName} onChange={e => setChargeField("name", e.target.value)} className="h-7 text-xs w-28" data-testid={`input-charge-name-${charge.id}`} />
+                              ) : (
+                                <div className="flex items-center gap-2">
+                                  {charge.name === "Shipping" && <Truck className="h-4 w-4 text-muted-foreground" />}
+                                  {charge.name === "Handling" && <Package className="h-4 w-4 text-muted-foreground" />}
+                                  {charge.name !== "Shipping" && charge.name !== "Handling" && <DollarSign className="h-4 w-4 text-muted-foreground" />}
+                                  <span className="font-medium">{charge.name}</span>
                                 </div>
-                              ))}
-                              {calculateProration(15.00, lineItems).length > 5 && (
-                                <p className="text-xs text-muted-foreground italic">And {calculateProration(15.00, lineItems).length - 5} others...</p>
                               )}
+                            </TableCell>
+                            <TableCell>
+                              {isEditingCharges ? (
+                                <Input value={edDesc} onChange={e => setChargeField("description", e.target.value)} className="h-7 text-xs w-36" data-testid={`input-charge-desc-${charge.id}`} />
+                              ) : (
+                                <span className="text-muted-foreground">{charge.description}</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {isEditingCharges ? (
+                                <Input value={edGL} onChange={e => setChargeField("glAccount", e.target.value)} className="h-7 text-xs w-28" data-testid={`input-charge-gl-${charge.id}`} />
+                              ) : (
+                                <span className="font-mono text-sm">{charge.glAccount}</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              {isEditingCharges ? (
+                                <Input value={edCC} onChange={e => setChargeField("costCenter", e.target.value)} className="h-7 text-xs w-24" data-testid={`input-charge-cc-${charge.id}`} />
+                              ) : charge.isProrated ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Badge variant="secondary" className="bg-muted text-muted-foreground cursor-pointer text-xs gap-1" data-testid={`badge-prorated-${charge.id}`}>
+                                      Prorated <Info className="h-3 w-3" />
+                                    </Badge>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="bottom" align="start" className="w-72 p-3">
+                                    <div className="space-y-2">
+                                      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Allocation Breakdown (By Value)</p>
+                                      <div className="space-y-1.5">
+                                        {calculateProration(charge.amount, lineItems).slice(0, 5).map((alloc, ai) => (
+                                          <div key={ai} className="flex items-center justify-between text-sm">
+                                            <span className="text-muted-foreground truncate max-w-[180px]">#{alloc.lineNumber} {alloc.description}</span>
+                                            <span className="font-mono font-medium">{formatCurrency(alloc.allocatedAmount)}</span>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : charge.costCenter ? (
+                                <span className="font-mono text-sm">{charge.costCenter}</span>
+                              ) : (
+                                <span className="text-destructive text-sm font-medium">Unallocated</span>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {isEditingCharges ? (
+                                <Input type="number" value={edAmt} onChange={e => setChargeField("amount", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-20" data-testid={`input-charge-amt-${charge.id}`} />
+                              ) : (
+                                <span className="font-mono font-medium">{formatCurrency(charge.amount)}</span>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+
+                      {/* Inline add charge row */}
+                      {showInlineNewCharge && (
+                        <TableRow className="bg-muted/20 border-t-2 border-primary/20" data-testid="row-new-charge">
+                          <TableCell className="px-1 py-1">
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => setShowInlineNewCharge(false)} data-testid="button-cancel-new-charge"><X className="h-3.5 w-3.5" /></Button>
+                          </TableCell>
+                          <TableCell><Input value={newChargeForm.name} onChange={e => setNewChargeForm(f => ({ ...f, name: e.target.value }))} placeholder="Type" className="h-7 text-xs w-28" data-testid="input-new-charge-name" /></TableCell>
+                          <TableCell><Input value={newChargeForm.description} onChange={e => setNewChargeForm(f => ({ ...f, description: e.target.value }))} placeholder="Description" className="h-7 text-xs w-36" data-testid="input-new-charge-desc" /></TableCell>
+                          <TableCell><Input value={newChargeForm.glAccount} onChange={e => setNewChargeForm(f => ({ ...f, glAccount: e.target.value }))} placeholder="GL Account" className="h-7 text-xs w-28" data-testid="input-new-charge-gl" /></TableCell>
+                          <TableCell><Input value={newChargeForm.costCenter} onChange={e => setNewChargeForm(f => ({ ...f, costCenter: e.target.value }))} placeholder="Cost Center" className="h-7 text-xs w-24" data-testid="input-new-charge-cc" /></TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center gap-2 justify-end">
+                              <Input type="number" value={newChargeForm.amount} onChange={e => setNewChargeForm(f => ({ ...f, amount: parseFloat(e.target.value) || 0 }))} className="h-7 text-xs text-right w-20" data-testid="input-new-charge-amt" />
+                              <Button size="sm" onClick={onConfirmAddCharge} disabled={!newChargeForm.name.trim()} data-testid="button-confirm-new-charge">Add</Button>
                             </div>
-                          </div>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TableCell>
-                    <TableCell className="text-right font-mono font-medium">{formatCurrency(15.00)}</TableCell>
-                  </TableRow>
-                  <TableRow data-testid="charge-row-misc">
-                    <TableCell><div className="flex items-center gap-2"><DollarSign className="h-4 w-4 text-muted-foreground" /><span className="font-medium">Miscellaneous</span></div></TableCell>
-                    <TableCell className="text-muted-foreground">Environmental fee</TableCell>
-                    <TableCell><span className="font-mono text-sm">6300-Misc</span></TableCell>
-                    <TableCell><span className="text-destructive text-sm font-medium">Unallocated</span></TableCell>
-                    <TableCell className="text-right font-mono font-medium">{formatCurrency(5.00)}</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-              <div className="flex justify-end p-4 border-t bg-muted/20"><div className="text-right"><div className="text-sm text-muted-foreground">Total Charges</div><div className="text-lg font-semibold">{formatCurrency(65.00)}</div></div></div>
-            </CardContent>
-          </Card>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                  <div className="flex justify-end p-4 border-t bg-muted/20">
+                    <div className="text-right">
+                      <div className="text-sm text-muted-foreground">Total Charges</div>
+                      <div className="text-lg font-semibold">{formatCurrency(otherCharges.reduce((sum, c) => sum + c.amount, 0))}</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
@@ -3548,7 +3959,7 @@ function InvoiceContent({
               <input ref={attachFileRef} type="file" className="hidden" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => {
                 if (e.target.files?.[0]) {
                   const name = e.target.files[0].name;
-                  setNewComment(prev => prev ? `${prev}\n[Attached: ${name}]` : `[Attached: ${name}]`);
+                  setNewComment((prev: string) => prev ? `${prev}\n[Attached: ${name}]` : `[Attached: ${name}]`);
                   e.target.value = '';
                   composeRef.current?.focus();
                 }
