@@ -1406,7 +1406,7 @@ export default function GlobalSettings() {
       {saveBanner && (
         <div
           className="relative overflow-hidden flex items-center gap-3 px-4 py-3 rounded-md text-white"
-          style={{ background: saveBanner.count === 0 ? "hsl(215 20% 40%)" : "hsl(152 60% 35%)" }}
+          style={{ background: saveBanner.count === 0 ? "hsl(215 20% 40%)" : "hsl(152 52% 44%)" }}
           data-testid="banner-save-success"
         >
           <CheckCircle2 className="h-5 w-5 shrink-0 opacity-90" />
