@@ -192,6 +192,105 @@ const auditTrailData: AuditEntry[] = [
   { id: "10", timestamp: "2025-12-27 16:22:11", user: "Michael Chen", section: "Financial Controls", field: "Tax Code Default", oldValue: "HST 13%", newValue: "-", action: "deleted" },
 ];
 
+// ─── Change Tracking ─────────────────────────────────────────────────────────
+
+interface TrackedChange {
+  section: string;
+  label: string;
+  from: string;
+  to: string;
+  isCritical?: boolean;
+}
+
+interface SettingsSnapshot {
+  baseCurrency: string;
+  timezone: string;
+  dateFormat: string;
+  dataRetention: string;
+  postingDateSource: string;
+  closedPeriodAction: string;
+  autoMoveTarget: string;
+  apGracePeriod: string;
+  fiscalYearVariant: string;
+  blockSelfApproval: boolean;
+  approvalTimeout: string;
+  approvalReminder: string;
+  timeoutAction: string;
+  safetyNetsEnabled: boolean;
+  maxDailyApprovalValue: string;
+  maxDailyTransactionCount: string;
+  fallbackAssignee: string;
+  emailAlertOnLimit: boolean;
+  restartOnAmountIncrease: boolean;
+  restartAmountThreshold: string;
+  restartOnCodingChange: boolean;
+  restartOnSupplierChange: boolean;
+  portalAdoptionTarget: number;
+  onboardingCriticalThreshold: string;
+  processingTimeValue: string;
+  processingTimeUnit: string;
+  targetResolutionTime: string;
+  targetResolutionTimeUnit: string;
+}
+
+interface CriticalFieldPending {
+  title: string;
+  description: string;
+  impact?: string;
+  confirmLabel: string;
+  isDestructive?: boolean;
+  onConfirm: () => void;
+}
+
+const FIELD_META: Array<{
+  key: keyof SettingsSnapshot;
+  label: string;
+  section: string;
+  isCritical?: boolean;
+  format?: (v: unknown) => string;
+}> = [
+  { key: "baseCurrency", label: "Base Currency", section: "General & AI" },
+  { key: "timezone", label: "Timezone", section: "General & AI" },
+  { key: "dateFormat", label: "Date Format", section: "General & AI" },
+  { key: "dataRetention", label: "Data Retention", section: "General & AI", format: v => `${v} years` },
+  { key: "postingDateSource", label: "Posting Date Source", section: "Posting & Tax Controls" },
+  { key: "closedPeriodAction", label: "Closed Period Action", section: "Posting & Tax Controls", isCritical: true },
+  { key: "autoMoveTarget", label: "Auto-Move Target", section: "Posting & Tax Controls" },
+  { key: "apGracePeriod", label: "Back-Posting Window", section: "Posting & Tax Controls", format: v => `${v} days` },
+  { key: "fiscalYearVariant", label: "Fiscal Year Variant", section: "Posting & Tax Controls" },
+  { key: "blockSelfApproval", label: "Block Self-Approval", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
+  { key: "approvalTimeout", label: "Approval Timeout", section: "Approval Governance", format: v => `${v} days` },
+  { key: "approvalReminder", label: "Approval Reminder", section: "Approval Governance", format: v => `${v} days` },
+  { key: "timeoutAction", label: "Timeout Action", section: "Approval Governance" },
+  { key: "safetyNetsEnabled", label: "Auto-Approval Safety Nets", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
+  { key: "maxDailyApprovalValue", label: "Max Daily Approval Value", section: "Approval Governance", format: v => `$${Number(v).toLocaleString()}` },
+  { key: "maxDailyTransactionCount", label: "Max Daily Txn Count", section: "Approval Governance", format: v => `${v} invoices/day` },
+  { key: "fallbackAssignee", label: "Fallback Assignee", section: "Approval Governance" },
+  { key: "emailAlertOnLimit", label: "Email Alert on Limit", section: "Approval Governance", format: v => v ? "Enabled" : "Disabled" },
+  { key: "restartOnAmountIncrease", label: "Restart on Amount Increase", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
+  { key: "restartAmountThreshold", label: "Amount Increase Threshold", section: "Approval Governance", format: v => `${v}%` },
+  { key: "restartOnCodingChange", label: "Restart on Coding Change", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
+  { key: "restartOnSupplierChange", label: "Restart on Supplier Change", section: "Approval Governance", isCritical: true, format: v => v ? "Enabled" : "Disabled" },
+  { key: "portalAdoptionTarget", label: "Portal Adoption Target", section: "Operational KPIs", format: v => `${v}%` },
+  { key: "onboardingCriticalThreshold", label: "Onboarding Critical Threshold", section: "Operational KPIs", format: v => `${v} days` },
+  { key: "processingTimeValue", label: "Processing Time Target", section: "Operational KPIs" },
+  { key: "processingTimeUnit", label: "Processing Time Unit", section: "Operational KPIs" },
+  { key: "targetResolutionTime", label: "Resolution Time Target", section: "Operational KPIs" },
+  { key: "targetResolutionTimeUnit", label: "Resolution Time Unit", section: "Operational KPIs" },
+];
+
+function computeChanges(saved: SettingsSnapshot, current: SettingsSnapshot): TrackedChange[] {
+  return FIELD_META
+    .filter(m => String(saved[m.key]) !== String(current[m.key]))
+    .map(m => ({
+      section: m.section,
+      label: m.label,
+      from: m.format ? m.format(saved[m.key]) : String(saved[m.key]),
+      to: m.format ? m.format(current[m.key]) : String(current[m.key]),
+      isCritical: m.isCritical,
+    }));
+}
+
 const menuItems = [
   { id: "general" as const, label: "General & AI", icon: Settings },
   { id: "financial" as const, label: "Posting & Tax Controls", icon: DollarSign },
@@ -809,6 +908,84 @@ export default function GlobalSettings() {
     { id: "4", entityCode: "CA01", entityName: "Acme Corp - Canada", country: "Canada", overrides: { baseCurrency: "CAD" } },
   ]);
 
+  // ─── Change tracking state ─────────────────────────────────────────────────
+  const [savedState, setSavedState] = useState<SettingsSnapshot>({
+    baseCurrency: "USD", timezone: "America/New_York", dateFormat: "MM/DD/YYYY", dataRetention: "7",
+    postingDateSource: "invoice_date", closedPeriodAction: "auto_move", autoMoveTarget: "first_day_of_period",
+    apGracePeriod: "5", fiscalYearVariant: "jan_dec", blockSelfApproval: true,
+    approvalTimeout: "3", approvalReminder: "2", timeoutAction: "escalate_manager",
+    safetyNetsEnabled: false, maxDailyApprovalValue: "25000", maxDailyTransactionCount: "50",
+    fallbackAssignee: "ap_manager_group", emailAlertOnLimit: true,
+    restartOnAmountIncrease: true, restartAmountThreshold: "10",
+    restartOnCodingChange: true, restartOnSupplierChange: true,
+    portalAdoptionTarget: 50, onboardingCriticalThreshold: "14",
+    processingTimeValue: "2", processingTimeUnit: "days",
+    targetResolutionTime: "2", targetResolutionTimeUnit: "days",
+  });
+  const [showSaveConfirm, setShowSaveConfirm] = useState(false);
+  const [saveConfirmChanges, setSaveConfirmChanges] = useState<TrackedChange[]>([]);
+  const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
+  const [pendingSectionId, setPendingSectionId] = useState<SettingsSection | null>(null);
+  const [showCriticalDialog, setShowCriticalDialog] = useState(false);
+  const [criticalPending, setCriticalPending] = useState<CriticalFieldPending | null>(null);
+
+  const currentSnapshot: SettingsSnapshot = {
+    baseCurrency, timezone, dateFormat, dataRetention,
+    postingDateSource, closedPeriodAction, autoMoveTarget, apGracePeriod, fiscalYearVariant,
+    blockSelfApproval, approvalTimeout, approvalReminder, timeoutAction,
+    safetyNetsEnabled, maxDailyApprovalValue, maxDailyTransactionCount,
+    fallbackAssignee, emailAlertOnLimit,
+    restartOnAmountIncrease, restartAmountThreshold, restartOnCodingChange, restartOnSupplierChange,
+    portalAdoptionTarget: portalAdoptionTarget[0], onboardingCriticalThreshold,
+    processingTimeValue, processingTimeUnit, targetResolutionTime, targetResolutionTimeUnit,
+  };
+  const isDirty = computeChanges(savedState, currentSnapshot).length > 0;
+
+  function triggerCritical(config: CriticalFieldPending) {
+    setCriticalPending(config);
+    setShowCriticalDialog(true);
+  }
+
+  function resetToSaved() {
+    setBaseCurrency(savedState.baseCurrency);
+    setTimezone(savedState.timezone);
+    setDateFormat(savedState.dateFormat);
+    setDataRetention(savedState.dataRetention);
+    setPostingDateSource(savedState.postingDateSource);
+    setClosedPeriodAction(savedState.closedPeriodAction);
+    setAutoMoveTarget(savedState.autoMoveTarget);
+    setApGracePeriod(savedState.apGracePeriod);
+    setFiscalYearVariant(savedState.fiscalYearVariant);
+    setBlockSelfApproval(savedState.blockSelfApproval);
+    setApprovalTimeout(savedState.approvalTimeout);
+    setApprovalReminder(savedState.approvalReminder);
+    setTimeoutAction(savedState.timeoutAction);
+    setSafetyNetsEnabled(savedState.safetyNetsEnabled);
+    setMaxDailyApprovalValue(savedState.maxDailyApprovalValue);
+    setMaxDailyTransactionCount(savedState.maxDailyTransactionCount);
+    setFallbackAssignee(savedState.fallbackAssignee);
+    setEmailAlertOnLimit(savedState.emailAlertOnLimit);
+    setRestartOnAmountIncrease(savedState.restartOnAmountIncrease);
+    setRestartAmountThreshold(savedState.restartAmountThreshold);
+    setRestartOnCodingChange(savedState.restartOnCodingChange);
+    setRestartOnSupplierChange(savedState.restartOnSupplierChange);
+    setPortalAdoptionTarget([savedState.portalAdoptionTarget]);
+    setOnboardingCriticalThreshold(savedState.onboardingCriticalThreshold);
+    setProcessingTimeValue(savedState.processingTimeValue);
+    setProcessingTimeUnit(savedState.processingTimeUnit as "hours" | "days");
+    setTargetResolutionTime(savedState.targetResolutionTime);
+    setTargetResolutionTimeUnit(savedState.targetResolutionTimeUnit as "hours" | "days");
+  }
+
+  function handleSectionChange(sectionId: SettingsSection) {
+    if (isDirty && sectionId !== activeSection) {
+      setPendingSectionId(sectionId);
+      setShowUnsavedDialog(true);
+    } else {
+      setActiveSection(sectionId);
+    }
+  }
+
   const addDoaTier = () => {
     const lastTier = doaTiers[doaTiers.length - 1];
     // New tier starts at previous max + 1 (auto-linked)
@@ -1121,7 +1298,19 @@ export default function GlobalSettings() {
   };
 
   const handleSave = () => {
-    toast({ title: "Settings saved", description: "Configuration has been updated successfully." });
+    const changes = computeChanges(savedState, currentSnapshot);
+    if (changes.length === 0) {
+      toast({ title: "No changes to save", description: "All settings are already up to date." });
+      return;
+    }
+    setSaveConfirmChanges(changes);
+    setShowSaveConfirm(true);
+  };
+
+  const handleConfirmSave = () => {
+    setSavedState(currentSnapshot);
+    setShowSaveConfirm(false);
+    toast({ title: "Settings saved", description: `${saveConfirmChanges.length} change${saveConfirmChanges.length !== 1 ? "s" : ""} saved successfully.` });
   };
 
   // Get current currency based on entity scope
@@ -1217,7 +1406,7 @@ export default function GlobalSettings() {
             {menuItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => setActiveSection(item.id)}
+                onClick={() => handleSectionChange(item.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors text-left ${
                   activeSection === item.id
                     ? "bg-primary text-primary-foreground"
@@ -1622,7 +1811,19 @@ export default function GlobalSettings() {
                       <InfoTooltip content="What happens when posting to a closed fiscal period." />
                     </Label>
                     <div className="flex items-center gap-2">
-                      <Select value={closedPeriodAction} onValueChange={setClosedPeriodAction}>
+                      <Select value={closedPeriodAction} onValueChange={(val) => {
+                        triggerCritical({
+                          title: "Change Closed Period Action?",
+                          description: val === "block"
+                            ? "Switching to \"Block / Error\" means any invoice dated in a closed fiscal period will be rejected immediately and require manual correction."
+                            : "Switching to \"Auto-Move\" means invoices will silently be re-dated to the first day of the next open period.",
+                          impact: val === "block"
+                            ? "AP staff will need to manually re-date or correct any invoice posted to a closed period."
+                            : "Invoices may be posted with a different date than the original invoice. Ensure this complies with your accounting policy.",
+                          confirmLabel: "Apply Change",
+                          onConfirm: () => setClosedPeriodAction(val),
+                        });
+                      }}>
                         <SelectTrigger className="w-[280px]" data-testid="select-closed-period-action">
                           <SelectValue />
                         </SelectTrigger>
@@ -2237,7 +2438,20 @@ export default function GlobalSettings() {
                       <Switch 
                         id="safety-nets-toggle"
                         checked={safetyNetsEnabled} 
-                        onCheckedChange={setSafetyNetsEnabled}
+                        onCheckedChange={(val) => {
+                          if (!val) {
+                            triggerCritical({
+                              title: "Disable Auto-Approval Safety Nets?",
+                              description: "Safety Nets act as a circuit breaker for autonomous AI approvals. Disabling them removes all daily caps on autonomous invoice processing.",
+                              impact: "AI agents will be able to auto-approve an unlimited number and cumulative value of invoices with no circuit breaker. This significantly increases financial exposure.",
+                              confirmLabel: "Yes, Disable Safety Nets",
+                              isDestructive: true,
+                              onConfirm: () => setSafetyNetsEnabled(false),
+                            });
+                          } else {
+                            setSafetyNetsEnabled(true);
+                          }
+                        }}
                         data-testid="switch-safety-nets-enabled"
                       />
                     </div>
@@ -2398,7 +2612,24 @@ export default function GlobalSettings() {
                         Block Self-Approval
                         <InfoTooltip content="Prevent users from approving invoices they created or submitted (SoD compliance)." />
                       </Label>
-                      <Switch checked={blockSelfApproval} onCheckedChange={setBlockSelfApproval} data-testid="switch-self-approval" />
+                      <Switch
+                        checked={blockSelfApproval}
+                        onCheckedChange={(val) => {
+                          if (!val) {
+                            triggerCritical({
+                              title: "Disable Block Self-Approval?",
+                              description: "Block Self-Approval is a key Segregation of Duties (SoD) control. Disabling it will allow users to approve invoices they personally created or submitted.",
+                              impact: "Users will be able to self-approve their own invoices. This may violate SoD compliance requirements and internal audit policies.",
+                              confirmLabel: "Yes, Disable Self-Approval Block",
+                              isDestructive: true,
+                              onConfirm: () => setBlockSelfApproval(false),
+                            });
+                          } else {
+                            setBlockSelfApproval(true);
+                          }
+                        }}
+                        data-testid="switch-self-approval"
+                      />
                     </div>
 
                     <div className="flex items-center gap-3">
@@ -2574,7 +2805,20 @@ export default function GlobalSettings() {
                       <Checkbox
                         id="restart-amount"
                         checked={restartOnAmountIncrease}
-                        onCheckedChange={(checked) => setRestartOnAmountIncrease(checked as boolean)}
+                        onCheckedChange={(checked) => {
+                          if (!checked) {
+                            triggerCritical({
+                              title: "Disable Restart on Amount Increase?",
+                              description: "When disabled, approval chains will NOT restart if the invoice total increases beyond the threshold during processing.",
+                              impact: "Approvers may have approved a lower amount, but the final posted amount could be significantly higher without re-review.",
+                              confirmLabel: "Yes, Disable",
+                              isDestructive: true,
+                              onConfirm: () => setRestartOnAmountIncrease(false),
+                            });
+                          } else {
+                            setRestartOnAmountIncrease(true);
+                          }
+                        }}
                         data-testid="checkbox-restart-amount"
                       />
                       <Label htmlFor="restart-amount" className="text-sm cursor-pointer">
@@ -2597,7 +2841,20 @@ export default function GlobalSettings() {
                       <Checkbox
                         id="restart-coding"
                         checked={restartOnCodingChange}
-                        onCheckedChange={(checked) => setRestartOnCodingChange(checked as boolean)}
+                        onCheckedChange={(checked) => {
+                          if (!checked) {
+                            triggerCritical({
+                              title: "Disable Restart on Coding Change?",
+                              description: "When disabled, the approval chain will NOT restart if the GL Account or Cost Center is modified after an approval has already been given.",
+                              impact: "Approvers who approved the original coding will not be notified of changes. The invoice may be posted to a different account than what was reviewed.",
+                              confirmLabel: "Yes, Disable",
+                              isDestructive: true,
+                              onConfirm: () => setRestartOnCodingChange(false),
+                            });
+                          } else {
+                            setRestartOnCodingChange(true);
+                          }
+                        }}
                         data-testid="checkbox-restart-coding"
                       />
                       <Label htmlFor="restart-coding" className="text-sm cursor-pointer">
@@ -2609,7 +2866,20 @@ export default function GlobalSettings() {
                       <Checkbox
                         id="restart-supplier"
                         checked={restartOnSupplierChange}
-                        onCheckedChange={(checked) => setRestartOnSupplierChange(checked as boolean)}
+                        onCheckedChange={(checked) => {
+                          if (!checked) {
+                            triggerCritical({
+                              title: "Disable Restart on Supplier Change?",
+                              description: "When disabled, the approval chain will NOT restart if the supplier on an invoice is changed during processing.",
+                              impact: "Approvers who reviewed the original supplier will not re-review the invoice. Payments could be directed to a different supplier than what was approved — a potential fraud vector.",
+                              confirmLabel: "Yes, Disable",
+                              isDestructive: true,
+                              onConfirm: () => setRestartOnSupplierChange(false),
+                            });
+                          } else {
+                            setRestartOnSupplierChange(true);
+                          }
+                        }}
                         data-testid="checkbox-restart-supplier"
                       />
                       <Label htmlFor="restart-supplier" className="text-sm cursor-pointer">
@@ -2880,6 +3150,162 @@ export default function GlobalSettings() {
           )}
         </div>
       </div>
+
+      {/* ─── Save Confirmation Modal ──────────────────────────────────────────── */}
+      <Dialog open={showSaveConfirm} onOpenChange={setShowSaveConfirm}>
+        <DialogContent className="max-w-lg" data-testid="dialog-save-confirm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Save className="h-5 w-5 text-primary" />
+              Confirm Settings Changes
+            </DialogTitle>
+            <DialogDescription>
+              Review the following {saveConfirmChanges.length} change{saveConfirmChanges.length !== 1 ? "s" : ""} before saving. These will take effect immediately across the platform.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="max-h-72 overflow-y-auto space-y-1 my-2 pr-1">
+            {/* Group by section */}
+            {Array.from(new Set(saveConfirmChanges.map(c => c.section))).map(section => (
+              <div key={section}>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1 py-1.5">{section}</p>
+                {saveConfirmChanges.filter(c => c.section === section).map((change, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex items-start gap-3 px-3 py-2 rounded-md mb-1 ${change.isCritical ? "bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800" : "bg-muted/40"}`}
+                    data-testid={`change-row-${idx}`}
+                  >
+                    {change.isCritical && <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium">{change.label}</p>
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        <span className="text-xs font-mono bg-background px-1.5 py-0.5 rounded border line-through text-muted-foreground">{change.from}</span>
+                        <span className="text-xs text-muted-foreground">→</span>
+                        <span className="text-xs font-mono bg-background px-1.5 py-0.5 rounded border text-foreground font-medium">{change.to}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          {saveConfirmChanges.some(c => c.isCritical) && (
+            <div className="flex items-start gap-2 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-md border border-amber-200 dark:border-amber-800">
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-700 dark:text-amber-300">
+                <span className="font-semibold">High-impact changes detected.</span> One or more of the changes above will immediately affect approval workflows, financial controls, or compliance posture.
+              </p>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowSaveConfirm(false)} data-testid="button-cancel-save">
+              Cancel
+            </Button>
+            <Button onClick={handleConfirmSave} data-testid="button-confirm-save">
+              <Save className="h-4 w-4 mr-2" />
+              Save {saveConfirmChanges.length} Change{saveConfirmChanges.length !== 1 ? "s" : ""}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Unsaved Changes on Section Switch ───────────────────────────────── */}
+      <Dialog open={showUnsavedDialog} onOpenChange={setShowUnsavedDialog}>
+        <DialogContent className="max-w-sm" data-testid="dialog-unsaved-changes">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              Unsaved Changes
+            </DialogTitle>
+            <DialogDescription>
+              You have unsaved changes in the current section. What would you like to do?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowUnsavedDialog(false);
+                setPendingSectionId(null);
+              }}
+              data-testid="button-unsaved-cancel"
+            >
+              Keep Editing
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                resetToSaved();
+                if (pendingSectionId) setActiveSection(pendingSectionId);
+                setShowUnsavedDialog(false);
+                setPendingSectionId(null);
+              }}
+              data-testid="button-unsaved-discard"
+            >
+              Discard Changes
+            </Button>
+            <Button
+              onClick={() => {
+                handleConfirmSave();
+                if (pendingSectionId) setActiveSection(pendingSectionId);
+                setShowUnsavedDialog(false);
+                setPendingSectionId(null);
+              }}
+              data-testid="button-unsaved-save"
+            >
+              Save &amp; Switch
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Critical Field Warning Dialog ───────────────────────────────────── */}
+      <Dialog open={showCriticalDialog} onOpenChange={(open) => { if (!open) setShowCriticalDialog(false); }}>
+        <DialogContent className="max-w-md" data-testid="dialog-critical-field">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              {criticalPending?.title}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="space-y-3 pt-1">
+                <p className="text-sm text-muted-foreground">{criticalPending?.description}</p>
+                {criticalPending?.impact && (
+                  <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <p className="text-xs text-amber-700 dark:text-amber-300">
+                      <span className="font-semibold">Impact: </span>{criticalPending.impact}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowCriticalDialog(false)}
+              data-testid="button-critical-cancel"
+            >
+              Cancel
+            </Button>
+            <Button
+              variant={criticalPending?.isDestructive ? "destructive" : "default"}
+              onClick={() => {
+                criticalPending?.onConfirm();
+                setShowCriticalDialog(false);
+                setCriticalPending(null);
+              }}
+              data-testid="button-critical-confirm"
+            >
+              {criticalPending?.confirmLabel}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
