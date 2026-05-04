@@ -18,3 +18,9 @@ id = "hwlRKlazbin9LNCU4_VA7"
 uri = "file://JIRA/PRD/ALEVATE_AP_PRODUCT_PROMPT.md"
 type = "text"
 title = "Alevate AP — Product Brainstorming Prompt"
+
+[[outputs]]
+id = "c_fPx330Ln0kvYdcFaomT"
+uri = "file://JIRA/Epic/JIRA_EPIC_GlobalSettings.md"
+type = "text"
+title = "JIRA_EPIC_GlobalSettings.md — v2.0"

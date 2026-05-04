@@ -25,7 +25,7 @@ Today, AP configuration is fragmented — AI processing behaviour, approval thre
 
 With Global Settings, an AP Administrator opens one page, selects a legal entity scope (or the global default), and configures every operational parameter from AI autonomy level to jurisdiction tax mappings. Any change to AI Processing Mode surfaces a confirmation dialog that explicitly lists which capabilities will be activated, deactivated, and which protections always remain active — eliminating accidental misconfiguration. Every change, across every tab, is automatically written to an immutable Audit Trail, providing a complete compliance record without any manual logging.
 
-Before any save is committed, the platform presents a grouped summary of all pending changes (old value → new value per field), and for high-impact fields it issues an additional targeted warning so administrators consciously acknowledge the downstream consequences of each change.
+Before any save is committed, the platform presents a grouped summary of all pending changes (old value to new value per field), and for high-impact fields it issues an additional targeted warning so administrators consciously acknowledge the downstream consequences of each change.
 
 ---
 
@@ -35,7 +35,7 @@ Before any save is committed, the platform presents a grouped summary of all pen
 
 1. Users can select one of three AI processing modes — **Rules Only**, **AI Assisted**, or **AI Agents** — from a three-card selector. Each card displays what features become active, inactive, and which System Safety Nets remain always-on.
 2. The system shall present a transition confirmation dialog before applying any AI mode change. The dialog must list: (a) features being deactivated, (b) features being activated, and (c) always-on protections — requiring explicit confirmation before the change takes effect.
-3. When **AI Agents** mode is active, users can configure a **Confidence Threshold** (50–99%) via a labelled slider. Invoices with AI confidence above this threshold are processed autonomously; below it, they route to human review.
+3. When **AI Agents** mode is active, users can configure a **Confidence Threshold** (50-99%) via a labelled slider. Invoices with AI confidence above this threshold are processed autonomously; below it, they route to human review.
 4. The system shall display eight **System Safety Nets** (including duplicate payment blocking, sanctions screening, fraud flag enforcement, and SOX compliance controls) as always-active in all modes. These controls cannot be disabled from this page.
 5. Users can scope all settings to a **specific legal entity** or to the **Global Default** using the entity selector. Entity-level settings that are not explicitly set shall inherit the corresponding global value. An info banner shall indicate which entity is being configured when not in global scope.
 
@@ -55,8 +55,8 @@ Before any save is committed, the platform presents a grouped summary of all pen
 8. Users can configure the **Closed Period Action**:
    - **Auto-Move to Next Open Period**: exposes a secondary "Move To" option (First Day of Next Open Period or Current System Date) and displays a contextual note about accrual impact.
    - **Block / Error**: requires users to designate a resolution assignee (AP Manager role, Controller role, or a specific named user). The assignee field is mandatory when Block is selected.
-9. Users can set a **Back-Posting Window** (0–30 days) allowing invoices to post to a recently closed period within the grace period.
-10. Users can configure the **Fiscal Year Variant** (Jan–Dec, Apr–Mar, Jul–Jun) and generate 12 fiscal periods for a selected year. The generated periods display start date, end date, pending invoice count, and total posted value. Users can toggle individual periods between **Open** and **Closed** status. Editing a period's start or end date shall auto-correct adjacent periods to maintain date continuity.
+9. Users can set a **Back-Posting Window** (0-30 days) allowing invoices to post to a recently closed period within the grace period.
+10. Users can configure the **Fiscal Year Variant** (Jan-Dec, Apr-Mar, Jul-Jun) and generate 12 fiscal periods for a selected year. The generated periods display start date, end date, pending invoice count, and total posted value. Users can toggle individual periods between **Open** and **Closed** status. Editing a period's start or end date shall auto-correct adjacent periods to maintain date continuity.
 11. Users can define **Jurisdiction Tax Mapping** rules, each consisting of a Supplier Country, Ship-To Country, Province/State (optional), Default Tax Code, and Rate. The tax code dropdown shall be dynamically populated based on the selected Ship-To Country. Users can add new rows and delete existing rows. These mappings are used as a fallback only when no invoice-level, PO-level, or allocation-rule tax code is present.
 
 ---
@@ -77,14 +77,14 @@ Before any save is committed, the platform presents a grouped summary of all pen
 
 14. Users can configure the following approval behaviour controls:
     - **Block Self-Approval** — toggle (default: enabled) that prevents a user from approving any invoice they submitted, enforcing Separation of Duties (SoD) compliance.
-    - **Approval Timeout** — number of days (1–30) an approver has to act before the timeout action is triggered.
-    - **Approval Reminder** — number of days before the timeout (1–30) at which reminder notifications are sent. Reminders fire at 50% and 75% of the timeout period.
+    - **Approval Timeout** — number of days (1-30) an approver has to act before the timeout action is triggered.
+    - **Approval Reminder** — number of days before the timeout (1-30) at which reminder notifications are sent. Reminders fire at 50% and 75% of the timeout period.
     - **Action on Timeout** — what happens when an approval times out: Escalate to Manager, Notify Specific User, Notify Specific Role, or Notify Admin. If a specific user or role is selected, a picker control appears to designate the recipient.
 
 #### Restart Approvals Policy
 
 15. Users can define the conditions under which an invoice's approval workflow restarts from the beginning after modification:
-    - **Total Amount Increases by More Than X%** — checkbox + percentage threshold input (1–100%). When enabled and the invoice amount increases beyond the threshold after approval has started, the full workflow restarts.
+    - **Total Amount Increases by More Than X%** — checkbox + percentage threshold input (1-100%). When enabled and the invoice amount increases beyond the threshold after approval has started, the full workflow restarts.
     - **GL Account or Cost Center is Modified** — checkbox. When enabled, any change to the coding allocation triggers a full approval restart.
     - **Supplier is Modified** — checkbox. When enabled, changing the vendor on an in-flight invoice triggers a full approval restart.
     - The threshold percentage input is disabled when its checkbox is unchecked.
@@ -104,13 +104,13 @@ Before any save is committed, the platform presents a grouped summary of all pen
 
 19. The page shall track all unsaved changes in real time by maintaining a snapshot of the last saved state alongside the current live state. A dirty flag shall be derived automatically from the diff of these two snapshots.
 
-20. **Save Confirmation Modal** — when the user clicks Save and there are pending changes, a modal (`dialog-save-confirm`) shall appear before any change is committed. The modal shall:
+20. **Save Confirmation Modal** — when the user clicks Save and there are pending changes, a modal (dialog-save-confirm) shall appear before any change is committed. The modal shall:
     - List every changed field grouped by settings section.
     - Show the old value and new value for each changed field.
     - Require the user to click "Confirm & Save" to apply changes, or "Cancel" to return to editing.
     - If no changes are pending, clicking Save shall bypass the modal and display an "Already up to date" inline banner instead.
 
-21. **Critical Field Warnings** — before the save-confirmation modal appears, the system shall intercept saves that include changes to any of the following six high-impact fields and display a targeted warning dialog (`dialog-critical-field`) for each one:
+21. **Critical Field Warnings** — before the save-confirmation modal appears, the system shall intercept saves that include changes to any of the following six high-impact fields and display a targeted warning dialog (dialog-critical-field) for each one:
 
     | Field | Risk |
     |-------|------|
@@ -123,7 +123,7 @@ Before any save is committed, the platform presents a grouped summary of all pen
 
     If multiple critical fields are changed simultaneously, each warning dialog is shown in sequence. Cancelling any warning dialog aborts the entire save.
 
-22. **Unsaved Changes Guard** — when the user attempts to navigate to a different settings section while there are unsaved changes, a guard dialog (`dialog-unsaved-changes`) shall appear offering three choices:
+22. **Unsaved Changes Guard** — when the user attempts to navigate to a different settings section while there are unsaved changes, a guard dialog (dialog-unsaved-changes) shall appear offering three choices:
     - **Keep Editing** — dismiss the dialog and remain on the current section.
     - **Discard Changes** — revert all unsaved changes to the last saved state and navigate to the intended section.
     - **Save & Switch** — trigger the full save flow (including critical field warnings and the save-confirmation modal), then navigate to the intended section on success.
@@ -188,7 +188,7 @@ Before any save is committed, the platform presents a grouped summary of all pen
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
 | 1.0 | Mar 2026 | Product Team | Initial Epic — General & AI, Posting & Tax Controls, Approval Governance (DoA + Exception Routing + Block Self-Approval), Audit Trail |
-| 2.0 | May 2026 | Product Team | Added System Defaults (Req 6), Auto-Approval Safety Nets (Req 13), General Approval Policies (Req 14), Restart Approvals Policy (Req 15). Added Save & Change Management section (Reqs 19–23): Save Confirmation Modal, Critical Field Warnings (6 fields), Unsaved Changes Guard, Inline Save Success Banner. Acceptance criteria expanded from 15 to 28. Removed "Operational KPIs & Targets" from out-of-scope (now in scope via functional spec). |
+| 2.0 | May 2026 | Product Team | Added System Defaults (Req 6), Auto-Approval Safety Nets (Req 13), General Approval Policies (Req 14), Restart Approvals Policy (Req 15). Added Save & Change Management section (Reqs 19-23): Save Confirmation Modal, Critical Field Warnings (6 fields), Unsaved Changes Guard, Inline Save Success Banner. Acceptance criteria expanded from 15 to 28. |
 
 ---
 
