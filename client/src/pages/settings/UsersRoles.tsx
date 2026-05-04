@@ -2119,7 +2119,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "USER SETTINGS",
     items: [
       { id: "user-management", label: "User Management", icon: Users },
-      { id: "roles-permissions", label: "Roles & Access Control", icon: Shield },
+      { id: "roles-permissions", label: "Roles & Permissions", icon: Shield },
       { id: "groups", label: "Groups", icon: Users2 },
     ],
   },
