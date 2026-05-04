@@ -3,8 +3,8 @@
 ## Document Information
 | Attribute | Value |
 |-----------|-------|
-| Version | 4.0 |
-| Last Updated | March 10, 2026 |
+| Version | 5.0 |
+| Last Updated | May 4, 2026 |
 | Status | Production |
 | Owner | AP Automation Product Team |
 
@@ -99,6 +99,164 @@ When a non-global entity is selected, an info banner appears:
 **Active State**: Selected item has `bg-primary text-primary-foreground` with ChevronRight icon. Inactive items use `hover-elevate` class.
 
 **data-testid pattern**: `nav-{sectionId}` (e.g., `nav-general`, `nav-financial`)
+
+---
+
+## 2.5 Change Tracking Architecture
+
+The page maintains two parallel state snapshots to detect and display pending changes:
+
+| Object | Type | Description |
+|--------|------|-------------|
+| `savedState` | `SettingsSnapshot` | Last persisted version of all tracked fields. Initialized from component defaults and updated on every successful save. |
+| `currentSnapshot` | `SettingsSnapshot` | Computed inline on every render from live React state. |
+| `isDirty` | `boolean` | `true` when `computeChanges(savedState, currentSnapshot).length > 0`. Drives guard dialogs and Save button state. |
+
+**`FIELD_META` array** defines every tracked field with:
+- `key` — property name on `SettingsSnapshot`
+- `label` — human-readable display name
+- `section` — nav section the field belongs to (used for grouping in the save modal)
+
+**`computeChanges(saved, current)`** diffs the two snapshots and returns an array of change objects:
+
+```typescript
+interface SettingsChange {
+  field: string;       // key from FIELD_META
+  label: string;       // display label
+  section: string;     // section name (e.g. "Approval Governance")
+  oldValue: string;    // formatted saved value
+  newValue: string;    // formatted current value
+}
+```
+
+**`resetToSaved()`** calls every individual setter to revert all tracked fields back to `savedState` values, fully restoring the UI to the last saved state without a page reload.
+
+---
+
+## 2.6 Save Confirmation Modal
+
+**data-testid**: `dialog-save-confirm`
+
+Triggered when the user clicks **Save** and `isDirty === true`. Lists all pending changes grouped by section before committing them.
+
+### 2.6.1 Modal Structure
+
+| Element | Description |
+|---------|-------------|
+| Title | "Confirm Settings Changes" |
+| Subtitle | "Review the following changes before saving. These changes will affect system-wide behavior." |
+| Change Groups | One group per affected section, headed by section icon + section name + change count badge |
+| Change Rows | Field label \| Old Value (muted, with "→" arrow) \| New Value (semibold) |
+| Footer | Cancel (`button-cancel-save`) + Confirm & Save (`button-confirm-save`) |
+
+### 2.6.2 Section Icons in Modal
+
+| Section | Icon |
+|---------|------|
+| General & AI | Settings |
+| Posting & Tax Controls | DollarSign |
+| Approval Governance | ShieldCheck |
+| Operational KPIs & Targets | Target |
+
+### 2.6.3 Behavior
+
+- If `isDirty === false`, clicking Save bypasses the modal entirely and shows the "Already up to date" banner directly.
+- Clicking **Cancel** closes the modal; no changes are applied.
+- Clicking **Confirm & Save** applies all changes by updating `savedState` to the current snapshot, then triggers the inline success banner.
+
+---
+
+## 2.7 Critical Field Warning Dialogs
+
+**data-testid**: `dialog-critical-field`
+
+Six fields are designated "critical". When a save is initiated and any of these fields has changed, a pre-save warning dialog fires **before** the save-confirmation modal, one field at a time.
+
+### 2.7.1 Critical Fields
+
+| Field Key | Label | Warning Focus |
+|-----------|-------|---------------|
+| `closedPeriodAction` | Closed Period Action | Downstream posting behavior; affects all invoices hitting closed periods |
+| `blockSelfApproval` | Block Self-Approval | SoD compliance; disabling may violate audit requirements |
+| `safetyNetsEnabled` | Auto-Approval Safety Nets | Disabling allows unlimited autonomous AI approvals without circuit-breaker protection |
+| `restartOnAmountIncrease` | Restart on Amount Increase | Disabling means approval chains are not re-triggered on invoice amount changes |
+| `restartOnCodingChange` | Restart on Coding Change | Disabling means approval chains are not re-triggered on GL/cost-center edits |
+| `restartOnSupplierChange` | Restart on Supplier Change | Disabling means approval chains are not re-triggered when vendor is modified |
+
+### 2.7.2 Dialog Flow
+
+```
+User clicks Save
+  └─ computeChanges() runs
+       └─ If critical fields changed → queue them
+            └─ Show dialog-critical-field for first queued field
+                 ├─ Cancel  → abort entire save (no changes applied)
+                 └─ Proceed → advance to next critical field (if any)
+                              └─ All critical fields acknowledged
+                                   └─ Show dialog-save-confirm (full change list)
+                                        └─ Confirm → apply + show banner
+```
+
+### 2.7.3 Dialog Footer
+
+| Button | data-testid | Action |
+|--------|-------------|--------|
+| Cancel | `button-cancel-critical` | Aborts save entirely |
+| Confirm Change | `button-confirm-critical` | Acknowledges this critical field; advances to next |
+
+---
+
+## 2.8 Unsaved Changes Guard
+
+**data-testid**: `dialog-unsaved-changes`
+
+Triggered when the user clicks a **navigation section item** while `isDirty === true`. Prevents accidental data loss when switching sections mid-edit.
+
+### 2.8.1 Modal Structure
+
+| Element | Description |
+|---------|-------------|
+| Title | "Unsaved Changes" |
+| Body | "You have unsaved changes in **[Current Section Name]**. What would you like to do?" |
+| Keep Editing | Dismisses dialog; user remains on current section (`button-keep-editing`) |
+| Discard Changes | Calls `resetToSaved()`, then navigates to the target section (`button-discard-changes`) |
+| Save & Switch | Opens the save-confirmation modal flow; navigates to target section after a successful save (`button-save-and-switch`) |
+
+### 2.8.2 Key Behaviors
+
+- The dialog stores the **intended target section** in a `pendingNavSection` state variable so that after Save & Switch the navigation resolves correctly.
+- **Discard Changes** is fully reversible only within the same session before any subsequent save — once discarded, the previous unsaved values are gone.
+- **Save & Switch** respects the full critical-field warning flow before displaying the save-confirmation modal.
+
+---
+
+## 2.9 Inline Save Success Banner
+
+Replaces the previous bottom-right toast notification. Renders between the page header row and the entity scope info notice, spanning the full content width.
+
+### 2.9.1 Trigger Conditions
+
+| Scenario | Background Color | Icon | Primary Message | Secondary Message |
+|----------|-----------------|------|-----------------|-------------------|
+| Changes saved (count ≥ 1) | `hsl(152 52% 44%)` — medium green | CheckCircle2 | "Settings saved" | "N changes applied across [Section Name(s)]" |
+| Save with no pending changes | `hsl(215 20% 40%)` — muted slate | Info | "Already up to date" | "No changes were detected." |
+
+### 2.9.2 Banner Elements
+
+| Element | data-testid | Description |
+|---------|-------------|-------------|
+| Container | `banner-save-success` | Full-width, `rounded-md`, white text, `relative overflow-hidden` |
+| Status icon | — | CheckCircle2 (green scenario) or Info (no-change scenario) |
+| Primary text | — | Bold save result label |
+| Secondary text | — | Change count and affected sections summary |
+| Dismiss button | `button-dismiss-banner` | Ghost icon button (X); dismisses immediately |
+| Progress bar | — | Absolutely positioned bottom strip, `bg-white/40`, depletes from 100 % → 0 % over 5 seconds via CSS animation |
+
+### 2.9.3 Auto-Dismiss Behavior
+
+- Banner auto-dismisses after **5 seconds** via a `useRef`-stored `setTimeout`.
+- Timer is cleared on: manual dismiss click, component unmount, or a new save action that replaces the banner.
+- State: `saveBanner: { message, sections, count } | null` — set to `null` on dismiss.
 
 ---
 
@@ -1183,6 +1341,7 @@ The following state variables exist in the component but are NOT currently rende
 | 2.1 | Jan 2026 | Product Team | Documentation refinements |
 | 3.0 | Mar 2026 | Product Team | Complete spec rewrite from live UI. Added: shared state architecture (SettingsContext), mode transition confirmation dialog details, all data-testid attributes, TypeScript interfaces, complete state variable listing, entity-scoped fiscal periods, reusable component documentation, unused state tracking, detailed mock data, validation rules |
 | 4.0 | Mar 2026 | Product Team | Added Beta labels documentation for AI Assisted and AI Agents modes. Documented Settings landing page (5 cards, Master Data card removed). Updated section numbering. |
+| 5.0 | May 2026 | Product Team | Added Sections 2.5–2.9: Change Tracking Architecture, Save Confirmation Modal (dialog-save-confirm), Critical Field Warning Dialogs (dialog-critical-field, 6 high-impact fields), Unsaved Changes Guard (dialog-unsaved-changes with Keep Editing / Discard Changes / Save & Switch), and Inline Save Success Banner (replaces bottom-right toast; medium green `hsl(152 52% 44%)`, 5-second auto-dismiss with depleting progress bar). Confirmed and cross-referenced existing Sections 4.2 (System Defaults), 6.3 (General Approval Policies), and 6.4 (Restart Approvals Policy). Updated validation error messages table. |
 
 ---
 
