@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -928,6 +928,16 @@ export default function GlobalSettings() {
   const [pendingSectionId, setPendingSectionId] = useState<SettingsSection | null>(null);
   const [showCriticalDialog, setShowCriticalDialog] = useState(false);
   const [criticalPending, setCriticalPending] = useState<CriticalFieldPending | null>(null);
+  const [saveBanner, setSaveBanner] = useState<{ message: string; sections: string[]; count: number } | null>(null);
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (saveBanner) {
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setSaveBanner(null), 5000);
+    }
+    return () => { if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current); };
+  }, [saveBanner]);
 
   const currentSnapshot: SettingsSnapshot = {
     baseCurrency, timezone, dateFormat, dataRetention,
@@ -1300,7 +1310,7 @@ export default function GlobalSettings() {
   const handleSave = () => {
     const changes = computeChanges(savedState, currentSnapshot);
     if (changes.length === 0) {
-      toast({ title: "No changes to save", description: "All settings are already up to date." });
+      setSaveBanner({ message: "Already up to date", sections: [], count: 0 });
       return;
     }
     setSaveConfirmChanges(changes);
@@ -1308,9 +1318,10 @@ export default function GlobalSettings() {
   };
 
   const handleConfirmSave = () => {
+    const sections = Array.from(new Set(saveConfirmChanges.map(c => c.section)));
     setSavedState(currentSnapshot);
     setShowSaveConfirm(false);
-    toast({ title: "Settings saved", description: `${saveConfirmChanges.length} change${saveConfirmChanges.length !== 1 ? "s" : ""} saved successfully.` });
+    setSaveBanner({ message: "Settings saved", sections, count: saveConfirmChanges.length });
   };
 
   // Get current currency based on entity scope
@@ -1390,6 +1401,40 @@ export default function GlobalSettings() {
           </Button>
         </div>
       </div>
+
+      {/* ─── Save Success Banner ──────────────────────────────────────────────── */}
+      {saveBanner && (
+        <div
+          className="relative overflow-hidden flex items-center gap-3 px-4 py-3 rounded-md text-white"
+          style={{ background: saveBanner.count === 0 ? "hsl(215 20% 40%)" : "hsl(152 60% 35%)" }}
+          data-testid="banner-save-success"
+        >
+          <CheckCircle2 className="h-5 w-5 shrink-0 opacity-90" />
+          <div className="flex-1 min-w-0">
+            <p className="font-medium text-sm leading-tight">{saveBanner.message}</p>
+            {saveBanner.count > 0 && (
+              <p className="text-xs opacity-80 mt-0.5">
+                {saveBanner.count} change{saveBanner.count !== 1 ? "s" : ""} applied
+                {saveBanner.sections.length > 0 && ` across ${saveBanner.sections.join(", ")}`}
+              </p>
+            )}
+          </div>
+          <button
+            onClick={() => setSaveBanner(null)}
+            className="shrink-0 p-1 rounded opacity-70 hover:opacity-100 transition-opacity"
+            data-testid="button-dismiss-banner"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          {/* Auto-dismiss progress bar */}
+          <span
+            className="absolute bottom-0 left-0 h-0.5 bg-white/40"
+            style={{ animation: "shrink-width 5s linear forwards" }}
+          />
+          <style>{`@keyframes shrink-width { from { width: 100%; } to { width: 0%; } }`}</style>
+        </div>
+      )}
 
       {entityScope !== "global" && (
         <div className="flex items-center gap-2 p-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-md">
