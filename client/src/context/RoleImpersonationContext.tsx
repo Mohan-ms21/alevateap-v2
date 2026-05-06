@@ -37,9 +37,9 @@ export interface MockUser {
 // ─── Mock Users per Role ─────────────────────────────────────────────────────
 export const MOCK_USERS: Record<SystemRole, MockUser> = {
   Admin: {
-    name: "James Thompson",
-    email: "james.thompson@company.com",
-    initials: "JT",
+    name: "Mohanraja Sivakumar",
+    email: "mohanraja.sivakumar@serrala.com",
+    initials: "MS",
     department: "IT",
     entityScope: ["Global"],
     erpScope: ["All ERPs"],
