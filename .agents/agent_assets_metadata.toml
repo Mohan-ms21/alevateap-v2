@@ -30,3 +30,9 @@ id = "trRepuzlp6ntwdwVS-keb"
 uri = "file://JIRA/PRD/JIRA_PRD_GlobalSettings.md"
 type = "text"
 title = "PRD — Global Settings (Alevate AP v2.0)"
+
+[[outputs]]
+id = "P2pw1iSUGuhkisX3gvqss"
+uri = "file://docs/FIELD_SETTINGS_DICTIONARY.md"
+type = "text"
+title = "Field Settings Dictionary — Alevate AP v2.0"
