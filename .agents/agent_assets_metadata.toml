@@ -24,3 +24,9 @@ id = "c_fPx330Ln0kvYdcFaomT"
 uri = "file://JIRA/Epic/JIRA_EPIC_GlobalSettings.md"
 type = "text"
 title = "JIRA_EPIC_GlobalSettings.md — v2.0"
+
+[[outputs]]
+id = "trRepuzlp6ntwdwVS-keb"
+uri = "file://JIRA/PRD/JIRA_PRD_GlobalSettings.md"
+type = "text"
+title = "PRD — Global Settings (Alevate AP v2.0)"
