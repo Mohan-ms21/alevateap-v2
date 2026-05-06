@@ -1,0 +1,188 @@
+Update the Alevate AP v2.0 Field Settings UX based on product review feedback.
+
+Current issue:
+The page currently shows Save Changes and Discard Changes twice:
+1. In the top-right header next to Configure For scope selector
+2. Inside the yellow unsaved-changes banner
+
+Also, the Field description column is too narrow and the text is not fully visible.
+
+Business context:
+Field Settings is an enterprise configuration page. Changes can affect invoice review, approval, posting, and audit behavior. The UX should be clear, non-redundant, and auditable. Users should always know when changes are pending, but primary save/discard actions should appear in one consistent location only.
+
+====================================================
+1. Remove duplicate Save / Discard actions
+====================================================
+
+Keep the primary actions only in the top-right page header next to the scope selector.
+
+Top-right header should show:
+- Configure for: Global (Default)
+- Discard Changes
+- Save Changes
+
+Behavior:
+- When there are no unsaved changes:
+  - Save Changes disabled
+  - Discard Changes disabled or hidden
+- When there are unsaved changes:
+  - Save Changes enabled
+  - Discard Changes enabled
+
+Update the yellow unsaved-changes banner to be informational only.
+
+Banner should show:
+“You have unsaved field setting changes. 1 change pending.”
+
+Only show one secondary action in the banner:
+- Review Changes
+
+Remove these buttons from the banner:
+- Discard
+- Save Changes
+
+The banner should not duplicate the primary page actions.
+
+====================================================
+2. Improve Field Description column
+====================================================
+
+Rename column header:
+From: Field description
+To: Description
+
+Make the Description column wider.
+
+Allow description text to wrap to 2 lines before truncating.
+
+Use CSS behavior similar to:
+- max 2 lines
+- line clamp / ellipsis
+- full text available on hover
+
+Add tooltip/popover on hover or info icon click showing:
+- Full description
+- Example value, if available
+- Notes, if available
+
+Example:
+For Supplier Tax Registration Number, show:
+“Supplier VAT/GST/TIN/EIN/local tax registration number used for tax validation and compliance checks.”
+
+====================================================
+3. Improve column layout
+====================================================
+
+Adjust table column widths so the page is easier to read.
+
+Recommended order:
+- Display Name
+- Field Name
+- Type
+- Requirement
+- Visibility
+- Max Length
+- Description
+- Actions
+
+Recommended approximate width behavior:
+- Display Name: medium
+- Field Name: medium
+- Type: medium
+- Requirement: medium
+- Visibility: medium
+- Max Length: narrow
+- Description: widest flexible column
+- Actions: narrow
+
+The Description column should receive remaining flexible space.
+
+If the screen width is limited, allow horizontal scrolling rather than making Description unreadable.
+
+====================================================
+4. Make read-only system field types look read-only
+====================================================
+
+For system fields, the Type column should not look like an editable input.
+
+Replace disabled input-style boxes with read-only badges/chips.
+
+Examples:
+- Text
+- Boolean
+- Date
+- Currency Amount
+- Lookup
+- Tax Code Lookup
+- User Lookup
+
+For lookup fields, show:
+Primary chip: Lookup type
+Secondary helper text below: lookup source
+
+Example:
+Tax Code
+Type chip: Tax Code Lookup
+Subtext: Tax Code Master
+
+Tax Country
+Type chip: Lookup
+Subtext: Country Master
+
+Tax Jurisdiction
+Type chip: Lookup
+Subtext: Jurisdiction Master
+
+====================================================
+5. Requirement display behavior
+====================================================
+
+Requirement column should remain readable and compact.
+
+Show values as badges:
+- System Required
+- Always Required
+- Cond. Required
+- Optional
+
+Use “Cond. Required” in the table for space, but show “Conditionally Required” in tooltip/detail view.
+
+If a field has a configured condition, show small helper text under Display Name or Requirement:
+“Condition managed by invoice type”
+or
+“Required when Document Type = Credit Note”
+
+====================================================
+6. Visibility column cleanup
+====================================================
+
+Keep only:
+- Invoice Detail
+- Approver View
+
+Make the checkboxes compact and aligned.
+
+Do not allow visibility controls to make row height unnecessarily large.
+
+If both are checked, optionally display as chips:
+- Invoice Detail
+- Approver View
+
+If only Invoice Detail is checked:
+- Invoice Detail
+
+====================================================
+7. Acceptance criteria
+====================================================
+
+- Save Changes and Discard Changes appear only once in the top-right header.
+- Unsaved changes banner only shows message and Review Changes.
+- Field description column is renamed to Description.
+- Description text supports 2-line wrapping.
+- Full description is available on hover or info icon click.
+- Description column has enough width to be useful.
+- System field Type values look read-only, not like editable input fields.
+- Lookup fields show lookup type and lookup source clearly.
+- Requirement values are compact and readable.
+- Visibility column is compact and does not unnecessarily increase row height.
+- Existing Save Changes, Review Changes modal, audit log, and unsaved changes behavior should continue to work.

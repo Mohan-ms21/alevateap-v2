@@ -273,10 +273,10 @@ const TypeBadge = ({ type }: { type: SystemFieldType | CustomFieldType }) => {
   const isSys = type === "system-generated";
   return (
     <span className={cn(
-      "inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border font-medium whitespace-nowrap",
-      isSys ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700" :
-      isLookup ? "bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400 border-violet-200 dark:border-violet-800" :
-      "bg-transparent text-muted-foreground border-border"
+      "inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded font-medium whitespace-nowrap",
+      isSys ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400" :
+      isLookup ? "bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" :
+      "bg-muted text-muted-foreground"
     )}>
       {isLookup && <Database className="h-2.5 w-2.5" />}
       {TYPE_LABELS[type as SystemFieldType] || CUSTOM_TYPE_LABELS[type as CustomFieldType] || type}
@@ -498,8 +498,19 @@ export default function FieldSettings() {
         <TableCell className="text-xs text-muted-foreground">
           {field.maxLength ? field.maxLength : "—"}
         </TableCell>
-        <TableCell className="max-w-[180px]">
-          <span className="text-xs text-muted-foreground truncate block" title={field.helpText}>{field.helpText || "—"}</span>
+        <TableCell className="min-w-[260px]">
+          {field.helpText ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="text-xs text-muted-foreground line-clamp-2 cursor-default block">{field.helpText}</span>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-[360px]">
+                <p className="text-xs leading-relaxed">{field.helpText}</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <span className="text-xs text-muted-foreground">—</span>
+          )}
         </TableCell>
         <TableCell className="text-right">
           <Button variant="ghost" size="icon" onClick={() => { setSelectedField(field); setShowDetailDialog(true); }} data-testid={`button-view-${field.id}`}>
@@ -522,8 +533,8 @@ export default function FieldSettings() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"></TableHead>
-                <TableHead className="min-w-[200px]">Display Name</TableHead>
-                <TableHead className="min-w-[160px]">
+                <TableHead className="min-w-[180px] w-[180px]">Display Name</TableHead>
+                <TableHead className="min-w-[150px] w-[150px]">
                   <div className="flex items-center gap-1.5">
                     Field Name
                     <Tooltip>
@@ -532,9 +543,9 @@ export default function FieldSettings() {
                     </Tooltip>
                   </div>
                 </TableHead>
-                <TableHead className="min-w-[140px]">Type</TableHead>
-                <TableHead className="min-w-[160px]">Requirement</TableHead>
-                <TableHead className="min-w-[130px]">
+                <TableHead className="min-w-[140px] w-[140px]">Type</TableHead>
+                <TableHead className="min-w-[150px] w-[150px]">Requirement</TableHead>
+                <TableHead className="min-w-[120px] w-[120px]">
                   <div className="flex items-center gap-1.5">
                     Visibility
                     <Tooltip>
@@ -543,9 +554,9 @@ export default function FieldSettings() {
                     </Tooltip>
                   </div>
                 </TableHead>
-                <TableHead className="w-20">Max Length</TableHead>
-                <TableHead className="min-w-[180px]">Field description</TableHead>
-                <TableHead className="w-16 text-right">Actions</TableHead>
+                <TableHead className="w-20 shrink-0">Max Len</TableHead>
+                <TableHead className="min-w-[260px]">Description</TableHead>
+                <TableHead className="w-16 text-right shrink-0">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -618,8 +629,6 @@ export default function FieldSettings() {
             <Button size="sm" variant="outline" className="border-amber-400 dark:border-amber-700 text-amber-800 dark:text-amber-300" onClick={() => setShowReviewModal(true)} data-testid="button-review-changes">
               Review Changes
             </Button>
-            <Button size="sm" variant="ghost" onClick={handleDiscard} data-testid="button-discard-bar">Discard</Button>
-            <Button size="sm" onClick={() => setShowReviewModal(true)} data-testid="button-save-bar">Save Changes</Button>
           </div>
         </div>
       )}
@@ -696,8 +705,8 @@ export default function FieldSettings() {
                         <TableHead className="min-w-[150px]">Requirement</TableHead>
                         <TableHead className="min-w-[120px]">Visibility</TableHead>
                         <TableHead className="w-24">Max Length</TableHead>
-                        <TableHead className="min-w-[160px]">Field description</TableHead>
-                        <TableHead className="w-20 text-right">Actions</TableHead>
+                        <TableHead className="min-w-[260px]">Description</TableHead>
+                        <TableHead className="w-16 text-right shrink-0">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -725,7 +734,20 @@ export default function FieldSettings() {
                             </div>
                           </TableCell>
                           <TableCell className="text-xs text-muted-foreground">{cf.maxLength ?? "—"}</TableCell>
-                          <TableCell className="max-w-[160px]"><span className="text-xs text-muted-foreground truncate block">{cf.helpText || "—"}</span></TableCell>
+                          <TableCell className="min-w-[260px]">
+                            {cf.helpText ? (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="text-xs text-muted-foreground line-clamp-2 cursor-default block">{cf.helpText}</span>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[360px]">
+                                  <p className="text-xs leading-relaxed">{cf.helpText}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
                           <TableCell className="text-right">
                             <Button variant="ghost" size="icon" onClick={() => handleDeleteCustomField(cf.id)} data-testid={`button-delete-custom-${cf.id}`}>
                               <Trash2 className="h-4 w-4 text-destructive" />
