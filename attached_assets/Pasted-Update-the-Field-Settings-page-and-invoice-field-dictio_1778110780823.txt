@@ -1,0 +1,128 @@
+Update the Field Settings page and invoice field dictionary with the following changes.
+
+Business context:
+Alevate AP v2.0 is a multi-ERP enterprise AP automation platform. Field Settings controls invoice field behavior, visibility, requirement type, lookup type, and field metadata. Validation outcomes remain in Data Quality Rules. The field dictionary must support global AP use cases across North America, EMEA, DACH, and APAC.
+
+1. Add Route Code as a standard invoice header field.
+
+Field definition:
+- Display Name: Route Code
+- Field Name: route_code
+- Object: Header
+- Type: Lookup / Single Select
+- Requirement: Optional by default
+- Requirement Type: Conditionally Required only if customer uses route-based invoice workflows
+- Visibility: Invoice Detail = Yes, Approver View = Optional
+- Max Length: 50
+- Help Text: Internal routing code used to direct invoices to the correct AP queue, facility, department, approval path, or operational owner.
+- Notes: Common in healthcare, public sector, retail, shared services, and legacy ERP routing models.
+
+2. Add Express Invoice as a standard invoice header field.
+
+Field definition:
+- Display Name: Express Invoice
+- Field Name: express_invoice
+- Object: Header
+- Type: Boolean
+- Values: Yes, No
+- Default: No
+- Requirement: Optional
+- Visibility: Invoice Detail = Yes, Approver View = Yes
+- Help Text: Indicates that the invoice requires expedited handling due to urgency, discount risk, supplier escalation, late-payment risk, or business priority.
+- UI behavior: When true, show an “Express” badge on Invoice List and Invoice Detail.
+
+Optional future field:
+- Express Reason
+- Field Name: express_reason
+- Type: Single Select
+- Values: Payment due today, Early payment discount at risk, Supplier escalation, Critical vendor, Manual priority, Other
+
+3. Update Other Charges model.
+
+Support both header-level and line-level other charges.
+
+Header-level Other Charges:
+Keep the existing Other Charges tab in Invoice Detail.
+Represent each charge as a row with:
+- Charge Type
+- Description
+- Amount
+- Tax Code
+- GL Account
+- Cost Center
+- Allocation Method
+- Allocation Status
+
+Charge Type values:
+- Shipping
+- Handling
+- Freight
+- Packaging
+- Environmental Fee
+- Fuel Surcharge
+- Miscellaneous
+- Discount
+- Other
+
+Line-level Other Charges:
+Do not create separate duplicate shipping/handling/misc fields at the line level.
+Instead, support these values in Line Type:
+- Item
+- Service
+- Freight
+- Handling
+- Tax
+- Discount
+- Credit
+- Miscellaneous
+
+Add help text:
+“Header-level Other Charges apply to the whole invoice and may be allocated or prorated. Line-level charges are represented as invoice lines using Line Type.”
+
+4. Keep both Tax Country and Tax Jurisdiction in the Tax Fields tab.
+
+Tax Country:
+- Field Name: tax_country
+- Type: Lookup / Single Select
+- Requirement: Optional or Conditionally Required when tax applies
+- Visibility: Invoice Detail = Yes, Approver View = Optional
+- Help Text: Country whose tax regime applies to this invoice or tax line.
+
+Tax Jurisdiction:
+- Field Name: tax_jurisdiction
+- Type: Lookup
+- Requirement: Optional by default; Conditionally Required when ERP/tax configuration requires jurisdiction-level tax handling
+- Visibility: Invoice Detail = Yes, Approver View = Optional
+- Help Text: Specific state, province, region, city, or local tax authority used for tax calculation or ERP posting.
+
+Tooltip:
+“Tax Country identifies the country tax regime. Tax Jurisdiction identifies the specific state, province, region, city, or local tax authority used for tax calculation or ERP posting.”
+
+Examples:
+- Tax Country = US, Tax Jurisdiction = US-TX-Dallas
+- Tax Country = CA, Tax Jurisdiction = CA-ON
+- Tax Country = DE, Tax Jurisdiction may be blank or DE depending on ERP configuration
+
+5. Update Reverse Charge field definition.
+
+Reverse Charge:
+- Field Name: reverse_charge
+- Object: Tax Fields
+- Type: Boolean
+- Values: Yes, No
+- Default: No
+- Requirement: Optional by default; Conditionally Required when tax code or local tax configuration requires it
+- Visibility: Invoice Detail = Yes, Approver View = Optional
+- Help Text: Indicates that the buyer is responsible for self-accounting for tax instead of the supplier charging tax on the invoice.
+- Notes: Common in VAT/GST regimes and cross-border B2B transactions.
+- Behavior: Usually derived from tax code, supplier country, buyer country, or ERP tax configuration. Manual override should be permission-controlled.
+
+6. Acceptance criteria:
+- Route Code appears in Header Fields.
+- Express Invoice appears in Header Fields.
+- Express Invoice displays as a badge when true.
+- Other Charges supports header-level rows and line-level charge types.
+- No duplicate fixed fields such as Shipping Amount Header and Shipping Amount Line are created.
+- Tax Fields tab includes Tax Country and Tax Jurisdiction with clear tooltips.
+- Reverse Charge has clear Boolean values and help text.
+- Existing Field Settings behavior remains: Requirement Type, Visibility, Max Length, Lookup Types, Save Changes, Review Changes, and Audit Log.
