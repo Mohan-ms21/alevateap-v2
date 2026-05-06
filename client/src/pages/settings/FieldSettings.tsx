@@ -1,817 +1,980 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
-import { Plus, GripVertical, Pencil, Trash2, Info, Lock, FileText, List, HelpCircle, Globe, Building2, CheckCircle2, Circle } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
+import SettingsBreadcrumb from "@/components/SettingsBreadcrumb";
+import {
+  Plus, Lock, FileText, List, HelpCircle, Globe, Building2,
+  Info, AlertTriangle, ReceiptText, RotateCcw, Save, X,
+  Database, Trash2, Archive, Eye, ShieldAlert, Settings2, ChevronDown,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { RuleCategory, RULE_CATEGORIES } from "@/types/settings";
 
-const toSnakeCase = (str: string): string => {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s_]/g, "")
-    .replace(/\s+/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
-};
+// ─── Types ────────────────────────────────────────────────────────────────────
 
-const getTypeLabel = (type: string): string => {
-  const labels: Record<string, string> = {
-    text: "Text",
-    number: "Number",
-    date: "Date",
-    select: "Single Select",
-    multiselect: "Multi-Select",
-    currency: "Currency",
-    textarea: "Text Area",
-  };
-  return labels[type] || type;
-};
+type RequirementType = "system-required" | "always-required" | "conditionally-required" | "optional";
 
-interface Field {
+type SystemFieldType =
+  | "text" | "textarea" | "number" | "date" | "currency" | "boolean"
+  | "select" | "multiselect"
+  | "lookup" | "user-lookup" | "supplier-lookup" | "po-lookup"
+  | "tax-code-lookup" | "gl-account-lookup" | "cost-center-lookup"
+  | "wbs-lookup" | "system-generated";
+
+type CustomFieldType = "text" | "textarea" | "number" | "date" | "currency" | "boolean" | "select" | "multiselect";
+type CustomFieldObject = "header" | "line" | "tax";
+
+interface SystemField {
   id: string;
   name: string;
   label: string;
-  type: "text" | "number" | "date" | "select" | "multiselect" | "currency" | "textarea";
-  required: boolean;
-  hidden: boolean;
-  aiExtractable: boolean;
-  isSystem: boolean;
-  helpText?: string;
-  dropdownOptions?: string[];
-  textValidation?: "none" | "numeric" | "alphanumeric";
+  fieldType: SystemFieldType;
+  defaultRequirement: RequirementType;
+  defaultVisibilityInvoiceDetail: boolean;
+  defaultVisibilityApproverView: boolean;
   maxLength?: number;
-  dateConstraint?: "any" | "past" | "future";
-  dateFormat?: string;
-  availableRuleTypes?: RuleCategory[];
+  helpText?: string;
+  isEditable: boolean;
+  isSensitive?: boolean;
+  lookupSource?: string;
+  canEditRequirement: boolean;
+  canEditVisibility: boolean;
+  conditionalNote?: string;
 }
 
-const standardHeaderFields: Field[] = [
-  { id: "h1", name: "source", label: "Source", type: "select", required: true, hidden: false, aiExtractable: false, isSystem: true, helpText: "Invoice ingestion source" },
-  { id: "h2", name: "invoice_type", label: "Invoice Type", type: "select", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Type of invoice document" },
-  { id: "h3", name: "invoice_number", label: "Invoice Number", type: "text", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Unique invoice identifier from the supplier" },
-  { id: "h4", name: "credit_note_number", label: "Credit Note Number", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Applicable for Credit Note documents only" },
-  { id: "h5", name: "credit_reason", label: "Credit Reason", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Reason for credit note issuance" },
-  { id: "h6", name: "supplier_name", label: "Supplier Name", type: "select", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Name of the vendor/supplier" },
-  { id: "h7", name: "supplier_id", label: "Supplier ID", type: "text", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Unique supplier identifier" },
-  { id: "h8", name: "invoice_date", label: "Invoice Date", type: "date", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Date on the invoice document" },
-  { id: "h9", name: "received_date", label: "Received Date", type: "date", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Date invoice was received" },
-  { id: "h10", name: "posting_date", label: "Posting Date", type: "date", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Date for ERP posting" },
-  { id: "h11", name: "due_date", label: "Due Date", type: "date", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Payment due date" },
-  { id: "h12", name: "currency", label: "Currency", type: "select", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "ISO currency code" },
-  { id: "h13", name: "total_net_amount", label: "Total Net Amount", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Invoice amount before tax" },
-  { id: "h14", name: "tax_amount", label: "Tax Amount", type: "currency", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Total tax amount" },
-  { id: "h15", name: "total_gross_amount", label: "Total Gross Amount", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Invoice amount including tax" },
-  { id: "h16", name: "po_number", label: "PO Number", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Link to Purchase Order if applicable" },
-  { id: "h17", name: "contract_reference", label: "Contract Reference", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Associated contract number" },
-  { id: "h18", name: "payment_terms", label: "Payment Terms", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Payment terms lookup" },
-  { id: "h19", name: "current_assignee", label: "Current Assignee", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "User assigned to process invoice" },
-  { id: "h20", name: "supplier_vat_id", label: "Supplier VAT ID", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Supplier's VAT registration number" },
-  { id: "h21", name: "iban", label: "IBAN", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "International Bank Account Number" },
-  { id: "h22", name: "delivery_note", label: "Delivery Note", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference number" },
-  { id: "h23", name: "posted_document", label: "Posted Document", type: "text", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "ERP document number after posting" },
-];
-
-const standardLineFields: Field[] = [
-  { id: "l1", name: "line_type", label: "Line Type", type: "select", required: true, hidden: false, aiExtractable: false, isSystem: true, helpText: "Type of line item" },
-  { id: "l2", name: "description", label: "Description", type: "text", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Line item description from invoice" },
-  { id: "l3", name: "quantity", label: "Quantity", type: "number", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Quantity of items" },
-  { id: "l4", name: "uom", label: "UOM (Unit of Measure)", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Unit of measure lookup" },
-  { id: "l5", name: "unit_price", label: "Unit Price", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Price per unit" },
-  { id: "l6", name: "tax", label: "Tax", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Tax code lookup" },
-  { id: "l7", name: "line_amount", label: "Line Amount", type: "currency", required: true, hidden: false, aiExtractable: true, isSystem: true, helpText: "Total amount for line" },
-  { id: "l8", name: "gl_account", label: "GL Account", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "General Ledger account for coding" },
-  { id: "l9", name: "cost_center", label: "Cost Center", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Cost center lookup" },
-  { id: "l10", name: "project_wbs_code", label: "Project / WBS Code", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: true, helpText: "Project or WBS element lookup" },
-  { id: "l11", name: "po_number", label: "PO Number", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Purchase Order reference" },
-  { id: "l12", name: "po_line_reference", label: "PO Line Reference", type: "number", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "PO line number" },
-  { id: "l13", name: "grn_reference", label: "GRN Reference", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Goods Receipt Note reference" },
-  { id: "l14", name: "delivery_note", label: "Delivery Note", type: "text", required: false, hidden: false, aiExtractable: true, isSystem: true, helpText: "Delivery note reference" },
-];
-
-const initialCustomHeaderFields: Field[] = [
-  { id: "ch1", name: "project_code", label: "Project Code", type: "select", required: false, hidden: false, aiExtractable: true, isSystem: false, helpText: "Select the primary project for this invoice" },
-  { id: "ch2", name: "department", label: "Department", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false },
-  { id: "ch3", name: "internal_notes", label: "Internal Notes", type: "textarea", required: false, hidden: false, aiExtractable: false, isSystem: false, helpText: "Notes visible only to AP team" },
-];
-
-const initialCustomLineFields: Field[] = [
-  { id: "cl1", name: "wbs_element", label: "WBS Element", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false, helpText: "Work Breakdown Structure element" },
-  { id: "cl2", name: "profit_center", label: "Profit Center", type: "select", required: false, hidden: false, aiExtractable: false, isSystem: false },
-];
-
-interface Entity {
+interface CustomField {
   id: string;
   name: string;
-  type: "global" | "company_code";
+  label: string;
+  fieldType: CustomFieldType;
+  object: CustomFieldObject;
+  requirementType: RequirementType;
+  visibilityInvoiceDetail: boolean;
+  visibilityApproverView: boolean;
+  maxLength?: number;
+  helpText?: string;
+  dropdownOptions?: string[];
+  availableRuleTypes?: RuleCategory[];
+  isActive: boolean;
 }
 
-const availableEntities: Entity[] = [
-  { id: "global", name: "Global (Default)", type: "global" },
-  { id: "1000", name: "1000 - US Operations", type: "company_code" },
-  { id: "2000", name: "2000 - Europe Operations", type: "company_code" },
-  { id: "3000", name: "3000 - APAC Operations", type: "company_code" },
-  { id: "4000", name: "4000 - Latin America", type: "company_code" },
+interface FieldConfig {
+  requirementType: RequirementType;
+  visibilityInvoiceDetail: boolean;
+  visibilityApproverView: boolean;
+}
+type FieldConfigMap = Record<string, FieldConfig>;
+
+interface FieldChange {
+  fieldId: string;
+  fieldLabel: string;
+  fieldName: string;
+  setting: string;
+  settingLabel: string;
+  before: string;
+  after: string;
+  isHighImpact: boolean;
+}
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+
+const TYPE_LABELS: Record<SystemFieldType, string> = {
+  text: "Text", textarea: "Text Area", number: "Number", date: "Date",
+  currency: "Currency", boolean: "Boolean", select: "Single Select",
+  multiselect: "Multi-Select", lookup: "Lookup", "user-lookup": "User Lookup",
+  "supplier-lookup": "Supplier Lookup", "po-lookup": "PO Lookup",
+  "tax-code-lookup": "Tax Code Lookup", "gl-account-lookup": "GL Account Lookup",
+  "cost-center-lookup": "Cost Center Lookup", "wbs-lookup": "WBS Lookup",
+  "system-generated": "System",
+};
+
+const REQUIREMENT_LABELS: Record<RequirementType, string> = {
+  "system-required": "System Required",
+  "always-required": "Always Required",
+  "conditionally-required": "Cond. Required",
+  "optional": "Optional",
+};
+
+const CUSTOM_TYPE_LABELS: Record<CustomFieldType, string> = {
+  text: "Text", textarea: "Text Area", number: "Number", date: "Date",
+  currency: "Currency", boolean: "Boolean", select: "Single Select", multiselect: "Multi-Select",
+};
+
+const PAYMENT_TAX_FIELDS = new Set([
+  "iban", "tax_amount", "total_gross_amount", "total_net_amount",
+  "payment_method", "payment_terms", "tax_code", "supplier_tax_registration_number",
+  "buyer_tax_registration_number", "withholding_tax_code", "withholding_tax_amount",
+]);
+
+const isLookupType = (type: SystemFieldType) =>
+  ["lookup", "user-lookup", "supplier-lookup", "po-lookup", "tax-code-lookup",
+    "gl-account-lookup", "cost-center-lookup", "wbs-lookup"].includes(type);
+
+const isHighImpactChange = (fieldName: string, setting: string): boolean => {
+  if (setting === "requirementType") return true;
+  if (setting === "visibilityInvoiceDetail") return true;
+  if (setting === "maxLength") return true;
+  if (setting === "visibilityApproverView" && PAYMENT_TAX_FIELDS.has(fieldName)) return true;
+  return false;
+};
+
+// ─── Field Data ───────────────────────────────────────────────────────────────
+
+const HEADER_SYSTEM_FIELDS: SystemField[] = [
+  { id: "h1", name: "source", label: "Source", fieldType: "system-generated", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: false, canEditRequirement: false, canEditVisibility: false, helpText: "Invoice ingestion source: Email, Supplier Portal, EDI, E-Invoice, Manual, Scanned" },
+  { id: "h2", name: "document_type", label: "Document Type", fieldType: "select", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "PO Invoice, Non-PO Invoice, Down Payment, Recurring Invoice, Credit Note, Debit Note" },
+  { id: "h3", name: "invoice_number", label: "Invoice Number", fieldType: "text", maxLength: 50, defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "Unique invoice identifier from the supplier" },
+  { id: "h4", name: "credit_note_number", label: "Credit Note Number", fieldType: "text", maxLength: 50, defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Credit note reference number", conditionalNote: "Required when Document Type = Credit Note" },
+  { id: "h5", name: "credit_reason", label: "Credit Reason", fieldType: "text", maxLength: 255, defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Reason for credit note issuance", conditionalNote: "Required when Document Type = Credit Note" },
+  { id: "h6", name: "supplier_name", label: "Supplier Name", fieldType: "supplier-lookup", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, lookupSource: "Supplier Master", helpText: "Vendor/supplier registered in the system" },
+  { id: "h7", name: "supplier_id", label: "Supplier ID", fieldType: "supplier-lookup", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: false, canEditRequirement: false, canEditVisibility: true, lookupSource: "Supplier Master", helpText: "ERP supplier/vendor identifier" },
+  { id: "h8", name: "invoice_date", label: "Invoice Date", fieldType: "date", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "Date printed on the invoice document" },
+  { id: "h9", name: "received_date", label: "Received Date", fieldType: "system-generated", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "System-stamped date when invoice was received" },
+  { id: "h10", name: "posting_date", label: "Posting Date", fieldType: "date", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Date used for ERP posting. Configured in Global Settings → Posting & Tax Controls" },
+  { id: "h11", name: "due_date", label: "Due Date", fieldType: "date", defaultRequirement: "always-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: false, helpText: "Payment due date derived from payment terms" },
+  { id: "h12", name: "currency", label: "Currency", fieldType: "select", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "ISO 4217 currency code for the invoice" },
+  { id: "h13", name: "total_net_amount", label: "Total Net Amount", fieldType: "currency", defaultRequirement: "always-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: false, helpText: "Invoice amount before tax" },
+  { id: "h14", name: "tax_amount", label: "Tax Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Total tax amount on the invoice" },
+  { id: "h15", name: "total_gross_amount", label: "Total Gross Amount", fieldType: "currency", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "Invoice total including tax" },
+  { id: "h16", name: "po_number", label: "PO Number", fieldType: "po-lookup", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Purchase Order", helpText: "Header-level Purchase Order reference", conditionalNote: "Required when Document Type = PO Invoice" },
+  { id: "h17", name: "contract_reference", label: "Contract Reference", fieldType: "text", maxLength: 100, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Associated contract number" },
+  { id: "h18", name: "payment_terms", label: "Payment Terms", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Payment Terms Master", helpText: "Payment terms derived from supplier or PO" },
+  { id: "h19", name: "payment_method", label: "Payment Method", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Payment Method Master", helpText: "Payment method: ACH, Wire, Check, SEPA, etc." },
+  { id: "h20", name: "current_assignee", label: "Current Assignee", fieldType: "user-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: false, canEditVisibility: true, lookupSource: "User Directory", helpText: "User currently assigned to process this invoice" },
+  { id: "h21", name: "supplier_tax_registration_number", label: "Supplier Tax Registration Number", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Supplier VAT/GST/TIN/EIN/local tax registration number" },
+  { id: "h22", name: "iban", label: "IBAN", fieldType: "text", maxLength: 34, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: false, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, isSensitive: true, helpText: "International Bank Account Number — masked unless user has reveal permission" },
+  { id: "h23", name: "delivery_note", label: "Delivery Note", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Delivery note reference number" },
+  { id: "h24", name: "erp_document_number", label: "ERP Document Number", fieldType: "system-generated", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "ERP document number returned after successful posting" },
+  { id: "h25", name: "entity", label: "Entity", fieldType: "lookup", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: false, lookupSource: "Entity Master", helpText: "Legal entity / company code for invoice processing" },
+  { id: "h26", name: "erp_system", label: "ERP System", fieldType: "system-generated", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "Connected ERP system for this invoice" },
+  { id: "h27", name: "buyer", label: "Buyer", fieldType: "user-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "User Directory", helpText: "Buyer associated with the PO or procurement request" },
+  { id: "h28", name: "requester", label: "Requester", fieldType: "user-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "User Directory", helpText: "Requester who initiated the purchase or service" },
+  { id: "h29", name: "payment_block", label: "Payment Block", fieldType: "system-generated", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "Indicates whether invoice or supplier is blocked for payment/posting" },
+  { id: "h30", name: "exception_status", label: "Exception Status", fieldType: "system-generated", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "Current exception state of the invoice" },
+  { id: "h31", name: "processing_status", label: "Processing Status", fieldType: "system-generated", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: false, helpText: "Current processing stage of the invoice in the workflow" },
 ];
 
+const LINE_SYSTEM_FIELDS: SystemField[] = [
+  { id: "l1", name: "line_number", label: "Line Number", fieldType: "system-generated", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: false, helpText: "Auto-assigned line sequence number" },
+  { id: "l2", name: "line_type", label: "Line Type", fieldType: "select", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "Item, Service, Freight, Handling, Tax, Discount, Credit, Miscellaneous" },
+  { id: "l3", name: "description", label: "Description", fieldType: "text", maxLength: 500, defaultRequirement: "always-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: false, helpText: "Line item description from supplier invoice" },
+  { id: "l4", name: "quantity", label: "Quantity", fieldType: "number", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, conditionalNote: "Required for goods/material line types", helpText: "Quantity of items or units" },
+  { id: "l5", name: "uom", label: "UOM", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Unit of Measure Master", helpText: "Unit of measure" },
+  { id: "l6", name: "unit_price", label: "Unit Price", fieldType: "currency", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: false, conditionalNote: "Required when Quantity is populated", helpText: "Price per unit" },
+  { id: "l7", name: "line_net_amount", label: "Line Net Amount", fieldType: "currency", defaultRequirement: "always-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: false, helpText: "Line total before tax" },
+  { id: "l8", name: "line_tax_amount", label: "Line Tax Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Tax amount for this line" },
+  { id: "l9", name: "line_gross_amount", label: "Line Gross Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Line total including tax" },
+  { id: "l10", name: "tax_code", label: "Tax Code", fieldType: "tax-code-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Tax Code Master", helpText: "Tax code for this line" },
+  { id: "l11", name: "gl_account", label: "GL Account", fieldType: "gl-account-lookup", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "GL Account Master", conditionalNote: "Required for non-PO/coded lines", helpText: "General Ledger account for cost allocation" },
+  { id: "l12", name: "cost_center", label: "Cost Center", fieldType: "cost-center-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Cost Center Master", helpText: "Cost center for expenditure allocation" },
+  { id: "l13", name: "profit_center", label: "Profit Center", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Profit Center Master", helpText: "Profit center for revenue/cost reporting" },
+  { id: "l14", name: "wbs_project_code", label: "WBS / Project Code", fieldType: "wbs-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "WBS / Project Master", helpText: "Work Breakdown Structure element or project code" },
+  { id: "l15", name: "internal_order", label: "Internal Order", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Internal Order Master", helpText: "Internal order for cost object allocation" },
+  { id: "l16", name: "po_number", label: "PO Number", fieldType: "po-lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Purchase Order", helpText: "Line-level Purchase Order reference" },
+  { id: "l17", name: "po_line_number", label: "PO Line Number", fieldType: "number", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Purchase Order line number for PO matching" },
+  { id: "l18", name: "goods_receipt_number", label: "Goods Receipt Number", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "GRN reference for 3-way match (PO → GRN → Invoice)" },
+  { id: "l19", name: "delivery_note", label: "Delivery Note", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Delivery note reference for this line" },
+  { id: "l20", name: "material_number", label: "Material Number", fieldType: "lookup", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Material Master", helpText: "Material number for PO/material matching" },
+  { id: "l21", name: "supplier_part_number", label: "Supplier Part Number", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Supplier's part number for cross-reference matching" },
+  { id: "l22", name: "match_status", label: "Match Status", fieldType: "system-generated", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "PO/GRN/Contract matching result for this line" },
+  { id: "l23", name: "variance_type", label: "Variance Type", fieldType: "system-generated", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "Type of variance detected: Price, Quantity, Tax, etc." },
+  { id: "l24", name: "variance_amount", label: "Variance Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: false, canEditRequirement: false, canEditVisibility: true, helpText: "Calculated variance between invoice and PO/GRN values" },
+  { id: "l25", name: "allocation_percentage", label: "Allocation Percentage", fieldType: "number", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Percentage allocation for split coding" },
+  { id: "l26", name: "allocation_amount", label: "Allocation Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Calculated allocation amount for split coding" },
+];
+
+const TAX_SYSTEM_FIELDS: SystemField[] = [
+  { id: "t1", name: "supplier_tax_registration_number", label: "Supplier Tax Registration Number", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Supplier VAT/GST/TIN/EIN/local tax registration number" },
+  { id: "t2", name: "buyer_tax_registration_number", label: "Buyer Tax Registration Number", fieldType: "text", maxLength: 50, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Buyer company VAT/GST/TIN registration number" },
+  { id: "t3", name: "tax_country", label: "Tax Country", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Country Master", helpText: "Country for tax determination" },
+  { id: "t4", name: "tax_jurisdiction", label: "Tax Jurisdiction", fieldType: "lookup", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Jurisdiction Master", helpText: "Tax jurisdiction for state/province tax determination" },
+  { id: "t5", name: "tax_code", label: "Tax Code", fieldType: "tax-code-lookup", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Tax Code Master", conditionalNote: "Required when tax is applicable", helpText: "Invoice-level tax code" },
+  { id: "t6", name: "tax_rate", label: "Tax Rate", fieldType: "number", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Tax rate percentage applied to the taxable base" },
+  { id: "t7", name: "tax_base_amount", label: "Tax Base Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Taxable base amount before tax is applied" },
+  { id: "t8", name: "tax_amount", label: "Tax Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Total tax amount at invoice level" },
+  { id: "t9", name: "tax_determination_date", label: "Tax Determination Date", fieldType: "date", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Date used for tax rate lookup and jurisdiction determination" },
+  { id: "t10", name: "reverse_charge", label: "Reverse Charge", fieldType: "boolean", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Reverse charge mechanism applies — buyer accounts for tax" },
+  { id: "t11", name: "withholding_tax_applicable", label: "Withholding Tax Applicable", fieldType: "boolean", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Indicates whether withholding tax applies to this invoice" },
+  { id: "t12", name: "withholding_tax_type", label: "Withholding Tax Type", fieldType: "lookup", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "WHT Type Master", conditionalNote: "Required when Withholding Tax Applicable = Yes", helpText: "WHT type code from ERP configuration" },
+  { id: "t13", name: "withholding_tax_code", label: "Withholding Tax Code", fieldType: "lookup", defaultRequirement: "conditionally-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "WHT Code Master", conditionalNote: "Required when Withholding Tax Applicable = Yes", helpText: "WHT code determining the deduction rate" },
+  { id: "t14", name: "withholding_tax_base_amount", label: "WHT Base Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Amount subject to withholding tax deduction" },
+  { id: "t15", name: "withholding_tax_amount", label: "WHT Amount", fieldType: "currency", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Calculated withholding tax deduction amount" },
+];
+
+const ALL_SYSTEM_FIELDS = [...HEADER_SYSTEM_FIELDS, ...LINE_SYSTEM_FIELDS, ...TAX_SYSTEM_FIELDS];
+
+const availableEntities = [
+  { id: "global", name: "Global (Default)", type: "global" as const },
+  { id: "1000", name: "1000 - US Operations", type: "company_code" as const },
+  { id: "2000", name: "2000 - Europe Operations", type: "company_code" as const },
+  { id: "3000", name: "3000 - APAC Operations", type: "company_code" as const },
+  { id: "4000", name: "4000 - Latin America", type: "company_code" as const },
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const initConfigs = (fields: SystemField[]): FieldConfigMap =>
+  Object.fromEntries(fields.map(f => [f.id, {
+    requirementType: f.defaultRequirement,
+    visibilityInvoiceDetail: f.defaultVisibilityInvoiceDetail,
+    visibilityApproverView: f.defaultVisibilityApproverView,
+  }]));
+
+const computeChanges = (fields: SystemField[], current: FieldConfigMap, saved: FieldConfigMap): FieldChange[] => {
+  const changes: FieldChange[] = [];
+  for (const f of fields) {
+    const c = current[f.id]; const s = saved[f.id];
+    if (!c || !s) continue;
+    if (c.requirementType !== s.requirementType) changes.push({ fieldId: f.id, fieldLabel: f.label, fieldName: f.name, setting: "requirementType", settingLabel: "Requirement", before: REQUIREMENT_LABELS[s.requirementType], after: REQUIREMENT_LABELS[c.requirementType], isHighImpact: isHighImpactChange(f.name, "requirementType") });
+    if (c.visibilityInvoiceDetail !== s.visibilityInvoiceDetail) changes.push({ fieldId: f.id, fieldLabel: f.label, fieldName: f.name, setting: "visibilityInvoiceDetail", settingLabel: "Invoice Detail Visibility", before: s.visibilityInvoiceDetail ? "Visible" : "Hidden", after: c.visibilityInvoiceDetail ? "Visible" : "Hidden", isHighImpact: isHighImpactChange(f.name, "visibilityInvoiceDetail") });
+    if (c.visibilityApproverView !== s.visibilityApproverView) changes.push({ fieldId: f.id, fieldLabel: f.label, fieldName: f.name, setting: "visibilityApproverView", settingLabel: "Approver View Visibility", before: s.visibilityApproverView ? "Visible" : "Hidden", after: c.visibilityApproverView ? "Visible" : "Hidden", isHighImpact: isHighImpactChange(f.name, "visibilityApproverView") });
+  }
+  return changes;
+};
+
+const toSnakeCase = (str: string) =>
+  str.toLowerCase().trim().replace(/[^a-z0-9\s_]/g, "").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+const RequirementBadge = ({ type, locked }: { type: RequirementType; locked?: boolean }) => {
+  const cfg: Record<RequirementType, { label: string; cls: string }> = {
+    "system-required": { label: "System Required", cls: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border border-rose-200 dark:border-rose-800" },
+    "always-required": { label: "Always Required", cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800" },
+    "conditionally-required": { label: "Cond. Required", cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800" },
+    "optional": { label: "Optional", cls: "bg-muted text-muted-foreground border border-border" },
+  };
+  const { label, cls } = cfg[type];
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${cls}`}>
+      {locked && <Lock className="h-2.5 w-2.5" />}
+      {label}
+    </span>
+  );
+};
+
+const TypeBadge = ({ type }: { type: SystemFieldType | CustomFieldType }) => {
+  const isLookup = isLookupType(type as SystemFieldType);
+  const isSys = type === "system-generated";
+  return (
+    <span className={cn(
+      "inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded border font-medium whitespace-nowrap",
+      isSys ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700" :
+      isLookup ? "bg-violet-50 text-violet-700 dark:bg-violet-900/20 dark:text-violet-400 border-violet-200 dark:border-violet-800" :
+      "bg-transparent text-muted-foreground border-border"
+    )}>
+      {isLookup && <Database className="h-2.5 w-2.5" />}
+      {TYPE_LABELS[type as SystemFieldType] || CUSTOM_TYPE_LABELS[type as CustomFieldType] || type}
+    </span>
+  );
+};
+
+// ─── Main Component ───────────────────────────────────────────────────────────
+
 export default function FieldSettings() {
+  const { toast } = useToast();
+
+  // Field configs (mutable settings for system fields)
+  const [fieldConfigs, setFieldConfigs] = useState<FieldConfigMap>(() => initConfigs(ALL_SYSTEM_FIELDS));
+  const [savedFieldConfigs, setSavedFieldConfigs] = useState<FieldConfigMap>(() => initConfigs(ALL_SYSTEM_FIELDS));
+
+  // Custom fields
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+
+  // UI state
   const [activeTab, setActiveTab] = useState("header");
   const [selectedEntity, setSelectedEntity] = useState("global");
-  const [systemHeaderFields, setSystemHeaderFields] = useState<Field[]>(standardHeaderFields);
-  const [systemLineFields, setSystemLineFields] = useState<Field[]>(standardLineFields);
-  const [customHeaderFields, setCustomHeaderFields] = useState<Field[]>(() => {
-    try {
-      const stored = localStorage.getItem("alevate_custom_header_fields");
-      return stored ? JSON.parse(stored) : initialCustomHeaderFields;
-    } catch { return initialCustomHeaderFields; }
-  });
-  const [customLineFields, setCustomLineFields] = useState<Field[]>(() => {
-    try {
-      const stored = localStorage.getItem("alevate_custom_line_fields");
-      return stored ? JSON.parse(stored) : initialCustomLineFields;
-    } catch { return initialCustomLineFields; }
-  });
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [dialogContext, setDialogContext] = useState<"header" | "line">("header");
-  const [newField, setNewField] = useState({ 
-    name: "", 
-    label: "", 
-    type: "text" as Field["type"], 
-    required: false, 
-    aiExtractable: false,
-    helpText: "",
-    dropdownOptions: "",
-    textValidation: "none" as "none" | "numeric" | "alphanumeric",
-    maxLength: 255,
-    dateConstraint: "any" as "any" | "past" | "future",
-    dateFormat: "MM/DD/YYYY",
-    availableRuleTypes: [] as RuleCategory[]
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  const [pendingEntity, setPendingEntity] = useState<string | null>(null);
+
+  // Dialogs
+  const [showNavGuard, setShowNavGuard] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showDetailDialog, setShowDetailDialog] = useState(false);
+  const [selectedField, setSelectedField] = useState<SystemField | null>(null);
+  const [showAddCustom, setShowAddCustom] = useState(false);
+  const [reviewReason, setReviewReason] = useState("");
+
+  // Add custom field form
+  const [newField, setNewField] = useState({
+    label: "", name: "", type: "text" as CustomFieldType, object: "header" as CustomFieldObject,
+    required: false, helpText: "", dropdownOptions: "", maxLength: 255,
+    availableRuleTypes: [] as RuleCategory[],
   });
 
-  useEffect(() => {
-    localStorage.setItem("alevate_custom_header_fields", JSON.stringify(customHeaderFields));
-    window.dispatchEvent(new Event("storage"));
-  }, [customHeaderFields]);
+  // Derived
+  const changes = useMemo(() =>
+    computeChanges(ALL_SYSTEM_FIELDS, fieldConfigs, savedFieldConfigs),
+    [fieldConfigs, savedFieldConfigs]
+  );
+  const isDirty = changes.length > 0;
+  const hasHighImpact = changes.some(c => c.isHighImpact);
 
-  useEffect(() => {
-    localStorage.setItem("alevate_custom_line_fields", JSON.stringify(customLineFields));
-    window.dispatchEvent(new Event("storage"));
-  }, [customLineFields]);
+  const modifiedFieldIds = useMemo(() => new Set(changes.map(c => c.fieldId)), [changes]);
 
-  const handleOpenAddDialog = (context: "header" | "line") => {
-    setDialogContext(context);
-    setNewField({ 
-      name: "", 
-      label: "", 
-      type: "text", 
-      required: false, 
-      aiExtractable: false, 
-      helpText: "",
-      dropdownOptions: "",
-      textValidation: "none",
-      maxLength: 255,
-      dateConstraint: "any",
-      dateFormat: "MM/DD/YYYY",
-      availableRuleTypes: []
+  // Handlers
+  const handleRequirementChange = useCallback((fieldId: string, value: RequirementType) => {
+    setFieldConfigs(prev => ({ ...prev, [fieldId]: { ...prev[fieldId], requirementType: value } }));
+  }, []);
+
+  const handleVisibilityChange = useCallback((fieldId: string, key: "visibilityInvoiceDetail" | "visibilityApproverView", value: boolean) => {
+    setFieldConfigs(prev => {
+      const curr = prev[fieldId];
+      let next = { ...curr, [key]: value };
+      // Rule: Approver View requires Invoice Detail
+      if (key === "visibilityInvoiceDetail" && !value) next.visibilityApproverView = false;
+      return { ...prev, [fieldId]: next };
     });
-    setIsDialogOpen(true);
+  }, []);
+
+  const handleTabChange = (newTab: string) => {
+    if (isDirty) { setPendingTab(newTab); setShowNavGuard(true); }
+    else setActiveTab(newTab);
   };
 
-  const parseDropdownOptions = (input: string): string[] => {
-    return input
-      .split(/[\n,]+/)
-      .map(opt => opt.trim())
-      .filter(opt => opt.length > 0);
+  const handleEntityChange = (newEntity: string) => {
+    if (isDirty) { setPendingEntity(newEntity); setShowNavGuard(true); }
+    else setSelectedEntity(newEntity);
   };
 
-  const handleAddField = () => {
+  const handleNavGuardDiscard = () => {
+    setFieldConfigs(savedFieldConfigs);
+    if (pendingTab) setActiveTab(pendingTab);
+    if (pendingEntity) setSelectedEntity(pendingEntity);
+    setPendingTab(null); setPendingEntity(null);
+    setShowNavGuard(false);
+  };
+
+  const handleNavGuardSaveAndContinue = () => {
+    setShowNavGuard(false);
+    setShowReviewModal(true);
+  };
+
+  const handleSave = () => {
+    setSavedFieldConfigs(fieldConfigs);
+    setShowReviewModal(false);
+    setReviewReason("");
+    if (pendingTab) { setActiveTab(pendingTab); setPendingTab(null); }
+    if (pendingEntity) { setSelectedEntity(pendingEntity); setPendingEntity(null); }
+    toast({ title: "Field settings saved successfully.", duration: 3000 });
+  };
+
+  const handleDiscard = () => {
+    setFieldConfigs(savedFieldConfigs);
+    setReviewReason("");
+  };
+
+  const handleAddCustomField = () => {
     if (!newField.label || !newField.name) return;
-    
-    const field: Field = {
-      id: `c${Date.now()}`,
-      name: newField.name,
-      label: newField.label,
-      type: newField.type,
-      required: newField.required,
-      hidden: false,
-      aiExtractable: newField.aiExtractable,
-      isSystem: false,
+    const field: CustomField = {
+      id: `cf_${Date.now()}`,
+      name: newField.name, label: newField.label,
+      fieldType: newField.type, object: newField.object,
+      requirementType: newField.required ? "always-required" : "optional",
+      visibilityInvoiceDetail: true, visibilityApproverView: false,
+      maxLength: (newField.type === "text" || newField.type === "textarea") ? newField.maxLength : undefined,
       helpText: newField.helpText || undefined,
-      availableRuleTypes: newField.availableRuleTypes.length > 0 ? newField.availableRuleTypes : undefined,
+      dropdownOptions: (newField.type === "select" || newField.type === "multiselect")
+        ? newField.dropdownOptions.split(/[\n,]+/).map(o => o.trim()).filter(Boolean)
+        : undefined,
+      availableRuleTypes: newField.availableRuleTypes.length > 0 ? [...newField.availableRuleTypes] : undefined,
+      isActive: true,
     };
-
-    if (newField.type === "select" || newField.type === "multiselect") {
-      field.dropdownOptions = parseDropdownOptions(newField.dropdownOptions);
-    }
-    if (newField.type === "text" || newField.type === "textarea") {
-      field.maxLength = newField.maxLength;
-    }
-    if (newField.type === "text") {
-      field.textValidation = newField.textValidation;
-    }
-    if (newField.type === "date") {
-      field.dateConstraint = newField.dateConstraint;
-      field.dateFormat = newField.dateFormat;
-    }
-    
-    if (dialogContext === "header") {
-      setCustomHeaderFields([...customHeaderFields, field]);
-    } else {
-      setCustomLineFields([...customLineFields, field]);
-    }
-    setNewField({ 
-      name: "", 
-      label: "", 
-      type: "text", 
-      required: false, 
-      aiExtractable: false, 
-      helpText: "",
-      dropdownOptions: "",
-      textValidation: "none",
-      maxLength: 255,
-      dateConstraint: "any",
-      dateFormat: "MM/DD/YYYY",
-      availableRuleTypes: []
-    });
-    setIsDialogOpen(false);
+    setCustomFields(prev => [...prev, field]);
+    setNewField({ label: "", name: "", type: "text", object: "header", required: false, helpText: "", dropdownOptions: "", maxLength: 255, availableRuleTypes: [] });
+    setShowAddCustom(false);
+    toast({ title: "Custom field created.", duration: 3000 });
   };
 
-  const handleDeleteField = (id: string, context: "header" | "line") => {
-    if (context === "header") {
-      setCustomHeaderFields(customHeaderFields.filter(f => f.id !== id));
-    } else {
-      setCustomLineFields(customLineFields.filter(f => f.id !== id));
-    }
+  const handleDeleteCustomField = (id: string) => {
+    setCustomFields(prev => prev.filter(f => f.id !== id));
   };
 
-  const handleToggleAiExtractable = (id: string, context: "header" | "line", checked: boolean) => {
-    if (context === "header") {
-      setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, aiExtractable: checked } : f));
-    } else {
-      setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, aiExtractable: checked } : f));
-    }
-  };
+  // ── Render: field table ──────────────────────────────────────────────────────
 
-  const handleToggleRequired = (id: string, context: "header" | "line", checked: boolean, isSystem: boolean) => {
-    if (context === "header") {
-      if (isSystem) {
-        setSystemHeaderFields(systemHeaderFields.map(f => f.id === id ? { ...f, required: checked } : f));
-      } else {
-        setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, required: checked } : f));
-      }
-    } else {
-      if (isSystem) {
-        setSystemLineFields(systemLineFields.map(f => f.id === id ? { ...f, required: checked } : f));
-      } else {
-        setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, required: checked } : f));
-      }
-    }
-  };
+  const renderSystemRow = (field: SystemField) => {
+    const config = fieldConfigs[field.id];
+    if (!config) return null;
+    const isModified = modifiedFieldIds.has(field.id);
+    const isLookup = isLookupType(field.fieldType);
 
-  const handleToggleHidden = (id: string, context: "header" | "line", checked: boolean, isSystem: boolean) => {
-    if (context === "header") {
-      if (isSystem) {
-        setSystemHeaderFields(systemHeaderFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
-      } else {
-        setCustomHeaderFields(customHeaderFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
-      }
-    } else {
-      if (isSystem) {
-        setSystemLineFields(systemLineFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
-      } else {
-        setCustomLineFields(customLineFields.map(f => f.id === id ? { ...f, hidden: checked } : f));
-      }
-    }
-  };
-
-  const renderFieldRow = (field: Field, context: "header" | "line") => {
-    const isEditable = !field.isSystem;
-    
     return (
-      <TableRow key={field.id} data-testid={`row-field-${field.id}`}>
-        <TableCell>
-          {isEditable ? (
-            <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
-          ) : (
-            <Lock className="h-3.5 w-3.5 text-muted-foreground/50" />
-          )}
+      <TableRow key={field.id} data-testid={`row-field-${field.id}`} className={cn("group", isModified && "bg-amber-50/60 dark:bg-amber-950/20")}>
+        <TableCell className="w-8">
+          <Lock className="h-3.5 w-3.5 text-muted-foreground/40" />
         </TableCell>
         <TableCell>
-          <div className="flex items-center gap-2">
-            <span>{field.label}</span>
-            {field.isSystem && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                System
-              </Badge>
-            )}
-            {(field.name === "credit_note_number" || field.name === "credit_reason") && (
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              className="font-medium text-sm text-left hover:text-primary transition-colors"
+              onClick={() => { setSelectedField(field); setShowDetailDialog(true); }}
+              data-testid={`button-detail-${field.id}`}
+            >
+              {field.label}
+            </button>
+            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">System</Badge>
+            {field.isSensitive && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                  <span><ShieldAlert className="h-3.5 w-3.5 text-amber-500" /></span>
                 </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[220px]">
-                  <p className="text-xs">Only shown for Credit Note document type</p>
-                </TooltipContent>
+                <TooltipContent side="top"><p className="text-xs">Sensitive field — masked by default</p></TooltipContent>
               </Tooltip>
             )}
+            {isModified && <Badge className="text-[9px] px-1.5 py-0 bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-700">Modified</Badge>}
           </div>
+          {field.conditionalNote && (
+            <p className="text-[11px] text-blue-600 dark:text-blue-400 mt-0.5 flex items-center gap-1">
+              <Info className="h-3 w-3 shrink-0" /> Condition managed by invoice type.
+            </p>
+          )}
         </TableCell>
         <TableCell>
           <code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{field.name}</code>
         </TableCell>
         <TableCell>
-          <Badge variant="outline" className="text-xs">{getTypeLabel(field.type)}</Badge>
+          <div className="flex flex-col gap-1">
+            <TypeBadge type={field.fieldType} />
+            {isLookup && field.lookupSource && (
+              <span className="text-[10px] text-muted-foreground">{field.lookupSource}</span>
+            )}
+          </div>
         </TableCell>
         <TableCell>
-          <Switch 
-            checked={field.required} 
-            onCheckedChange={(checked) => handleToggleRequired(field.id, context, checked, field.isSystem)}
-            data-testid={`switch-required-${field.id}`}
-          />
-        </TableCell>
-        <TableCell>
-          <Switch 
-            checked={field.hidden} 
-            onCheckedChange={(checked) => handleToggleHidden(field.id, context, checked, field.isSystem)}
-            data-testid={`switch-hidden-${field.id}`}
-          />
-        </TableCell>
-        <TableCell className="max-w-[200px]">
-          {field.helpText ? (
-            <span className="text-xs text-muted-foreground truncate block" title={field.helpText}>
-              {field.helpText}
-            </span>
+          {field.canEditRequirement ? (
+            <Select value={config.requirementType} onValueChange={(v: RequirementType) => handleRequirementChange(field.id, v)} data-testid={`select-req-${field.id}`}>
+              <SelectTrigger className="h-7 w-[155px] text-xs border-0 bg-transparent p-0 focus:ring-0 shadow-none">
+                <div className="flex items-center"><RequirementBadge type={config.requirementType} /></div>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="always-required"><RequirementBadge type="always-required" /></SelectItem>
+                <SelectItem value="conditionally-required"><RequirementBadge type="conditionally-required" /></SelectItem>
+                <SelectItem value="optional"><RequirementBadge type="optional" /></SelectItem>
+              </SelectContent>
+            </Select>
           ) : (
-            <span className="text-xs text-muted-foreground/50">—</span>
+            <RequirementBadge type={config.requirementType} locked />
           )}
+        </TableCell>
+        <TableCell>
+          <div className="flex flex-col gap-1.5">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <Checkbox
+                checked={config.visibilityInvoiceDetail}
+                disabled={!field.canEditVisibility || config.requirementType === "system-required"}
+                onCheckedChange={v => handleVisibilityChange(field.id, "visibilityInvoiceDetail", !!v)}
+                className="h-3.5 w-3.5"
+                data-testid={`check-inv-detail-${field.id}`}
+              />
+              <span className="text-[11px] text-muted-foreground">Invoice Detail</span>
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <Checkbox
+                checked={config.visibilityApproverView}
+                disabled={!field.canEditVisibility || !config.visibilityInvoiceDetail}
+                onCheckedChange={v => handleVisibilityChange(field.id, "visibilityApproverView", !!v)}
+                className="h-3.5 w-3.5"
+                data-testid={`check-approver-view-${field.id}`}
+              />
+              <span className="text-[11px] text-muted-foreground">Approver View</span>
+            </label>
+          </div>
+        </TableCell>
+        <TableCell className="text-xs text-muted-foreground">
+          {field.maxLength ? field.maxLength : "—"}
+        </TableCell>
+        <TableCell className="max-w-[180px]">
+          <span className="text-xs text-muted-foreground truncate block" title={field.helpText}>{field.helpText || "—"}</span>
         </TableCell>
         <TableCell className="text-right">
-          {isEditable && (
-            <div className="flex justify-end gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-edit-field-${field.id}`}>
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="h-8 w-8" 
-                onClick={() => handleDeleteField(field.id, context)} 
-                data-testid={`button-delete-field-${field.id}`}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
+          <Button variant="ghost" size="icon" onClick={() => { setSelectedField(field); setShowDetailDialog(true); }} data-testid={`button-view-${field.id}`}>
+            <Info className="h-4 w-4" />
+          </Button>
         </TableCell>
       </TableRow>
     );
   };
 
-  const renderFieldTable = (
-    systemFields: Field[], 
-    customFields: Field[], 
-    context: "header" | "line",
-    title: string,
-    description: string
-  ) => (
+  const renderFieldTable = (fields: SystemField[], title: string, description: string) => (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <div>
-            <CardTitle className="text-base">{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
-          </div>
-          <Button 
-            size="sm" 
-            onClick={() => handleOpenAddDialog(context)} 
-            data-testid={`button-add-${context}-field`}
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Add {context === "header" ? "Header Field" : "Line Item Field"}
-          </Button>
-        </div>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10"></TableHead>
-              <TableHead>Display Name</TableHead>
-              <TableHead>
-                <div className="flex items-center gap-1.5">
-                  <span>Field Name</span>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="max-w-[240px]">
-                      <p className="text-xs">Unique system ID used for API and Rules. Map this to your ERP in the 'Integrations' page.</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-              </TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Required</TableHead>
-              <TableHead>Hide</TableHead>
-              <TableHead>Field description</TableHead>
-              <TableHead className="text-right w-24">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {systemFields.map((field) => renderFieldRow(field, context))}
-            {customFields.length > 0 && (
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={8} className="bg-muted/30 py-2">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                    Custom Fields
-                  </span>
-                </TableCell>
+                <TableHead className="w-8"></TableHead>
+                <TableHead className="min-w-[200px]">Display Name</TableHead>
+                <TableHead className="min-w-[160px]">
+                  <div className="flex items-center gap-1.5">
+                    Field Name
+                    <Tooltip>
+                      <TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-[220px]"><p className="text-xs">Unique system ID (snake_case) used for API and Business Rules. Map to ERP in Integrations.</p></TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TableHead>
+                <TableHead className="min-w-[140px]">Type</TableHead>
+                <TableHead className="min-w-[160px]">Requirement</TableHead>
+                <TableHead className="min-w-[130px]">
+                  <div className="flex items-center gap-1.5">
+                    Visibility
+                    <Tooltip>
+                      <TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-[260px]"><p className="text-xs">Visibility controls whether this field appears on the Invoice Detail page and/or Approver View. It does not disable validation, matching, posting, or audit behavior.</p></TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TableHead>
+                <TableHead className="w-20">Max Length</TableHead>
+                <TableHead className="min-w-[180px]">Field description</TableHead>
+                <TableHead className="w-16 text-right">Actions</TableHead>
               </TableRow>
-            )}
-            {customFields.map((field) => renderFieldRow(field, context))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {fields.map(f => renderSystemRow(f))}
+            </TableBody>
+          </Table>
+        </div>
       </CardContent>
     </Card>
   );
 
+  // ── Main render ──────────────────────────────────────────────────────────────
+
   return (
-    <div className="space-y-6" data-testid="page-field-settings">
+    <div className="space-y-5" data-testid="page-field-settings">
       <SettingsBreadcrumb items={[{ label: "Field Settings" }]} />
 
+      {/* Page header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold">Field Settings</h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Configure invoice header fields and line item columns for data capture
+            Configure invoice header, line item, tax, and custom fields used across invoice capture, review, approval, and posting.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Label htmlFor="entity-select" className="text-sm text-muted-foreground whitespace-nowrap">
-            Configure for:
-          </Label>
-          <Select value={selectedEntity} onValueChange={setSelectedEntity}>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Label htmlFor="entity-select" className="text-sm text-muted-foreground whitespace-nowrap">Configure for:</Label>
+          <Select value={selectedEntity} onValueChange={handleEntityChange}>
             <SelectTrigger id="entity-select" className="w-[220px]" data-testid="select-entity-scope">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {availableEntities.map((entity) => (
-                <SelectItem key={entity.id} value={entity.id} data-testid={`option-entity-${entity.id}`}>
+              {availableEntities.map(e => (
+                <SelectItem key={e.id} value={e.id} data-testid={`option-entity-${e.id}`}>
                   <div className="flex items-center gap-2">
-                    {entity.type === "global" ? (
-                      <Globe className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Building2 className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    <span>{entity.name}</span>
+                    {e.type === "global" ? <Globe className="h-4 w-4 text-muted-foreground" /> : <Building2 className="h-4 w-4 text-muted-foreground" />}
+                    {e.name}
                   </div>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          <Button variant="outline" size="sm" onClick={handleDiscard} disabled={!isDirty} data-testid="button-discard">
+            <RotateCcw className="h-4 w-4 mr-1.5" /> Discard Changes
+          </Button>
+          <Button size="sm" onClick={() => setShowReviewModal(true)} disabled={!isDirty} data-testid="button-save">
+            <Save className="h-4 w-4 mr-1.5" /> Save Changes
+          </Button>
         </div>
       </div>
 
+      {/* Entity info banner */}
       {selectedEntity !== "global" && (
         <Alert>
           <Info className="h-4 w-4" />
           <AlertDescription>
-            Configuring field settings for <strong>{availableEntities.find(e => e.id === selectedEntity)?.name}</strong>. 
-            Settings inherit from Global and can be overridden at the company code level.
+            Configuring field settings for <strong>{availableEntities.find(e => e.id === selectedEntity)?.name}</strong>. Settings inherit from Global and can be overridden at the company code level.
           </AlertDescription>
         </Alert>
       )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+      {/* Sticky unsaved changes bar */}
+      {isDirty && (
+        <div className="sticky top-0 z-50 flex items-center justify-between gap-3 rounded-md border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 px-4 py-2.5 shadow-sm" data-testid="bar-unsaved-changes">
+          <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>You have unsaved field setting changes. <span className="font-medium">{changes.length} change{changes.length !== 1 ? "s" : ""} pending.</span></span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="outline" className="border-amber-400 dark:border-amber-700 text-amber-800 dark:text-amber-300" onClick={() => setShowReviewModal(true)} data-testid="button-review-changes">
+              Review Changes
+            </Button>
+            <Button size="sm" variant="ghost" onClick={handleDiscard} data-testid="button-discard-bar">Discard</Button>
+            <Button size="sm" onClick={() => setShowReviewModal(true)} data-testid="button-save-bar">Save Changes</Button>
+          </div>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
         <TabsList>
           <TabsTrigger value="header" className="gap-2" data-testid="tab-header-fields">
-            <FileText className="h-4 w-4" />
-            Header Fields
+            <FileText className="h-4 w-4" /> Header Fields
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{HEADER_SYSTEM_FIELDS.length}</Badge>
           </TabsTrigger>
           <TabsTrigger value="line" className="gap-2" data-testid="tab-line-fields">
-            <List className="h-4 w-4" />
-            Line Item Fields
+            <List className="h-4 w-4" /> Line Item Fields
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{LINE_SYSTEM_FIELDS.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="tax" className="gap-2" data-testid="tab-tax-fields">
+            <ReceiptText className="h-4 w-4" /> Tax Fields
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{TAX_SYSTEM_FIELDS.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="custom" className="gap-2" data-testid="tab-custom-fields">
+            <Settings2 className="h-4 w-4" /> Custom Fields
+            {customFields.length > 0 && <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{customFields.length}</Badge>}
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="header" className="space-y-4">
-          {renderFieldTable(
-            systemHeaderFields,
-            customHeaderFields,
-            "header",
-            "Invoice Header Fields",
-            "Fields that appear at the invoice level (e.g., Invoice #, Date, Supplier)"
-          )}
+        <TabsContent value="header">
+          {renderFieldTable(HEADER_SYSTEM_FIELDS, "Invoice Header Fields", "Fields that appear at the invoice level: document identity, dates, amounts, supplier, and workflow fields.")}
         </TabsContent>
 
-        <TabsContent value="line" className="space-y-4">
-          {renderFieldTable(
-            systemLineFields,
-            customLineFields,
-            "line",
-            "Invoice Line Item Fields",
-            "Fields that appear in the invoice line items table (e.g., Qty, Unit Price, Description)"
-          )}
+        <TabsContent value="line">
+          {renderFieldTable(LINE_SYSTEM_FIELDS, "Invoice Line Item Fields", "Fields that appear per line row: descriptions, quantities, amounts, coding, matching, and allocation fields.")}
+        </TabsContent>
+
+        <TabsContent value="tax">
+          {renderFieldTable(TAX_SYSTEM_FIELDS, "Tax Fields", "Invoice-level and withholding tax fields supporting NA, EMEA, DACH, and APAC tax scenarios.")}
+        </TabsContent>
+
+        <TabsContent value="custom" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <CardTitle className="text-base">Custom Fields</CardTitle>
+                  <CardDescription>Organisation-specific fields for invoice capture, review, and rules. Field Name is locked after creation.</CardDescription>
+                </div>
+                <Button size="sm" onClick={() => setShowAddCustom(true)} data-testid="button-add-custom-field">
+                  <Plus className="h-4 w-4 mr-1.5" /> Add Custom Field
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {customFields.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-14 text-center gap-3">
+                  <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                    <Settings2 className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">No custom fields yet.</p>
+                    <p className="text-sm text-muted-foreground mt-1">Create custom fields to capture organisation-specific invoice data.</p>
+                  </div>
+                  <Button size="sm" variant="outline" onClick={() => setShowAddCustom(true)} data-testid="button-add-custom-empty">
+                    <Plus className="h-4 w-4 mr-1.5" /> Add Custom Field
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="min-w-[180px]">Display Name</TableHead>
+                        <TableHead className="min-w-[150px]">Field Name</TableHead>
+                        <TableHead className="w-24">Object</TableHead>
+                        <TableHead className="min-w-[120px]">Type</TableHead>
+                        <TableHead className="min-w-[150px]">Requirement</TableHead>
+                        <TableHead className="min-w-[120px]">Visibility</TableHead>
+                        <TableHead className="w-24">Max Length</TableHead>
+                        <TableHead className="min-w-[160px]">Field description</TableHead>
+                        <TableHead className="w-20 text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {customFields.map(cf => (
+                        <TableRow key={cf.id} data-testid={`row-custom-${cf.id}`}>
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-sm">{cf.label}</span>
+                              <Badge variant="outline" className="text-[10px] px-1.5 py-0">Custom</Badge>
+                              {!cf.isActive && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Inactive</Badge>}
+                            </div>
+                          </TableCell>
+                          <TableCell><code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{cf.name}</code></TableCell>
+                          <TableCell><Badge variant="outline" className="text-xs capitalize">{cf.object}</Badge></TableCell>
+                          <TableCell><TypeBadge type={cf.fieldType} /></TableCell>
+                          <TableCell><RequirementBadge type={cf.requirementType} /></TableCell>
+                          <TableCell>
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[11px] flex items-center gap-1 text-muted-foreground">
+                                {cf.visibilityInvoiceDetail ? <Eye className="h-3 w-3 text-green-600" /> : <Eye className="h-3 w-3 opacity-30" />} Invoice Detail
+                              </span>
+                              <span className="text-[11px] flex items-center gap-1 text-muted-foreground">
+                                {cf.visibilityApproverView ? <Eye className="h-3 w-3 text-green-600" /> : <Eye className="h-3 w-3 opacity-30" />} Approver View
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">{cf.maxLength ?? "—"}</TableCell>
+                          <TableCell className="max-w-[160px]"><span className="text-xs text-muted-foreground truncate block">{cf.helpText || "—"}</span></TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteCustomField(cf.id)} data-testid={`button-delete-custom-${cf.id}`}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          <Alert className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900">
+            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <AlertDescription className="text-xs text-blue-800 dark:text-blue-300">
+              Custom fields support internal processing and extraction. ERP posting of custom field values is currently supported only for OpenAPI and File-based (FBDI) integrations.
+            </AlertDescription>
+          </Alert>
         </TabsContent>
       </Tabs>
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      {/* ── Navigation Guard Dialog ─────────────────────────────────────────── */}
+      <Dialog open={showNavGuard} onOpenChange={setShowNavGuard}>
+        <DialogContent className="max-w-md" data-testid="dialog-nav-guard">
           <DialogHeader>
-            <DialogTitle>
-              Add Custom {dialogContext === "header" ? "Header Field" : "Line Item Field"}
-            </DialogTitle>
-            <DialogDescription>
-              Create a new {dialogContext === "header" ? "field for invoice headers" : "field for invoice line items"}
-            </DialogDescription>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-500" /> Unsaved Changes</DialogTitle>
+            <DialogDescription>You have unsaved field setting changes. Save or discard them before continuing.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="field-label">Display Name</Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-[200px]">
-                    <p className="text-xs">The name visible to users on the Invoice Detail screen.</p>
-                  </TooltipContent>
-                </Tooltip>
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => { setShowNavGuard(false); setPendingTab(null); setPendingEntity(null); }} data-testid="button-nav-stay">Stay</Button>
+            <Button variant="ghost" onClick={handleNavGuardDiscard} data-testid="button-nav-discard">Discard Changes</Button>
+            <Button onClick={handleNavGuardSaveAndContinue} data-testid="button-nav-save-continue">Save and Continue</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Review Changes Modal ─────────────────────────────────────────────── */}
+      <Dialog open={showReviewModal} onOpenChange={setShowReviewModal}>
+        <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col" data-testid="dialog-review-changes">
+          <DialogHeader>
+            <DialogTitle>Review Field Setting Changes</DialogTitle>
+            <DialogDescription>Review the following changes before saving. These changes will affect invoice capture, validation, and display behavior.</DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto space-y-4 py-2">
+            {changes.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-8">No changes to review.</p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Field</TableHead>
+                    <TableHead>Setting</TableHead>
+                    <TableHead>Before</TableHead>
+                    <TableHead>After</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {changes.map((c, i) => (
+                    <TableRow key={i} className={c.isHighImpact ? "bg-rose-50/50 dark:bg-rose-950/20" : undefined}>
+                      <TableCell className="font-medium text-sm">
+                        <div className="flex items-center gap-1.5">
+                          {c.fieldLabel}
+                          {c.isHighImpact && <Tooltip><TooltipTrigger asChild><AlertTriangle className="h-3.5 w-3.5 text-rose-500 cursor-help" /></TooltipTrigger><TooltipContent side="top"><p className="text-xs">High-impact change — reason required</p></TooltipContent></Tooltip>}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{c.settingLabel}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">{c.before}</TableCell>
+                      <TableCell className="text-sm font-medium">{c.after}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+            {hasHighImpact && (
+              <div className="space-y-2 pt-2 border-t">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-rose-500" />
+                  <Label htmlFor="review-reason" className="font-medium text-sm">Reason for change <span className="text-rose-500">*</span></Label>
+                </div>
+                <p className="text-xs text-muted-foreground">One or more changes above are high-impact (requirement type, visibility, or max length). Please provide a reason for audit logging.</p>
+                <Textarea id="review-reason" placeholder="Enter reason for change..." value={reviewReason} onChange={e => setReviewReason(e.target.value)} className="min-h-[80px]" data-testid="textarea-review-reason" />
               </div>
-              <Input
-                id="field-label"
-                value={newField.label}
-                onChange={(e) => setNewField({ 
-                  ...newField, 
-                  label: e.target.value,
-                  name: toSnakeCase(e.target.value)
-                })}
-                placeholder={dialogContext === "header" ? "e.g., Project Code" : "e.g., WBS Element"}
-                data-testid="input-field-label"
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label htmlFor="field-name">Field Name</Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-[220px]">
-                    <p className="text-xs">Unique system ID (snake_case). Used for API and Rules. Auto-generated from Display Name.</p>
-                  </TooltipContent>
-                </Tooltip>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReviewModal(false)} data-testid="button-cancel-review">Cancel</Button>
+            <Button onClick={handleSave} disabled={changes.length === 0 || (hasHighImpact && !reviewReason.trim())} data-testid="button-confirm-save">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Field Detail Dialog ──────────────────────────────────────────────── */}
+      <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" data-testid="dialog-field-detail">
+          {selectedField && (() => {
+            const cfg = fieldConfigs[selectedField.id];
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle className="flex items-center gap-2">
+                    {selectedField.label}
+                    <Badge variant="secondary" className="text-[10px]">System</Badge>
+                    {selectedField.isSensitive && <Badge className="text-[10px] bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border-amber-200">Sensitive</Badge>}
+                  </DialogTitle>
+                  <DialogDescription>Full metadata for this system field. Requirement and visibility can be edited where allowed.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-3 py-2">
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div><p className="text-xs text-muted-foreground mb-1">Field Name / API Name</p><code className="font-mono text-xs bg-muted px-2 py-1 rounded block">{selectedField.name}</code></div>
+                    <div><p className="text-xs text-muted-foreground mb-1">Field Type</p><TypeBadge type={selectedField.fieldType} /></div>
+                    {selectedField.lookupSource && <div><p className="text-xs text-muted-foreground mb-1">Lookup Source</p><span className="text-sm">{selectedField.lookupSource}</span></div>}
+                    {selectedField.maxLength && <div><p className="text-xs text-muted-foreground mb-1">Max Length</p><span className="text-sm font-mono">{selectedField.maxLength} chars</span></div>}
+                    <div><p className="text-xs text-muted-foreground mb-1">User Editable</p><span className="text-sm">{selectedField.isEditable ? "Yes" : "No — system-managed"}</span></div>
+                    <div><p className="text-xs text-muted-foreground mb-1">Sensitive</p><span className="text-sm">{selectedField.isSensitive ? "Yes — masked by default" : "No"}</span></div>
+                  </div>
+                  {selectedField.helpText && <div><p className="text-xs text-muted-foreground mb-1">Field Description</p><p className="text-sm text-muted-foreground bg-muted/50 rounded px-3 py-2">{selectedField.helpText}</p></div>}
+                  {selectedField.conditionalNote && <div className="flex items-start gap-2 text-sm text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded px-3 py-2"><Info className="h-4 w-4 mt-0.5 shrink-0" /><span>{selectedField.conditionalNote}</span></div>}
+                  <Separator />
+                  <div>
+                    <p className="text-xs font-medium mb-2">Requirement</p>
+                    {cfg && selectedField.canEditRequirement ? (
+                      <Select value={cfg.requirementType} onValueChange={(v: RequirementType) => handleRequirementChange(selectedField.id, v)}>
+                        <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="always-required">Always Required</SelectItem>
+                          <SelectItem value="conditionally-required">Conditionally Required</SelectItem>
+                          <SelectItem value="optional">Optional</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : cfg ? <RequirementBadge type={cfg.requirementType} locked /> : null}
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium mb-2">Visibility</p>
+                    <div className="flex flex-col gap-2">
+                      {cfg && (
+                        <>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <Checkbox checked={cfg.visibilityInvoiceDetail} disabled={!selectedField.canEditVisibility || cfg.requirementType === "system-required"} onCheckedChange={v => handleVisibilityChange(selectedField.id, "visibilityInvoiceDetail", !!v)} />
+                            <span className="text-sm">Invoice Detail</span>
+                          </label>
+                          <label className="flex items-center gap-2 cursor-pointer">
+                            <Checkbox checked={cfg.visibilityApproverView} disabled={!selectedField.canEditVisibility || !cfg.visibilityInvoiceDetail} onCheckedChange={v => handleVisibilityChange(selectedField.id, "visibilityApproverView", !!v)} />
+                            <span className="text-sm">Approver View</span>
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setShowDetailDialog(false)} data-testid="button-close-detail">Close</Button>
+                </DialogFooter>
+              </>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Add Custom Field Dialog ──────────────────────────────────────────── */}
+      <Dialog open={showAddCustom} onOpenChange={setShowAddCustom}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-add-custom">
+          <DialogHeader>
+            <DialogTitle>Add Custom Field</DialogTitle>
+            <DialogDescription>Create a new custom field. Field Name is locked after creation and cannot be changed.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2 col-span-2">
+                <Label htmlFor="cf-label">Display Name <span className="text-destructive">*</span></Label>
+                <Input id="cf-label" value={newField.label} onChange={e => setNewField({ ...newField, label: e.target.value, name: toSnakeCase(e.target.value) })} placeholder="e.g., Project Code" data-testid="input-cf-label" />
               </div>
-              <Input
-                id="field-name"
-                value={newField.name}
-                onChange={(e) => setNewField({ ...newField, name: toSnakeCase(e.target.value) })}
-                placeholder="e.g., project_code"
-                className="font-mono"
-                data-testid="input-field-name"
-              />
-              <p className="text-xs text-muted-foreground">
-                Lowercase letters, numbers, and underscores only.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="field-type">Field Type</Label>
-              <Select value={newField.type} onValueChange={(v: Field["type"]) => setNewField({ ...newField, type: v })}>
-                <SelectTrigger data-testid="select-field-type">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="text">Text</SelectItem>
-                  <SelectItem value="number">Number</SelectItem>
-                  <SelectItem value="date">Date</SelectItem>
-                  <SelectItem value="currency">Currency</SelectItem>
-                  <SelectItem value="select">Single Select</SelectItem>
-                  <SelectItem value="multiselect">Multi-Select</SelectItem>
-                  <SelectItem value="textarea">Text Area</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="space-y-2 col-span-2">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="cf-name">Field Name / API Name <span className="text-destructive">*</span></Label>
+                  <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="top" className="max-w-[220px]"><p className="text-xs">Auto-generated from Display Name. Locked after creation. snake_case only.</p></TooltipContent></Tooltip>
+                </div>
+                <Input id="cf-name" value={newField.name} onChange={e => setNewField({ ...newField, name: toSnakeCase(e.target.value) })} className="font-mono" placeholder="e.g., project_code" data-testid="input-cf-name" />
+                <p className="text-xs text-muted-foreground">Lowercase letters, numbers, underscores only.</p>
+              </div>
+              <div className="space-y-2">
+                <Label>Field Object</Label>
+                <Select value={newField.object} onValueChange={(v: CustomFieldObject) => setNewField({ ...newField, object: v })} data-testid="select-cf-object">
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="header">Header</SelectItem>
+                    <SelectItem value="line">Line Item</SelectItem>
+                    <SelectItem value="tax">Tax</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Field Type</Label>
+                <Select value={newField.type} onValueChange={(v: CustomFieldType) => setNewField({ ...newField, type: v })} data-testid="select-cf-type">
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="text">Text</SelectItem>
+                    <SelectItem value="textarea">Text Area</SelectItem>
+                    <SelectItem value="number">Number</SelectItem>
+                    <SelectItem value="date">Date</SelectItem>
+                    <SelectItem value="currency">Currency</SelectItem>
+                    <SelectItem value="boolean">Boolean</SelectItem>
+                    <SelectItem value="select">Single Select</SelectItem>
+                    <SelectItem value="multiselect">Multi-Select</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {(newField.type === "select" || newField.type === "multiselect") && (
               <div className="space-y-2">
-                <Label htmlFor="field-options">Dropdown Options</Label>
-                <Textarea
-                  id="field-options"
-                  value={newField.dropdownOptions}
-                  onChange={(e) => setNewField({ ...newField, dropdownOptions: e.target.value })}
-                  placeholder="Enter options separated by commas or new lines (e.g. Option A, Option B)"
-                  className="min-h-[80px]"
-                  data-testid="textarea-dropdown-options"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Separate options with commas or new lines. Great for pasting from Excel.
-                </p>
+                <Label>Dropdown Options</Label>
+                <Textarea value={newField.dropdownOptions} onChange={e => setNewField({ ...newField, dropdownOptions: e.target.value })} placeholder="Option A, Option B, Option C" className="min-h-[80px]" data-testid="textarea-cf-options" />
+                <p className="text-xs text-muted-foreground">Separate with commas or new lines.</p>
               </div>
             )}
 
-            {newField.type === "text" && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="field-validation">Validation</Label>
-                  <Select 
-                    value={newField.textValidation} 
-                    onValueChange={(v: "none" | "numeric" | "alphanumeric") => setNewField({ ...newField, textValidation: v })}
-                  >
-                    <SelectTrigger data-testid="select-text-validation">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">None</SelectItem>
-                      <SelectItem value="numeric">Numeric Only</SelectItem>
-                      <SelectItem value="alphanumeric">Alphanumeric</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="field-maxlength">Max Character Length</Label>
-                  <Input
-                    id="field-maxlength"
-                    type="number"
-                    value={newField.maxLength}
-                    onChange={(e) => setNewField({ ...newField, maxLength: parseInt(e.target.value) || 255 })}
-                    min={1}
-                    max={4000}
-                    className="w-32"
-                    data-testid="input-max-length"
-                  />
-                </div>
-              </>
-            )}
-
-            {newField.type === "date" && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="field-date-constraint">Date Constraint</Label>
-                  <Select 
-                    value={newField.dateConstraint} 
-                    onValueChange={(v: "any" | "past" | "future") => setNewField({ ...newField, dateConstraint: v })}
-                  >
-                    <SelectTrigger data-testid="select-date-constraint">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="any">Any Date</SelectItem>
-                      <SelectItem value="past">Past Only</SelectItem>
-                      <SelectItem value="future">Future Only</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="field-date-format">Date Format</Label>
-                  <Select 
-                    value={newField.dateFormat} 
-                    onValueChange={(v: string) => setNewField({ ...newField, dateFormat: v })}
-                  >
-                    <SelectTrigger data-testid="select-date-format">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
-                      <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
-                      <SelectItem value="YYYY-MM-DD">YYYY-MM-DD (ISO)</SelectItem>
-                      <SelectItem value="DD-MMM-YYYY">DD-MMM-YYYY</SelectItem>
-                      <SelectItem value="MMM DD, YYYY">MMM DD, YYYY</SelectItem>
-                      <SelectItem value="DD.MM.YYYY">DD.MM.YYYY</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
-
-            {newField.type === "textarea" && (
+            {(newField.type === "text" || newField.type === "textarea") && (
               <div className="space-y-2">
-                <Label htmlFor="field-textarea-maxlength">Max Character Length</Label>
-                <Input
-                  id="field-textarea-maxlength"
-                  type="number"
-                  value={newField.maxLength}
-                  onChange={(e) => setNewField({ ...newField, maxLength: parseInt(e.target.value) || 255 })}
-                  min={1}
-                  max={10000}
-                  className="w-32"
-                  data-testid="input-textarea-max-length"
-                />
+                <Label htmlFor="cf-maxlength">Max Character Length</Label>
+                <Input id="cf-maxlength" type="number" value={newField.maxLength} min={1} max={newField.type === "textarea" ? 10000 : 4000} onChange={e => setNewField({ ...newField, maxLength: parseInt(e.target.value) || 255 })} className="w-32" data-testid="input-cf-maxlength" />
+                <p className="text-xs text-muted-foreground">Text: 1–4,000. Text Area: 1–10,000.</p>
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="field-help">Help Text (optional)</Label>
-              <Input
-                id="field-help"
-                value={newField.helpText}
-                onChange={(e) => setNewField({ ...newField, helpText: e.target.value })}
-                placeholder="Tooltip shown to AP Clerk on invoice screen"
-                data-testid="input-field-help"
-              />
+              <Label htmlFor="cf-help">Field Description (optional)</Label>
+              <Input id="cf-help" value={newField.helpText} onChange={e => setNewField({ ...newField, helpText: e.target.value })} placeholder="Tooltip shown to users on invoice screen" data-testid="input-cf-help" />
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Label>Available in Rule Types</Label>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="max-w-[240px]">
-                    <p className="text-xs">Select which business rule categories can use this field for conditions and actions. If none selected, field will not be visible in any rules.</p>
-                  </TooltipContent>
-                </Tooltip>
+                <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="right" className="max-w-[240px]"><p className="text-xs">Select which Business Rule categories can use this field. If none selected, field will not appear in any rules.</p></TooltipContent></Tooltip>
               </div>
-              <div className="rounded-md border p-3 space-y-2 bg-muted/20">
-                <div className="flex items-center justify-between pb-2 border-b">
+              <div className="rounded-md border p-3 bg-muted/20 space-y-2">
+                <div className="flex items-center justify-between">
                   <span className={`text-xs ${newField.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
-                    {newField.availableRuleTypes.length === 0 
-                      ? "Not visible in any rules" 
-                      : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
+                    {newField.availableRuleTypes.length === 0 ? "Not visible in any rules" : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
                   </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 text-xs px-2"
-                    onClick={() => {
-                      if (newField.availableRuleTypes.length === RULE_CATEGORIES.length) {
-                        setNewField({ ...newField, availableRuleTypes: [] });
-                      } else {
-                        setNewField({ ...newField, availableRuleTypes: [...RULE_CATEGORIES] });
-                      }
-                    }}
-                    data-testid="button-toggle-all-rules"
-                  >
+                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, availableRuleTypes: newField.availableRuleTypes.length === RULE_CATEGORIES.length ? [] : [...RULE_CATEGORIES] })}>
                     {newField.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {RULE_CATEGORIES.map((category) => {
-                    const isSelected = newField.availableRuleTypes.includes(category);
+                <div className="grid grid-cols-2 gap-1.5">
+                  {RULE_CATEGORIES.map(cat => {
+                    const sel = newField.availableRuleTypes.includes(cat);
                     return (
-                      <label
-                        key={category}
-                        className={`flex items-center gap-2 p-2 rounded-md cursor-pointer transition-colors ${
-                          isSelected 
-                            ? "bg-primary/10 border border-primary/30" 
-                            : "hover-elevate border border-transparent"
-                        }`}
-                        data-testid={`checkbox-rule-${category.toLowerCase().replace(/[^a-z]/g, '-')}`}
-                      >
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setNewField({ 
-                                ...newField, 
-                                availableRuleTypes: [...newField.availableRuleTypes, category] 
-                              });
-                            } else {
-                              setNewField({ 
-                                ...newField, 
-                                availableRuleTypes: newField.availableRuleTypes.filter(t => t !== category) 
-                              });
-                            }
-                          }}
-                        />
-                        <span className="text-sm">{category}</span>
+                      <label key={cat} className={cn("flex items-center gap-2 p-2 rounded-md cursor-pointer text-sm border transition-colors", sel ? "bg-primary/10 border-primary/30" : "border-transparent hover-elevate")}>
+                        <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, availableRuleTypes: v ? [...newField.availableRuleTypes, cat] : newField.availableRuleTypes.filter(t => t !== cat) })} />
+                        {cat}
                       </label>
                     );
                   })}
@@ -819,30 +982,14 @@ export default function FieldSettings() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="field-required">Required Field</Label>
-              <Switch
-                id="field-required"
-                checked={newField.required}
-                onCheckedChange={(checked) => setNewField({ ...newField, required: checked })}
-                data-testid="switch-new-required"
-              />
+            <div className="flex items-center justify-between py-1">
+              <Label htmlFor="cf-required">Required Field</Label>
+              <input type="checkbox" id="cf-required" checked={newField.required} onChange={e => setNewField({ ...newField, required: e.target.checked })} className="h-4 w-4" data-testid="check-cf-required" />
             </div>
-
-            <Alert className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900">
-              <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <AlertDescription className="text-xs text-blue-800 dark:text-blue-300">
-                Custom fields are used for internal processing and extraction. Posting these fields to an ERP is currently supported only for OpenAPI and File-based (FBDI) integrations.
-              </AlertDescription>
-            </Alert>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)} data-testid="button-cancel-add-field">
-              Cancel
-            </Button>
-            <Button onClick={handleAddField} disabled={!newField.label || !newField.name} data-testid="button-submit-add-field">
-              Add Field
-            </Button>
+            <Button variant="outline" onClick={() => setShowAddCustom(false)} data-testid="button-cancel-add-custom">Cancel</Button>
+            <Button onClick={handleAddCustomField} disabled={!newField.label || !newField.name} data-testid="button-submit-add-custom">Add Field</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

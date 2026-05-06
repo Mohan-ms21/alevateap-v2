@@ -1,0 +1,930 @@
+Update the Alevate AP v2.0 Field Settings page based on the latest product review.
+
+Business context:
+Alevate AP v2.0 is an enterprise-grade, multi-ERP Accounts Payable automation platform. Field Settings is the admin configuration area for invoice field behavior. It should not become a full Data Quality Rules engine. Field Settings should control field availability, required behavior, visibility, field type, lookup behavior, and field metadata. Complex validation behavior such as “block processing,” “create exception,” “warn only,” regex checks, cross-field validations, amount checks, date logic, and tax validations are handled by Business Rules → Data Quality.
+
+Current page:
+Settings → Field Settings
+Current tabs:
+- Header Fields
+- Line Item Fields
+
+Update it to support:
+- Header Fields
+- Line Item Fields
+- Tax Fields
+- Custom Fields
+
+Keep the current Serrala/Alevate visual style, pink primary buttons, tables, cards, badges, and left navigation.
+
+====================================================
+1. Page title and description
+====================================================
+
+Keep title:
+Field Settings
+
+Update subtitle:
+“Configure invoice header, line item, tax, and custom fields used across invoice capture, review, approval, and posting.”
+
+Top-right:
+Keep “Configure for: Global (Default)” scope dropdown.
+
+Add a Save button because this is an enterprise configuration screen.
+
+Header actions:
+- Reset
+- Discard Changes
+- Save Changes
+
+When there are no changes:
+- Save Changes disabled
+- Discard Changes hidden or disabled
+
+When changes exist:
+- Show sticky unsaved changes bar:
+  “You have unsaved field setting changes.”
+  Buttons:
+  - Review Changes
+  - Discard
+  - Save Changes
+
+Do not auto-save field changes.
+
+====================================================
+2. Save / Review / Audit behavior
+====================================================
+
+When any field setting is modified:
+- Mark the row as “Modified”
+- Show unsaved changes bar
+- Enable Save Changes
+
+When user clicks Save Changes:
+Open modal: “Review Field Setting Changes”
+
+Modal table columns:
+- Field
+- Setting
+- Before
+- After
+
+Buttons:
+- Cancel
+- Save Changes
+
+If changes include sensitive or high-impact changes, require “Reason for change”.
+
+High-impact changes:
+- Changing a System Required / Always Required / Conditionally Required setting
+- Hiding a system field from Invoice Detail or Approver View
+- Changing a lookup source
+- Changing max character limit
+- Deactivating a custom field
+- Changing visibility of tax or payment-related fields
+
+After save:
+- Persist changes
+- Clear modified state
+- Show success toast:
+  “Field settings saved successfully.”
+- Write audit log entry with:
+  changedBy, timestamp, scope, fieldName, settingChanged, beforeValue, afterValue, reason if required
+
+Navigation guard:
+If user attempts to leave page, change tab, or change Configure For scope with unsaved changes:
+Show modal:
+“You have unsaved field setting changes. Save or discard them before continuing.”
+Buttons:
+- Stay
+- Discard Changes
+- Save and Continue
+
+====================================================
+3. Required behavior
+====================================================
+
+Replace the simple Required toggle with this model:
+
+For each field, show:
+- Required checkbox/toggle
+- Requirement Type dropdown only when Required is ON
+
+Requirement Type values:
+- System Required
+- Always Required
+- Conditionally Required
+
+If Required is OFF:
+- Field is Optional
+- Display as “Optional”
+
+Rules:
+- System Required is locked and cannot be turned off.
+- Always Required means field must be populated for normal invoice processing.
+- Conditionally Required means field is required based on invoice type or context.
+- For Conditionally Required fields:
+Show a small info icon or text:
+“Condition managed by invoice type.”
+
+Examples:
+- Credit Note Number: Conditionally Required when Document Type = Credit Note
+- Credit Reason: Conditionally Required when Document Type = Credit Note
+- PO Number: Conditionally Required when Document Type = PO Invoice
+- Quantity: Conditionally Required for goods/material line types
+- Unit Price: Conditionally Required when quantity exists
+- Tax Code: Conditionally Required when tax is applicable
+- WHT fields: Conditionally Required when withholding tax applies
+
+====================================================
+4. Visibility behavior
+====================================================
+
+Replace “Hide” toggle with “Visibility”.
+
+Visibility should only support two surfaces for now:
+- Invoice Detail
+- Approver View
+
+UI:
+Show two checkboxes/toggles under Visibility:
+- Invoice Detail
+- Approver View
+
+Rules:
+- System Required fields should not be hidden from Invoice Detail.
+- Fields visible to Approver View should also be visible in Invoice Detail.
+- Sensitive fields such as IBAN should be masked by default in Approver View even when visible.
+- Visibility only controls UI display. It does not remove the field from backend processing, rules, audit, or ERP posting.
+
+
+Tooltip:
+“Visibility controls whether this field appears on the Invoice Detail page and/or Approver View. It does not disable validation, matching, posting, or audit behavior.”
+
+====================================================
+5. Ignore these columns for now
+====================================================
+
+Do not show AI Extractable column for now.
+
+====================================================
+6. Field type model
+====================================================
+
+Update supported field types to include lookup fields.
+
+Field types:
+- Text
+- Text Area
+- Number
+- Date
+- Currency Amount
+- Boolean
+- Single Select
+- Multi Select
+- Lookup
+- User Lookup
+- Supplier Lookup
+- PO Lookup
+- Tax Code Lookup
+- GL Account Lookup
+- Cost Center Lookup
+- WBS / Project Lookup
+- System Generated
+
+For lookup fields, show:
+- Lookup Source
+- Lookup Scope
+- ERP-backed indicator where relevant
+
+Examples:
+- Supplier Name = Supplier Lookup
+- Supplier ID = Supplier Lookup
+- PO Number = PO Lookup
+- Tax Code = Tax Code Lookup
+- GL Account = GL Account Lookup
+- Cost Center = Cost Center Lookup
+- WBS / Project Code = WBS / Project Lookup
+- Current Assignee = User Lookup
+- Posted Document = System Generated
+
+For standard fields:
+- Type and lookup source are read-only.
+- Admin can configure Required behavior and Visibility only where allowed.
+
+For custom fields:
+- Type is selected during creation.
+- Type cannot be changed after creation.
+- lookup-type custom fields are not supported. Keep the current list of field types for Custom fields
+
+====================================================
+7. Max character limit behavior
+====================================================
+
+Add “Max Length” to field metadata.
+
+For standard fields:
+- Show max character limit in field detail view.
+- Do not allow editing initially, unless the field is configurable.
+- Use realistic default limits.
+
+Recommended standard max lengths:
+- Invoice Number: 50
+- Credit Note Number: 50
+- Credit Reason: 255
+- Supplier Name: 255
+- Supplier ID: 50
+- PO Number: 50
+- Contract Reference: 100
+- Supplier Tax Registration Number: 50
+- IBAN: 34
+- Delivery Note: 50
+- ERP Document Number / Posted Document: 50
+- Description line item: 500
+- PO Line Reference: 10
+- GRN Reference: 50
+- Tax Code: 20
+- GL Account: 50
+- Cost Center: 50
+- WBS / Project Code: 50
+- Internal Order: 50
+- Profit Center: 50
+- Notes / Text Area custom fields: 4000 default
+
+For custom fields:
+- Allow admin to set max length for Text and Text Area.
+- Text default = 255
+- Text Area default = 4000
+- Min = 1
+- Max Text = 4000
+- Max Text Area = 10000
+
+Do not allow max length to be reduced below the length of existing saved values.
+
+====================================================
+8. Header Fields tab
+====================================================
+
+Header Fields should include invoice-level business fields and important workflow fields.
+
+Keep Current Assignee as part of Header Fields.
+Reason:
+Current Assignee must appear on the Invoice Detail / View page so AP users and managers can immediately see who owns the invoice.
+
+Use this Header Fields list:
+
+1. Source
+   Field name: source
+   Type: Single Select / System Generated
+   Requirement: System Required
+   Visibility: Invoice Detail yes, Approver View optional
+   Editable: No
+   Notes: Ingestion source such as Email, Supplier Portal, EDI, E-Invoice, Manual, Scanned
+
+2. Document Type
+   Field name: document_type
+   Type: Single Select
+   Requirement: System Required
+   Visibility: Invoice Detail yes, Approver View yes
+   Values: PO Invoice, Non-PO Invoice, Down Payment / Prepayment, Recurring Invoice, Credit Note, Debit Note, 
+   Rename from Invoice Type to Document Type
+
+3. Invoice Number
+   Field name: invoice_number
+   Type: Text
+   Max length: 50
+   Requirement: System Required
+   Visibility: Invoice Detail yes, Approver View yes
+
+4. Credit Note Number
+   Field name: credit_note_number
+   Type: Text
+   Max length: 50
+   Requirement: Conditionally Required when Document Type = Credit Note
+   Visibility: Invoice Detail yes, Approver View yes
+
+5. Credit Reason
+   Field name: credit_reason
+   Type: Text
+   Max length: 255
+   Requirement: Conditionally Required when Document Type = Credit Note
+   Visibility: Invoice Detail yes, Approver View yes
+
+6. Supplier Name
+   Field name: supplier_name
+   Type: Supplier Lookup
+   Requirement: System Required
+   Visibility: Invoice Detail yes, Approver View yes
+
+7. Supplier ID
+   Field name: supplier_id
+   Type: Supplier Lookup
+   Requirement: System Required
+   Visibility: Invoice Detail yes, Approver View optional
+   Help text: ERP supplier/vendor identifier
+
+8. Invoice Date
+   Field name: invoice_date
+   Type: Date
+   Requirement: System Required
+   Visibility: Invoice Detail yes, Approver View yes
+
+9. Received Date
+   Field name: received_date
+   Type: Date / System Generated
+   Requirement: Optional
+   Visibility: Invoice Detail yes, Approver View optional
+   Editable: No
+
+10. Posting Date
+    Field name: posting_date
+    Type: Date
+    Requirement: Optional or Conditionally Required based on posting configuration
+    Visibility: Invoice Detail yes, Approver View no
+    Help text: Date used for ERP posting
+
+11. Due Date
+    Field name: due_date
+    Type: Date
+    Requirement: Always Required
+    Visibility: Invoice Detail yes, Approver View yes
+
+12. Currency
+    Field name: currency
+    Type: Single Select / Currency Lookup
+    Requirement: System Required
+    Visibility: Invoice Detail yes, Approver View yes
+
+13. Total Net Amount
+    Field name: total_net_amount
+    Type: Currency Amount
+    Requirement: Always Required
+    Visibility: Invoice Detail yes, Approver View yes
+
+14. Tax Amount
+    Field name: tax_amount
+    Type: Currency Amount
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+
+15. Total Gross Amount
+    Field name: total_gross_amount
+    Type: Currency Amount
+    Requirement: System Required
+    Visibility: Invoice Detail yes, Approver View yes
+
+16. PO Number
+    Field name: po_number
+    Type: PO Lookup
+    Requirement: Conditionally Required when Document Type = PO Invoice
+    Visibility: Invoice Detail yes, Approver View yes
+    Notes: Header-level primary PO reference. Line items can have their own PO references.
+
+17. Contract Reference
+    Field name: contract_reference
+    Type: Text
+    Max length: 100
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+
+18. Payment Terms
+    Field name: payment_terms
+    Type: Lookup / Single Select
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+    Notes: Usually derived from ERP supplier/PO data but visible on invoice.
+
+19. Payment Method
+    Field name: payment_method
+    Type: Lookup / Single Select
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View optional
+    Notes: Add this field because AP users often need visibility into payment method such as ACH, Wire, Check, SEPA, etc.
+
+20. Current Assignee
+    Field name: current_assignee
+    Type: User Lookup
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View optional
+    Editable: Yes, but workflow-managed
+    Notes: Must remain in Header Fields because users need to know who currently owns the invoice.
+
+21. Supplier Tax Registration Number
+    Field name: supplier_tax_registration_number
+    Type: Text
+    Max length: 50
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View optional
+    Rename from Supplier VAT ID
+    Help text: Supplier VAT/GST/TIN/EIN/local tax registration number
+
+22. IBAN
+    Field name: iban
+    Type: Text
+    Max length: 34
+    Requirement: Optional
+    Visibility: Invoice Detail optional, Approver View no by default
+    Sensitive: Yes
+    Masked: Yes
+    Help text: International Bank Account Number. Display masked unless user has reveal permission.
+
+23. Delivery Note
+    Field name: delivery_note
+    Type: Text
+    Max length: 50
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View optional
+
+24. ERP Document Number
+    Field name: erp_document_number
+    Type: System Generated
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View optional
+    Editable: No
+    Rename from Posted Document
+    Help text: ERP document number returned after successful posting
+
+25. Entity
+    Field name: entity
+    Type: Lookup
+    Requirement: System Required
+    Visibility: Invoice Detail yes, Approver View yes
+    Add this field because Alevate AP is multi-entity and invoice processing depends on entity scope.
+
+26. ERP System
+    Field name: erp_system
+    Type: Single Select / System Generated
+    Requirement: System Required
+    Visibility: Invoice Detail yes, Approver View optional
+    Add this field because Alevate AP supports multi-ERP.
+
+27. Buyer
+    Field name: buyer
+    Type: User Lookup
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+    Add this field because PO-related invoice exceptions often need buyer involvement.
+
+28. Requester
+    Field name: requester
+    Type: User Lookup
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+    Add this field for non-PO and requester-driven approvals.
+
+29. Payment Block
+    Field name: payment_block
+    Type: Single Select / System Generated
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+    Help text: Indicates whether invoice or supplier is blocked for payment/posting.
+
+30. Exception Status
+    Field name: exception_status
+    Type: System Generated
+    Requirement: Optional
+    Visibility: Invoice Detail yes, Approver View yes
+
+31. Processing Status
+    Field name: processing_status
+    Type: System Generated
+    Requirement: System Required
+    Visibility: Invoice Detail yes, Approver View yes
+
+====================================================
+9. Line Item Fields tab
+====================================================
+
+Line Item Fields should support PO matching, non-PO coding, allocation, and line-level variance.
+
+Use this Line Item Fields list:
+
+1. Line Number
+   field_name: line_number
+   type: Number / System Generated
+   requirement: System Required
+   visibility: Invoice Detail yes, Approver View yes
+
+2. Line Type
+   field_name: line_type
+   type: Single Select
+   requirement: System Required
+   visibility: Invoice Detail yes, Approver View yes
+   values: Item, Service, Freight, Handling, Tax, Discount, Credit, Miscellaneous
+
+3. Description
+   field_name: description
+   type: Text
+   max length: 500
+   requirement: Always Required
+   visibility: Invoice Detail yes, Approver View yes
+
+4. Quantity
+   field_name: quantity
+   type: Number
+   requirement: Conditionally Required for goods/material lines
+   visibility: Invoice Detail yes, Approver View yes
+
+5. UOM
+   field_name: uom
+   type: Lookup / Single Select
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View optional
+
+6. Unit Price
+   field_name: unit_price
+   type: Currency Amount
+   requirement: Conditionally Required when quantity exists
+   visibility: Invoice Detail yes, Approver View yes
+
+7. Line Net Amount
+   field_name: line_net_amount
+   type: Currency Amount
+   requirement: Always Required
+   visibility: Invoice Detail yes, Approver View yes
+   Rename current Line Amount to Line Net Amount if it represents pre-tax amount.
+
+8. Line Tax Amount
+   field_name: line_tax_amount
+   type: Currency Amount
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View yes
+
+9. Line Gross Amount
+   field_name: line_gross_amount
+   type: Currency Amount
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View yes
+
+10. Tax Code
+    field_name: tax_code
+    type: Tax Code Lookup
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+    Rename current Tax field to Tax Code
+
+11. GL Account
+    field_name: gl_account
+    type: GL Account Lookup
+    requirement: Conditionally Required for non-PO / coded lines
+    visibility: Invoice Detail yes, Approver View optional
+
+12. Cost Center
+    field_name: cost_center
+    type: Cost Center Lookup
+    requirement: Optional / Conditionally Required based on coding rules
+    visibility: Invoice Detail yes, Approver View yes
+
+13. Profit Center
+    field_name: profit_center
+    type: Lookup
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+14. WBS / Project Code
+    field_name: wbs_project_code
+    type: WBS / Project Lookup
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+    Replace Project / WBS Code and remove duplicate custom WBS field from default data.
+
+15. Internal Order
+    field_name: internal_order
+    type: Lookup
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+16. PO Number
+    field_name: po_number
+    type: PO Lookup
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+    Notes: Line-level PO reference.
+
+17. PO Line Number
+    field_name: po_line_number
+    type: Number
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+    Rename from PO Line Reference
+
+18. Goods Receipt Number
+    field_name: goods_receipt_number
+    type: Text
+    max length: 50
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+    Rename from GRN Reference
+
+19. Delivery Note
+    field_name: delivery_note
+    type: Text
+    max length: 50
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+20. Material Number
+    field_name: material_number
+    type: Lookup / Text
+    max length: 50
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+    Add for PO/material matching.
+
+21. Supplier Part Number
+    field_name: supplier_part_number
+    type: Text
+    max length: 50
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+    Add for supplier invoice matching.
+
+22. Match Status
+    field_name: match_status
+    type: System Generated
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+
+23. Variance Type
+    field_name: variance_type
+    type: System Generated / Single Select
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+
+24. Variance Amount
+    field_name: variance_amount
+    type: Currency Amount
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+
+25. Allocation Percentage
+    field_name: allocation_percentage
+    type: Number
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+
+26. Allocation Amount
+    field_name: allocation_amount
+    type: Currency Amount
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View yes
+
+====================================================
+10. Tax Fields tab
+====================================================
+
+Add a separate “Tax Fields” tab.
+
+Purpose:
+Tax fields are important enough to separate from generic header and line item fields because Alevate AP supports North America, EMEA, DACH, and APAC tax scenarios.
+
+Tax Fields should include invoice-level and line-level tax configuration fields.
+
+Fields:
+
+1. Supplier Tax Registration Number
+   field_name: supplier_tax_registration_number
+   type: Text
+   max length: 50
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View optional
+
+2. Buyer Tax Registration Number
+   field_name: buyer_tax_registration_number
+   type: Text
+   max length: 50
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View optional
+
+3. Tax Country
+   field_name: tax_country
+   type: Single Select / Lookup
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View optional
+
+4. Tax Jurisdiction
+   field_name: tax_jurisdiction
+   type: Lookup
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View optional
+
+5. Tax Code
+   field_name: tax_code
+   type: Tax Code Lookup
+   requirement: Conditionally Required when tax applies
+   visibility: Invoice Detail yes, Approver View yes
+
+6. Tax Rate
+   field_name: tax_rate
+   type: Number
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View yes
+
+7. Tax Base Amount
+   field_name: tax_base_amount
+   type: Currency Amount
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View yes
+
+8. Tax Amount
+   field_name: tax_amount
+   type: Currency Amount
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View yes
+
+9. Tax Determination Date
+   field_name: tax_determination_date
+   type: Date
+   requirement: Optional
+   visibility: Invoice Detail yes, Approver View no
+
+10. Reverse Charge
+    field_name: reverse_charge
+    type: Boolean
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+11. Withholding Tax Applicable
+    field_name: withholding_tax_applicable
+    type: Boolean
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+12. Withholding Tax Type
+    field_name: withholding_tax_type
+    type: Lookup / Single Select
+    requirement: Conditionally Required when WHT applies
+    visibility: Invoice Detail yes, Approver View optional
+
+13. Withholding Tax Code
+    field_name: withholding_tax_code
+    type: Lookup / Single Select
+    requirement: Conditionally Required when WHT applies
+    visibility: Invoice Detail yes, Approver View optional
+
+14. Withholding Tax Base Amount
+    field_name: withholding_tax_base_amount
+    type: Currency Amount
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+15. Withholding Tax Amount
+    field_name: withholding_tax_amount
+    type: Currency Amount
+    requirement: Optional
+    visibility: Invoice Detail yes, Approver View optional
+
+Important:
+Support multiple tax lines per invoice and multiple withholding tax entries where applicable.
+Do not limit tax to one VAT/tax ID or one WHT code.
+Tax tab should distinguish:
+- Header-level tax summary fields
+- Line-level tax fields
+- Withholding tax fields
+
+====================================================
+11. Custom Fields tab
+====================================================
+
+Remove preloaded custom field defaults.
+
+Do not pre-populate:
+- Project Code
+- Department
+- Internal Notes
+- WBS Element
+- Profit Center
+
+Custom Fields tab should be empty initially.
+
+Show empty state:
+“No custom fields yet.”
+“Create custom fields to capture organization-specific invoice data.”
+
+Rules:
+- Field Type cannot be changed after creation.
+- Field Name / API Name should be locked after creation.
+- Do not permanently delete custom fields that are used in invoices, rules, saved views, or mappings.
+- If unused, allow delete.
+- If used, allow Deactivate / Archive only.
+
+====================================================
+12. Field detail view
+====================================================
+
+Clicking a row should open a field detail side panel or modal.
+
+Field detail should show:
+- Display Name
+- Field Name / API Name
+- Field Type
+- Requirement Behavior
+- Visibility
+- Max Length
+- Lookup Source, if applicable
+- Editable by user: Yes/No
+- System field: Yes/No
+- Sensitive: Yes/No
+- Help Text
+- Last Modified
+- Modified By
+
+For standard fields:
+- Most metadata read-only
+- Admin can update requirement behavior and visibility where allowed
+
+For custom fields:
+- Admin can update display name, Help text, and max length where allowed
+
+====================================================
+13. Lookup fields
+====================================================
+
+Add lookup behavior for standard lookup fields.
+
+Lookup field examples:
+- Supplier Name → Supplier master lookup
+- Supplier ID → Supplier master lookup
+- PO Number → Purchase order lookup
+- Tax Code → Tax code lookup
+- GL Account → GL account lookup
+- Cost Center → Cost center lookup
+- WBS / Project Code → WBS/project lookup
+- Profit Center → Profit center lookup
+- Current Assignee → User lookup
+- Buyer → User lookup
+- Requester → User lookup
+- Company Code / Entity → Entity lookup
+- ERP System → ERP connection lookup
+- Payment Terms → Payment terms lookup
+- Payment Method → Payment method lookup
+
+Lookup source should display as read-only for standard fields.
+
+Do not make lookup fields plain text in the UI.
+
+====================================================
+14. Table columns
+====================================================
+
+For Header Fields, Line Item Fields, Tax Fields tables, use these columns:
+
+- Display Name
+- Field Name
+- Type
+- Requirement
+- Visibility
+- Max Length
+- Field description
+- Actions
+
+Requirement should display:
+- System Required
+- Always Required
+- Conditionally Required
+- Optional
+
+Visibility should show chips:
+- Invoice Detail
+- Approver View
+
+Actions:
+- View Details
+- Edit, if editable
+- Deactivate/Archive only for custom fields
+- Delete only for unused custom fields
+
+System fields should show lock icon or System badge.
+
+Custom fields should show Custom badge.
+
+====================================================
+15. Acceptance criteria
+====================================================
+
+- Field Settings page has tabs: Header Fields, Line Item Fields, Tax Fields, Custom Fields.
+- No AI Extractable column is shown.
+- No Field Owner / Source column is shown.
+- No Used In column is shown.
+- Current Assignee remains in Header Fields and is visible on Invoice Detail.
+- Invoice Type is renamed to Document Type.
+- Supplier VAT ID is renamed to Supplier Tax Registration Number.
+- Posted Document is renamed to ERP Document Number.
+- Required toggle is replaced with Required checkbox + Requirement Type.
+- Requirement Type supports only: System Required, Always Required, Conditionally Required.
+- If Required is unchecked, display Optional.
+- Hide toggle is replaced with Visibility.
+- Visibility supports only Invoice Detail and Approver View.
+- Lookup fields are represented as lookup field types, not plain text.
+- Standard fields show max length metadata.
+- Custom fields are blank initially.
+- Custom field creation supports Header, Line Item, and Tax objects.
+- Custom fields cannot be permanently deleted once used.
+- Field Name/API Name is locked after creation.
+- Save Changes button exists.
+- Changes are not auto-saved.
+- Unsaved changes are visible.
+- Review Changes modal appears before save.
+- High-impact changes require reason.
+- Saved changes are audit logged.
+- Preserve existing UI style and do not break Invoice Detail, Approver View, Business Rules, or Settings navigation.
