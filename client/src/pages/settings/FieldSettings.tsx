@@ -449,7 +449,7 @@ export default function FieldSettings() {
               <TableHead>Type</TableHead>
               <TableHead>Required</TableHead>
               <TableHead>Hide</TableHead>
-              <TableHead>Help Text</TableHead>
+              <TableHead>Field description</TableHead>
               <TableHead className="text-right w-24">Actions</TableHead>
             </TableRow>
           </TableHeader>
