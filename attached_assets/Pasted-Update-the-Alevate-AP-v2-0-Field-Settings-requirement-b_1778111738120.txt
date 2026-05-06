@@ -1,0 +1,149 @@
+Update the Alevate AP v2.0 Field Settings requirement behavior.
+
+Business context:
+Alevate AP v2.0 supports configurable invoice field behavior, but we want to avoid making Field Settings too complex. Conditional requirement logic should only exist for predefined/default system fields where the product already knows the business condition, such as Credit Note Number required for Credit Notes or PO Number required for PO invoices.
+
+For all other fields, including custom fields and general configurable fields, admins should only choose between:
+- Always Required
+- Optional
+
+Do not allow admins to create custom conditional requirement logic in Field Settings for now. Advanced conditional validation behavior will be handled later through Business Rules → Data Quality Rules.
+
+====================================================
+1. Requirement options by field category
+====================================================
+
+Update Requirement behavior as follows:
+
+A. Default system fields with predefined system conditions
+These fields may show:
+- Optional
+- Always Required
+- Conditionally Required
+
+Conditionally Required is allowed only if the field has a predefined system condition.
+
+Examples:
+- Credit Note Number → Conditionally Required when Document Type = Credit Note
+- Credit Reason → Conditionally Required when Document Type = Credit Note
+- PO Number → Conditionally Required when Document Type = PO Invoice
+- Quantity → Conditionally Required for goods/material line types
+- Unit Price → Conditionally Required when quantity is present
+- Tax Code → Conditionally Required when tax applies
+- Withholding Tax Type → Conditionally Required when WHT applies
+- Withholding Tax Code → Conditionally Required when WHT applies
+- Route Code → Conditionally Required only if system/default sample configuration defines route-based workflow; otherwise Optional / Always Required only
+- Express Reason, if added → Conditionally Required when Express Invoice = Yes
+
+B. All other standard fields without predefined system conditions
+Only allow:
+- Optional
+- Always Required
+
+Do not show Conditionally Required.
+
+C. Custom fields
+Only allow:
+- Optional
+- Always Required
+
+Do not show Conditionally Required for custom fields.
+
+====================================================
+2. UI behavior
+====================================================
+
+In the Requirement dropdown:
+
+For eligible default system fields:
+Show:
+- Optional
+- Always Required
+- Conditionally Required
+
+For all other fields:
+Show only:
+- Optional
+- Always Required
+
+If the field is System Required:
+Show:
+- System Required
+and keep it locked/read-only.
+
+Do not show disabled “Conditionally Required” as an option for non-eligible fields. Hide it completely to avoid confusion.
+
+====================================================
+3. Existing fields currently set to Conditionally Required
+====================================================
+
+If any non-eligible field is currently set to Conditionally Required, automatically convert it to Optional and mark it as modified.
+
+Show a small info message:
+“Conditionally Required is only available for predefined system fields with known business conditions. This field has been changed to Optional.”
+
+Do not silently change without informing the admin.
+
+====================================================
+4. Field detail view behavior
+====================================================
+
+For eligible default system fields with conditionally required behavior, show the predefined condition as read-only.
+
+Example:
+Requirement: Conditionally Required
+Required when: Document Type = Credit Note
+Condition Source: System-defined
+
+For non-eligible fields, do not show a condition builder or “Required When” section.
+
+For custom fields, do not show a condition builder or “Required When” section.
+
+====================================================
+5. Remove condition builder for now
+====================================================
+
+Remove or hide the “Required When” condition builder from Field Settings.
+
+Do not allow admins to define conditional requirement rules inside Field Settings.
+
+Add helper text somewhere in Field Settings:
+“Advanced field validation and missing-field outcomes are managed in Business Rules → Data Quality.”
+
+====================================================
+6. Save / audit behavior
+====================================================
+
+Changing a field between Optional and Always Required should still:
+- Trigger unsaved changes state
+- Appear in Review Changes modal
+- Require reason if it is a high-impact system field
+- Be saved only after Save Changes
+- Be written to audit log
+
+For eligible predefined Conditionally Required fields:
+Changing from Conditionally Required to Optional or Always Required should require reason.
+
+Audit log should capture:
+- field name
+- previous requirement
+- new requirement
+- predefined condition, if applicable
+- changed by
+- timestamp
+- scope
+- reason, if required
+
+====================================================
+7. Acceptance criteria
+====================================================
+
+- System Required fields remain locked and read-only.
+- Conditionally Required appears only for predefined default system fields with known system conditions.
+- Custom fields only support Optional and Always Required.
+- Non-conditional standard fields only support Optional and Always Required.
+- No condition builder is shown in Field Settings.
+- Existing non-eligible Conditionally Required fields are converted to Optional with a visible admin message.
+- Review Changes and Save Changes continue to work.
+- Audit logging continues to capture requirement changes.
+- UI remains clean and does not confuse users with unavailable conditional options.

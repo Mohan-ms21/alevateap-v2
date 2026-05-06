@@ -131,6 +131,9 @@ const isHighImpactChange = (fieldName: string, setting: string): boolean => {
   return false;
 };
 
+const fieldSupportsConditionalRequirement = (field: SystemField): boolean =>
+  field.canEditRequirement && !!field.conditionalNote;
+
 // ─── Field Data ───────────────────────────────────────────────────────────────
 
 const HEADER_SYSTEM_FIELDS: SystemField[] = [
@@ -218,6 +221,12 @@ const TAX_SYSTEM_FIELDS: SystemField[] = [
 
 const ALL_SYSTEM_FIELDS = [...HEADER_SYSTEM_FIELDS, ...LINE_SYSTEM_FIELDS, ...TAX_SYSTEM_FIELDS];
 
+// Fields whose default requirement was "conditionally-required" but they lack a predefined
+// system condition — will be silently downgraded to Optional at startup.
+const AUTO_CONVERTED_FIELD_LABELS: string[] = ALL_SYSTEM_FIELDS
+  .filter(f => f.defaultRequirement === "conditionally-required" && !fieldSupportsConditionalRequirement(f))
+  .map(f => f.label);
+
 const availableEntities = [
   { id: "global", name: "Global (Default)", type: "global" as const },
   { id: "1000", name: "1000 - US Operations", type: "company_code" as const },
@@ -234,6 +243,16 @@ const initConfigs = (fields: SystemField[]): FieldConfigMap =>
     visibilityInvoiceDetail: f.defaultVisibilityInvoiceDetail,
     visibilityApproverView: f.defaultVisibilityApproverView,
   }]));
+
+const initConfigsWithAutoConvert = (fields: SystemField[]): FieldConfigMap => {
+  const configs = initConfigs(fields);
+  for (const f of fields) {
+    if (configs[f.id]?.requirementType === "conditionally-required" && !fieldSupportsConditionalRequirement(f)) {
+      configs[f.id] = { ...configs[f.id], requirementType: "optional" };
+    }
+  }
+  return configs;
+};
 
 const computeChanges = (fields: SystemField[], current: FieldConfigMap, saved: FieldConfigMap): FieldChange[] => {
   const changes: FieldChange[] = [];
@@ -290,8 +309,8 @@ export default function FieldSettings() {
   const { toast } = useToast();
 
   // Field configs (mutable settings for system fields)
-  const [fieldConfigs, setFieldConfigs] = useState<FieldConfigMap>(() => initConfigs(ALL_SYSTEM_FIELDS));
-  const [savedFieldConfigs, setSavedFieldConfigs] = useState<FieldConfigMap>(() => initConfigs(ALL_SYSTEM_FIELDS));
+  const [fieldConfigs, setFieldConfigs] = useState<FieldConfigMap>(() => initConfigsWithAutoConvert(ALL_SYSTEM_FIELDS));
+  const [savedFieldConfigs, setSavedFieldConfigs] = useState<FieldConfigMap>(() => initConfigsWithAutoConvert(ALL_SYSTEM_FIELDS));
 
   // Custom fields
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
@@ -463,7 +482,9 @@ export default function FieldSettings() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="always-required"><RequirementBadge type="always-required" /></SelectItem>
-                <SelectItem value="conditionally-required"><RequirementBadge type="conditionally-required" /></SelectItem>
+                {fieldSupportsConditionalRequirement(field) && (
+                  <SelectItem value="conditionally-required"><RequirementBadge type="conditionally-required" /></SelectItem>
+                )}
                 <SelectItem value="optional"><RequirementBadge type="optional" /></SelectItem>
               </SelectContent>
             </Select>
@@ -632,6 +653,28 @@ export default function FieldSettings() {
           </div>
         </div>
       )}
+
+      {/* Auto-converted fields notice */}
+      {AUTO_CONVERTED_FIELD_LABELS.length > 0 && (
+        <Alert className="border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30">
+          <Info className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+          <AlertDescription className="text-xs text-amber-800 dark:text-amber-300">
+            <span className="font-medium">Requirement adjusted: </span>
+            Conditionally Required is only available for predefined system fields with known business conditions.
+            The following fields have been changed to Optional: <span className="font-medium">{AUTO_CONVERTED_FIELD_LABELS.join(", ")}</span>.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Business Rules helper */}
+      <Alert className="border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/20 py-2.5">
+        <Info className="h-4 w-4 text-blue-500 dark:text-blue-400" />
+        <AlertDescription className="text-xs text-blue-800 dark:text-blue-300">
+          Advanced field validation and missing-field outcomes are managed in{" "}
+          <span className="font-medium">Business Rules → Data Quality</span>.
+          Field Settings controls visibility and basic requirement only.
+        </AlertDescription>
+      </Alert>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
@@ -867,18 +910,30 @@ export default function FieldSettings() {
                   {selectedField.helpText && <div><p className="text-xs text-muted-foreground mb-1">Field Description</p><p className="text-sm text-muted-foreground bg-muted/50 rounded px-3 py-2">{selectedField.helpText}</p></div>}
                   {selectedField.conditionalNote && <div className="flex items-start gap-2 text-sm text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded px-3 py-2"><Info className="h-4 w-4 mt-0.5 shrink-0" /><span>{selectedField.conditionalNote}</span></div>}
                   <Separator />
-                  <div>
+                  <div className="space-y-2">
                     <p className="text-xs font-medium mb-2">Requirement</p>
                     {cfg && selectedField.canEditRequirement ? (
                       <Select value={cfg.requirementType} onValueChange={(v: RequirementType) => handleRequirementChange(selectedField.id, v)}>
                         <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="always-required">Always Required</SelectItem>
-                          <SelectItem value="conditionally-required">Conditionally Required</SelectItem>
+                          {fieldSupportsConditionalRequirement(selectedField) && (
+                            <SelectItem value="conditionally-required">Conditionally Required</SelectItem>
+                          )}
                           <SelectItem value="optional">Optional</SelectItem>
                         </SelectContent>
                       </Select>
                     ) : cfg ? <RequirementBadge type={cfg.requirementType} locked /> : null}
+                    {cfg?.requirementType === "conditionally-required" && selectedField.conditionalNote && (
+                      <div className="text-xs space-y-1 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded px-3 py-2">
+                        <p className="font-medium text-blue-800 dark:text-blue-300">Predefined Condition</p>
+                        <p className="text-blue-700 dark:text-blue-400">{selectedField.conditionalNote}</p>
+                        <p className="text-blue-600/70 dark:text-blue-500/70 italic">Condition Source: System-defined</p>
+                      </div>
+                    )}
+                    {selectedField.canEditRequirement && !fieldSupportsConditionalRequirement(selectedField) && (
+                      <p className="text-[11px] text-muted-foreground">Conditionally Required is only available for predefined system fields with known business conditions.</p>
+                    )}
                   </div>
                   <div>
                     <p className="text-xs font-medium mb-2">Visibility</p>
