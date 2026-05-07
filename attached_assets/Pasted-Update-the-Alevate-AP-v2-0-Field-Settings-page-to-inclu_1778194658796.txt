@@ -1,0 +1,330 @@
+Update the Alevate AP v2.0 Field Settings page to include an Audit Trail section.
+
+Business context:
+Field Settings controls invoice header, line item, tax, and custom field behavior across invoice capture, review, approval, and posting. Changes to field requirements, visibility, max length, lookup behavior, and custom fields can affect compliance, validation, user experience, and auditability. Therefore, every field configuration change must be traceable.
+
+The current Field Settings page has:
+- Header Fields
+- Line Item Fields
+- Tax Fields
+- Custom Fields
+- Scope selector: Global Default or entity-level scope
+- Save Changes / Discard Changes
+- Review Changes modal
+- Reason for high-impact changes
+
+But the page does not currently show an Audit Trail section. Add it.
+
+====================================================
+1. Add Audit Trail tab
+====================================================
+
+Add a new tab after Custom Fields:
+
+Current tabs:
+- Header Fields
+- Line Item Fields
+- Tax Fields
+- Custom Fields
+
+Updated tabs:
+- Header Fields
+- Line Item Fields
+- Tax Fields
+- Custom Fields
+- Audit Trail
+
+The Audit Trail tab should show field-setting change history for the selected scope.
+
+Example:
+If Configure for = Global Default, show global field-setting changes.
+If Configure for = UK-400, show UK-400 field-setting changes, including inherited/global change references where relevant.
+
+====================================================
+2. Audit Trail page layout
+====================================================
+
+Inside the Audit Trail tab, show:
+
+Header:
+Title: Field Settings Audit Trail
+Subtitle: Track configuration changes to invoice fields, visibility, requirements, and custom fields.
+
+Top filters:
+- Search field: “Search field, user, change type…”
+- Scope filter: Current scope / Global / Entity-specific / All scopes
+- Field group filter: Header Fields / Line Item Fields / Tax Fields / Custom Fields / All
+- Change type filter:
+  - Requirement changed
+  - Visibility changed
+  - Max length changed
+  - Custom field created
+  - Custom field updated
+  - Custom field deleted
+  - Field order changed
+  - System normalization
+  - Scope override changed
+- Date range filter:
+  - Last 7 days
+  - Last 30 days
+  - Last 90 days
+  - Custom
+
+Add export button:
+- Export Audit Trail
+
+====================================================
+3. Audit Trail table
+====================================================
+
+Create a table with these columns:
+
+- Date / Time
+- Field
+- Field Group
+- Scope
+- Change Type
+- Before
+- After
+- Changed By
+- Reason
+- Source
+- Actions
+
+Example rows:
+
+1.
+Date / Time: Today, 09:41 AM
+Field: Total Net Amount
+Field Group: Header Fields
+Scope: Global Default
+Change Type: Requirement changed
+Before: Always Required
+After: Optional
+Changed By: Mohanaraja Sivakumar
+Reason: Testing optional configuration for prototype
+Source: Manual
+Actions: View Details
+
+2.
+Date / Time: Today, 09:32 AM
+Field: Buyer
+Field Group: Header Fields
+Scope: Global Default
+Change Type: Requirement changed
+Before: Optional
+After: Always Required
+Changed By: Mohanaraja Sivakumar
+Reason: Buyer is needed for PO-related routing
+Source: Manual
+Actions: View Details
+
+3.
+Date / Time: Yesterday, 04:15 PM
+Field: Credit Note Number
+Field Group: Header Fields
+Scope: Global Default
+Change Type: Requirement changed
+Before: Optional
+After: Conditionally Required
+Changed By: System
+Reason: System-defined condition applied: required when Document Type = Credit Note
+Source: System
+
+4.
+Date / Time: Yesterday, 02:20 PM
+Field: Route Code
+Field Group: Header Fields
+Scope: US-100
+Change Type: Scope override changed
+Before: Inherited from Global
+After: Entity-level override
+Changed By: Admin User
+Reason: Healthcare entity requires local routing code
+Source: Manual
+
+====================================================
+4. View Details action
+====================================================
+
+Clicking View Details should open a modal or right-side detail panel.
+
+Detail view should show:
+
+- Field display name
+- API field name
+- Field group
+- Scope
+- Change type
+- Previous value
+- New value
+- Changed by
+- Changed date/time
+- Reason for change
+- Source: Manual / System / Import / Migration
+- Impact level: Low / Medium / High
+- Related scope behavior:
+  - Global change
+  - Entity override
+  - Reset to Global
+  - Inherited change
+- Audit ID
+
+Example detail:
+
+Title:
+Requirement changed: Total Net Amount
+
+Details:
+Field: Total Net Amount
+API Name: total_net_amount
+Field Group: Header Fields
+Scope: Global Default
+Before: Always Required
+After: Optional
+Changed By: Mohanaraja Sivakumar
+Changed At: Today, 09:41 AM
+Reason: Testing optional configuration for prototype
+Impact: High
+Source: Manual
+Audit ID: FS-AUD-000124
+
+====================================================
+5. Capture reasons from Review Changes modal
+====================================================
+
+When a user saves field-setting changes through the Review Changes modal, store the reason in the audit trail.
+
+If multiple changes are saved together using one reason, each changed field should have its own audit trail row but share the same reason and batch ID.
+
+Example:
+Batch ID: FS-BATCH-20260507-001
+
+Rows:
+- Buyer requirement changed
+- Total Net Amount requirement changed
+- Route Code visibility changed
+
+Each row should show:
+Reason: same user-entered reason
+Batch ID: same batch ID
+
+====================================================
+6. High-impact changes
+====================================================
+
+High-impact changes should show a warning icon in the Audit Trail.
+
+High-impact examples:
+- System Required changed, if allowed
+- Always Required changed to Optional
+- Optional changed to Always Required
+- Visibility removed from Approver View
+- Max length reduced
+- Custom field deleted
+- Tax field changed
+- Posting-related field changed
+- Field used in active Business Rules changed
+
+For high-impact changes, Reason should be mandatory and visible in the audit trail for authorized users.
+
+====================================================
+7. System-generated audit entries
+====================================================
+
+System-generated field-setting changes must also be logged.
+
+Examples:
+- Non-eligible Conditionally Required field automatically downgraded to Optional
+- Entity setting reset to Global
+- Custom field deletion blocked because active Business Rules reference it
+- Field condition normalized by system
+- Migration-created field setting
+
+Changed By should show:
+System
+
+Source should show:
+System normalization / Migration / Import
+
+====================================================
+8. Scope inheritance audit behavior
+====================================================
+
+When Global settings change:
+- Global audit row should be created.
+- Entity scopes that inherit the global setting do not need duplicate rows.
+- In entity-level Audit Trail, show inherited global changes as read-only reference rows or with label “Inherited from Global”.
+
+When entity-level override changes:
+- Create entity-level audit row.
+- Show label: Entity Override.
+
+When entity reset to global:
+- Create audit row:
+Change Type: Reset to Global
+Before: Entity override value
+After: Inherited from Global
+
+====================================================
+9. Permissions
+====================================================
+
+Only users with appropriate permissions should view the Audit Trail tab.
+
+Recommended access:
+- Admin: full access
+- AP Manager: view access
+- Auditor / Compliance role, if present later: full view/export access
+- AP Specialist: no access or limited access
+- Approver: no access
+- Supplier: no access
+
+For prototype:
+Allow Admin and AP Manager to view Field Settings Audit Trail.
+Only Admin can export.
+
+====================================================
+10. Empty state
+====================================================
+
+If no audit records exist, show empty state:
+
+Title:
+No field setting changes yet
+
+Message:
+Changes to field requirements, visibility, custom fields, and scope overrides will appear here after they are saved.
+
+====================================================
+11. Visual design
+====================================================
+
+Use the same Alevate AP visual style:
+- White cards
+- Light borders
+- Serrala pink for active tab and primary actions
+- Warning icon for high-impact changes
+- Green check/status where appropriate
+- Compact enterprise table layout
+
+Audit Trail should feel consistent with the Invoice Audit Trail but specific to Field Settings configuration.
+
+====================================================
+12. Acceptance criteria
+====================================================
+
+- Field Settings has a new Audit Trail tab.
+- Audit Trail tab appears after Custom Fields.
+- Audit Trail shows saved field-setting changes.
+- Each saved field change creates an audit row.
+- Review Changes reason is stored and displayed in Audit Trail.
+- High-impact changes are visually marked.
+- System-generated changes are logged.
+- Scope inheritance and entity overrides are represented clearly.
+- Users can filter by field group, change type, scope, and date range.
+- Users can search audit records.
+- Admin can export audit trail.
+- View Details opens full audit detail.
+- Empty state appears when no audit records exist.
+- Existing Header Fields, Line Item Fields, Tax Fields, Custom Fields, Save Changes, Discard Changes, and Review Changes behavior remains unchanged.

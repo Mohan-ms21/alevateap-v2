@@ -18,6 +18,7 @@ import {
   Plus, Lock, FileText, List, HelpCircle, Globe, Building2,
   Info, AlertTriangle, ReceiptText, RotateCcw, Save, X,
   Database, Trash2, Archive, Eye, ShieldAlert, Settings2, ChevronDown,
+  Search, Download, Clock, History, Filter,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,35 @@ interface FieldChange {
   isHighImpact: boolean;
 }
 
+type AuditChangeType =
+  | "Requirement changed"
+  | "Visibility changed"
+  | "Max length changed"
+  | "Custom field created"
+  | "Custom field updated"
+  | "Custom field deleted"
+  | "Field order changed"
+  | "System normalization"
+  | "Scope override changed";
+
+interface AuditEntry {
+  id: string;
+  timestamp: Date;
+  fieldLabel: string;
+  fieldName: string;
+  fieldGroup: "Header Fields" | "Line Item Fields" | "Tax Fields" | "Custom Fields";
+  scope: string;
+  changeType: AuditChangeType;
+  before: string;
+  after: string;
+  changedBy: string;
+  reason: string;
+  source: "Manual" | "System" | "Import" | "Migration";
+  isHighImpact: boolean;
+  batchId?: string;
+  auditId: string;
+}
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const TYPE_LABELS: Record<SystemFieldType, string> = {
@@ -133,6 +163,44 @@ const isHighImpactChange = (fieldName: string, setting: string): boolean => {
 
 const fieldSupportsConditionalRequirement = (field: SystemField): boolean =>
   field.canEditRequirement && !!field.conditionalNote;
+
+// ─── Audit Helpers ────────────────────────────────────────────────────────────
+
+const getFieldGroup = (fieldId: string): AuditEntry["fieldGroup"] => {
+  if (fieldId.startsWith("h")) return "Header Fields";
+  if (fieldId.startsWith("l")) return "Line Item Fields";
+  if (fieldId.startsWith("t")) return "Tax Fields";
+  return "Custom Fields";
+};
+
+const formatAuditTs = (d: Date): string => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today.getTime() - 86400000);
+  const entryDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const time = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  if (entryDay.getTime() === today.getTime()) return `Today, ${time}`;
+  if (entryDay.getTime() === yesterday.getTime()) return `Yesterday, ${time}`;
+  const daysBack = Math.round((today.getTime() - entryDay.getTime()) / 86400000);
+  if (daysBack < 7) return `${daysBack} days ago, ${time}`;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + `, ${time}`;
+};
+
+const _n = new Date();
+const _d = (back: number, h: number, m: number) =>
+  new Date(_n.getFullYear(), _n.getMonth(), _n.getDate() - back, h, m);
+
+const INITIAL_AUDIT_ENTRIES: AuditEntry[] = [
+  { id: "seed_1", timestamp: _d(0, 9, 41), fieldLabel: "Total Net Amount", fieldName: "total_net_amount", fieldGroup: "Header Fields", scope: "Global (Default)", changeType: "Requirement changed", before: "Always Required", after: "Optional", changedBy: "Mohanraja Sivakumar", reason: "Testing optional configuration for prototype", source: "Manual", isHighImpact: true, batchId: "FS-BATCH-20260507-001", auditId: "FS-AUD-000124" },
+  { id: "seed_2", timestamp: _d(0, 9, 32), fieldLabel: "Buyer", fieldName: "buyer", fieldGroup: "Header Fields", scope: "Global (Default)", changeType: "Requirement changed", before: "Optional", after: "Always Required", changedBy: "Mohanraja Sivakumar", reason: "Buyer is needed for PO-related routing", source: "Manual", isHighImpact: true, batchId: "FS-BATCH-20260507-001", auditId: "FS-AUD-000123" },
+  { id: "seed_3", timestamp: _d(1, 16, 15), fieldLabel: "Credit Note Number", fieldName: "credit_note_number", fieldGroup: "Header Fields", scope: "Global (Default)", changeType: "Requirement changed", before: "Optional", after: "Conditionally Required", changedBy: "System", reason: "System-defined condition applied: required when Document Type = Credit Note", source: "System", isHighImpact: false, auditId: "FS-AUD-000122" },
+  { id: "seed_4", timestamp: _d(1, 14, 20), fieldLabel: "Route Code", fieldName: "route_code", fieldGroup: "Header Fields", scope: "1000 - US Operations", changeType: "Scope override changed", before: "Inherited from Global", after: "Entity-level override", changedBy: "Admin User", reason: "Healthcare entity requires local routing code", source: "Manual", isHighImpact: false, auditId: "FS-AUD-000121" },
+  { id: "seed_5", timestamp: _d(3, 11, 5), fieldLabel: "GL Account", fieldName: "gl_account", fieldGroup: "Line Item Fields", scope: "Global (Default)", changeType: "Visibility changed", before: "Invoice Detail: On, Approver View: On", after: "Invoice Detail: On, Approver View: Off", changedBy: "Mohanraja Sivakumar", reason: "Approvers do not need to see GL Account coding", source: "Manual", isHighImpact: true, auditId: "FS-AUD-000120" },
+  { id: "seed_6", timestamp: _d(5, 14, 30), fieldLabel: "Tax Jurisdiction", fieldName: "tax_jurisdiction", fieldGroup: "Tax Fields", scope: "2000 - Europe Operations", changeType: "Requirement changed", before: "Optional", after: "Conditionally Required", changedBy: "Mohanraja Sivakumar", reason: "EU tax configuration requires jurisdiction for VAT reporting", source: "Manual", isHighImpact: true, auditId: "FS-AUD-000119" },
+  { id: "seed_7", timestamp: _d(7, 9, 0), fieldLabel: "Invoice Number", fieldName: "invoice_number", fieldGroup: "Header Fields", scope: "Global (Default)", changeType: "Max length changed", before: "50 chars", after: "100 chars", changedBy: "Mohanraja Sivakumar", reason: "Legacy ERP generates invoice numbers up to 80 characters", source: "Manual", isHighImpact: true, auditId: "FS-AUD-000118" },
+  { id: "seed_8", timestamp: _d(10, 16, 0), fieldLabel: "Project Code", fieldName: "project_code", fieldGroup: "Custom Fields", scope: "Global (Default)", changeType: "Custom field created", before: "—", after: "Single Select, Optional", changedBy: "Mohanraja Sivakumar", reason: "—", source: "Manual", isHighImpact: false, auditId: "FS-AUD-000117" },
+  { id: "seed_9", timestamp: _d(14, 8, 45), fieldLabel: "Withholding Tax Applicable", fieldName: "withholding_tax_applicable", fieldGroup: "Tax Fields", scope: "Global (Default)", changeType: "System normalization", before: "Conditionally Required", after: "Optional", changedBy: "System", reason: "No system-defined condition found. Downgraded to Optional automatically.", source: "System", isHighImpact: false, auditId: "FS-AUD-000116" },
+];
 
 // ─── Field Data ───────────────────────────────────────────────────────────────
 
@@ -329,6 +397,16 @@ export default function FieldSettings() {
   const [showAddCustom, setShowAddCustom] = useState(false);
   const [reviewReason, setReviewReason] = useState("");
 
+  // Audit trail
+  const [auditEntries, setAuditEntries] = useState<AuditEntry[]>(INITIAL_AUDIT_ENTRIES);
+  const [auditSearch, setAuditSearch] = useState("");
+  const [auditScopeFilter, setAuditScopeFilter] = useState("all");
+  const [auditGroupFilter, setAuditGroupFilter] = useState("all");
+  const [auditChangeTypeFilter, setAuditChangeTypeFilter] = useState("all");
+  const [auditDateFilter, setAuditDateFilter] = useState("all");
+  const [selectedAuditEntry, setSelectedAuditEntry] = useState<AuditEntry | null>(null);
+  const [showAuditDetail, setShowAuditDetail] = useState(false);
+
   // Add custom field form
   const [newField, setNewField] = useState({
     label: "", name: "", type: "text" as CustomFieldType, object: "header" as CustomFieldObject,
@@ -345,6 +423,24 @@ export default function FieldSettings() {
   const hasHighImpact = changes.some(c => c.isHighImpact);
 
   const modifiedFieldIds = useMemo(() => new Set(changes.map(c => c.fieldId)), [changes]);
+
+  const filteredAuditEntries = useMemo(() => {
+    const cutoff = auditDateFilter === "7d" ? 7 : auditDateFilter === "30d" ? 30 : auditDateFilter === "90d" ? 90 : null;
+    const cutoffDate = cutoff ? new Date(Date.now() - cutoff * 86400000) : null;
+    const q = auditSearch.toLowerCase();
+    return auditEntries.filter(e => {
+      if (cutoffDate && e.timestamp < cutoffDate) return false;
+      if (auditScopeFilter !== "all") {
+        if (auditScopeFilter === "global" && e.scope !== "Global (Default)") return false;
+        if (auditScopeFilter === "entity" && e.scope === "Global (Default)") return false;
+        if (auditScopeFilter !== "global" && auditScopeFilter !== "entity" && e.scope !== auditScopeFilter) return false;
+      }
+      if (auditGroupFilter !== "all" && e.fieldGroup !== auditGroupFilter) return false;
+      if (auditChangeTypeFilter !== "all" && e.changeType !== auditChangeTypeFilter) return false;
+      if (q && ![e.fieldLabel, e.fieldName, e.changedBy, e.changeType, e.reason, e.scope].some(v => v.toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }, [auditEntries, auditSearch, auditScopeFilter, auditGroupFilter, auditChangeTypeFilter, auditDateFilter]);
 
   // Handlers
   const handleRequirementChange = useCallback((fieldId: string, value: RequirementType) => {
@@ -385,6 +481,35 @@ export default function FieldSettings() {
   };
 
   const handleSave = () => {
+    const batchId = changes.length > 1
+      ? `FS-BATCH-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${String(Date.now()).slice(-3)}`
+      : undefined;
+    const entityLabel = availableEntities.find(e => e.id === selectedEntity)?.name ?? "Global (Default)";
+    const newEntries: AuditEntry[] = changes.map((c, i) => {
+      const changeType: AuditChangeType =
+        c.setting === "requirementType" ? "Requirement changed"
+        : c.setting.startsWith("visibility") ? "Visibility changed"
+        : c.setting === "maxLength" ? "Max length changed"
+        : "Requirement changed";
+      return {
+        id: `aud_${Date.now()}_${i}`,
+        timestamp: new Date(),
+        fieldLabel: c.fieldLabel,
+        fieldName: c.fieldName,
+        fieldGroup: getFieldGroup(c.fieldId),
+        scope: entityLabel,
+        changeType,
+        before: c.before,
+        after: c.after,
+        changedBy: "Mohanraja Sivakumar",
+        reason: reviewReason.trim() || "—",
+        source: "Manual",
+        isHighImpact: c.isHighImpact,
+        batchId,
+        auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
+      };
+    });
+    setAuditEntries(prev => [...newEntries, ...prev]);
     setSavedFieldConfigs(fieldConfigs);
     setShowReviewModal(false);
     setReviewReason("");
@@ -415,12 +540,47 @@ export default function FieldSettings() {
       isActive: true,
     };
     setCustomFields(prev => [...prev, field]);
+    setAuditEntries(prev => [{
+      id: `aud_${Date.now()}`,
+      timestamp: new Date(),
+      fieldLabel: field.label,
+      fieldName: field.name,
+      fieldGroup: "Custom Fields",
+      scope: availableEntities.find(e => e.id === selectedEntity)?.name ?? "Global (Default)",
+      changeType: "Custom field created",
+      before: "—",
+      after: `${CUSTOM_TYPE_LABELS[field.fieldType]}, ${field.requirementType === "always-required" ? "Always Required" : "Optional"}`,
+      changedBy: "Mohanraja Sivakumar",
+      reason: "—",
+      source: "Manual",
+      isHighImpact: false,
+      auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
+    }, ...prev]);
     setNewField({ label: "", name: "", type: "text", object: "header", required: false, helpText: "", dropdownOptions: "", maxLength: 255, availableRuleTypes: [] });
     setShowAddCustom(false);
     toast({ title: "Custom field created.", duration: 3000 });
   };
 
   const handleDeleteCustomField = (id: string) => {
+    const field = customFields.find(f => f.id === id);
+    if (field) {
+      setAuditEntries(prev => [{
+        id: `aud_del_${Date.now()}`,
+        timestamp: new Date(),
+        fieldLabel: field.label,
+        fieldName: field.name,
+        fieldGroup: "Custom Fields",
+        scope: availableEntities.find(e => e.id === selectedEntity)?.name ?? "Global (Default)",
+        changeType: "Custom field deleted",
+        before: `${CUSTOM_TYPE_LABELS[field.fieldType]}, ${field.requirementType === "always-required" ? "Always Required" : "Optional"}`,
+        after: "Deleted",
+        changedBy: "Mohanraja Sivakumar",
+        reason: "—",
+        source: "Manual",
+        isHighImpact: true,
+        auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
+      }, ...prev]);
+    }
     setCustomFields(prev => prev.filter(f => f.id !== id));
   };
 
@@ -694,6 +854,10 @@ export default function FieldSettings() {
             <Settings2 className="h-4 w-4" /> Custom Fields
             {customFields.length > 0 && <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{customFields.length}</Badge>}
           </TabsTrigger>
+          <TabsTrigger value="audit" className="gap-2" data-testid="tab-audit-trail">
+            <History className="h-4 w-4" /> Audit Trail
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{auditEntries.length}</Badge>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="header">
@@ -809,6 +973,217 @@ export default function FieldSettings() {
               Custom fields support internal processing and extraction. ERP posting of custom field values is currently supported only for OpenAPI and File-based (FBDI) integrations.
             </AlertDescription>
           </Alert>
+        </TabsContent>
+
+        {/* ── Audit Trail Tab ────────────────────────────────────────────────── */}
+        <TabsContent value="audit" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-4 flex-wrap">
+                <div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <History className="h-4 w-4 text-muted-foreground" />
+                    Field Settings Audit Trail
+                  </CardTitle>
+                  <CardDescription>Track configuration changes to invoice fields, visibility, requirements, and custom fields.</CardDescription>
+                </div>
+                <Button size="sm" variant="outline" data-testid="button-export-audit">
+                  <Download className="h-4 w-4 mr-1.5" /> Export Audit Trail
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {/* Filter bar */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="relative flex-1 min-w-[180px]">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+                  <Input
+                    placeholder="Search field, user, change type…"
+                    value={auditSearch}
+                    onChange={e => setAuditSearch(e.target.value)}
+                    className="pl-8 h-8 text-sm"
+                    data-testid="input-audit-search"
+                  />
+                </div>
+                <Select value={auditScopeFilter} onValueChange={setAuditScopeFilter} data-testid="select-audit-scope">
+                  <SelectTrigger className="h-8 text-xs w-[160px]"><SelectValue placeholder="Scope" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Scopes</SelectItem>
+                    <SelectItem value="global">Global Default</SelectItem>
+                    <SelectItem value="entity">Entity-specific</SelectItem>
+                    {availableEntities.filter(e => e.type === "company_code").map(e => (
+                      <SelectItem key={e.id} value={e.name}>{e.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select value={auditGroupFilter} onValueChange={setAuditGroupFilter} data-testid="select-audit-group">
+                  <SelectTrigger className="h-8 text-xs w-[160px]"><SelectValue placeholder="Field Group" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Field Groups</SelectItem>
+                    <SelectItem value="Header Fields">Header Fields</SelectItem>
+                    <SelectItem value="Line Item Fields">Line Item Fields</SelectItem>
+                    <SelectItem value="Tax Fields">Tax Fields</SelectItem>
+                    <SelectItem value="Custom Fields">Custom Fields</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={auditChangeTypeFilter} onValueChange={setAuditChangeTypeFilter} data-testid="select-audit-change-type">
+                  <SelectTrigger className="h-8 text-xs w-[185px]"><SelectValue placeholder="Change Type" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Change Types</SelectItem>
+                    <SelectItem value="Requirement changed">Requirement changed</SelectItem>
+                    <SelectItem value="Visibility changed">Visibility changed</SelectItem>
+                    <SelectItem value="Max length changed">Max length changed</SelectItem>
+                    <SelectItem value="Custom field created">Custom field created</SelectItem>
+                    <SelectItem value="Custom field updated">Custom field updated</SelectItem>
+                    <SelectItem value="Custom field deleted">Custom field deleted</SelectItem>
+                    <SelectItem value="Scope override changed">Scope override changed</SelectItem>
+                    <SelectItem value="System normalization">System normalization</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={auditDateFilter} onValueChange={setAuditDateFilter} data-testid="select-audit-date">
+                  <SelectTrigger className="h-8 text-xs w-[130px]"><SelectValue placeholder="Date Range" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Time</SelectItem>
+                    <SelectItem value="7d">Last 7 days</SelectItem>
+                    <SelectItem value="30d">Last 30 days</SelectItem>
+                    <SelectItem value="90d">Last 90 days</SelectItem>
+                  </SelectContent>
+                </Select>
+                {(auditSearch || auditScopeFilter !== "all" || auditGroupFilter !== "all" || auditChangeTypeFilter !== "all" || auditDateFilter !== "all") && (
+                  <Button size="sm" variant="ghost" className="h-8 text-xs px-2" onClick={() => { setAuditSearch(""); setAuditScopeFilter("all"); setAuditGroupFilter("all"); setAuditChangeTypeFilter("all"); setAuditDateFilter("all"); }} data-testid="button-clear-audit-filters">
+                    <X className="h-3 w-3 mr-1" /> Clear
+                  </Button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between">
+                <p className="text-xs text-muted-foreground">
+                  Showing <span className="font-medium text-foreground">{filteredAuditEntries.length}</span> of <span className="font-medium text-foreground">{auditEntries.length}</span> entries
+                </p>
+              </div>
+
+              {/* Table */}
+              {filteredAuditEntries.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 gap-3 text-center">
+                  <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center">
+                    <History className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">
+                      {auditEntries.length === 0 ? "No field setting changes yet" : "No entries match your filters"}
+                    </p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {auditEntries.length === 0
+                        ? "Changes to field requirements, visibility, custom fields, and scope overrides will appear here after they are saved."
+                        : "Try adjusting your search or filters."}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="min-w-[130px] w-[130px]">
+                          <div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" />Date / Time</div>
+                        </TableHead>
+                        <TableHead className="min-w-[150px]">Field</TableHead>
+                        <TableHead className="min-w-[120px]">Field Group</TableHead>
+                        <TableHead className="min-w-[140px]">Scope</TableHead>
+                        <TableHead className="min-w-[160px]">Change Type</TableHead>
+                        <TableHead className="min-w-[110px]">Before</TableHead>
+                        <TableHead className="min-w-[110px]">After</TableHead>
+                        <TableHead className="min-w-[140px]">Changed By</TableHead>
+                        <TableHead className="min-w-[180px]">Reason</TableHead>
+                        <TableHead className="min-w-[80px]">Source</TableHead>
+                        <TableHead className="w-20 text-right shrink-0">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredAuditEntries.map(entry => (
+                        <TableRow key={entry.id} data-testid={`row-audit-${entry.id}`} className={cn(entry.isHighImpact && "bg-rose-50/40 dark:bg-rose-950/10")}>
+                          <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                            {formatAuditTs(entry.timestamp)}
+                          </TableCell>
+                          <TableCell>
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                {entry.isHighImpact && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <AlertTriangle className="h-3 w-3 text-rose-500 shrink-0" />
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top"><p className="text-xs">High-impact change</p></TooltipContent>
+                                  </Tooltip>
+                                )}
+                                <span className="font-medium text-sm">{entry.fieldLabel}</span>
+                              </div>
+                              <code className="text-[10px] text-muted-foreground font-mono">{entry.fieldName}</code>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="text-[10px] font-normal whitespace-nowrap">{entry.fieldGroup}</Badge>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {entry.scope === "Global (Default)" ? (
+                              <span className="flex items-center gap-1"><Globe className="h-3 w-3 shrink-0" />{entry.scope}</span>
+                            ) : (
+                              <span className="flex items-center gap-1"><Building2 className="h-3 w-3 shrink-0" />{entry.scope}</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <span className={cn("text-xs font-medium",
+                              entry.changeType === "Custom field deleted" && "text-destructive",
+                              entry.changeType === "Custom field created" && "text-green-700 dark:text-green-400",
+                              entry.changeType === "System normalization" && "text-muted-foreground",
+                            )}>
+                              {entry.changeType}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground max-w-[110px]">
+                            <span className="line-clamp-2">{entry.before}</span>
+                          </TableCell>
+                          <TableCell className="text-xs font-medium max-w-[110px]">
+                            <span className={cn("line-clamp-2", entry.after === "Deleted" && "text-destructive")}>
+                              {entry.after}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <div className="flex items-center gap-1.5">
+                              {entry.changedBy === "System" ? (
+                                <Badge variant="outline" className="text-[9px] px-1 py-0">System</Badge>
+                              ) : (
+                                <span>{entry.changedBy}</span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground max-w-[180px]">
+                            <span className="line-clamp-2">{entry.reason}</span>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={entry.source === "System" ? "secondary" : "outline"} className="text-[9px] px-1.5 py-0 whitespace-nowrap">
+                              {entry.source}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-xs px-2"
+                              onClick={() => { setSelectedAuditEntry(entry); setShowAuditDetail(true); }}
+                              data-testid={`button-audit-detail-${entry.id}`}
+                            >
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 
@@ -1069,6 +1444,124 @@ export default function FieldSettings() {
             <Button variant="outline" onClick={() => setShowAddCustom(false)} data-testid="button-cancel-add-custom">Cancel</Button>
             <Button onClick={handleAddCustomField} disabled={!newField.label || !newField.name} data-testid="button-submit-add-custom">Add Field</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Audit Detail Dialog ───────────────────────────────────────────────── */}
+      <Dialog open={showAuditDetail} onOpenChange={setShowAuditDetail}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" data-testid="dialog-audit-detail">
+          {selectedAuditEntry && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2 flex-wrap">
+                  <span>{selectedAuditEntry.changeType}:</span>
+                  <span className="text-primary">{selectedAuditEntry.fieldLabel}</span>
+                  {selectedAuditEntry.isHighImpact && (
+                    <Badge className="text-[10px] bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-rose-200">High Impact</Badge>
+                  )}
+                </DialogTitle>
+                <DialogDescription>Full audit record for this field configuration change.</DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-2">
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Field</p>
+                    <p className="font-medium">{selectedAuditEntry.fieldLabel}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">API Name</p>
+                    <code className="font-mono text-xs bg-muted px-2 py-1 rounded block">{selectedAuditEntry.fieldName}</code>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Field Group</p>
+                    <Badge variant="secondary" className="text-[10px] font-normal">{selectedAuditEntry.fieldGroup}</Badge>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Scope</p>
+                    <span className="flex items-center gap-1 text-sm">
+                      {selectedAuditEntry.scope === "Global (Default)"
+                        ? <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                        : <Building2 className="h-3.5 w-3.5 text-muted-foreground" />}
+                      {selectedAuditEntry.scope}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Change Type</p>
+                    <p className="text-sm font-medium">{selectedAuditEntry.changeType}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Source</p>
+                    <Badge variant={selectedAuditEntry.source === "System" ? "secondary" : "outline"} className="text-[10px]">
+                      {selectedAuditEntry.source}
+                    </Badge>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-md border bg-muted/40 p-3 space-y-1">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-medium">Before</p>
+                    <p className="text-sm font-medium">{selectedAuditEntry.before}</p>
+                  </div>
+                  <div className="rounded-md border bg-primary/5 border-primary/20 p-3 space-y-1">
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide font-medium">After</p>
+                    <p className={cn("text-sm font-medium", selectedAuditEntry.after === "Deleted" && "text-destructive")}>
+                      {selectedAuditEntry.after}
+                    </p>
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Changed By</p>
+                    <div className="flex items-center gap-1.5">
+                      {selectedAuditEntry.changedBy === "System"
+                        ? <Badge variant="secondary" className="text-[10px]">System</Badge>
+                        : <p className="font-medium">{selectedAuditEntry.changedBy}</p>}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Changed At</p>
+                    <p className="text-sm">{formatAuditTs(selectedAuditEntry.timestamp)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Impact Level</p>
+                    {selectedAuditEntry.isHighImpact
+                      ? <Badge className="text-[10px] bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-rose-200">High</Badge>
+                      : <Badge variant="secondary" className="text-[10px]">Low</Badge>}
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Audit ID</p>
+                    <code className="font-mono text-xs text-muted-foreground">{selectedAuditEntry.auditId}</code>
+                  </div>
+                  {selectedAuditEntry.batchId && (
+                    <div className="col-span-2">
+                      <p className="text-xs text-muted-foreground mb-1">Batch ID</p>
+                      <code className="font-mono text-xs text-muted-foreground">{selectedAuditEntry.batchId}</code>
+                    </div>
+                  )}
+                </div>
+
+                {selectedAuditEntry.reason && selectedAuditEntry.reason !== "—" && (
+                  <>
+                    <Separator />
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-2">Reason for Change</p>
+                      <div className="bg-muted/40 rounded-md border px-3 py-2.5">
+                        <p className="text-sm leading-relaxed">{selectedAuditEntry.reason}</p>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setShowAuditDetail(false)} data-testid="button-close-audit-detail">Close</Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </div>
