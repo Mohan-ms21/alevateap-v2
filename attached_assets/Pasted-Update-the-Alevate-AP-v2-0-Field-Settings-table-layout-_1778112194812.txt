@@ -1,0 +1,143 @@
+Update the Alevate AP v2.0 Field Settings table layout based on product review feedback.
+
+Current issue:
+In the Field Settings table, the Display Name column is crowded because every standard field shows a “System” pill/label directly under or beside the display name. This makes the field name column harder to scan, especially for longer field names like “Supplier Tax Registration Number” or “Buyer Tax Registration Number.”
+
+Business context:
+Field Settings is a dense enterprise configuration screen. Admins need to quickly scan field names, field types, requirement behavior, visibility, and descriptions. Since all default Header, Line Item, and Tax fields are system-defined, showing a “System” pill on every row creates unnecessary noise.
+
+====================================================
+1. Remove “System” pill from Display Name column
+====================================================
+
+Remove the visible “System” badge/pill from the Display Name column for all default standard fields across:
+
+- Header Fields
+- Line Item Fields
+- Tax Fields
+
+Do not show “System” under each display name.
+
+Keep the lock icon at the far left of each system field row to indicate that it is system-defined/read-only.
+
+For system fields, the lock icon is enough.
+
+Do not remove the underlying metadata. The field can still have:
+- systemField: true
+- isLocked: true
+- editable: false where applicable
+
+Just remove the repeated visual “System” label from the table row.
+
+====================================================
+2. Keep Custom field labeling only where useful
+====================================================
+
+In the Custom Fields tab:
+- Custom fields may show a “Custom” badge only if needed.
+- Do not show a “System” badge in Custom Fields.
+- If the Custom Fields tab is empty, keep the current empty state.
+
+====================================================
+3. Improve Display Name column spacing
+====================================================
+
+Increase the width of the Display Name column so longer field names are readable.
+
+Recommended behavior:
+- Display Name should have enough width for 2-line wrapping.
+- Long names should wrap cleanly instead of crowding the row.
+- Do not truncate important field names too aggressively.
+
+Examples that should display cleanly:
+- Supplier Tax Registration Number
+- Buyer Tax Registration Number
+- Withholding Tax Applicable
+- ERP Document Number
+- Current Assignee
+- Goods Receipt Number
+
+====================================================
+4. Reduce Description column width slightly
+====================================================
+
+Reduce the Description column width slightly to give more space to Display Name.
+
+Current issue:
+Description column is taking too much horizontal space compared with Display Name.
+
+Recommended layout priority:
+1. Display Name should be readable.
+2. Field Name should remain readable.
+3. Requirement and Visibility should stay compact.
+4. Description can be slightly narrower because full description is already available via hover/info tooltip.
+
+Updated table column order should remain:
+- Display Name
+- Field Name
+- Type
+- Requirement
+- Visibility
+- Max Len
+- Description
+- Actions
+
+Suggested approximate column balance:
+- Display Name: increase to 18–20%
+- Field Name: 16–18%
+- Type: 11–13%
+- Requirement: 11–13%
+- Visibility: 11–13%
+- Max Len: 5–6%
+- Description: reduce to 18–22%
+- Actions: 4–5%
+
+Use responsive behavior if exact percentages are not possible.
+
+====================================================
+5. Preserve condition helper text
+====================================================
+
+Do not remove useful condition helper text such as:
+
+“Condition managed by invoice type.”
+
+But make it visually smaller and cleaner under the field name.
+
+For example:
+Display Name:
+Credit Note Number
+small helper text:
+Condition managed by invoice type.
+
+Do not show:
+Credit Note Number
+System
+Condition managed by invoice type.
+
+====================================================
+6. Preserve system/read-only indicators
+====================================================
+
+System/read-only fields should still be identifiable using:
+- Lock icon at far left
+- Read-only Type chip
+- Locked System Required badge where applicable
+- Disabled controls where appropriate
+
+Do not rely on the removed “System” pill.
+
+====================================================
+7. Acceptance criteria
+====================================================
+
+- “System” pill/label is removed from Display Name column for Header Fields.
+- “System” pill/label is removed from Display Name column for Line Item Fields.
+- “System” pill/label is removed from Display Name column for Tax Fields.
+- Lock icon remains visible for system fields.
+- Display Name column has more horizontal space.
+- Description column is slightly reduced.
+- Long display names wrap cleanly.
+- Condition helper text remains visible where applicable.
+- Table remains aligned and readable.
+- Existing requirement, visibility, save changes, review changes, audit log, and tooltip behavior remains unchanged.

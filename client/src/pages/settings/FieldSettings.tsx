@@ -446,7 +446,6 @@ export default function FieldSettings() {
             >
               {field.label}
             </button>
-            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">System</Badge>
             {field.isSensitive && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -554,7 +553,7 @@ export default function FieldSettings() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-8"></TableHead>
-                <TableHead className="min-w-[180px] w-[180px]">Display Name</TableHead>
+                <TableHead className="min-w-[220px] w-[220px]">Display Name</TableHead>
                 <TableHead className="min-w-[150px] w-[150px]">
                   <div className="flex items-center gap-1.5">
                     Field Name
@@ -576,7 +575,7 @@ export default function FieldSettings() {
                   </div>
                 </TableHead>
                 <TableHead className="w-20 shrink-0">Max Len</TableHead>
-                <TableHead className="min-w-[260px]">Description</TableHead>
+                <TableHead className="min-w-[200px]">Description</TableHead>
                 <TableHead className="w-16 text-right shrink-0">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -748,7 +747,7 @@ export default function FieldSettings() {
                         <TableHead className="min-w-[150px]">Requirement</TableHead>
                         <TableHead className="min-w-[120px]">Visibility</TableHead>
                         <TableHead className="w-24">Max Length</TableHead>
-                        <TableHead className="min-w-[260px]">Description</TableHead>
+                        <TableHead className="min-w-[200px]">Description</TableHead>
                         <TableHead className="w-16 text-right shrink-0">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
