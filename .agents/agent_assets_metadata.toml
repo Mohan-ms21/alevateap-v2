@@ -36,3 +36,15 @@ id = "P2pw1iSUGuhkisX3gvqss"
 uri = "file://docs/FIELD_SETTINGS_DICTIONARY.md"
 type = "text"
 title = "Field Settings Dictionary — Alevate AP v2.0"
+
+[[outputs]]
+id = "jf_qi3vlQMVbKcmr7_w08"
+uri = "file://JIRA/Epic/JIRA_EPIC_FieldSettings.md"
+type = "text"
+title = "JIRA Epic — Field Settings"
+
+[[outputs]]
+id = "2jwamfGfyE78paxWnK0wu"
+uri = "file://JIRA/PRD/JIRA_PRD_FieldSettings.md"
+type = "text"
+title = "PRD — Field Settings (with Field Dictionary)"
