@@ -140,7 +140,7 @@ const REQUIREMENT_LABELS: Record<RequirementType, string> = {
 
 const CUSTOM_TYPE_LABELS: Record<CustomFieldType, string> = {
   text: "Text", textarea: "Text Area", number: "Number", date: "Date",
-  currency: "Currency", boolean: "Boolean", select: "Single Select", multiselect: "Multi-Select",
+  currency: "Currency", boolean: "Yes/No", select: "Single Select", multiselect: "Multi-Select",
 };
 
 const PAYMENT_TAX_FIELDS = new Set([
@@ -1378,7 +1378,7 @@ export default function FieldSettings() {
                     <SelectItem value="number">Number</SelectItem>
                     <SelectItem value="date">Date</SelectItem>
                     <SelectItem value="currency">Currency</SelectItem>
-                    <SelectItem value="boolean">Boolean</SelectItem>
+                    <SelectItem value="boolean">Yes/No</SelectItem>
                     <SelectItem value="select">Single Select</SelectItem>
                     <SelectItem value="multiselect">Multi-Select</SelectItem>
                   </SelectContent>
