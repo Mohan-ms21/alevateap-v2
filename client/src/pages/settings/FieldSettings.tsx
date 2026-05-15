@@ -18,7 +18,7 @@ import {
   Plus, Lock, FileText, List, HelpCircle, Globe, Building2,
   Info, AlertTriangle, ReceiptText, RotateCcw, Save, X,
   Database, Trash2, Archive, Eye, ShieldAlert, Settings2, ChevronDown,
-  Search, Download, Clock, History, Filter,
+  Search, Download, Clock, History, Filter, Pencil,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -141,6 +141,17 @@ const REQUIREMENT_LABELS: Record<RequirementType, string> = {
 const CUSTOM_TYPE_LABELS: Record<CustomFieldType, string> = {
   text: "Text", textarea: "Text Area", number: "Number", date: "Date",
   currency: "Currency", boolean: "Yes/No", select: "Single Select", multiselect: "Multi-Select",
+};
+
+// Mock: field names that are referenced by active business rules (blocks deletion)
+const MOCK_BLOCKED_FIELD_NAMES: Record<string, string[]> = {
+  project_code: [
+    "Route High-Value Healthcare Invoices",
+    "Require Project Code for Capex",
+    "Auto-Approve Low-Risk Supplier Invoices",
+  ],
+  cost_center_override: ["Cost Centre Routing Rule"],
+  department_code: ["Department Approval Threshold", "Regional AP Routing"],
 };
 
 const PAYMENT_TAX_FIELDS = new Set([
@@ -395,6 +406,17 @@ export default function FieldSettings() {
   const [showDetailDialog, setShowDetailDialog] = useState(false);
   const [selectedField, setSelectedField] = useState<SystemField | null>(null);
   const [showAddCustom, setShowAddCustom] = useState(false);
+  const [showEditCustom, setShowEditCustom] = useState(false);
+  const [editingField, setEditingField] = useState<CustomField | null>(null);
+  const [editForm, setEditForm] = useState({
+    label: "",
+    requirementType: "optional" as RequirementType,
+    availableRuleTypes: [] as RuleCategory[],
+    visibilityInvoiceDetail: true,
+    visibilityApproverView: false,
+  });
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deletingField, setDeletingField] = useState<CustomField | null>(null);
   const [reviewReason, setReviewReason] = useState("");
 
   // Audit trail
@@ -584,6 +606,64 @@ export default function FieldSettings() {
       }, ...prev]);
     }
     setCustomFields(prev => prev.filter(f => f.id !== id));
+  };
+
+  const handleOpenEdit = (cf: CustomField) => {
+    setEditingField(cf);
+    setEditForm({
+      label: cf.label,
+      requirementType: cf.requirementType,
+      availableRuleTypes: cf.availableRuleTypes ? [...cf.availableRuleTypes] : [],
+      visibilityInvoiceDetail: cf.visibilityInvoiceDetail,
+      visibilityApproverView: cf.visibilityApproverView,
+    });
+    setShowEditCustom(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingField || !editForm.label.trim()) return;
+    setCustomFields(prev => prev.map(cf =>
+      cf.id === editingField.id ? {
+        ...cf,
+        label: editForm.label,
+        requirementType: editForm.requirementType,
+        availableRuleTypes: editForm.availableRuleTypes.length > 0 ? [...editForm.availableRuleTypes] : undefined,
+        visibilityInvoiceDetail: editForm.visibilityInvoiceDetail,
+        visibilityApproverView: editForm.visibilityApproverView,
+      } : cf
+    ));
+    setAuditEntries(prev => [{
+      id: `aud_edit_${Date.now()}`,
+      timestamp: new Date(),
+      fieldLabel: editForm.label,
+      fieldName: editingField.name,
+      fieldGroup: "Custom Fields",
+      scope: availableEntities.find(e => e.id === selectedEntity)?.name ?? "Global (Default)",
+      changeType: "Custom field updated",
+      before: `${editingField.label}, ${REQUIREMENT_LABELS[editingField.requirementType]}`,
+      after: `${editForm.label}, ${REQUIREMENT_LABELS[editForm.requirementType]}`,
+      changedBy: "Mohanraja Sivakumar",
+      reason: "—",
+      source: "Manual",
+      isHighImpact: editForm.requirementType !== editingField.requirementType,
+      auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
+    }, ...prev]);
+    setShowEditCustom(false);
+    setEditingField(null);
+    toast({ title: "Custom field updated.", duration: 3000 });
+  };
+
+  const handleOpenDelete = (cf: CustomField) => {
+    setDeletingField(cf);
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deletingField) return;
+    handleDeleteCustomField(deletingField.id);
+    setShowDeleteDialog(false);
+    setDeletingField(null);
+    toast({ title: "Custom field deleted.", duration: 3000 });
   };
 
   // ── Render: field table ──────────────────────────────────────────────────────
@@ -955,9 +1035,14 @@ export default function FieldSettings() {
                             )}
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button variant="ghost" size="icon" onClick={() => handleDeleteCustomField(cf.id)} data-testid={`button-delete-custom-${cf.id}`}>
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
+                            <div className="flex items-center justify-end gap-1">
+                              <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(cf)} data-testid={`button-edit-custom-${cf.id}`}>
+                                <Pencil className="h-4 w-4 text-muted-foreground" />
+                              </Button>
+                              <Button variant="ghost" size="icon" onClick={() => handleOpenDelete(cf)} data-testid={`button-delete-custom-${cf.id}`}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1469,6 +1554,178 @@ export default function FieldSettings() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ── Edit Custom Field Dialog ─────────────────────────────────────────── */}
+      <Dialog open={showEditCustom} onOpenChange={setShowEditCustom}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-edit-custom">
+          <DialogHeader>
+            <DialogTitle>Edit Custom Field</DialogTitle>
+            <DialogDescription>Update field settings. Field Type and Field Name cannot be changed after creation.</DialogDescription>
+          </DialogHeader>
+          {editingField && (
+            <div className="space-y-4 py-2">
+              {/* Field Type — read-only chip */}
+              <div className="space-y-2">
+                <Label>Field Type</Label>
+                <div className="flex items-center gap-2">
+                  <TypeBadge type={editingField.fieldType} />
+                  <span className="text-xs text-muted-foreground">Cannot be changed after creation</span>
+                </div>
+              </div>
+
+              {/* Field Name — read-only */}
+              <div className="space-y-2">
+                <Label>Field Name / API Name</Label>
+                <div className="flex items-center gap-2">
+                  <code className="font-mono text-xs bg-muted px-2 py-1.5 rounded-md border text-muted-foreground select-all">{editingField.name}</code>
+                  <span className="text-xs text-muted-foreground">Locked after creation</span>
+                </div>
+              </div>
+
+              {/* Display Name — editable */}
+              <div className="space-y-2">
+                <Label htmlFor="edit-cf-label">Display Name <span className="text-destructive">*</span></Label>
+                <Input
+                  id="edit-cf-label"
+                  value={editForm.label}
+                  onChange={e => setEditForm({ ...editForm, label: e.target.value })}
+                  placeholder="e.g., Project Code"
+                  data-testid="input-edit-cf-label"
+                />
+              </div>
+
+              {/* Requirement — editable */}
+              <div className="space-y-2">
+                <Label>Requirement</Label>
+                <Select value={editForm.requirementType} onValueChange={(v: RequirementType) => setEditForm({ ...editForm, requirementType: v })} data-testid="select-edit-cf-requirement">
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="always-required">Always Required</SelectItem>
+                    <SelectItem value="conditionally-required">Conditionally Required</SelectItem>
+                    <SelectItem value="optional">Optional</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Available Rule Types — editable */}
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Label>Available in Rule Types</Label>
+                  <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="right" className="max-w-[240px]"><p className="text-xs">Select which Business Rule categories can use this field.</p></TooltipContent></Tooltip>
+                </div>
+                <div className="rounded-md border p-3 bg-muted/20 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs ${editForm.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
+                      {editForm.availableRuleTypes.length === 0 ? "Not visible in any rules" : `${editForm.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2"
+                      onClick={() => setEditForm({ ...editForm, availableRuleTypes: editForm.availableRuleTypes.length === RULE_CATEGORIES.length ? [] : [...RULE_CATEGORIES] })}>
+                      {editForm.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {RULE_CATEGORIES.map(cat => {
+                      const sel = editForm.availableRuleTypes.includes(cat);
+                      return (
+                        <label key={cat} className={cn("flex items-center gap-2 p-2 rounded-md cursor-pointer text-sm border transition-colors", sel ? "bg-primary/10 border-primary/30" : "border-transparent hover-elevate")}>
+                          <Checkbox checked={sel} onCheckedChange={v => setEditForm({ ...editForm, availableRuleTypes: v ? [...editForm.availableRuleTypes, cat] : editForm.availableRuleTypes.filter(t => t !== cat) })} />
+                          {cat}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Visibility — editable */}
+              <div className="space-y-2">
+                <Label>Visibility</Label>
+                <div className="rounded-md border p-3 bg-muted/20 space-y-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox
+                      checked={editForm.visibilityInvoiceDetail}
+                      onCheckedChange={v => setEditForm({ ...editForm, visibilityInvoiceDetail: !!v, visibilityApproverView: !!v ? editForm.visibilityApproverView : false })}
+                      data-testid="check-edit-cf-invoice-detail"
+                    />
+                    <span className="text-sm">Invoice Detail</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox
+                      checked={editForm.visibilityApproverView}
+                      disabled={!editForm.visibilityInvoiceDetail}
+                      onCheckedChange={v => setEditForm({ ...editForm, visibilityApproverView: !!v })}
+                      data-testid="check-edit-cf-approver-view"
+                    />
+                    <span className="text-sm">Approver View</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditCustom(false)} data-testid="button-cancel-edit-custom">Cancel</Button>
+            <Button onClick={handleSaveEdit} disabled={!editForm.label.trim()} data-testid="button-submit-edit-custom">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Delete Confirmation Dialog ────────────────────────────────────────── */}
+      {(() => {
+        const blockingRules = deletingField ? (MOCK_BLOCKED_FIELD_NAMES[deletingField.name] ?? []) : [];
+        const isBlocked = blockingRules.length > 0;
+        return (
+          <Dialog open={showDeleteDialog} onOpenChange={open => { if (!open) { setShowDeleteDialog(false); setDeletingField(null); } }}>
+            <DialogContent className="max-w-md" data-testid="dialog-delete-custom">
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-2">
+                  {isBlocked ? (
+                    <><ShieldAlert className="h-5 w-5 text-destructive" /> Cannot Delete Field</>
+                  ) : (
+                    <><Trash2 className="h-5 w-5 text-destructive" /> Delete Custom Field</>
+                  )}
+                </DialogTitle>
+              </DialogHeader>
+              {deletingField && (
+                <div className="space-y-4 py-1">
+                  {isBlocked ? (
+                    <>
+                      <p className="text-sm text-muted-foreground">
+                        <span className="font-medium text-foreground">{deletingField.label}</span> cannot be deleted because it is used in {blockingRules.length} active Business {blockingRules.length === 1 ? "Rule" : "Rules"}.
+                      </p>
+                      <div className="rounded-md border bg-destructive/5 border-destructive/20 p-3 space-y-2">
+                        <p className="text-xs font-medium text-destructive">Rules using this field:</p>
+                        <ul className="space-y-1">
+                          {blockingRules.map(rule => (
+                            <li key={rule} className="text-sm flex items-center gap-2">
+                              <span className="h-1.5 w-1.5 rounded-full bg-destructive shrink-0" />
+                              {rule}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Deactivate or update these rules before deleting the field.</p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">
+                      Are you sure you want to delete <span className="font-medium text-foreground">{deletingField.label}</span>? This action cannot be undone.
+                    </p>
+                  )}
+                </div>
+              )}
+              <DialogFooter>
+                <Button variant="outline" onClick={() => { setShowDeleteDialog(false); setDeletingField(null); }} data-testid="button-cancel-delete-custom">
+                  {isBlocked ? "Close" : "Cancel"}
+                </Button>
+                {!isBlocked && (
+                  <Button variant="destructive" onClick={handleConfirmDelete} data-testid="button-confirm-delete-custom">
+                    Delete Field
+                  </Button>
+                )}
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        );
+      })()}
 
       {/* ── Audit Detail Dialog ───────────────────────────────────────────────── */}
       <Dialog open={showAuditDetail} onOpenChange={setShowAuditDetail}>
