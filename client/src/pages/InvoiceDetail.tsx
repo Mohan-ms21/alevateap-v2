@@ -131,6 +131,11 @@ interface LineItem {
   allocations?: LineAllocation[];
 }
 
+const OC_CHARGE_TYPES = [
+  "Shipping", "Freight", "Handling", "Packaging",
+  "Fuel Surcharge", "Environmental Fee", "Miscellaneous", "Discount",
+];
+
 interface OtherCharge {
   id: string;
   name: string;
@@ -138,6 +143,7 @@ interface OtherCharge {
   glAccount: string;
   costCenter: string;
   amount: number;
+  taxCode?: string;
   isProrated?: boolean;
 }
 
@@ -687,7 +693,7 @@ export default function InvoiceDetail() {
   const [editingChargesMap, setEditingChargesMap] = useState<Record<string, Partial<OtherCharge>>>({});
   const [showInlineNewCharge, setShowInlineNewCharge] = useState(false);
   const defaultNewCharge: Omit<OtherCharge, "id"> = {
-    name: "", description: "", glAccount: "", costCenter: "", amount: 0,
+    name: "Miscellaneous", description: "", glAccount: "", costCenter: "", amount: 0, taxCode: "",
   };
   const [newChargeForm, setNewChargeForm] = useState<Omit<OtherCharge, "id">>(defaultNewCharge);
 
@@ -3731,6 +3737,7 @@ function InvoiceContent({
                         <TableHead>Description</TableHead>
                         <TableHead>GL Account</TableHead>
                         <TableHead>Cost Center</TableHead>
+                        <TableHead>Tax Code</TableHead>
                         <TableHead className="text-right">Amount</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -3754,7 +3761,12 @@ function InvoiceContent({
                             )}
                             <TableCell>
                               {isEditingCharges ? (
-                                <Input value={edName} onChange={e => setChargeField("name", e.target.value)} className="h-7 text-xs w-28" data-testid={`input-charge-name-${charge.id}`} />
+                                <Select value={edName} onValueChange={v => setChargeField("name", v)} data-testid={`select-charge-name-${charge.id}`}>
+                                  <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    {OC_CHARGE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
                               ) : (
                                 <div className="flex items-center gap-2">
                                   {charge.name === "Shipping" && <Truck className="h-4 w-4 text-muted-foreground" />}
@@ -3808,6 +3820,13 @@ function InvoiceContent({
                                 <span className="text-destructive text-sm font-medium">Unallocated</span>
                               )}
                             </TableCell>
+                            <TableCell>
+                              {isEditingCharges ? (
+                                <Input value={ev.taxCode ?? charge.taxCode ?? ""} onChange={e => setChargeField("taxCode", e.target.value)} className="h-7 text-xs w-20" placeholder="Tax Code" data-testid={`input-charge-tc-${charge.id}`} />
+                              ) : (
+                                charge.taxCode ? <span className="font-mono text-sm">{charge.taxCode}</span> : <span className="text-muted-foreground text-sm">—</span>
+                              )}
+                            </TableCell>
                             <TableCell className="text-right">
                               {isEditingCharges ? (
                                 <Input type="number" value={edAmt} onChange={e => setChargeField("amount", parseFloat(e.target.value) || 0)} className="h-7 text-xs text-right w-20" data-testid={`input-charge-amt-${charge.id}`} />
@@ -3825,10 +3844,18 @@ function InvoiceContent({
                           <TableCell className="px-1 py-1">
                             <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => setShowInlineNewCharge(false)} data-testid="button-cancel-new-charge"><X className="h-3.5 w-3.5" /></Button>
                           </TableCell>
-                          <TableCell><Input value={newChargeForm.name} onChange={e => setNewChargeForm(f => ({ ...f, name: e.target.value }))} placeholder="Type" className="h-7 text-xs w-28" data-testid="input-new-charge-name" /></TableCell>
+                          <TableCell>
+                            <Select value={newChargeForm.name} onValueChange={v => setNewChargeForm(f => ({ ...f, name: v }))} data-testid="select-new-charge-name">
+                              <SelectTrigger className="h-7 text-xs w-36"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                {OC_CHARGE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </TableCell>
                           <TableCell><Input value={newChargeForm.description} onChange={e => setNewChargeForm(f => ({ ...f, description: e.target.value }))} placeholder="Description" className="h-7 text-xs w-36" data-testid="input-new-charge-desc" /></TableCell>
                           <TableCell><Input value={newChargeForm.glAccount} onChange={e => setNewChargeForm(f => ({ ...f, glAccount: e.target.value }))} placeholder="GL Account" className="h-7 text-xs w-28" data-testid="input-new-charge-gl" /></TableCell>
                           <TableCell><Input value={newChargeForm.costCenter} onChange={e => setNewChargeForm(f => ({ ...f, costCenter: e.target.value }))} placeholder="Cost Center" className="h-7 text-xs w-24" data-testid="input-new-charge-cc" /></TableCell>
+                          <TableCell><Input value={newChargeForm.taxCode ?? ""} onChange={e => setNewChargeForm(f => ({ ...f, taxCode: e.target.value }))} placeholder="Tax Code" className="h-7 text-xs w-20" data-testid="input-new-charge-tc" /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center gap-2 justify-end">
                               <Input type="number" value={newChargeForm.amount} onChange={e => setNewChargeForm(f => ({ ...f, amount: parseFloat(e.target.value) || 0 }))} className="h-7 text-xs text-right w-20" data-testid="input-new-charge-amt" />

@@ -1,0 +1,226 @@
+Update the Alevate AP v2.0 Field Settings page and Create Invoice / Invoice Detail pages to support HEADER-LEVEL Other Charges only.
+
+Business Context:
+Alevate AP already supports line-level charge classifications through the invoice line item “Line Type” field. Line Type includes values such as Item, Service, Freight, Handling, Tax, Discount, Credit, and Miscellaneous. Therefore, we do not need to create line-level Other Charges fields separately.
+
+Other Charges in Alevate AP should represent invoice-level/header-level additional amounts that apply to the whole invoice, such as Shipping, Handling, Miscellaneous charges, freight surcharge, insurance, duties, or other supplier-added fees. These charges may need coding, tax treatment, approval visibility, and ERP posting support.
+
+Goal:
+Add header-level Other Charges configuration into Field Settings so that the existing Create Invoice and Invoice Detail “Other Charges” section is configurable.
+
+Current State:
+1. Create Invoice page already has an “Other Charges” section with:
+   - Shipping
+   - Handling
+   - Miscellaneous
+
+2. Invoice Detail page already has an “Other Charges” tab with:
+   - Charge Type
+   - Description
+   - GL Account
+   - Cost Center
+   - Amount
+
+3. Field Settings currently does not include Other Charges configuration.
+
+Required UX Changes:
+
+1. Add a new tab in Field Settings:
+   - Header Fields
+   - Line Item Fields
+   - Tax Fields
+   - Other Charges Fields
+   - Custom Fields
+   - Audit Trail
+
+2. The tab label should show count:
+   - Other Charges Fields 8
+
+3. Add section title:
+   “Header-Level Other Charges Fields”
+
+4. Add helper text:
+   “Fields used to capture invoice-level charges such as shipping, handling, freight, duties, insurance, surcharges, and miscellaneous fees. Line-level charges are managed through Line Item Type.”
+
+5. Do NOT add “Charge Level”.
+   Reason:
+   Other Charges in this section are header-level only. Line-level freight, handling, discount, tax, credit, and miscellaneous values are already represented using Line Item Type.
+
+6. Add the following standard system fields under Other Charges Fields:
+
+   a. Charge Type
+      - Field name/API name: other_charge_type
+      - Type: Dropdown — Single Select
+      - Requirement: System Required
+      - Visibility: Invoice Detail = checked, Approver View = checked
+      - Max Length: —
+      - Description: Classifies the invoice-level additional charge.
+
+   b. Description
+      - Field name/API name: other_charge_description
+      - Type: Text
+      - Requirement: Optional
+      - Visibility: Invoice Detail = checked, Approver View = checked
+      - Max Length: 255
+      - Description: Supplier-provided or user-entered description of the charge.
+
+   c. Amount
+      - Field name/API name: other_charge_amount
+      - Type: Number
+      - Requirement: System Required
+      - Visibility: Invoice Detail = checked, Approver View = checked
+      - Max Length: —
+      - Description: Monetary value of the invoice-level charge.
+
+   d. Currency
+      - Field name/API name: other_charge_currency
+      - Type: Dropdown — Single Select
+      - Lookup Source: Currency Master
+      - Requirement: Optional
+      - Visibility: Invoice Detail = checked, Approver View = checked
+      - Max Length: —
+      - Description: Currency of the other charge. Defaults from invoice currency when blank.
+
+   e. Tax Code
+      - Field name/API name: other_charge_tax_code
+      - Type: Dropdown — Single Select
+      - Lookup Source: Tax Code Master
+      - Requirement: Optional
+      - Visibility: Invoice Detail = checked, Approver View = checked
+      - Max Length: —
+      - Description: Tax code applied to the header-level charge, if separately taxable.
+
+   f. GL Account
+      - Field name/API name: other_charge_gl_account
+      - Type: Dropdown — Single Select
+      - Lookup Source: GL Account Master
+      - Requirement: Optional
+      - Visibility: Invoice Detail = checked, Approver View = unchecked by default
+      - Max Length: —
+      - Description: GL account used to code the charge for ERP posting.
+
+   g. Cost Center
+      - Field name/API name: other_charge_cost_center
+      - Type: Dropdown — Single Select
+      - Lookup Source: Cost Center Master
+      - Requirement: Optional
+      - Visibility: Invoice Detail = checked, Approver View = unchecked by default
+      - Max Length: —
+      - Description: Cost center assigned to the header-level charge.
+
+  
+
+7. Charge Type dropdown default values:
+   - Shipping
+   - Freight
+   - Handling
+   - Packaging
+   - Fuel Surcharge
+   - Environmental Fee
+   - Miscellaneous
+   - Discount
+ 
+Important:
+- Shipping and Freight should both be available because suppliers and ERPs may use either term.
+- Discount should be available because some suppliers show invoice-level deductions/allowances outside normal line items.
+- These are system-provided default values for now.
+- Admin-managed custom charge types can be considered later, but do not build that now unless already simple to support.
+
+8. Create Invoice page update:
+Current Other Charges section shows fixed fields:
+- Shipping
+- Handling
+- Miscellaneous
+
+Update this section to be more scalable:
+- Keep Shipping, Handling, and Miscellaneous as default rows/quick fields.
+- Add “+ Add Charge” button.
+- When clicked, allow user to select Charge Type and enter Amount.
+- Optional fields can expand inline or in a small modal:
+  - Description
+  - Tax Code
+  - GL Account
+  - Cost Center
+
+Recommended UI:
+Display a compact table:
+Columns:
+- Charge Type
+- Description
+- Amount
+- Tax Code
+- GL Account
+- Cost Center
+- Actions
+
+Default rows:
+- Shipping
+- Handling
+- Miscellaneous
+
+Allow users to add more rows using “+ Add Charge”.
+
+9. Invoice Detail page update:
+Keep the existing “Other Charges” tab but align it with Field Settings.
+
+Visible default columns:
+- Charge Type
+- Description
+- GL Account
+- Cost Center
+- Amount
+
+Optional configurable columns:
+- Currency
+- Tax Code
+
+The Invoice Detail page should respect visibility settings:
+- If visible in Invoice Detail, show the field in the Other Charges tab.
+- If visible in Approver View, show the field to approvers.
+- If hidden from Approver View, do not show to approvers.
+
+
+12. Field Settings behavior:
+Use the same behavior already implemented:
+- System fields are locked.
+- Do not show the “System” pill next to every display name.
+- Keep lock icon for system fields.
+- Use clean spacing so Display Name is readable.
+- Keep Description column readable, but not so wide that Display Name becomes crowded.
+
+13. Unsaved changes behavior:
+Use the existing pattern:
+- Top-right Save Changes and Discard Changes buttons.
+- Unsaved changes banner.
+- Review Changes modal.
+- Require reason for high-impact changes.
+
+High-impact changes for Other Charges:
+- Changing requirement.
+- Hiding Amount, Charge Type, GL Account, Cost Center, or Tax Code.
+- Changing max length.
+- Changing dropdown values in future.
+
+14. Audit Trail:
+All Other Charges Field Settings changes must appear in Field Settings → Audit Trail.
+
+Audit entry should include:
+- Field changed
+- Setting changed
+- Before value
+- After value
+- Scope: Global or Entity
+- Changed by
+- Changed date/time
+- Reason if high-impact
+
+Add helper text or tooltip to Line Type:
+“Use Freight, Handling, Tax, Discount, Credit, or Miscellaneous here when the charge is represented as a supplier invoice line. Use Other Charges for invoice-level/header-level charges.”
+
+Acceptance Criteria:
+- Field Settings includes a new “Other Charges Fields” tab.
+- Other Charges are treated as header-level only.
+- Create Invoice Other Charges section supports Shipping, Handling, Miscellaneous, and additional charge rows.
+- Invoice Detail Other Charges tab respects Field Settings configuration.
+- Other Charges field changes are saved, discarded, reviewed, and audited consistently.
+- Line-level charge support remains through Line Item Type.

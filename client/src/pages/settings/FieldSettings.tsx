@@ -18,7 +18,7 @@ import {
   Plus, Lock, FileText, List, HelpCircle, Globe, Building2,
   Info, AlertTriangle, ReceiptText, RotateCcw, Save, X,
   Database, Trash2, Archive, Eye, ShieldAlert, Settings2, ChevronDown,
-  Search, Download, Clock, History, Filter, Pencil,
+  Search, Download, Clock, History, Filter, Pencil, DollarSign,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -106,7 +106,7 @@ interface AuditEntry {
   timestamp: Date;
   fieldLabel: string;
   fieldName: string;
-  fieldGroup: "Header Fields" | "Line Item Fields" | "Tax Fields" | "Custom Fields";
+  fieldGroup: "Header Fields" | "Line Item Fields" | "Tax Fields" | "Other Charges Fields" | "Custom Fields";
   scope: string;
   changeType: AuditChangeType;
   before: string;
@@ -178,6 +178,7 @@ const fieldSupportsConditionalRequirement = (field: SystemField): boolean =>
 // ─── Audit Helpers ────────────────────────────────────────────────────────────
 
 const getFieldGroup = (fieldId: string): AuditEntry["fieldGroup"] => {
+  if (fieldId.startsWith("oc")) return "Other Charges Fields";
   if (fieldId.startsWith("h")) return "Header Fields";
   if (fieldId.startsWith("l")) return "Line Item Fields";
   if (fieldId.startsWith("t")) return "Tax Fields";
@@ -298,7 +299,22 @@ const TAX_SYSTEM_FIELDS: SystemField[] = [
   { id: "t15", name: "withholding_tax_amount", label: "WHT Amount", fieldType: "number", maxLength: 15, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Calculated withholding tax deduction amount" },
 ];
 
-const ALL_SYSTEM_FIELDS = [...HEADER_SYSTEM_FIELDS, ...LINE_SYSTEM_FIELDS, ...TAX_SYSTEM_FIELDS];
+const OC_CHARGE_TYPES = [
+  "Shipping", "Freight", "Handling", "Packaging",
+  "Fuel Surcharge", "Environmental Fee", "Miscellaneous", "Discount",
+];
+
+const OTHER_CHARGES_SYSTEM_FIELDS: SystemField[] = [
+  { id: "oc1", name: "other_charge_type", label: "Charge Type", fieldType: "select", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "Classifies the invoice-level additional charge: Shipping, Freight, Handling, Packaging, Fuel Surcharge, Environmental Fee, Miscellaneous, or Discount." },
+  { id: "oc2", name: "other_charge_description", label: "Description", fieldType: "text", maxLength: 255, defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, helpText: "Supplier-provided or user-entered description of the charge." },
+  { id: "oc3", name: "other_charge_amount", label: "Amount", fieldType: "number", defaultRequirement: "system-required", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: false, canEditVisibility: false, helpText: "Monetary value of the invoice-level charge." },
+  { id: "oc4", name: "other_charge_currency", label: "Currency", fieldType: "select", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Currency Master", helpText: "Currency of the other charge. Defaults from invoice currency when blank." },
+  { id: "oc5", name: "other_charge_tax_code", label: "Tax Code", fieldType: "select", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: true, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Tax Code Master", helpText: "Tax code applied to the header-level charge, if separately taxable." },
+  { id: "oc6", name: "other_charge_gl_account", label: "GL Account", fieldType: "select", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "GL Account Master", helpText: "GL account used to code the charge for ERP posting." },
+  { id: "oc7", name: "other_charge_cost_center", label: "Cost Center", fieldType: "select", defaultRequirement: "optional", defaultVisibilityInvoiceDetail: true, defaultVisibilityApproverView: false, isEditable: true, canEditRequirement: true, canEditVisibility: true, lookupSource: "Cost Center Master", helpText: "Cost center assigned to the header-level charge." },
+];
+
+const ALL_SYSTEM_FIELDS = [...HEADER_SYSTEM_FIELDS, ...LINE_SYSTEM_FIELDS, ...TAX_SYSTEM_FIELDS, ...OTHER_CHARGES_SYSTEM_FIELDS];
 
 // Fields whose default requirement was "conditionally-required" but they lack a predefined
 // system condition — will be silently downgraded to Optional at startup.
@@ -930,6 +946,10 @@ export default function FieldSettings() {
             <ReceiptText className="h-4 w-4" /> Tax Fields
             <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{TAX_SYSTEM_FIELDS.length}</Badge>
           </TabsTrigger>
+          <TabsTrigger value="other-charges" className="gap-2" data-testid="tab-other-charges-fields">
+            <DollarSign className="h-4 w-4" /> Other Charges Fields
+            <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{OTHER_CHARGES_SYSTEM_FIELDS.length}</Badge>
+          </TabsTrigger>
           <TabsTrigger value="custom" className="gap-2" data-testid="tab-custom-fields">
             <Settings2 className="h-4 w-4" /> Custom Fields
             {customFields.length > 0 && <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{customFields.length}</Badge>}
@@ -950,6 +970,10 @@ export default function FieldSettings() {
 
         <TabsContent value="tax">
           {renderFieldTable(TAX_SYSTEM_FIELDS, "Tax Fields", "Invoice-level and withholding tax fields supporting NA, EMEA, DACH, and APAC tax scenarios.")}
+        </TabsContent>
+
+        <TabsContent value="other-charges">
+          {renderFieldTable(OTHER_CHARGES_SYSTEM_FIELDS, "Header-Level Other Charges Fields", "Fields used to capture invoice-level charges such as shipping, handling, freight, duties, insurance, surcharges, and miscellaneous fees. Line-level charges are managed through Line Item Type.")}
         </TabsContent>
 
         <TabsContent value="custom" className="space-y-4">
@@ -1108,6 +1132,7 @@ export default function FieldSettings() {
                     <SelectItem value="Header Fields">Header Fields</SelectItem>
                     <SelectItem value="Line Item Fields">Line Item Fields</SelectItem>
                     <SelectItem value="Tax Fields">Tax Fields</SelectItem>
+                    <SelectItem value="Other Charges Fields">Other Charges Fields</SelectItem>
                     <SelectItem value="Custom Fields">Custom Fields</SelectItem>
                   </SelectContent>
                 </Select>

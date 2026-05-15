@@ -44,6 +44,21 @@ const lineItemTypes = [
   { value: "credit", label: "Credit", description: "Credit adjustment" },
 ];
 
+interface OtherChargeRow {
+  id: string;
+  chargeType: string;
+  description: string;
+  amount: number;
+  glAccount: string;
+  costCenter: string;
+  taxCode: string;
+}
+
+const OC_CHARGE_TYPES = [
+  "Shipping", "Freight", "Handling", "Packaging",
+  "Fuel Surcharge", "Environmental Fee", "Miscellaneous", "Discount",
+];
+
 const invoiceTypes = [
   { id: "standard", label: "Standard Invoice", icon: FileText, description: "Regular vendor invoice for goods or services" },
   { id: "credit_note", label: "Credit Note", icon: CreditCard, description: "Credit memo to reduce amounts owed" },
@@ -111,11 +126,11 @@ export default function CreateInvoice() {
     { id: "1", lineType: "item", description: "", quantity: 1, unitPrice: 0, taxCode: "V1", taxRate: 10, glAccount: "", costCenter: "", profitCenter: "", orderNumber: "", wbsElement: "", poNumber: "", poLineRef: "" }
   ]);
 
-  const [otherCharges, setOtherCharges] = useState({
-    shipping: 0,
-    handling: 0,
-    miscellaneous: 0,
-  });
+  const [otherCharges, setOtherCharges] = useState<OtherChargeRow[]>([
+    { id: "oc-1", chargeType: "Shipping", description: "", amount: 0, glAccount: "", costCenter: "", taxCode: "" },
+    { id: "oc-2", chargeType: "Handling", description: "", amount: 0, glAccount: "", costCenter: "", taxCode: "" },
+    { id: "oc-3", chargeType: "Miscellaneous", description: "", amount: 0, glAccount: "", costCenter: "", taxCode: "" },
+  ]);
 
   const [invoiceTax, setInvoiceTax] = useState({
     taxCode: "",
@@ -197,7 +212,7 @@ export default function CreateInvoice() {
   const lineLevelTax = lineItems.reduce((sum, item) => sum + calculateLineTax(item), 0);
   const headerLevelTax = invoiceTax.useHeaderTax && invoiceTax.taxCode ? (invoiceTax.taxAmount || subtotal * (invoiceTax.taxRate / 100)) : 0;
   const totalTax = lineLevelTax + headerLevelTax;
-  const totalCharges = otherCharges.shipping + otherCharges.handling + otherCharges.miscellaneous;
+  const totalCharges = otherCharges.reduce((sum, c) => sum + c.amount, 0);
   const grandTotal = subtotal + totalTax + totalCharges;
 
   const formatCurrency = (amount: number) => {
@@ -605,21 +620,63 @@ export default function CreateInvoice() {
                 <DollarSign className="h-5 w-5 text-muted-foreground" />
                 <CardTitle className="text-base font-medium">Other Charges</CardTitle>
               </div>
-              <CardDescription>Additional charges applied to this invoice</CardDescription>
+              <CardDescription>Invoice-level charges: shipping, handling, freight, duties, and other supplier-added fees.</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="shipping">Shipping</Label>
-                  <Input id="shipping" type="number" min={0} step={0.01} value={otherCharges.shipping} onChange={(e) => setOtherCharges(prev => ({ ...prev, shipping: Number(e.target.value) }))} className="text-right" data-testid="input-shipping" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="handling">Handling</Label>
-                  <Input id="handling" type="number" min={0} step={0.01} value={otherCharges.handling} onChange={(e) => setOtherCharges(prev => ({ ...prev, handling: Number(e.target.value) }))} className="text-right" data-testid="input-handling" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="miscellaneous">Miscellaneous</Label>
-                  <Input id="miscellaneous" type="number" min={0} step={0.01} value={otherCharges.miscellaneous} onChange={(e) => setOtherCharges(prev => ({ ...prev, miscellaneous: Number(e.target.value) }))} className="text-right" data-testid="input-misc" />
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/30">
+                    <TableHead className="min-w-[140px]">Charge Type</TableHead>
+                    <TableHead className="min-w-[160px]">Description</TableHead>
+                    <TableHead className="min-w-[90px] text-right">Amount</TableHead>
+                    <TableHead className="min-w-[120px]">GL Account</TableHead>
+                    <TableHead className="min-w-[120px]">Cost Center</TableHead>
+                    <TableHead className="min-w-[90px]">Tax Code</TableHead>
+                    <TableHead className="w-10"></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {otherCharges.map(row => (
+                    <TableRow key={row.id} data-testid={`row-other-charge-${row.id}`}>
+                      <TableCell className="py-2">
+                        <Select value={row.chargeType} onValueChange={v => setOtherCharges(prev => prev.map(c => c.id === row.id ? { ...c, chargeType: v } : c))} data-testid={`select-charge-type-${row.id}`}>
+                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {OC_CHARGE_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Input value={row.description} onChange={e => setOtherCharges(prev => prev.map(c => c.id === row.id ? { ...c, description: e.target.value } : c))} className="h-8 text-xs" placeholder="Description (optional)" data-testid={`input-charge-desc-${row.id}`} />
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Input type="number" min={0} step={0.01} value={row.amount || ""} onChange={e => setOtherCharges(prev => prev.map(c => c.id === row.id ? { ...c, amount: Number(e.target.value) } : c))} className="h-8 text-xs text-right" placeholder="0.00" data-testid={`input-charge-amount-${row.id}`} />
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Input value={row.glAccount} onChange={e => setOtherCharges(prev => prev.map(c => c.id === row.id ? { ...c, glAccount: e.target.value } : c))} className="h-8 text-xs font-mono" placeholder="GL Account" data-testid={`input-charge-gl-${row.id}`} />
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Input value={row.costCenter} onChange={e => setOtherCharges(prev => prev.map(c => c.id === row.id ? { ...c, costCenter: e.target.value } : c))} className="h-8 text-xs font-mono" placeholder="Cost Center" data-testid={`input-charge-cc-${row.id}`} />
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Input value={row.taxCode} onChange={e => setOtherCharges(prev => prev.map(c => c.id === row.id ? { ...c, taxCode: e.target.value } : c))} className="h-8 text-xs" placeholder="Tax Code" data-testid={`input-charge-tax-${row.id}`} />
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Button variant="ghost" size="icon" onClick={() => setOtherCharges(prev => prev.filter(c => c.id !== row.id))} className="h-7 w-7 text-destructive" data-testid={`button-remove-charge-${row.id}`}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex items-center justify-between px-4 py-3 border-t bg-muted/20">
+                <Button size="sm" variant="outline" onClick={() => setOtherCharges(prev => [...prev, { id: `oc-${Date.now()}`, chargeType: "Miscellaneous", description: "", amount: 0, glAccount: "", costCenter: "", taxCode: "" }])} data-testid="button-add-charge">
+                  <Plus className="h-4 w-4 mr-1.5" /> Add Charge
+                </Button>
+                <div className="text-right">
+                  <div className="text-xs text-muted-foreground">Total Other Charges</div>
+                  <div className="text-sm font-semibold font-mono">{formatCurrency(totalCharges)}</div>
                 </div>
               </div>
             </CardContent>
