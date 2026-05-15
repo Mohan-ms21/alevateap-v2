@@ -6,8 +6,8 @@
 
 | Attribute | Value |
 |-----------|-------|
-| Version | 1.0 |
-| Last Updated | May 7, 2026 |
+| Version | 1.2 |
+| Last Updated | May 15, 2026 |
 | Status | Production |
 | Owner | AP Automation Product Team |
 
@@ -25,7 +25,7 @@ https://workspace.mohanrajasivaku.replit.app/settings/fields
 
 ## Section 1: Feature Overview
 
-Field Settings is the data-model configuration hub for the Alevate AP platform. It is used by AP Administrators to control which invoice fields are active, required, visible, and available in Business Rules — across both system-defined fields that ship with the platform and custom fields created by the organisation. It solves the problem of every customer having a different set of required invoice data points by giving administrators a single, auditable screen to adapt the invoice data model to their organisation's operational, tax, and ERP requirements — without code changes or professional services.
+Field Settings is the data-model configuration hub for the Alevate AP platform. It is used by AP Administrators to control which invoice fields are active, required, visible, and available in Business Rules — across both system-defined fields that ship with the platform and custom fields created by the organisation. It solves the problem of every customer having a different set of required invoice data points by giving administrators a single, auditable screen to adapt the invoice data model to their organisation's operational, tax, ERP, and charge-capture requirements — without code changes or professional services.
 
 ---
 
@@ -33,7 +33,7 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 Today, AP teams cannot control which fields appear on the invoice screen without involving IT or a professional-services engagement. Required fields are hardcoded, optional fields are always shown, and any organisation-specific data capture — such as a Route Code for a hospital network or a Project Code for a professional services firm — requires custom development. When a compliance requirement changes, such as a new mandatory tax registration number or a jurisdiction-level field, the AP team has no self-service path to make that field required.
 
-With Field Settings, an AP Administrator opens one page, selects the appropriate entity scope (global or per company code), and configures all 74 system-defined fields across three sections — Header, Line Item, and Tax — plus any number of custom fields. For each eligible field, the administrator can change whether it is Always Required, Conditionally Required (for fields that have a system-defined trigger condition), or Optional. Visibility can be controlled independently for the Invoice Detail screen and the Approver View. Every change is tracked in a pending-changes snapshot; before saving, the administrator is shown a grouped change summary with old and new values per field, and must supply a reason for all high-impact changes. All saved changes are written to an immutable Audit Trail.
+With Field Settings, an AP Administrator opens one page, selects the appropriate entity scope (global or per company code), and configures all 81 system-defined fields across four sections — Header (33), Line Item (26), Tax (15), and Other Charges (7) — plus any number of custom fields. For each eligible field, the administrator can change whether it is Always Required, Conditionally Required (for fields that have a system-defined trigger condition), or Optional. Visibility can be controlled independently for the Invoice Detail screen and the Approver View. Every change is tracked in a pending-changes snapshot; before saving, the administrator is shown a grouped change summary with old and new values per field, and must supply a reason for all high-impact changes. All saved changes are written to an immutable Audit Trail.
 
 ---
 
@@ -70,6 +70,15 @@ With Field Settings, an AP Administrator opens one page, selects the appropriate
 12. The Tax Fields tab shall display all 15 system-defined tax fields.
 13. Fields with system-defined conditional triggers in the Tax tab are: Tax Code (required when tax is applicable), Tax Jurisdiction (required when ERP/tax configuration requires jurisdiction-level handling), Reverse Charge (conditionally required when tax code or local tax configuration requires it), Withholding Tax Type, and Withholding Tax Code (both required when Withholding Tax Applicable = Yes).
 14. The Tax tab shall not support custom field creation in this release.
+
+---
+
+### Other Charges Fields Tab
+
+15. The Other Charges Fields tab shall display all 7 system-defined header-level other charges fields, each representing a property of an invoice-level charge row (Shipping, Freight, Handling, Packaging, Fuel Surcharge, Environmental Fee, Miscellaneous, Discount).
+16. Two fields are locked as System Required and non-configurable: Charge Type (oc1) and Amount (oc3). Visibility and requirement are read-only for these fields.
+17. The remaining five fields — Description, Currency, Tax Code, GL Account, Cost Center — are admin-configurable for Requirement and Visibility. GL Account and Cost Center default to Approver View hidden.
+18. The Other Charges tab shall not support custom field creation. Line-level charge handling is managed via Line Item Type.
 
 ---
 
@@ -123,10 +132,19 @@ With Field Settings, an AP Administrator opens one page, selects the appropriate
 
 ### Page Load and Entity Scope
 
-1. Page loads with Global (Default) pre-selected in the entity scope dropdown. All 33 header fields, 26 line fields, and 15 tax fields load correctly across their respective tabs.
+1. Page loads with Global (Default) pre-selected in the entity scope dropdown. All 33 header fields, 26 line fields, 15 tax fields, and 7 other charges fields load correctly across their five respective tabs.
 2. Selecting a Company Code entity in the scope dropdown does not navigate away from the current tab or reset unsaved changes. The scope label updates in the header.
 3. Switching tabs or entities with unsaved changes triggers the navigation guard dialog. "Keep Editing" returns to the current state. "Discard Changes" resets all fields to their last saved values. "Save & Continue" triggers the Review Changes modal before navigating.
 4. The blue "Business Rules → Data Quality" informational banner is present above the tabs at all times.
+
+### Other Charges Fields Tab
+
+15. The Other Charges Fields tab renders all 7 system fields in the standard field table format (lock indicator, Display Name, Field Name chip, Field Type badge, Requirement control, Visibility checkboxes, Description).
+16. Charge Type (oc1) and Amount (oc3) rows display a locked "System Required" badge with no dropdown and read-only Visibility checkboxes.
+17. Changing Requirement or Visibility for Description, Currency, Tax Code, GL Account, or Cost Center (oc2, oc4–oc7) generates a pending change, triggers the amber row highlight, and is included in the Review Changes modal on save.
+18. The Other Charges tab has no "Add Custom Field" button.
+
+---
 
 ### Header, Line, and Tax Field Tables
 
@@ -173,8 +191,10 @@ With Field Settings, an AP Administrator opens one page, selects the appropriate
 
 | Version | Date | Author | Changes |
 |---------|------|--------|---------|
-| 1.0 | May 2026 | Product Team | Initial Epic — 33 Header Fields, 26 Line Item Fields, 15 Tax Fields, Custom Field creation/edit/delete, Conditional Requirement logic with system-defined condition gating, High-Impact change detection, Review Changes modal with mandatory reason, Audit Trail, Navigation guard, Business Rules helper banner |
+| 1.0 | May 7, 2026 | Product Team | Initial Epic — 33 Header Fields, 26 Line Item Fields, 15 Tax Fields, Custom Field creation/edit/delete, Conditional Requirement logic with system-defined condition gating, High-Impact change detection, Review Changes modal with mandatory reason, Audit Trail, Navigation guard, Business Rules helper banner |
+| 1.1 | May 10, 2026 | Product Team | Field type corrections across 13 system fields (Source → System-Generated, Received Date → Date, ERP Document Number → System-Generated, ERP System → Single Select, Payment Block → Boolean, Exception Status → System-Generated, Processing Status → System-Generated, Line Number → System-Generated, Match Status → System-Generated, Variance Type → System-Generated; Express Invoice, Reverse Charge, Withholding Tax Applicable confirmed Boolean). Added Edit Custom Field dialog (all properties editable except Field Type, which renders as a read-only chip). Added Delete Custom Field confirmation dialog with Business Rules dependency warning. |
+| 1.2 | May 15, 2026 | Product Team | Added Other Charges Fields tab with 7 system fields (oc1–oc7): Charge Type, Description, Amount, Currency, Tax Code, GL Account, Cost Center. Updated Audit Trail group filter to include "Other Charges Fields." Updated CreateInvoice Other Charges section from fixed 3-column grid to dynamic table with Add/Remove charge rows, Charge Type dropdown (8 values), and GL Account, Cost Center, Tax Code columns. Updated InvoiceDetail Other Charges table to use Charge Type Select dropdown and added Tax Code column. |
 
 ---
 
-> **Out of scope for this Epic:** ERP field mapping configuration (managed in Settings → ERP Integration). Export / Import of field configurations. Bulk field reordering. AI extractability toggle for system fields (system-set; configurable only for custom fields).
+> **Out of scope for this Epic:** ERP field mapping configuration (managed in Settings → ERP Integration). Export / Import of field configurations. Bulk field reordering. AI extractability toggle for system fields (system-set; configurable only for custom fields). Custom fields for Tax or Other Charges tabs.

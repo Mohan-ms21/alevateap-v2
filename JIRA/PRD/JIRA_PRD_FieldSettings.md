@@ -9,18 +9,18 @@
 | Feature Name | Field Settings |
 | Epic Reference | AP2.0-EPIC-FieldSettings (JIRA/Epic/JIRA_EPIC_FieldSettings.md) |
 | Prototype Reference | https://workspace.mohanrajasivaku.replit.app/settings/fields |
-| PRD Version | v1.0 |
+| PRD Version | v1.2 |
 | Author | Product Owner |
 | Approved by | Mohan |
-| Status | Draft |
-| Date | May 7, 2026 |
+| Status | Production |
+| Date | May 15, 2026 |
 | Engineering Counterpart | Kaushal |
 
 ---
 
 ## Section 1 — Feature Overview
 
-Field Settings is the data-model configuration hub for the Alevate AP platform. It is used by AP Administrators to control which invoice fields are active, required, and visible — across 33 system Header fields, 26 system Line Item fields, 15 system Tax fields, and any number of organisation-created custom fields. Administrators can scope all configurations to a specific legal entity or the Global Default, allowing multi-entity organisations to maintain different field configurations per company code. It solves the problem of every customer having a different set of required invoice data points by giving administrators a self-service screen to adapt the invoice data model to their operational, tax, and ERP requirements without code changes, professional services, or IT involvement. Every change is tracked in a pending-changes snapshot, requires a reason for high-impact changes, and is written to an immutable Audit Trail on save.
+Field Settings is the data-model configuration hub for the Alevate AP platform. It is used by AP Administrators to control which invoice fields are active, required, and visible — across 33 system Header fields, 26 system Line Item fields, 15 system Tax fields, 7 system Other Charges fields, and any number of organisation-created custom fields. Administrators can scope all configurations to a specific legal entity or the Global Default, allowing multi-entity organisations to maintain different field configurations per company code. It solves the problem of every customer having a different set of required invoice data points by giving administrators a self-service screen to adapt the invoice data model to their operational, tax, and ERP requirements without code changes, professional services, or IT involvement. Every change is tracked in a pending-changes snapshot, requires a reason for high-impact changes, and is written to an immutable Audit Trail on save.
 
 ---
 
@@ -35,6 +35,8 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 | 5 | Should the Tax Fields tab support custom field creation in a future release? If yes, which Tax sub-sections should custom fields be allowed under? | Mohan | TBD | Open |
 | 6 | For the Audit Trail on Field Settings: should reasons supplied for high-impact changes be visible in the Audit Trail entry, or are they stored separately for compliance review only? | Mohan | TBD | Open |
 | 7 | Should Conditionally Required fields that are downgraded to Optional at startup (due to missing system conditions) generate an Audit Trail entry automatically, or is the amber alert sufficient? | Mohan | TBD | Open |
+| 8 | Should Other Charges Fields be configurable per entity scope (i.e., can one company code require Tax Code while another leaves it optional), or is the Other Charges tab global-only? | Mohan | TBD | Open |
+| 9 | Should the Charge Type field (oc1) allow administrators to add custom charge type values beyond the 8 system defaults (Shipping, Freight, Handling, Packaging, Fuel Surcharge, Environmental Fee, Miscellaneous, Discount), or is the list fixed? | Mohan | TBD | Open |
 
 ---
 
@@ -46,7 +48,7 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 **Trigger:** An administrator navigates to Settings → Field Settings to configure the invoice data model for a new entity, respond to a compliance requirement, extend the data model with a custom field for a new reporting need, or investigate why a field is not appearing on invoices.
 
-**End state:** The administrator opens one page, selects the appropriate entity scope, and configures all system and custom fields across the Header, Line Item, Tax, and Custom Fields tabs. For each eligible field, they can control whether it is always required, conditionally required (for fields with a system-defined trigger condition), or optional. Visibility is controlled independently for Invoice Detail and Approver View. For custom fields, the administrator can define the field type, validation, description, and which Business Rule categories may reference the field. Every high-impact change requires a written reason before saving. All saved changes are written to an immutable Audit Trail, giving the organisation a complete compliance record of who changed what and why.
+**End state:** The administrator opens one page, selects the appropriate entity scope, and configures all system and custom fields across the Header, Line Item, Tax, Other Charges Fields, and Custom Fields tabs. For each eligible field, they can control whether it is always required, conditionally required (for fields with a system-defined trigger condition), or optional. Visibility is controlled independently for Invoice Detail and Approver View. For custom fields, the administrator can define the field type, validation, description, and which Business Rule categories may reference the field. Every high-impact change requires a written reason before saving. All saved changes are written to an immutable Audit Trail, giving the organisation a complete compliance record of who changed what and why.
 
 ---
 
@@ -63,7 +65,7 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 1. Administrator navigates to Settings → Field Settings via the main sidebar.
 2. Page loads with "Global (Default)" pre-selected in the entity scope dropdown in the page header.
 3. A persistent blue informational banner appears above the tabs: "Advanced field validation and missing-field outcomes are managed in Business Rules → Data Quality. Field Settings controls visibility and basic requirement only."
-4. Four tabs are visible: Header Fields (33), Line Item Fields (26), Tax Fields (15), Custom Fields.
+4. Five tabs are visible: Header Fields (33), Line Item Fields (26), Tax Fields (15), Other Charges Fields (7), Custom Fields.
 5. Administrator clicks the entity scope dropdown and selects "2000 – Europe Operations."
 6. The scope label updates to reflect the selected entity. All tab content reloads scoped to that entity's configuration.
 7. Administrator makes a change (e.g., changes a field's requirement).
@@ -203,6 +205,30 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 ---
 
+### Flow 9 — Other Charges Fields Configuration
+
+**Requirement:** Administrators can view and configure all 7 system-defined header-level other charges fields. Charge Type and Amount are System Required and locked. The remaining 5 fields are admin-configurable for Requirement and Visibility.
+
+**Flow Steps:**
+
+1. Administrator opens the Other Charges Fields tab (between Tax Fields and Custom Fields in the tab bar).
+2. The tab header displays: "Header-Level Other Charges Fields — Fields used to capture invoice-level charges such as shipping, handling, freight, duties, insurance, surcharges, and miscellaneous fees. Line-level charges are managed through Line Item Type."
+3. All 7 fields are displayed in the standard field table: Charge Type, Description, Amount, Currency, Tax Code, GL Account, Cost Center.
+4. Charge Type (oc1) and Amount (oc3) show a locked "System Required" badge — no Requirement dropdown is present and Visibility checkboxes are read-only.
+5. Administrator opens the Requirement dropdown for "Tax Code" (oc5) — options available are "Always Required" and "Optional." No Cond. Required option (no system condition defined).
+6. Administrator changes Tax Code from Optional to Always Required — the row highlights amber and a "Modified" badge appears.
+7. Administrator toggles GL Account (oc6) Approver View to checked — this is permitted as Invoice Detail is already checked.
+8. Administrator clicks "Save Changes" — the Review Changes modal opens. The Tax Code Requirement change and GL Account Approver View change are listed. The Approver View change for GL Account is low-impact; the Requirement change for Tax Code is high-impact, requiring a written reason.
+9. Administrator enters the reason: "Clients with taxable freight require Tax Code on all other charges for ERP posting." Administrator clicks "Confirm & Save."
+10. All changes are applied. New entries appear in the Audit Trail tab under the "Other Charges Fields" field group.
+11. **Charge type values** available in CreateInvoice and InvoiceDetail charge rows: Shipping, Freight, Handling, Packaging, Fuel Surcharge, Environmental Fee, Miscellaneous, Discount.
+
+**Prototype Reference:**
+- Version: v1.2 — commit f6dd4f2e
+- URL: https://workspace.mohanrajasivaku.replit.app/settings/fields
+
+---
+
 ### Flow 8 — Audit Trail
 
 **Requirement:** Every saved field configuration change generates an immutable audit log entry. The Audit Trail tab displays all entries in reverse-chronological order.
@@ -226,7 +252,7 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 ### Page Layout and Entity Scope
 
-- [ ] Page loads with Global (Default) pre-selected. All 33 Header fields, 26 Line Item fields, and 15 Tax fields load correctly.
+- [ ] Page loads with Global (Default) pre-selected. All 33 Header fields, 26 Line Item fields, 15 Tax fields, and 7 Other Charges fields load correctly across their five respective tabs.
 - [ ] The blue "Business Rules → Data Quality" banner is visible above the tabs at all times and cannot be dismissed.
 - [ ] Switching entity scope while unsaved changes exist triggers the navigation guard dialog with three options: Keep Editing, Discard Changes, Save & Continue.
 - [ ] Switching tabs while unsaved changes exist triggers the same navigation guard dialog.
@@ -253,9 +279,19 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 - [ ] Checking "Approver View" is only possible when "Invoice Detail" is checked.
 - [ ] Fields with `canEditVisibility: false` render read-only checkboxes (Source, Document Type, Invoice Number, Supplier Name, Currency, Total Gross Amount, Line Number, Line Type, Description, Unit Price, Line Net Amount, Processing Status, Entity).
 
+### Other Charges Fields Tab
+
+- [ ] The Other Charges Fields tab is positioned between Tax Fields and Custom Fields in the tab bar and displays a badge count of 7.
+- [ ] All 7 fields render in the standard field table: Charge Type, Description, Amount, Currency, Tax Code, GL Account, Cost Center.
+- [ ] Charge Type (oc1) and Amount (oc3) show a locked "System Required" badge. No Requirement dropdown is present and Visibility checkboxes are read-only for these two fields.
+- [ ] GL Account (oc6) and Cost Center (oc7) default to Approver View unchecked (hidden from approvers).
+- [ ] Changing Requirement or Visibility for Description (oc2), Currency (oc4), Tax Code (oc5), GL Account (oc6), or Cost Center (oc7) generates a pending change visible in the Review Changes modal.
+- [ ] The Other Charges tab has no "Add Custom Field" button.
+- [ ] After saving an Other Charges field change, a new entry appears in the Audit Trail under the "Other Charges Fields" group filter.
+
 ### Custom Fields
 
-- [ ] "Add Header Field" and "Add Line Item Field" buttons are present on the respective tabs. The Tax Fields tab has no add button.
+- [ ] "Add Header Field" and "Add Line Item Field" buttons are present on the respective tabs. The Tax Fields tab and Other Charges Fields tab have no add button.
 - [ ] Creating a custom field without Display Name or Field Name shows a validation error. The "Create Field" button remains disabled.
 - [ ] Field Name auto-generates in snake_case from Display Name but is editable.
 - [ ] For Single Select and Multi-Select types, a Dropdown Options textarea appears. The field cannot be created without at least one option.
@@ -344,8 +380,10 @@ The following are explicitly out of scope for this feature:
 | Version | Date | URL | What Changed | Approved by |
 |---------|------|-----|--------------|-------------|
 | v1.0 | May 7, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Initial prototype — Header (33), Line (26), Tax (15) fields, Custom field CRUD, Conditional Requirement gating, High-Impact change detection, Review Changes modal, Audit Trail, Navigation guard, Business Rules helper banner | Mohan |
+| v1.1 | May 10, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Field type corrections on 13 system fields. Edit Custom Field dialog with read-only Field Type chip. Delete Custom Field confirmation with Business Rules dependency warning. | Mohan |
+| v1.2 | May 15, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Other Charges Fields tab (7 system fields: oc1–oc7). Audit Trail group filter updated to include "Other Charges Fields." CreateInvoice Other Charges replaced with dynamic table (Charge Type Select, Add/Remove rows, GL Account, Cost Center, Tax Code columns). InvoiceDetail Other Charges table updated with Charge Type Select dropdown and Tax Code column. | Mohan |
 
-**Current Approved Version:** v1.0
+**Current Approved Version:** v1.2
 
 ---
 
@@ -511,6 +549,34 @@ The following are explicitly out of scope for this feature:
 
 ---
 
+### D. Other Charges Fields (7 System Fields)
+
+These fields define the properties of each header-level charge row on an invoice. A charge row represents an invoice-level fee (e.g., Shipping, Freight, Handling) that is distinct from line items. The 8 standard charge types are: **Shipping, Freight, Handling, Packaging, Fuel Surcharge, Environmental Fee, Miscellaneous, Discount**.
+
+| # | ID | Display Name | Field Name | Type | Default Requirement | Can Edit Req. | Can Edit Visibility | Max Len | Lookup Source | Approver View Default |
+|---|----|--------------|------------|------|---------------------|---------------|---------------------|---------|---------------|----------------------|
+| 1 | oc1 | Charge Type | `other_charge_type` | Single Select | System Required | No | No | — | *(8 system values)* | Yes |
+| 2 | oc2 | Description | `other_charge_description` | Text | Optional | Yes | Yes | 255 | — | Yes |
+| 3 | oc3 | Amount | `other_charge_amount` | Number | System Required | No | No | — | — | Yes |
+| 4 | oc4 | Currency | `other_charge_currency` | Single Select | Optional | Yes | Yes | — | Currency Master | Yes |
+| 5 | oc5 | Tax Code | `other_charge_tax_code` | Single Select | Optional | Yes | Yes | — | Tax Code Master | Yes |
+| 6 | oc6 | GL Account | `other_charge_gl_account` | Single Select | Optional | Yes | Yes | — | GL Account Master | **No** |
+| 7 | oc7 | Cost Center | `other_charge_cost_center` | Single Select | Optional | Yes | Yes | — | Cost Center Master | **No** |
+
+#### Other Charges Field Descriptions
+
+| Display Name | Description |
+|--------------|-------------|
+| Charge Type | Classifies the invoice-level additional charge. System-defined values: Shipping, Freight, Handling, Packaging, Fuel Surcharge, Environmental Fee, Miscellaneous, Discount. System Required — cannot be made optional or hidden. |
+| Description | Supplier-provided or user-entered description of the charge. Optional free text up to 255 characters. |
+| Amount | Monetary value of the invoice-level charge. System Required — cannot be made optional or hidden. Included in invoice grand total calculation. |
+| Currency | Currency of the other charge. Defaults from invoice currency when blank. Lookup from Currency Master. |
+| Tax Code | Tax code applied to the header-level charge, if separately taxable. Lookup from Tax Code Master. Hidden from Approver View by default. |
+| GL Account | GL account used to code the charge for ERP posting. Lookup from GL Account Master. Hidden from Approver View by default. |
+| Cost Center | Cost center assigned to the header-level charge. Lookup from Cost Center Master. Hidden from Approver View by default. |
+
+---
+
 ### C. Tax Fields (15 System Fields)
 
 | # | ID | Display Name | Field Name | Type | Default Requirement | Can Edit Req. | Can Edit Visibility | Max Len | Lookup Source | Conditional Note |
@@ -553,7 +619,7 @@ The following are explicitly out of scope for this feature:
 
 ---
 
-### D. Field Type Reference
+### E. Field Type Reference
 
 | Type | Stored As | Description | Configurable Properties |
 |------|-----------|-------------|------------------------|
@@ -570,7 +636,7 @@ The following are explicitly out of scope for this feature:
 
 ---
 
-### E. ERP Field Mapping Reference
+### F. ERP Field Mapping Reference
 
 The Field Name (`snake_case`) is the internal system identifier used to map fields to ERP equivalents. ERP mappings are configured in Settings → ERP Integration, not in Field Settings.
 
