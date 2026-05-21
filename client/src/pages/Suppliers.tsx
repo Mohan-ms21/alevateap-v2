@@ -77,7 +77,7 @@ import {
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 
-type PortalStatus = "not_invited" | "invited" | "registered" | "declined";
+type PortalStatus = "not_invited" | "invited" | "registered" | "active" | "declined" | "deactivated";
 type RiskLevel = "low" | "medium" | "high" | "critical";
 type BankStatus = "verified" | "changed" | "unverified";
 type VendorStatus = "active" | "blocked" | "inactive";
@@ -725,18 +725,18 @@ export default function Suppliers() {
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Card className="hover-elevate cursor-help min-h-[120px] relative overflow-hidden" data-testid="kpi-unused-credits">
+            <Card className="hover-elevate cursor-help min-h-[120px] relative overflow-hidden" data-testid="kpi-open-credit-balance">
               <CardContent className="p-4 h-full flex flex-col justify-between">
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Unused Credits</p>
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Open Credit Balance</p>
                 <p className="text-3xl font-semibold text-green-600 dark:text-green-400">
                   {formatCurrency(metrics.unusedCredits)}
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Across 3 vendors</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">Across open credit notes</p>
                 <Wallet className="absolute right-3 top-1/2 -translate-y-1/2 h-12 w-12 text-gray-300 dark:text-gray-600" />
               </CardContent>
             </Card>
           </TooltipTrigger>
-          <TooltipContent>Free cash available to offset payments</TooltipContent>
+          <TooltipContent>Open credit note balances available to offset future payments</TooltipContent>
         </Tooltip>
 
         <Card className="hover-elevate min-h-[120px] relative overflow-hidden" data-testid="kpi-critical-risk">
@@ -957,7 +957,7 @@ export default function Suppliers() {
                         <div>
                           <p className="text-sm font-medium mb-2">Portal Status</p>
                           <div className="space-y-2">
-                            {(["registered", "invited", "not_invited", "declined"] as PortalStatus[]).map((status) => (
+                            {(["registered", "active", "invited", "not_invited", "declined", "deactivated"] as PortalStatus[]).map((status) => (
                               <label key={status} className="flex items-center gap-2 cursor-pointer">
                                 <Checkbox
                                   checked={filters.portalStatus.includes(status)}
@@ -1367,32 +1367,45 @@ export default function Suppliers() {
                         data-testid={`action-view-${vendor.id}`}
                       >
                         <ExternalLink className="h-4 w-4 mr-2" />
-                        View 360 Profile
+                        Open Supplier
+                      </DropdownMenuItem>
+                      <DropdownMenuItem 
+                        onClick={(e) => { e.stopPropagation(); }}
+                        data-testid={`action-sync-${vendor.id}`}
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Sync Now
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem 
-                        disabled={vendor.isOneTimeSupplier || vendor.portalStatus === "registered"}
+                        disabled={vendor.isOneTimeSupplier || vendor.portalStatus === "registered" || vendor.portalStatus === "active"}
                         data-testid={`action-invite-${vendor.id}`}
                       >
                         <Mail className="h-4 w-4 mr-2" />
                         Send Portal Invitation
                       </DropdownMenuItem>
-                      {vendor.portalStatus === "invited" && (
-                        <DropdownMenuItem data-testid={`action-resend-${vendor.id}`}>
-                          <RefreshCw className="h-4 w-4 mr-2" />
-                          Resend Invite
-                        </DropdownMenuItem>
-                      )}
-                      {vendor.portalStatus === "registered" && (
-                        <DropdownMenuItem className="text-red-600" data-testid={`action-deactivate-${vendor.id}`}>
+                      {(vendor.portalStatus === "registered" || vendor.portalStatus === "active") && (
+                        <DropdownMenuItem className="text-destructive" data-testid={`action-deactivate-${vendor.id}`}>
                           <Ban className="h-4 w-4 mr-2" />
                           Deactivate Portal Access
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem data-testid={`action-edit-${vendor.id}`}>
+                      <DropdownMenuItem 
+                        onClick={() => setLocation(`/suppliers/${vendor.id}`)}
+                        data-testid={`action-erp-change-${vendor.id}`}
+                      >
                         <Edit className="h-4 w-4 mr-2" />
-                        Edit
+                        Request ERP Supplier Change
+                      </DropdownMenuItem>
+                      <DropdownMenuItem data-testid={`action-export-${vendor.id}`}>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export Supplier Data
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem className="text-destructive" data-testid={`action-block-${vendor.id}`}>
+                        <Ban className="h-4 w-4 mr-2" />
+                        Block in Alevate
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>

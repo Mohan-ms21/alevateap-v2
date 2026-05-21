@@ -2414,7 +2414,7 @@ export default function SupplierProfile() {
               hasAction("suppliers", "edit") && (
                 <Button variant="outline" onClick={startEditing} data-testid="button-edit-supplier">
                   <Edit className="h-4 w-4 mr-1.5" />
-                  Edit
+                  Edit Alevate Fields
                 </Button>
               )
             )}
@@ -2434,14 +2434,19 @@ export default function SupplierProfile() {
                   Deactivate Portal Access
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setShowBlockDialog(true)} data-testid="menu-block-supplier" className="text-destructive">
-                  <Ban className="h-4 w-4 mr-2" />
-                  Block Supplier
+                <DropdownMenuItem onClick={() => { setErpChangeContext("Supplier master data change request"); setShowERPChangeModal(true); }} data-testid="menu-request-erp-change">
+                  <Edit className="h-4 w-4 mr-2" />
+                  Request ERP Supplier Change
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => toast({ title: "Export started", description: "Supplier data is being prepared for download." })} data-testid="menu-export-data">
                   <Download className="h-4 w-4 mr-2" />
-                  Export Data
+                  Export Supplier Data
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setShowBlockDialog(true)} data-testid="menu-block-supplier" className="text-destructive">
+                  <Ban className="h-4 w-4 mr-2" />
+                  Block in Alevate
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -2452,7 +2457,7 @@ export default function SupplierProfile() {
           <KpiTile label="Spend YTD" value={formatCurrency(supplier.spendYtd)} sub="+12% vs last year" />
           <KpiTile label="Risk Score" value={String(supplier.riskScore)} sub={supplier.riskLevel === "low" ? "Low Risk" : supplier.riskLevel === "medium" ? "Medium Risk" : "High Risk"} valueColor={getRiskColor(supplier.riskScore)} />
           <KpiTile label="Match Rate" value={`${supplier.matchRate}%`} sub="Last 90 days" />
-          <KpiTile label="Unused Credits" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across 2 open credit notes" : "No credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
+          <KpiTile label="Open Credit Balance" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across open credit notes" : "No open credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
           <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Supplier Trust" />
         </div>
       </div>
@@ -2938,7 +2943,7 @@ function AddVATAccountModal({ isOpen, onClose, onSave }: {
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Add VAT / GST Registration</DialogTitle>
+          <DialogTitle>Add Supplemental Tax Registration</DialogTitle>
           <DialogDescription>
             Add a supplemental VAT / GST registration. This entry will be managed by Alevate and will not sync back to your ERP.
           </DialogDescription>
@@ -2998,7 +3003,7 @@ function AddVATAccountModal({ isOpen, onClose, onSave }: {
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!country.trim() || !vatNumber.trim()} data-testid="button-save-vat">Add Registration</Button>
+          <Button onClick={handleSubmit} disabled={!country.trim() || !vatNumber.trim()} data-testid="button-save-vat">Add Supplemental Registration</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -3344,8 +3349,8 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
 
   const intelligenceItems: { icon: typeof CheckCircle2; color: string; text: string; severity: "green" | "amber" | "red" | "neutral" }[] = [
     supplier.unusedCredits > 0
-      ? { icon: AlertTriangle, color: "#F59E0B", text: `Unused credits: ${formatCurrency(supplier.unusedCredits)} across 2 open credit notes`, severity: "amber" }
-      : { icon: CheckCircle2, color: "#16A34A", text: "No unused credits outstanding", severity: "green" },
+      ? { icon: AlertTriangle, color: "#F59E0B", text: `Open credit balance: ${formatCurrency(supplier.unusedCredits)} across open credit notes — can be applied to future payments`, severity: "amber" }
+      : { icon: CheckCircle2, color: "#16A34A", text: "No open credit balance outstanding", severity: "green" },
     supplier.bankChangedFlag
       ? { icon: AlertTriangle, color: "#E53935", text: "Bank details changed recently — verify before processing payments", severity: "red" }
       : { icon: CheckCircle2, color: "#16A34A", text: "Bank details stable — no recent changes", severity: "green" },
@@ -3644,7 +3649,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
 
             {isEditing && editData ? (
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs text-muted-foreground">Supplier Category</span>
+                <span className="text-xs text-muted-foreground">Alevate Supplier Category</span>
                 <Select
                   value={editData.vendorCategory}
                   onValueChange={(val) => updateField("vendorCategory", val)}
@@ -3663,7 +3668,7 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
                 </Select>
               </div>
             ) : (
-              <ReadOnlyField label="Supplier Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
+              <ReadOnlyField label="Alevate Supplier Category" value={<VendorCategoryBadge category={supplier.vendorCategory} />} />
             )}
           </div>
         </SectionCard>
@@ -4181,7 +4186,7 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
         <div className="flex items-center gap-2 mt-3">
           <Button variant="ghost" size="sm" className="px-0 text-[#1F84FF]" onClick={onAddVAT} data-testid="button-add-vat">
             <Plus className="h-3.5 w-3.5 mr-1" />
-            Add Registration
+            Add Supplemental Tax Registration
           </Button>
           <Tooltip>
             <TooltipTrigger asChild>
