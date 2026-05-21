@@ -100,6 +100,11 @@ interface CompanyCode {
   paymentMethodID: string;
   paymentBlockIndicator: string;
   active: boolean;
+  spendYtd?: number;
+  invoicesYtd?: number;
+  openPOs?: number;
+  openPOValue?: number;
+  currency?: string;
 }
 
 interface BankAccount {
@@ -314,8 +319,8 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 2.1,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true },
-      { companyCode: "US-101", entityName: "US West", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true }
+      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 180000, invoicesYtd: 35, openPOs: 8, openPOValue: 45000, currency: "USD" },
+      { companyCode: "US-101", entityName: "US West", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 65000, invoicesYtd: 12, openPOs: 3, openPOValue: 18000, currency: "USD" }
     ],
     bankAccounts: [
       {
@@ -554,7 +559,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 8.5,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "Check", paymentBlockIndicator: "Y", active: true }
+      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "Check", paymentBlockIndicator: "Y", active: true, spendYtd: 34500, invoicesYtd: 12, openPOs: 0, openPOValue: 0, currency: "USD" }
     ],
     bankAccounts: [],
     vatAccounts: [],
@@ -638,7 +643,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 2.5,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "2/10NET60", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true }
+      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "2/10NET60", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 189500, invoicesYtd: 34, openPOs: 6, openPOValue: 38000, currency: "USD" }
     ],
     bankAccounts: [
       { supplierBankID: "VB-002", BankCountryCode: "US", BankID: "CITIUS33", bankAccountNumber: "XXXXXX5432", bankControlKey: "CHK", bankName: "Citibank", bankNumber: "21000089", swiftCode: "CITIUS33", bankAccountHolderName: "TechSupply Inc.", IBAN: "", validFromDate: "2023-03-01", isPrimary: true, bankChangedFlag: false }
@@ -715,8 +720,8 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 1.2,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true },
-      { companyCode: "CA-300", entityName: "Canada", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true }
+      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 62000, invoicesYtd: 48, openPOs: 5, openPOValue: 12500, currency: "USD" },
+      { companyCode: "CA-300", entityName: "Canada", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 16400, invoicesYtd: 14, openPOs: 2, openPOValue: 3200, currency: "CAD" }
     ],
     bankAccounts: [
       { supplierBankID: "VB-004", BankCountryCode: "US", BankID: "CHASUS33", bankAccountNumber: "XXXXXX8901", bankControlKey: "CHK", bankName: "JPMorgan Chase", bankNumber: "21000021", swiftCode: "CHASUS33", bankAccountHolderName: "Premium Office Supplies", IBAN: "", validFromDate: "2024-06-01", isPrimary: true, bankChangedFlag: false }
@@ -793,7 +798,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 6.8,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "UK-400", entityName: "UK Operations", erp: "Oracle", paymentTermCode: "NET60", paymentMethodID: "BACS", paymentBlockIndicator: "N", active: true }
+      { companyCode: "UK-400", entityName: "UK Operations", erp: "Oracle", paymentTermCode: "NET60", paymentMethodID: "BACS", paymentBlockIndicator: "N", active: true, spendYtd: 892300, invoicesYtd: 15, openPOs: 4, openPOValue: 250000, currency: "GBP" }
     ],
     bankAccounts: [
       { supplierBankID: "VB-005", BankCountryCode: "GB", BankID: "BARCGB22", bankAccountNumber: "XXXXXX7890", bankControlKey: "CHK", bankName: "Barclays", bankNumber: "203000", swiftCode: "BARCGB22", bankAccountHolderName: "Industrial Equipment Co.", IBAN: "GB29BARC20300012345678", validFromDate: "2023-01-15", isPrimary: true, bankChangedFlag: false }
@@ -859,7 +864,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 1.5,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "IMMEDIATE", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true }
+      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "IMMEDIATE", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 12500, invoicesYtd: 4, openPOs: 0, openPOValue: 0, currency: "USD" }
     ],
     bankAccounts: [
       { supplierBankID: "VB-006", BankCountryCode: "US", BankID: "WFBIUS6S", bankAccountNumber: "XXXXXX2345", bankControlKey: "CHK", bankName: "Wells Fargo", bankNumber: "12100024", swiftCode: "WFBIUS6S", bankAccountHolderName: "Quick Print Services", IBAN: "", validFromDate: "2025-01-01", isPrimary: true, bankChangedFlag: false }
@@ -927,8 +932,8 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 5.2,
     bankChangedFlag: true,
     companyCodes: [
-      { companyCode: "DE-200", entityName: "Germany", erp: "Dynamics", paymentTermCode: "NET30", paymentMethodID: "SEPA", paymentBlockIndicator: "N", active: true },
-      { companyCode: "DE-201", entityName: "Germany R&D", erp: "Dynamics", paymentTermCode: "NET30", paymentMethodID: "SEPA", paymentBlockIndicator: "N", active: true }
+      { companyCode: "DE-200", entityName: "Germany", erp: "Dynamics", paymentTermCode: "NET30", paymentMethodID: "SEPA", paymentBlockIndicator: "N", active: true, spendYtd: 320000, invoicesYtd: 15, openPOs: 3, openPOValue: 90000, currency: "EUR" },
+      { companyCode: "DE-201", entityName: "Germany R&D", erp: "Dynamics", paymentTermCode: "NET30", paymentMethodID: "SEPA", paymentBlockIndicator: "N", active: true, spendYtd: 136000, invoicesYtd: 7, openPOs: 2, openPOValue: 45000, currency: "EUR" }
     ],
     bankAccounts: [
       { supplierBankID: "VB-007", BankCountryCode: "DE", BankID: "DEUTDEFF", bankAccountNumber: "XXXXXX6543", bankControlKey: "SAV", bankName: "Deutsche Bank", bankNumber: "10070024", swiftCode: "DEUTDEFF", bankAccountHolderName: "SecureTech Solutions GmbH", IBAN: "DE89370400440532013000", validFromDate: "2024-01-01", isPrimary: true, bankChangedFlag: true }
@@ -996,8 +1001,8 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 1.8,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "SG-501", entityName: "Singapore", erp: "NetSuite", paymentTermCode: "NET30", paymentMethodID: "Wire", paymentBlockIndicator: "N", active: true },
-      { companyCode: "AU-502", entityName: "Australia", erp: "NetSuite", paymentTermCode: "NET30", paymentMethodID: "Wire", paymentBlockIndicator: "N", active: true }
+      { companyCode: "SG-501", entityName: "Singapore", erp: "NetSuite", paymentTermCode: "NET30", paymentMethodID: "Wire", paymentBlockIndicator: "N", active: true, spendYtd: 120000, invoicesYtd: 21, openPOs: 4, openPOValue: 28000, currency: "SGD" },
+      { companyCode: "AU-502", entityName: "Australia", erp: "NetSuite", paymentTermCode: "NET30", paymentMethodID: "Wire", paymentBlockIndicator: "N", active: true, spendYtd: 36700, invoicesYtd: 7, openPOs: 2, openPOValue: 12000, currency: "AUD" }
     ],
     bankAccounts: [
       { supplierBankID: "VB-009", BankCountryCode: "SG", BankID: "DBSSSGSG", bankAccountNumber: "XXXXXX9012", bankControlKey: "SAV", bankName: "DBS Bank", bankNumber: "7171", swiftCode: "DBSSSGSG", bankAccountHolderName: "CloudHost Pro Pte Ltd", IBAN: "", validFromDate: "2024-01-01", isPrimary: true, bankChangedFlag: false }
@@ -3503,6 +3508,48 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
             </TableBody>
           </Table>
           </div>
+
+          {supplier.companyCodes.some(cc => cc.spendYtd !== undefined) && (
+            <>
+              <Separator className="my-5" />
+              <div className="space-y-3">
+                <p className="text-sm font-semibold text-foreground">Spend Overview</p>
+                <div className={`grid gap-3 ${supplier.companyCodes.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2"}`}>
+                  {supplier.companyCodes.map((cc) => {
+                    const cur = cc.currency || "USD";
+                    const fmt = (v: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: cur, maximumFractionDigits: 0, notation: "compact", compactDisplay: "short" }).format(v);
+                    return (
+                      <div key={cc.companyCode} className="rounded-md border border-[hsl(var(--card-border))] overflow-hidden" data-testid={`spend-overview-${cc.companyCode}`}>
+                        <div className="flex items-center gap-2 px-4 py-2.5 bg-muted/40 border-b border-[hsl(var(--card-border))]">
+                          <Building2 className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                          <span className="text-xs font-semibold text-foreground">{cc.entityName}</span>
+                          <span className="text-xs text-muted-foreground font-mono">· {cc.companyCode}</span>
+                          <span className="ml-auto text-[10px] text-muted-foreground font-medium">{cur}</span>
+                        </div>
+                        <div className="grid grid-cols-3 divide-x divide-[hsl(var(--card-border))]">
+                          <div className="text-center px-3 py-3">
+                            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Invoices YTD</p>
+                            <p className="text-lg font-bold text-foreground">{(cc.invoicesYtd ?? 0).toLocaleString()}</p>
+                            <p className="text-[10px] text-muted-foreground">invoices</p>
+                          </div>
+                          <div className="text-center px-3 py-3">
+                            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Spend YTD</p>
+                            <p className="text-lg font-bold text-foreground">{fmt(cc.spendYtd ?? 0)}</p>
+                            <p className="text-[10px] text-muted-foreground">{cur}</p>
+                          </div>
+                          <div className="text-center px-3 py-3">
+                            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Open POs</p>
+                            <p className="text-lg font-bold text-foreground">{(cc.openPOs ?? 0).toLocaleString()}</p>
+                            <p className="text-[10px] text-muted-foreground">{cc.openPOValue ? fmt(cc.openPOValue) + " open" : "none open"}</p>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
         </SectionCard>
 
         <SectionCard title="Supplier Intelligence">
