@@ -1566,8 +1566,6 @@ export default function FieldSettings() {
               </Select>
             </div>
 
-            <Separator />
-
             {/* Applicable Document Types */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1596,8 +1594,6 @@ export default function FieldSettings() {
                 </p>
               )}
             </div>
-
-            <Separator />
 
             {/* Field Type */}
             <div className="space-y-2">
@@ -1663,8 +1659,6 @@ export default function FieldSettings() {
               <Label htmlFor="cf-help">Field Description</Label>
               <Input id="cf-help" value={newField.helpText} onChange={e => setNewField({ ...newField, helpText: e.target.value })} placeholder="Tooltip shown to users on the invoice screen" data-testid="input-cf-help" />
             </div>
-
-            <Separator />
 
             {/* Requirement */}
             <div className="space-y-2">
