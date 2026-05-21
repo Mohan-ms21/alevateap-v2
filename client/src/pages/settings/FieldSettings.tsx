@@ -477,11 +477,13 @@ export default function FieldSettings() {
   const [selectedAuditEntry, setSelectedAuditEntry] = useState<AuditEntry | null>(null);
   const [showAuditDetail, setShowAuditDetail] = useState(false);
 
+  const DEFAULT_DOC_TYPES = ["po_invoice", "non_po_invoice"];
+
   // Add custom field form
   const [newField, setNewField] = useState({
     label: "", name: "", type: "text" as CustomFieldType, object: "header" as CustomFieldObject,
     requirementType: "optional" as RequirementType,
-    applicableDocumentTypes: [...ALL_DOC_TYPES] as string[],
+    applicableDocumentTypes: ["po_invoice", "non_po_invoice"] as string[],
     helpText: "", dropdownOptions: "", maxLength: 255, decimalPlaces: 0,
     availableRuleTypes: [] as RuleCategory[],
     visibilityInvoiceDetail: true,
@@ -647,7 +649,7 @@ export default function FieldSettings() {
       isHighImpact: false,
       auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
     }, ...prev]);
-    setNewField({ label: "", name: "", type: "text", object: "header", requirementType: "optional", applicableDocumentTypes: [...ALL_DOC_TYPES], helpText: "", dropdownOptions: "", maxLength: 255, decimalPlaces: 0, availableRuleTypes: [], visibilityInvoiceDetail: true, visibilityApproverView: false });
+    setNewField({ label: "", name: "", type: "text", object: "header", requirementType: "optional", applicableDocumentTypes: ["po_invoice", "non_po_invoice"], helpText: "", dropdownOptions: "", maxLength: 255, decimalPlaces: 0, availableRuleTypes: [], visibilityInvoiceDetail: true, visibilityApproverView: false });
     setShowAddCustom(false);
     toast({ title: "Custom field created.", duration: 3000 });
   };
@@ -1533,195 +1535,188 @@ export default function FieldSettings() {
         <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto" data-testid="dialog-add-custom">
           <DialogHeader>
             <DialogTitle>Add Custom Field</DialogTitle>
-            <DialogDescription>Create a new custom field. Field Name is locked after creation and cannot be changed.</DialogDescription>
+            <DialogDescription>Internal Field Name is locked after creation and cannot be changed.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-6 py-2">
+          <div className="space-y-4 py-2">
 
-            {/* Section 1 — Field Identity */}
-            <div className="space-y-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Field Identity</p>
-              <div className="space-y-2">
-                <Label htmlFor="cf-label">Display Name <span className="text-destructive">*</span></Label>
-                <Input id="cf-label" value={newField.label} onChange={e => setNewField({ ...newField, label: e.target.value, name: toSnakeCase(e.target.value) })} placeholder="e.g., Project Code" data-testid="input-cf-label" />
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="cf-name">Field Name / API Name <span className="text-destructive">*</span></Label>
-                  <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="top" className="max-w-[220px]"><p className="text-xs">Auto-generated from Display Name. Locked after creation. snake_case only.</p></TooltipContent></Tooltip>
-                </div>
-                <Input id="cf-name" value={newField.name} onChange={e => setNewField({ ...newField, name: toSnakeCase(e.target.value) })} className="font-mono" placeholder="e.g., project_code" data-testid="input-cf-name" />
-                <p className="text-xs text-muted-foreground">Lowercase letters, numbers, underscores only.</p>
-              </div>
-              <div className="space-y-2">
-                <Label>Field Object</Label>
-                <Select value={newField.object} onValueChange={(v: CustomFieldObject) => setNewField({ ...newField, object: v })} data-testid="select-cf-object">
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="header">Header</SelectItem>
-                    <SelectItem value="line">Line Item</SelectItem>
-                    <SelectItem value="tax">Tax</SelectItem>
-                    <SelectItem value="other_charges">Other Charges</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            {/* Display Name */}
+            <div className="space-y-2">
+              <Label htmlFor="cf-label">Display Name <span className="text-destructive">*</span></Label>
+              <Input id="cf-label" value={newField.label} onChange={e => setNewField({ ...newField, label: e.target.value, name: toSnakeCase(e.target.value) })} placeholder="e.g., Project Code" data-testid="input-cf-label" />
+            </div>
+
+            {/* Internal Field Name */}
+            <div className="space-y-2">
+              <Label htmlFor="cf-name">Internal Field Name <span className="text-destructive">*</span></Label>
+              <Input id="cf-name" value={newField.name} onChange={e => setNewField({ ...newField, name: toSnakeCase(e.target.value) })} className="font-mono" placeholder="e.g., project_code" data-testid="input-cf-name" />
+              <p className="text-xs text-muted-foreground">Lowercase letters, numbers, and underscores only. Cannot be changed after creation.</p>
+            </div>
+
+            {/* Document Section */}
+            <div className="space-y-2">
+              <Label>Document Section <span className="text-destructive">*</span></Label>
+              <Select value={newField.object} onValueChange={(v: CustomFieldObject) => setNewField({ ...newField, object: v })} data-testid="select-cf-object">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="header">Header</SelectItem>
+                  <SelectItem value="line">Line Item</SelectItem>
+                  <SelectItem value="tax">Tax</SelectItem>
+                  <SelectItem value="other_charges">Other Charges</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <Separator />
 
-            {/* Section 2 — Applicability */}
-            <div className="space-y-3">
+            {/* Applicable Document Types */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Applicable Document Types <span className="text-destructive">*</span></Label>
+                <div className="flex gap-1">
+                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, applicableDocumentTypes: [...ALL_DOC_TYPES] })} data-testid="button-cf-doctype-all">Select All</Button>
+                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, applicableDocumentTypes: [] })} data-testid="button-cf-doctype-clear">Clear</Button>
+                </div>
+              </div>
+              <div className="rounded-md border p-3 bg-muted/20 grid grid-cols-2 gap-1.5">
+                {DOCUMENT_TYPES.map(dt => {
+                  const sel = newField.applicableDocumentTypes.includes(dt.value);
+                  return (
+                    <label key={dt.value} className="flex items-center gap-2 cursor-pointer py-0.5">
+                      <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, applicableDocumentTypes: v ? [...newField.applicableDocumentTypes, dt.value] : newField.applicableDocumentTypes.filter(t => t !== dt.value) })} data-testid={`check-cf-doctype-${dt.value}`} />
+                      <span className="text-sm">{dt.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {newField.applicableDocumentTypes.length === 0 ? (
+                <p className="text-xs text-destructive">Select at least one document type.</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Field applies only to: {newField.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ")}.
+                </p>
+              )}
+            </div>
+
+            <Separator />
+
+            {/* Field Type */}
+            <div className="space-y-2">
+              <Label>Field Type <span className="text-destructive">*</span></Label>
+              <Select value={newField.type} onValueChange={(v: CustomFieldType) => {
+                const defaults =
+                  v === "textarea" ? { maxLength: 1000, decimalPlaces: 0 } :
+                  v === "currency" ? { maxLength: 255, decimalPlaces: 2 } :
+                  v === "number"   ? { maxLength: 255, decimalPlaces: 0 } :
+                                     { maxLength: 255, decimalPlaces: 0 };
+                setNewField({ ...newField, type: v, dropdownOptions: "", ...defaults });
+              }} data-testid="select-cf-type">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="text">Text</SelectItem>
+                  <SelectItem value="textarea">Long Text</SelectItem>
+                  <SelectItem value="number">Number</SelectItem>
+                  <SelectItem value="currency">Amount</SelectItem>
+                  <SelectItem value="date">Date</SelectItem>
+                  <SelectItem value="boolean">Yes/No</SelectItem>
+                  <SelectItem value="select">Single Select</SelectItem>
+                  <SelectItem value="multiselect">Multi-Select</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Max Character Length — Text / Long Text */}
+            {(newField.type === "text" || newField.type === "textarea") && (
+              <div className="space-y-2">
+                <Label htmlFor="cf-maxlength">Max Character Length</Label>
+                <Input id="cf-maxlength" type="number" value={newField.maxLength} min={1} max={newField.type === "textarea" ? 10000 : 4000} onChange={e => setNewField({ ...newField, maxLength: parseInt(e.target.value) || (newField.type === "textarea" ? 1000 : 255) })} className="w-32" data-testid="input-cf-maxlength" />
+                <p className="text-xs text-muted-foreground">{newField.type === "text" ? "1–4,000 characters. Default: 255." : "1–10,000 characters. Default: 1,000."}</p>
+              </div>
+            )}
+
+            {/* Decimal Places — Number / Amount */}
+            {(newField.type === "number" || newField.type === "currency") && (
+              <div className="space-y-2">
+                <Label htmlFor="cf-decimal">Decimal Places</Label>
+                <Input id="cf-decimal" type="number" value={newField.decimalPlaces} min={0} max={6} onChange={e => setNewField({ ...newField, decimalPlaces: Math.min(6, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-24" data-testid="input-cf-decimal" />
+                <p className="text-xs text-muted-foreground">
+                  {newField.type === "currency" ? "Monetary value. Inherits the invoice currency." : "Numeric value without currency formatting."}
+                </p>
+              </div>
+            )}
+
+            {/* Dropdown Options — Single Select / Multi-Select */}
+            {(newField.type === "select" || newField.type === "multiselect") && (() => {
+              const validation = newField.dropdownOptions.trim() ? validateDropdownOptions(newField.dropdownOptions) : null;
+              return (
+                <div className="space-y-2">
+                  <Label>Dropdown Options <span className="text-destructive">*</span></Label>
+                  <Textarea value={newField.dropdownOptions} onChange={e => setNewField({ ...newField, dropdownOptions: e.target.value })} placeholder={"Option A\nOption B\nOption C"} className="min-h-[100px] font-mono text-sm" data-testid="textarea-cf-options" />
+                  <p className="text-xs text-muted-foreground">One per line or comma-separated. Min 2, max 100 options. Max 100 chars each.</p>
+                  {newField.dropdownOptions.trim() && validation?.error && <p className="text-xs text-destructive">{validation.error}</p>}
+                  {newField.dropdownOptions.trim() && !validation?.error && validation && <p className="text-xs text-green-700 dark:text-green-400">{validation.options.length} option{validation.options.length !== 1 ? "s" : ""} defined.</p>}
+                </div>
+              );
+            })()}
+
+            {/* Field Description */}
+            <div className="space-y-2">
+              <Label htmlFor="cf-help">Field Description</Label>
+              <Input id="cf-help" value={newField.helpText} onChange={e => setNewField({ ...newField, helpText: e.target.value })} placeholder="Tooltip shown to users on the invoice screen" data-testid="input-cf-help" />
+            </div>
+
+            <Separator />
+
+            {/* Requirement */}
+            <div className="space-y-2">
+              <Label>Requirement</Label>
+              <Select value={newField.requirementType} onValueChange={(v: RequirementType) => setNewField({ ...newField, requirementType: v })} data-testid="select-cf-requirement">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="optional">Optional</SelectItem>
+                  <SelectItem value="always-required">Always Required</SelectItem>
+                </SelectContent>
+              </Select>
+              {newField.requirementType === "always-required" && (
+                <p className="text-xs text-muted-foreground">Mandatory only for the selected applicable document types.</p>
+              )}
+            </div>
+
+            {/* Visibility */}
+            <div className="space-y-2">
+              <Label>Visibility</Label>
+              <div className="rounded-md border p-3 bg-muted/20 space-y-2">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox checked={newField.visibilityInvoiceDetail} onCheckedChange={v => setNewField({ ...newField, visibilityInvoiceDetail: !!v, visibilityApproverView: !!v ? newField.visibilityApproverView : false })} data-testid="check-cf-invoice-detail" />
+                  <span className="text-sm">Invoice Detail</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Checkbox checked={newField.visibilityApproverView} disabled={!newField.visibilityInvoiceDetail} onCheckedChange={v => setNewField({ ...newField, visibilityApproverView: !!v })} data-testid="check-cf-approver-view" />
+                  <span className="text-sm">Approver View</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Available in Rule Types */}
+            <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Applicability</p>
-                <Tooltip>
-                  <TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[280px]"><p className="text-xs">The field will only appear on invoices of the selected document types. Business Rules using this field will also be limited to those types.</p></TooltipContent>
-                </Tooltip>
+                <Label>Available in Rule Types</Label>
+                <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="right" className="max-w-[240px]"><p className="text-xs">Select which Business Rule categories can use this field. If none selected, the field will not appear in any rules.</p></TooltipContent></Tooltip>
               </div>
-              <div className="space-y-2">
+              <div className="rounded-md border p-3 bg-muted/20 space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>Applicable Document Types <span className="text-destructive">*</span></Label>
-                  <div className="flex gap-1">
-                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, applicableDocumentTypes: [...ALL_DOC_TYPES] })} data-testid="button-cf-doctype-all">Select All</Button>
-                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, applicableDocumentTypes: [] })} data-testid="button-cf-doctype-clear">Clear</Button>
-                  </div>
+                  <span className={`text-xs ${newField.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
+                    {newField.availableRuleTypes.length === 0 ? "Not visible in any rules" : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
+                  </span>
+                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, availableRuleTypes: newField.availableRuleTypes.length === RULE_CATEGORIES.length ? [] : [...RULE_CATEGORIES] })}>
+                    {newField.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
+                  </Button>
                 </div>
-                <div className="rounded-md border p-3 bg-muted/20 grid grid-cols-2 gap-1.5">
-                  {DOCUMENT_TYPES.map(dt => {
-                    const sel = newField.applicableDocumentTypes.includes(dt.value);
+                <div className="grid grid-cols-2 gap-1.5">
+                  {RULE_CATEGORIES.map(cat => {
+                    const sel = newField.availableRuleTypes.includes(cat);
                     return (
-                      <label key={dt.value} className="flex items-center gap-2 cursor-pointer py-0.5">
-                        <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, applicableDocumentTypes: v ? [...newField.applicableDocumentTypes, dt.value] : newField.applicableDocumentTypes.filter(t => t !== dt.value) })} data-testid={`check-cf-doctype-${dt.value}`} />
-                        <span className="text-sm">{dt.label}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-                {newField.applicableDocumentTypes.length === 0 && (
-                  <p className="text-xs text-destructive">Select at least one document type.</p>
-                )}
-                {newField.applicableDocumentTypes.length > 0 && newField.applicableDocumentTypes.length < DOCUMENT_TYPES.length && (
-                  <p className="text-xs text-muted-foreground">Field applies only to: {newField.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ")}.</p>
-                )}
-                {newField.applicableDocumentTypes.length === DOCUMENT_TYPES.length && (
-                  <p className="text-xs text-muted-foreground">Field applies to all document types.</p>
-                )}
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Section 3 — Field Behavior */}
-            <div className="space-y-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Field Behavior</p>
-              <div className="space-y-2">
-                <Label>Field Type</Label>
-                <Select value={newField.type} onValueChange={(v: CustomFieldType) => {
-                  const typeDefaults: Partial<typeof newField> = v === "textarea" ? { maxLength: 1000, decimalPlaces: 0 } : v === "currency" ? { maxLength: 255, decimalPlaces: 2 } : { maxLength: 255, decimalPlaces: 0 };
-                  setNewField({ ...newField, type: v, dropdownOptions: "", ...typeDefaults });
-                }} data-testid="select-cf-type">
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="text">Text</SelectItem>
-                    <SelectItem value="textarea">Long Text</SelectItem>
-                    <SelectItem value="number">Number</SelectItem>
-                    <SelectItem value="date">Date</SelectItem>
-                    <SelectItem value="currency">Amount</SelectItem>
-                    <SelectItem value="boolean">Yes/No</SelectItem>
-                    <SelectItem value="select">Single Select</SelectItem>
-                    <SelectItem value="multiselect">Multi-Select</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {(newField.type === "text" || newField.type === "textarea") && (
-                <div className="space-y-2">
-                  <Label htmlFor="cf-maxlength">Max Character Length</Label>
-                  <Input id="cf-maxlength" type="number" value={newField.maxLength} min={1} max={newField.type === "textarea" ? 10000 : 4000} onChange={e => setNewField({ ...newField, maxLength: parseInt(e.target.value) || (newField.type === "textarea" ? 1000 : 255) })} className="w-32" data-testid="input-cf-maxlength" />
-                  <p className="text-xs text-muted-foreground">{newField.type === "text" ? "1–4,000 characters. Default: 255." : "1–10,000 characters. Default: 1,000."}</p>
-                </div>
-              )}
-
-              {(newField.type === "number" || newField.type === "currency") && (
-                <div className="space-y-2">
-                  <Label htmlFor="cf-decimal">Decimal Places</Label>
-                  <Input id="cf-decimal" type="number" value={newField.decimalPlaces} min={0} max={6} onChange={e => setNewField({ ...newField, decimalPlaces: Math.min(6, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-24" data-testid="input-cf-decimal" />
-                  <p className="text-xs text-muted-foreground">{newField.type === "currency" ? "0–6 decimal places. Amount inherits invoice currency." : "0–6 decimal places."}</p>
-                </div>
-              )}
-
-              {(newField.type === "select" || newField.type === "multiselect") && (() => {
-                const validation = newField.dropdownOptions.trim() ? validateDropdownOptions(newField.dropdownOptions) : null;
-                return (
-                  <div className="space-y-2">
-                    <Label>Dropdown Options <span className="text-destructive">*</span></Label>
-                    <Textarea value={newField.dropdownOptions} onChange={e => setNewField({ ...newField, dropdownOptions: e.target.value })} placeholder={"Option A\nOption B\nOption C"} className="min-h-[100px] font-mono text-sm" data-testid="textarea-cf-options" />
-                    <p className="text-xs text-muted-foreground">One per line or comma-separated. Min 2, max 100 options. Max 100 chars each.</p>
-                    {newField.dropdownOptions.trim() && validation?.error && <p className="text-xs text-destructive">{validation.error}</p>}
-                    {newField.dropdownOptions.trim() && !validation?.error && validation && <p className="text-xs text-green-700 dark:text-green-400">{validation.options.length} option{validation.options.length !== 1 ? "s" : ""} defined.</p>}
-                  </div>
-                );
-              })()}
-
-              <div className="space-y-2">
-                <Label htmlFor="cf-help">Field Description</Label>
-                <Input id="cf-help" value={newField.helpText} onChange={e => setNewField({ ...newField, helpText: e.target.value })} placeholder="Tooltip shown to users on invoice screen" data-testid="input-cf-help" />
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Section 4 — Usage */}
-            <div className="space-y-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Usage</p>
-
-              <div className="space-y-2">
-                <Label>Requirement</Label>
-                <Select value={newField.requirementType} onValueChange={(v: RequirementType) => setNewField({ ...newField, requirementType: v })} data-testid="select-cf-requirement">
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="optional">Optional</SelectItem>
-                    <SelectItem value="always-required">Always Required</SelectItem>
-                  </SelectContent>
-                </Select>
-                {newField.requirementType === "always-required" && newField.applicableDocumentTypes.length > 0 && newField.applicableDocumentTypes.length < DOCUMENT_TYPES.length && (
-                  <p className="text-xs text-muted-foreground">Mandatory only on: {newField.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ")}.</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label>Visibility</Label>
-                <div className="rounded-md border p-3 bg-muted/20 space-y-2">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox checked={newField.visibilityInvoiceDetail} onCheckedChange={v => setNewField({ ...newField, visibilityInvoiceDetail: !!v, visibilityApproverView: !!v ? newField.visibilityApproverView : false })} data-testid="check-cf-invoice-detail" />
-                    <span className="text-sm">Invoice Detail</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <Checkbox checked={newField.visibilityApproverView} disabled={!newField.visibilityInvoiceDetail} onCheckedChange={v => setNewField({ ...newField, visibilityApproverView: !!v })} data-testid="check-cf-approver-view" />
-                    <span className="text-sm">Approver View</span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <Label>Available in Rule Types</Label>
-                  <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="right" className="max-w-[240px]"><p className="text-xs">Select which Business Rule categories can use this field. If none selected, field will not appear in any rules.</p></TooltipContent></Tooltip>
-                </div>
-                <div className="rounded-md border p-3 bg-muted/20 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className={`text-xs ${newField.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
-                      {newField.availableRuleTypes.length === 0 ? "Not visible in any rules" : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
-                    </span>
-                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, availableRuleTypes: newField.availableRuleTypes.length === RULE_CATEGORIES.length ? [] : [...RULE_CATEGORIES] })}>
-                      {newField.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {RULE_CATEGORIES.map(cat => {
-                      const sel = newField.availableRuleTypes.includes(cat);
-                      return (
-                        <label key={cat} className={cn("flex items-center gap-2 p-2 rounded-md cursor-pointer text-sm border transition-colors", sel ? "bg-primary/10 border-primary/30" : "border-transparent hover-elevate")}>
-                          <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, availableRuleTypes: v ? [...newField.availableRuleTypes, cat] : newField.availableRuleTypes.filter(t => t !== cat) })} />
+                      <label key={cat} className={cn("flex items-center gap-2 p-2 rounded-md cursor-pointer text-sm border transition-colors", sel ? "bg-primary/10 border-primary/30" : "border-transparent hover-elevate")}>
+                        <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, availableRuleTypes: v ? [...newField.availableRuleTypes, cat] : newField.availableRuleTypes.filter(t => t !== cat) })} />
                         {cat}
                       </label>
                     );
@@ -1730,7 +1725,6 @@ export default function FieldSettings() {
               </div>
             </div>
 
-            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddCustom(false)} data-testid="button-cancel-add-custom">Cancel</Button>

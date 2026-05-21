@@ -1,0 +1,164 @@
+Update the Field Settings → Add Custom Field modal with the following UX and behavior changes.
+
+1. Remove visible section headings
+Remove the section labels:
+- Field Identity
+- Applicability
+- Field Behavior
+- Usage
+
+Do not replace them with new section headers. Keep the modal as one clean continuous form. Use spacing and subtle dividers only if needed, but avoid over-sectioning.
+
+2. Rename field labels
+Rename:
+- “Field Object” to “Document Section”
+- “Field Name / API Name” to “Internal Field Name”
+
+For Internal Field Name, keep helper text:
+“Lowercase letters, numbers, and underscores only. Cannot be changed after creation.”
+
+3. Update Document Section behavior
+The Document Section dropdown should contain:
+- Header
+- Line Item
+- Tax
+- Other Charges
+
+For v1:
+- Header custom fields appear in invoice header/custom fields area.
+- Line Item custom fields appear at invoice line level.
+- Tax custom fields are not allowed unless already enabled by feature flag.
+- Other Charges custom fields apply to header-level other charges only.
+
+4. Update Field Type labels and behavior
+Keep both Number and Amount as separate field types.
+
+Field Type dropdown should show:
+- Text
+- Long Text
+- Number
+- Amount
+- Date
+- Yes/No
+- Single Select
+- Multi-Select
+
+Do not use “Currency” as a field type label for monetary values. Use “Amount” instead.
+
+Number behavior:
+- Used for numeric values that are not money, such as quantity, count, percentage, score, ratio.
+- Show Decimal Places input.
+- Allowed decimal places: 0–6.
+- Helper text: “Numeric value without currency formatting.”
+
+Amount behavior:
+- Used for monetary values, such as freight amount, discount amount, tax amount, surcharge, fee, budget amount.
+- Show Decimal Places input.
+- Default decimal places: 2.
+- Allowed decimal places: 0–6.
+- Helper text: “Monetary value. Inherits the invoice currency.”
+- Amount fields should display with the invoice currency in invoice screens.
+
+5. Applicable Document Types
+Keep Applicable Document Types as a required field for Header, Tax, Other Charges, and Custom document-level fields.
+
+Available document types:
+- PO Invoice
+- Non-PO Invoice
+- Down Payment
+- Recurring Invoice
+- Credit Note
+- Debit Note
+
+Default selection:
+- PO Invoice
+- Non-PO Invoice
+
+Display helper text dynamically:
+“Field applies only to: [selected document types].”
+
+6. Requirement behavior
+Requirement dropdown should show:
+- Optional
+- Always Required
+
+Do not show Conditionally Required for custom fields.
+
+If Always Required is selected, show helper text:
+“Mandatory only for the selected applicable document types.”
+
+7. Visibility behavior
+Visibility should remain:
+- Invoice Detail
+- Approver View
+
+Default:
+- Invoice Detail = checked
+- Approver View = unchecked
+
+Approver View cannot be checked unless Invoice Detail is checked.
+
+8. Available in Rule Types
+Keep Available in Rule Types, but place it after Visibility so the user first defines the field and where it appears, then decides where it can be used.
+
+Available rule types:
+- Data Quality
+- Matching
+- Coding & Allocation
+- Exception
+- Auto-Approval
+- Approval Routing
+
+Default: none selected.
+Show message:
+“Not visible in any rules” when no rule type is selected.
+
+9. Validation
+Required fields:
+- Display Name
+- Internal Field Name
+- Document Section
+- Applicable Document Types
+- Field Type
+
+For Single Select and Multi-Select:
+- Dropdown Options is required.
+- Minimum 2 options.
+- Maximum 100 options.
+- Maximum 100 characters per option.
+- Allow comma-separated or one-per-line input.
+
+For Text:
+- Show Max Character Length.
+- Default 255.
+- Range 1–4,000.
+
+For Long Text:
+- Show Max Character Length.
+- Default 1,000.
+- Range 1–10,000.
+
+For Number:
+- Show Decimal Places.
+- Default 0.
+- Range 0–6.
+
+For Amount:
+- Show Decimal Places.
+- Default 2.
+- Range 0–6.
+
+10. Button labels
+Use:
+- Cancel
+- Add Field
+
+The Add Field button remains disabled until all required inputs are valid.
+
+11. Preserve current visual style
+Keep the current Alevate AP styling:
+- Pink primary buttons and checkboxes
+- Clean white modal
+- Compact enterprise SaaS layout
+- Existing typography and spacing
+- Existing left navigation and page layout unchanged
