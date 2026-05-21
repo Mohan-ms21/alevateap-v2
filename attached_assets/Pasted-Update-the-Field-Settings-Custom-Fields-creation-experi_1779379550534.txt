@@ -1,0 +1,334 @@
+Update the Field Settings → Custom Fields creation experience for Alevate AP.
+
+Business context:
+Alevate AP supports multiple invoice/document types: PO Invoice, Non-PO Invoice, Down Payment, Recurring Invoice, Credit Note, and Debit Note. Customers need to create custom fields that are applicable only to certain document types, not globally across every invoice type. For example, a “Credit Memo Reason” field should apply only to Credit Notes/Debit Notes, while “Project Code” may apply to PO Invoice, Non-PO Invoice, and Recurring Invoice. This prevents field clutter, improves invoice processing UX, and makes field configuration enterprise-ready.
+
+Current issue:
+The Add Custom Field modal currently lets users define Display Name, Field Name/API Name, Field Object, Field Type, Description, Rule Type availability, Visibility, and Required Field. It does not allow the user to specify which document types the custom field applies to. Also, the field type label “Boolean” is too technical for business users.
+
+Required changes:
+
+1. Add “Applicable Document Types” to Add Custom Field modal
+Add a new section after “Field Object” and before “Field Type”.
+
+Label:
+Applicable Document Types
+
+Supported values:
+- PO Invoice
+- Non-PO Invoice
+- Down Payment
+- Recurring Invoice
+- Credit Note
+- Debit Note
+
+Default:
+All document types selected.
+
+UX behavior:
+- Use multi-select checkbox list.
+- Include “Select All” and “Clear” actions.
+- Show selected values as chips or summary text.
+- If all are selected, show “All document types”.
+- If none selected, block Save/Add Field and show validation: “Select at least one document type.”
+
+Business behavior:
+The custom field should appear only for the selected document types.
+The field should be required only for the selected document types.
+The field should be available in Business Rules only for selected document types.
+The field should not appear in invoice create/detail/review screens for unselected document types.
+
+Example:
+If custom field = Credit Memo Reason
+Applicable Document Types = Credit Note, Debit Note
+Then it should not appear on PO Invoice, Non-PO Invoice, Down Payment, or Recurring Invoice.
+
+2. Replace “Required Field” checkbox with “Requirement” dropdown
+Current field:
+Required Field checkbox
+
+Replace with:
+Requirement
+
+Dropdown values for custom fields:
+- Optional
+- Always Required
+
+Do not show “Conditionally Required” for custom fields for now.
+
+Default:
+Optional
+
+Behavior:
+If Always Required is selected, the field is mandatory only for the selected Applicable Document Types.
+
+Example:
+Custom Field = Project Code
+Applicable Document Types = PO Invoice, Non-PO Invoice
+Requirement = Always Required
+Then Project Code is mandatory only for PO Invoice and Non-PO Invoice.
+
+3. Rename “Boolean” field type to “Yes/No”
+In the Custom Field modal, update the customer-facing field type label:
+- Replace “Boolean” with “Yes/No”
+
+Backend/internal API can still use boolean, but the UI should show “Yes/No”.
+
+Supported field type labels should be:
+- Text
+- Long Text
+- Number
+- Date
+- Amount
+- Yes/No
+- Single Select
+- Multi Select
+
+4. Field type-specific behavior
+For Text:
+- Show Max Character Length
+- Default 255
+- Min 1
+- Max 4,000
+
+For Long Text:
+- Show Max Character Length
+- Default 1,000
+- Min 1
+- Max 10,000
+
+For Number:
+- Show optional Decimal Places
+- Default 0
+- Max 6
+
+For Amount:
+- Show optional Decimal Places
+- Default 2
+- Currency should inherit from invoice currency unless configured otherwise later.
+
+For Yes/No:
+- Do not show dropdown options.
+- Optional future default value can be blank, Yes, or No, but for now keep blank/no default.
+
+For Single Select and Multi Select:
+Show required “Dropdown Options” textarea.
+Placeholder:
+Option A
+Option B
+Option C
+
+Allow options separated by commas or new lines.
+Validation:
+- Minimum 2 options required
+- Maximum 100 options
+- Maximum 100 characters per option
+- Prevent duplicate option labels
+- Trim leading/trailing spaces
+- Do not allow blank options
+
+5. Reorganize Add Custom Field modal sections
+The modal is currently tall and crowded. Keep it as a modal for now, but organize into clear sections:
+
+Section 1: Field Identity
+- Display Name
+- Field Name / API Name
+- Field Object
+
+Section 2: Applicability
+- Applicable Document Types
+
+Section 3: Field Behavior
+- Field Type
+- Type-specific settings such as Max Length, Decimal Places, Dropdown Options
+- Field Description
+
+Section 4: Usage
+- Requirement
+- Visibility
+- Available in Rule Types
+
+6. Field Object values
+Keep existing Field Object dropdown, but ensure it supports:
+- Header
+- Line Item
+- Tax
+- Other Charges
+
+Business behavior:
+Field Object controls where the field appears.
+Applicable Document Types controls when the field appears.
+Requirement controls whether it is mandatory.
+Visibility controls which views can display it.
+Available in Rule Types controls where it can be used in automation.
+
+7. Visibility behavior
+Keep existing visibility options:
+- Invoice Detail
+- Approver View
+
+At least one visibility option must be selected.
+Default:
+Invoice Detail selected.
+Approver View not selected unless the field is likely relevant to approvers.
+
+8. Available in Rule Types behavior
+Keep existing rule type options:
+- Data Quality
+- Matching
+- Coding & Allocation
+- Exception
+- Auto-Approval
+- Approval Routing
+
+Default:
+No rule types selected.
+
+When no rule types are selected, show:
+“Not visible in any rules”
+
+If user selects rule types, the custom field should be usable in those rule builders, but only for invoices matching the selected Applicable Document Types.
+
+9. Dependency handling
+When editing an existing custom field, if the user changes Applicable Document Types, Requirement, Visibility, Field Type, or Dropdown Options, check for dependencies.
+
+If field is referenced in active Business Rules:
+- Block save.
+- Show a dependency warning modal/list:
+“This field is used in active Business Rules. Update or deactivate the dependent rules before changing this setting.”
+- List dependent rule names, rule type, scope, and status.
+
+If field has historical invoice values:
+- Allow changes that do not break historical display.
+- Show warning:
+“This field has existing invoice values. Historical values will remain visible in audit/history where applicable.”
+
+If deleting dropdown options already used on invoices:
+- Do not hard delete.
+- Mark option as inactive instead.
+- Inactive options should remain visible on historical invoices but should not be selectable for new invoices.
+
+10. Custom field deletion behavior
+If custom field is referenced in active Business Rules:
+- Block deletion.
+- List dependent rules.
+
+If custom field has invoice values but no active rules:
+- Allow deletion only after confirmation.
+- Show warning:
+“This field has existing invoice values. Deleting it will hide the field from active screens but preserve historical audit data.”
+
+Prefer soft-delete behavior:
+- Set field status = Inactive/Deleted
+- Preserve audit/history.
+
+11. Audit Trail
+Any custom field create, edit, delete, or dependency-blocked action should create a Field Settings audit trail event.
+
+Audit event should include:
+- Timestamp
+- User
+- Scope: Global or Entity
+- Action: Created / Updated / Deleted / Blocked
+- Field Display Name
+- Field API Name
+- Before value
+- After value
+- Reason for change if required
+
+For high-impact changes, require a reason:
+- Requirement changed
+- Visibility changed
+- Applicable Document Types changed
+- Field Type changed
+- Dropdown option removed/inactivated
+- Field deleted
+
+12. Save behavior
+Continue using the existing unsaved changes behavior:
+- When a user modifies field settings, show unsaved changes banner.
+- Keep one primary Save Changes button in the top-right page header.
+- Do not duplicate Save/Discard buttons inside the banner.
+- Banner should show “Review Changes” and a summary count only.
+- Save should open review modal if there are high-impact changes.
+
+13. Data model updates
+Update custom field model to include:
+
+customField = {
+  id,
+  displayName,
+  apiName,
+  fieldObject: "header" | "line_item" | "tax" | "other_charges",
+  applicableDocumentTypes: [
+    "po_invoice",
+    "non_po_invoice",
+    "down_payment",
+    "recurring_invoice",
+    "credit_note",
+    "debit_note"
+  ],
+  fieldType: "text" | "long_text" | "number" | "date" | "amount" | "boolean" | "single_select" | "multi_select",
+  maxLength,
+  decimalPlaces,
+  dropdownOptions,
+  description,
+  requirement: "optional" | "always_required",
+  visibility: {
+    invoiceDetail: true/false,
+    approverView: true/false
+  },
+  availableInRuleTypes: [
+    "data_quality",
+    "matching",
+    "coding_allocation",
+    "exception",
+    "auto_approval",
+    "approval_routing"
+  ],
+  scope,
+  status,
+  createdBy,
+  createdAt,
+  updatedBy,
+  updatedAt
+}
+
+Customer-facing label should show “Yes/No”, but internal fieldType can remain “boolean”.
+
+14. Invoice screen behavior
+When rendering invoice create/detail/review pages:
+- Determine invoice document type.
+- Load custom fields where applicableDocumentTypes includes that document type.
+- Render only fields where fieldObject matches the screen section.
+- Apply required validation only if requirement = Always Required and document type is applicable.
+- Respect visibility:
+  - Invoice Detail controls invoice detail/review visibility.
+  - Approver View controls approver-facing screen visibility.
+
+15. Acceptance criteria
+- Add Custom Field modal includes Applicable Document Types.
+- All document types are selected by default.
+- User cannot create custom field with zero applicable document types.
+- Boolean is renamed to Yes/No in UI.
+- Required Field checkbox is replaced by Requirement dropdown.
+- Custom fields support only Optional and Always Required.
+- Single Select and Multi Select require dropdown options.
+- Field Object supports Header, Line Item, Tax, and Other Charges.
+- Custom field appears only on selected document types.
+- Custom field is available in rules only for selected document types.
+- Save behavior uses one primary Save Changes button and existing unsaved changes banner.
+- High-impact changes require reason and are logged in Field Settings Audit Trail.
+- Deleting or changing fields used in active Business Rules is blocked and dependent rules are listed.
+- Historical invoice data is preserved even when custom fields are deleted or deactivated.
+
+Design guidance:
+Follow the existing Alevate AP visual style:
+- Serrala pink as primary action color
+- Clean enterprise SaaS layout
+- Rounded cards and modals
+- Compact but readable spacing
+- Clear section headers
+- Avoid overcrowding the modal
+- Use tooltips for business explanations
+- Keep system-field behavior separate from custom-field behavior

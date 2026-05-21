@@ -36,7 +36,7 @@ type SystemFieldType =
   | "wbs-lookup" | "system-generated";
 
 type CustomFieldType = "text" | "textarea" | "number" | "date" | "currency" | "boolean" | "select" | "multiselect";
-type CustomFieldObject = "header" | "line" | "tax";
+type CustomFieldObject = "header" | "line" | "tax" | "other_charges";
 
 interface SystemField {
   id: string;
@@ -62,10 +62,12 @@ interface CustomField {
   label: string;
   fieldType: CustomFieldType;
   object: CustomFieldObject;
+  applicableDocumentTypes: string[];
   requirementType: RequirementType;
   visibilityInvoiceDetail: boolean;
   visibilityApproverView: boolean;
   maxLength?: number;
+  decimalPlaces?: number;
   helpText?: string;
   dropdownOptions?: string[];
   availableRuleTypes?: RuleCategory[];
@@ -139,8 +141,37 @@ const REQUIREMENT_LABELS: Record<RequirementType, string> = {
 };
 
 const CUSTOM_TYPE_LABELS: Record<CustomFieldType, string> = {
-  text: "Text", textarea: "Text Area", number: "Number", date: "Date",
-  currency: "Currency", boolean: "Yes/No", select: "Single Select", multiselect: "Multi-Select",
+  text: "Text", textarea: "Long Text", number: "Number", date: "Date",
+  currency: "Amount", boolean: "Yes/No", select: "Single Select", multiselect: "Multi-Select",
+};
+
+const DOCUMENT_TYPES = [
+  { value: "po_invoice",        label: "PO Invoice" },
+  { value: "non_po_invoice",    label: "Non-PO Invoice" },
+  { value: "down_payment",      label: "Down Payment" },
+  { value: "recurring_invoice", label: "Recurring Invoice" },
+  { value: "credit_note",       label: "Credit Note" },
+  { value: "debit_note",        label: "Debit Note" },
+] as const;
+const ALL_DOC_TYPES = DOCUMENT_TYPES.map(d => d.value);
+
+const OBJECT_LABELS: Record<CustomFieldObject, string> = {
+  header: "Header",
+  line: "Line Item",
+  tax: "Tax",
+  other_charges: "Other Charges",
+};
+
+const validateDropdownOptions = (raw: string): { options: string[]; error: string | null } => {
+  const options = raw.split(/[\n,]+/).map(o => o.trim()).filter(Boolean);
+  if (options.length < 2) return { options, error: "At least 2 options are required." };
+  if (options.length > 100) return { options, error: "Maximum 100 options allowed." };
+  const oversized = options.find(o => o.length > 100);
+  if (oversized) return { options, error: `Option "${oversized.slice(0, 20)}…" exceeds 100 characters.` };
+  const seen = new Set<string>();
+  const dupes = options.filter(o => { const l = o.toLowerCase(); if (seen.has(l)) return true; seen.add(l); return false; });
+  if (dupes.length > 0) return { options, error: `Duplicate option: "${dupes[0]}".` };
+  return { options, error: null };
 };
 
 // Mock: field names that are referenced by active business rules (blocks deletion)
@@ -427,6 +458,7 @@ export default function FieldSettings() {
   const [editForm, setEditForm] = useState({
     label: "",
     requirementType: "optional" as RequirementType,
+    applicableDocumentTypes: [...ALL_DOC_TYPES] as string[],
     availableRuleTypes: [] as RuleCategory[],
     visibilityInvoiceDetail: true,
     visibilityApproverView: false,
@@ -448,7 +480,9 @@ export default function FieldSettings() {
   // Add custom field form
   const [newField, setNewField] = useState({
     label: "", name: "", type: "text" as CustomFieldType, object: "header" as CustomFieldObject,
-    required: false, helpText: "", dropdownOptions: "", maxLength: 255,
+    requirementType: "optional" as RequirementType,
+    applicableDocumentTypes: [...ALL_DOC_TYPES] as string[],
+    helpText: "", dropdownOptions: "", maxLength: 255, decimalPlaces: 0,
     availableRuleTypes: [] as RuleCategory[],
     visibilityInvoiceDetail: true,
     visibilityApproverView: false,
@@ -463,6 +497,17 @@ export default function FieldSettings() {
   const hasHighImpact = changes.some(c => c.isHighImpact);
 
   const modifiedFieldIds = useMemo(() => new Set(changes.map(c => c.fieldId)), [changes]);
+
+  const isAddCustomValid = useMemo(() => {
+    if (!newField.label || !newField.name) return false;
+    if (newField.applicableDocumentTypes.length === 0) return false;
+    if (newField.type === "select" || newField.type === "multiselect") {
+      if (!newField.dropdownOptions.trim()) return false;
+      const { error } = validateDropdownOptions(newField.dropdownOptions);
+      if (error) return false;
+    }
+    return true;
+  }, [newField]);
 
   const filteredAuditEntries = useMemo(() => {
     const cutoff = auditDateFilter === "7d" ? 7 : auditDateFilter === "30d" ? 30 : auditDateFilter === "90d" ? 90 : null;
@@ -564,18 +609,24 @@ export default function FieldSettings() {
   };
 
   const handleAddCustomField = () => {
-    if (!newField.label || !newField.name) return;
+    if (!isAddCustomValid) return;
+    const parsedOptions = (newField.type === "select" || newField.type === "multiselect")
+      ? validateDropdownOptions(newField.dropdownOptions).options
+      : undefined;
+    const docTypeSummary = newField.applicableDocumentTypes.length === DOCUMENT_TYPES.length
+      ? "All document types"
+      : newField.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ");
     const field: CustomField = {
       id: `cf_${Date.now()}`,
       name: newField.name, label: newField.label,
       fieldType: newField.type, object: newField.object,
-      requirementType: newField.required ? "always-required" : "optional",
+      applicableDocumentTypes: [...newField.applicableDocumentTypes],
+      requirementType: newField.requirementType,
       visibilityInvoiceDetail: newField.visibilityInvoiceDetail, visibilityApproverView: newField.visibilityApproverView,
       maxLength: (newField.type === "text" || newField.type === "textarea") ? newField.maxLength : undefined,
+      decimalPlaces: (newField.type === "number" || newField.type === "currency") ? newField.decimalPlaces : undefined,
       helpText: newField.helpText || undefined,
-      dropdownOptions: (newField.type === "select" || newField.type === "multiselect")
-        ? newField.dropdownOptions.split(/[\n,]+/).map(o => o.trim()).filter(Boolean)
-        : undefined,
+      dropdownOptions: parsedOptions,
       availableRuleTypes: newField.availableRuleTypes.length > 0 ? [...newField.availableRuleTypes] : undefined,
       isActive: true,
     };
@@ -589,14 +640,14 @@ export default function FieldSettings() {
       scope: availableEntities.find(e => e.id === selectedEntity)?.name ?? "Global (Default)",
       changeType: "Custom field created",
       before: "—",
-      after: `${CUSTOM_TYPE_LABELS[field.fieldType]}, ${field.requirementType === "always-required" ? "Always Required" : "Optional"}`,
+      after: `${CUSTOM_TYPE_LABELS[field.fieldType]}, ${REQUIREMENT_LABELS[field.requirementType]}, ${docTypeSummary}`,
       changedBy: "Mohanraja Sivakumar",
       reason: "—",
       source: "Manual",
       isHighImpact: false,
       auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
     }, ...prev]);
-    setNewField({ label: "", name: "", type: "text", object: "header", required: false, helpText: "", dropdownOptions: "", maxLength: 255, availableRuleTypes: [], visibilityInvoiceDetail: true, visibilityApproverView: false });
+    setNewField({ label: "", name: "", type: "text", object: "header", requirementType: "optional", applicableDocumentTypes: [...ALL_DOC_TYPES], helpText: "", dropdownOptions: "", maxLength: 255, decimalPlaces: 0, availableRuleTypes: [], visibilityInvoiceDetail: true, visibilityApproverView: false });
     setShowAddCustom(false);
     toast({ title: "Custom field created.", duration: 3000 });
   };
@@ -629,6 +680,7 @@ export default function FieldSettings() {
     setEditForm({
       label: cf.label,
       requirementType: cf.requirementType,
+      applicableDocumentTypes: cf.applicableDocumentTypes ? [...cf.applicableDocumentTypes] : [...ALL_DOC_TYPES],
       availableRuleTypes: cf.availableRuleTypes ? [...cf.availableRuleTypes] : [],
       visibilityInvoiceDetail: cf.visibilityInvoiceDetail,
       visibilityApproverView: cf.visibilityApproverView,
@@ -638,11 +690,21 @@ export default function FieldSettings() {
 
   const handleSaveEdit = () => {
     if (!editingField || !editForm.label.trim()) return;
+    const prevDocTypes = editingField.applicableDocumentTypes ?? [...ALL_DOC_TYPES];
+    const docChanged = JSON.stringify([...editForm.applicableDocumentTypes].sort()) !== JSON.stringify([...prevDocTypes].sort());
+    const reqChanged = editForm.requirementType !== editingField.requirementType;
+    const newDocSummary = editForm.applicableDocumentTypes.length === DOCUMENT_TYPES.length
+      ? "All document types"
+      : editForm.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ");
+    const oldDocSummary = prevDocTypes.length === DOCUMENT_TYPES.length
+      ? "All document types"
+      : prevDocTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ");
     setCustomFields(prev => prev.map(cf =>
       cf.id === editingField.id ? {
         ...cf,
         label: editForm.label,
         requirementType: editForm.requirementType,
+        applicableDocumentTypes: [...editForm.applicableDocumentTypes],
         availableRuleTypes: editForm.availableRuleTypes.length > 0 ? [...editForm.availableRuleTypes] : undefined,
         visibilityInvoiceDetail: editForm.visibilityInvoiceDetail,
         visibilityApproverView: editForm.visibilityApproverView,
@@ -656,12 +718,12 @@ export default function FieldSettings() {
       fieldGroup: "Custom Fields",
       scope: availableEntities.find(e => e.id === selectedEntity)?.name ?? "Global (Default)",
       changeType: "Custom field updated",
-      before: `${editingField.label}, ${REQUIREMENT_LABELS[editingField.requirementType]}`,
-      after: `${editForm.label}, ${REQUIREMENT_LABELS[editForm.requirementType]}`,
+      before: `${editingField.label}, ${REQUIREMENT_LABELS[editingField.requirementType]}, ${oldDocSummary}`,
+      after: `${editForm.label}, ${REQUIREMENT_LABELS[editForm.requirementType]}, ${newDocSummary}`,
       changedBy: "Mohanraja Sivakumar",
       reason: "—",
       source: "Manual",
-      isHighImpact: editForm.requirementType !== editingField.requirementType,
+      isHighImpact: reqChanged || docChanged,
       auditId: `FS-AUD-${String(Date.now()).slice(-6)}`,
     }, ...prev]);
     setShowEditCustom(false);
@@ -1009,28 +1071,48 @@ export default function FieldSettings() {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="min-w-[180px]">Display Name</TableHead>
-                        <TableHead className="min-w-[150px]">Field Name</TableHead>
-                        <TableHead className="w-24">Object</TableHead>
-                        <TableHead className="min-w-[120px]">Type</TableHead>
+                        <TableHead className="min-w-[140px]">Field Name</TableHead>
+                        <TableHead className="w-28">Object</TableHead>
+                        <TableHead className="min-w-[160px]">Applies To</TableHead>
+                        <TableHead className="min-w-[110px]">Type</TableHead>
                         <TableHead className="min-w-[150px]">Requirement</TableHead>
                         <TableHead className="min-w-[120px]">Visibility</TableHead>
-                        <TableHead className="w-24">Max Length</TableHead>
-                        <TableHead className="min-w-[200px]">Description</TableHead>
+                        <TableHead className="min-w-[180px]">Description</TableHead>
                         <TableHead className="w-16 text-right shrink-0">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {customFields.map(cf => (
+                      {customFields.map(cf => {
+                        const docTypes = cf.applicableDocumentTypes ?? ALL_DOC_TYPES;
+                        const allTypes = docTypes.length === DOCUMENT_TYPES.length;
+                        const docLabel = allTypes
+                          ? "All types"
+                          : docTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ");
+                        return (
                         <TableRow key={cf.id} data-testid={`row-custom-${cf.id}`}>
                           <TableCell>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-medium text-sm">{cf.label}</span>
                               <Badge variant="outline" className="text-[10px] px-1.5 py-0">Custom</Badge>
                               {!cf.isActive && <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Inactive</Badge>}
                             </div>
                           </TableCell>
                           <TableCell><code className="font-mono text-xs bg-muted px-1.5 py-0.5 rounded">{cf.name}</code></TableCell>
-                          <TableCell><Badge variant="outline" className="text-xs capitalize">{cf.object}</Badge></TableCell>
+                          <TableCell><Badge variant="outline" className="text-xs">{OBJECT_LABELS[cf.object] ?? cf.object}</Badge></TableCell>
+                          <TableCell>
+                            {allTypes ? (
+                              <span className="text-xs text-muted-foreground">All document types</span>
+                            ) : (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className="text-xs text-muted-foreground cursor-default line-clamp-2">{docLabel}</span>
+                                </TooltipTrigger>
+                                <TooltipContent side="top" className="max-w-[260px]">
+                                  <p className="text-xs leading-relaxed">{docLabel}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            )}
+                          </TableCell>
                           <TableCell><TypeBadge type={cf.fieldType} /></TableCell>
                           <TableCell><RequirementBadge type={cf.requirementType} /></TableCell>
                           <TableCell>
@@ -1043,8 +1125,7 @@ export default function FieldSettings() {
                               </span>
                             </div>
                           </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">{cf.maxLength ?? "—"}</TableCell>
-                          <TableCell className="min-w-[260px]">
+                          <TableCell className="min-w-[180px]">
                             {cf.helpText ? (
                               <Tooltip>
                                 <TooltipTrigger asChild>
@@ -1069,7 +1150,8 @@ export default function FieldSettings() {
                             </div>
                           </TableCell>
                         </TableRow>
-                      ))}
+                        );
+                      })}
                     </TableBody>
                   </Table>
                 </div>
@@ -1448,18 +1530,21 @@ export default function FieldSettings() {
 
       {/* ── Add Custom Field Dialog ──────────────────────────────────────────── */}
       <Dialog open={showAddCustom} onOpenChange={setShowAddCustom}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-add-custom">
+        <DialogContent className="max-w-xl max-h-[92vh] overflow-y-auto" data-testid="dialog-add-custom">
           <DialogHeader>
             <DialogTitle>Add Custom Field</DialogTitle>
             <DialogDescription>Create a new custom field. Field Name is locked after creation and cannot be changed.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2 col-span-2">
+          <div className="space-y-6 py-2">
+
+            {/* Section 1 — Field Identity */}
+            <div className="space-y-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Field Identity</p>
+              <div className="space-y-2">
                 <Label htmlFor="cf-label">Display Name <span className="text-destructive">*</span></Label>
                 <Input id="cf-label" value={newField.label} onChange={e => setNewField({ ...newField, label: e.target.value, name: toSnakeCase(e.target.value) })} placeholder="e.g., Project Code" data-testid="input-cf-label" />
               </div>
-              <div className="space-y-2 col-span-2">
+              <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Label htmlFor="cf-name">Field Name / API Name <span className="text-destructive">*</span></Label>
                   <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="top" className="max-w-[220px]"><p className="text-xs">Auto-generated from Display Name. Locked after creation. snake_case only.</p></TooltipContent></Tooltip>
@@ -1475,68 +1560,168 @@ export default function FieldSettings() {
                     <SelectItem value="header">Header</SelectItem>
                     <SelectItem value="line">Line Item</SelectItem>
                     <SelectItem value="tax">Tax</SelectItem>
+                    <SelectItem value="other_charges">Other Charges</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <Separator />
+
+            {/* Section 2 — Applicability */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Applicability</p>
+                <Tooltip>
+                  <TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger>
+                  <TooltipContent side="top" className="max-w-[280px]"><p className="text-xs">The field will only appear on invoices of the selected document types. Business Rules using this field will also be limited to those types.</p></TooltipContent>
+                </Tooltip>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label>Applicable Document Types <span className="text-destructive">*</span></Label>
+                  <div className="flex gap-1">
+                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, applicableDocumentTypes: [...ALL_DOC_TYPES] })} data-testid="button-cf-doctype-all">Select All</Button>
+                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, applicableDocumentTypes: [] })} data-testid="button-cf-doctype-clear">Clear</Button>
+                  </div>
+                </div>
+                <div className="rounded-md border p-3 bg-muted/20 grid grid-cols-2 gap-1.5">
+                  {DOCUMENT_TYPES.map(dt => {
+                    const sel = newField.applicableDocumentTypes.includes(dt.value);
+                    return (
+                      <label key={dt.value} className="flex items-center gap-2 cursor-pointer py-0.5">
+                        <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, applicableDocumentTypes: v ? [...newField.applicableDocumentTypes, dt.value] : newField.applicableDocumentTypes.filter(t => t !== dt.value) })} data-testid={`check-cf-doctype-${dt.value}`} />
+                        <span className="text-sm">{dt.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+                {newField.applicableDocumentTypes.length === 0 && (
+                  <p className="text-xs text-destructive">Select at least one document type.</p>
+                )}
+                {newField.applicableDocumentTypes.length > 0 && newField.applicableDocumentTypes.length < DOCUMENT_TYPES.length && (
+                  <p className="text-xs text-muted-foreground">Field applies only to: {newField.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ")}.</p>
+                )}
+                {newField.applicableDocumentTypes.length === DOCUMENT_TYPES.length && (
+                  <p className="text-xs text-muted-foreground">Field applies to all document types.</p>
+                )}
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Section 3 — Field Behavior */}
+            <div className="space-y-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Field Behavior</p>
               <div className="space-y-2">
                 <Label>Field Type</Label>
-                <Select value={newField.type} onValueChange={(v: CustomFieldType) => setNewField({ ...newField, type: v })} data-testid="select-cf-type">
+                <Select value={newField.type} onValueChange={(v: CustomFieldType) => {
+                  const typeDefaults: Partial<typeof newField> = v === "textarea" ? { maxLength: 1000, decimalPlaces: 0 } : v === "currency" ? { maxLength: 255, decimalPlaces: 2 } : { maxLength: 255, decimalPlaces: 0 };
+                  setNewField({ ...newField, type: v, dropdownOptions: "", ...typeDefaults });
+                }} data-testid="select-cf-type">
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="text">Text</SelectItem>
-                    <SelectItem value="textarea">Text Area</SelectItem>
+                    <SelectItem value="textarea">Long Text</SelectItem>
                     <SelectItem value="number">Number</SelectItem>
                     <SelectItem value="date">Date</SelectItem>
-                    <SelectItem value="currency">Currency</SelectItem>
+                    <SelectItem value="currency">Amount</SelectItem>
                     <SelectItem value="boolean">Yes/No</SelectItem>
                     <SelectItem value="select">Single Select</SelectItem>
                     <SelectItem value="multiselect">Multi-Select</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-            </div>
 
-            {(newField.type === "select" || newField.type === "multiselect") && (
-              <div className="space-y-2">
-                <Label>Dropdown Options</Label>
-                <Textarea value={newField.dropdownOptions} onChange={e => setNewField({ ...newField, dropdownOptions: e.target.value })} placeholder="Option A, Option B, Option C" className="min-h-[80px]" data-testid="textarea-cf-options" />
-                <p className="text-xs text-muted-foreground">Separate with commas or new lines.</p>
-              </div>
-            )}
-
-            {(newField.type === "text" || newField.type === "textarea") && (
-              <div className="space-y-2">
-                <Label htmlFor="cf-maxlength">Max Character Length</Label>
-                <Input id="cf-maxlength" type="number" value={newField.maxLength} min={1} max={newField.type === "textarea" ? 10000 : 4000} onChange={e => setNewField({ ...newField, maxLength: parseInt(e.target.value) || 255 })} className="w-32" data-testid="input-cf-maxlength" />
-                <p className="text-xs text-muted-foreground">Text: 1–4,000. Text Area: 1–10,000.</p>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <Label htmlFor="cf-help">Field Description (optional)</Label>
-              <Input id="cf-help" value={newField.helpText} onChange={e => setNewField({ ...newField, helpText: e.target.value })} placeholder="Tooltip shown to users on invoice screen" data-testid="input-cf-help" />
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Label>Available in Rule Types</Label>
-                <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="right" className="max-w-[240px]"><p className="text-xs">Select which Business Rule categories can use this field. If none selected, field will not appear in any rules.</p></TooltipContent></Tooltip>
-              </div>
-              <div className="rounded-md border p-3 bg-muted/20 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className={`text-xs ${newField.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
-                    {newField.availableRuleTypes.length === 0 ? "Not visible in any rules" : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
-                  </span>
-                  <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, availableRuleTypes: newField.availableRuleTypes.length === RULE_CATEGORIES.length ? [] : [...RULE_CATEGORIES] })}>
-                    {newField.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
-                  </Button>
+              {(newField.type === "text" || newField.type === "textarea") && (
+                <div className="space-y-2">
+                  <Label htmlFor="cf-maxlength">Max Character Length</Label>
+                  <Input id="cf-maxlength" type="number" value={newField.maxLength} min={1} max={newField.type === "textarea" ? 10000 : 4000} onChange={e => setNewField({ ...newField, maxLength: parseInt(e.target.value) || (newField.type === "textarea" ? 1000 : 255) })} className="w-32" data-testid="input-cf-maxlength" />
+                  <p className="text-xs text-muted-foreground">{newField.type === "text" ? "1–4,000 characters. Default: 255." : "1–10,000 characters. Default: 1,000."}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {RULE_CATEGORIES.map(cat => {
-                    const sel = newField.availableRuleTypes.includes(cat);
-                    return (
-                      <label key={cat} className={cn("flex items-center gap-2 p-2 rounded-md cursor-pointer text-sm border transition-colors", sel ? "bg-primary/10 border-primary/30" : "border-transparent hover-elevate")}>
-                        <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, availableRuleTypes: v ? [...newField.availableRuleTypes, cat] : newField.availableRuleTypes.filter(t => t !== cat) })} />
+              )}
+
+              {(newField.type === "number" || newField.type === "currency") && (
+                <div className="space-y-2">
+                  <Label htmlFor="cf-decimal">Decimal Places</Label>
+                  <Input id="cf-decimal" type="number" value={newField.decimalPlaces} min={0} max={6} onChange={e => setNewField({ ...newField, decimalPlaces: Math.min(6, Math.max(0, parseInt(e.target.value) || 0)) })} className="w-24" data-testid="input-cf-decimal" />
+                  <p className="text-xs text-muted-foreground">{newField.type === "currency" ? "0–6 decimal places. Amount inherits invoice currency." : "0–6 decimal places."}</p>
+                </div>
+              )}
+
+              {(newField.type === "select" || newField.type === "multiselect") && (() => {
+                const validation = newField.dropdownOptions.trim() ? validateDropdownOptions(newField.dropdownOptions) : null;
+                return (
+                  <div className="space-y-2">
+                    <Label>Dropdown Options <span className="text-destructive">*</span></Label>
+                    <Textarea value={newField.dropdownOptions} onChange={e => setNewField({ ...newField, dropdownOptions: e.target.value })} placeholder={"Option A\nOption B\nOption C"} className="min-h-[100px] font-mono text-sm" data-testid="textarea-cf-options" />
+                    <p className="text-xs text-muted-foreground">One per line or comma-separated. Min 2, max 100 options. Max 100 chars each.</p>
+                    {newField.dropdownOptions.trim() && validation?.error && <p className="text-xs text-destructive">{validation.error}</p>}
+                    {newField.dropdownOptions.trim() && !validation?.error && validation && <p className="text-xs text-green-700 dark:text-green-400">{validation.options.length} option{validation.options.length !== 1 ? "s" : ""} defined.</p>}
+                  </div>
+                );
+              })()}
+
+              <div className="space-y-2">
+                <Label htmlFor="cf-help">Field Description</Label>
+                <Input id="cf-help" value={newField.helpText} onChange={e => setNewField({ ...newField, helpText: e.target.value })} placeholder="Tooltip shown to users on invoice screen" data-testid="input-cf-help" />
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Section 4 — Usage */}
+            <div className="space-y-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Usage</p>
+
+              <div className="space-y-2">
+                <Label>Requirement</Label>
+                <Select value={newField.requirementType} onValueChange={(v: RequirementType) => setNewField({ ...newField, requirementType: v })} data-testid="select-cf-requirement">
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="optional">Optional</SelectItem>
+                    <SelectItem value="always-required">Always Required</SelectItem>
+                  </SelectContent>
+                </Select>
+                {newField.requirementType === "always-required" && newField.applicableDocumentTypes.length > 0 && newField.applicableDocumentTypes.length < DOCUMENT_TYPES.length && (
+                  <p className="text-xs text-muted-foreground">Mandatory only on: {newField.applicableDocumentTypes.map(v => DOCUMENT_TYPES.find(d => d.value === v)?.label).filter(Boolean).join(", ")}.</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label>Visibility</Label>
+                <div className="rounded-md border p-3 bg-muted/20 space-y-2">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox checked={newField.visibilityInvoiceDetail} onCheckedChange={v => setNewField({ ...newField, visibilityInvoiceDetail: !!v, visibilityApproverView: !!v ? newField.visibilityApproverView : false })} data-testid="check-cf-invoice-detail" />
+                    <span className="text-sm">Invoice Detail</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Checkbox checked={newField.visibilityApproverView} disabled={!newField.visibilityInvoiceDetail} onCheckedChange={v => setNewField({ ...newField, visibilityApproverView: !!v })} data-testid="check-cf-approver-view" />
+                    <span className="text-sm">Approver View</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Label>Available in Rule Types</Label>
+                  <Tooltip><TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger><TooltipContent side="right" className="max-w-[240px]"><p className="text-xs">Select which Business Rule categories can use this field. If none selected, field will not appear in any rules.</p></TooltipContent></Tooltip>
+                </div>
+                <div className="rounded-md border p-3 bg-muted/20 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs ${newField.availableRuleTypes.length === 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
+                      {newField.availableRuleTypes.length === 0 ? "Not visible in any rules" : `${newField.availableRuleTypes.length} of ${RULE_CATEGORIES.length} selected`}
+                    </span>
+                    <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setNewField({ ...newField, availableRuleTypes: newField.availableRuleTypes.length === RULE_CATEGORIES.length ? [] : [...RULE_CATEGORIES] })}>
+                      {newField.availableRuleTypes.length === RULE_CATEGORIES.length ? "Clear All" : "Select All"}
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {RULE_CATEGORIES.map(cat => {
+                      const sel = newField.availableRuleTypes.includes(cat);
+                      return (
+                        <label key={cat} className={cn("flex items-center gap-2 p-2 rounded-md cursor-pointer text-sm border transition-colors", sel ? "bg-primary/10 border-primary/30" : "border-transparent hover-elevate")}>
+                          <Checkbox checked={sel} onCheckedChange={v => setNewField({ ...newField, availableRuleTypes: v ? [...newField.availableRuleTypes, cat] : newField.availableRuleTypes.filter(t => t !== cat) })} />
                         {cat}
                       </label>
                     );
@@ -1545,37 +1730,11 @@ export default function FieldSettings() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Visibility</Label>
-              <div className="rounded-md border p-3 bg-muted/20 space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Checkbox
-                    checked={newField.visibilityInvoiceDetail}
-                    onCheckedChange={v => setNewField({ ...newField, visibilityInvoiceDetail: !!v, visibilityApproverView: !!v ? newField.visibilityApproverView : false })}
-                    data-testid="check-cf-invoice-detail"
-                  />
-                  <span className="text-sm">Invoice Detail</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Checkbox
-                    checked={newField.visibilityApproverView}
-                    disabled={!newField.visibilityInvoiceDetail}
-                    onCheckedChange={v => setNewField({ ...newField, visibilityApproverView: !!v })}
-                    data-testid="check-cf-approver-view"
-                  />
-                  <span className="text-sm">Approver View</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between py-1">
-              <Label htmlFor="cf-required">Required Field</Label>
-              <input type="checkbox" id="cf-required" checked={newField.required} onChange={e => setNewField({ ...newField, required: e.target.checked })} className="h-4 w-4" data-testid="check-cf-required" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddCustom(false)} data-testid="button-cancel-add-custom">Cancel</Button>
-            <Button onClick={handleAddCustomField} disabled={!newField.label || !newField.name} data-testid="button-submit-add-custom">Add Field</Button>
+            <Button onClick={handleAddCustomField} disabled={!isAddCustomValid} data-testid="button-submit-add-custom">Add Field</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1619,17 +1778,60 @@ export default function FieldSettings() {
                 />
               </div>
 
+              <Separator />
+
+              {/* Applicability — editable */}
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Applicability</p>
+                  <Tooltip>
+                    <TooltipTrigger asChild><HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" /></TooltipTrigger>
+                    <TooltipContent side="top" className="max-w-[280px]"><p className="text-xs">The field will only appear on invoices of the selected document types.</p></TooltipContent>
+                  </Tooltip>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Applicable Document Types <span className="text-destructive">*</span></Label>
+                    <div className="flex gap-1">
+                      <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setEditForm({ ...editForm, applicableDocumentTypes: [...ALL_DOC_TYPES] })} data-testid="button-edit-doctype-all">Select All</Button>
+                      <Button type="button" variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setEditForm({ ...editForm, applicableDocumentTypes: [] })} data-testid="button-edit-doctype-clear">Clear</Button>
+                    </div>
+                  </div>
+                  <div className="rounded-md border p-3 bg-muted/20 grid grid-cols-2 gap-1.5">
+                    {DOCUMENT_TYPES.map(dt => {
+                      const sel = editForm.applicableDocumentTypes.includes(dt.value);
+                      return (
+                        <label key={dt.value} className="flex items-center gap-2 cursor-pointer py-0.5">
+                          <Checkbox checked={sel} onCheckedChange={v => setEditForm({ ...editForm, applicableDocumentTypes: v ? [...editForm.applicableDocumentTypes, dt.value] : editForm.applicableDocumentTypes.filter(t => t !== dt.value) })} data-testid={`check-edit-doctype-${dt.value}`} />
+                          <span className="text-sm">{dt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {editForm.applicableDocumentTypes.length === 0 && (
+                    <p className="text-xs text-destructive">Select at least one document type.</p>
+                  )}
+                  {editForm.applicableDocumentTypes.length > 0 && editForm.applicableDocumentTypes.length < DOCUMENT_TYPES.length && (
+                    <p className="text-xs text-amber-600 dark:text-amber-400">Changing applicable document types is a high-impact change and will be flagged in Audit Trail.</p>
+                  )}
+                </div>
+              </div>
+
+              <Separator />
+
               {/* Requirement — editable */}
               <div className="space-y-2">
                 <Label>Requirement</Label>
                 <Select value={editForm.requirementType} onValueChange={(v: RequirementType) => setEditForm({ ...editForm, requirementType: v })} data-testid="select-edit-cf-requirement">
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="always-required">Always Required</SelectItem>
-                    <SelectItem value="conditionally-required">Conditionally Required</SelectItem>
                     <SelectItem value="optional">Optional</SelectItem>
+                    <SelectItem value="always-required">Always Required</SelectItem>
                   </SelectContent>
                 </Select>
+                {editForm.requirementType !== editingField.requirementType && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400">Changing requirement is a high-impact change and will be flagged in Audit Trail.</p>
+                )}
               </div>
 
               {/* Available Rule Types — editable */}
