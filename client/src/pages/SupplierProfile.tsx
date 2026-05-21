@@ -2548,6 +2548,10 @@ export default function SupplierProfile() {
             onAddContact={() => { setEditingContact(null); setEditingContactIndex(null); setShowAddContactModal(true); }}
             onEditContact={(contact, idx) => { setEditingContact(contact); setEditingContactIndex(idx); setShowAddContactModal(true); }}
             onDeleteContact={(idx) => { setDeletingContactIndex(idx); setShowDeleteContactDialog(true); }}
+            onMarkPrimary={(idx) => {
+              setContacts(prev => prev.map((c, i) => ({ ...c, isPrimary: i === idx })));
+              toast({ title: "Primary contact updated", description: `${contacts[idx]?.contactFullName} is now the primary contact.` });
+            }}
           />
         )}
         {activeTab === "tax" && (
@@ -3733,7 +3737,6 @@ function IdentityTab({ supplier, isEditing, editData, updateField, onSave, onCan
                     <SelectItem value="strategic">Strategic</SelectItem>
                     <SelectItem value="preferred">Preferred</SelectItem>
                     <SelectItem value="standard">Standard</SelectItem>
-                    <SelectItem value="occasional">Occasional</SelectItem>
                     <SelectItem value="one_time">One-Time</SelectItem>
                     <SelectItem value="high_risk">High Risk</SelectItem>
                   </SelectContent>
@@ -4015,13 +4018,14 @@ const contactTypeColors: Record<string, string> = {
   "Other": "#6B7280",
 };
 
-function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, onDeleteContact }: {
+function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, onDeleteContact, onMarkPrimary }: {
   supplier: SupplierData;
   contacts: Contact[];
   toast: ReturnType<typeof useToast>["toast"];
   onAddContact: () => void;
   onEditContact: (contact: Contact, idx: number) => void;
   onDeleteContact: (idx: number) => void;
+  onMarkPrimary: (idx: number) => void;
 }) {
   return (
     <div className="space-y-6">
@@ -4133,7 +4137,7 @@ function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, o
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 mt-4 pt-3 border-t">
+              <div className="flex items-center gap-2 mt-4 pt-3 border-t flex-wrap">
                 <Button
                   variant="outline"
                   size="sm"
@@ -4143,6 +4147,17 @@ function ContactsTab({ supplier, contacts, toast, onAddContact, onEditContact, o
                   <Send className="h-3.5 w-3.5 mr-1.5" />
                   Send Email
                 </Button>
+                {isErp && !contact.isPrimary && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onMarkPrimary(idx)}
+                    data-testid={`button-mark-primary-${idx}`}
+                  >
+                    <Star className="h-3.5 w-3.5 mr-1.5" />
+                    Mark as Primary
+                  </Button>
+                )}
                 {!isErp && (
                   <>
                     <Button variant="ghost" size="sm" onClick={() => onEditContact(contact, idx)} data-testid={`button-edit-contact-${idx}`}>
