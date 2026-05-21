@@ -1,0 +1,717 @@
+You are updating the Alevate AP v2.0 prototype. Focus only on the Supplier Master Data module and Supplier Detail / Supplier 360 experience.
+
+Context:
+Alevate AP imports supplier master data from the customer’s ERP system, such as SAP, Oracle, Dynamics, or NetSuite. The ERP is the source of truth for supplier identity, company-code/entity assignment, bank details, payment terms, payment methods, tax IDs, and supplier block indicators. Alevate AP can enrich supplier records with AP-local metadata, portal information, risk/trust indicators, notes, supplemental contacts, and controlled change-request workflows.
+
+Goal:
+Update the Suppliers module to behave like an enterprise-grade AP Supplier 360 / Supplier Master Data experience while clearly separating ERP-managed data from Alevate-managed data.
+
+Do not redesign the entire app. Keep the existing Alevate AP visual style, pink accent color, left navigation, top search bar, spacing, table style, cards, tabs, badges, and modal patterns.
+
+Core UX Principle:
+Supplier data must clearly show ownership:
+- ERP Managed: imported from ERP, read-only in Alevate.
+- Alevate Managed: maintained locally in Alevate.
+- Portal Managed: submitted or maintained through supplier portal.
+- Derived: calculated by Alevate, such as risk score, trust score, match rate.
+- Verified: validated by Alevate or an external provider.
+
+Use a subtle lock icon and tooltip for ERP-managed fields.
+Do not allow direct editing of ERP-managed fields.
+For ERP-owned changes, provide a “Request ERP Change” workflow.
+
+====================================================
+1. SUPPLIER LIST PAGE UPDATES
+====================================================
+
+Update the Suppliers list page.
+
+Keep the current summary cards, but rename:
+- “Unused Credits” to “Open Credit Balance”
+- Subtitle: “Across open credit notes”
+
+Recommended summary cards:
+1. Total Suppliers
+2. Supplier Portal Adoption
+3. Open Credit Balance
+4. Critical Risk
+5. Pending Onboarding
+
+Update supplier table columns:
+- Supplier Identity
+  - Supplier name
+  - Supplier number/vendor ID
+  - Optional duplicate indicator
+- Country
+- ERP
+- Entity
+  - Show primary entity and additional entity count
+- Primary Contact
+- Tax / VAT ID
+- Portal Status
+- Spend YTD
+- Open Credit Balance
+- Risk
+- Actions
+
+Add optional columns available through the Columns selector:
+- Supplier Status
+- Posting Block
+- Payment Block
+- Bank Verification Status
+- Tax Verification Status
+- Last ERP Sync
+- Last Changed in ERP
+- Supplier Portal Admin
+- Open Invoices
+- Open Exceptions
+- Open Credit Notes
+- Duplicate Risk
+- WHT Applicable
+- Supplier Category
+- One-Time Supplier
+
+Add filters:
+- Entity / company code
+- ERP system
+- Country
+- Supplier status
+- Portal status
+- Bank verification status
+- Tax verification status
+- Payment block
+- Posting block
+- Supplier risk
+- Supplier trust
+- Has open credit balance
+- Has open exceptions
+- Recently changed suppliers
+- Supplier category
+- One-time supplier
+- WHT applicable
+
+Supplier actions menu should include:
+- Open Supplier
+- Sync Now
+- Send Portal Invitation
+- Deactivate Portal Access
+- Request ERP Supplier Change
+- Export Supplier Data
+- Block in Alevate
+
+Rename any generic “Block Supplier” action to “Block in Alevate” unless it explicitly sends an ERP change request.
+
+====================================================
+2. SUPPLIER DETAIL HEADER
+====================================================
+
+Update Supplier Detail header.
+
+Current layout is good. Add or improve the following:
+
+Header should show:
+- Supplier name
+- Supplier number / vendor ID
+- Country
+- ERP system badge
+- Supplier status badge
+- Source of Truth: ERP name
+- Last synced timestamp
+- Entity count
+- Member since / created date if available
+
+Add lifecycle/status support:
+- Active
+- Inactive
+- Blocked for Posting
+- Blocked for Payment
+- Marked for Deletion
+- One-Time Supplier
+- Pending Onboarding
+- Under Review
+
+Top-right actions:
+- Sync Now
+- Edit Alevate Fields
+- More menu
+
+When user clicks Edit:
+- Only Alevate-managed/local fields become editable.
+- ERP-managed fields remain locked.
+- Show blue information banner:
+  “You are editing Alevate-managed supplier fields. Fields with a lock icon are managed in ERP and cannot be modified here.”
+
+More menu actions:
+- Send Portal Invitation
+- Deactivate Portal Access
+- Request ERP Change
+- Block in Alevate
+- Export Supplier Data
+
+====================================================
+3. SUPPLIER DETAIL KPI CARDS
+====================================================
+
+Keep KPI cards but improve labels and tooltips.
+
+Cards:
+1. Spend YTD
+2. Risk Score
+3. Match Rate
+4. Open Credit Balance
+5. Trust Score
+
+Add tooltips:
+- Risk Score: “Operational, compliance, and payment risk based on exceptions, blocks, bank changes, tax validation, and invoice error patterns.”
+- Trust Score: “Supplier reliability based on payment history, bank stability, portal adoption, tax validation, and historical exception rate.”
+
+Add optional secondary metrics in Overview:
+- Open invoice count
+- Open exception count
+- Average days to approval
+- Average days to payment
+- Last invoice received
+- Last payment date
+- Duplicate invoice attempts
+
+====================================================
+4. SUPPLIER DETAIL TABS
+====================================================
+
+Keep these tabs:
+- Overview
+- Identity
+- Banking
+- Contacts
+- Tax & Compliance
+- Portal
+- Activity
+
+Add optional future placeholder tab:
+- Documents
+
+Do not add Documents as active unless easy. It can be a placeholder marked “Coming Soon”.
+
+====================================================
+5. OVERVIEW TAB UPDATES
+====================================================
+
+Overview tab should include:
+- Supplier Summary
+- Entity Assignments
+- Supplier Intelligence
+- Risk & Performance
+- Supplier Trust
+- Internal Notes
+
+Supplier Summary should include:
+- Legal name
+- Supplier number
+- ERP system
+- Supplier status
+- Portal status
+- Supplier type
+- Supplier group / account group
+- Alevate Supplier Category
+- Default currency
+- Payment terms
+- Payment method
+- Posting block
+- Payment block
+- WHT applicable
+- Primary bank verification status
+- Tax validation status
+- Last synced
+- Last changed in ERP
+
+Important:
+Rename “Supplier Category” to “Alevate Supplier Category” if it is editable locally.
+
+Entity Assignments table should include:
+- Entity Code / Company Code
+- Entity Name
+- ERP System
+- Purchasing Organization
+- Payment Terms
+- Payment Method
+- Reconciliation Account
+- Posting Block
+- Payment Block
+- Currency
+- WHT Applicable
+- Active
+- Role: Primary / Secondary
+
+Supplier Intelligence section:
+Convert current static insights into actionable insight rows with links/buttons:
+- Open credit balance exists → View credit notes
+- Bank details stable → View banking
+- Low risk score → View risk details
+- Invoice exceptions in last 90 days → View exceptions
+- Supplier portal registered → View portal
+- No active compliance issues → View compliance
+- Duplicate supplier candidate detected → Review duplicates
+
+Internal Notes:
+- Allow Add Note only for users with permission.
+- Notes are Alevate-managed.
+- Show created by, date/time, and note text.
+- Notes should be audit logged.
+
+====================================================
+6. IDENTITY TAB UPDATES
+====================================================
+
+Identity tab should show normalized supplier identity fields while keeping ERP-specific field names hidden in tooltip/details.
+
+Sections:
+1. General Information
+2. Address
+3. Supplier Hierarchy
+4. ERP Metadata
+
+General Information fields:
+- Supplier Number
+- Legal Name / Primary Name
+- Additional Name Line 1
+- Additional Name Line 2
+- Supplier Type
+- Supplier Group / Account Group
+- Alevate Supplier Category
+- Default Currency
+- Industry Sector
+- One-Time Supplier
+- Alternative Payee
+- Head Office Number
+- Reconciliation Account
+- Posting Block
+- Payment Block
+- Created Date in ERP
+- Last Changed in ERP
+- Last Changed By in ERP
+
+Add optional fields:
+- Parent Supplier
+- Global Supplier ID
+- External Supplier ID
+- DUNS Number
+- LEI
+- Company Registration Number
+- Tax Residency Country
+- Language
+- Time Zone
+- Preferred Communication Channel
+
+Address section:
+Support multiple address types:
+- Registered / Legal Address
+- Remittance Address
+- Ordering Address
+- Ship-From Address
+- Payment Address
+- Tax Address
+
+Address fields:
+- Address Type
+- Building / Number
+- Street Name
+- District
+- City
+- Region / State
+- Postal Code
+- Country
+- County / Municipality
+- PO Box
+- PO Box Postal Code
+- Tax Jurisdiction
+- Valid From
+- Valid To
+- Source
+
+Behavior:
+- ERP-managed identity/address fields are read-only.
+- Alevate-managed fields can be edited in Edit mode.
+- Provide “Request ERP Change” for locked fields.
+
+====================================================
+7. BANKING TAB UPDATES
+====================================================
+
+Banking data imported from ERP must remain read-only.
+
+Keep the current banner but update wording:
+“Bank accounts are managed in ERP. Banking data shown here is read-only and synced from your ERP. To request a bank change, submit an ERP change request.”
+
+Bank account card fields:
+- Bank Name
+- Account Holder
+- Masked Account Number
+- IBAN
+- SWIFT/BIC
+- Bank Number
+- Routing Number / ABA
+- Sort Code
+- BSB
+- Transit Number / Institution Number
+- Control Key
+- Bank Country
+- Account Currency
+- Payment Method Linked
+- Primary Account
+- Account Status
+- Valid From
+- Valid To
+- Source
+- Last Bank Change Date
+- Last Verified Date
+- Verification Method
+- Verified By
+
+Sensitive data:
+- Bank account number must be masked by default.
+- Add “Reveal” icon/action.
+- Reveal requires sensitive permission.
+- On reveal, show modal:
+  - Reason for revealing bank details
+  - Confirm button
+- After reveal, log audit event.
+
+Bank Change History:
+- Last changed date
+- Changed in ERP/Alevate
+- Changed by
+- Verification status
+- Reviewed by
+- Review date
+- Status: Verified / Pending / Failed
+
+Request ERP Change:
+Add button “Request ERP Change”.
+Flow:
+1. Select change type: Add bank account, Update bank account, Deactivate bank account
+2. Enter reason
+3. Add optional attachment placeholder
+4. Submit request
+5. Show request status in Activity tab
+
+====================================================
+8. CONTACTS TAB UPDATES
+====================================================
+
+Contacts can come from ERP, Alevate, or Portal.
+
+Add banner:
+“ERP contacts are synced from ERP and are read-only. Alevate contacts are managed locally and do not update the ERP. Portal contacts are maintained through supplier portal access.”
+
+Contact card fields:
+- Full Name
+- Contact Source: ERP / Alevate / Portal
+- Contact Type: AP, AR, Sales, Remittance, Support, Portal Admin, Escalation
+- Email
+- Phone
+- Address
+- Language
+- Time Zone
+- Status: Active, Inactive, Bounced Email, Pending Verification
+- Primary Contact
+- Portal Admin
+- Receives Portal Notifications
+- Receives Payment Remittance
+- Receives Exception Emails
+- Receives PO/Invoice Queries
+- Last Contacted
+- Last Portal Login
+
+Actions:
+- Send Email
+- Invite to Portal
+- Resend Portal Invitation
+- Mark as Primary
+- Edit local contact
+- Deactivate local contact
+- Request ERP Contact Change for ERP-owned contacts
+
+Rules:
+- ERP contacts are read-only.
+- Do not show Delete for ERP contacts.
+- Alevate contacts can be edited/deleted based on permission.
+- Portal contacts can be deactivated but not hard-deleted.
+
+====================================================
+9. TAX & COMPLIANCE TAB UPDATES
+====================================================
+
+Keep the current structure but improve fields.
+
+Sections:
+1. Tax Identification
+2. VAT / GST Registrations
+3. Withholding Tax
+4. Compliance Status
+
+Tax Identification fields:
+- Tax ID Type
+- Tax Registration Number
+- Additional Tax Registration Number
+- Tax Country
+- Tax Jurisdiction
+- Tax Classification
+- Tax Exempt
+- Tax Exemption Certificate
+- Reverse Charge Applicable
+- Valid From
+- Valid To
+- Verification Status
+- Verification Source
+- Last Validated Date
+
+VAT / GST Registrations table:
+- Country / Region
+- Registration Type
+- Registration Number
+- Verification Status
+- Valid From
+- Valid To
+- Source
+- Last Validated Date
+- Validation Provider
+
+Rename “Add VAT / GST Registration” to:
+“Add Supplemental Tax Registration”
+
+Modal copy:
+“Add a supplemental tax registration. This entry is managed by Alevate and will not sync back to ERP.”
+
+Withholding Tax section:
+If WHT does not apply, keep current empty state.
+If applicable, show:
+- WHT Applicable
+- WHT Country
+- WHT Type
+- WHT Code
+- WHT Rate
+- Exemption Certificate
+- Valid From
+- Valid To
+- Last Validated Date
+
+Compliance Status checks:
+- Sanctions Screening
+- Restricted Party Screening
+- Bank Account Verification
+- Tax ID Verification
+- VAT / GST Validation
+- WHT / 1099 Completeness
+- DUNS / D&B
+- Duplicate Supplier Check
+- Recent Bank Change
+- Bank Country vs Supplier Country mismatch
+- Supplier Portal Verification
+
+====================================================
+10. PORTAL TAB UPDATES
+====================================================
+
+Create or improve the Portal tab.
+
+Fields:
+- Portal Status: Not Invited, Invited, Registered, Active, Suspended, Declined
+- Invitation Sent Date
+- Invitation Expiry Date
+- Registered Date
+- Last Login
+- Portal Admin User
+- Portal User Count
+- MFA Status
+- Terms Accepted
+- Accepted By
+- Accepted Date
+- Submitted Bank Changes
+- Submitted Tax Changes
+- Open Supplier Requests
+
+Actions:
+- Send Portal Invitation
+- Resend Invitation
+- Deactivate Portal Access
+- View Portal Users
+- Request Supplier Update
+- Review Supplier Submitted Changes
+
+Show PingID/license impact where relevant:
+- Portal users count should be visible because supplier portal authentication cost depends on user count.
+
+====================================================
+11. ACTIVITY TAB UPDATES
+====================================================
+
+Activity tab should behave like supplier-level audit/event history.
+
+Event categories:
+- ERP Sync
+- Invoice Activity
+- Supplier Portal
+- Compliance
+- Manual Actions
+- Change Requests
+- Emails
+- Notes
+
+Each event row should show:
+- Timestamp
+- Event type
+- Actor
+- Source
+- Summary
+- Before/After values if applicable
+- Related object link if applicable
+
+Add filters:
+- All events
+- ERP sync
+- Portal
+- Compliance
+- Invoice activity
+- Change requests
+- Notes
+- Emails
+
+Add search field for activity events.
+
+Important:
+All sensitive actions must create Activity events:
+- Reveal bank account
+- Request ERP change
+- Add/edit/delete local contact
+- Add supplemental tax registration
+- Change Alevate Supplier Category
+- Block in Alevate
+- Export supplier data
+- Deactivate portal access
+
+====================================================
+12. EDITING AND SAVE BEHAVIOR
+====================================================
+
+When editing supplier detail:
+- Show top sticky action area with Cancel and Save Changes.
+- Highlight changed fields with a subtle modified indicator.
+- For high-impact changes, require a reason before saving.
+
+High-impact changes:
+- Supplier category
+- Risk/trust override
+- Portal access deactivation
+- Add/edit/delete tax registration
+- Add/edit/delete local contact
+- Block in Alevate
+- Any bank reveal or bank change request
+
+Save behavior:
+- Save Alevate-managed changes locally in prototype state.
+- Show success toast.
+- Add Activity event.
+- Do not modify ERP-managed fields.
+
+Cancel behavior:
+- If unsaved changes exist, show confirmation modal:
+  “Discard supplier changes?”
+
+====================================================
+13. PERMISSIONS / ACCESS CONTROL
+====================================================
+
+Use existing prototype role model. Add mocked permission behavior.
+
+Sensitive permissions:
+- View supplier
+- Edit Alevate supplier fields
+- Request ERP supplier change
+- Reveal bank account
+- Verify bank change
+- Add supplier contact
+- Edit supplier contact
+- Delete local contact
+- Send portal invitation
+- Deactivate portal access
+- Export supplier data
+- Block in Alevate
+- Add supplemental tax registration
+
+If user lacks permission:
+- Disable action.
+- Show tooltip: “You do not have permission to perform this action.”
+
+Recommended default behavior:
+- AP Specialist: view suppliers, add comments/notes, send supplier email, request info.
+- AP Manager: edit Alevate supplier fields, block in Alevate, manage contacts, portal invitation, export limited data.
+- MDM Specialist: supplier identity review, bank/tax verification, request ERP changes, reveal bank details with reason.
+- Admin: system configuration and integration settings, not automatically supplier approval authority.
+
+====================================================
+14. DATA MODEL / MOCK DATA
+====================================================
+
+Update mock supplier object to include:
+
+supplier = {
+  id,
+  supplierNumber,
+  legalName,
+  displayName,
+  erpSystem,
+  sourceOfTruth,
+  country,
+  status,
+  portalStatus,
+  lastSyncedAt,
+  memberSince,
+  entityAssignments: [],
+  identity: {},
+  addresses: [],
+  banking: [],
+  contacts: [],
+  taxRegistrations: [],
+  withholdingTax: {},
+  complianceChecks: [],
+  portal: {},
+  activityEvents: [],
+  riskScore,
+  trustScore,
+  matchRate,
+  spendYtd,
+  openCreditBalance,
+  openInvoiceCount,
+  openExceptionCount
+}
+
+Each field should include:
+- value
+- source: ERP / Alevate / Portal / Derived
+- editable: true/false
+- sensitive: true/false
+- lastChangedAt where relevant
+
+====================================================
+15. ACCEPTANCE CRITERIA
+====================================================
+
+The update is successful when:
+
+1. Supplier list shows improved columns and renamed “Open Credit Balance”.
+2. Supplier detail clearly shows ERP as source of truth.
+3. ERP-managed fields are read-only and display lock indicators.
+4. Edit mode only allows Alevate-managed fields to change.
+5. “Supplier Category” is renamed to “Alevate Supplier Category” when locally editable.
+6. Banking tab masks bank account data by default.
+7. Reveal bank action requires reason and creates Activity event.
+8. Request ERP Change flow exists for ERP-owned supplier, bank, contact, and tax changes.
+9. Contacts tab differentiates ERP, Alevate, and Portal contacts.
+10. Tax & Compliance tab supports supplemental tax registrations and compliance checks.
+11. Portal tab shows portal status, users, invitation history, and access actions.
+12. Activity tab shows supplier-level audit events with filters.
+13. Sensitive actions are permission-controlled and audit logged.
+14. No direct ERP-owned field can be edited in Alevate.
+15. UX remains consistent with current Alevate AP prototype.
+
+Do not remove existing supplier screens unless replacing them with improved versions. Reuse existing components, card styles, tab styles, table styles, modals, badges, icons, and pink primary action color.

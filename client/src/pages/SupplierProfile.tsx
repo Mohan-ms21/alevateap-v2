@@ -2102,6 +2102,7 @@ export default function SupplierProfile() {
   const [showERPChangeModal, setShowERPChangeModal] = useState(false);
   const [erpChangeContext, setErpChangeContext] = useState("");
   const [showBlockDialog, setShowBlockDialog] = useState(false);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
   const [deactivationInfo, setDeactivationInfo] = useState({ date: "", by: "", reason: "" });
   const { toast } = useToast();
 
@@ -2130,6 +2131,16 @@ export default function SupplierProfile() {
   }, [supplier]);
 
   const cancelEditing = useCallback(() => {
+    if (editData && supplier && hasEditChanges(supplier, editData)) {
+      setShowDiscardDialog(true);
+      return;
+    }
+    setIsEditing(false);
+    setEditData(null);
+  }, [editData, supplier]);
+
+  const confirmDiscard = useCallback(() => {
+    setShowDiscardDialog(false);
     setIsEditing(false);
     setEditData(null);
   }, []);
@@ -2455,10 +2466,10 @@ export default function SupplierProfile() {
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-0 mt-4 border rounded-md border-[hsl(var(--card-border))] bg-card divide-x divide-[hsl(var(--card-border))]" data-testid="kpi-strip">
           <KpiTile label="Spend YTD" value={formatCurrency(supplier.spendYtd)} sub="+12% vs last year" />
-          <KpiTile label="Risk Score" value={String(supplier.riskScore)} sub={supplier.riskLevel === "low" ? "Low Risk" : supplier.riskLevel === "medium" ? "Medium Risk" : "High Risk"} valueColor={getRiskColor(supplier.riskScore)} />
+          <KpiTile label="Risk Score" value={String(supplier.riskScore)} sub={supplier.riskLevel === "low" ? "Low Risk" : supplier.riskLevel === "medium" ? "Medium Risk" : "High Risk"} valueColor={getRiskColor(supplier.riskScore)} tooltip="Operational, compliance, and payment risk based on exceptions, blocks, bank changes, tax validation, and invoice error patterns." />
           <KpiTile label="Match Rate" value={`${supplier.matchRate}%`} sub="Last 90 days" />
           <KpiTile label="Open Credit Balance" value={supplier.unusedCredits > 0 ? `+${formatCurrency(supplier.unusedCredits)}` : formatCurrency(0)} sub={supplier.unusedCredits > 0 ? "Across open credit notes" : "No open credits"} valueColor={supplier.unusedCredits > 0 ? "text-primary" : undefined} />
-          <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Supplier Trust" />
+          <KpiTile label="Trust Score" value={supplier.vendorTrustScore === "high" ? "High" : supplier.vendorTrustScore === "medium" ? "Medium" : "Low"} sub="Supplier Trust" tooltip="Supplier reliability based on payment history, bank stability, portal adoption, tax validation, and historical exception rate." />
         </div>
       </div>
 
@@ -2506,7 +2517,7 @@ export default function SupplierProfile() {
       </div>
 
       <div className="flex-1 p-6">
-        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} onTrustChange={handleTrustDropdownChange} internalNotes={internalNotes} onAddNote={handleAddNote} portalStatus={portalStatus} />}
+        {activeTab === "overview" && <OverviewTab supplier={supplier} trustScore={trustScore} onTrustChange={handleTrustDropdownChange} internalNotes={internalNotes} onAddNote={handleAddNote} portalStatus={portalStatus} onNavigateTab={setActiveTab} />}
         {activeTab === "identity" && (
           <IdentityTab
             supplier={supplier}
@@ -2684,6 +2695,25 @@ export default function SupplierProfile() {
       onClose={() => setShowBlockDialog(false)}
       supplierName={supplier.supplierNameLine1}
     />
+
+    <Dialog open={showDiscardDialog} onOpenChange={(open) => !open && setShowDiscardDialog(false)}>
+      <DialogContent className="max-w-sm" data-testid="dialog-discard-changes">
+        <DialogHeader>
+          <DialogTitle>Discard supplier changes?</DialogTitle>
+          <DialogDescription>
+            You have unsaved changes. If you cancel now, your changes will be lost and cannot be recovered.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => setShowDiscardDialog(false)} data-testid="button-keep-editing">
+            Keep Editing
+          </Button>
+          <Button variant="destructive" onClick={confirmDiscard} data-testid="button-confirm-discard">
+            Discard Changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
     </>
   );
 }
@@ -3319,10 +3349,13 @@ function BlockVendorDialog({ isOpen, onClose, supplierName }: { isOpen: boolean;
   );
 }
 
-function KpiTile({ label, value, sub, valueColor, badge }: { label: string; value: string; sub: string; valueColor?: string; badge?: React.ReactNode }) {
-  return (
-    <div className="flex flex-col items-center justify-center py-3 px-4 gap-0.5 text-center">
-      <span className="text-[11px] text-muted-foreground uppercase tracking-wide">{label}</span>
+function KpiTile({ label, value, sub, valueColor, badge, tooltip }: { label: string; value: string; sub: string; valueColor?: string; badge?: React.ReactNode; tooltip?: string }) {
+  const inner = (
+    <div className={`flex flex-col items-center justify-center py-3 px-4 gap-0.5 text-center ${tooltip ? "cursor-help" : ""}`}>
+      <span className="text-[11px] text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+        {label}
+        {tooltip && <Info className="h-3 w-3 text-muted-foreground/60" />}
+      </span>
       {badge ? (
         <div className="mt-1">{badge}</div>
       ) : (
@@ -3331,15 +3364,25 @@ function KpiTile({ label, value, sub, valueColor, badge }: { label: string; valu
       <span className="text-xs text-muted-foreground">{sub}</span>
     </div>
   );
+  if (tooltip) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild><div>{inner}</div></TooltipTrigger>
+        <TooltipContent className="max-w-[240px] text-xs">{tooltip}</TooltipContent>
+      </Tooltip>
+    );
+  }
+  return inner;
 }
 
-function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAddNote, portalStatus }: {
+function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAddNote, portalStatus, onNavigateTab }: {
   supplier: SupplierData;
   trustScore: string;
   onTrustChange: (v: string) => void;
   internalNotes: { text: string; author: string; date: string }[];
   onAddNote: (text: string) => void;
   portalStatus: string;
+  onNavigateTab: (tab: string) => void;
 }) {
   const portalStatusLabel =
     portalStatus === "registered" || portalStatus === "active" ? "Active"
@@ -3347,25 +3390,25 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
     : portalStatus === "deactivated" ? "Deactivated"
     : "Not Invited";
 
-  const intelligenceItems: { icon: typeof CheckCircle2; color: string; text: string; severity: "green" | "amber" | "red" | "neutral" }[] = [
+  const intelligenceItems: { icon: typeof CheckCircle2; color: string; text: string; severity: "green" | "amber" | "red" | "neutral"; ctaLabel?: string; ctaTab?: string }[] = [
     supplier.unusedCredits > 0
-      ? { icon: AlertTriangle, color: "#F59E0B", text: `Open credit balance: ${formatCurrency(supplier.unusedCredits)} across open credit notes — can be applied to future payments`, severity: "amber" }
+      ? { icon: AlertTriangle, color: "#F59E0B", text: `Open credit balance: ${formatCurrency(supplier.unusedCredits)} across open credit notes`, severity: "amber", ctaLabel: "View credit notes", ctaTab: "overview" }
       : { icon: CheckCircle2, color: "#16A34A", text: "No open credit balance outstanding", severity: "green" },
     supplier.bankChangedFlag
-      ? { icon: AlertTriangle, color: "#E53935", text: "Bank details changed recently — verify before processing payments", severity: "red" }
-      : { icon: CheckCircle2, color: "#16A34A", text: "Bank details stable — no recent changes", severity: "green" },
+      ? { icon: AlertTriangle, color: "#E53935", text: "Bank details changed recently — verify before processing payments", severity: "red", ctaLabel: "View banking", ctaTab: "banking" }
+      : { icon: CheckCircle2, color: "#16A34A", text: "Bank details stable — no recent changes", severity: "green", ctaLabel: "View banking", ctaTab: "banking" },
     supplier.riskScore < 40
-      ? { icon: AlertTriangle, color: "#E53935", text: `High risk score (${supplier.riskScore}) — requires attention`, severity: "red" }
+      ? { icon: AlertTriangle, color: "#E53935", text: `High risk score (${supplier.riskScore}) — requires attention`, severity: "red", ctaLabel: "View risk details", ctaTab: "overview" }
       : supplier.riskScore < 70
-        ? { icon: AlertTriangle, color: "#F59E0B", text: `Medium risk score (${supplier.riskScore}) — monitor closely`, severity: "amber" }
-        : { icon: CheckCircle2, color: "#16A34A", text: `Low risk score (${supplier.riskScore}) — no concerns`, severity: "green" },
-    { icon: AlertTriangle, color: "#F59E0B", text: "2 invoice exceptions in the last 90 days", severity: "amber" },
+        ? { icon: AlertTriangle, color: "#F59E0B", text: `Medium risk score (${supplier.riskScore}) — monitor closely`, severity: "amber", ctaLabel: "View risk details", ctaTab: "overview" }
+        : { icon: CheckCircle2, color: "#16A34A", text: `Low risk score (${supplier.riskScore}) — no concerns`, severity: "green", ctaLabel: "View risk details", ctaTab: "overview" },
+    { icon: AlertTriangle, color: "#F59E0B", text: "2 invoice exceptions in the last 90 days", severity: "amber", ctaLabel: "View exceptions", ctaTab: "activity" },
     portalStatus === "registered" || portalStatus === "active"
-      ? { icon: CheckCircle2, color: "#16A34A", text: "Supplier Portal registered and active", severity: "green" }
+      ? { icon: CheckCircle2, color: "#16A34A", text: "Supplier Portal registered and active", severity: "green", ctaLabel: "View portal", ctaTab: "portal" }
       : portalStatus === "invited"
-        ? { icon: AlertTriangle, color: "#F59E0B", text: "Portal invitation pending — supplier not yet registered", severity: "amber" }
-        : { icon: Info, color: "#6B7280", text: "Supplier not yet invited to Alevate Portal", severity: "neutral" },
-    { icon: ShieldCheck, color: "#16A34A", text: "No active compliance issues", severity: "green" },
+        ? { icon: AlertTriangle, color: "#F59E0B", text: "Portal invitation pending — supplier not yet registered", severity: "amber", ctaLabel: "View portal", ctaTab: "portal" }
+        : { icon: Info, color: "#6B7280", text: "Supplier not yet invited to Alevate Portal", severity: "neutral", ctaLabel: "View portal", ctaTab: "portal" },
+    { icon: ShieldCheck, color: "#16A34A", text: "No active compliance issues", severity: "green", ctaLabel: "View compliance", ctaTab: "tax" },
   ];
 
   return (
@@ -3391,7 +3434,7 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
               { label: "ERP System", value: <ErpBadge erp={supplier.sourceSystem} /> },
               { label: "Country", value: countryNames[supplier.supplierCountry] ? `${countryNames[supplier.supplierCountry]} (${supplier.supplierCountry})` : supplier.supplierCountry },
               { label: "Status", value: <StatusBadge status={supplier.status} /> },
-              { label: "Supplier Category", value: <VendorCategoryBadge category={supplier.vendorCategory} /> },
+              { label: "Alevate Supplier Category", value: <VendorCategoryBadge category={supplier.vendorCategory} /> },
               { label: "Portal Status", value: (
                 <span className={`text-sm font-medium ${
                   portalStatus === "registered" || portalStatus === "active" ? "text-[#16A34A]"
@@ -3400,7 +3443,13 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                   : "text-muted-foreground"
                 }`}>{portalStatusLabel}</span>
               )},
+              { label: "Payment Terms", value: supplier.companyCodes[0]?.paymentTermCode || "—" },
+              { label: "Payment Method", value: supplier.companyCodes[0]?.paymentMethodID || "—" },
+              { label: "Posting Block", value: supplier.isBlockedForPosting ? <span className="text-sm font-medium text-[#E53935]">Blocked</span> : <span className="text-sm text-muted-foreground">None</span> },
+              { label: "Payment Block", value: supplier.companyCodes[0]?.paymentBlockIndicator && supplier.companyCodes[0].paymentBlockIndicator !== "N" ? <span className="text-sm font-medium text-[#E53935]">Blocked</span> : <span className="text-sm text-muted-foreground">None</span> },
+              { label: "WHT Applicable", value: supplier.whtSubject ? <span className="text-sm font-medium text-foreground">Yes</span> : <span className="text-sm text-muted-foreground">No</span> },
               { label: "Last Synced", value: "2 hours ago" },
+              { label: "Last Changed in ERP", value: "Apr 28, 2026" },
               { label: "Member Since", value: supplier.memberSince || "—" },
             ]}
           />
@@ -3408,12 +3457,16 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
 
         <SectionCard title="Entity Assignments">
           <p className="text-sm text-muted-foreground mb-3">Active in {supplier.companyCodes.length} {supplier.companyCodes.length === 1 ? "entity" : "entities"}</p>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Entity Code</TableHead>
                 <TableHead>Entity Name</TableHead>
                 <TableHead>ERP</TableHead>
+                <TableHead>Payment Terms</TableHead>
+                <TableHead>Payment Method</TableHead>
+                <TableHead>Payment Block</TableHead>
                 <TableHead>Active</TableHead>
                 <TableHead>Role</TableHead>
               </TableRow>
@@ -3422,8 +3475,16 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
               {supplier.companyCodes.map((cc, i) => (
                 <TableRow key={cc.companyCode}>
                   <TableCell className="font-medium font-mono text-sm">{cc.companyCode}</TableCell>
-                  <TableCell>{cc.entityName}</TableCell>
+                  <TableCell className="text-sm">{cc.entityName}</TableCell>
                   <TableCell><ErpBadge erp={cc.erp} /></TableCell>
+                  <TableCell className="text-sm">{cc.paymentTermCode || "—"}</TableCell>
+                  <TableCell className="text-sm">{cc.paymentMethodID || "—"}</TableCell>
+                  <TableCell>
+                    {cc.paymentBlockIndicator && cc.paymentBlockIndicator !== "N"
+                      ? <span className="text-xs font-medium text-[#E53935]">Blocked</span>
+                      : <span className="text-xs text-muted-foreground">None</span>
+                    }
+                  </TableCell>
                   <TableCell>
                     {cc.active
                       ? <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
@@ -3431,12 +3492,13 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                     }
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm text-muted-foreground">{i === 0 ? "Primary" : "Secondary"}</span>
+                    <span className="text-xs text-muted-foreground">{i === 0 ? "Primary" : "Secondary"}</span>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          </div>
         </SectionCard>
 
         <SectionCard title="Supplier Intelligence">
@@ -3451,7 +3513,17 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
               return (
                 <div key={idx} className={`flex items-center gap-2.5 px-3 py-2 rounded-md ${bgColor}`} data-testid={`intelligence-item-${idx}`}>
                   <ItemIcon className="h-4 w-4 flex-shrink-0" style={{ color: item.color }} />
-                  <span className="text-sm">{item.text}</span>
+                  <span className="text-sm flex-1">{item.text}</span>
+                  {item.ctaLabel && item.ctaTab && (
+                    <button
+                      onClick={() => onNavigateTab(item.ctaTab!)}
+                      className="text-xs font-medium text-primary hover:underline whitespace-nowrap flex items-center gap-0.5 flex-shrink-0"
+                      data-testid={`btn-intelligence-cta-${idx}`}
+                    >
+                      {item.ctaLabel}
+                      <ChevronRight className="h-3 w-3" />
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -3490,7 +3562,7 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="text-xs cursor-help">
-                    Unused Credits: <span className="font-semibold text-[#F59E0B]">{formatCurrency(supplier.unusedCredits)}</span>
+                    Open Credit Balance: <span className="font-semibold text-[#F59E0B]">{formatCurrency(supplier.unusedCredits)}</span>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-[200px] text-xs">Credit memos not yet applied to outstanding invoices.</TooltipContent>
@@ -3778,7 +3850,7 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
       <div className="flex items-start gap-3 p-3 rounded-md bg-muted/50 border border-[hsl(var(--card-border))]" data-testid="banner-managed-in-erp">
         <Lock className="h-4 w-4 text-muted-foreground flex-shrink-0 mt-0.5" />
         <p className="text-sm text-muted-foreground">
-          Bank accounts are managed in <span className="font-medium text-foreground">{supplier.sourceSystem}</span>. All banking data shown here is read-only and synced from your ERP. To update banking details, make changes in {supplier.sourceSystem} — they will appear in Alevate on the next scheduled sync.
+          Bank accounts are managed in <span className="font-medium text-foreground">{supplier.sourceSystem}</span>. Banking data shown here is read-only and synced from your ERP. To request a bank change, submit an ERP change request.
         </p>
       </div>
 
@@ -4255,11 +4327,16 @@ function TaxComplianceTab({ supplier, vatAccounts, onAddVAT, onDeleteVAT }: { su
         <div className="space-y-0">
           {[
             { check: "Sanctions Screening", status: "clear", icon: ShieldCheck, color: "#16A34A", label: "Clear", lastChecked: "Apr 28, 2026", source: "Alevate" },
+            { check: "Restricted Party Screening", status: "clear", icon: ShieldCheck, color: "#16A34A", label: "Clear", lastChecked: "Apr 28, 2026", source: "Alevate" },
             { check: "Bank Account Verification", status: "verified", icon: CheckCircle2, color: "#16A34A", label: "Verified", lastChecked: "Apr 15, 2026", source: "Alevate" },
             { check: "Tax ID Verification", status: "verified", icon: CheckCircle2, color: "#16A34A", label: "Verified", lastChecked: "Jan 10, 2026", source: "ERP" },
             { check: "VAT / GST Validation", status: "verified", icon: CheckCircle2, color: "#16A34A", label: "Validated", lastChecked: "Jan 10, 2026", source: "ERP" },
             { check: "WHT / 1099 Completeness", status: supplier.whtSubject || supplier.form1099Required ? "complete" : "n_a", icon: supplier.whtSubject || supplier.form1099Required ? CheckCircle2 : Info, color: supplier.whtSubject || supplier.form1099Required ? "#16A34A" : "#9CA3AF", label: supplier.whtSubject || supplier.form1099Required ? "Complete" : "N/A", lastChecked: supplier.whtSubject || supplier.form1099Required ? "Mar 1, 2026" : "—", source: "Alevate" },
             { check: "DUNS / D&B", status: "not_linked", icon: AlertTriangle, color: "#F59E0B", label: "Not Linked", lastChecked: "—", source: "—" },
+            { check: "Duplicate Supplier Check", status: "clear", icon: CheckCircle2, color: "#16A34A", label: "No Duplicates", lastChecked: "Apr 28, 2026", source: "Alevate" },
+            { check: "Recent Bank Change", status: supplier.bankChangedFlag ? "flagged" : "clear", icon: supplier.bankChangedFlag ? AlertTriangle : CheckCircle2, color: supplier.bankChangedFlag ? "#E53935" : "#16A34A", label: supplier.bankChangedFlag ? "Flagged" : "No Recent Change", lastChecked: "Apr 15, 2026", source: "Alevate" },
+            { check: "Bank Country vs Supplier Country", status: "clear", icon: CheckCircle2, color: "#16A34A", label: "Match", lastChecked: "Apr 15, 2026", source: "Alevate" },
+            { check: "Supplier Portal Verification", status: (supplier.portalStatus === "registered" || supplier.portalStatus === "active") ? "verified" : "pending", icon: (supplier.portalStatus === "registered" || supplier.portalStatus === "active") ? CheckCircle2 : AlertTriangle, color: (supplier.portalStatus === "registered" || supplier.portalStatus === "active") ? "#16A34A" : "#F59E0B", label: (supplier.portalStatus === "registered" || supplier.portalStatus === "active") ? "Verified" : "Not Verified", lastChecked: (supplier.portalStatus === "registered" || supplier.portalStatus === "active") ? "Apr 10, 2026" : "—", source: "Portal" },
           ].map((item, idx) => {
             const ItemIcon = item.icon;
             return (
@@ -4704,10 +4781,19 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
   const [customOpen, setCustomOpen] = useState(false);
+  const [activitySearch, setActivitySearch] = useState("");
 
   const filteredActivity = supplier.activity.filter((event) => {
-    if (eventType === "all") return true;
-    return event.type === eventType;
+    if (eventType !== "all" && event.type !== eventType) return false;
+    if (activitySearch.trim()) {
+      const q = activitySearch.toLowerCase();
+      return (
+        event.title?.toLowerCase().includes(q) ||
+        event.detail?.toLowerCase().includes(q) ||
+        event.type?.toLowerCase().includes(q)
+      );
+    }
+    return true;
   });
 
   const visibleActivity = filteredActivity.slice(0, visibleCount);
@@ -4781,7 +4867,30 @@ function ActivityTab({ supplier }: { supplier: SupplierData }) {
           <option value="bank_changed">Banking</option>
           <option value="compliance">Compliance</option>
           <option value="manual_edit">Manual</option>
+          <option value="change_request">Change Requests</option>
+          <option value="email">Emails</option>
+          <option value="note">Notes</option>
         </select>
+
+        <div className="relative flex-1 min-w-[180px]">
+          <input
+            type="text"
+            value={activitySearch}
+            onChange={(e) => setActivitySearch(e.target.value)}
+            placeholder="Search activity..."
+            className="w-full h-8 rounded-md border px-3 pr-8 text-sm bg-background"
+            data-testid="input-activity-search"
+          />
+          {activitySearch && (
+            <button
+              onClick={() => setActivitySearch("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              data-testid="button-clear-activity-search"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-1">
