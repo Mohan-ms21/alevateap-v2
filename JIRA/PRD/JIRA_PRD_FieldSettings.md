@@ -9,11 +9,11 @@
 | Feature Name | Field Settings |
 | Epic Reference | AP2.0-EPIC-FieldSettings (JIRA/Epic/JIRA_EPIC_FieldSettings.md) |
 | Prototype Reference | https://workspace.mohanrajasivaku.replit.app/settings/fields |
-| PRD Version | v1.2 |
+| PRD Version | v1.3 |
 | Author | Product Owner |
 | Approved by | Mohan |
 | Status | Production |
-| Date | May 15, 2026 |
+| Date | May 21, 2026 |
 | Engineering Counterpart | Kaushal |
 
 ---
@@ -144,23 +144,29 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 ### Flow 5 — Custom Field Creation
 
-**Requirement:** Administrators can create custom header or line item fields by specifying Display Name, Field Name, Type, and optional properties including Description, Dropdown Options, Validation, Max Length, Date settings, and Business Rule availability.
+**Requirement:** Administrators can create custom fields for any document section (Header, Line Item, Tax, or Other Charges) by specifying Display Name, Internal Field Name, Document Section, Applicable Document Types, and Field Type. Optional properties include Max Character Length, Decimal Places, Dropdown Options, Field Description, Requirement, Visibility, and Business Rule availability.
 
 **Flow Steps:**
 
-1. Administrator clicks "Add Header Field" from the Header Fields tab.
-2. The custom field creation dialog opens. Display Name and Field Name are required; Field Name auto-generates in snake_case from Display Name but is editable.
-3. Administrator selects Field Type = "Single Select" — a Dropdown Options textarea appears.
-4. Administrator enters dropdown values (comma or newline separated).
-5. Administrator selects Field Type = "Text" — a Validation dropdown appears (None, Numeric Only, Alphanumeric) and a Max Length field (1–4,000, default 255).
-6. Administrator selects Field Type = "Date" — Date Constraint (Any, Past Only, Future Only) and Date Format dropdowns appear.
-7. Administrator enters a Description (tooltip text for AP Clerks on the invoice screen).
-8. Administrator selects Available Rule Types: "Data Quality" and "Coding & Allocation" — the field will only appear in those two Business Rule category builders.
-9. Administrator toggles "Required Field" on.
-10. Administrator clicks "Create Field" — the field appears in the Custom Fields tab with a "Custom" badge and is immediately available in the Invoice Detail screen and the selected Business Rule categories.
+1. Administrator navigates to the Custom Fields tab and clicks "Add Custom Field."
+2. The Add Custom Field dialog opens. The dialog header reads "Internal Field Name is locked after creation and cannot be changed."
+3. Administrator enters Display Name (e.g., "Project Code") — Internal Field Name auto-generates in snake\_case (e.g., `project_code`) but remains editable.
+4. Administrator selects Document Section from the dropdown: **Header**, **Line Item**, **Tax**, or **Other Charges**. This determines where the field appears on the invoice.
+5. Administrator reviews Applicable Document Types — PO Invoice and Non-PO Invoice are pre-selected by default. Administrator selects or deselects checkboxes from the six document types: PO Invoice, Non-PO Invoice, Down Payment, Recurring Invoice, Credit Note, Debit Note. "Select All" and "Clear" shortcuts are available. At least one type must be selected.
+6. Administrator selects Field Type from the dropdown: **Text**, **Long Text**, **Number**, **Amount**, **Date**, **Yes/No**, **Single Select**, **Multi-Select**.
+   - For **Text**: a Max Character Length input appears (1–4,000; default 255).
+   - For **Long Text**: a Max Character Length input appears (1–10,000; default 1,000).
+   - For **Number**: a Decimal Places input appears (0–6; default 0). Helper text: "Numeric value without currency formatting."
+   - For **Amount**: a Decimal Places input appears (0–6; default 2). Helper text: "Monetary value. Inherits the invoice currency."
+   - For **Single Select** or **Multi-Select**: a Dropdown Options textarea appears. Administrator enters options one per line or comma-separated. Minimum 2 options required; maximum 100 options; maximum 100 characters per option.
+7. Administrator enters a Field Description (tooltip text shown to AP Clerks on the invoice screen).
+8. Administrator sets Requirement: **Optional** (default) or **Always Required**. When Always Required is selected, helper text reads: "Mandatory only for the selected applicable document types."
+9. Administrator sets Visibility checkboxes: Invoice Detail (checked by default) and Approver View. Approver View is disabled if Invoice Detail is unchecked.
+10. Administrator selects Available Rule Types by checking one or more categories: Data Quality, Matching, Coding & Allocation, Exception, Auto-Approval, Approval Routing. If none selected, the field will not appear in any Business Rule builder.
+11. Administrator clicks "Add Field" — the field appears in the Custom Fields table with a "Custom" badge, the correct Object badge, and the selected document types in the Applies To column. The field is immediately available in the Invoice Detail screen and the selected Business Rule categories.
 
 **Prototype Reference:**
-- Version: v1.0 — commit 92ec6e7b
+- Version: v1.3 — commit current
 - URL: https://workspace.mohanrajasivaku.replit.app/settings/fields
 
 ---
@@ -171,11 +177,11 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 **Flow Steps:**
 
-1. Administrator is on the Custom Fields tab. The table shows all custom fields with a "Custom" badge.
-2. Administrator clicks the pencil icon on a custom field row — the edit dialog opens with all current values pre-populated.
-3. Field Type is shown as a read-only chip (cannot be changed after creation).
-4. Administrator modifies the Display Name, updates Available Rule Types, and changes the Requirement.
-5. Administrator clicks "Save Changes" — the field row updates immediately.
+1. Administrator is on the Custom Fields tab. The table shows all custom fields with a "Custom" badge, an Object column showing the document section, and an Applies To column showing selected document types.
+2. Administrator clicks the pencil icon on a custom field row — the Edit Custom Field dialog opens with all current values pre-populated.
+3. Field Type is shown as a read-only chip and Internal Field Name is shown as a read-only code chip — neither can be changed after creation.
+4. Administrator modifies the Display Name, updates the Applicability section (changes Applicable Document Types checkboxes), updates Available Rule Types, and changes the Requirement (choices: Optional or Always Required — no Conditionally Required).
+5. Administrator clicks "Save Changes" — the field row updates immediately, including the Applies To column if document types were changed.
 6. Administrator clicks the trash icon on a different custom field — a confirmation prompt appears: "Delete this field? This cannot be undone. If this field is used in Business Rules, those conditions will become invalid."
 7. Administrator confirms — the field is removed from the table immediately.
 
@@ -291,11 +297,15 @@ Field Settings is the data-model configuration hub for the Alevate AP platform. 
 
 ### Custom Fields
 
-- [ ] "Add Header Field" and "Add Line Item Field" buttons are present on the respective tabs. The Tax Fields tab and Other Charges Fields tab have no add button.
-- [ ] Creating a custom field without Display Name or Field Name shows a validation error. The "Create Field" button remains disabled.
-- [ ] Field Name auto-generates in snake_case from Display Name but is editable.
-- [ ] For Single Select and Multi-Select types, a Dropdown Options textarea appears. The field cannot be created without at least one option.
-- [ ] Field Type is read-only after creation (shown as a chip in the edit dialog — no dropdown).
+- [ ] A single "Add Custom Field" button is present on the Custom Fields tab. The Tax Fields tab and Other Charges Fields tab have no add button.
+- [ ] Creating a custom field without Display Name, Internal Field Name, or Applicable Document Types shows a validation error. The "Add Field" button remains disabled until all required fields are valid.
+- [ ] Internal Field Name auto-generates in snake\_case from Display Name but is editable. Field Name accepts only lowercase letters, numbers, and underscores.
+- [ ] Document Section dropdown offers: Header, Line Item, Tax, Other Charges.
+- [ ] Applicable Document Types defaults to PO Invoice + Non-PO Invoice. At least one type must be selected — the form cannot be submitted with zero types selected.
+- [ ] For Single Select and Multi-Select types, a Dropdown Options textarea appears. The field cannot be created without at least 2 options; maximum 100 options; maximum 100 characters per option.
+- [ ] Field Type is read-only after creation (shown as a chip in the edit dialog — no dropdown). Internal Field Name is also read-only after creation (shown as a monospace code chip).
+- [ ] The Edit Custom Field dialog includes an Applicability section with Applicable Document Types checkboxes. The Requirement dropdown in the edit dialog shows only Optional and Always Required (no Conditionally Required for custom fields).
+- [ ] The Custom Fields table Applies To column shows "All document types" when all six types are selected, or a comma-separated list otherwise (full list visible via hover tooltip).
 - [ ] The "Available in Rule Types" multi-selector correctly restricts the field's appearance in Business Rules to the selected categories.
 - [ ] Deleting a custom field removes it immediately. A confirmation prompt appears before deletion.
 
@@ -324,7 +334,7 @@ The following are explicitly out of scope for this feature:
 - Export / Import of field configurations (bulk CSV import/export of field settings).
 - Bulk field reordering for system fields — system field order is fixed.
 - AI extractability toggle for system fields — system-set; configurable only for custom fields via the creation dialog.
-- Custom Tax Fields — Tax tab does not support custom field creation in this release.
+- Custom field creation buttons on the Tax tab or Other Charges tab — these tabs have no add button. Custom fields with Document Section = Tax or Other Charges can be created from the Custom Fields tab.
 - Field-level access control (role-based visibility of fields beyond the Invoice Detail / Approver View toggles).
 - Conditional visibility rules driven by other field values at the UI level (e.g., only show Field B when Field A = X) — managed in Business Rules.
 
@@ -337,9 +347,10 @@ The following are explicitly out of scope for this feature:
 | Field / Action | Validation | Error / Behaviour |
 |----------------|------------|-------------------|
 | Custom field Display Name | Required, max 100 characters | "Display Name is required" |
-| Custom field Field Name | Required, snake_case only (lowercase, numbers, underscores) | "Field Name is required" / "Only lowercase letters, numbers, and underscores allowed" |
-| Custom field Dropdown Options | Required when type = Single Select or Multi-Select | Options textarea appears; cannot create without at least one non-empty option |
-| Custom field Max Length | 1–4,000 for Text; 1–10,000 for Text Area | Input is clamped; values outside range are rejected |
+| Custom field Internal Field Name | Required, snake\_case only (lowercase, numbers, underscores) | "Field Name is required" / "Only lowercase letters, numbers, and underscores allowed" |
+| Custom field Applicable Document Types | Required; at least one document type must be selected | Inline error: "Select at least one document type." Add Field button remains disabled. |
+| Custom field Dropdown Options | Required when type = Single Select or Multi-Select; minimum 2 options, maximum 100 options, maximum 100 characters per option | Options textarea appears; cannot create with fewer than 2 non-empty options or with duplicate options |
+| Custom field Max Length | 1–4,000 for Text; 1–10,000 for Long Text | Input is clamped; values outside range are rejected |
 | Review Changes — Reason | Required when any high-impact change is pending | "Confirm & Save" button is disabled; no inline error message — the disabled state communicates the requirement |
 | Visibility — Approver View | Cannot be checked when Invoice Detail is unchecked | Approver View checkbox is automatically unchecked and disabled when Invoice Detail is unchecked |
 
@@ -355,7 +366,7 @@ The following are explicitly out of scope for this feature:
 
 ### Edge Cases & Empty States
 
-- Custom Fields tab with no custom fields created shows an empty state illustration with a message and "Add Header Field" / "Add Line Item Field" buttons.
+- Custom Fields tab with no custom fields created shows an empty state illustration with a message and a single "Add Custom Field" button.
 - If a field's stored Requirement is "Conditionally Required" but the field has no system condition (edge case from data migration), the system silently downgrades to Optional at startup and surfaces the amber auto-convert alert.
 - Approver View unchecking cascade: if an administrator unchecks Invoice Detail, Approver View unchecks immediately — even if the field was previously forced visible in Approver View by a Business Rule. The Business Rule governs runtime behaviour; Field Settings governs the UI toggle state.
 - Saving with zero changes pending: the Review Changes modal is bypassed. A toast appears: "No changes to save."
@@ -382,8 +393,9 @@ The following are explicitly out of scope for this feature:
 | v1.0 | May 7, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Initial prototype — Header (33), Line (26), Tax (15) fields, Custom field CRUD, Conditional Requirement gating, High-Impact change detection, Review Changes modal, Audit Trail, Navigation guard, Business Rules helper banner | Mohan |
 | v1.1 | May 10, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Field type corrections on 13 system fields. Edit Custom Field dialog with read-only Field Type chip. Delete Custom Field confirmation with Business Rules dependency warning. | Mohan |
 | v1.2 | May 15, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Other Charges Fields tab (7 system fields: oc1–oc7). Audit Trail group filter updated to include "Other Charges Fields." CreateInvoice Other Charges replaced with dynamic table (Charge Type Select, Add/Remove rows, GL Account, Cost Center, Tax Code columns). InvoiceDetail Other Charges table updated with Charge Type Select dropdown and Tax Code column. | Mohan |
+| v1.3 | May 21, 2026 | https://workspace.mohanrajasivaku.replit.app/settings/fields | Custom Fields tab overhaul: single "Add Custom Field" button replaces separate "Add Header Field" / "Add Line Item Field" buttons. "Field Object" renamed to "Document Section" (Header / Line Item / Tax / Other Charges). "Field Name / API Name" renamed to "Internal Field Name" in Add dialog (locked after creation). Applicable Document Types added as required field (default: PO Invoice + Non-PO Invoice); displayed in new "Applies To" column in Custom Fields table. Requirement for custom fields: Optional and Always Required only (Conditionally Required removed). Field type labels: Long Text (was Text Area), Amount (was Currency), Yes/No (was Boolean). Decimal Places control added for Number (0–6) and Amount (0–6). Dropdown Options minimum raised to 2. Edit Custom Field dialog gains Applicability section with document type checkboxes. | Mohan |
 
-**Current Approved Version:** v1.2
+**Current Approved Version:** v1.3
 
 ---
 
@@ -400,6 +412,7 @@ The following are explicitly out of scope for this feature:
 - [x] Prototype Reference Log is current — latest approved version linked
 - [ ] PRD is approved by Mohan
 - [x] Epic in Jira is complete and linked to this PRD
+- [x] PRD version updated to v1.3 (May 21, 2026) reflecting Custom Fields tab overhaul
 
 > **Gate:** Items 2 and 10 are pending. PRD is in Draft status. Phase 2 does not begin until Mohan approves and all Open Questions are resolved or assigned.
 
@@ -621,16 +634,16 @@ These fields define the properties of each header-level charge row on an invoice
 
 ### E. Field Type Reference
 
-| Type | Stored As | Description | Configurable Properties |
-|------|-----------|-------------|------------------------|
-| Text | String | Free-text input | Validation (None / Numeric Only / Alphanumeric), Max Length (1–4,000, default 255) |
-| Text Area | String | Multi-line free text | Max Length (1–10,000, default 255) |
-| Number | Numeric | Whole or decimal number | Min/max enforced at UI level |
-| Date | ISO Date string | Date picker control | Date Constraint (Any / Past Only / Future Only), Date Format (6 options) |
-| Currency | Decimal (2 d.p.) | Monetary value with invoice currency prefix | Not configurable — inherits invoice currency |
-| Single Select | String (enum) | Dropdown, one selection allowed | Dropdown Options (comma or newline separated) |
-| Multi-Select | String array | Dropdown, multiple selections allowed | Dropdown Options (comma or newline separated) |
-| Boolean | Boolean | Yes / No toggle or checkbox | Not configurable |
+| Type (UI Label) | Stored As | Description | Configurable Properties |
+|-----------------|-----------|-------------|------------------------|
+| Text | String | Free-text single-line input | Max Character Length (1–4,000, default 255) |
+| Long Text | String | Multi-line free text | Max Character Length (1–10,000, default 1,000) |
+| Number | Numeric | Whole or decimal number | Decimal Places (0–6, default 0). Helper: "Numeric value without currency formatting." |
+| Amount | Decimal | Monetary value with invoice currency prefix | Decimal Places (0–6, default 2). Helper: "Monetary value. Inherits the invoice currency." |
+| Date | ISO Date string | Date picker control | Not configurable at field level |
+| Yes/No | Boolean | Yes / No toggle or checkbox | Not configurable |
+| Single Select | String (enum) | Dropdown, one selection allowed | Dropdown Options (one per line or comma-separated; min 2, max 100 options, max 100 chars each) |
+| Multi-Select | String array | Dropdown, multiple selections allowed | Dropdown Options (one per line or comma-separated; min 2, max 100 options, max 100 chars each) |
 | Lookup | String (FK) | Dropdown populated from a master data source | Lookup Source is system-defined; not user-configurable |
 | System | String | Read-only; populated by platform processes | Not configurable |
 
