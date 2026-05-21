@@ -839,7 +839,8 @@ export const profitCentersData: ProfitCenterRecord[] = [
 ];
 
 export type EntityType = "Legal Entity" | "Business Unit" | "Subsidiary" | "Branch";
-export type EntityStatus = "Active" | "Inactive" | "Blocked";
+export type EntityStatus = "Active" | "Inactive" | "Pending Setup" | "Archived";
+export type EntitySource = "ERP Synced" | "Alevate Managed";
 
 export interface EntityAddress {
   street: string;
@@ -886,14 +887,16 @@ export interface Entity {
   entityName: string;
   legalName: string;
   tradingName: string | null;
-  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Business Central";
+  erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Business Central" | "Alevate";
   country: string;
   countryCode: string;
   countryFlag: string;
   currency: string;
   groupCurrency: string;
-  entityType: EntityType;
+  entityType: EntityType | null;
   status: EntityStatus;
+  source: EntitySource;
+  apEnabled: boolean;
   parentEntityCode: string | null;
   parentEntityName: string | null;
   childEntities: string[];
@@ -908,8 +911,14 @@ export interface Entity {
   outgoingPaymentAccount: string;
   paymentMethods: string[];
   paymentTerms: string;
+  postingEnabled: boolean;
+  paymentEnabled: boolean;
+  postingBlock: boolean;
+  paymentBlock: boolean;
+  reconciliationAccount?: string;
   invoicesYtd: number;
   spendYtd: number;
+  openInvoices: number;
   openPOs: number;
   openPOValue: number;
   lastSynced: string;
@@ -929,7 +938,8 @@ export const ENTITY_TYPE_COLORS: Record<EntityType, { bg: string; text: string }
 export const ENTITY_STATUS_COLORS: Record<EntityStatus, { bg: string; text: string }> = {
   Active: { bg: "#DCFCE7", text: "#16A34A" },
   Inactive: { bg: "#F3F4F6", text: "#6B7280" },
-  Blocked: { bg: "#FEE2E2", text: "#DC2626" },
+  "Pending Setup": { bg: "#FEF9C3", text: "#854D0E" },
+  Archived: { bg: "#F1F5F9", text: "#475569" },
 };
 
 export const ERP_BADGE_COLORS: Record<string, { bg: string; text: string; label: string }> = {
@@ -955,6 +965,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Legal Entity",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: "US01",
     parentEntityName: "Acme Corp US HQ",
     childEntities: [],
@@ -969,8 +981,14 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "RBC Royal Bank",
     paymentMethods: ["ACH", "WIRE"],
     paymentTerms: "NET30 \u2014 Net 30 Days",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
+    reconciliationAccount: "160000",
     invoicesYtd: 312,
     spendYtd: 1200000,
+    openInvoices: 18,
     openPOs: 22,
     openPOValue: 480000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -995,6 +1013,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Legal Entity",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: null,
     parentEntityName: null,
     childEntities: ["DE02", "DE03"],
@@ -1012,8 +1032,14 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "Deutsche Bank Frankfurt",
     paymentMethods: ["SEPA", "WIRE"],
     paymentTerms: "NET30 \u2014 Net 30 Days",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
+    reconciliationAccount: "160000",
     invoicesYtd: 489,
     spendYtd: 2100000,
+    openInvoices: 31,
     openPOs: 34,
     openPOValue: 820000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -1044,6 +1070,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Subsidiary",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: "US01",
     parentEntityName: "Acme Corp US HQ",
     childEntities: [],
@@ -1057,8 +1085,13 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "DBS Bank Singapore",
     paymentMethods: ["WIRE", "GIRO"],
     paymentTerms: "NET45",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
     invoicesYtd: 198,
     spendYtd: 650000,
+    openInvoices: 12,
     openPOs: 18,
     openPOValue: 290000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -1083,6 +1116,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Legal Entity",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: null,
     parentEntityName: null,
     childEntities: [],
@@ -1096,8 +1131,14 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "Barclays London",
     paymentMethods: ["BACS", "CHAPS", "WIRE"],
     paymentTerms: "NET30",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
+    reconciliationAccount: "160100",
     invoicesYtd: 276,
     spendYtd: 980000,
+    openInvoices: 21,
     openPOs: 31,
     openPOValue: 410000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -1120,6 +1161,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Business Unit",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: "uk01-oracle",
     parentEntityName: "Acme Corp UK Ltd (Oracle)",
     childEntities: [],
@@ -1133,8 +1176,13 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "Barclays London",
     paymentMethods: ["BACS", "CHAPS", "WIRE"],
     paymentTerms: "NET30",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
     invoicesYtd: 156,
     spendYtd: 540000,
+    openInvoices: 9,
     openPOs: 19,
     openPOValue: 230000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -1157,6 +1205,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Legal Entity",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: null,
     parentEntityName: null,
     childEntities: ["CA01", "SG01", "US02", "UK01"],
@@ -1171,8 +1221,14 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "Bank of America",
     paymentMethods: ["ACH", "WIRE", "CHECK"],
     paymentTerms: "NET30",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
+    reconciliationAccount: "210000",
     invoicesYtd: 687,
     spendYtd: 3800000,
+    openInvoices: 52,
     openPOs: 72,
     openPOValue: 1600000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -1199,6 +1255,8 @@ export const mockEntities: Entity[] = [
     groupCurrency: "USD",
     entityType: "Business Unit",
     status: "Active",
+    source: "ERP Synced",
+    apEnabled: true,
     parentEntityCode: "US01",
     parentEntityName: "Acme Corp US HQ",
     childEntities: [],
@@ -1212,8 +1270,13 @@ export const mockEntities: Entity[] = [
     outgoingPaymentAccount: "JPMorgan Chase",
     paymentMethods: ["ACH", "WIRE"],
     paymentTerms: "NET30",
+    postingEnabled: true,
+    paymentEnabled: true,
+    postingBlock: false,
+    paymentBlock: false,
     invoicesYtd: 324,
     spendYtd: 1100000,
+    openInvoices: 24,
     openPOs: 28,
     openPOValue: 620000,
     lastSynced: "2026-03-10T05:12:00Z",
@@ -1221,6 +1284,56 @@ export const mockEntities: Entity[] = [
     internalNotes: [],
     apContacts: [],
     activity: [],
+  },
+  {
+    id: "au02-alevate",
+    entityCode: "AU02",
+    entityName: "Acme Australia Shared Services",
+    legalName: "Acme Shared Services Australia Pty Ltd",
+    tradingName: null,
+    erpSystemId: "Alevate",
+    country: "Australia",
+    countryCode: "AU",
+    countryFlag: "\u{1F1E6}\u{1F1FA}",
+    currency: "AUD",
+    groupCurrency: "USD",
+    entityType: null,
+    status: "Pending Setup",
+    source: "Alevate Managed",
+    apEnabled: false,
+    parentEntityCode: null,
+    parentEntityName: null,
+    childEntities: [],
+    companyRegistrationNumber: "ACN 987 654 321",
+    industry: "Shared Services",
+    address: { street: "Level 12, 1 Market Street", district: null, city: "Sydney", postalCode: "2000", region: "New South Wales", country: "Australia", countryFlag: "\u{1F1E6}\u{1F1FA}" },
+    taxIdType: "ABN",
+    taxId: "98765432100",
+    vatRegistrationNumber: null,
+    additionalVatRegistrations: [],
+    outgoingPaymentAccount: "",
+    paymentMethods: [],
+    paymentTerms: "NET30",
+    postingEnabled: false,
+    paymentEnabled: false,
+    postingBlock: false,
+    paymentBlock: false,
+    invoicesYtd: 0,
+    spendYtd: 0,
+    openInvoices: 0,
+    openPOs: 0,
+    openPOValue: 0,
+    lastSynced: "2026-03-12T08:00:00Z",
+    logo: null,
+    internalNotes: [
+      { text: "Entity created for APAC shared services consolidation project. ERP integration not yet configured.", author: "Mohanraja Sivakumar", createdAt: "2026-03-12T08:00:00Z" },
+    ],
+    apContacts: [
+      { name: "Priya Mehta", role: "AP Manager", email: "priya.mehta@acme.com", phone: "+61 2 9999 0100" },
+    ],
+    activity: [
+      { date: "2026-03-12T08:00:00Z", type: "contact", title: "Entity created", detail: "Created by Mohanraja Sivakumar · Source: Alevate Managed" },
+    ],
   },
 ];
 
