@@ -23,8 +23,11 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Building2, Search, RefreshCw, Download, Copy, Check,
   MoreHorizontal, Eye, FileText, ShoppingCart, ChevronLeft,
-  Plus, AlertCircle, ChevronRight,
+  Plus, AlertCircle, ChevronRight, GitBranch, Users, Minus,
 } from "lucide-react";
+import {
+  Tooltip, TooltipContent, TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   mockEntities, ENTITY_TYPE_COLORS, ENTITY_STATUS_COLORS, ERP_BADGE_COLORS,
   type Entity, type EntityType, type EntityStatus,
@@ -106,37 +109,76 @@ function ERPBadge({ erp }: { erp: string }) {
   );
 }
 
-function ParentGroupCell({ entity, allEntities }: { entity: Entity; allEntities: Entity[] }) {
+function HierarchyCell({ entity, allEntities }: { entity: Entity; allEntities: Entity[] }) {
   const [, navigate] = useLocation();
 
-  if (entity.childEntities.length > 0) {
+  const hasParent = !!entity.parentEntityCode;
+  const childCount = entity.childEntities.length;
+  const isStandalone = !hasParent && childCount === 0;
+
+  const parentEntity = hasParent
+    ? allEntities.find(e => e.entityCode === entity.parentEntityCode || e.id === entity.parentEntityCode)
+    : null;
+  const parentCode = parentEntity ? parentEntity.entityCode : entity.parentEntityCode;
+  const parentName = parentEntity
+    ? parentEntity.entityName
+    : entity.parentEntityName || entity.parentEntityCode;
+  const parentErp = parentEntity ? parentEntity.erpSystemId : null;
+
+  if (isStandalone) {
     return (
-      <span className="text-sm text-muted-foreground" data-testid={`text-group-${entity.id}`}>
-        Group · {entity.childEntities.length} {entity.childEntities.length === 1 ? "subsidiary" : "subsidiaries"}
-      </span>
+      <div className="flex items-center gap-1.5" data-testid={`hierarchy-standalone-${entity.id}`}>
+        <Minus className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />
+        <span className="text-xs text-muted-foreground/70 italic">Independent</span>
+      </div>
     );
   }
 
-  if (entity.parentEntityCode) {
-    const parentEntity = allEntities.find(e => e.entityCode === entity.parentEntityCode || e.id === entity.parentEntityCode);
-    const displayCode = parentEntity ? parentEntity.entityCode : entity.parentEntityCode;
-    const parentLabel = entity.parentEntityName && entity.parentEntityName.includes("(Oracle)") ? `${displayCode} (Oracle)` : displayCode;
+  return (
+    <div className="flex flex-col gap-1.5" data-testid={`hierarchy-cell-${entity.id}`}>
+      {hasParent && (
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
+            Reports to
+          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[#FA1468]/25 bg-[#FA1468]/5 text-[#FA1468] font-mono text-xs font-semibold leading-none hover-elevate transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (parentEntity) navigate(`/master-data/entities/${parentEntity.id}`);
+                }}
+                data-testid={`link-parent-${entity.id}`}
+              >
+                {parentCode}
+                <ChevronRight className="h-2.5 w-2.5 opacity-60" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-xs max-w-[200px]">
+              <p className="font-semibold">{parentName}</p>
+              {parentErp && <p className="text-muted-foreground mt-0.5">{parentErp}</p>}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      )}
 
-    return (
-      <button
-        className="text-sm font-medium text-[#FA1468] flex items-center gap-1"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (parentEntity) navigate(`/master-data/entities/${parentEntity.id}`);
-        }}
-        data-testid={`link-parent-${entity.id}`}
-      >
-        ↑ {parentLabel}
-      </button>
-    );
-  }
-
-  return <span className="text-sm text-muted-foreground">—</span>;
+      {childCount > 0 && (
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
+            {hasParent ? "Manages" : "Group Root"}
+          </span>
+          <div
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 text-xs font-medium leading-none"
+            data-testid={`badge-children-${entity.id}`}
+          >
+            <Users className="h-2.5 w-2.5" />
+            {childCount} {childCount === 1 ? "sub" : "subs"}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function CopyButton({ text, label }: { text: string; label?: string }) {
@@ -916,7 +958,7 @@ export default function EntitiesList() {
               <TableHead>Country</TableHead>
               <TableHead className="w-[80px]">Currency</TableHead>
               <TableHead className="w-[120px]">Type</TableHead>
-              <TableHead>Parent / Group</TableHead>
+              <TableHead>Hierarchy</TableHead>
               <TableHead className="w-[90px]">Status</TableHead>
               <TableHead className="w-[40px]" />
             </TableRow>
@@ -966,7 +1008,7 @@ export default function EntitiesList() {
                     <TypePill type={entity.entityType} />
                   </TableCell>
                   <TableCell>
-                    <ParentGroupCell entity={entity} allEntities={allEntities} />
+                    <HierarchyCell entity={entity} allEntities={allEntities} />
                   </TableCell>
                   <TableCell>
                     <StatusPill status={entity.status} />
