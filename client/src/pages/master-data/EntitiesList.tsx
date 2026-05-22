@@ -554,16 +554,12 @@ function AddEntityDialog({
           </FormField>
 
           <FormField label="Default Outgoing Payment Account">
-            <Select value={form.defaultOutgoingPaymentAccount} onValueChange={v => set("defaultOutgoingPaymentAccount", v)}>
-              <SelectTrigger data-testid="select-payment-account">
-                <SelectValue placeholder="Select account (optional)" />
-              </SelectTrigger>
-              <SelectContent>
-                {MOCK_OUTGOING_PAYMENT_ACCOUNTS.map(acc => (
-                  <SelectItem key={acc} value={acc}>{acc}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Input
+              placeholder="e.g. Bank of America USD Operating Account"
+              value={form.defaultOutgoingPaymentAccount}
+              onChange={e => set("defaultOutgoingPaymentAccount", e.target.value)}
+              data-testid="input-payment-account"
+            />
           </FormField>
 
           {/* ── Location ─────────────────────────────────────────────────── */}
