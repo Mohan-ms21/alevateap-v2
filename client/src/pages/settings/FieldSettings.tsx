@@ -125,7 +125,7 @@ interface AuditEntry {
 
 const TYPE_LABELS: Record<SystemFieldType, string> = {
   text: "Text", textarea: "Text Area", number: "Number", date: "Date",
-  currency: "Currency", boolean: "Boolean", select: "Single Select",
+  currency: "Currency", boolean: "Yes/No", select: "Single Select",
   multiselect: "Multi-Select", lookup: "Lookup", "user-lookup": "User Lookup",
   "supplier-lookup": "Supplier Lookup", "po-lookup": "PO Lookup",
   "tax-code-lookup": "Tax Code Lookup", "gl-account-lookup": "GL Account Lookup",
@@ -1611,7 +1611,6 @@ export default function FieldSettings() {
                   <SelectItem value="text">Text</SelectItem>
                   <SelectItem value="textarea">Long Text</SelectItem>
                   <SelectItem value="number">Number</SelectItem>
-                  <SelectItem value="currency">Amount</SelectItem>
                   <SelectItem value="date">Date</SelectItem>
                   <SelectItem value="boolean">Yes/No</SelectItem>
                   <SelectItem value="select">Single Select</SelectItem>
