@@ -125,6 +125,26 @@ function HierarchyCell({ entity, allEntities }: { entity: Entity; allEntities: E
     : entity.parentEntityName || entity.parentEntityCode;
   const parentErp = parentEntity ? parentEntity.erpSystemId : null;
 
+  // Cross-ERP: parent is on a different ERP than this entity
+  const isCrossErp = parentErp !== null && parentErp !== entity.erpSystemId;
+
+  // Ambiguous code: same entity code exists in multiple ERPs across the full list
+  const codeIsAmbiguous = parentCode
+    ? allEntities.filter(e => e.entityCode === parentCode).length > 1
+    : false;
+
+  // Show ERP inline when the code is ambiguous or the relationship spans ERPs
+  const showErpInline = isCrossErp || codeIsAmbiguous;
+
+  // ERP dot colors (same palette as ERP_BADGE_COLORS)
+  const ERP_DOT: Record<string, string> = {
+    SAP: "#0070F3",
+    Oracle: "#C74634",
+    NetSuite: "#009EDB",
+    D365: "#107C10",
+    "Business Central": "#2C7BE5",
+  };
+
   if (isStandalone) {
     return (
       <div className="flex items-center gap-1.5" data-testid={`hierarchy-standalone-${entity.id}`}>
@@ -137,7 +157,7 @@ function HierarchyCell({ entity, allEntities }: { entity: Entity; allEntities: E
   return (
     <div className="flex flex-col gap-1.5" data-testid={`hierarchy-cell-${entity.id}`}>
       {hasParent && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
             Reports to
           </span>
@@ -152,14 +172,58 @@ function HierarchyCell({ entity, allEntities }: { entity: Entity; allEntities: E
                 data-testid={`link-parent-${entity.id}`}
               >
                 {parentCode}
+                {showErpInline && parentErp && (
+                  <>
+                    <span className="text-[#FA1468]/40 font-normal mx-0.5">·</span>
+                    <span
+                      className="text-[10px] font-semibold not-italic"
+                      style={{ color: ERP_DOT[parentErp] ?? "#6B7280" }}
+                    >
+                      {parentErp}
+                    </span>
+                  </>
+                )}
                 <ChevronRight className="h-2.5 w-2.5 opacity-60" />
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" className="text-xs max-w-[200px]">
+            <TooltipContent side="top" className="text-xs max-w-[220px] space-y-1">
               <p className="font-semibold">{parentName}</p>
-              {parentErp && <p className="text-muted-foreground mt-0.5">{parentErp}</p>}
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                {parentErp && (
+                  <span
+                    className="inline-flex items-center gap-1 font-medium"
+                    style={{ color: ERP_DOT[parentErp] ?? "#6B7280" }}
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full inline-block flex-shrink-0"
+                      style={{ background: ERP_DOT[parentErp] ?? "#6B7280" }}
+                    />
+                    {parentErp}
+                  </span>
+                )}
+                {isCrossErp && (
+                  <span className="text-amber-600 dark:text-amber-400 font-medium">· Cross-ERP</span>
+                )}
+              </div>
             </TooltipContent>
           </Tooltip>
+
+          {isCrossErp && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1 py-0.5 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 leading-none cursor-default"
+                  data-testid={`badge-cross-erp-${entity.id}`}
+                >
+                  <GitBranch className="h-2.5 w-2.5" />
+                  Cross-ERP
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs max-w-[200px]">
+                <p>This entity is on <strong>{entity.erpSystemId}</strong> but reports to a parent on <strong>{parentErp}</strong>. Hierarchy spans two ERP systems.</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
         </div>
       )}
 
