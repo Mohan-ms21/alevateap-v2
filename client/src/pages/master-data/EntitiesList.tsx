@@ -913,7 +913,7 @@ export default function EntitiesList() {
               <TableHead className="w-[80px]">Currency</TableHead>
               <TableHead>Parent Entity</TableHead>
               <TableHead className="w-[90px]">Status</TableHead>
-              <TableHead className="w-[40px]" />
+              <TableHead className="w-[40px]">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
