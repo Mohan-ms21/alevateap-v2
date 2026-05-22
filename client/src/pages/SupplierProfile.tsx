@@ -100,6 +100,7 @@ interface CompanyCode {
   paymentMethodID: string;
   paymentBlockIndicator: string;
   active: boolean;
+  defaultBankAccount?: string;
   spendYtd?: number;
   invoicesYtd?: number;
   openPOs?: number;
@@ -119,8 +120,16 @@ interface BankAccount {
   bankAccountHolderName: string;
   IBAN: string;
   validFromDate: string;
+  validToDate?: string;
   isPrimary: boolean;
   bankChangedFlag: boolean;
+  currency?: string;
+  entityScope?: string;
+  verificationStatus?: "verified" | "pending" | "failed";
+  source?: "erp" | "alevate";
+  lastSynced?: string;
+  lastErpChange?: string;
+  supportedPaymentMethods?: string[];
 }
 
 interface VatAccount {
@@ -319,8 +328,8 @@ const mockSuppliers: Record<string, SupplierData> = {
     avgDaysToApproval: 2.1,
     bankChangedFlag: false,
     companyCodes: [
-      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 180000, invoicesYtd: 35, openPOs: 8, openPOValue: 45000, currency: "USD" },
-      { companyCode: "US-101", entityName: "US West", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, spendYtd: 65000, invoicesYtd: 12, openPOs: 3, openPOValue: 18000, currency: "USD" }
+      { companyCode: "US-100", entityName: "North America HQ", erp: "SAP", paymentTermCode: "NET30", paymentMethodID: "ACH", paymentBlockIndicator: "N", active: true, defaultBankAccount: "Bank of America USD Operating", spendYtd: 180000, invoicesYtd: 35, openPOs: 8, openPOValue: 45000, currency: "USD" },
+      { companyCode: "US-101", entityName: "US West", erp: "SAP", paymentTermCode: "NET45", paymentMethodID: "Wire", paymentBlockIndicator: "N", active: true, defaultBankAccount: "Bank of America USD Operating", spendYtd: 65000, invoicesYtd: 12, openPOs: 3, openPOValue: 18000, currency: "USD" }
     ],
     bankAccounts: [
       {
@@ -337,6 +346,13 @@ const mockSuppliers: Record<string, SupplierData> = {
         validFromDate: "2024-01-01",
         isPrimary: true,
         bankChangedFlag: false,
+        currency: "USD",
+        entityScope: "US-100, US-101",
+        verificationStatus: "verified",
+        source: "erp",
+        lastSynced: "Today, 9:41 AM",
+        lastErpChange: "Jan 15, 2024",
+        supportedPaymentMethods: ["ACH", "Wire", "Check"],
       }
     ],
     vatAccounts: [
@@ -3399,6 +3415,23 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
     : portalStatus === "deactivated" ? "Deactivated"
     : "Not Invited";
 
+  const paymentTermCodes = supplier.companyCodes.map(cc => cc.paymentTermCode).filter(Boolean);
+  const paymentTermsVary = paymentTermCodes.length > 1 && new Set(paymentTermCodes).size > 1;
+  const displayPaymentTerms = paymentTermsVary ? "Varies by entity" : (paymentTermCodes[0] || "—");
+
+  const paymentMethodIDs = supplier.companyCodes.map(cc => cc.paymentMethodID).filter(Boolean);
+  const paymentMethodsVary = paymentMethodIDs.length > 1 && new Set(paymentMethodIDs).size > 1;
+  const displayPaymentMethod = paymentMethodsVary ? "Varies by entity" : (paymentMethodIDs[0] || "—");
+
+  const blockStatuses = supplier.companyCodes.map(cc => cc.paymentBlockIndicator);
+  const anyBlocked = blockStatuses.some(b => b && b !== "N");
+  const blocksVary = blockStatuses.length > 1 && new Set(blockStatuses).size > 1;
+  const displayPaymentBlockStatus = blocksVary
+    ? <span className="text-sm text-muted-foreground">Varies by entity</span>
+    : anyBlocked
+      ? <span className="text-sm font-medium text-[#E53935]">Blocked</span>
+      : <span className="text-sm text-muted-foreground">None</span>;
+
   const intelligenceItems: { icon: typeof CheckCircle2; color: string; text: string; severity: "green" | "amber" | "red" | "neutral"; ctaLabel?: string; ctaTab?: string }[] = [
     supplier.unusedCredits > 0
       ? { icon: AlertTriangle, color: "#F59E0B", text: `Open credit balance: ${formatCurrency(supplier.unusedCredits)} across open credit notes`, severity: "amber", ctaLabel: "View credit notes", ctaTab: "overview" }
@@ -3452,16 +3485,21 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                   : "text-muted-foreground"
                 }`}>{portalStatusLabel}</span>
               )},
-              { label: "Payment Terms", value: supplier.companyCodes[0]?.paymentTermCode || "—" },
-              { label: "Payment Method", value: supplier.companyCodes[0]?.paymentMethodID || "—" },
+              { label: "Default Payment Terms", value: <span className={paymentTermsVary ? "text-sm text-muted-foreground italic" : "text-sm"}>{displayPaymentTerms}</span> },
+              { label: "Default Payment Method", value: <span className={paymentMethodsVary ? "text-sm text-muted-foreground italic" : "text-sm"}>{displayPaymentMethod}</span> },
               { label: "Posting Block", value: supplier.isBlockedForPosting ? <span className="text-sm font-medium text-[#E53935]">Blocked</span> : <span className="text-sm text-muted-foreground">None</span> },
-              { label: "Payment Block", value: supplier.companyCodes[0]?.paymentBlockIndicator && supplier.companyCodes[0].paymentBlockIndicator !== "N" ? <span className="text-sm font-medium text-[#E53935]">Blocked</span> : <span className="text-sm text-muted-foreground">None</span> },
-              { label: "WHT Applicable", value: supplier.whtSubject ? <span className="text-sm font-medium text-foreground">Yes</span> : <span className="text-sm text-muted-foreground">No</span> },
+              { label: "Payment Block Status", value: displayPaymentBlockStatus },
+              { label: "Withholding Tax Applicable", value: supplier.whtSubject ? <span className="text-sm font-medium text-foreground">Yes</span> : <span className="text-sm text-muted-foreground">No</span> },
               { label: "Last Synced", value: "2 hours ago" },
-              { label: "Last Changed in ERP", value: "Apr 28, 2026" },
+              { label: "Last ERP Change", value: "Apr 28, 2026" },
               { label: "Member Since", value: supplier.memberSince || "—" },
             ]}
           />
+          {(paymentTermsVary || paymentMethodsVary || blocksVary) && (
+            <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-[hsl(var(--card-border))]">
+              Supplier payment settings may vary by entity. See Entity Assignments and Banking for details.
+            </p>
+          )}
         </SectionCard>
 
         <SectionCard title="Entity Assignments">
@@ -3473,9 +3511,10 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                 <TableHead>Entity Code</TableHead>
                 <TableHead>Entity Name</TableHead>
                 <TableHead>ERP</TableHead>
-                <TableHead>Payment Terms</TableHead>
-                <TableHead>Payment Method</TableHead>
-                <TableHead>Payment Block</TableHead>
+                <TableHead>Default Payment Terms</TableHead>
+                <TableHead>Default Payment Method</TableHead>
+                <TableHead>Default Bank Account</TableHead>
+                <TableHead>Payment Block Status</TableHead>
                 <TableHead>Active</TableHead>
                 <TableHead>Role</TableHead>
               </TableRow>
@@ -3488,9 +3527,10 @@ function OverviewTab({ supplier, trustScore, onTrustChange, internalNotes, onAdd
                   <TableCell><ErpBadge erp={cc.erp} /></TableCell>
                   <TableCell className="text-sm">{cc.paymentTermCode || "—"}</TableCell>
                   <TableCell className="text-sm">{cc.paymentMethodID || "—"}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{cc.defaultBankAccount || "—"}</TableCell>
                   <TableCell>
                     {cc.paymentBlockIndicator && cc.paymentBlockIndicator !== "N"
-                      ? <span className="text-xs font-medium text-[#E53935]">Blocked</span>
+                      ? <span className="flex items-center gap-1 text-xs font-medium text-[#E53935]"><AlertTriangle className="h-3 w-3" />Blocked</span>
                       : <span className="text-xs text-muted-foreground">None</span>
                     }
                   </TableCell>
@@ -3895,6 +3935,13 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
   onRequestERPChange: (context: string) => void;
 }) {
   const { hasAction } = useRoleImpersonation();
+
+  const totalAccounts = supplier.bankAccounts.length;
+  const primaryAccounts = supplier.bankAccounts.filter(b => b.isPrimary).length;
+  const verifiedAccounts = supplier.bankAccounts.filter(b => !b.bankChangedFlag && b.verificationStatus !== "pending" && b.verificationStatus !== "failed").length;
+  const pendingAccounts = supplier.bankAccounts.filter(b => b.bankChangedFlag || b.verificationStatus === "pending").length;
+  const erpOwnedAccounts = supplier.bankAccounts.filter(b => !b.source || b.source === "erp").length;
+
   return (
     <div className="flex flex-col gap-5 max-w-4xl">
       <div className="flex items-start gap-3 p-3 rounded-md bg-muted/50 border border-[hsl(var(--card-border))]" data-testid="banner-managed-in-erp">
@@ -3916,6 +3963,23 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
         </div>
       )}
 
+      {totalAccounts > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3" data-testid="banking-summary-metrics">
+          {[
+            { label: "Total Accounts", value: totalAccounts },
+            { label: "Primary", value: primaryAccounts },
+            { label: "Verified", value: verifiedAccounts, color: verifiedAccounts > 0 ? "#16A34A" : undefined },
+            { label: "Pending Verification", value: pendingAccounts, color: pendingAccounts > 0 ? "#F59E0B" : undefined },
+            { label: "ERP-Owned", value: erpOwnedAccounts },
+          ].map(m => (
+            <div key={m.label} className="rounded-md border border-[hsl(var(--card-border))] bg-card px-3 py-2.5 flex flex-col gap-0.5">
+              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">{m.label}</span>
+              <span className="text-xl font-bold" style={{ color: m.color }}>{m.value}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {supplier.bankAccounts.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
@@ -3927,6 +3991,14 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
       ) : (
         supplier.bankAccounts.map((bank) => {
           const isRevealed = revealedAccounts.has(bank.supplierBankID);
+          const verifColor = bank.verificationStatus === "verified" ? "#16A34A"
+            : bank.verificationStatus === "failed" ? "#E53935"
+            : "#F59E0B";
+          const verifLabel = bank.verificationStatus === "verified" ? "Verified"
+            : bank.verificationStatus === "failed" ? "Verification Failed"
+            : bank.bankChangedFlag ? "Pending Verification"
+            : "Verified";
+          const sourceLabel = (!bank.source || bank.source === "erp") ? supplier.sourceSystem : "Alevate";
           return (
             <Card key={bank.supplierBankID} data-testid={`card-bank-${bank.supplierBankID}`}>
               <CardContent className="p-5">
@@ -3943,12 +4015,41 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
                     )}
                     <Badge
                       className="no-default-hover-elevate no-default-active-elevate border-0 text-[10px]"
-                      style={{ backgroundColor: bank.bankChangedFlag ? "#FEF3C7" : "#D1FAE5", color: bank.bankChangedFlag ? "#B45309" : "#065F46" }}
+                      style={{ backgroundColor: verifColor === "#16A34A" ? "#D1FAE5" : verifColor === "#E53935" ? "#FEE2E2" : "#FEF3C7", color: verifColor === "#16A34A" ? "#065F46" : verifColor === "#E53935" ? "#991B1B" : "#B45309" }}
                       data-testid={`badge-bank-verification-${bank.supplierBankID}`}
                     >
-                      {bank.bankChangedFlag ? "Changed in ERP" : "Verified"}
+                      {verifLabel}
+                    </Badge>
+                    <Badge
+                      className="no-default-hover-elevate no-default-active-elevate border-0 text-[10px] bg-muted text-muted-foreground"
+                    >
+                      {sourceLabel}
                     </Badge>
                   </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon" data-testid={`button-bank-actions-${bank.supplierBankID}`}>
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => toast({ title: "View Details", description: `${bank.bankName} — ${bank.supplierBankID}` })}>
+                        <Eye className="h-3.5 w-3.5 mr-2" />View Details
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => toast({ title: "Set as Default", description: "Default bank account updated for selected entity." })}>
+                        <Star className="h-3.5 w-3.5 mr-2" />Set as Default for Entity
+                      </DropdownMenuItem>
+                      {bank.IBAN && (
+                        <DropdownMenuItem onClick={() => { copyToClipboard(bank.IBAN); toast({ title: "Copied", description: "Masked IBAN copied to clipboard." }); }}>
+                          <Copy className="h-3.5 w-3.5 mr-2" />Copy Masked IBAN
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={() => onRequestERPChange(`Bank account: ${bank.bankName} (${bank.supplierBankID})`)}>
+                        <ArrowRight className="h-3.5 w-3.5 mr-2" />Request ERP Change
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
@@ -3987,13 +4088,29 @@ function BankingTab({ supplier, revealedAccounts, toggleReveal, copyToClipboard,
                       )}
                     </span>
                   </div>
-                  <LockedField label="IBAN" value={bank.IBAN ? <span className="font-mono">{bank.IBAN}</span> : "\u2014"} erp={supplier.sourceSystem} />
+                  <LockedField label="IBAN" value={bank.IBAN ? <span className="font-mono">{isRevealed ? bank.IBAN : bank.IBAN.slice(0, 4) + "****" + bank.IBAN.slice(-4)}</span> : "—"} erp={supplier.sourceSystem} />
                   <LockedField label="SWIFT / BIC" value={<span className="font-mono">{bank.swiftCode}</span>} erp={supplier.sourceSystem} />
-                  <LockedField label="Bank Number" value={bank.bankNumber} erp={supplier.sourceSystem} />
+                  <LockedField label="Bank Number / Sort Code" value={bank.bankNumber} erp={supplier.sourceSystem} />
                   <LockedField label="Control Key" value={bank.bankControlKey} erp={supplier.sourceSystem} />
                   <LockedField label="Country" value={`${bank.BankCountryCode} ${countryNames[bank.BankCountryCode] || ""}`} erp={supplier.sourceSystem} />
+                  {bank.currency && <LockedField label="Currency" value={bank.currency} erp={supplier.sourceSystem} />}
+                  {bank.entityScope && <LockedField label="Entity Scope" value={bank.entityScope} erp={supplier.sourceSystem} />}
                   <LockedField label="Valid From" value={formatDate(bank.validFromDate)} erp={supplier.sourceSystem} />
+                  {bank.validToDate && <LockedField label="Valid To" value={formatDate(bank.validToDate)} erp={supplier.sourceSystem} />}
+                  {bank.lastSynced && <LockedField label="Last Synced" value={bank.lastSynced} erp={supplier.sourceSystem} />}
+                  {bank.lastErpChange && <LockedField label="Last ERP Change" value={bank.lastErpChange} erp={supplier.sourceSystem} />}
                 </div>
+
+                {bank.supportedPaymentMethods && bank.supportedPaymentMethods.length > 0 && (
+                  <div className="mt-4">
+                    <span className="text-xs text-muted-foreground block mb-1.5">Bank Payment Methods</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {bank.supportedPaymentMethods.map(m => (
+                        <Badge key={m} variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate">{m}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 <Separator className="my-4" />
 

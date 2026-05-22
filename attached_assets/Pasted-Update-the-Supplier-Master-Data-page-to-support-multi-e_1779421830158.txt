@@ -1,0 +1,246 @@
+Update the Supplier Master Data page to support multi-entity, multi-payment-method, multi-payment-term, and multi-bank-account supplier payment configuration.
+
+Context:
+Alevate AP imports supplier master data from the customer’s ERP, but some Alevate-managed supplier data may also exist locally. A supplier can be assigned to multiple entities/company codes. Payment terms, payment methods, payment block status, and default bank account can differ by entity. A supplier can also have multiple bank accounts, multiple IBANs, multiple supported payment methods, and multiple payment terms across entity assignments.
+
+Primary Goal:
+Make the Supplier page enterprise-ready while keeping the UX clean and not overly complex.
+
+1. Supplier Overview Tab Updates
+
+Update the Supplier Summary card.
+
+Current fields such as Payment Terms, Payment Method, Payment Block, WHT Applicable should be adjusted as follows:
+
+- Rename “Payment Terms” to “Default Payment Terms”.
+- Rename “Payment Method” to “Default Payment Method”.
+- Rename “Payment Block” to “Payment Block Status”.
+- Rename “WHT Applicable” to “Withholding Tax Applicable”.
+- Rename “Last Changed in ERP” to “Last ERP Change”.
+
+If the supplier has multiple entity assignments with different values:
+- Show “Varies by entity” for Default Payment Terms.
+- Show “Varies by entity” for Default Payment Method.
+- Show “Varies by entity” for Payment Block Status if blocks differ.
+- Show aggregated supported payment methods as chips, for example: ACH, Wire, EFT, Virtual Card.
+- Show Primary Bank Account only if there is one clear primary/default bank account across the selected/global scope.
+
+Add helper text where useful:
+“Supplier payment settings may vary by entity. See Entity Assignments and Banking for details.”
+
+2. Entity Assignments Table Updates
+
+Update the Supplier > Overview > Entity Assignments table.
+
+Required columns:
+- Entity Code
+- Entity Name
+- ERP
+- Default Payment Terms
+- Default Payment Method
+- Default Bank Account
+- Payment Block Status
+- Active
+- Role
+
+Remove overly generic “Payment Terms” and “Payment Method” labels and use default-specific labels.
+
+Behavior:
+- One supplier can have different default payment terms per entity.
+- One supplier can have different default payment method per entity.
+- One supplier can have different default bank account per entity.
+- Default Payment Terms must be selected from Payment Terms available for that entity.
+- Default Payment Method must be selected from active Payment Methods Master Data and filtered by entity, currency, country, ERP mapping, and supplier eligibility.
+- Default Bank Account must be selected from the supplier’s active bank accounts that are valid for that entity/currency/payment method.
+
+Example rows:
+US-100 | North America HQ | SAP | NET30 | ACH | Bank of America USD | None | Active | Primary
+US-101 | US West | SAP | NET45 | Wire | Bank of America USD | None | Active | Secondary
+CA-100 | Canada | SAP | NET30 | EFT | RBC CAD Account | None | Active | Primary
+
+3. Banking Tab Updates
+
+Update Supplier > Banking to support multiple bank accounts.
+
+Replace the current single bank account assumption with a bank account list/card layout.
+
+Add summary metrics at the top:
+- Total Bank Accounts
+- Primary Accounts
+- Verified Accounts
+- Pending Verification
+- ERP-Owned Accounts
+
+Each bank account card/table row should include:
+- Bank Name
+- Account Holder
+- Masked Account Number
+- Masked IBAN, if available
+- SWIFT / BIC
+- Bank Number / Routing Number / Sort Code
+- Country
+- Currency
+- Entity Scope
+- Supported Bank Payment Methods
+- Primary / Default indicator
+- Verification Status
+- Valid From
+- Valid To
+- Status
+- Source: ERP or Alevate
+- Last Synced
+- Last ERP Change
+
+Important:
+- IBAN belongs to a bank account, not directly to the supplier.
+- A supplier can have multiple IBANs because each bank account can have its own IBAN.
+- Mask Account Number and IBAN by default.
+- Add an eye/reveal icon only for users with permission.
+- Keep “Request ERP Change” for ERP-owned bank accounts.
+- If bank account is Alevate-managed, allow edit based on permission.
+
+Bank account supported payment methods should only include methods that require/allow a bank account, such as:
+ACH, EFT, Wire, SEPA, BACS, Faster Payments, GIRO, Check where applicable.
+
+Do not force card-based payment methods to be tied to a supplier bank account.
+
+4. Payment Methods Handling
+
+Payment Method values must come from Payment Methods Master Data. Do not hardcode payment method values inside the Supplier page.
+
+Payment Methods Master Data should support values such as:
+- ACH
+- EFT
+- Wire Transfer
+- SEPA Credit Transfer
+- BACS
+- Faster Payments
+- GIRO
+- Check
+- Credit Card
+- Virtual Card
+- Purchasing Card / P-Card
+- Direct Debit, if needed
+- Other local payment rails
+
+Each payment method should have metadata:
+- Payment Method Code
+- Display Name
+- Category: Bank Transfer, Card, Check, Digital Wallet, Local Scheme, Other
+- Requires Bank Account: Yes/No
+- Requires Card Program: Yes/No
+- Supported Countries
+- Supported Currencies
+- Supported ERPs
+- ERP Payment Method Mapping Code
+- Active/Inactive
+- Valid From / Valid To
+
+Supplier page filtering logic:
+Final selectable payment methods for a supplier/entity assignment =
+Entity Supported Payment Methods
+AND Supplier Supported Payment Methods
+AND Payment Method Master Data active records
+AND ERP/country/currency compatibility.
+
+If the selected payment method requires a bank account, require Default Bank Account.
+If the selected payment method is Credit Card, Virtual Card, or P-Card, do not require supplier bank account. Instead show Card Program / Payment Program if available.
+
+5. Payment Terms Handling
+
+Payment Terms should come from Payment Terms Master Data.
+
+A supplier can have multiple payment terms overall because each entity/company code relationship can have a different default payment term.
+
+For one supplier + one entity, support one Default Payment Term for now.
+
+Do not make Default Payment Terms a free-text field.
+
+Supplier/entity assignment should validate that the selected default payment term is allowed for that entity.
+
+6. Supplier Detail Page Edit Behavior
+
+When editing supplier payment-related details:
+- Supplier-level identity fields remain ERP-owned/read-only unless Alevate-managed.
+- Entity assignment payment defaults can be editable only if Alevate allows local override.
+- Show source badges:
+  - ERP-owned
+  - Alevate-managed
+  - Entity override
+  - Inherited from ERP
+
+For edited values:
+- Add visual “Modified” badge before save.
+- Include changed payment fields in Review Changes modal.
+- Require reason for high-impact changes such as default bank account, payment method, payment block status, or payment terms.
+- Save changes to audit trail.
+
+7. Supplier Banking UI
+
+Add bank account card actions:
+- View Details
+- Request ERP Change
+- Set as Default for Entity
+- View Usage
+- Copy Masked IBAN / Account Reference
+- Deactivate, only for Alevate-managed accounts and with permission
+
+Bank account detail drawer/modal should show:
+- Bank account identity
+- Payment method compatibility
+- Entity scope
+- Verification details
+- Usage summary
+- Recent invoices paid using this account
+- Audit history / change history
+
+8. Validation Rules
+
+Add validation behavior:
+- Cannot select inactive payment method.
+- Cannot select payment method not supported by the entity.
+- Cannot select bank account with expired Valid To date.
+- Cannot select bank account not valid for selected entity.
+- Cannot select bank account currency that conflicts with entity/supplier payment setup unless multi-currency is enabled.
+- If Payment Block Status is active, show warning in Supplier Overview and Entity Assignment row.
+- If supplier has no valid bank account but payment method requires bank account, show warning:
+  “No valid bank account available for selected payment method.”
+
+9. UI Copy Updates
+
+Use these exact user-friendly labels:
+- Default Payment Terms
+- Default Payment Method
+- Supported Payment Methods
+- Default Bank Account
+- Payment Block Status
+- Withholding Tax Applicable
+- Primary Bank Account
+- Entity Scope
+- Bank Payment Methods
+- Payment Method Source
+- ERP Payment Method Code
+
+Avoid showing raw technical names unless in developer/debug metadata.
+
+10. Keep the UX Simple
+
+Do not overcomplicate the Supplier page.
+The primary places to show payment information should be:
+- Supplier Summary: high-level defaults or “Varies by entity”
+- Entity Assignments: entity-specific defaults
+- Banking: bank account-level details and compatibility
+- Activity: payment data change history
+
+Do not duplicate full bank details across Overview and Banking.
+Do not show all payment terms and all payment methods in the top Supplier Summary if they vary by entity. Use “Varies by entity” and direct users to Entity Assignments.
+
+Acceptance Criteria:
+- Supplier can display multiple bank accounts.
+- Each bank account can have its own IBAN/account number, currency, country, verification status, and entity scope.
+- Supplier/entity assignment can show default payment terms, default payment method, default bank account, and payment block status.
+- Payment methods are sourced from Payment Methods Master Data, not hardcoded.
+- Card-based payment methods such as Credit Card, Virtual Card, and P-Card are supported as payment methods but are not forced to require supplier bank account details.
+- Bank-account-based methods such as ACH, EFT, Wire, SEPA, BACS, Faster Payments, and GIRO require a valid supplier bank account.
+- Overview displays “Varies by entity” when supplier payment setup differs across entity assignments.
+- Existing visual style, spacing, table style, badges, and action menu patterns should remain consistent with the current Alevate AP prototype.
