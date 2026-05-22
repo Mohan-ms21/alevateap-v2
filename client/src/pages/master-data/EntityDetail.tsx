@@ -277,7 +277,6 @@ export default function EntityDetail() {
   }, [localEntity?.activity, activityTimeFilter, activityTypeFilter]);
 
   const parentEntity = entity.parentEntityCode ? allEntities.find(e => e.id === entity.parentEntityCode || e.entityCode === entity.parentEntityCode) : null;
-  const hasRelationships = entity.parentEntityCode || entity.childEntities.length > 0;
 
   const navigateToEntity = (idx: number) => {
     if (idx >= 0 && idx < allEntities.length) {
@@ -355,7 +354,6 @@ export default function EntityDetail() {
                   </Badge>
                 )}
                 <span className="text-sm flex items-center gap-1.5"><img src={`https://flagcdn.com/20x15/${entity.countryCode.toLowerCase()}.png`} alt={entity.country} className="inline-block w-5 h-auto rounded-sm" /> {entity.country}</span>
-                <TypePill type={entity.entityType} />
                 <span className="text-sm font-mono">{entity.currency}</span>
                 <StatusPill status={entity.status} />
               </div>
@@ -395,14 +393,6 @@ export default function EntityDetail() {
                     <DetailField label="Legal Name">{entity.legalName}</DetailField>
                     <DetailField label="Trading Name">{entity.tradingName || "\u2014"}</DetailField>
                     <DetailField label="Company Registration Number">{entity.companyRegistrationNumber || "\u2014"}</DetailField>
-                    <DetailField label="Entity Type"><TypePill type={entity.entityType} /></DetailField>
-                    <DetailField label="Parent Entity">
-                      {parentEntity ? (
-                        <Link href={`/master-data/entities/${parentEntity.id}`} className="text-[#FA1468] font-medium" data-testid="link-parent-entity">
-                          {parentEntity.entityCode} — {parentEntity.entityName}
-                        </Link>
-                      ) : "Standalone"}
-                    </DetailField>
                     <DetailField label="Industry">{entity.industry || "\u2014"}</DetailField>
                   </CardContent>
                 </Card>
@@ -600,7 +590,7 @@ export default function EntityDetail() {
                 </Card>
               </div>
 
-              <div className="col-span-2 space-y-6">
+              <div className="col-span-2 space-y-4">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
                     <CardTitle className="text-base">Entity Summary</CardTitle>
@@ -608,7 +598,7 @@ export default function EntityDetail() {
                   </CardHeader>
                   <CardContent className="pt-0">
                     <DetailField label="Entity Code"><span className="font-mono">{entity.entityCode}</span></DetailField>
-                    <DetailField label="ERP System">
+                    <DetailField label="ERP / Source">
                       {erpBadge && (
                         <Badge className="no-default-hover-elevate no-default-active-elevate border-0" style={{ backgroundColor: erpBadge.bg, color: erpBadge.text }} data-testid="summary-badge-erp">
                           {erpBadge.label}
@@ -616,7 +606,6 @@ export default function EntityDetail() {
                       )}
                     </DetailField>
                     <DetailField label="Local Currency">{entity.currency}</DetailField>
-                    <DetailField label="Group Currency">{entity.groupCurrency}</DetailField>
                     <DetailField label="Country"><span className="flex items-center gap-1.5 justify-end"><img src={`https://flagcdn.com/20x15/${entity.countryCode.toLowerCase()}.png`} alt={entity.country} className="inline-block w-5 h-auto rounded-sm" /> {entity.country}</span></DetailField>
                     <DetailField label="Status"><StatusPill status={entity.status} /></DetailField>
                   </CardContent>
@@ -651,6 +640,42 @@ export default function EntityDetail() {
                         <p className="text-[10px] text-muted-foreground">{formatEntityCurrency(entity.openPOValue, entity.currency)} open</p>
                       </button>
                     </div>
+                  </CardContent>
+                </Card>
+
+                <Card data-testid="card-entity-hierarchy-overview">
+                  <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+                    <CardTitle className="text-base">Entity Hierarchy</CardTitle>
+                    <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> ERP-owned</span>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <DetailField label="Parent Entity">
+                      {parentEntity ? (
+                        <Link href={`/master-data/entities/${parentEntity.id}`} className="text-[#FA1468] font-medium text-sm" data-testid="link-parent-entity-overview">
+                          {parentEntity.entityCode} — {parentEntity.entityName}
+                        </Link>
+                      ) : (
+                        <span className="text-muted-foreground italic text-sm">Standalone</span>
+                      )}
+                    </DetailField>
+                    <DetailField label="Child Entities">
+                      {entity.childEntities.length === 0 ? (
+                        <span className="text-muted-foreground text-sm">None</span>
+                      ) : (
+                        <div className="flex flex-col items-end gap-1">
+                          {entity.childEntities.map(childCode => {
+                            const child = allEntities.find(e => e.entityCode === childCode);
+                            return child ? (
+                              <Link key={childCode} href={`/master-data/entities/${child.id}`} className="text-[#FA1468] text-xs font-medium" data-testid={`link-child-overview-${childCode}`}>
+                                {childCode} — {child.entityName}
+                              </Link>
+                            ) : (
+                              <span key={childCode} className="text-xs">{childCode}</span>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </DetailField>
                   </CardContent>
                 </Card>
               </div>
@@ -793,42 +818,41 @@ export default function EntityDetail() {
                 </CardContent>
               </Card>
 
-              {hasRelationships && (
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
-                    <CardTitle className="text-base">Entity Relationships</CardTitle>
-                    <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> ERP-owned · Read only</span>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <DetailField label="Parent Entity">
-                      {parentEntity ? (
-                        <Link href={`/master-data/entities/${parentEntity.id}`} className="text-[#FA1468] font-medium" data-testid="link-parent-entity-financials">
-                          {parentEntity.entityCode} — {parentEntity.entityName}
-                        </Link>
-                      ) : "Standalone"}
-                    </DetailField>
-                    {entity.groupName && (
-                      <DetailField label="Group">{entity.groupName}</DetailField>
+              <Card data-testid="card-entity-hierarchy-financials">
+                <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+                  <CardTitle className="text-base">Entity Hierarchy</CardTitle>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> ERP-owned · Read only</span>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <DetailField label="Parent Entity">
+                    {parentEntity ? (
+                      <Link href={`/master-data/entities/${parentEntity.id}`} className="text-[#FA1468] font-medium" data-testid="link-parent-entity-financials">
+                        {parentEntity.entityCode} — {parentEntity.entityName}
+                      </Link>
+                    ) : (
+                      <span className="text-muted-foreground italic">Standalone</span>
                     )}
-                    {entity.childEntities.length > 0 && (
-                      <DetailField label="Child Entities">
-                        <div className="flex flex-col items-end gap-1">
-                          {entity.childEntities.map(childCode => {
-                            const child = allEntities.find(e => e.entityCode === childCode);
-                            return child ? (
-                              <Link key={childCode} href={`/master-data/entities/${child.id}`} className="text-[#FA1468] text-xs" data-testid={`link-child-${childCode}`}>
-                                {childCode}
-                              </Link>
-                            ) : (
-                              <span key={childCode} className="text-xs">{childCode}</span>
-                            );
-                          })}
-                        </div>
-                      </DetailField>
+                  </DetailField>
+                  <DetailField label="Child Entities">
+                    {entity.childEntities.length === 0 ? (
+                      <span className="text-muted-foreground">None</span>
+                    ) : (
+                      <div className="flex flex-col items-end gap-1">
+                        {entity.childEntities.map(childCode => {
+                          const child = allEntities.find(e => e.entityCode === childCode);
+                          return child ? (
+                            <Link key={childCode} href={`/master-data/entities/${child.id}`} className="text-[#FA1468] text-xs font-medium" data-testid={`link-child-${childCode}`}>
+                              {childCode} — {child.entityName}
+                            </Link>
+                          ) : (
+                            <span key={childCode} className="text-xs">{childCode}</span>
+                          );
+                        })}
+                      </div>
                     )}
-                  </CardContent>
-                </Card>
-              )}
+                  </DetailField>
+                </CardContent>
+              </Card>
             </div>
           )}
 

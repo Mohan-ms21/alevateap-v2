@@ -1,0 +1,318 @@
+Update the Entity Management module in Alevate AP v2.0 based on the following UX and functional changes.
+
+Context:
+Alevate AP is ERP-agnostic. Entity Management should remain simple and focused on the key organizational unit used for invoice processing, settings, business rules, approval routing, tax controls, and posting. Entities may come from SAP, Oracle, NetSuite, Dynamics, or be manually created in Alevate AP. Avoid ERP-specific complexity in the main UX.
+
+Main goal:
+Simplify Entity Management by treating everything as an “Entity” in Alevate AP. Remove confusing entity classification and group concepts from the main UI.
+
+1. Entity List Page Updates
+
+Current issues:
+- The table still has “Type” with values like Legal Entity, Business Unit, Subsidiary.
+- The table still has “Parent / Group” with confusing values like “Group · 2 subsidiaries”.
+- This is confusing for an ERP-agnostic AP product.
+
+Required updates:
+- Remove the “Type” column from the entity table.
+- Remove the “Parent / Group” column label.
+- Replace it with a simpler “Parent Entity” column.
+- Do not show “Group · x subsidiaries” in the table anymore.
+- Do not show “Legal Entity”, “Business Unit”, “Subsidiary”, or “Branch” badges in the table.
+- Each row should simply represent an Entity.
+
+Updated table columns should be:
+1. Entity Code
+2. Entity Name
+3. ERP
+4. Country
+5. Currency
+6. Parent Entity
+7. Status
+8. Actions
+
+Parent Entity behavior:
+- If the entity has a parent, show: “US01 – Acme Corp US HQ” or just “US01” if space is limited.
+- If the entity has no parent, show “Standalone”.
+- Do not show “Group Root”, “Group”, “Subsidiaries”, or “Cross-ERP” badges in the main table for now.
+- Keep the UI clean and simple.
+
+Filters:
+- Remove the “All Types” filter.
+- Keep:
+  - Search by entity code or name
+  - All ERPs
+  - All Statuses
+
+Header buttons:
+- Keep Sync Now.
+- Keep Export.
+- Keep Add Entity.
+
+2. Entity Detail Page Updates
+
+Current issues:
+- Entity detail page still shows “Legal Entity” badge.
+- Overview tab has “Entity Type” inside Legal & Registration.
+- Financials tab has Entity Relationships with Parent Entity and Group.
+- Group should be removed.
+- Spacing is too wide in some screens.
+
+Required updates:
+- Remove the Entity Type badge from the page header.
+- Remove the Entity Type row from the Legal & Registration card.
+- Remove “Group” from Entity Relationships.
+- Rename “Entity Relationships” to “Entity Hierarchy”.
+- Entity Hierarchy should show only:
+  - Parent Entity
+  - Child Entities
+
+Entity Hierarchy behavior:
+- For a standalone/root entity:
+  - Parent Entity = Standalone
+  - Child Entities = show linked child entity codes/names if available, otherwise “None”
+- For a child entity:
+  - Parent Entity = parent entity code/name
+  - Child Entities = None, unless it also has children
+
+Do not use the term “Group” in the Entity Detail page.
+
+3. Entity Header Updates
+
+Current header currently shows:
+- Entity name
+- Entity code
+- ERP badge
+- Country
+- Legal Entity badge
+- Currency
+- Status
+
+Update header to show:
+- Entity Name
+- Entity Code
+- ERP badge
+- Country
+- Currency
+- Status
+- Last synced date/time
+
+Remove:
+- Legal Entity badge
+- Business Unit badge
+- Subsidiary badge
+- Branch badge
+
+Example:
+Acme Corp US HQ
+US01
+SAP | United States | USD | Active
+Last synced: Mar 10, 01:12 AM
+
+4. Add Entity Modal Updates
+
+Current modal has Entity Type dropdown with:
+- Legal Entity
+- Business Unit
+- Subsidiary
+- Branch
+
+Required updates:
+- Remove the Entity Type field completely.
+- Rename the modal subtitle to:
+  “Create a new entity for invoice processing. Fields marked * are required.”
+- Keep the modal simple.
+
+Recommended Add Entity fields:
+Required:
+- Entity Code
+- Entity Name
+- Legal Name
+- ERP
+- Country
+- Local Currency
+- Status
+
+Optional:
+- Trading Name
+- Parent Entity
+- Registered Address
+- Payment Terms
+- Outgoing Payment Account
+- AP Contact
+
+Remove:
+- Entity Type
+- Group Name
+- Group Currency, unless already needed elsewhere. If retained, move it to an advanced/read-only financial section, not basic information.
+
+Parent Entity field:
+- This should be optional.
+- If no parent is selected, the entity is treated as Standalone.
+- The dropdown should list active existing entities.
+- Prevent selecting itself as parent.
+
+5. Overview Tab Layout Updates
+
+The current detail page has too much whitespace. Make the layout more compact and balanced.
+
+Overview tab should include:
+Left column:
+- Legal & Registration
+- Registered Address
+- AP Contacts
+- Internal Notes
+
+Right column:
+- Entity Summary
+- Spend Overview
+- Entity Hierarchy
+
+Keep cards compact:
+- Reduce vertical padding inside cards.
+- Avoid excessive top/bottom whitespace.
+- Keep labels and values aligned.
+- Ensure the page does not look centered with large empty margins on wide screens.
+
+6. Legal & Registration Card
+
+Keep:
+- Legal Name
+- Trading Name
+- Company Registration Number
+- Industry
+
+Remove:
+- Entity Type
+
+Add, if not already present:
+- Tax Country / Country of Registration if useful
+- ERP-owned/read-only indicator if data is imported from ERP
+
+7. Entity Summary Card
+
+Keep:
+- Entity Code
+- ERP
+- Local Currency
+- Country
+- Status
+
+Remove:
+- Group Currency from the default summary unless there is a clear use case. If retained, keep it optional and not prominent.
+
+8. Financials Tab Updates
+
+Current Financials tab has:
+- Payment Configuration
+- Entity Relationships with Parent Entity and Group
+
+Update to:
+- Payment Configuration
+- Entity Hierarchy
+
+Payment Configuration fields:
+- Outgoing Payment Account
+- Payment Methods
+- Payment Terms
+
+Entity Hierarchy fields:
+- Parent Entity
+- Child Entities
+
+Remove:
+- Group
+
+9. Tax & Compliance Tab
+
+No major structural changes required in this update.
+Keep it simple and read-only if ERP-owned:
+- Tax ID Type
+- Tax ID
+- VAT / GST Registration Number
+
+10. Activity Tab
+
+Keep simple:
+- ERP sync completed
+- Entity created
+- Entity updated
+- Parent entity changed
+- AP contact added/updated
+- Payment configuration changed
+
+11. Actions Menu
+
+Keep current actions:
+- View Details
+- Copy Entity Code
+- View Invoices
+- View Purchase Orders
+
+Do not add complex actions for now.
+
+12. Terminology Rules
+
+Use these terms consistently:
+- Use “Entity” as the main object name.
+- Use “Parent Entity” for hierarchy.
+- Use “Child Entities” for child relationships.
+- Use “ERP / Source” for system source.
+- Use “Standalone” when there is no parent.
+- Do not use “Group” in the main Entity Management UI.
+- Do not use “Legal Entity”, “Business Unit”, “Subsidiary”, or “Branch” as selectable entity types in the main UI.
+
+13. Data Model / Mock Data Updates
+
+Update mock data so each entity has:
+- entityCode
+- entityName
+- legalName
+- tradingName
+- erpSystem
+- country
+- currency
+- status
+- parentEntityCode
+- parentEntityName
+- childEntities array
+- lastSyncedAt
+- isErpOwned
+- paymentTerms
+- paymentMethods
+- outgoingPaymentAccount
+- apContacts
+- internalNotes
+
+Remove or stop displaying:
+- entityType
+- groupName
+- groupCurrency unless already used elsewhere
+- hierarchy labels like Group Root, Group, Cross-ERP
+
+Example:
+US01:
+- Parent Entity: Standalone
+- Child Entities: CA01, SG01, US02, UK01
+
+CA01:
+- Parent Entity: US01 – Acme Corp US HQ
+- Child Entities: None
+
+SG01:
+- Parent Entity: US01 – Acme Corp US HQ
+- Child Entities: None
+
+14. Acceptance Criteria
+
+The update is successful when:
+- Entity Type is no longer visible in the list, detail page, or Add Entity modal.
+- Type filter is removed.
+- Group is no longer visible in Entity Relationships or the entity table.
+- Entity Relationships is renamed to Entity Hierarchy.
+- Entity Hierarchy shows only Parent Entity and Child Entities.
+- Entity list table is simpler and easier to read.
+- Entity detail page has less whitespace and better card spacing.
+- The Add Entity modal no longer asks users to classify the entity as Legal Entity, Business Unit, Subsidiary, or Branch.
+- All entity terminology is ERP-agnostic.
+- Existing navigation, tabs, sync, export, and add flows continue working.

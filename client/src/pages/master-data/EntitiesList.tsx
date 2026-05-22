@@ -23,14 +23,14 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Building2, Search, RefreshCw, Download, Copy, Check,
   MoreHorizontal, Eye, FileText, ShoppingCart, ChevronLeft,
-  Plus, AlertCircle, ChevronRight, GitBranch, Users, Minus,
+  Plus, AlertCircle, ChevronRight,
 } from "lucide-react";
 import {
   Tooltip, TooltipContent, TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
-  mockEntities, ENTITY_TYPE_COLORS, ENTITY_STATUS_COLORS, ERP_BADGE_COLORS,
-  type Entity, type EntityType, type EntityStatus,
+  mockEntities, ENTITY_STATUS_COLORS, ERP_BADGE_COLORS,
+  type Entity, type EntityStatus,
 } from "@/data/masterDataMockData";
 
 /* ─────────────────────────────────────────────────────────────────────────── */
@@ -80,16 +80,6 @@ const TAX_ID_TYPES = [
 /* ─────────────────────────────────────────────────────────────────────────── */
 /*  Small reusable display components                                           */
 /* ─────────────────────────────────────────────────────────────────────────── */
-function TypePill({ type }: { type: EntityType }) {
-  const c = ENTITY_TYPE_COLORS[type];
-  if (!c) return <span className="text-sm text-muted-foreground">—</span>;
-  return (
-    <Badge className="no-default-hover-elevate no-default-active-elevate border-0 font-medium text-xs" style={{ backgroundColor: c.bg, color: c.text }} data-testid={`pill-type-${type.toLowerCase().replace(/\s+/g, "-")}`}>
-      {type}
-    </Badge>
-  );
-}
-
 function StatusPill({ status }: { status: EntityStatus }) {
   const c = ENTITY_STATUS_COLORS[status];
   return (
@@ -109,139 +99,39 @@ function ERPBadge({ erp }: { erp: string }) {
   );
 }
 
-function HierarchyCell({ entity, allEntities }: { entity: Entity; allEntities: Entity[] }) {
+function ParentEntityCell({ entity, allEntities }: { entity: Entity; allEntities: Entity[] }) {
   const [, navigate] = useLocation();
 
-  const hasParent = !!entity.parentEntityCode;
-  const childCount = entity.childEntities.length;
-  const isStandalone = !hasParent && childCount === 0;
-
-  const parentEntity = hasParent
-    ? allEntities.find(e => e.entityCode === entity.parentEntityCode || e.id === entity.parentEntityCode)
-    : null;
-  const parentCode = parentEntity ? parentEntity.entityCode : entity.parentEntityCode;
-  const parentName = parentEntity
-    ? parentEntity.entityName
-    : entity.parentEntityName || entity.parentEntityCode;
-  const parentErp = parentEntity ? parentEntity.erpSystemId : null;
-
-  // Cross-ERP: parent is on a different ERP than this entity
-  const isCrossErp = parentErp !== null && parentErp !== entity.erpSystemId;
-
-  // Ambiguous code: same entity code exists in multiple ERPs across the full list
-  const codeIsAmbiguous = parentCode
-    ? allEntities.filter(e => e.entityCode === parentCode).length > 1
-    : false;
-
-  // Show ERP inline when the code is ambiguous or the relationship spans ERPs
-  const showErpInline = isCrossErp || codeIsAmbiguous;
-
-  // ERP dot colors (same palette as ERP_BADGE_COLORS)
-  const ERP_DOT: Record<string, string> = {
-    SAP: "#0070F3",
-    Oracle: "#C74634",
-    NetSuite: "#009EDB",
-    D365: "#107C10",
-    "Business Central": "#2C7BE5",
-  };
-
-  if (isStandalone) {
+  if (!entity.parentEntityCode) {
     return (
-      <div className="flex items-center gap-1.5" data-testid={`hierarchy-standalone-${entity.id}`}>
-        <Minus className="h-3 w-3 text-muted-foreground/50 flex-shrink-0" />
-        <span className="text-xs text-muted-foreground/70 italic">Independent</span>
-      </div>
+      <span className="text-sm text-muted-foreground italic" data-testid={`parent-standalone-${entity.id}`}>
+        Standalone
+      </span>
     );
   }
 
+  const parentEntity = allEntities.find(
+    e => e.entityCode === entity.parentEntityCode || e.id === entity.parentEntityCode
+  );
+  const parentCode = parentEntity ? parentEntity.entityCode : entity.parentEntityCode;
+  const parentName = parentEntity ? parentEntity.entityName : (entity.parentEntityName || "");
+
   return (
-    <div className="flex flex-col gap-1.5" data-testid={`hierarchy-cell-${entity.id}`}>
-      {hasParent && (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
-            Reports to
-          </span>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-[#FA1468]/25 bg-[#FA1468]/5 text-[#FA1468] font-mono text-xs font-semibold leading-none hover-elevate transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (parentEntity) navigate(`/master-data/entities/${parentEntity.id}`);
-                }}
-                data-testid={`link-parent-${entity.id}`}
-              >
-                {parentCode}
-                {showErpInline && parentErp && (
-                  <>
-                    <span className="text-[#FA1468]/40 font-normal mx-0.5">·</span>
-                    <span
-                      className="text-[10px] font-semibold not-italic"
-                      style={{ color: ERP_DOT[parentErp] ?? "#6B7280" }}
-                    >
-                      {parentErp}
-                    </span>
-                  </>
-                )}
-                <ChevronRight className="h-2.5 w-2.5 opacity-60" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="top" className="text-xs max-w-[220px] space-y-1">
-              <p className="font-semibold">{parentName}</p>
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                {parentErp && (
-                  <span
-                    className="inline-flex items-center gap-1 font-medium"
-                    style={{ color: ERP_DOT[parentErp] ?? "#6B7280" }}
-                  >
-                    <span
-                      className="h-1.5 w-1.5 rounded-full inline-block flex-shrink-0"
-                      style={{ background: ERP_DOT[parentErp] ?? "#6B7280" }}
-                    />
-                    {parentErp}
-                  </span>
-                )}
-                {isCrossErp && (
-                  <span className="text-amber-600 dark:text-amber-400 font-medium">· Cross-ERP</span>
-                )}
-              </div>
-            </TooltipContent>
-          </Tooltip>
-
-          {isCrossErp && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span
-                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1 py-0.5 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 leading-none cursor-default"
-                  data-testid={`badge-cross-erp-${entity.id}`}
-                >
-                  <GitBranch className="h-2.5 w-2.5" />
-                  Cross-ERP
-                </span>
-              </TooltipTrigger>
-              <TooltipContent side="top" className="text-xs max-w-[200px]">
-                <p>This entity is on <strong>{entity.erpSystemId}</strong> but reports to a parent on <strong>{parentErp}</strong>. Hierarchy spans two ERP systems.</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </div>
+    <button
+      className="text-left group"
+      onClick={(e) => {
+        e.stopPropagation();
+        if (parentEntity) navigate(`/master-data/entities/${parentEntity.id}`);
+      }}
+      data-testid={`link-parent-${entity.id}`}
+    >
+      <span className="text-sm font-medium text-[#FA1468] group-hover:underline">
+        {parentCode}
+      </span>
+      {parentName && (
+        <span className="text-xs text-muted-foreground block leading-tight">{parentName}</span>
       )}
-
-      {childCount > 0 && (
-        <div className="flex items-center gap-1.5">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground leading-none">
-            {hasParent ? "Manages" : "Group Root"}
-          </span>
-          <div
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 text-xs font-medium leading-none"
-            data-testid={`badge-children-${entity.id}`}
-          >
-            <Users className="h-2.5 w-2.5" />
-            {childCount} {childCount === 1 ? "sub" : "subs"}
-          </div>
-        </div>
-      )}
-    </div>
+    </button>
   );
 }
 
@@ -293,14 +183,11 @@ interface AddEntityForm {
   entityName: string;
   legalName: string;
   tradingName: string;
-  entityType: EntityType | "";
   status: EntityStatus;
   erpSystemId: "SAP" | "Oracle" | "NetSuite" | "D365" | "Business Central" | "";
   country: string;
   currency: string;
-  groupCurrency: string;
   parentEntityCode: string;
-  groupName: string;
   companyRegistrationNumber: string;
   industry: string;
   street: string;
@@ -321,14 +208,11 @@ const EMPTY_FORM: AddEntityForm = {
   entityName: "",
   legalName: "",
   tradingName: "",
-  entityType: "",
   status: "Active",
   erpSystemId: "",
   country: "",
   currency: "",
-  groupCurrency: "USD",
   parentEntityCode: "",
-  groupName: "",
   companyRegistrationNumber: "",
   industry: "",
   street: "",
@@ -389,7 +273,6 @@ function AddEntityDialog({
     }
     if (!form.entityName.trim()) errs.entityName = "Entity name is required";
     if (!form.legalName.trim()) errs.legalName = "Legal name is required";
-    if (!form.entityType) errs.entityType = "Entity type is required";
     if (!form.erpSystemId) errs.erpSystemId = "ERP system is required";
     if (!form.country) errs.country = "Country is required";
     setErrors(errs);
@@ -414,15 +297,15 @@ function AddEntityDialog({
       countryCode: countryInfo.code,
       countryFlag: "",
       currency: form.currency || countryInfo.currency,
-      groupCurrency: form.groupCurrency || "USD",
-      entityType: form.entityType as EntityType,
+      groupCurrency: "USD",
+      entityType: "Legal Entity",
       status: form.status,
       parentEntityCode: form.parentEntityCode.trim() || null,
       parentEntityName: form.parentEntityCode.trim()
         ? allEntities.find(e => e.entityCode === form.parentEntityCode.trim())?.entityName || null
         : null,
       childEntities: [],
-      groupName: form.groupName.trim() || undefined,
+      groupName: undefined,
       companyRegistrationNumber: form.companyRegistrationNumber.trim(),
       industry: form.industry || "Other",
       address: {
@@ -495,7 +378,7 @@ function AddEntityDialog({
             Add Entity
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground">
-            Create a new company code, legal entity, or subsidiary. Fields marked <span className="text-[#FA1468]">*</span> are required.
+            Create a new entity for invoice processing. Fields marked <span className="text-[#FA1468]">*</span> are required.
           </DialogDescription>
         </DialogHeader>
 
@@ -515,16 +398,15 @@ function AddEntityDialog({
               />
             </FormField>
 
-            <FormField label="Entity Type" required error={errors.entityType}>
-              <Select value={form.entityType} onValueChange={v => set("entityType", v)}>
-                <SelectTrigger data-testid="select-entity-type">
-                  <SelectValue placeholder="Select type" />
+            <FormField label="Status">
+              <Select value={form.status} onValueChange={v => set("status", v as EntityStatus)}>
+                <SelectTrigger data-testid="select-status">
+                  <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Legal Entity">Legal Entity</SelectItem>
-                  <SelectItem value="Business Unit">Business Unit</SelectItem>
-                  <SelectItem value="Subsidiary">Subsidiary</SelectItem>
-                  <SelectItem value="Branch">Branch</SelectItem>
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Inactive">Inactive</SelectItem>
+                  <SelectItem value="Blocked">Blocked</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
@@ -559,62 +441,23 @@ function AddEntityDialog({
             </FormField>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Status">
-              <Select value={form.status} onValueChange={v => set("status", v as EntityStatus)}>
-                <SelectTrigger data-testid="select-status">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Active">Active</SelectItem>
-                  <SelectItem value="Inactive">Inactive</SelectItem>
-                  <SelectItem value="Blocked">Blocked</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
+          {/* ── ERP & Source ──────────────────────────────────────────────── */}
+          {sectionHeader("ERP / Source")}
 
-            <FormField label="Group Name">
-              <Input
-                placeholder="e.g. Acme Group"
-                value={form.groupName}
-                onChange={e => set("groupName", e.target.value)}
-                data-testid="input-group-name"
-              />
-            </FormField>
-          </div>
-
-          {/* ── ERP & Financial ───────────────────────────────────────────── */}
-          {sectionHeader("ERP & Financial")}
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="ERP System" required error={errors.erpSystemId}>
-              <Select value={form.erpSystemId} onValueChange={v => set("erpSystemId", v)}>
-                <SelectTrigger data-testid="select-erp-system">
-                  <SelectValue placeholder="Select ERP" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="SAP">SAP</SelectItem>
-                  <SelectItem value="Oracle">Oracle</SelectItem>
-                  <SelectItem value="NetSuite">NetSuite</SelectItem>
-                  <SelectItem value="D365">Microsoft D365</SelectItem>
-                  <SelectItem value="Business Central">Business Central</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
-
-            <FormField label="Group Currency">
-              <Select value={form.groupCurrency} onValueChange={v => set("groupCurrency", v)}>
-                <SelectTrigger data-testid="select-group-currency">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "SGD"].map(c => (
-                    <SelectItem key={c} value={c}>{c}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-          </div>
+          <FormField label="ERP System" required error={errors.erpSystemId}>
+            <Select value={form.erpSystemId} onValueChange={v => set("erpSystemId", v)}>
+              <SelectTrigger data-testid="select-erp-system">
+                <SelectValue placeholder="Select ERP" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="SAP">SAP</SelectItem>
+                <SelectItem value="Oracle">Oracle</SelectItem>
+                <SelectItem value="NetSuite">NetSuite</SelectItem>
+                <SelectItem value="D365">Microsoft D365</SelectItem>
+                <SelectItem value="Business Central">Business Central</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
 
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Payment Terms">
@@ -865,7 +708,6 @@ export default function EntitiesList() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [erpFilter, setErpFilter] = useState("all");
-  const [typeFilter, setTypeFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [syncing, setSyncing] = useState(false);
   const [lastSynced] = useState("2026-03-10T05:12:00Z");
@@ -880,11 +722,10 @@ export default function EntitiesList() {
         entity.entityCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
         entity.entityName.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesErp = erpFilter === "all" || entity.erpSystemId === erpFilter;
-      const matchesType = typeFilter === "all" || entity.entityType === typeFilter;
       const matchesStatus = statusFilter === "all" || entity.status === statusFilter;
-      return matchesSearch && matchesErp && matchesType && matchesStatus;
+      return matchesSearch && matchesErp && matchesStatus;
     });
-  }, [allEntities, searchQuery, erpFilter, typeFilter, statusFilter]);
+  }, [allEntities, searchQuery, erpFilter, statusFilter]);
 
   const syncAge = useMemo(() => {
     const diff = Date.now() - new Date(lastSynced).getTime();
@@ -987,18 +828,6 @@ export default function EntitiesList() {
             ))}
           </SelectContent>
         </Select>
-        <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-[160px]" data-testid="select-type-filter">
-            <SelectValue placeholder="All Types" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="Legal Entity">Legal Entity</SelectItem>
-            <SelectItem value="Business Unit">Business Unit</SelectItem>
-            <SelectItem value="Subsidiary">Subsidiary</SelectItem>
-            <SelectItem value="Branch">Branch</SelectItem>
-          </SelectContent>
-        </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[140px]" data-testid="select-status-filter">
             <SelectValue placeholder="All Statuses" />
@@ -1021,8 +850,7 @@ export default function EntitiesList() {
               <TableHead className="w-[100px]">ERP</TableHead>
               <TableHead>Country</TableHead>
               <TableHead className="w-[80px]">Currency</TableHead>
-              <TableHead className="w-[120px]">Type</TableHead>
-              <TableHead>Hierarchy</TableHead>
+              <TableHead>Parent Entity</TableHead>
               <TableHead className="w-[90px]">Status</TableHead>
               <TableHead className="w-[40px]" />
             </TableRow>
@@ -1030,7 +858,7 @@ export default function EntitiesList() {
           <TableBody>
             {filteredEntities.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="text-center py-12 text-muted-foreground">
+                <TableCell colSpan={8} className="text-center py-12 text-muted-foreground">
                   No entities match your filters.
                 </TableCell>
               </TableRow>
@@ -1069,10 +897,7 @@ export default function EntitiesList() {
                   </TableCell>
                   <TableCell className="font-mono text-sm">{entity.currency}</TableCell>
                   <TableCell>
-                    <TypePill type={entity.entityType} />
-                  </TableCell>
-                  <TableCell>
-                    <HierarchyCell entity={entity} allEntities={allEntities} />
+                    <ParentEntityCell entity={entity} allEntities={allEntities} />
                   </TableCell>
                   <TableCell>
                     <StatusPill status={entity.status} />
