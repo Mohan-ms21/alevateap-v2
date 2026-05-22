@@ -1,0 +1,263 @@
+Update Entity Management in Alevate AP v2.0 to improve how Payment Terms, Payment Methods, and Outgoing Payment Accounts are handled.
+
+Context:
+Alevate AP is ERP-agnostic and supports multiple ERPs. Entity Management represents the customer’s legal entities/company codes used for invoice processing, posting, validation, business rules, field settings, and supplier/entity assignments. Supplier payment configuration may vary by supplier and entity, so entity-level settings should define defaults and supported values, while supplier-level settings can use or override those defaults where applicable.
+
+Important: Keep this simple and practical. Do not over-engineer Entity Management. Do not add complex banking administration features. Focus only on the key payment fields required for AP invoice processing.
+
+1. Rename payment-related fields
+
+Across Add Entity modal, Entity Detail page, and Entity Financials tab, rename the fields as follows:
+
+- “Payment Terms” → “Default Payment Terms”
+- “Payment Method” / “Payment Methods” → “Supported Payment Methods”
+- “Outgoing Payment Account” → “Default Outgoing Payment Account”
+
+Use these labels consistently everywhere.
+
+2. Add supported payment terms
+
+Add a new field:
+
+Field label: Supported Payment Terms
+Type: Multi-select
+Source: Payment Terms master/reference data
+Examples:
+- NET15 — Net 15 Days
+- NET30 — Net 30 Days
+- NET45 — Net 45 Days
+- NET60 — Net 60 Days
+- 2/10 NET30
+- Immediate / Due on Receipt
+
+Behavior:
+- Entity can support multiple payment terms.
+- Entity must have one Default Payment Terms value.
+- Default Payment Terms must be one of the selected Supported Payment Terms.
+- If only one payment term is selected, auto-set it as the default.
+- If default is removed from supported list, show validation error: “Default Payment Terms must be included in Supported Payment Terms.”
+
+3. Update supported payment methods
+
+Supported Payment Methods should remain a multi-select field.
+
+Examples:
+- ACH
+- EFT
+- Wire
+- Check
+- SEPA
+- BACS
+- Faster Payments
+- GIRO
+
+Behavior:
+- Entity can support multiple payment methods.
+- At least one payment method is required.
+- Supplier/entity payment method should be validated against the entity’s supported payment methods.
+- If a supplier has a payment method that is not supported by the entity, show a warning badge in Supplier Entity Assignments: “Unsupported by entity.”
+
+4. Update Default Outgoing Payment Account behavior
+
+Change Default Outgoing Payment Account from a free-text field into a lookup/select field where possible.
+
+For now, the lookup can use mock/reference data from outgoing payment accounts.
+
+Display value example:
+- RBC CAD Operating Account
+- Bank of America USD Operating Account
+- DBS Singapore Operating Account
+
+Behavior:
+- Entity can have one Default Outgoing Payment Account.
+- The selected account should be active.
+- The account currency should match the entity’s local currency where possible.
+- If the account currency does not match local currency, show a warning but do not block save in prototype.
+- Do not ask for full bank account details in the Add Entity modal.
+
+5. Add “Outgoing Payment Accounts” section on Entity Detail > Financials tab
+
+In the Entity Detail page, under the Financials tab, add a new section below Payment Configuration called:
+
+Outgoing Payment Accounts
+
+Display as a table with the following columns:
+
+- Account Name
+- Bank Name
+- Currency
+- Masked Account Number
+- Supported Payment Methods
+- Default
+- Status
+- Source
+- Last Synced
+
+Example rows:
+
+Row 1:
+Account Name: RBC CAD Operating Account
+Bank Name: RBC Royal Bank
+Currency: CAD
+Masked Account Number: ****1234
+Supported Payment Methods: EFT, Wire, Check
+Default: Yes
+Status: Active
+Source: ERP
+Last Synced: Mar 10, 2026
+
+Row 2:
+Account Name: RBC USD Operating Account
+Bank Name: RBC Royal Bank
+Currency: USD
+Masked Account Number: ****9088
+Supported Payment Methods: Wire
+Default: No
+Status: Active
+Source: ERP
+Last Synced: Mar 10, 2026
+
+Rules:
+- Show masked account numbers only.
+- Do not expose full bank account numbers by default.
+- No full bank-account edit flow is needed for now.
+- For ERP-owned records, show “ERP-owned · Read only.”
+- For Alevate-created/manual records, allow future edit but do not build complex editing now.
+
+6. Update Payment Configuration section on Entity Detail > Financials
+
+Current section should show:
+
+Payment Configuration
+- Default Payment Terms
+- Supported Payment Terms
+- Supported Payment Methods
+- Default Outgoing Payment Account
+
+Example:
+Default Payment Terms: NET30 — Net 30 Days
+Supported Payment Terms: NET15, NET30, 2/10 NET30
+Supported Payment Methods: ACH, Wire, Check
+Default Outgoing Payment Account: RBC CAD Operating Account
+
+If there are multiple supported payment terms or methods, display them as compact chips or comma-separated values.
+
+7. Update Add Entity modal
+
+In the Add Entity modal, update the ERP / Source or Financial section to include:
+
+- ERP System: required single-select
+- Local Currency: required single-select
+- Default Payment Terms: required single-select
+- Supported Payment Terms: required multi-select
+- Supported Payment Methods: required multi-select
+- Default Outgoing Payment Account: optional lookup/select
+
+Behavior:
+- When user selects Default Payment Terms, auto-add it to Supported Payment Terms if not already selected.
+- If Supported Payment Terms is empty and user selects Default Payment Terms, populate Supported Payment Terms with that value.
+- Default Outgoing Payment Account should be a lookup/select, not a plain text field.
+- Do not add bank account number, routing number, IBAN, SWIFT, or other sensitive bank details in Add Entity modal.
+
+8. Update Supplier Master linkage
+
+Supplier page already has Entity Assignments. Keep the supplier-level values, but make them consistent with entity-level configuration.
+
+In Supplier > Overview > Entity Assignments table, keep or add these columns:
+
+- Entity Code
+- Entity Name
+- ERP
+- Default Payment Terms
+- Payment Method
+- Payment Block
+- Active
+- Role
+
+Behavior:
+- Supplier payment term can use entity default unless supplier/entity-specific term is available.
+- Supplier payment method must be one of the entity’s Supported Payment Methods.
+- If supplier/entity payment term is not included in the entity’s Supported Payment Terms, show warning badge: “Not supported by entity.”
+- If supplier/entity payment method is not included in entity’s Supported Payment Methods, show warning badge: “Not supported by entity.”
+- Do not block in prototype; just show warning.
+
+9. Validation rules
+
+Add lightweight validation:
+
+- Supported Payment Methods is required.
+- Default Payment Terms is required.
+- Supported Payment Terms is required.
+- Default Payment Terms must be included in Supported Payment Terms.
+- Default Outgoing Payment Account must be active if selected.
+- Default Outgoing Payment Account currency should match Local Currency; warning only for now.
+- Supplier/entity payment method should be included in entity Supported Payment Methods; warning only for now.
+- Supplier/entity payment term should be included in entity Supported Payment Terms; warning only for now.
+
+10. UX requirements
+
+- Keep the UI clean and not overcrowded.
+- Avoid adding too many payment fields to the main Overview tab.
+- Payment details should primarily live in Entity Detail > Financials.
+- Add Entity modal should stay simple.
+- Use masked account numbers only.
+- Use chips for multiple payment terms and methods where space allows.
+- Use tooltips for:
+  - Default Payment Terms
+  - Supported Payment Terms
+  - Supported Payment Methods
+  - Default Outgoing Payment Account
+
+Suggested tooltip text:
+
+Default Payment Terms:
+“The default payment term used for invoices under this entity unless overridden by supplier or invoice data.”
+
+Supported Payment Terms:
+“Payment terms allowed for this entity. Supplier-specific terms should be selected from this list.”
+
+Supported Payment Methods:
+“Payment methods supported by this entity for supplier payments.”
+
+Default Outgoing Payment Account:
+“The default buyer-side payment account used for this entity. Full account details are masked.”
+
+11. Sample mock data
+
+For CA01 — Acme Canada Ltd:
+- Local Currency: CAD
+- Default Payment Terms: NET30 — Net 30 Days
+- Supported Payment Terms: NET15, NET30, 2/10 NET30
+- Supported Payment Methods: EFT, Wire, Check
+- Default Outgoing Payment Account: RBC CAD Operating Account
+
+Outgoing Payment Accounts:
+1. RBC CAD Operating Account | RBC Royal Bank | CAD | ****1234 | EFT, Wire, Check | Default Yes | Active | ERP | Mar 10, 2026
+2. RBC USD Operating Account | RBC Royal Bank | USD | ****9088 | Wire | Default No | Active | ERP | Mar 10, 2026
+
+For US01 — Acme Corp US HQ:
+- Local Currency: USD
+- Default Payment Terms: NET30 — Net 30 Days
+- Supported Payment Terms: NET30, NET45, Immediate
+- Supported Payment Methods: ACH, Wire, Check
+- Default Outgoing Payment Account: Bank of America USD Operating Account
+
+For SG01 — Acme Singapore Pte Ltd:
+- Local Currency: SGD
+- Default Payment Terms: NET45
+- Supported Payment Terms: NET30, NET45
+- Supported Payment Methods: Wire, GIRO
+- Default Outgoing Payment Account: DBS Singapore Operating Account
+
+12. Acceptance criteria
+
+- Add Entity modal uses the new field names and correct field types.
+- Payment Terms is no longer shown as a single vague field; it is split into Default Payment Terms and Supported Payment Terms.
+- Payment Methods is shown as Supported Payment Methods and supports multiple selections.
+- Outgoing Payment Account is renamed to Default Outgoing Payment Account.
+- Entity Financials tab shows Payment Configuration and Outgoing Payment Accounts sections.
+- Outgoing Payment Accounts table uses masked account numbers only.
+- Supplier Entity Assignments remain aligned with entity payment settings.
+- Invalid/default mismatch scenarios show warnings or validation messages.
+- No full banking administration workflow is added.
+- UI remains clean, simple, and aligned with existing Alevate AP design.

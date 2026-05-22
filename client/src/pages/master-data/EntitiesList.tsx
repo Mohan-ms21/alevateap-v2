@@ -64,7 +64,28 @@ const COUNTRY_MAP: Record<string, { code: string; currency: string }> = {
   "United States": { code: "US", currency: "USD" },
 };
 
-const PAYMENT_METHOD_OPTIONS = ["ACH", "WIRE", "SEPA", "CHECK", "EFT", "BACS", "FASTER_PAYMENTS", "BankTransfer"];
+const PAYMENT_METHOD_OPTIONS = ["ACH", "EFT", "Wire", "Check", "SEPA", "BACS", "Faster Payments", "GIRO"];
+
+const PAYMENT_TERMS_OPTIONS = [
+  "NET15 — Net 15 Days",
+  "NET30 — Net 30 Days",
+  "NET45 — Net 45 Days",
+  "NET60 — Net 60 Days",
+  "2/10 NET30",
+  "Immediate — Due on Receipt",
+];
+
+const MOCK_OUTGOING_PAYMENT_ACCOUNTS = [
+  "Bank of America USD Operating Account",
+  "JPMorgan Chase Operating Account",
+  "Citibank Operating Account",
+  "RBC CAD Operating Account",
+  "RBC USD Operating Account",
+  "Deutsche Bank Frankfurt Operating Account",
+  "Barclays London Operating Account",
+  "DBS Singapore Operating Account",
+  "HSBC Operating Account",
+];
 
 const INDUSTRY_OPTIONS = [
   "Technology", "Manufacturing", "Financial Services", "Healthcare", "Retail",
@@ -198,9 +219,10 @@ interface AddEntityForm {
   taxIdType: string;
   taxId: string;
   vatRegistrationNumber: string;
-  outgoingPaymentAccount: string;
-  paymentMethods: string[];
-  paymentTerms: string;
+  defaultPaymentTerms: string;
+  supportedPaymentTerms: string[];
+  supportedPaymentMethods: string[];
+  defaultOutgoingPaymentAccount: string;
 }
 
 const EMPTY_FORM: AddEntityForm = {
@@ -223,9 +245,10 @@ const EMPTY_FORM: AddEntityForm = {
   taxIdType: "",
   taxId: "",
   vatRegistrationNumber: "",
-  outgoingPaymentAccount: "",
-  paymentMethods: [],
-  paymentTerms: "",
+  defaultPaymentTerms: "",
+  supportedPaymentTerms: [],
+  supportedPaymentMethods: [],
+  defaultOutgoingPaymentAccount: "",
 };
 
 function AddEntityDialog({
@@ -256,13 +279,24 @@ function AddEntityDialog({
     }
   };
 
-  const togglePaymentMethod = (method: string) => {
+  const toggleSupportedPaymentMethod = (method: string) => {
     setForm(prev => ({
       ...prev,
-      paymentMethods: prev.paymentMethods.includes(method)
-        ? prev.paymentMethods.filter(m => m !== method)
-        : [...prev.paymentMethods, method],
+      supportedPaymentMethods: prev.supportedPaymentMethods.includes(method)
+        ? prev.supportedPaymentMethods.filter(m => m !== method)
+        : [...prev.supportedPaymentMethods, method],
     }));
+  };
+
+  const toggleSupportedPaymentTerm = (term: string) => {
+    setForm(prev => {
+      const isSelected = prev.supportedPaymentTerms.includes(term);
+      const newTerms = isSelected
+        ? prev.supportedPaymentTerms.filter(t => t !== term)
+        : [...prev.supportedPaymentTerms, term];
+      const newDefault = isSelected && prev.defaultPaymentTerms === term ? "" : prev.defaultPaymentTerms;
+      return { ...prev, supportedPaymentTerms: newTerms, defaultPaymentTerms: newDefault };
+    });
   };
 
   const validate = (): boolean => {
@@ -275,6 +309,12 @@ function AddEntityDialog({
     if (!form.legalName.trim()) errs.legalName = "Legal name is required";
     if (!form.erpSystemId) errs.erpSystemId = "ERP system is required";
     if (!form.country) errs.country = "Country is required";
+    if (!form.defaultPaymentTerms) errs.defaultPaymentTerms = "Default payment terms is required";
+    if (form.supportedPaymentTerms.length === 0) errs.supportedPaymentTerms = "Select at least one supported payment term";
+    if (form.defaultPaymentTerms && !form.supportedPaymentTerms.includes(form.defaultPaymentTerms)) {
+      errs.defaultPaymentTerms = "Default Payment Terms must be included in Supported Payment Terms";
+    }
+    if (form.supportedPaymentMethods.length === 0) errs.supportedPaymentMethods = "Select at least one payment method";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -321,9 +361,11 @@ function AddEntityDialog({
       taxId: form.taxId.trim(),
       vatRegistrationNumber: form.vatRegistrationNumber.trim() || null,
       additionalVatRegistrations: [],
-      outgoingPaymentAccount: form.outgoingPaymentAccount.trim(),
-      paymentMethods: form.paymentMethods,
-      paymentTerms: form.paymentTerms || "NET30 — Net 30 Days",
+      defaultPaymentTerms: form.defaultPaymentTerms || "NET30 \u2014 Net 30 Days",
+      supportedPaymentTerms: form.supportedPaymentTerms,
+      supportedPaymentMethods: form.supportedPaymentMethods,
+      defaultOutgoingPaymentAccount: form.defaultOutgoingPaymentAccount,
+      outgoingPaymentAccounts: [],
       invoicesYtd: 0,
       spendYtd: 0,
       openPOs: 0,
@@ -459,46 +501,69 @@ function AddEntityDialog({
             </Select>
           </FormField>
 
-          <div className="grid grid-cols-2 gap-4">
-            <FormField label="Payment Terms">
-              <Select value={form.paymentTerms} onValueChange={v => set("paymentTerms", v)}>
-                <SelectTrigger data-testid="select-payment-terms">
-                  <SelectValue placeholder="Select terms" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="NET15 — Net 15 Days">NET15 — Net 15 Days</SelectItem>
-                  <SelectItem value="NET30 — Net 30 Days">NET30 — Net 30 Days</SelectItem>
-                  <SelectItem value="NET45 — Net 45 Days">NET45 — Net 45 Days</SelectItem>
-                  <SelectItem value="NET60 — Net 60 Days">NET60 — Net 60 Days</SelectItem>
-                  <SelectItem value="NET90 — Net 90 Days">NET90 — Net 90 Days</SelectItem>
-                  <SelectItem value="2/10 NET30 — 2% Discount if Paid Within 10 Days">2/10 NET30</SelectItem>
-                  <SelectItem value="IMMEDIATE — Due on Receipt">Immediate / Due on Receipt</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
+          {/* ── Payment Configuration ──────────────────────────────────── */}
+          {sectionHeader("Payment Configuration")}
 
-            <FormField label="Outgoing Payment Account">
-              <Input
-                placeholder="e.g. Citibank N.A."
-                value={form.outgoingPaymentAccount}
-                onChange={e => set("outgoingPaymentAccount", e.target.value)}
-                data-testid="input-payment-account"
-              />
-            </FormField>
-          </div>
+          <FormField label="Supported Payment Terms" required error={errors.supportedPaymentTerms as string}>
+            <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
+              {PAYMENT_TERMS_OPTIONS.map(term => (
+                <label key={term} className="flex items-center gap-2 cursor-pointer" data-testid={`checkbox-pt-${term.replace(/\s+/g, "-").toLowerCase()}`}>
+                  <Checkbox
+                    checked={form.supportedPaymentTerms.includes(term)}
+                    onCheckedChange={() => toggleSupportedPaymentTerm(term)}
+                  />
+                  <span className="text-sm">{term}</span>
+                </label>
+              ))}
+            </div>
+          </FormField>
 
-          <FormField label="Payment Methods">
+          <FormField label="Default Payment Terms" required error={errors.defaultPaymentTerms}>
+            <Select
+              value={form.defaultPaymentTerms}
+              onValueChange={v => {
+                set("defaultPaymentTerms", v);
+                if (!form.supportedPaymentTerms.includes(v)) {
+                  setForm(prev => ({ ...prev, defaultPaymentTerms: v, supportedPaymentTerms: [...prev.supportedPaymentTerms, v] }));
+                }
+              }}
+            >
+              <SelectTrigger data-testid="select-default-payment-terms">
+                <SelectValue placeholder="Select default terms" />
+              </SelectTrigger>
+              <SelectContent>
+                {(form.supportedPaymentTerms.length > 0 ? form.supportedPaymentTerms : PAYMENT_TERMS_OPTIONS).map(term => (
+                  <SelectItem key={term} value={term}>{term}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <FormField label="Supported Payment Methods" required error={errors.supportedPaymentMethods as string}>
             <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
               {PAYMENT_METHOD_OPTIONS.map(method => (
-                <label key={method} className="flex items-center gap-2 cursor-pointer" data-testid={`checkbox-pm-${method.toLowerCase()}`}>
+                <label key={method} className="flex items-center gap-2 cursor-pointer" data-testid={`checkbox-pm-${method.replace(/\s+/g, "-").toLowerCase()}`}>
                   <Checkbox
-                    checked={form.paymentMethods.includes(method)}
-                    onCheckedChange={() => togglePaymentMethod(method)}
+                    checked={form.supportedPaymentMethods.includes(method)}
+                    onCheckedChange={() => toggleSupportedPaymentMethod(method)}
                   />
                   <span className="text-sm">{method}</span>
                 </label>
               ))}
             </div>
+          </FormField>
+
+          <FormField label="Default Outgoing Payment Account">
+            <Select value={form.defaultOutgoingPaymentAccount} onValueChange={v => set("defaultOutgoingPaymentAccount", v)}>
+              <SelectTrigger data-testid="select-payment-account">
+                <SelectValue placeholder="Select account (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {MOCK_OUTGOING_PAYMENT_ACCOUNTS.map(acc => (
+                  <SelectItem key={acc} value={acc}>{acc}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </FormField>
 
           {/* ── Location ─────────────────────────────────────────────────── */}

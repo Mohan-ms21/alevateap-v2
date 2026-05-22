@@ -880,6 +880,19 @@ export interface ActivityEvent {
   detail: string;
 }
 
+export interface OutgoingPaymentAccount {
+  id: string;
+  accountName: string;
+  bankName: string;
+  currency: string;
+  maskedAccountNumber: string;
+  supportedPaymentMethods: string[];
+  isDefault: boolean;
+  status: "Active" | "Inactive";
+  source: "ERP" | "Manual";
+  lastSynced: string;
+}
+
 export interface Entity {
   id: string;
   entityCode: string;
@@ -905,9 +918,11 @@ export interface Entity {
   taxId: string;
   vatRegistrationNumber: string | null;
   additionalVatRegistrations: AdditionalVATRegistration[];
-  outgoingPaymentAccount: string;
-  paymentMethods: string[];
-  paymentTerms: string;
+  defaultPaymentTerms: string;
+  supportedPaymentTerms: string[];
+  supportedPaymentMethods: string[];
+  defaultOutgoingPaymentAccount: string;
+  outgoingPaymentAccounts: OutgoingPaymentAccount[];
   invoicesYtd: number;
   spendYtd: number;
   openPOs: number;
@@ -966,9 +981,14 @@ export const mockEntities: Entity[] = [
     taxId: "123456789RT",
     vatRegistrationNumber: "123456789RT",
     additionalVatRegistrations: [],
-    outgoingPaymentAccount: "RBC Royal Bank",
-    paymentMethods: ["ACH", "WIRE"],
-    paymentTerms: "NET30 \u2014 Net 30 Days",
+    defaultPaymentTerms: "NET30 \u2014 Net 30 Days",
+    supportedPaymentTerms: ["NET15 \u2014 Net 15 Days", "NET30 \u2014 Net 30 Days", "2/10 NET30"],
+    supportedPaymentMethods: ["EFT", "Wire", "Check"],
+    defaultOutgoingPaymentAccount: "RBC CAD Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "ca01-rbc-cad", accountName: "RBC CAD Operating Account", bankName: "RBC Royal Bank", currency: "CAD", maskedAccountNumber: "****1234", supportedPaymentMethods: ["EFT", "Wire", "Check"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+      { id: "ca01-rbc-usd", accountName: "RBC USD Operating Account", bankName: "RBC Royal Bank", currency: "USD", maskedAccountNumber: "****9088", supportedPaymentMethods: ["Wire"], isDefault: false, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 312,
     spendYtd: 1200000,
     openPOs: 22,
@@ -1009,9 +1029,13 @@ export const mockEntities: Entity[] = [
       { country: "United Kingdom", countryCode: "GB", countryFlag: "\u{1F1EC}\u{1F1E7}", vatNumber: "GB123456789", source: "erp", status: "Active" },
       { country: "France", countryCode: "FR", countryFlag: "\u{1F1EB}\u{1F1F7}", vatNumber: "FR12345678901", source: "alevate", status: "Active" },
     ],
-    outgoingPaymentAccount: "Deutsche Bank Frankfurt",
-    paymentMethods: ["SEPA", "WIRE"],
-    paymentTerms: "NET30 \u2014 Net 30 Days",
+    defaultPaymentTerms: "NET30 \u2014 Net 30 Days",
+    supportedPaymentTerms: ["NET30 \u2014 Net 30 Days", "NET45 \u2014 Net 45 Days"],
+    supportedPaymentMethods: ["SEPA", "Wire"],
+    defaultOutgoingPaymentAccount: "Deutsche Bank Frankfurt Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "de01-db-eur", accountName: "Deutsche Bank Frankfurt Operating Account", bankName: "Deutsche Bank", currency: "EUR", maskedAccountNumber: "****2211", supportedPaymentMethods: ["SEPA", "Wire"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 489,
     spendYtd: 2100000,
     openPOs: 34,
@@ -1054,9 +1078,13 @@ export const mockEntities: Entity[] = [
     taxId: "201234567K",
     vatRegistrationNumber: "M90370395P",
     additionalVatRegistrations: [],
-    outgoingPaymentAccount: "DBS Bank Singapore",
-    paymentMethods: ["WIRE", "GIRO"],
-    paymentTerms: "NET45",
+    defaultPaymentTerms: "NET45 \u2014 Net 45 Days",
+    supportedPaymentTerms: ["NET30 \u2014 Net 30 Days", "NET45 \u2014 Net 45 Days"],
+    supportedPaymentMethods: ["Wire", "GIRO"],
+    defaultOutgoingPaymentAccount: "DBS Singapore Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "sg01-dbs-sgd", accountName: "DBS Singapore Operating Account", bankName: "DBS Bank", currency: "SGD", maskedAccountNumber: "****3456", supportedPaymentMethods: ["Wire", "GIRO"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 198,
     spendYtd: 650000,
     openPOs: 18,
@@ -1093,9 +1121,13 @@ export const mockEntities: Entity[] = [
     taxId: "1234567890",
     vatRegistrationNumber: "GB123456789",
     additionalVatRegistrations: [],
-    outgoingPaymentAccount: "Barclays London",
-    paymentMethods: ["BACS", "CHAPS", "WIRE"],
-    paymentTerms: "NET30",
+    defaultPaymentTerms: "NET30 \u2014 Net 30 Days",
+    supportedPaymentTerms: ["NET30 \u2014 Net 30 Days", "NET45 \u2014 Net 45 Days"],
+    supportedPaymentMethods: ["BACS", "CHAPS", "Wire"],
+    defaultOutgoingPaymentAccount: "Barclays London Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "uk01o-barclays-gbp", accountName: "Barclays London Operating Account", bankName: "Barclays", currency: "GBP", maskedAccountNumber: "****7766", supportedPaymentMethods: ["BACS", "CHAPS", "Wire"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 276,
     spendYtd: 980000,
     openPOs: 31,
@@ -1130,9 +1162,13 @@ export const mockEntities: Entity[] = [
     taxId: "1234567890",
     vatRegistrationNumber: "GB123456789",
     additionalVatRegistrations: [],
-    outgoingPaymentAccount: "Barclays London",
-    paymentMethods: ["BACS", "CHAPS", "WIRE"],
-    paymentTerms: "NET30",
+    defaultPaymentTerms: "NET30 \u2014 Net 30 Days",
+    supportedPaymentTerms: ["NET30 \u2014 Net 30 Days"],
+    supportedPaymentMethods: ["BACS", "Wire"],
+    defaultOutgoingPaymentAccount: "Barclays London Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "uk01s-barclays-gbp", accountName: "Barclays London Operating Account", bankName: "Barclays", currency: "GBP", maskedAccountNumber: "****7766", supportedPaymentMethods: ["BACS", "Wire"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 156,
     spendYtd: 540000,
     openPOs: 19,
@@ -1168,9 +1204,13 @@ export const mockEntities: Entity[] = [
     taxId: "12-3456789",
     vatRegistrationNumber: null,
     additionalVatRegistrations: [],
-    outgoingPaymentAccount: "Bank of America",
-    paymentMethods: ["ACH", "WIRE", "CHECK"],
-    paymentTerms: "NET30",
+    defaultPaymentTerms: "NET30 \u2014 Net 30 Days",
+    supportedPaymentTerms: ["NET30 \u2014 Net 30 Days", "NET45 \u2014 Net 45 Days", "Immediate \u2014 Due on Receipt"],
+    supportedPaymentMethods: ["ACH", "Wire", "Check"],
+    defaultOutgoingPaymentAccount: "Bank of America USD Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "us01-boa-usd", accountName: "Bank of America USD Operating Account", bankName: "Bank of America", currency: "USD", maskedAccountNumber: "****5678", supportedPaymentMethods: ["ACH", "Wire", "Check"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 687,
     spendYtd: 3800000,
     openPOs: 72,
@@ -1209,9 +1249,13 @@ export const mockEntities: Entity[] = [
     taxId: "12-3456790",
     vatRegistrationNumber: null,
     additionalVatRegistrations: [],
-    outgoingPaymentAccount: "JPMorgan Chase",
-    paymentMethods: ["ACH", "WIRE"],
-    paymentTerms: "NET30",
+    defaultPaymentTerms: "NET30 \u2014 Net 30 Days",
+    supportedPaymentTerms: ["NET30 \u2014 Net 30 Days", "NET45 \u2014 Net 45 Days"],
+    supportedPaymentMethods: ["ACH", "Wire"],
+    defaultOutgoingPaymentAccount: "JPMorgan Chase Operating Account",
+    outgoingPaymentAccounts: [
+      { id: "us02-jpm-usd", accountName: "JPMorgan Chase Operating Account", bankName: "JPMorgan Chase", currency: "USD", maskedAccountNumber: "****4321", supportedPaymentMethods: ["ACH", "Wire"], isDefault: true, status: "Active", source: "ERP", lastSynced: "2026-03-10T05:12:00Z" },
+    ],
     invoicesYtd: 324,
     spendYtd: 1100000,
     openPOs: 28,

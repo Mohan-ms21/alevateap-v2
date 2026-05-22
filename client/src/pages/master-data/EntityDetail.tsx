@@ -14,6 +14,9 @@ import {
   Tooltip, TooltipContent, TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@/components/ui/table";
+import {
   Building2, ChevronLeft, ChevronRight, Copy, Camera, X, Plus,
   MapPin, Eye, EyeOff, Lock, Pencil, Trash2, ExternalLink, FileText,
   ShoppingCart,
@@ -22,7 +25,7 @@ import {
   mockEntities, ENTITY_TYPE_COLORS, ENTITY_STATUS_COLORS, ERP_BADGE_COLORS, formatCurrencyValue, formatNumber,
 } from "@/data/masterDataMockData";
 import type {
-  Entity, EntityType, EntityStatus, APContact, InternalNote, AdditionalVATRegistration, ActivityEvent,
+  Entity, EntityType, EntityStatus, APContact, InternalNote, AdditionalVATRegistration, ActivityEvent, OutgoingPaymentAccount,
 } from "@/data/masterDataMockData";
 import { useToast } from "@/hooks/use-toast";
 
@@ -812,9 +815,81 @@ export default function EntityDetail() {
                   <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> ERP-owned · Read only</span>
                 </CardHeader>
                 <CardContent className="pt-0">
-                  <DetailField label="Outgoing Payment Account">{entity.outgoingPaymentAccount}</DetailField>
-                  <DetailField label="Payment Methods">{entity.paymentMethods.join(", ")}</DetailField>
-                  <DetailField label="Payment Terms">{entity.paymentTerms}</DetailField>
+                  <DetailField label="Default Payment Terms">{entity.defaultPaymentTerms}</DetailField>
+                  <DetailField label="Supported Payment Terms">
+                    <div className="flex flex-wrap gap-1 justify-end">
+                      {entity.supportedPaymentTerms.map(t => (
+                        <Badge key={t} variant="secondary" className="no-default-hover-elevate no-default-active-elevate text-xs font-normal">{t}</Badge>
+                      ))}
+                    </div>
+                  </DetailField>
+                  <DetailField label="Supported Payment Methods">
+                    <div className="flex flex-wrap gap-1 justify-end">
+                      {entity.supportedPaymentMethods.map(m => (
+                        <Badge key={m} variant="secondary" className="no-default-hover-elevate no-default-active-elevate text-xs font-normal">{m}</Badge>
+                      ))}
+                    </div>
+                  </DetailField>
+                  <DetailField label="Default Outgoing Payment Account">{entity.defaultOutgoingPaymentAccount}</DetailField>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
+                  <CardTitle className="text-base">Outgoing Payment Accounts</CardTitle>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1"><Lock className="h-3 w-3" /> ERP-owned · Read only</span>
+                </CardHeader>
+                <CardContent className="pt-0 px-0">
+                  {entity.outgoingPaymentAccounts.length === 0 ? (
+                    <p className="text-sm text-muted-foreground px-6 py-4">No outgoing payment accounts configured.</p>
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Account Name</TableHead>
+                          <TableHead>Bank Name</TableHead>
+                          <TableHead className="w-[60px]">Currency</TableHead>
+                          <TableHead className="w-[110px]">Account No.</TableHead>
+                          <TableHead>Payment Methods</TableHead>
+                          <TableHead className="w-[70px]">Default</TableHead>
+                          <TableHead className="w-[70px]">Status</TableHead>
+                          <TableHead className="w-[60px]">Source</TableHead>
+                          <TableHead className="w-[100px]">Last Synced</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {entity.outgoingPaymentAccounts.map((acct: OutgoingPaymentAccount) => (
+                          <TableRow key={acct.id}>
+                            <TableCell className="font-medium text-sm">{acct.accountName}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{acct.bankName}</TableCell>
+                            <TableCell className="text-sm font-mono">{acct.currency}</TableCell>
+                            <TableCell className="text-sm font-mono">{acct.maskedAccountNumber}</TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap gap-1">
+                                {acct.supportedPaymentMethods.map(m => (
+                                  <Badge key={m} variant="secondary" className="no-default-hover-elevate no-default-active-elevate text-xs font-normal">{m}</Badge>
+                                ))}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {acct.isDefault ? (
+                                <Badge className="no-default-hover-elevate no-default-active-elevate border-0 text-xs" style={{ backgroundColor: "#DCFCE7", color: "#16A34A" }}>Yes</Badge>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">No</span>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <Badge className="no-default-hover-elevate no-default-active-elevate border-0 text-xs" style={{ backgroundColor: acct.status === "Active" ? "#DCFCE7" : "#F3F4F6", color: acct.status === "Active" ? "#16A34A" : "#6B7280" }}>
+                                {acct.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{acct.source}</TableCell>
+                            <TableCell className="text-xs text-muted-foreground">{formatSyncTime(acct.lastSynced)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
                 </CardContent>
               </Card>
 
