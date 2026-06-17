@@ -128,6 +128,12 @@ export interface Exception {
   duplicateMatch?: DuplicateMatch;
   problematicValue?: string;
   invoiceDate?: string;
+  taskOwner?: string | null;
+  taskOwnerRole?: string | null;
+  severity?: "low" | "medium" | "high" | "critical";
+  resolutionStatus?: "open" | "in_progress" | "waiting" | "resolved" | "blocked" | "escalated";
+  blocks?: string;
+  blockedBy?: string;
 }
 
 const AVAILABLE_ASSIGNEES = [
@@ -224,7 +230,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   vendor: { label: "Supplier", type: "text" },
   type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Logic Error", "Period Closed", "Vendor Blocked", "Account Locked", "Awaiting GR"] },
   status: { label: "Status", type: "select", options: ["Needs Review", "Exception", "Posting Error"] },
-  assignedTo: { label: "Assigned To", type: "text" },
+  assignedTo: { label: "Task Owner", type: "text" },
   amount: { label: "Amount", type: "number" },
   dueDate: { label: "Due Date", type: "text" },
 };
@@ -245,7 +251,7 @@ const GROUP_BY_OPTIONS = [
   { id: "vendor", label: "Supplier", field: "vendor" },
   { id: "type", label: "Issue Type", field: "type" },
   { id: "status", label: "Status", field: "status" },
-  { id: "assignedTo", label: "Assignee", field: "assignedTo" },
+  { id: "assignedTo", label: "Task Owner", field: "assignedTo" },
 ] as const;
 
 export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
@@ -828,7 +834,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             data-testid="header-assigned-to"
           >
-            Assigned To
+            Task Owner
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -859,20 +865,46 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
               </div>
             );
           }
-          const isAI = assignee.toLowerCase().includes("ai agent");
+          const displayOwner = row.original.taskOwner ?? assignee;
+          const ownerRole = row.original.taskOwnerRole ?? null;
+          const resolutionStatus = row.original.resolutionStatus;
+          const blocks = row.original.blocks;
+          const blockedBy = row.original.blockedBy;
+          const isAI = displayOwner.toLowerCase().includes("ai agent");
+
+          const statusColors: Record<string, string> = {
+            in_progress: "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800",
+            waiting: "text-muted-foreground bg-muted border-border",
+            blocked: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800",
+            escalated: "text-destructive bg-destructive/10 border-destructive/30",
+            resolved: "text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800",
+          };
+
           return (
-            <div className="flex items-center gap-1.5">
-              {isAI && <Bot className="h-3.5 w-3.5 text-muted-foreground" />}
-              <span className="text-sm">{assignee}</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={(e) => { e.stopPropagation(); handleReassignClick(row.original.id); }}
-                data-testid={`button-reassign-${row.original.id}`}
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-              </Button>
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5">
+                {isAI && <Bot className="h-3.5 w-3.5 text-muted-foreground" />}
+                <span className="text-sm">{displayOwner}</span>
+                {ownerRole && <span className="text-xs text-muted-foreground">· {ownerRole}</span>}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => { e.stopPropagation(); handleReassignClick(row.original.id); }}
+                  data-testid={`button-reassign-${row.original.id}`}
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              {(resolutionStatus && resolutionStatus !== "open") && (
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${statusColors[resolutionStatus] ?? ""}`}>
+                    {resolutionStatus === "in_progress" ? "In Progress" : resolutionStatus.charAt(0).toUpperCase() + resolutionStatus.slice(1)}
+                  </span>
+                  {blockedBy && <span className="text-[10px] text-muted-foreground">waiting on {blockedBy}</span>}
+                  {blocks && <span className="text-[10px] text-amber-700 dark:text-amber-400">blocks {blocks}</span>}
+                </div>
+              )}
             </div>
           );
         },

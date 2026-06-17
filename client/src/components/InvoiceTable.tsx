@@ -161,7 +161,7 @@ const DEFAULT_EXPORT_COLUMNS: ExportColumn[] = [
   { key: "vendor", label: "Supplier", checked: true },
   { key: "date", label: "Date", checked: true },
   { key: "dueDate", label: "Due Date", checked: true },
-  { key: "assignee", label: "Assignee", checked: true },
+  { key: "assignee", label: "Case Owner", checked: true },
   { key: "currency", label: "Currency", checked: true },
   { key: "amount", label: "Amount", checked: true },
   { key: "status", label: "Status", checked: true },
@@ -271,6 +271,13 @@ export interface Invoice {
   lineDescriptions?: string[];
   glAccount?: string;
   costCenter?: string;
+  taskOwners?: Array<{
+    exceptionType: string;
+    ownerName: string;
+    ownerRole: string;
+    resolutionStatus: "open" | "in_progress" | "waiting" | "resolved" | "blocked" | "escalated";
+    waitingOn?: string;
+  }>;
 }
 
 interface SavedView {
@@ -366,7 +373,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
   amount: { label: "Amount", type: "number" },
   status: { label: "Status", type: "select", options: ["pending", "matched", "exception", "approved", "posted", "rejected"] },
   docType: { label: "Doc Type", type: "select", options: ["Invoice", "Credit Note", "Debit Note", "Self-Billing"] },
-  assignee: { label: "Assignee", type: "text" },
+  assignee: { label: "Case Owner", type: "text" },
   aiConfidence: { label: "AI Confidence", type: "number" },
   companyCode: { label: "Buyer", type: "text" },
   currency: { label: "Currency", type: "text" },
@@ -981,7 +988,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             data-testid="header-assignee"
           >
-            Assignee
+            Case Owner
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -993,21 +1000,87 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         ),
         cell: ({ row }) => {
           const assignee = row.original.assignee;
+          const taskOwners = row.original.taskOwners;
+          const hasTaskOwners = taskOwners && taskOwners.length > 0;
+
+          if (!hasTaskOwners) {
+            return (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-2 cursor-default" data-testid={`assignee-${row.original.id}`}>
+                    <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium">
+                      {assignee.name.split(" ").map(n => n[0]).join("")}
+                    </div>
+                    <span className="text-sm">{assignee.name}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="font-medium">{assignee.name}</p>
+                  <p className="text-xs text-muted-foreground">{assignee.role}</p>
+                </TooltipContent>
+              </Tooltip>
+            );
+          }
+
+          const waitingOwners = taskOwners.filter(t => t.resolutionStatus === "waiting");
+          const activeOwners = taskOwners.filter(t => t.resolutionStatus !== "waiting" && t.resolutionStatus !== "resolved");
+
           return (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div className="flex items-center gap-2 cursor-default" data-testid={`assignee-${row.original.id}`}>
-                  <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium">
+            <Popover>
+              <PopoverTrigger asChild>
+                <div className="flex items-center gap-2 cursor-pointer" data-testid={`assignee-${row.original.id}`}>
+                  <div className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-xs font-medium flex-shrink-0">
                     {assignee.name.split(" ").map(n => n[0]).join("")}
                   </div>
-                  <span className="text-sm">{assignee.name}</span>
+                  <div>
+                    <span className="text-sm block leading-tight">{assignee.name}</span>
+                    <span className="text-xs text-muted-foreground">+{taskOwners.length} task owner{taskOwners.length !== 1 ? "s" : ""}</span>
+                  </div>
                 </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="font-medium">{assignee.name}</p>
-                <p className="text-xs text-muted-foreground">{assignee.role}</p>
-              </TooltipContent>
-            </Tooltip>
+              </PopoverTrigger>
+              <PopoverContent className="w-72 p-3" align="start" onClick={e => e.stopPropagation()}>
+                <div className="space-y-3">
+                  <div>
+                    <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5">Case Owner</p>
+                    <div className="flex items-center gap-2">
+                      <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-xs font-medium flex-shrink-0">
+                        {assignee.name.split(" ").map(n => n[0]).join("")}
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium leading-tight">{assignee.name}</p>
+                        <p className="text-xs text-muted-foreground">{assignee.role}</p>
+                      </div>
+                    </div>
+                  </div>
+                  {activeOwners.length > 0 && (
+                    <div>
+                      <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5">Active Task Owners</p>
+                      <div className="space-y-1.5">
+                        {activeOwners.map((t, i) => (
+                          <div key={i} className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground truncate">{t.exceptionType}</span>
+                            <span className="text-xs font-medium text-foreground flex-shrink-0">{t.ownerRole}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {waitingOwners.length > 0 && (
+                    <div>
+                      <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1.5">Waiting</p>
+                      <div className="space-y-1.5">
+                        {waitingOwners.map((t, i) => (
+                          <div key={i} className="flex items-center justify-between gap-2">
+                            <span className="text-xs text-muted-foreground truncate">{t.exceptionType}</span>
+                            <span className="text-xs text-muted-foreground flex-shrink-0">waiting on {t.waitingOn}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
           );
         },
         sortingFn: (rowA, rowB) => {

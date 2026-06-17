@@ -10,6 +10,33 @@ export default function Invoices() {
   
   const mockInvoices: Invoice[] = [
     {
+      id: "inv789",
+      invoiceNumber: "INV-789",
+      vendor: "Acme Supplies",
+      date: "Jun 10, 2026",
+      dueDate: "Jun 24, 2026",
+      dueDays: 7,
+      amount: "$28,450.00",
+      amountRaw: 28450,
+      status: "Needs Review",
+      statusContext: "Multiple Exceptions",
+      aiConfidence: 67,
+      docType: "Invoice",
+      assignee: { name: "Emily Rodriguez", role: "AP Specialist" },
+      companyCode: "US01",
+      currency: "USD",
+      poNumber: "PO-2026-0042",
+      lineDescriptions: ["Industrial equipment - batch A", "Installation service", "Extended warranty - 2yr"],
+      glAccount: "5200-Plant & Equipment",
+      costCenter: "CC-7000 Production",
+      taskOwners: [
+        { exceptionType: "Missing GR", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "in_progress" },
+        { exceptionType: "Quantity Variance", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "waiting", waitingOn: "Missing GR" },
+        { exceptionType: "Missing Cost Center", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open" },
+        { exceptionType: "Tax Variance", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open" },
+      ],
+    },
+    {
       id: "3",
       invoiceNumber: "INV-2024-0893",
       vendor: "Consulting Partners LLC",

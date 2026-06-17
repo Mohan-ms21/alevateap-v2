@@ -1,0 +1,242 @@
+You are working on Alevate AP v2.0, an enterprise AP automation product. Update the invoice exception handling UX so that invoice-level ownership and exception-level ownership are clearly separated.
+
+Current problem:
+When an invoice has multiple exceptions assigned to different users or roles, the Invoice Detail page has a single “Assignee” field, which creates ambiguity. We need to avoid showing one random exception owner as the invoice assignee.
+
+Required UX model:
+Use a parent-child ownership model.
+
+1. Invoice-level ownership:
+    Rename or replace the invoice header “Assignee” field with:
+
+Case Owner
+
+The Case Owner is the single accountable owner for the invoice case. This is usually an AP Specialist, AP Clerk, AP Manager, Controller, or fallback owner. This person owns the overall invoice outcome and makes sure all exceptions are resolved.
+
+2. Exception-level ownership:
+    Each exception should have its own:
+
+Task Owner
+
+The Task Owner is the person, role, or group responsible for resolving that specific exception.
+
+3. Invoice Detail header should show:
+
+* Case Owner
+* Status
+* Open Exceptions count
+* Exception Progress, for example “1 / 4 resolved”
+* Current Blocking Owner, if any
+* Active Task Owners count or avatars
+* Clear visual distinction between Case Owner and Task Owners
+
+Example header layout:
+
+Case Owner: Emily Rodriguez
+Status: Needs Review
+Exception Progress: 1 / 4 resolved
+Current Blocking Owner: Buyer
+Active Task Owners: Buyer, AP Clerk, Tax Specialist
+
+4. Exception panel/table should show each exception separately:
+    Columns:
+
+* Exception Type
+* Severity
+* Task Owner
+* Status
+* Dependency
+* SLA / Due Date
+* Action
+
+Example rows:
+
+* Missing GR | High | Buyer | In Progress | Blocks Quantity Variance | Due Today
+* Quantity Variance | Medium | Buyer | Waiting | Depends on Missing GR | Paused
+* Missing Cost Center | Medium | AP Clerk | Open | None | 2 days
+* Tax Variance | Medium | Tax Specialist | Open | None | 2 days
+
+5. Dependency UX:
+    Add support for dependency states:
+
+* Open
+* In Progress
+* Waiting
+* Resolved
+* Blocked
+* Escalated
+
+If an exception is waiting on another exception, show:
+“Waiting on: Missing GR”
+
+If an exception blocks another exception, show:
+“Blocks: Quantity Variance”
+
+6. List view update:
+    In the invoice list/table, the assignee column should not show all task owners as the main assignee.
+
+Change the column label from:
+
+Assignee
+
+to:
+
+Case Owner
+
+Show the case owner as the primary value, with a secondary indicator for task owners.
+
+Example:
+Emily Rodriguez · +3 task owners
+
+On hover or click, show a popover:
+
+Case Owner:
+Emily Rodriguez
+
+Active Task Owners:
+
+* Missing GR — Buyer
+* Missing Cost Center — AP Clerk
+* Tax Variance — Tax Specialist
+
+Waiting:
+
+* Quantity Variance — waiting on Missing GR
+
+7. Assignment logic:
+    Implement or mock the following assignment model:
+
+Case Owner assignment priority:
+
+1. Compliance, fraud, supplier risk, blocked supplier, bank change → AP Manager or Controller
+2. Posting period, financial control, approval limit issue → Controller or AP Manager
+3. Matching, GR, PO, price, or quantity issue → AP Specialist as Case Owner, Buyer/Requester as Task Owner
+4. Coding, GL, cost center, project/WBS issue → AP Specialist as Case Owner, Cost Center Owner or AP Clerk as Task Owner
+5. Tax issue → AP Specialist as Case Owner, Tax Specialist as Task Owner
+6. If no owner is found → AP Manager fallback
+
+Important:
+The Case Owner should remain stable and should not automatically switch every time a different exception becomes active. Only change Case Owner through manual reassignment or SLA escalation.
+
+8. Add current action owner:
+    Add a derived field called:
+
+Current Action Owner
+
+This should show the person or role who is currently blocking progress. For example:
+
+* If Missing GR blocks Quantity Variance, Current Action Owner = Buyer
+* If all independent exceptions are open, show “Multiple active owners”
+* If all exceptions are resolved, show “None”
+
+9. Status behavior:
+    Invoice-level status should be based on child exceptions:
+
+* If any critical blocker exists → On Hold
+* If one or more unresolved exceptions exist → Needs Review
+* If all exceptions are resolved → Ready for Auto-Approval / Approval Routing
+* If rejected exception exists → Rejected
+* If SLA breached → Escalated or Needs Attention
+
+10. UI copy rules:
+    Use these labels consistently:
+
+* Case Owner = invoice-level accountable owner
+* Task Owner = exception-level resolver
+* Current Action Owner = person/role blocking next progress
+* Active Task Owners = people/roles with open actionable tasks
+
+Avoid using “Assignee” generically when multiple ownership levels exist.
+
+11. Visual UX:
+    Use badges/chips for:
+
+* Severity
+* Status
+* Dependency
+* SLA
+* Owner role
+
+Use clear visual states:
+
+* Waiting = muted/gray
+* Blocking = warning/amber
+* Escalated = red
+* Resolved = green
+* Open/In Progress = blue or primary
+
+12. Re-run impacted phase:
+    When a task is resolved, add a visible action or system message:
+    “Re-run impacted checks”
+
+Examples:
+
+* Missing GR resolved → re-run matching / quantity variance check
+* Missing cost center resolved → re-run coding validation
+* Tax code fixed → re-run tax validation
+* All blocking exceptions resolved → continue to Auto-Approval or Approval Routing
+
+13. Audit trail:
+    Every ownership and exception action should create an audit event:
+
+* Case Owner assigned
+* Task Owner assigned
+* Exception opened
+* Exception resolved
+* Exception dependency created
+* Exception waiting state changed
+* SLA escalated
+* Case Owner reassigned
+* Invoice moved to next phase
+
+14. Mock data:
+    Add or update demo/mock invoice data with one invoice that has 4 exceptions:
+    Invoice: INV-789
+    Supplier: Acme Supplies
+    Status: Needs Review
+    Case Owner: Emily Rodriguez
+    Open Exceptions: 4
+    Resolved Exceptions: 1
+
+Exceptions:
+
+1. Missing GR
+    Severity: High
+    Task Owner: Buyer
+    Status: In Progress
+    Dependency: Blocks Quantity Variance
+    SLA: Due Today
+2. Quantity Variance
+    Severity: Medium
+    Task Owner: Buyer
+    Status: Waiting
+    Dependency: Depends on Missing GR
+    SLA: Paused
+3. Missing Cost Center
+    Severity: Medium
+    Task Owner: AP Clerk
+    Status: Open
+    Dependency: None
+    SLA: 2 days
+4. Tax Variance
+    Severity: Medium
+    Task Owner: Tax Specialist
+    Status: Open
+    Dependency: None
+    SLA: 2 days
+5. Acceptance criteria:
+
+* Invoice Detail no longer shows ambiguous single “Assignee”
+* Invoice Detail clearly shows Case Owner separately from Task Owners
+* Exception table clearly shows each exception and its owner
+* Invoice list shows Case Owner + task owner count
+* Hover/click popover shows active task owner breakdown
+* Waiting/blocking dependencies are visible
+* Current Action Owner is visible
+* Case Owner remains stable unless manually reassigned or escalated
+* All mock data renders correctly
+* Existing invoice status, approval routing, and exception workflows are not broken
+* UI should look enterprise-grade, clean, and consistent with the existing Alevate AP v2.0 design system
+
+Before making changes:
+Inspect the existing invoice detail, invoice list, resolution center, mock data, types/interfaces, and routing/exception components. Reuse existing components where possible. Avoid large unnecessary refactors. Make the smallest clean implementation that supports this UX correctly.

@@ -278,6 +278,35 @@ function isOverdue(dueDate: string): boolean {
   return new Date(dueDate) < new Date();
 }
 
+const INVOICE_EXCEPTIONS_MAP: Record<string, {
+  totalExceptions: number;
+  resolvedExceptions: number;
+  currentActionOwner: string;
+  currentActionOwnerRole: string;
+  taskOwners: Array<{
+    exceptionType: string;
+    ownerName: string;
+    ownerRole: string;
+    resolutionStatus: "open" | "in_progress" | "waiting" | "resolved" | "blocked" | "escalated";
+    blockedBy?: string;
+    blocks?: string;
+    dueDate: string;
+  }>;
+}> = {
+  "INV-789": {
+    totalExceptions: 4,
+    resolvedExceptions: 1,
+    currentActionOwner: "John Marsh",
+    currentActionOwnerRole: "Buyer",
+    taskOwners: [
+      { exceptionType: "Missing GR", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "in_progress", blocks: "Quantity Variance", dueDate: "Today" },
+      { exceptionType: "Quantity Variance", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "waiting", blockedBy: "Missing GR", dueDate: "Paused" },
+      { exceptionType: "Missing Cost Center", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open", dueDate: "2 days" },
+      { exceptionType: "Tax Variance", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
+    ],
+  },
+};
+
 function getInvoiceMock(invoiceId: string) {
   if (invoiceId === "INV-2024-0891") {
     return {
@@ -618,6 +647,52 @@ function getInvoiceMock(invoiceId: string) {
             humanInterventionReason: "AI Assisted mode: human must confirm routing chain before approval notifications are sent.",
           }],
         },
+      ],
+    };
+  }
+
+  if (invoiceId === "INV-789") {
+    return {
+      processingMode: "rules-only" as const,
+      invoice: {
+        source: "Portal",
+        invoiceType: "Standard Invoice",
+        invoiceNumber: "INV-789",
+        supplierName: "Acme Supplies",
+        supplierId: "SUP-50314",
+        invoiceDate: "2026-06-10",
+        receivedDate: "2026-06-10",
+        postingDate: "2026-06-10",
+        dueDate: "2026-06-24",
+        currency: "USD",
+        totalNetAmount: 25863.64,
+        taxAmount: 2586.36,
+        totalGrossAmount: 28450.00,
+        poNumber: "PO-2026-0042",
+        contractReference: "CTR-2026-018",
+        paymentTerms: "Net 30",
+        currentAssignee: "Emily Rodriguez",
+        status: "Needs Review" as const,
+        exceptionType: "Multiple Exceptions" as any,
+        isExpress: false,
+        priority: "high" as const,
+        processingMode: "rules-only" as const,
+      },
+      lineItems: [
+        { id: "1", lineNumber: 10, lineType: "Item" as const, isPOLine: true, description: "Industrial equipment - batch A", quantity: 5, uom: "EA", unitPrice: 3500.00, lineAmount: 17500.00, glAccount: "5200-Plant & Equipment", costCenter: "CC-7000 Production", projectWbs: "", poNumber: "PO-2026-0042", poLineRef: 10, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 1750.00 },
+        { id: "2", lineNumber: 20, lineType: "Service" as const, isPOLine: true, description: "Installation service", quantity: 1, uom: "SVC", unitPrice: 5863.64, lineAmount: 5863.64, glAccount: "5200-Plant & Equipment", costCenter: "", projectWbs: "", poNumber: "PO-2026-0042", poLineRef: 20, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 586.36, approvalStatus: "pending" as const },
+        { id: "3", lineNumber: 30, lineType: "Item" as const, isPOLine: false, description: "Extended warranty - 2yr", quantity: 1, uom: "EA", unitPrice: 2500.00, lineAmount: 2500.00, glAccount: "", costCenter: "", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 250.00 },
+      ],
+      auditTrail: [
+        { timestamp: "2026-06-10 14:22:00", event: "Invoice Received via Portal", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-06-10 14:22:05", event: "Phase 1: Data Quality Rules", user: "Business Rules Engine", icon: FileCheck, color: "text-slate-600" },
+        { timestamp: "2026-06-10 14:22:06", event: "Phase 2: Matching Rules — GR Missing", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-06-10 14:22:07", event: "Phase 3: Coding — Missing Cost Center on Line 20", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-06-10 14:22:08", event: "Phase 4: Variance & Controls — Qty & Tax Exceptions", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
+        { timestamp: "2026-06-10 14:22:09", event: "Case Owner Assigned — Emily Rodriguez (AP Specialist)", user: "Business Rules Engine", icon: User, color: "text-blue-600" },
+        { timestamp: "2026-06-10 14:22:10", event: "Task Owner: Buyer (John Marsh) — Missing GR + Quantity Variance", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-06-10 14:22:11", event: "Task Owner: AP Clerk (Robert Kim) — Missing Cost Center", user: "System", icon: Users, color: "text-blue-600" },
+        { timestamp: "2026-06-10 14:22:12", event: "Task Owner: Tax Specialist (Lisa Park) — Tax Variance", user: "System", icon: Users, color: "text-blue-600" },
       ],
     };
   }
@@ -3003,6 +3078,135 @@ function InvoiceContent({
                 </div>
               )}
 
+              {(() => {
+                const exData = INVOICE_EXCEPTIONS_MAP[invoice.invoiceNumber];
+                if (!exData) return null;
+                const statusColors: Record<string, string> = {
+                  in_progress: "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800",
+                  waiting: "text-muted-foreground bg-muted border-border",
+                  blocked: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800",
+                  escalated: "text-destructive bg-destructive/10 border-destructive/30",
+                  open: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800",
+                  resolved: "text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-950/40 border-green-200 dark:border-green-800",
+                };
+                return (
+                  <Card data-testid="card-exception-ownership">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <CardTitle className="text-base font-medium flex items-center gap-2">
+                          <AlertTriangle className="h-4 w-4 text-amber-500" />
+                          Exception Ownership
+                        </CardTitle>
+                        <div className="flex items-center gap-3">
+                          <span className="text-xs text-muted-foreground">
+                            Progress:
+                          </span>
+                          <span className="text-xs font-semibold">
+                            {exData.resolvedExceptions} / {exData.totalExceptions} resolved
+                          </span>
+                          <div className="flex gap-0.5">
+                            {Array.from({ length: exData.totalExceptions }).map((_, i) => (
+                              <div
+                                key={i}
+                                className={`h-1.5 w-6 rounded-full ${i < exData.resolvedExceptions ? "bg-green-500" : "bg-muted"}`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        <div>
+                          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1">Case Owner</p>
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 rounded-full bg-muted flex items-center justify-center text-xs font-medium flex-shrink-0">
+                              {invoice.currentAssignee.split(" ").map(n => n[0]).join("")}
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium leading-tight">{invoice.currentAssignee}</p>
+                              <p className="text-xs text-muted-foreground">AP Specialist</p>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1">Current Action Owner</p>
+                          <div className="flex items-center gap-2">
+                            <div className="h-6 w-6 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-xs font-medium text-amber-800 dark:text-amber-300 flex-shrink-0">
+                              {exData.currentActionOwner.split(" ").map(n => n[0]).join("")}
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium leading-tight">{exData.currentActionOwner}</p>
+                              <p className="text-xs text-muted-foreground">{exData.currentActionOwnerRole}</p>
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider mb-1">Active Task Owners</p>
+                          <div className="flex -space-x-1.5">
+                            {exData.taskOwners
+                              .filter((t, i, arr) => arr.findIndex(x => x.ownerName === t.ownerName) === i)
+                              .map((t, i) => (
+                                <Tooltip key={i}>
+                                  <TooltipTrigger asChild>
+                                    <div className="h-6 w-6 rounded-full bg-muted border-2 border-background flex items-center justify-center text-xs font-medium cursor-default">
+                                      {t.ownerName.split(" ").map(n => n[0]).join("")}
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p className="font-medium">{t.ownerName}</p>
+                                    <p className="text-xs text-muted-foreground">{t.ownerRole}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              ))}
+                            <span className="ml-3 text-xs text-muted-foreground self-center">
+                              {exData.taskOwners.filter((t, i, arr) => arr.findIndex(x => x.ownerName === t.ownerName) === i).length} owners
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="border rounded-lg overflow-hidden">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="bg-muted/40 border-b">
+                              <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">Exception</th>
+                              <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">Task Owner</th>
+                              <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">Status</th>
+                              <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">Dependency</th>
+                              <th className="text-left px-3 py-2 text-xs font-medium text-muted-foreground">Due</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y">
+                            {exData.taskOwners.map((t, i) => (
+                              <tr key={i} className={t.resolutionStatus === "waiting" ? "bg-muted/20" : ""}>
+                                <td className="px-3 py-2 text-sm font-medium">{t.exceptionType}</td>
+                                <td className="px-3 py-2">
+                                  <div>
+                                    <span className="text-sm">{t.ownerName}</span>
+                                    <span className="text-xs text-muted-foreground ml-1">· {t.ownerRole}</span>
+                                  </div>
+                                </td>
+                                <td className="px-3 py-2">
+                                  <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium ${statusColors[t.resolutionStatus] ?? ""}`}>
+                                    {t.resolutionStatus === "in_progress" ? "In Progress" : t.resolutionStatus.charAt(0).toUpperCase() + t.resolutionStatus.slice(1)}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-2 text-xs text-muted-foreground">
+                                  {t.blocks && <span className="text-amber-700 dark:text-amber-400">Blocks: {t.blocks}</span>}
+                                  {t.blockedBy && <span>Waiting on: {t.blockedBy}</span>}
+                                  {!t.blocks && !t.blockedBy && <span className="text-muted-foreground/60">—</span>}
+                                </td>
+                                <td className="px-3 py-2 text-xs text-muted-foreground">{t.dueDate}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })()}
+
               <div className="grid grid-cols-4 divide-x border rounded-xl overflow-hidden bg-card" data-testid="card-amounts-summary">
                 <div className="p-4 text-center">
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Net Amount</p>
@@ -3066,7 +3270,7 @@ function InvoiceContent({
                     <FieldDisplay label="Source" value={invoice.source} testId="field-summary-source" />
                     <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-summary-po" icon={<Package className="h-3.5 w-3.5" />} linkable />
                     <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-summary-terms" />
-                    <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-summary-assignee" icon={<User className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Case Owner" value={invoice.currentAssignee} testId="field-summary-assignee" icon={<User className="h-3.5 w-3.5" />} />
                   </div>
                 </CardContent>
               </Card>
@@ -3281,7 +3485,7 @@ function InvoiceContent({
                     )}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-assignee">
-                        <p className="text-xs text-muted-foreground">Current Assignee</p>
+                        <p className="text-xs text-muted-foreground">Case Owner</p>
                         <Select value={editHeaderForm.currentAssignee ?? ""} onValueChange={v => setEditHeaderForm(f => ({ ...f, currentAssignee: v }))}>
                           <SelectTrigger data-testid="select-assignee"><SelectValue /></SelectTrigger>
                           <SelectContent>
@@ -3294,7 +3498,7 @@ function InvoiceContent({
                         </Select>
                       </div>
                     ) : (
-                      <FieldDisplay label="Current Assignee" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
+                      <FieldDisplay label="Case Owner" value={invoice.currentAssignee} testId="field-assignee" icon={<User className="h-3.5 w-3.5" />} />
                     )}
                   </div>
                   <Separator className="my-4" />
