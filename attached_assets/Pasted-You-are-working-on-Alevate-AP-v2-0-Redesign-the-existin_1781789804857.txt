@@ -1,0 +1,485 @@
+You are working on Alevate AP v2.0. Redesign the existing Settings → ERP Integration page.
+
+Current problem:
+The current ERP Integration page is too heavy and looks like Alevate AP is offering many native ERP connectors such as SAP S/4HANA, SAP ECC, Oracle, Microsoft D365, NetSuite, Infor, Odoo, etc. For v1, Alevate AP should focus on OpenAPI-based integration only.
+
+Product direction:
+Alevate AP v2.0 is ERP-agnostic. It does not need to directly connect to each ERP in v1. Instead, Alevate AP provides secure APIs that customers, ERP teams, or middleware teams can configure in their ERP/middleware layer.
+
+Primary v1 integration scope:
+
+1. Master Data Import into Alevate AP
+2. Invoice Posting / Write-back to customer ERP
+3. Monitoring, logs, and self-service troubleshooting
+4. Multiple ERP profiles supported at the same time
+
+Important:
+Do not make the page complex. It should feel simple, self-service, enterprise-grade, and clean.
+
+Redesign goal:
+Replace the current complex ERP connector layout with a simple OpenAPI Integration Hub.
+
+New page title:
+ERP Integration
+
+Subtitle:
+Connect Alevate AP to your ERP or middleware using secure OpenAPI endpoints.
+
+Core UX concept:
+Customers create one or more ERP Profiles. Each ERP Profile represents an external ERP or middleware destination/source.
+
+Example:
+
+* SAP S/4HANA via MuleSoft
+* SAP ECC via SAP CPI
+* Microsoft Dynamics via Azure Logic Apps
+* Oracle Fusion via Boomi
+* NetSuite via Workato
+* Generic ERP via Custom Middleware
+
+Alevate AP should remain ERP-agnostic.
+
+Required layout:
+
+1. Page header
+   Keep the existing Settings → ERP Integration breadcrumb.
+
+Header:
+ERP Integration
+Connect Alevate AP to your ERP or middleware using secure OpenAPI endpoints.
+
+Header actions:
+
+* View API Docs
+* Download OpenAPI Spec
+* Test Connection
+
+Remove:
+
+* Test All
+* Sync All
+* Multiple native ERP connector cards as the main experience
+
+2. Simplify left-side sub-navigation
+
+Replace the current long menu with only 4 sections:
+
+A. ERP Profiles
+B. API Access
+C. Data Setup
+D. Monitoring
+
+Remove or merge the following current sections:
+
+* ERP Systems
+* API Credentials
+* Outbound Webhook
+* Data Scope
+* Import Filters
+* Field Mapping Guides
+* Connection Health
+* Sync History
+* Error Log
+
+Map them into the simplified structure:
+
+* ERP Systems → ERP Profiles
+* API Credentials + Outbound Webhook → API Access
+* Data Scope + Import Filters + Field Mapping Guides → Data Setup
+* Connection Health + Sync History + Error Log → Monitoring
+
+3. ERP Profiles section
+
+This should be the default selected section.
+
+Purpose:
+Manage ERP or middleware systems connected to Alevate AP through OpenAPI.
+
+Show a top summary row:
+
+* Active ERP Profiles
+* Last Successful Import
+* Last Successful Posting
+* Open Errors
+
+Then show ERP Profile cards or table.
+
+Each ERP Profile should have:
+
+* ERP Profile Name
+* ERP Category
+* Integration Method
+* Direction
+* Environment
+* Status
+* Last Activity
+* Actions
+
+Required fields:
+
+ERP Profile Name:
+Free text
+Example: “SAP S/4HANA Production”, “Oracle Fusion EMEA”, “D365 Canada”, “Generic ERP Middleware”
+
+ERP Category dropdown:
+
+* SAP
+* Microsoft Dynamics
+* Oracle
+* NetSuite
+* Infor
+* Workday
+* Sage
+* Odoo
+* Generic ERP
+* Middleware / iPaaS
+* Other
+
+Integration Method dropdown:
+
+* Direct API
+* Middleware / iPaaS
+* ERP Extension
+* Custom Integration
+
+Direction:
+
+* Master Data Import
+* Invoice Posting
+* Both
+
+Environment:
+
+* Production
+* Sandbox
+
+Status:
+
+* Active
+* Setup Required
+* Warning
+* Error
+* Disabled
+
+Actions:
+
+* Configure
+* Test
+* View Logs
+* Disable
+
+Add primary button:
+
+* Add ERP Profile
+
+When clicking Add ERP Profile, open a drawer or modal with a simple form:
+
+* ERP Profile Name
+* ERP Category
+* Integration Method
+* Environment
+* Company Codes / Entities in Scope
+* Data Direction: Master Data Import, Invoice Posting, or Both
+* Middleware Name / Notes, optional
+* Save Profile
+
+Do not require technical endpoint configuration here. This is only the logical ERP profile setup.
+
+4. API Access section
+
+Purpose:
+Show the API endpoints and credentials that customer ERP/middleware teams need.
+
+Use clear API cards.
+
+Card 1:
+Master Data Import API
+
+Description:
+Use this API to send suppliers, company codes, GL accounts, cost centers, tax codes, payment terms, purchase orders, and other reference data into Alevate AP.
+
+Show:
+
+* Base URL
+* Endpoint group: /v1/master-data/*
+* Authentication method
+* API Key masked
+* Copy button
+* Rotate key button
+* Download OpenAPI spec
+* View sample payloads
+* Test API
+
+Card 2:
+Invoice Posting API
+
+Description:
+Use this API to receive approved invoice payloads from Alevate AP or confirm ERP posting status back to Alevate AP.
+
+Show:
+
+* Base URL
+* Endpoint group: /v1/invoices/posting/*
+* Authentication method
+* Webhook / callback URL if applicable
+* Signing secret masked
+* Copy button
+* Generate/Rotate secret button
+* Download payload spec
+* Send test payload
+
+Card 3:
+Status Callback API
+
+Description:
+Use this API to send ERP posting confirmation, posting errors, document numbers, and payment status updates back to Alevate AP.
+
+Show:
+
+* Endpoint group: /v1/invoices/status/*
+* Supported events:
+
+  * Posting Success
+  * Posting Failed
+  * Payment Scheduled
+  * Payment Completed
+  * Payment Blocked
+* Copy endpoint
+* View sample payloads
+
+Authentication options:
+Keep it simple for v1:
+
+* API Key
+* OAuth 2.0 Client Credentials, marked “Recommended for production”
+
+Include a small best-practice info banner:
+“For production use, we recommend OAuth 2.0 Client Credentials, signed payloads, idempotency keys, and retry handling.”
+
+5. Data Setup section
+
+Purpose:
+Configure what data Alevate AP expects from ERP/middleware.
+
+Keep this simple. Do not recreate the current complex multi-tab import filters page.
+
+Use 3 cards:
+
+Card 1:
+Entities in Scope
+
+Show company code/entity table:
+
+* Entity Code
+* Entity Name
+* ERP Profile
+* Currency
+* Active toggle
+
+Actions:
+
+* Add Entity
+* Edit
+* Disable
+
+Card 2:
+Data Objects
+
+Show checklist/table of data objects supported for import:
+
+* Suppliers
+* Company Codes / Entities
+* GL Accounts
+* Cost Centers
+* Profit Centers
+* Projects / WBS
+* Internal Orders
+* Tax Codes
+* Payment Terms
+* Payment Methods
+* Currencies
+* Purchase Orders
+* Goods Receipts
+
+Columns:
+
+* Data Object
+* Direction
+* Required for
+* Status
+* Last Imported
+
+Direction values:
+
+* Import to Alevate AP
+* Used for Matching
+* Used for Posting
+
+Card 3:
+Field Mapping Templates
+
+Show downloadable templates, not a complex mapping UI:
+
+* Generic OpenAPI Mapping Guide
+* Supplier Payload Template
+* Purchase Order Payload Template
+* Invoice Posting Payload Template
+* ERP Posting Status Payload Template
+
+Add info text:
+“Field transformation is configured in your ERP or middleware. Alevate AP provides the target schema, validation rules, and payload examples.”
+
+6. Monitoring section
+
+Purpose:
+Combine health, sync history, and error log into one simple monitoring view.
+
+Top metrics:
+
+* API Health
+* Master Data Imports Today
+* Invoice Posting Calls Today
+* Failed Calls
+* Avg Latency
+
+Then show a simple activity table:
+
+Columns:
+
+* Time
+* ERP Profile
+* Direction
+* API / Event
+* Records
+* Status
+* Duration
+* Details
+
+Example rows:
+
+* Today 09:12 | SAP S/4HANA Production | Inbound | Suppliers Import | 47 | Success | 0.4s | View
+* Today 09:00 | SAP S/4HANA Production | Inbound | Profit Centers Import | 156 | Partial | 0.8s | 1 error
+* Today 08:00 | SAP S/4HANA Production | Outbound | Invoice Approved Payload | 1 | Success | 142ms | INV-0892
+* Yesterday | Oracle Fusion EMEA | Status Callback | Posting Failed | 1 | Failed | — | View
+
+Add filters:
+
+* ERP Profile
+* Direction
+* Status
+* Date Range
+* Search
+
+Show error details in a drawer:
+
+* Error summary
+* Payload reference
+* Suggested fix
+* Retry button, if applicable
+* Mark resolved button
+* Copy error details
+
+7. UX rules
+
+The page should feel less technical at first glance, but still useful for ERP/middleware teams.
+
+Use progressive disclosure:
+
+* Main page shows summaries and key setup information
+* Technical details are shown in drawers, modals, or expandable sections
+
+Use clear language:
+
+* “ERP Profile” instead of “ERP System connector”
+* “API Access” instead of separate API credentials and webhook pages
+* “Data Setup” instead of scattered data scope/import filters/field mapping pages
+* “Monitoring” instead of separate connection health, sync history, and error log pages
+
+8. Remove misleading native connector behavior
+
+Remove the grid that shows native connector cards for:
+
+* SAP S/4HANA
+* SAP ECC
+* Oracle Fusion
+* Microsoft D365
+* NetSuite
+* Infor
+* Odoo
+
+Replace with configurable ERP Profiles.
+
+It is okay to show ERP category icons/badges, but do not imply Alevate AP is directly connecting to each ERP natively in v1.
+
+9. Mock data
+
+Add mock ERP Profiles:
+
+Profile 1:
+Name: SAP S/4HANA Production
+ERP Category: SAP
+Integration Method: Middleware / iPaaS
+Middleware: SAP CPI
+Direction: Both
+Environment: Production
+Status: Active
+Last Activity: Today 09:12
+
+Profile 2:
+Name: Microsoft D365 Canada
+ERP Category: Microsoft Dynamics
+Integration Method: Direct API
+Direction: Invoice Posting
+Environment: Sandbox
+Status: Setup Required
+Last Activity: Not yet tested
+
+Profile 3:
+Name: Oracle Fusion EMEA
+ERP Category: Oracle
+Integration Method: Middleware / iPaaS
+Middleware: Boomi
+Direction: Master Data Import
+Environment: Production
+Status: Warning
+Last Activity: Yesterday 16:40
+
+Add mock entities:
+
+* US01 — Acme Corp US HQ — SAP S/4HANA Production — USD — Active
+* CA01 — Acme Canada Ltd — Microsoft D365 Canada — CAD — Active
+* DE01 — Acme GmbH Germany — Oracle Fusion EMEA — EUR — Active
+* UK01 — Acme UK Ltd — Oracle Fusion EMEA — GBP — Active
+
+10. Empty states
+
+If no ERP profile exists:
+Show:
+“No ERP profiles configured yet.”
+Subtext:
+“Create an ERP profile to connect Alevate AP to your ERP or middleware using OpenAPI.”
+Button:
+
+* Add ERP Profile
+
+11. Acceptance criteria
+
+* ERP Integration page is redesigned around OpenAPI-first integration
+* No native ERP connector grid is shown as the main experience
+* User can add an ERP Profile with ERP name and ERP category
+* ERP categories include SAP, Microsoft Dynamics, Oracle, NetSuite, Infor, Workday, Sage, Odoo, Generic ERP, Middleware / iPaaS, and Other
+* Left sub-navigation has only 4 sections: ERP Profiles, API Access, Data Setup, Monitoring
+* API Access shows Master Data Import API, Invoice Posting API, and Status Callback API
+* Data Setup shows entities, supported data objects, and mapping templates
+* Monitoring combines health, sync history, and error log
+* Page remains simple, self-service, and enterprise-grade
+* Existing app shell, sidebar, top bar, styling, and design system should remain unchanged
+* Avoid large unnecessary refactors
+* Use existing reusable UI components where possible
+* Add mock data where backend is not available
+* Ensure responsive layout and no horizontal overflow
+* Ensure buttons, tabs, drawers, and forms work with local/mock state
+* Do not break existing Settings navigation
+
+Before implementing:
+Inspect the current ERP Integration page/component, routing, settings navigation, shared UI components, mock data, and existing styles. Then make the smallest clean implementation that delivers this redesigned OpenAPI Integration Hub.
