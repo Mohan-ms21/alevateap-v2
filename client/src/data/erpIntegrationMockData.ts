@@ -1,6 +1,6 @@
 export type ERPProfileStatus = "Active" | "Setup Required" | "Warning" | "Error" | "Disabled";
 export type ERPDirection = "Master Data Import" | "Invoice Posting" | "Both";
-export type ERPEnvironment = "Production" | "Sandbox";
+export type ERPEnvironment = "Production" | "Staging";
 
 export interface ERPProfile {
   id: string;
@@ -82,8 +82,6 @@ export const ERP_CATEGORIES = [
 export const INTEGRATION_METHODS = [
   "Direct API",
   "Middleware / iPaaS",
-  "ERP Extension",
-  "Custom Integration",
 ];
 
 export const mockERPProfiles: ERPProfile[] = [
@@ -105,7 +103,7 @@ export const mockERPProfiles: ERPProfile[] = [
     erpCategory: "Microsoft Dynamics",
     integrationMethod: "Direct API",
     direction: "Invoice Posting",
-    environment: "Sandbox",
+    environment: "Staging",
     status: "Setup Required",
     lastActivity: "Not yet tested",
     companyCodes: ["CA01"],
