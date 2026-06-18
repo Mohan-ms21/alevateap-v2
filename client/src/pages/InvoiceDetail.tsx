@@ -3524,9 +3524,6 @@ function InvoiceContent({
                   </div>
                   <Separator className="my-4" />
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    <FieldDisplay label="Fiscal Year" value="2024" testId="field-fiscal-year" />
-                    <FieldDisplay label="Fiscal Period" value="03" testId="field-fiscal-period" />
-                    <FieldDisplay label="Baseline Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-baseline-date" icon={<Calendar className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-doc-type" />
                     <FieldDisplay label="Company Code" value="1000" testId="field-company-code" icon={<Building2 className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Entity Name" value="Alevate Corp - US" testId="field-entity-name" />
@@ -3557,6 +3554,9 @@ function InvoiceContent({
                     <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-erp-doc-type" />
                     <FieldDisplay label="Company Code" value="1000" testId="field-erp-company" icon={<Building2 className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Posting Date" value={new Date(invoice.postingDate).toLocaleDateString()} testId="field-erp-posting-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Fiscal Year" value="2024" testId="field-fiscal-year" />
+                    <FieldDisplay label="Fiscal Period" value="03" testId="field-fiscal-period" />
+                    <FieldDisplay label="Baseline Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-baseline-date" icon={<Calendar className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Reference" value={invoice.invoiceNumber} testId="field-erp-reference" />
                     <FieldDisplay label="Currency" value={invoice.currency} testId="field-erp-currency" />
                     <FieldDisplay label="Vendor Account" value={invoice.supplierId} testId="field-erp-vendor" />
