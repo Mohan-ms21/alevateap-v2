@@ -110,6 +110,7 @@ import {
   AlertCircle,
   CalendarClock,
   Info,
+  Pencil,
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -441,6 +442,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   const [filterRules, setFilterRules] = useState<FilterRule[]>([]);
   const [filterLogic, setFilterLogic] = useState<"and" | "or">("and");
   const [editingFilter, setEditingFilter] = useState<SavedFilter | null>(null);
+  const [editingView, setEditingView] = useState<SavedView | null>(null);
 
   const [bulkRemindDialogOpen, setBulkRemindDialogOpen] = useState(false);
   const [bulkReassignDialogOpen, setBulkReassignDialogOpen] = useState(false);
@@ -566,13 +568,18 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
   const handleSaveView = () => {
     if (!newViewName.trim()) return;
-    const newView: SavedView = {
-      id: Date.now().toString(),
-      name: newViewName,
-      columnVisibility,
-      sorting,
-    };
-    saveViews([...savedViews, newView]);
+    if (editingView) {
+      saveViews(savedViews.map(v => v.id === editingView.id ? { ...v, name: newViewName } : v));
+      setEditingView(null);
+    } else {
+      const newView: SavedView = {
+        id: Date.now().toString(),
+        name: newViewName,
+        columnVisibility,
+        sorting,
+      };
+      saveViews([...savedViews, newView]);
+    }
     setNewViewName("");
     setIsViewDialogOpen(false);
   };
@@ -2239,6 +2246,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                             className="h-6 w-6"
                             onClick={() => handleSetDefaultView(defaultViewId === view.id ? null : view.id)}
                             data-testid={`default-view-${view.id}`}
+                            title={defaultViewId === view.id ? "Remove default" : "Set as default"}
                           >
                             {defaultViewId === view.id ? (
                               <Star className="h-3.5 w-3.5 fill-chart-4 text-chart-4" />
@@ -2249,9 +2257,24 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="h-6 w-6"
+                            onClick={() => {
+                              setEditingView(view);
+                              setNewViewName(view.name);
+                              setIsViewDialogOpen(true);
+                            }}
+                            data-testid={`edit-view-${view.id}`}
+                            title="Rename view"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-6 w-6 text-destructive"
                             onClick={() => handleDeleteView(view.id)}
                             data-testid={`delete-view-${view.id}`}
+                            title="Delete view"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -2325,6 +2348,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                             className="h-6 w-6"
                             onClick={() => handleSetDefaultFilter(defaultFilterId === filter.id ? null : filter.id)}
                             data-testid={`default-filter-${filter.id}`}
+                            title={defaultFilterId === filter.id ? "Remove default" : "Set as default"}
                           >
                             {defaultFilterId === filter.id ? (
                               <Star className="h-3.5 w-3.5 fill-chart-4 text-chart-4" />
@@ -2335,9 +2359,26 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                           <Button
                             variant="ghost"
                             size="icon"
+                            className="h-6 w-6"
+                            onClick={() => {
+                              setEditingFilter(filter);
+                              setNewFilterName(filter.name);
+                              setFilterRules(filter.rules);
+                              setFilterLogic(filter.logic || "and");
+                              setIsFilterDialogOpen(true);
+                            }}
+                            data-testid={`edit-filter-${filter.id}`}
+                            title="Edit filter"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             className="h-6 w-6 text-destructive"
                             onClick={() => handleDeleteFilter(filter.id)}
                             data-testid={`delete-filter-${filter.id}`}
+                            title="Delete filter"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -2495,12 +2536,17 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
         </div>
       </div>
 
-      <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
+      <Dialog open={isViewDialogOpen} onOpenChange={(open) => {
+        setIsViewDialogOpen(open);
+        if (!open) { setEditingView(null); setNewViewName(""); }
+      }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Save Current View</DialogTitle>
+            <DialogTitle>{editingView ? "Rename View" : "Save Current View"}</DialogTitle>
             <DialogDescription>
-              Save the current column configuration and sorting as a named view.
+              {editingView
+                ? "Enter a new name for this saved view."
+                : "Save the current column configuration and sorting as a named view."}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -2515,11 +2561,11 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             />
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsViewDialogOpen(false)}>
+            <Button variant="outline" onClick={() => { setIsViewDialogOpen(false); setEditingView(null); setNewViewName(""); }}>
               Cancel
             </Button>
             <Button onClick={handleSaveView} disabled={!newViewName.trim()} data-testid="button-confirm-save-view">
-              Save View
+              {editingView ? "Rename" : "Save View"}
             </Button>
           </DialogFooter>
         </DialogContent>
