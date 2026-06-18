@@ -8908,6 +8908,158 @@ export default function BusinessRules() {
                                       )}
                                     </div>
                                   </div>
+
+                                  {/* Exception Reason / Sub-Status */}
+                                  <div className="space-y-3">
+                                    <Label className="text-sm font-medium">Exception Reason / Sub-Status</Label>
+                                    {(() => {
+                                      const allConditions = getAllConditionsFromGroup(conditionGroups);
+                                      const hasMultipleGroups = conditionGroups.groups.length > 0;
+                                      const hasComplexLogic = allConditions.length > 1 || hasMultipleGroups;
+                                      const subStatusMode = action.subStatusMode || (hasComplexLogic ? "custom" : "auto");
+
+                                      const fieldToSubStatus: Record<string, string> = {
+                                        invoice_date: "date_error",
+                                        due_date: "date_error",
+                                        received_date: "date_error",
+                                        po_number: "missing_po_reference",
+                                        missing_po_validation: "missing_po_reference",
+                                        po_invalid_closed_validation: "closed_po",
+                                        missing_grn_validation: "missing_grn",
+                                        duplicate_invoice_validation: "suspected_duplicate",
+                                        invoice_number: "invalid_invoice_format",
+                                        contract_id: "invalid_invoice_format",
+                                        bank_account_number: "invalid_invoice_format",
+                                        supplier_tax_id: "invalid_tax_id",
+                                        supplier_tax_id_compliance: "invalid_tax_id",
+                                        supplier_blocked_status: "supplier_blocked",
+                                        payment_terms_compliance: "payment_terms_issue",
+                                        invoice_currency_mismatch: "currency_mismatch",
+                                        exchange_rate: "currency_mismatch",
+                                        gl_account_inactive: "invalid_gl_account",
+                                        net_amount: "calculation_error",
+                                        tax_amount: "calculation_error",
+                                        gross_amount: "calculation_error",
+                                        unit_price: "calculation_error",
+                                      };
+
+                                      const subStatusLabels: Record<string, string> = {
+                                        missing_po_reference: "Missing PO Reference",
+                                        suspected_duplicate: "Suspected Duplicate",
+                                        date_error: "Date Out of Range",
+                                        invalid_invoice_format: "Invalid Invoice Format",
+                                        invalid_tax_id: "Invalid / Missing Tax ID",
+                                        closed_po: "Closed / Invalid PO",
+                                        missing_grn: "Missing Goods Receipt",
+                                        currency_mismatch: "Currency Mismatch",
+                                        invalid_gl_account: "Inactive GL Account",
+                                        supplier_blocked: "Supplier Blocked",
+                                        payment_terms_issue: "Payment Terms Issue",
+                                        calculation_error: "Calculation / Amount Error",
+                                        data_quality_review: "Data Quality Review",
+                                      };
+
+                                      const primaryField = allConditions[0]?.field;
+                                      const derivedKey = primaryField ? fieldToSubStatus[primaryField] : undefined;
+                                      const autoLabel = derivedKey ? subStatusLabels[derivedKey] : undefined;
+
+                                      return (
+                                        <div className="space-y-3">
+                                          {/* Radio Option 1: Auto-Detect */}
+                                          <div
+                                            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                                              subStatusMode === "auto"
+                                                ? "border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/20"
+                                                : hasComplexLogic
+                                                  ? "border-gray-200 dark:border-gray-700 opacity-50 cursor-not-allowed"
+                                                  : "border-gray-200 dark:border-gray-700 hover:border-blue-200 dark:hover:border-blue-800"
+                                            }`}
+                                            onClick={() => !hasComplexLogic && updateAction(action.id, "subStatusMode", "auto")}
+                                          >
+                                            <input
+                                              type="radio"
+                                              checked={subStatusMode === "auto"}
+                                              disabled={hasComplexLogic}
+                                              onChange={() => updateAction(action.id, "subStatusMode", "auto")}
+                                              className="mt-0.5"
+                                              data-testid={`radio-dq-substatus-auto-${action.id}`}
+                                            />
+                                            <div className="flex-1">
+                                              <p className={`text-sm font-medium ${hasComplexLogic ? "text-muted-foreground" : ""}`}>
+                                                Auto-Detect (System Default)
+                                              </p>
+                                              <p className="text-xs text-muted-foreground mt-0.5">
+                                                System assigns the exception reason based on the triggered condition field
+                                                {autoLabel ? <> &rarr; <span className="font-medium text-foreground">"{autoLabel}"</span></> : ""}.
+                                              </p>
+                                            </div>
+                                          </div>
+
+                                          {/* Radio Option 2: Custom Override */}
+                                          <div
+                                            className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                                              subStatusMode === "custom"
+                                                ? "border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/20"
+                                                : "border-gray-200 dark:border-gray-700 hover:border-blue-200 dark:hover:border-blue-800"
+                                            }`}
+                                            onClick={() => updateAction(action.id, "subStatusMode", "custom")}
+                                          >
+                                            <input
+                                              type="radio"
+                                              checked={subStatusMode === "custom"}
+                                              onChange={() => updateAction(action.id, "subStatusMode", "custom")}
+                                              className="mt-0.5"
+                                              data-testid={`radio-dq-substatus-custom-${action.id}`}
+                                            />
+                                            <div className="flex-1 space-y-2">
+                                              <div className="flex items-center gap-2">
+                                                <p className="text-sm font-medium">Custom Override</p>
+                                                <TooltipProvider>
+                                                  <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                      <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right" className="max-w-[280px]">
+                                                      <p className="text-xs">Force a specific exception reason visible in the Resolution Center. Useful when combining multiple conditions or when the default classification doesn't match your business terminology.</p>
+                                                    </TooltipContent>
+                                                  </Tooltip>
+                                                </TooltipProvider>
+                                              </div>
+                                              <p className="text-xs text-muted-foreground">
+                                                Explicitly set the exception reason shown on the invoice and in the Resolution Center.
+                                              </p>
+                                              {subStatusMode === "custom" && (
+                                                <Select
+                                                  value={action.customSubStatus || (derivedKey ?? "data_quality_review")}
+                                                  onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
+                                                >
+                                                  <SelectTrigger className="w-[240px] mt-2" data-testid={`select-dq-custom-substatus-${action.id}`}>
+                                                    <SelectValue placeholder="Select exception reason..." />
+                                                  </SelectTrigger>
+                                                  <SelectContent>
+                                                    <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
+                                                    <SelectItem value="suspected_duplicate">Suspected Duplicate</SelectItem>
+                                                    <SelectItem value="date_error">Date Out of Range</SelectItem>
+                                                    <SelectItem value="invalid_invoice_format">Invalid Invoice Format</SelectItem>
+                                                    <SelectItem value="invalid_tax_id">Invalid / Missing Tax ID</SelectItem>
+                                                    <SelectItem value="closed_po">Closed / Invalid PO</SelectItem>
+                                                    <SelectItem value="missing_grn">Missing Goods Receipt</SelectItem>
+                                                    <SelectItem value="currency_mismatch">Currency Mismatch</SelectItem>
+                                                    <SelectItem value="invalid_gl_account">Inactive GL Account</SelectItem>
+                                                    <SelectItem value="supplier_blocked">Supplier Blocked</SelectItem>
+                                                    <SelectItem value="payment_terms_issue">Payment Terms Issue</SelectItem>
+                                                    <SelectItem value="calculation_error">Calculation / Amount Error</SelectItem>
+                                                    <SelectItem value="data_quality_review">Data Quality Review</SelectItem>
+                                                  </SelectContent>
+                                                </Select>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      );
+                                    })()}
+                                  </div>
+
                                   <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                                     <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
                                     <div>
