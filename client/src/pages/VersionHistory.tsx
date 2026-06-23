@@ -2,17 +2,14 @@ import { useState, Fragment } from "react";
 import {
   useVersion,
   STATUS_CONFIG,
-  composeChangeSummary,
   type AppVersion,
   type VersionStatus,
-  type ChangeCategory,
-  type ChangeEntry,
 } from "@/context/VersionContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -53,13 +50,6 @@ import {
   Trash2,
   Eye,
   EyeOff,
-  ChevronDown,
-  ChevronRight,
-  Map,
-  User,
-  Settings,
-  Zap,
-  Activity,
   Pencil,
   RotateCcw,
   AlertTriangle,
@@ -102,56 +92,6 @@ function DevelopmentRelevancePill({ version }: { version: AppVersion }) {
   return <span className="text-xs text-muted-foreground">Reference only</span>;
 }
 
-// ── Activity log icons ────────────────────────────────────────────────────────
-const CATEGORY_ICON: Record<ChangeCategory, React.ReactNode> = {
-  version: <GitBranch className="h-3 w-3 text-blue-500" />,
-  navigation: <Map className="h-3 w-3 text-slate-400" />,
-  role: <User className="h-3 w-3 text-violet-500" />,
-  settings: <Settings className="h-3 w-3 text-amber-500" />,
-  general: <Zap className="h-3 w-3 text-emerald-500" />,
-};
-
-function formatTime(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-// ── Live log panel ────────────────────────────────────────────────────────────
-function LiveLogPanel({ entries }: { entries: ChangeEntry[] }) {
-  if (entries.length === 0) {
-    return (
-      <div className="flex items-center gap-2 py-2 px-3 text-xs text-muted-foreground">
-        <Activity className="h-3.5 w-3.5" />
-        No activity recorded yet — navigate the app to start tracking changes.
-      </div>
-    );
-  }
-
-  const grouped: Record<string, ChangeEntry[]> = {};
-  [...entries].reverse().forEach((e) => {
-    const day = e.timestamp.split("T")[0];
-    if (!grouped[day]) grouped[day] = [];
-    grouped[day].push(e);
-  });
-
-  return (
-    <div className="space-y-1 py-1 px-3 max-h-52 overflow-y-auto">
-      {Object.entries(grouped).map(([day, dayEntries]) => (
-        <div key={day}>
-          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mt-1 mb-0.5">{day}</p>
-          {dayEntries.map((entry) => (
-            <div key={entry.id} className="flex items-start gap-2 py-0.5">
-              <span className="mt-0.5 flex-shrink-0">{CATEGORY_ICON[entry.category]}</span>
-              <span className="text-xs text-foreground flex-1">{entry.description}</span>
-              <span className="text-[10px] text-muted-foreground flex-shrink-0">{formatTime(entry.timestamp)}</span>
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 type ConfirmAction =
   | { type: "promote"; version: AppVersion }
@@ -162,13 +102,9 @@ type ConfirmAction =
 interface EditForm {
   number: string;
   status: VersionStatus;
-  description: string;
-  implementationNote: string;
   changes: string;
-  developmentRelevance: string;
 }
 
-// Statuses that can be freely assigned via the edit dialog
 const EDITABLE_STATUSES: VersionStatus[] = ["Draft", "Experimental", "Superseded", "Deprecated"];
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -177,7 +113,6 @@ export default function VersionHistory() {
     versions,
     selectedVersion,
     developerMode,
-    changeLogs,
     setSelectedVersionId,
     createDraftFromCurrent,
     promoteToApproved,
@@ -190,34 +125,19 @@ export default function VersionHistory() {
 
   const [confirmDialog, setConfirmDialog] = useState<ConfirmAction | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   const [editingVersion, setEditingVersion] = useState<AppVersion | null>(null);
   const [editForm, setEditForm] = useState<EditForm>({
     number: "",
     status: "Draft",
-    description: "",
-    implementationNote: "",
     changes: "",
-    developmentRelevance: "",
   });
-
-  const toggleLog = (id: string) => {
-    setExpandedLogs((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
 
   const openEdit = (version: AppVersion) => {
     setEditingVersion(version);
     setEditForm({
       number: version.number,
       status: version.status,
-      description: version.description,
-      implementationNote: version.implementationNote,
       changes: version.changes,
-      developmentRelevance: version.developmentRelevance,
     });
   };
 
@@ -226,16 +146,9 @@ export default function VersionHistory() {
     updateVersion(editingVersion.id, {
       number: editForm.number.trim() || editingVersion.number,
       status: editForm.status,
-      description: editForm.description,
-      implementationNote: editForm.implementationNote,
       changes: editForm.changes,
-      developmentRelevance: editForm.developmentRelevance,
     });
-    toast({
-      title: "Version updated",
-      description: `v${editForm.number} has been saved.`,
-      duration: 3000,
-    });
+    toast({ title: "Version updated", description: `v${editForm.number} has been saved.`, duration: 3000 });
     setEditingVersion(null);
   };
 
@@ -338,247 +251,205 @@ export default function VersionHistory() {
               <TableHead className="w-28">Version</TableHead>
               <TableHead className="w-48">Status</TableHead>
               <TableHead className="w-32">Date</TableHead>
-              <TableHead>Summary of changes</TableHead>
+              <TableHead>Change log</TableHead>
               <TableHead className="w-36">Relevance</TableHead>
-              <TableHead className="w-48 text-right">Actions</TableHead>
+              <TableHead className="w-44 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {displayedVersions.map((version) => {
-              const isDraft = version.status === "Draft";
-              const log = changeLogs[version.id] ?? [];
-              const isLogExpanded = expandedLogs.has(version.id);
+            {displayedVersions.map((version) => (
+              <Fragment key={version.id}>
+                <TableRow
+                  className={[
+                    selectedVersion.id === version.id ? "bg-muted/50" : "",
+                    version.archived ? "opacity-50" : "",
+                  ].join(" ")}
+                  data-testid={`row-version-${version.id}`}
+                >
+                  {/* Version number */}
+                  <TableCell>
+                    <button
+                      className="flex items-center gap-1.5 hover-elevate rounded-sm px-1 py-0.5 text-sm font-medium disabled:pointer-events-none"
+                      onClick={() => !version.archived && setSelectedVersionId(version.id)}
+                      disabled={version.archived}
+                      data-testid={`button-select-version-${version.id}`}
+                    >
+                      <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
+                      v{version.number}
+                    </button>
+                  </TableCell>
 
-              return (
-                <Fragment key={version.id}>
-                  <TableRow
-                    className={[
-                      selectedVersion.id === version.id ? "bg-muted/50" : "",
-                      version.archived ? "opacity-50" : "",
-                    ].join(" ")}
-                    data-testid={`row-version-${version.id}`}
-                  >
-                    {/* Version number */}
-                    <TableCell>
-                      <button
-                        className="flex items-center gap-1.5 hover-elevate rounded-sm px-1 py-0.5 text-sm font-medium disabled:pointer-events-none"
-                        onClick={() => !version.archived && setSelectedVersionId(version.id)}
-                        disabled={version.archived}
-                        data-testid={`button-select-version-${version.id}`}
-                      >
-                        <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
-                        v{version.number}
-                      </button>
-                    </TableCell>
+                  {/* Status */}
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      <StatusBadge status={version.status} />
+                      {version.isCurrentBaseline && (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] h-5 px-1.5 w-fit font-medium no-default-hover-elevate no-default-active-elevate border-emerald-400 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40"
+                        >
+                          Current baseline
+                        </Badge>
+                      )}
+                      {version.archived && (
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] h-5 px-1.5 w-fit font-medium no-default-hover-elevate no-default-active-elevate border-slate-300 text-slate-500 dark:text-slate-500"
+                        >
+                          Archived
+                        </Badge>
+                      )}
+                    </div>
+                  </TableCell>
 
-                    {/* Status */}
-                    <TableCell>
-                      <div className="flex flex-col gap-1">
-                        <StatusBadge status={version.status} />
-                        {version.isCurrentBaseline && (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] h-5 px-1.5 w-fit font-medium no-default-hover-elevate no-default-active-elevate border-emerald-400 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40"
-                          >
-                            Current baseline
-                          </Badge>
-                        )}
-                        {version.archived && (
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] h-5 px-1.5 w-fit font-medium no-default-hover-elevate no-default-active-elevate border-slate-300 text-slate-500 dark:text-slate-500"
-                          >
-                            Archived
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
+                  {/* Dates */}
+                  <TableCell>
+                    <div className="flex flex-col gap-0.5 text-xs">
+                      <span className="text-foreground">{version.lastUpdatedDate}</span>
+                      <span className="text-muted-foreground">Created {version.createdDate}</span>
+                    </div>
+                  </TableCell>
 
-                    {/* Dates */}
-                    <TableCell>
-                      <div className="flex flex-col gap-0.5 text-xs">
-                        <span className="text-foreground">{version.lastUpdatedDate}</span>
-                        <span className="text-muted-foreground">Created {version.createdDate}</span>
-                      </div>
-                    </TableCell>
-
-                    {/* Changes */}
-                    <TableCell>
-                      <div className="space-y-1">
-                        <p className="text-xs text-foreground">{version.changes}</p>
-                        {developerMode && version.implementationNote && !version.archived && (
-                          <div className="flex items-start gap-1 mt-1">
-                            <Code2 className="h-3 w-3 text-blue-500 flex-shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-blue-600 dark:text-blue-400">
-                              {version.implementationNote}
-                            </p>
-                          </div>
-                        )}
-                        {isDraft && !version.archived && (
-                          <button
-                            className="flex items-center gap-1 text-[11px] text-muted-foreground hover-elevate rounded-sm px-0.5 mt-0.5"
-                            onClick={() => toggleLog(version.id)}
-                            data-testid={`button-toggle-log-${version.id}`}
-                          >
-                            {isLogExpanded
-                              ? <ChevronDown className="h-3 w-3" />
-                              : <ChevronRight className="h-3 w-3" />
-                            }
-                            {log.length > 0 ? `${log.length} activity log entries` : "Activity log (empty)"}
-                          </button>
-                        )}
-                      </div>
-                    </TableCell>
-
-                    {/* Relevance */}
-                    <TableCell>
-                      {version.archived ? (
-                        <span className="text-xs text-muted-foreground">Archived</span>
-                      ) : (
-                        <div className="space-y-0.5">
-                          <DevelopmentRelevancePill version={version} />
-                          {version.developmentRelevance && !version.isCurrentBaseline && version.status !== "Draft" && version.status !== "Experimental" && (
-                            <p className="text-[10px] text-muted-foreground leading-tight">{version.developmentRelevance}</p>
-                          )}
+                  {/* Change log */}
+                  <TableCell>
+                    <div className="space-y-1">
+                      <p className="text-xs text-foreground">{version.changes}</p>
+                      {developerMode && version.implementationNote && !version.archived && (
+                        <div className="flex items-start gap-1 mt-1">
+                          <Code2 className="h-3 w-3 text-blue-500 flex-shrink-0 mt-0.5" />
+                          <p className="text-[11px] text-blue-600 dark:text-blue-400">
+                            {version.implementationNote}
+                          </p>
                         </div>
                       )}
-                    </TableCell>
+                    </div>
+                  </TableCell>
 
-                    {/* Actions */}
-                    <TableCell>
-                      {version.archived ? null : (
-                        <div className="flex items-center justify-end gap-1">
-                          {/* Edit button — always available on non-archived */}
+                  {/* Relevance */}
+                  <TableCell>
+                    {version.archived ? (
+                      <span className="text-xs text-muted-foreground">Archived</span>
+                    ) : (
+                      <DevelopmentRelevancePill version={version} />
+                    )}
+                  </TableCell>
+
+                  {/* Actions */}
+                  <TableCell>
+                    {version.archived ? null : (
+                      <div className="flex items-center justify-end gap-1">
+                        {/* Edit */}
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 w-7 p-0 text-muted-foreground"
+                              onClick={() => openEdit(version)}
+                              data-testid={`button-edit-${version.id}`}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="text-xs">Edit version</TooltipContent>
+                        </Tooltip>
+
+                        {/* Promote */}
+                        {version.status === "Draft" && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 text-xs px-2 gap-1"
+                                onClick={() => setConfirmDialog({ type: "promote", version })}
+                                data-testid={`button-promote-${version.id}`}
+                              >
+                                <ChevronsUp className="h-3 w-3" />
+                                Promote
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">Promote to approved baseline</TooltipContent>
+                          </Tooltip>
+                        )}
+
+                        {/* Supersede non-baseline */}
+                        {canSupersede(version) && !version.isCurrentBaseline && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-7 w-7 p-0 text-muted-foreground"
-                                onClick={() => openEdit(version)}
-                                data-testid={`button-edit-${version.id}`}
+                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
+                                onClick={() => setConfirmDialog({ type: "supersede", version })}
+                                data-testid={`button-supersede-${version.id}`}
                               >
-                                <Pencil className="h-3 w-3" />
+                                <Archive className="h-3 w-3" />
+                                Supersede
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">Edit version details</TooltipContent>
+                            <TooltipContent side="top" className="text-xs">Mark as superseded</TooltipContent>
                           </Tooltip>
+                        )}
 
-                          {/* Promote — Draft only */}
-                          {version.status === "Draft" && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="h-7 text-xs px-2 gap-1"
-                                  onClick={() => setConfirmDialog({ type: "promote", version })}
-                                  data-testid={`button-promote-${version.id}`}
-                                >
-                                  <ChevronsUp className="h-3 w-3" />
-                                  Promote
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="text-xs">Promote this draft to the approved baseline</TooltipContent>
-                            </Tooltip>
-                          )}
+                        {/* Supersede baseline */}
+                        {version.isCurrentBaseline && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
+                                onClick={() => setConfirmDialog({ type: "supersede", version })}
+                                data-testid={`button-supersede-baseline-${version.id}`}
+                              >
+                                <Archive className="h-3 w-3" />
+                                Supersede
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">Mark the current baseline as superseded</TooltipContent>
+                          </Tooltip>
+                        )}
 
-                          {/* Supersede */}
-                          {canSupersede(version) && !version.isCurrentBaseline && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                                  onClick={() => setConfirmDialog({ type: "supersede", version })}
-                                  data-testid={`button-supersede-${version.id}`}
-                                >
-                                  <Archive className="h-3 w-3" />
-                                  Supersede
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="text-xs">Mark this version as superseded</TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Supersede baseline */}
-                          {version.isCurrentBaseline && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                                  onClick={() => setConfirmDialog({ type: "supersede", version })}
-                                  data-testid={`button-supersede-baseline-${version.id}`}
-                                >
-                                  <Archive className="h-3 w-3" />
-                                  Supersede
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="text-xs">Mark the current baseline as superseded</TooltipContent>
-                            </Tooltip>
-                          )}
-
-                          {/* Archive */}
-                          {canArchive(version) && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                                  onClick={() => setConfirmDialog({ type: "archive", version })}
-                                  data-testid={`button-archive-${version.id}`}
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                  Archive
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" className="text-xs">Archive — hides from the active list</TooltipContent>
-                            </Tooltip>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-
-                  {/* Expandable live log for Draft versions */}
-                  {isDraft && !version.archived && isLogExpanded && (
-                    <TableRow className="bg-muted/20">
-                      <TableCell colSpan={6} className="py-0 px-0">
-                        <div className="border-t border-dashed">
-                          <div className="flex items-center gap-1.5 px-3 pt-2 pb-0.5">
-                            <Activity className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
-                              Live activity log — auto-updates as you use the app
-                            </span>
-                          </div>
-                          <LiveLogPanel entries={log} />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </Fragment>
-              );
-            })}
+                        {/* Archive */}
+                        {canArchive(version) && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
+                                onClick={() => setConfirmDialog({ type: "archive", version })}
+                                data-testid={`button-archive-${version.id}`}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                Archive
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">Archive — hides from active list</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
+              </Fragment>
+            ))}
           </TableBody>
         </Table>
       </div>
 
       {/* ── Edit Version Dialog ──────────────────────────────────────────────── */}
       <Dialog open={!!editingVersion} onOpenChange={() => setEditingVersion(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Edit version v{editingVersion?.number}</DialogTitle>
             <DialogDescription className="text-sm">
-              Update this version's details, description, and status. Changes are saved immediately.
+              Update the version number, status, and change log.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-1">
-            {/* Version number + Status row */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="edit-number" className="text-xs font-medium">Version number</Label>
@@ -592,15 +463,10 @@ export default function VersionHistory() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="edit-status" className="text-xs font-medium">Status</Label>
-                {editingVersion?.isCurrentBaseline ? (
+                {editingVersion?.isCurrentBaseline || editingVersion?.status === "Approved for development" ? (
                   <div className="flex items-center gap-1.5 h-8 px-2 rounded-md border bg-muted/50 text-xs text-muted-foreground">
                     <Info className="h-3 w-3 flex-shrink-0" />
-                    Use Promote / Supersede to change
-                  </div>
-                ) : editingVersion?.status === "Approved for development" ? (
-                  <div className="flex items-center gap-1.5 h-8 px-2 rounded-md border bg-muted/50 text-xs text-muted-foreground">
-                    <Info className="h-3 w-3 flex-shrink-0" />
-                    Supersede first to reassign
+                    Use Promote / Supersede
                   </div>
                 ) : (
                   <Select
@@ -622,20 +488,15 @@ export default function VersionHistory() {
               </div>
             </div>
 
-            {/* Changes / Summary */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="edit-changes" className="text-xs font-medium">Summary of changes</Label>
-                {editingVersion?.status === "Draft" && (
-                  <span className="text-[10px] text-muted-foreground">Auto-updated by activity log</span>
-                )}
-              </div>
+              <Label htmlFor="edit-changes" className="text-xs font-medium">Change log</Label>
               <Textarea
                 id="edit-changes"
                 value={editForm.changes}
                 onChange={(e) => setEditForm((f) => ({ ...f, changes: e.target.value }))}
                 className="text-sm resize-none"
-                rows={3}
+                rows={4}
+                placeholder="Describe what changed in this version…"
                 data-testid="textarea-edit-changes"
               />
             </div>
@@ -657,14 +518,14 @@ export default function VersionHistory() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {confirmDialog?.type === "promote" && `Promote v${confirmDialog.version.number} to approved baseline?`}
+              {confirmDialog?.type === "promote" && `Promote v${(confirmDialog as any).version?.number} to approved baseline?`}
               {confirmDialog?.type === "supersede" && `Mark v${(confirmDialog as any).version?.number} as superseded?`}
               {confirmDialog?.type === "archive" && `Archive v${(confirmDialog as any).version?.number}?`}
               {confirmDialog?.type === "reset" && "Reset version history to defaults?"}
             </DialogTitle>
             <DialogDescription className="text-sm">
               {confirmDialog?.type === "promote" && (
-                <>This will promote <strong>v{confirmDialog.version.number}</strong> to the current approved development baseline. The existing baseline will be marked as superseded.</>
+                <>This will promote <strong>v{(confirmDialog as any).version?.number}</strong> to the current approved development baseline. The existing baseline will be marked as superseded.</>
               )}
               {confirmDialog?.type === "supersede" && (
                 <>This will mark <strong>v{(confirmDialog as any).version?.number}</strong> as superseded. It will remain visible in the history for reference.</>
@@ -675,7 +536,7 @@ export default function VersionHistory() {
               {confirmDialog?.type === "reset" && (
                 <span className="flex items-start gap-2">
                   <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                  This will permanently discard all current version changes, including archived versions and activity logs, and restore the original default versions. This cannot be undone.
+                  This will permanently discard all changes and restore the original default versions. This cannot be undone.
                 </span>
               )}
             </DialogDescription>

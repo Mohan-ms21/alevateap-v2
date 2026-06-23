@@ -49,7 +49,7 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const [, navigate] = useLocation();
   const { currentRole, currentUser, setRole, isAdmin, scopeLabel, erpLabel } = useRoleImpersonation();
-  const { versions, selectedVersion, developerMode, setSelectedVersionId, setDeveloperMode, visibleVersions, logChange } = useVersion();
+  const { versions, selectedVersion, developerMode, setSelectedVersionId, setDeveloperMode, visibleVersions } = useVersion();
   const { toast } = useToast();
 
   const handleThemeToggle = () => {
@@ -60,7 +60,6 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
   const handleRoleChange = (role: SystemRole) => {
     if (role === currentRole) return;
     setRole(role);
-    logChange(role, "role");
     toast({
       title: `Now viewing as ${role}`,
       description: `Switched to ${role} — permissions and navigation updated.`,
@@ -72,7 +71,6 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
     setSelectedVersionId(id);
     const v = versions.find((v) => v.id === id);
     if (v) {
-      logChange(`Switched to v${v.number}`, "general");
       toast({
         title: `Switched to v${v.number}`,
         description: v.status !== "Approved for development"
@@ -86,7 +84,6 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
   const handleDevModeToggle = () => {
     const next = !developerMode;
     setDeveloperMode(next);
-    logChange(next ? "Developer Mode enabled" : "Developer Mode disabled", "general");
     toast({
       title: next ? "Developer Mode enabled" : "Developer Mode disabled",
       description: next
