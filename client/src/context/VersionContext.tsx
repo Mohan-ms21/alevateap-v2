@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useEffect } from "react";
 
 export type VersionStatus =
   | "Approved for development"
@@ -41,8 +41,10 @@ interface VersionContextType {
   promoteToApproved: (id: string) => void;
   markSuperseded: (id: string) => void;
   archiveVersion: (id: string) => void;
+  updateVersion: (id: string, updates: Partial<Pick<AppVersion, "number" | "status" | "description" | "implementationNote" | "changes" | "developmentRelevance">>) => void;
   logChange: (description: string, category?: ChangeCategory) => void;
   visibleVersions: AppVersion[];
+  resetToDefaults: () => void;
 }
 
 // ── Route → readable page name ──────────────────────────────────────────────
@@ -175,8 +177,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
   },
 ];
 
-// Seed changelog for the existing v2.1 draft
-const SEED_LOGS: Record<string, ChangeEntry[]> = {
+const INITIAL_SEED_LOGS: Record<string, ChangeEntry[]> = {
   "v2-1": [
     {
       id: "seed-1",
@@ -187,16 +188,58 @@ const SEED_LOGS: Record<string, ChangeEntry[]> = {
   ],
 };
 
+// ── Persistence ───────────────────────────────────────────────────────────────
+const STORAGE_KEY = "serrala-version-state-v1";
+
+interface PersistedState {
+  versions: AppVersion[];
+  changeLogs: Record<string, ChangeEntry[]>;
+  selectedVersionId: string;
+  developerMode: boolean;
+}
+
+function loadState(): PersistedState | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PersistedState;
+    // Basic validation — must have versions array
+    if (!Array.isArray(parsed.versions) || parsed.versions.length === 0) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveState(state: PersistedState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
 // ── Context ───────────────────────────────────────────────────────────────────
 const VersionContext = createContext<VersionContextType | null>(null);
 
 export function VersionProvider({ children }: { children: React.ReactNode }) {
-  const [versions, setVersions] = useState<AppVersion[]>(INITIAL_VERSIONS);
-  const [developerMode, setDeveloperMode] = useState(false);
-  const [selectedVersionId, setSelectedVersionId] = useState<string>(
-    INITIAL_VERSIONS.find((v) => v.isCurrentBaseline)?.id ?? INITIAL_VERSIONS[0].id
-  );
-  const [changeLogs, setChangeLogs] = useState<Record<string, ChangeEntry[]>>(SEED_LOGS);
+  const [versions, setVersions] = useState<AppVersion[]>(() => {
+    return loadState()?.versions ?? INITIAL_VERSIONS;
+  });
+  const [developerMode, setDeveloperModeRaw] = useState<boolean>(() => {
+    return loadState()?.developerMode ?? false;
+  });
+  const [selectedVersionId, setSelectedVersionIdRaw] = useState<string>(() => {
+    const saved = loadState();
+    if (saved?.selectedVersionId) return saved.selectedVersionId;
+    return INITIAL_VERSIONS.find((v) => v.isCurrentBaseline)?.id ?? INITIAL_VERSIONS[0].id;
+  });
+  const [changeLogs, setChangeLogs] = useState<Record<string, ChangeEntry[]>>(() => {
+    return loadState()?.changeLogs ?? INITIAL_SEED_LOGS;
+  });
+
+  // Persist every time state changes
+  useEffect(() => {
+    saveState({ versions, changeLogs, selectedVersionId, developerMode });
+  }, [versions, changeLogs, selectedVersionId, developerMode]);
 
   const visibleVersions = developerMode
     ? versions.filter((v) => v.status !== "Experimental" && !v.archived)
@@ -206,6 +249,10 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     versions.find((v) => v.id === selectedVersionId) ??
     versions.filter((v) => !v.archived)[0] ??
     versions[0];
+
+  const setSelectedVersionId = useCallback((id: string) => {
+    setSelectedVersionIdRaw(id);
+  }, []);
 
   // ── Log a change to all active Draft versions ────────────────────────────
   const logChange = useCallback(
@@ -223,21 +270,17 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         versions.forEach((v) => {
           if (v.status !== "Draft" || v.archived) return;
           const existing = prev[v.id] ?? [];
-          // Deduplicate navigation entries by description
           if (category === "navigation" && existing.some((e) => e.category === "navigation" && e.description === description)) return;
-          // Deduplicate role entries by description
           if (category === "role" && existing.some((e) => e.category === "role" && e.description === description)) return;
           next[v.id] = [...existing, entry];
         });
         return next;
       });
 
-      // Auto-update the `changes` field and `lastUpdatedDate` for Draft versions
       setVersions((prev) =>
         prev.map((v) => {
           if (v.status !== "Draft" || v.archived) return v;
           const existingLog = changeLogs[v.id] ?? [];
-          // Deduplicate check
           if (category === "navigation" && existingLog.some((e) => e.category === "navigation" && e.description === description)) return v;
           if (category === "role" && existingLog.some((e) => e.category === "role" && e.description === description)) return v;
           const newLog = [...existingLog, entry];
@@ -249,12 +292,12 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
   );
 
   // ── Developer mode ───────────────────────────────────────────────────────
-  const handleSetDeveloperMode = useCallback(
+  const setDeveloperMode = useCallback(
     (val: boolean) => {
-      setDeveloperMode(val);
+      setDeveloperModeRaw(val);
       if (val) {
         const baseline = versions.find((v) => v.isCurrentBaseline);
-        if (baseline) setSelectedVersionId(baseline.id);
+        if (baseline) setSelectedVersionIdRaw(baseline.id);
       }
     },
     [versions]
@@ -293,7 +336,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
 
     setChangeLogs((prev) => ({ ...prev, [newId]: [seedEntry] }));
     setVersions((prev) => [newVersion, ...prev]);
-    setSelectedVersionId(newId);
+    setSelectedVersionIdRaw(newId);
   }, [versions, selectedVersionId]);
 
   // ── Promote ──────────────────────────────────────────────────────────────
@@ -310,6 +353,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         return v;
       })
     );
+    setSelectedVersionIdRaw(id);
   }, []);
 
   // ── Supersede ────────────────────────────────────────────────────────────
@@ -331,11 +375,42 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
       if (selectedVersionId === id) {
         const baseline = versions.find((v) => v.isCurrentBaseline && v.id !== id);
         const fallback = versions.find((v) => !v.archived && v.id !== id);
-        setSelectedVersionId(baseline?.id ?? fallback?.id ?? versions[0].id);
+        setSelectedVersionIdRaw(baseline?.id ?? fallback?.id ?? versions[0].id);
       }
     },
     [selectedVersionId, versions]
   );
+
+  // ── Update version details ───────────────────────────────────────────────
+  const updateVersion = useCallback(
+    (
+      id: string,
+      updates: Partial<Pick<AppVersion, "number" | "status" | "description" | "implementationNote" | "changes" | "developmentRelevance">>
+    ) => {
+      const today = new Date().toISOString().split("T")[0];
+      setVersions((prev) =>
+        prev.map((v) => {
+          if (v.id !== id) return v;
+          const updated = { ...v, ...updates, lastUpdatedDate: today };
+          // If status is being changed away from "Approved for development", unset baseline
+          if (updates.status && updates.status !== "Approved for development" && v.isCurrentBaseline) {
+            updated.isCurrentBaseline = false;
+          }
+          return updated;
+        })
+      );
+    },
+    []
+  );
+
+  // ── Reset to factory defaults ─────────────────────────────────────────────
+  const resetToDefaults = useCallback(() => {
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    setVersions(INITIAL_VERSIONS);
+    setChangeLogs(INITIAL_SEED_LOGS);
+    setDeveloperModeRaw(false);
+    setSelectedVersionIdRaw(INITIAL_VERSIONS.find((v) => v.isCurrentBaseline)?.id ?? INITIAL_VERSIONS[0].id);
+  }, []);
 
   return (
     <VersionContext.Provider
@@ -345,13 +420,15 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         developerMode,
         changeLogs,
         setSelectedVersionId,
-        setDeveloperMode: handleSetDeveloperMode,
+        setDeveloperMode,
         createDraftFromCurrent,
         promoteToApproved,
         markSuperseded,
         archiveVersion,
+        updateVersion,
         logChange,
         visibleVersions,
+        resetToDefaults,
       }}
     >
       {children}
@@ -405,3 +482,6 @@ export const STATUS_CONFIG: Record<
     darkBg: "dark:bg-red-950/40 dark:border-red-800",
   },
 };
+
+// Keep exporting SEED_LOGS for any backward compat references
+export const SEED_LOGS = INITIAL_SEED_LOGS;
