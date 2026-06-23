@@ -73,6 +73,7 @@ import { SettingsProvider } from "@/context/SettingsContext";
 import { VersionProvider } from "@/context/VersionContext";
 import VersionBanner from "@/components/VersionBanner";
 import VersionHistory from "@/pages/VersionHistory";
+import ChangeTracker from "@/components/ChangeTracker";
 
 function LocationGuard({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -173,6 +174,7 @@ export default function App() {
                 <div className="flex flex-col flex-1 overflow-hidden">
                   <TopNav />
                   <VersionBanner />
+                  <ChangeTracker />
                   <main className="flex-1 overflow-y-auto p-6">
                     <LocationGuard>
                       <Router />

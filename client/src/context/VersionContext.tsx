@@ -7,6 +7,15 @@ export type VersionStatus =
   | "Superseded"
   | "Deprecated";
 
+export type ChangeCategory = "version" | "navigation" | "role" | "settings" | "general";
+
+export interface ChangeEntry {
+  id: string;
+  timestamp: string;
+  description: string;
+  category: ChangeCategory;
+}
+
 export interface AppVersion {
   id: string;
   number: string;
@@ -25,15 +34,79 @@ interface VersionContextType {
   versions: AppVersion[];
   selectedVersion: AppVersion;
   developerMode: boolean;
+  changeLogs: Record<string, ChangeEntry[]>;
   setSelectedVersionId: (id: string) => void;
   setDeveloperMode: (val: boolean) => void;
   createDraftFromCurrent: () => void;
   promoteToApproved: (id: string) => void;
   markSuperseded: (id: string) => void;
   archiveVersion: (id: string) => void;
+  logChange: (description: string, category?: ChangeCategory) => void;
   visibleVersions: AppVersion[];
 }
 
+// ── Route → readable page name ──────────────────────────────────────────────
+export const PAGE_NAMES: Record<string, string> = {
+  "/": "Dashboard",
+  "/invoices": "Invoices",
+  "/approvals": "Approvals",
+  "/exceptions": "Resolution Center",
+  "/analytics": "Analytics",
+  "/insights": "AI Insights",
+  "/rules": "Business Rules",
+  "/agents": "Digital Workforce",
+  "/suppliers": "Suppliers",
+  "/purchase-orders": "Purchase Orders",
+  "/master-data": "Master Data",
+  "/settings": "Settings",
+  "/version-history": "Version History",
+  "/users": "Users",
+  "/onboarding": "Onboarding",
+  "/chart-of-accounts": "Chart of Accounts",
+};
+
+export function routeToPageName(path: string): string {
+  if (PAGE_NAMES[path]) return PAGE_NAMES[path];
+  for (const [prefix, name] of Object.entries(PAGE_NAMES)) {
+    if (prefix !== "/" && path.startsWith(prefix + "/")) return name;
+  }
+  return "Unknown page";
+}
+
+// ── Summary composer ─────────────────────────────────────────────────────────
+export function composeChangeSummary(entries: ChangeEntry[]): string {
+  if (entries.length === 0) return "No activity recorded yet.";
+
+  const versionEntries = entries.filter((e) => e.category === "version");
+  const pages = [...new Set(entries.filter((e) => e.category === "navigation").map((e) => e.description))];
+  const roles = [...new Set(entries.filter((e) => e.category === "role").map((e) => e.description))];
+  const settingsCount = entries.filter((e) => e.category === "settings").length;
+  const generalEntries = entries.filter((e) => e.category === "general");
+
+  const parts: string[] = [];
+
+  if (versionEntries.length > 0) {
+    parts.push(versionEntries[versionEntries.length - 1].description);
+  }
+  if (pages.length > 0) {
+    const shown = pages.slice(0, 6);
+    const extra = pages.length > 6 ? ` +${pages.length - 6} more` : "";
+    parts.push(`Pages explored: ${shown.join(", ")}${extra}`);
+  }
+  if (roles.length > 0) {
+    parts.push(`Roles tested: ${roles.join(", ")}`);
+  }
+  if (settingsCount > 0) {
+    parts.push(`Settings reviewed: ${settingsCount} interaction${settingsCount !== 1 ? "s" : ""}`);
+  }
+  for (const g of generalEntries.slice(-3)) {
+    parts.push(g.description);
+  }
+
+  return parts.join(". ");
+}
+
+// ── Initial data ─────────────────────────────────────────────────────────────
 const INITIAL_VERSIONS: AppVersion[] = [
   {
     id: "v2-0",
@@ -102,6 +175,19 @@ const INITIAL_VERSIONS: AppVersion[] = [
   },
 ];
 
+// Seed changelog for the existing v2.1 draft
+const SEED_LOGS: Record<string, ChangeEntry[]> = {
+  "v2-1": [
+    {
+      id: "seed-1",
+      timestamp: "2026-05-20T09:00:00.000Z",
+      description: "Draft created from v2.0",
+      category: "version",
+    },
+  ],
+};
+
+// ── Context ───────────────────────────────────────────────────────────────────
 const VersionContext = createContext<VersionContextType | null>(null);
 
 export function VersionProvider({ children }: { children: React.ReactNode }) {
@@ -110,14 +196,59 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
   const [selectedVersionId, setSelectedVersionId] = useState<string>(
     INITIAL_VERSIONS.find((v) => v.isCurrentBaseline)?.id ?? INITIAL_VERSIONS[0].id
   );
+  const [changeLogs, setChangeLogs] = useState<Record<string, ChangeEntry[]>>(SEED_LOGS);
 
   const visibleVersions = developerMode
     ? versions.filter((v) => v.status !== "Experimental" && !v.archived)
     : versions.filter((v) => !v.archived);
 
   const selectedVersion =
-    versions.find((v) => v.id === selectedVersionId) ?? versions.filter((v) => !v.archived)[0] ?? versions[0];
+    versions.find((v) => v.id === selectedVersionId) ??
+    versions.filter((v) => !v.archived)[0] ??
+    versions[0];
 
+  // ── Log a change to all active Draft versions ────────────────────────────
+  const logChange = useCallback(
+    (description: string, category: ChangeCategory = "general") => {
+      const today = new Date().toISOString().split("T")[0];
+      const entry: ChangeEntry = {
+        id: `entry-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toISOString(),
+        description,
+        category,
+      };
+
+      setChangeLogs((prev) => {
+        const next = { ...prev };
+        versions.forEach((v) => {
+          if (v.status !== "Draft" || v.archived) return;
+          const existing = prev[v.id] ?? [];
+          // Deduplicate navigation entries by description
+          if (category === "navigation" && existing.some((e) => e.category === "navigation" && e.description === description)) return;
+          // Deduplicate role entries by description
+          if (category === "role" && existing.some((e) => e.category === "role" && e.description === description)) return;
+          next[v.id] = [...existing, entry];
+        });
+        return next;
+      });
+
+      // Auto-update the `changes` field and `lastUpdatedDate` for Draft versions
+      setVersions((prev) =>
+        prev.map((v) => {
+          if (v.status !== "Draft" || v.archived) return v;
+          const existingLog = changeLogs[v.id] ?? [];
+          // Deduplicate check
+          if (category === "navigation" && existingLog.some((e) => e.category === "navigation" && e.description === description)) return v;
+          if (category === "role" && existingLog.some((e) => e.category === "role" && e.description === description)) return v;
+          const newLog = [...existingLog, entry];
+          return { ...v, changes: composeChangeSummary(newLog), lastUpdatedDate: today };
+        })
+      );
+    },
+    [versions, changeLogs]
+  );
+
+  // ── Developer mode ───────────────────────────────────────────────────────
   const handleSetDeveloperMode = useCallback(
     (val: boolean) => {
       setDeveloperMode(val);
@@ -129,6 +260,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     [versions]
   );
 
+  // ── Create draft ─────────────────────────────────────────────────────────
   const createDraftFromCurrent = useCallback(() => {
     const base = versions.find((v) => v.id === selectedVersionId);
     if (!base) return;
@@ -136,23 +268,35 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     const minor = parseInt(parts[1] ?? "0") + 1;
     const newNumber = `${parts[0]}.${minor}`;
     const today = new Date().toISOString().split("T")[0];
+    const newId = `v${parts[0]}-${minor}-draft-${Date.now()}`;
+
+    const seedEntry: ChangeEntry = {
+      id: `seed-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      description: `Draft created from v${base.number}`,
+      category: "version",
+    };
+
     const newVersion: AppVersion = {
-      id: `v${parts[0]}-${minor}-draft-${Date.now()}`,
+      id: newId,
       number: newNumber,
       status: "Draft",
       isCurrentBaseline: false,
       createdDate: today,
       lastUpdatedDate: today,
-      description: `Draft based on ${base.number}.`,
-      implementationNote: `Created from ${base.number}. Update description and implementation notes before promoting.`,
-      changes: "Pending — define scope before promoting to approved.",
+      description: `Draft based on v${base.number}.`,
+      implementationNote: `Created from v${base.number}. Update description and implementation notes before promoting.`,
+      changes: composeChangeSummary([seedEntry]),
       developmentRelevance: "New draft. Not yet approved for development.",
       archived: false,
     };
+
+    setChangeLogs((prev) => ({ ...prev, [newId]: [seedEntry] }));
     setVersions((prev) => [newVersion, ...prev]);
-    setSelectedVersionId(newVersion.id);
+    setSelectedVersionId(newId);
   }, [versions, selectedVersionId]);
 
+  // ── Promote ──────────────────────────────────────────────────────────────
   const promoteToApproved = useCallback((id: string) => {
     const today = new Date().toISOString().split("T")[0];
     setVersions((prev) =>
@@ -168,6 +312,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  // ── Supersede ────────────────────────────────────────────────────────────
   const markSuperseded = useCallback((id: string) => {
     const today = new Date().toISOString().split("T")[0];
     setVersions((prev) =>
@@ -179,6 +324,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  // ── Archive ──────────────────────────────────────────────────────────────
   const archiveVersion = useCallback(
     (id: string) => {
       setVersions((prev) => prev.map((v) => (v.id === id ? { ...v, archived: true } : v)));
@@ -197,12 +343,14 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         versions,
         selectedVersion,
         developerMode,
+        changeLogs,
         setSelectedVersionId,
         setDeveloperMode: handleSetDeveloperMode,
         createDraftFromCurrent,
         promoteToApproved,
         markSuperseded,
         archiveVersion,
+        logChange,
         visibleVersions,
       }}
     >
