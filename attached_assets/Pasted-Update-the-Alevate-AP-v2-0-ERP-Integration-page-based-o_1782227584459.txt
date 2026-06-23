@@ -1,0 +1,384 @@
+Update the Alevate AP v2.0 ERP Integration page based on the revised product scope and simplification feedback.
+
+Context:
+Alevate AP v2.0 supports OpenAPI-based integrations only. Customers will connect their ERP, middleware, or downstream systems to Alevate AP using APIs and webhooks. A separate Developer Portal will provide API documentation, OpenAPI specs, mock testing, payload examples, webhook testing, and API key generation.
+
+Therefore, the ERP Integration page inside Alevate AP should be simple and focused only on business/admin configuration and operational visibility. Do not duplicate the Developer Portal.
+
+Main goals:
+- Keep the ERP Integration page simple and self-service
+- Support multiple ERP profiles
+- Support ERP-agnostic configuration
+- Avoid developer-heavy configuration inside Alevate AP
+- Do not show API keys, raw secrets, OpenAPI downloads, mock testing, or payload templates inside this page
+
+1. Header updates
+
+Page title:
+ERP Integration
+
+Subtitle:
+Configure ERP profiles used for master data import and invoice posting through secure OpenAPI integrations.
+
+Top-right actions:
+- Open Developer Portal
+- Test Connection
+
+Remove:
+- Export
+- Download OpenAPI Spec
+- View API Docs
+
+The Developer Portal button should be the entry point for:
+- API documentation
+- OpenAPI spec
+- API keys
+- Mock testing
+- Payload examples
+- Webhook testing
+- Developer sandbox
+
+2. Page tabs
+
+Use only these tabs:
+- ERP Profiles
+- Webhooks
+- Monitoring
+
+Remove the Data Scope tab.
+
+Reason:
+Data scope, data filtering, mapping, and transformation are expected to be configured in the customer’s ERP or middleware. Alevate AP should only know which ERP profile is active and what high-level direction is enabled.
+
+3. ERP Profiles tab
+
+Keep the tab name as:
+ERP Profiles
+
+Do not rename it to Connections.
+
+Summary cards at top:
+- Active Connections
+- Last Successful Import
+- Last Successful Posting
+- Open Errors / Warnings
+
+Keep the label “Active Connections” in summary card because it communicates operational health, even though the tab is called ERP Profiles.
+
+ERP Profile card/list fields:
+- ERP Profile Name
+- ERP Category
+- Environment
+- Connection Path
+- Data Direction
+- Company Codes / Entities
+- Status
+- Last Activity
+- Actions
+
+Do not show both “Connection Name” and “ERP Name”.
+Use only:
+ERP Profile Name
+
+Reason:
+ERP Profile Name can already include the ERP/system name, region, and environment, such as “SAP S/4HANA Production” or “Microsoft D365 Canada”. Having both Connection Name and ERP Name feels duplicate.
+
+ERP Category options:
+- SAP
+- Microsoft Dynamics
+- Oracle
+- NetSuite
+- Workday
+- Sage
+- Infor
+- Other
+
+Environment options:
+- Staging
+- Production
+
+Connection Path options:
+- Middleware / iPaaS
+- Direct ERP API
+- Other
+
+Data Direction options:
+- Master Data Import
+- Invoice Posting
+- Both
+
+Status options:
+- Active
+- Setup Required
+- Warning
+- Disabled
+
+Sample ERP profiles:
+1. SAP S/4HANA Production
+   - ERP Category: SAP
+   - Environment: Production
+   - Connection Path: Middleware / iPaaS
+   - Middleware: SAP CPI
+   - Data Direction: Both
+   - Entities: US01, CA01, DE01
+   - Status: Active
+   - Last Activity: Today 09:12
+
+2. Microsoft D365 Canada
+   - ERP Category: Microsoft Dynamics
+   - Environment: Staging
+   - Connection Path: Direct ERP API
+   - Data Direction: Invoice Posting
+   - Entities: CA01
+   - Status: Setup Required
+   - Last Activity: Not yet tested
+
+3. Oracle Fusion EMEA
+   - ERP Category: Oracle
+   - Environment: Production
+   - Connection Path: Middleware / iPaaS
+   - Middleware: Boomi
+   - Data Direction: Master Data Import
+   - Entities: UK01, DE01
+   - Status: Warning
+   - Last Activity: Yesterday 16:40
+
+4. Add ERP Profile modal
+
+Update modal title:
+Add ERP Profile
+
+Subtitle:
+Define the ERP or middleware profile used by Alevate AP. API credentials, payload schemas, mapping, and mock testing are managed in the Developer Portal or customer middleware.
+
+Fields:
+- ERP Profile Name *
+  Placeholder: e.g. SAP S/4HANA Production, Microsoft D365 Canada
+- ERP Category *
+- Environment *
+  Options: Staging, Production
+- Connection Path *
+  Options: Middleware / iPaaS, Direct ERP API, Other
+- Middleware Name / Notes
+  Optional
+  Placeholder: e.g. SAP CPI, MuleSoft, Boomi, Azure Logic Apps, Workato
+- Data Direction *
+  Options: Master Data Import, Invoice Posting, Both
+- Company Codes / Entities in Scope *
+  Placeholder: e.g. US01, CA01, DE01
+- Status
+  Options: Active, Setup Required, Warning, Disabled
+
+Remove fields:
+- ERP Name
+- Integration Method
+- Complex direction values such as Status Callback, Payment Status Callback, Full AP Integration
+- Any endpoint URLs
+- Any API key fields
+- Any signing secret fields
+
+5. Webhooks tab
+
+Keep Webhooks as a separate tab because webhook callback configuration is operationally useful inside Alevate AP.
+
+Purpose:
+Configure high-level webhook endpoints used for invoice posting updates and ERP status callbacks.
+
+Keep it simple.
+
+Sections:
+A. Outbound Webhooks
+Used when Alevate AP sends events to the customer ERP or middleware.
+
+Events:
+- Invoice Approved
+- Invoice Ready for Posting
+- Invoice Cancelled
+- Supplier Change Requested
+
+Fields:
+- Webhook Name
+- ERP Profile
+- Event
+- Target URL
+- Status
+- Last Delivery
+- Failure Count
+- Actions
+
+B. Inbound Callbacks
+Used when ERP or middleware sends status updates back to Alevate AP.
+
+Callback types:
+- Posting Success
+- Posting Failed
+- ERP Document Number Updated
+- Payment Scheduled
+- Payment Completed
+- Payment Failed
+
+Fields:
+- Callback Type
+- ERP Profile
+- Endpoint Status
+- Last Received
+- Last Result
+- Actions
+
+Webhook modal fields:
+- Webhook Name *
+- ERP Profile *
+- Event Type *
+- Target URL *
+- Status *
+- Description optional
+
+Actions:
+- Test Webhook
+- Disable
+- View Delivery Logs
+
+Show this note:
+Webhook authentication, signing secrets, API credentials, payload schemas, and mock testing are managed in the Developer Portal.
+
+Do not expose raw secrets in this page.
+
+6. Monitoring tab
+
+Purpose:
+Show operational health and recent integration activity.
+
+Summary cards:
+- API Health
+- Imports Today
+- Posting Calls Today
+- Failed Calls
+- Average Latency
+
+Monitoring table columns:
+- Time
+- ERP Profile
+- Direction
+- Event
+- Records
+- Status
+- Duration
+- Details
+
+Direction values:
+- Import
+- Posting
+- Callback
+
+Event examples:
+- Supplier Import
+- Purchase Order Import
+- Goods Receipt Import
+- GL Account Import
+- Invoice Posting Sent
+- Posting Success Callback
+- Posting Failed Callback
+- Payment Status Callback
+
+Status values:
+- Success
+- Partial
+- Failed
+- Warning
+
+Actions:
+- View Details
+- Retry, only for failed events where retry is applicable
+
+Filters:
+- Search events
+- ERP Profile
+- Status
+
+Keep monitoring simple. Do not build complex log analytics.
+
+7. Remove Data Scope tab
+
+Remove the current Data Scope / Data Setup tab from the ERP Integration page.
+
+Do not show detailed data object enablement such as:
+- Suppliers
+- Purchase Orders
+- Goods Receipts
+- GL Accounts
+- Cost Centers
+- Profit Centers
+- Projects & Orders
+- Tax Codes
+- Payment Terms
+- Payment Methods
+
+Reason:
+These objects are imported through the OpenAPI integration, but object-level filtering, mapping, transformation, and payload configuration should be handled in the customer’s ERP/middleware and documented in the Developer Portal.
+
+Instead, show a simple informational card in the ERP Profiles tab:
+
+Title:
+Data mapping is managed outside Alevate AP
+
+Description:
+Customers configure filtering, field mapping, and transformations in their ERP or middleware. Use the Developer Portal for supported APIs, schemas, sample payloads, and testing tools.
+
+Button:
+Open Developer Portal
+
+8. Terminology rules
+
+Use:
+- ERP Profiles
+- ERP Profile Name
+- ERP Category
+- Environment
+- Connection Path
+- Data Direction
+- Company Codes / Entities
+- Webhooks
+- Monitoring
+- Open Developer Portal
+
+Avoid:
+- Connections as the tab name
+- Connection Name
+- ERP Name as a separate field
+- Integration Method
+- Data Scope tab
+- API Access tab
+- Download OpenAPI Spec inside this page
+- API key management inside this page
+- Payload templates inside this page
+
+9. Multi-ERP behavior
+
+The page must support multiple ERP profiles at the same time.
+
+Examples:
+- SAP S/4HANA Production for US and Canada entities
+- Oracle Fusion EMEA for UK and Germany entities
+- NetSuite APAC for Singapore entities
+- Microsoft D365 Canada for invoice posting only
+
+Each ERP Profile should have its own:
+- Environment
+- Connection Path
+- Data Direction
+- Entity scope
+- Webhook configuration
+- Monitoring history
+
+10. Acceptance criteria
+
+- ERP Integration page has only 3 tabs: ERP Profiles, Webhooks, Monitoring.
+- Top-right actions are only Open Developer Portal and Test Connection.
+- Export is removed.
+- Data Scope tab is removed.
+- API Access tab is removed.
+- No API keys, signing secrets, OpenAPI downloads, mock testing, or payload template downloads appear in the in-app page.
+- ERP Profile cards use ERP Profile Name only; do not show duplicate Connection Name and ERP Name fields.
+- Environment options are only Staging and Production.
+- Data Direction options are only Master Data Import, Invoice Posting, and Both.
+- Page remains simple, ERP-agnostic, and aligned with OpenAPI-only v1 scope.
