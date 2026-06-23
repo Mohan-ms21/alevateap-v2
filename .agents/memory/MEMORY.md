@@ -1,0 +1,1 @@
+- [Serrala changelog auto-sync](serrala-changelog-sync.md) — static JSON file + localStorage cursor is how agent changes reach the draft change log; backend POST works but curl stdout is unreliable in Replit bash.

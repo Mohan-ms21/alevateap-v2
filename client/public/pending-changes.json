@@ -1,0 +1,9 @@
+{
+  "entries": [
+    { "id": 1, "text": "Removed Superseded status — all prior versions migrated to Deprecated" },
+    { "id": 2, "text": "Added Archive option in version status dropdown with confirmation dialog" },
+    { "id": 3, "text": "Auto-changelog enabled — AI agent changes now sync to active draft change log" },
+    { "id": 4, "text": "Version numbers auto-increment from highest existing version when creating a draft" },
+    { "id": 5, "text": "Storage migrates legacy Superseded values to Deprecated on load" }
+  ]
+}

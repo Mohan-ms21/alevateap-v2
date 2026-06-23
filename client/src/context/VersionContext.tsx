@@ -4,7 +4,6 @@ export type VersionStatus =
   | "Approved for development"
   | "Draft"
   | "Experimental"
-  | "Superseded"
   | "Deprecated";
 
 export interface AppVersion {
@@ -109,12 +108,12 @@ const INITIAL_VERSIONS: AppVersion[] = [
   {
     id: "v1-5",
     number: "1.5",
-    status: "Superseded",
+    status: "Deprecated",
     isCurrentBaseline: false,
     createdDate: "2025-10-01",
     lastUpdatedDate: "2026-02-28",
     description: "Manual AP processing with basic three-way matching and linear approval chains.",
-    implementationNote: "Superseded by v2.0. Keep for historical reference only.",
+    implementationNote: "Deprecated by v2.0. Keep for historical reference only.",
     changes: "Three-way matching, sequential approvals, basic vendor master, PDF invoice upload.",
     developmentRelevance: "No longer relevant for active development. Historical reference only.",
     archived: false,
@@ -144,28 +143,34 @@ interface PersistedState {
   developerMode: boolean;
 }
 
+function migrateVersionStatus(status: string): VersionStatus {
+  if (status === "Superseded") return "Deprecated";
+  return status as VersionStatus;
+}
+
+function migrateVersions(vers: AppVersion[]): AppVersion[] {
+  return vers.map((v) => ({ ...v, status: migrateVersionStatus(v.status as string) }));
+}
+
 function loadState(): PersistedState | null {
-  // Try current key first
   for (const key of [STORAGE_KEY, LEGACY_KEY]) {
     try {
       const raw = localStorage.getItem(key);
       if (!raw) continue;
       const parsed = JSON.parse(raw) as PersistedState & { changeLogs?: unknown };
       if (!Array.isArray(parsed.versions) || parsed.versions.length === 0) continue;
-      // Migrate: if loaded from legacy key, re-save under current key and remove legacy
+      const migrated: PersistedState = {
+        versions: migrateVersions(parsed.versions),
+        selectedVersionId: parsed.selectedVersionId ?? "",
+        developerMode: parsed.developerMode ?? false,
+      };
       if (key === LEGACY_KEY) {
-        const migrated: PersistedState = {
-          versions: parsed.versions,
-          selectedVersionId: parsed.selectedVersionId ?? "",
-          developerMode: parsed.developerMode ?? false,
-        };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
           localStorage.removeItem(LEGACY_KEY);
         } catch {}
-        return migrated;
       }
-      return { versions: parsed.versions, selectedVersionId: parsed.selectedVersionId, developerMode: parsed.developerMode };
+      return migrated;
     } catch {}
   }
   return null;
@@ -225,7 +230,6 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
   // ── Create draft ─────────────────────────────────────────────────────────
   const createDraftFromCurrent = useCallback(() => {
     const today = new Date().toISOString().split("T")[0];
-    // Find the highest numeric major.minor across all versions
     let maxMajor = 1, maxMinor = 0;
     for (const v of versions) {
       const parts = v.number.split(".");
@@ -267,7 +271,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
           return { ...v, status: "Approved for development" as VersionStatus, isCurrentBaseline: true, lastUpdatedDate: today };
         }
         if (v.isCurrentBaseline) {
-          return { ...v, isCurrentBaseline: false, status: "Superseded" as VersionStatus, lastUpdatedDate: today };
+          return { ...v, isCurrentBaseline: false, status: "Deprecated" as VersionStatus, lastUpdatedDate: today };
         }
         return v;
       })
@@ -275,13 +279,13 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     setSelectedVersionIdRaw(id);
   }, []);
 
-  // ── Supersede ────────────────────────────────────────────────────────────
+  // ── Mark deprecated (replaces Superseded) ────────────────────────────────
   const markSuperseded = useCallback((id: string) => {
     const today = new Date().toISOString().split("T")[0];
     setVersions((prev) =>
       prev.map((v) =>
         v.id === id
-          ? { ...v, status: "Superseded" as VersionStatus, isCurrentBaseline: false, lastUpdatedDate: today }
+          ? { ...v, status: "Deprecated" as VersionStatus, isCurrentBaseline: false, lastUpdatedDate: today }
           : v
       )
     );
@@ -399,13 +403,6 @@ export const STATUS_CONFIG: Record<
     bg: "bg-violet-50 border-violet-200",
     darkColor: "dark:text-violet-400",
     darkBg: "dark:bg-violet-950/40 dark:border-violet-800",
-  },
-  Superseded: {
-    label: "Superseded",
-    color: "text-slate-600",
-    bg: "bg-slate-50 border-slate-200",
-    darkColor: "dark:text-slate-400",
-    darkBg: "dark:bg-slate-900/40 dark:border-slate-700",
   },
   Deprecated: {
     label: "Deprecated",

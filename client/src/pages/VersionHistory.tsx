@@ -47,6 +47,7 @@ import {
   RotateCcw,
   AlertTriangle,
   ChevronDown,
+  Trash2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -68,9 +69,10 @@ function StatusBadge({ status }: { status: VersionStatus }) {
 // ── Types ─────────────────────────────────────────────────────────────────────
 type ConfirmAction =
   | { type: "promote"; version: AppVersion }
+  | { type: "archive"; version: AppVersion }
   | { type: "reset" };
 
-const EDITABLE_STATUSES: VersionStatus[] = ["Draft", "Experimental", "Superseded", "Deprecated"];
+const EDITABLE_STATUSES: VersionStatus[] = ["Draft", "Experimental", "Deprecated"];
 
 // ── Version number sort ───────────────────────────────────────────────────────
 function versionToNum(n: string): number {
@@ -87,6 +89,7 @@ export default function VersionHistory() {
     setSelectedVersionId,
     createDraftFromCurrent,
     promoteToApproved,
+    archiveVersion,
     updateVersion,
     resetToDefaults,
   } = useVersion();
@@ -111,6 +114,9 @@ export default function VersionHistory() {
     if (confirmDialog.type === "promote") {
       promoteToApproved(confirmDialog.version.id);
       toast({ title: "Version promoted", description: `v${confirmDialog.version.number} is now the approved development baseline.`, duration: 4000 });
+    } else if (confirmDialog.type === "archive") {
+      archiveVersion(confirmDialog.version.id);
+      toast({ title: "Version archived", description: `v${confirmDialog.version.number} has been archived.`, duration: 3000 });
     } else if (confirmDialog.type === "reset") {
       resetToDefaults();
       toast({ title: "Reset complete", description: "Version history has been restored to default state.", duration: 3000 });
@@ -238,7 +244,7 @@ export default function VersionHistory() {
                     </div>
                   </TableCell>
 
-                  {/* Status — with inline dropdown + Promote */}
+                  {/* Status — dropdown + Promote + optional Archive */}
                   <TableCell>
                     <div className="flex flex-col gap-1.5">
                       {version.archived ? (
@@ -254,7 +260,7 @@ export default function VersionHistory() {
                               <ChevronDown className="h-3 w-3 text-muted-foreground" />
                             </button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="w-44">
+                          <DropdownMenuContent align="start" className="w-48">
                             {version.isCurrentBaseline && (
                               <>
                                 <div className="px-2 py-1 text-[10px] text-muted-foreground">
@@ -274,6 +280,19 @@ export default function VersionHistory() {
                                 {version.status === s && <span className="ml-auto text-[10px] text-muted-foreground">current</span>}
                               </DropdownMenuItem>
                             ))}
+                            {!version.isCurrentBaseline && (
+                              <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="gap-2 text-destructive focus:text-destructive"
+                                  onClick={() => setConfirmDialog({ type: "archive", version })}
+                                  data-testid={`menuitem-archive-${version.id}`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Archive version
+                                </DropdownMenuItem>
+                              </>
+                            )}
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}
@@ -298,7 +317,7 @@ export default function VersionHistory() {
                         </Badge>
                       )}
 
-                      {/* Promote — only for Draft, inline in Status column */}
+                      {/* Promote — only for Draft */}
                       {version.status === "Draft" && !version.archived && (
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -331,11 +350,18 @@ export default function VersionHistory() {
           <DialogHeader>
             <DialogTitle>
               {confirmDialog?.type === "promote" && `Promote v${(confirmDialog as any).version?.number} to approved baseline?`}
+              {confirmDialog?.type === "archive" && `Archive v${(confirmDialog as any).version?.number}?`}
               {confirmDialog?.type === "reset" && "Reset version history to defaults?"}
             </DialogTitle>
             <DialogDescription className="text-sm">
               {confirmDialog?.type === "promote" && (
-                <>This will promote <strong>v{(confirmDialog as any).version?.number}</strong> to the current approved development baseline. The existing baseline will be marked as superseded.</>
+                <>This will promote <strong>v{(confirmDialog as any).version?.number}</strong> to the current approved development baseline. The existing baseline will be marked as deprecated.</>
+              )}
+              {confirmDialog?.type === "archive" && (
+                <span className="flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-500 flex-shrink-0 mt-0.5" />
+                  This will archive <strong>v{(confirmDialog as any).version?.number}</strong> and hide it from the active list. Use "Show archived" to reveal it again.
+                </span>
               )}
               {confirmDialog?.type === "reset" && (
                 <span className="flex items-start gap-2">
@@ -351,11 +377,12 @@ export default function VersionHistory() {
             </Button>
             <Button
               size="sm"
-              variant={confirmDialog?.type === "reset" ? "destructive" : "default"}
+              variant={confirmDialog?.type === "archive" || confirmDialog?.type === "reset" ? "destructive" : "default"}
               onClick={handleConfirm}
               data-testid="button-dialog-confirm"
             >
               {confirmDialog?.type === "promote" && "Promote to baseline"}
+              {confirmDialog?.type === "archive" && "Archive version"}
               {confirmDialog?.type === "reset" && "Reset to defaults"}
             </Button>
           </DialogFooter>
