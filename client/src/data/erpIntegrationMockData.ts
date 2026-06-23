@@ -1,7 +1,7 @@
 export type ERPProfileStatus = "Active" | "Setup Required" | "Warning" | "Disabled";
 export type ERPDirection = "Master Data Import" | "Invoice Posting" | "Both";
 export type ERPEnvironment = "Production" | "Staging";
-export type ERPConnectionPath = "Middleware / iPaaS" | "Direct ERP API" | "Other";
+export type ERPConnectionPath = "Middleware / iPaaS" | "Direct ERP API";
 
 export interface ERPProfile {
   id: string;
@@ -13,6 +13,7 @@ export interface ERPProfile {
   status: ERPProfileStatus;
   lastActivity: string;
   middlewareName?: string;
+  notes?: string;
   companyCodes?: string[];
 }
 
@@ -20,7 +21,7 @@ export interface ActivityEntry {
   id: string;
   time: string;
   erpProfile: string;
-  direction: "Import" | "Posting" | "Callback";
+  direction: "Import" | "Posting" | "Callback" | "Webhook";
   apiEvent: string;
   records: number | null;
   status: "Success" | "Partial" | "Failed" | "Warning";
@@ -48,6 +49,21 @@ export interface CallbackEntry {
   endpointStatus: "Active" | "Not configured";
   lastReceived: string;
   lastResult: "Success" | "Failed" | "—";
+}
+
+export type APIFlowStatus = "Active" | "Setup Required" | "Warning" | "Disabled" | "Error";
+export type APIFlowDirection = "Import to Alevate AP" | "Send to ERP" | "Callback to Alevate AP";
+export type APIFlowName = "Master Data Import" | "Invoice Posting" | "Posting Status Callback" | "Payment Status Callback";
+
+export interface APIFlowEntry {
+  id: string;
+  apiFlow: APIFlowName;
+  erpProfile: string;
+  direction: APIFlowDirection;
+  environment: ERPEnvironment;
+  status: APIFlowStatus;
+  lastSuccess: string;
+  lastError: string;
 }
 
 // ─── Display config ─────────────────────────────────────────────────────────
@@ -88,7 +104,6 @@ export const ERP_CATEGORIES = [
 export const CONNECTION_PATHS: ERPConnectionPath[] = [
   "Middleware / iPaaS",
   "Direct ERP API",
-  "Other",
 ];
 
 // ─── Mock data ───────────────────────────────────────────────────────────────
@@ -128,6 +143,49 @@ export const mockERPProfiles: ERPProfile[] = [
     lastActivity: "Yesterday 16:40",
     middlewareName: "Boomi",
     companyCodes: ["UK01", "DE01"],
+  },
+];
+
+export const mockAPIFlows: APIFlowEntry[] = [
+  {
+    id: "af-1",
+    apiFlow: "Master Data Import",
+    erpProfile: "SAP S/4HANA Production",
+    direction: "Import to Alevate AP",
+    environment: "Production",
+    status: "Active",
+    lastSuccess: "Today 09:12",
+    lastError: "—",
+  },
+  {
+    id: "af-2",
+    apiFlow: "Invoice Posting",
+    erpProfile: "SAP S/4HANA Production",
+    direction: "Send to ERP",
+    environment: "Production",
+    status: "Active",
+    lastSuccess: "Today 08:00",
+    lastError: "—",
+  },
+  {
+    id: "af-3",
+    apiFlow: "Posting Status Callback",
+    erpProfile: "SAP S/4HANA Production",
+    direction: "Callback to Alevate AP",
+    environment: "Production",
+    status: "Active",
+    lastSuccess: "Today 09:14",
+    lastError: "—",
+  },
+  {
+    id: "af-4",
+    apiFlow: "Payment Status Callback",
+    erpProfile: "Microsoft D365 Canada",
+    direction: "Callback to Alevate AP",
+    environment: "Staging",
+    status: "Setup Required",
+    lastSuccess: "—",
+    lastError: "Not configured",
   },
 ];
 
@@ -253,7 +311,7 @@ export const mockActivity: ActivityEntry[] = [
     time: "Today 08:00",
     erpProfile: "SAP S/4HANA Production",
     direction: "Posting",
-    apiEvent: "Invoice Posting Sent",
+    apiEvent: "Invoice Posting",
     records: 1,
     status: "Success",
     duration: "142ms",
@@ -261,10 +319,21 @@ export const mockActivity: ActivityEntry[] = [
   },
   {
     id: "act-5",
+    time: "Today 09:12",
+    erpProfile: "SAP S/4HANA Production",
+    direction: "Webhook",
+    apiEvent: "Invoice Approved",
+    records: 1,
+    status: "Success",
+    duration: "34ms",
+    ref: "INV-0901",
+  },
+  {
+    id: "act-6",
     time: "Yesterday 16:40",
     erpProfile: "Oracle Fusion EMEA",
     direction: "Callback",
-    apiEvent: "Posting Failed Callback",
+    apiEvent: "Posting Status Callback",
     records: 1,
     status: "Failed",
     duration: null,
@@ -272,18 +341,30 @@ export const mockActivity: ActivityEntry[] = [
     suggestedFix: "Check that your middleware server is running and accessible at the configured callback URL.",
   },
   {
-    id: "act-6",
+    id: "act-7",
+    time: "Yesterday 16:40",
+    erpProfile: "Oracle Fusion EMEA",
+    direction: "Webhook",
+    apiEvent: "Invoice Ready for Posting",
+    records: 1,
+    status: "Failed",
+    duration: null,
+    errorSummary: "Target endpoint returned HTTP 502",
+    suggestedFix: "Verify your middleware server is running at the configured webhook URL.",
+  },
+  {
+    id: "act-8",
     time: "Yesterday",
     erpProfile: "SAP S/4HANA Production",
     direction: "Callback",
-    apiEvent: "Posting Success Callback",
+    apiEvent: "Posting Status Callback",
     records: 1,
     status: "Success",
     duration: "98ms",
     ref: "INV-0888",
   },
   {
-    id: "act-7",
+    id: "act-9",
     time: "Yesterday",
     erpProfile: "SAP S/4HANA Production",
     direction: "Import",
@@ -295,7 +376,7 @@ export const mockActivity: ActivityEntry[] = [
     suggestedFix: "Exclude expired WBS elements from your middleware filter before sending.",
   },
   {
-    id: "act-8",
+    id: "act-10",
     time: "2 days ago",
     erpProfile: "SAP S/4HANA Production",
     direction: "Callback",

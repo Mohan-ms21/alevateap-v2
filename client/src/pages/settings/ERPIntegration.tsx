@@ -18,20 +18,21 @@ import {
   Activity, Search, Zap, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight,
   Settings2, RefreshCw, X, AlertCircle, ServerCrash, Check, Globe,
   Loader2, Trash2, FlaskConical, Play, CircleDot, ExternalLink,
-  ScrollText, Info, Shield,
+  ScrollText, Info, Shield, Code2,
 } from "lucide-react";
 import {
-  mockERPProfiles, mockActivity, mockWebhooks, mockCallbacks,
+  mockERPProfiles, mockActivity, mockWebhooks, mockAPIFlows,
   ERP_CATEGORIES, ERP_CATEGORY_COLORS, ERP_CATEGORY_BADGE, CONNECTION_PATHS,
   type ERPProfile, type ERPProfileStatus, type ERPDirection, type ERPEnvironment,
-  type ERPConnectionPath, type ActivityEntry, type WebhookEntry, type CallbackEntry,
+  type ERPConnectionPath, type ActivityEntry, type WebhookEntry, type APIFlowEntry,
 } from "@/data/erpIntegrationMockData";
 import { useToast } from "@/hooks/use-toast";
 
-type NavSection = "erp-profiles" | "webhooks" | "monitoring";
+type NavSection = "erp-profiles" | "apis" | "webhooks" | "monitoring";
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Activity }[] = [
   { id: "erp-profiles", label: "ERP Profiles", icon: Globe },
+  { id: "apis",         label: "APIs",         icon: Code2 },
   { id: "webhooks",     label: "Webhooks",     icon: Zap },
   { id: "monitoring",   label: "Monitoring",   icon: Activity },
 ];
@@ -84,17 +85,18 @@ function ActivityStatusBadge({ status }: { status: ActivityEntry["status"] }) {
   );
 }
 
-function DirectionBadge({ direction }: { direction: string }) {
+function TypeBadge({ type }: { type: string }) {
   const cfg: Record<string, { icon: typeof ArrowDownToLine; cls: string }> = {
     "Import":   { icon: ArrowDownToLine, cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" },
     "Posting":  { icon: ArrowUpFromLine, cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400" },
     "Callback": { icon: ArrowLeftRight,  cls: "bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300" },
+    "Webhook":  { icon: Zap,             cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" },
   };
-  const c = cfg[direction] ?? cfg["Import"];
+  const c = cfg[type] ?? cfg["Import"];
   const Icon = c.icon;
   return (
     <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
-      <Icon className="h-3 w-3" />{direction}
+      <Icon className="h-3 w-3" />{type}
     </Badge>
   );
 }
@@ -110,6 +112,38 @@ function WebhookStatusBadge({ status }: { status: WebhookEntry["status"] }) {
   return (
     <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
       <Icon className="h-3 w-3" />{status}
+    </Badge>
+  );
+}
+
+function APIFlowStatusBadge({ status }: { status: string }) {
+  const cfg: Record<string, { icon: typeof Check; cls: string }> = {
+    "Active":         { icon: CheckCircle2,  cls: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" },
+    "Setup Required": { icon: AlertCircle,   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" },
+    "Warning":        { icon: AlertTriangle, cls: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400" },
+    "Disabled":       { icon: X,             cls: "bg-muted text-muted-foreground" },
+    "Error":          { icon: XCircle,       cls: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400" },
+  };
+  const c = cfg[status] ?? cfg["Disabled"];
+  const Icon = c.icon;
+  return (
+    <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
+      <Icon className="h-3 w-3" />{status}
+    </Badge>
+  );
+}
+
+function APIFlowDirectionBadge({ direction }: { direction: string }) {
+  const cfg: Record<string, { icon: typeof ArrowDownToLine; cls: string }> = {
+    "Import to Alevate AP":   { icon: ArrowDownToLine, cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" },
+    "Send to ERP":            { icon: ArrowUpFromLine, cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400" },
+    "Callback to Alevate AP": { icon: ArrowLeftRight,  cls: "bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300" },
+  };
+  const c = cfg[direction] ?? cfg["Import to Alevate AP"];
+  const Icon = c.icon;
+  return (
+    <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate whitespace-nowrap`}>
+      <Icon className="h-3 w-3 shrink-0" />{direction}
     </Badge>
   );
 }
@@ -223,6 +257,51 @@ function TestConnectionDialog({
   );
 }
 
+// ─── Profile Select Dialog (for Test Connection with multiple profiles) ──────
+
+function ProfileSelectDialog({
+  open, onClose, profiles, onSelect,
+}: {
+  open: boolean;
+  onClose: () => void;
+  profiles: ERPProfile[];
+  onSelect: (profile: ERPProfile) => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={open => !open && onClose()}>
+      <DialogContent className="max-w-sm" data-testid="dialog-select-profile-test">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FlaskConical className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            Select ERP Profile
+          </DialogTitle>
+          <DialogDescription>Choose the ERP profile to test.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2 py-2">
+          {profiles.map(p => (
+            <button
+              key={p.id}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-left hover-elevate border"
+              onClick={() => { onClose(); onSelect(p); }}
+              data-testid={`button-select-profile-test-${p.id}`}
+            >
+              <ERPCategoryBadge category={p.erpCategory} size="sm" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{p.name}</p>
+                <p className="text-xs text-muted-foreground">{p.environment}</p>
+              </div>
+              <ProfileStatusBadge status={p.status} />
+            </button>
+          ))}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ─── ERP Profile form ────────────────────────────────────────────────────────
 
 type ProfileForm = {
@@ -232,6 +311,7 @@ type ProfileForm = {
   environment: ERPEnvironment;
   direction: ERPDirection;
   middlewareName: string;
+  notes: string;
   companyCodes: string;
   status: ERPProfileStatus;
 };
@@ -239,7 +319,8 @@ type ProfileForm = {
 const EMPTY_FORM: ProfileForm = {
   name: "", erpCategory: "", connectionPath: "",
   environment: "Production", direction: "Both",
-  middlewareName: "", companyCodes: "",
+  middlewareName: "", notes: "",
+  companyCodes: "",
   status: "Setup Required",
 };
 
@@ -251,6 +332,7 @@ function profileToForm(p: ERPProfile): ProfileForm {
     environment: p.environment,
     direction: p.direction,
     middlewareName: p.middlewareName ?? "",
+    notes: p.notes ?? "",
     companyCodes: p.companyCodes?.join(", ") ?? "",
     status: p.status,
   };
@@ -316,15 +398,6 @@ function ProfileFormFields({ form, onChange, isEdit = false }: {
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label>Middleware Name / Notes <span className="text-xs text-muted-foreground">(optional)</span></Label>
-        <Input
-          placeholder="e.g. SAP CPI, MuleSoft, Boomi, Azure Logic Apps, Workato"
-          value={form.middlewareName}
-          onChange={e => onChange({ middlewareName: e.target.value })}
-          data-testid="input-middleware-name"
-        />
-      </div>
-      <div className="space-y-1.5">
         <Label>Company Codes / Entities in Scope <span className="text-destructive">*</span></Label>
         <Input
           placeholder="e.g. US01, CA01, DE01"
@@ -333,6 +406,26 @@ function ProfileFormFields({ form, onChange, isEdit = false }: {
           data-testid="input-company-codes"
         />
         <p className="text-xs text-muted-foreground">Comma-separated entity codes.</p>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Middleware / iPaaS Name <span className="text-xs text-muted-foreground">(optional)</span></Label>
+        <Input
+          placeholder="e.g. SAP CPI, MuleSoft, Boomi, Azure Logic Apps, Workato"
+          value={form.middlewareName}
+          onChange={e => onChange({ middlewareName: e.target.value })}
+          data-testid="input-middleware-name"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label>Notes <span className="text-xs text-muted-foreground">(optional)</span></Label>
+        <Textarea
+          placeholder="Any additional notes about this profile…"
+          value={form.notes}
+          onChange={e => onChange({ notes: e.target.value })}
+          className="resize-none"
+          rows={2}
+          data-testid="textarea-profile-notes"
+        />
       </div>
       {isEdit && (
         <div className="space-y-1.5">
@@ -379,6 +472,7 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
       status: "Setup Required",
       lastActivity: "Not yet tested",
       middlewareName: addForm.middlewareName || undefined,
+      notes: addForm.notes || undefined,
       companyCodes: addForm.companyCodes ? addForm.companyCodes.split(",").map(s => s.trim()).filter(Boolean) : [],
     };
     setProfiles(p => [...p, np]);
@@ -403,6 +497,7 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
       environment: configForm.environment,
       status: configForm.status,
       middlewareName: configForm.middlewareName || undefined,
+      notes: configForm.notes || undefined,
       companyCodes: configForm.companyCodes ? configForm.companyCodes.split(",").map(s => s.trim()).filter(Boolean) : [],
     } : p));
     toast({ title: "Profile updated", description: `${configForm.name} has been saved.` });
@@ -603,6 +698,12 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
           </SheetHeader>
           <div className="space-y-4">
             <ProfileFormFields form={configForm} onChange={patch => setConfigForm(f => ({ ...f, ...patch }))} isEdit />
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/60 border">
+              <Info className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
+              <p className="text-xs text-muted-foreground">
+                Credentials, schemas, mapping, and mock testing are managed in the Developer Portal or customer middleware.
+              </p>
+            </div>
             <Separator />
             <div className="flex items-center gap-2">
               <Button onClick={handleSaveConfigure} disabled={!configFormValid} data-testid="button-save-configure">
@@ -645,13 +746,195 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
   );
 }
 
+// ─── APIs Section ─────────────────────────────────────────────────────────────
+
+function APIsSection({ profileNames, onViewLogs }: { profileNames: string[]; onViewLogs: (profileName: string) => void }) {
+  const { toast } = useToast();
+  const [flows] = useState<APIFlowEntry[]>(mockAPIFlows);
+  const [filterProfile, setFilterProfile] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+
+  const filtered = flows.filter(f => {
+    if (filterProfile !== "all" && f.erpProfile !== filterProfile) return false;
+    if (filterStatus !== "all" && f.status !== filterStatus) return false;
+    return true;
+  });
+
+  const enabledCount = flows.filter(f => f.status === "Active").length;
+  const errorsToday = flows.filter(f => f.status === "Error").length;
+  const hasFilters = filterProfile !== "all" || filterStatus !== "all";
+
+  return (
+    <div className="space-y-6">
+      {/* Info banner */}
+      <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+        <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+        <p className="text-sm text-blue-700 dark:text-blue-300 flex-1 min-w-0">
+          API keys, authentication, payload schemas, OpenAPI specs, and mock testing are managed in the Developer Portal. Use this page to enable API flows and monitor operational status.
+        </p>
+        <Button
+          size="sm" variant="outline"
+          className="shrink-0"
+          onClick={() => toast({ title: "Opening Developer Portal", description: "API documentation, OpenAPI specs, API keys, and mock testing are available there." })}
+          data-testid="button-open-dev-portal-apis-banner"
+        >
+          <ExternalLink className="h-3.5 w-3.5 mr-1.5" />Open Developer Portal
+        </Button>
+      </div>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Enabled API Flows",  value: String(enabledCount), icon: CheckCircle2,   color: "text-green-600 dark:text-green-400" },
+          { label: "Last API Success",   value: "Today 09:14",        icon: Clock,           color: "text-blue-600 dark:text-blue-400" },
+          { label: "API Errors Today",   value: String(errorsToday),  icon: AlertTriangle,  color: errorsToday > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground" },
+          { label: "Avg Response Time",  value: "118ms",              icon: Activity,        color: "text-muted-foreground" },
+        ].map(m => (
+          <Card key={m.label}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">{m.label}</p>
+                  <p className="text-lg font-semibold mt-0.5">{m.value}</p>
+                </div>
+                <m.icon className={`h-4 w-4 mt-0.5 shrink-0 ${m.color}`} />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <Select value={filterProfile} onValueChange={setFilterProfile}>
+          <SelectTrigger className="w-[200px] h-9" data-testid="select-api-filter-profile">
+            <SelectValue placeholder="All ERP Profiles" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All ERP Profiles</SelectItem>
+            {profileNames.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={filterStatus} onValueChange={setFilterStatus}>
+          <SelectTrigger className="w-[160px] h-9" data-testid="select-api-filter-status">
+            <SelectValue placeholder="All Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="Active">Active</SelectItem>
+            <SelectItem value="Setup Required">Setup Required</SelectItem>
+            <SelectItem value="Warning">Warning</SelectItem>
+            <SelectItem value="Disabled">Disabled</SelectItem>
+            <SelectItem value="Error">Error</SelectItem>
+          </SelectContent>
+        </Select>
+        {hasFilters && (
+          <Button size="sm" variant="ghost" onClick={() => { setFilterProfile("all"); setFilterStatus("all"); }} data-testid="button-clear-api-filters">
+            <X className="h-3.5 w-3.5 mr-1" />Clear
+          </Button>
+        )}
+      </div>
+
+      {/* API Flows table */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">API Flows</CardTitle>
+          <p className="text-sm text-muted-foreground mt-0.5">Manage enabled API flows by ERP profile.</p>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-6">API Flow</TableHead>
+                <TableHead>ERP Profile</TableHead>
+                <TableHead>Direction</TableHead>
+                <TableHead>Environment</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Last Success</TableHead>
+                <TableHead>Last Error</TableHead>
+                <TableHead className="pr-6 w-16"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground text-sm">
+                    No API flows match your filters.
+                  </TableCell>
+                </TableRow>
+              ) : filtered.map(flow => (
+                <TableRow key={flow.id} data-testid={`row-api-flow-${flow.id}`}>
+                  <TableCell className="pl-6 text-sm font-medium">{flow.apiFlow}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[140px] truncate">{flow.erpProfile}</TableCell>
+                  <TableCell><APIFlowDirectionBadge direction={flow.direction} /></TableCell>
+                  <TableCell>
+                    {flow.environment === "Production"
+                      ? <span className="text-xs text-muted-foreground">Production</span>
+                      : <Badge variant="outline" className="text-xs no-default-hover-elevate no-default-active-elevate">Staging</Badge>}
+                  </TableCell>
+                  <TableCell><APIFlowStatusBadge status={flow.status} /></TableCell>
+                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{flow.lastSuccess}</TableCell>
+                  <TableCell className="text-xs whitespace-nowrap">
+                    {flow.lastError === "—" || !flow.lastError
+                      ? <span className="text-muted-foreground">—</span>
+                      : <span className="text-red-600 dark:text-red-400">{flow.lastError}</span>}
+                  </TableCell>
+                  <TableCell className="pr-6">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="icon" variant="ghost" data-testid={`button-api-flow-menu-${flow.id}`}>
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem
+                          disabled={flow.status === "Setup Required" || flow.status === "Disabled"}
+                          onClick={() => toast({ title: "Test sent", description: `A test call was initiated for "${flow.apiFlow}".` })}
+                          data-testid={`menu-test-flow-${flow.id}`}
+                        >
+                          <Play className="h-4 w-4 mr-2" />Test
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onViewLogs(flow.erpProfile)}
+                          data-testid={`menu-logs-flow-${flow.id}`}
+                        >
+                          <ScrollText className="h-4 w-4 mr-2" />View Logs
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => toast({ title: "Developer Portal", description: "API flow configuration is available in the Developer Portal." })}
+                          data-testid={`menu-configure-flow-${flow.id}`}
+                        >
+                          <Settings2 className="h-4 w-4 mr-2" />Configure
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => toast({ title: "Opening Developer Portal", description: "API documentation, schemas, and testing are available there." })}
+                          data-testid={`menu-dev-portal-flow-${flow.id}`}
+                        >
+                          <ExternalLink className="h-4 w-4 mr-2" />Open Developer Portal
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
 // ─── Webhooks Section ────────────────────────────────────────────────────────
 
 const OUTBOUND_EVENTS = [
   "Invoice Approved",
   "Invoice Ready for Posting",
   "Invoice Cancelled",
-  "Supplier Change Requested",
+  "Invoice Rejected",
+  "Posting Failed",
+  "Payment Status Changed",
 ];
 
 type AddWebhookForm = {
@@ -666,7 +949,6 @@ const EMPTY_WEBHOOK_FORM: AddWebhookForm = {
 function WebhooksSection({ profileNames }: { profileNames: string[] }) {
   const { toast } = useToast();
   const [webhooks, setWebhooks] = useState<WebhookEntry[]>(mockWebhooks);
-  const [callbacks] = useState<CallbackEntry[]>(mockCallbacks);
   const [showAddModal, setShowAddModal] = useState(false);
   const [addForm, setAddForm] = useState<AddWebhookForm>(EMPTY_WEBHOOK_FORM);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -713,11 +995,13 @@ function WebhooksSection({ profileNames }: { profileNames: string[] }) {
   return (
     <div className="space-y-6">
       {/* Developer Portal note */}
-      <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+      <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
         <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
         <p className="text-sm text-blue-700 dark:text-blue-300">
-          Webhook authentication, signing secrets, API credentials, payload schemas, and mock testing are managed in the{" "}
+          Webhook authentication, signing secrets, and payload schemas are managed in the{" "}
           <button className="font-semibold underline underline-offset-2" data-testid="link-dev-portal-webhooks">Developer Portal</button>.
+          Inbound callbacks (Posting Status, Payment Status) are configured in the{" "}
+          <button className="font-semibold underline underline-offset-2" onClick={() => {}} data-testid="link-apis-tab">APIs tab</button>.
         </p>
       </div>
 
@@ -727,7 +1011,7 @@ function WebhooksSection({ profileNames }: { profileNames: string[] }) {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <CardTitle className="text-base">Outbound Webhooks</CardTitle>
-              <p className="text-sm text-muted-foreground mt-0.5">Alevate AP sends events to your ERP or middleware.</p>
+              <p className="text-sm text-muted-foreground mt-0.5">Alevate AP sends events to your ERP or middleware when key actions occur.</p>
             </div>
             <Button size="sm" onClick={() => setShowAddModal(true)} data-testid="button-add-webhook">
               <Plus className="h-3.5 w-3.5 mr-1.5" />Add Webhook
@@ -782,7 +1066,7 @@ function WebhooksSection({ profileNames }: { profileNames: string[] }) {
                             ? <><X className="h-4 w-4 mr-2" />Disable</>
                             : <><CheckCircle2 className="h-4 w-4 mr-2" />Enable</>}
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => toast({ title: "Delivery logs", description: "Log viewer coming in the Developer Portal." })} data-testid={`menu-logs-webhook-${wh.id}`}>
+                        <DropdownMenuItem onClick={() => toast({ title: "Delivery logs", description: "Log viewer is available in the Developer Portal." })} data-testid={`menu-logs-webhook-${wh.id}`}>
                           <ScrollText className="h-4 w-4 mr-2" />View Delivery Logs
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -795,64 +1079,6 @@ function WebhooksSection({ profileNames }: { profileNames: string[] }) {
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      {/* Inbound Callbacks */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Inbound Callbacks</CardTitle>
-          <p className="text-sm text-muted-foreground mt-0.5">Your ERP or middleware sends status updates back to Alevate AP.</p>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">Callback Type</TableHead>
-                <TableHead>ERP Profile</TableHead>
-                <TableHead>Endpoint Status</TableHead>
-                <TableHead>Last Received</TableHead>
-                <TableHead>Last Result</TableHead>
-                <TableHead className="pr-6 w-16"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {callbacks.map(cb => (
-                <TableRow key={cb.id} data-testid={`row-callback-${cb.id}`}>
-                  <TableCell className="pl-6 text-sm font-medium">{cb.callbackType}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{cb.erpProfile}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="secondary"
-                      className={`gap-1 no-default-hover-elevate no-default-active-elevate text-xs ${
-                        cb.endpointStatus === "Active"
-                          ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {cb.endpointStatus === "Active" ? <CheckCircle2 className="h-3 w-3" /> : <CircleDot className="h-3 w-3" />}
-                      {cb.endpointStatus}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{cb.lastReceived}</TableCell>
-                  <TableCell className="text-xs">
-                    {cb.lastResult === "Success" && <span className="text-green-700 dark:text-green-400 font-medium">Success</span>}
-                    {cb.lastResult === "Failed"  && <span className="text-red-700 dark:text-red-400 font-medium">Failed</span>}
-                    {cb.lastResult === "—"       && <span className="text-muted-foreground">—</span>}
-                  </TableCell>
-                  <TableCell className="pr-6">
-                    <Button
-                      size="sm" variant="ghost" className="text-xs h-7 px-2"
-                      onClick={() => toast({ title: "Developer Portal", description: "Callback configuration and testing is available in the Developer Portal." })}
-                      data-testid={`button-callback-configure-${cb.id}`}
-                    >
-                      Configure
-                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
@@ -972,6 +1198,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
   const [search, setSearch] = useState("");
   const [filterProfile, setFilterProfile] = useState(filterProfileName ?? "all");
   const [filterStatus, setFilterStatus] = useState("all");
+  const [filterType, setFilterType] = useState("all");
 
   useEffect(() => { if (filterProfileName) setFilterProfile(filterProfileName); }, [filterProfileName]);
 
@@ -980,6 +1207,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
   const filtered = activity.filter(a => {
     if (filterProfile !== "all" && a.erpProfile !== filterProfile) return false;
     if (filterStatus !== "all" && a.status !== filterStatus) return false;
+    if (filterType !== "all" && a.direction !== filterType) return false;
     if (search && !a.apiEvent.toLowerCase().includes(search.toLowerCase()) && !a.erpProfile.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
@@ -987,6 +1215,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
   const failedCount  = activity.filter(a => a.status === "Failed").length;
   const importToday  = activity.filter(a => a.time.startsWith("Today") && a.direction === "Import").length;
   const postingToday = activity.filter(a => a.time.startsWith("Today") && a.direction === "Posting").length;
+  const webhookToday = activity.filter(a => a.time.startsWith("Today") && a.direction === "Webhook").length;
 
   function handleRetry(id: string) {
     setActivity(prev => prev.map(a => a.id === id ? { ...a, status: "Success" as const, duration: "312ms" } : a));
@@ -1000,6 +1229,8 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
     setSelectedEntry(null);
   }
 
+  const hasFilters = filterProfile !== "all" || filterStatus !== "all" || filterType !== "all" || !!search;
+
   return (
     <div className="space-y-5">
       {/* KPI tiles */}
@@ -1008,8 +1239,8 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
           { label: "API Health",           value: "Operational",        icon: Activity,       color: "text-green-600 dark:text-green-400" },
           { label: "Imports Today",        value: String(importToday),  icon: ArrowDownToLine, color: "text-blue-600 dark:text-blue-400" },
           { label: "Posting Calls Today",  value: String(postingToday), icon: ArrowUpFromLine, color: "text-purple-600 dark:text-purple-400" },
+          { label: "Webhook Deliveries",   value: String(webhookToday), icon: Zap,            color: "text-amber-600 dark:text-amber-400" },
           { label: "Failed Calls",         value: String(failedCount),  icon: ServerCrash,    color: failedCount > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground" },
-          { label: "Average Latency",      value: "380ms",              icon: Clock,           color: "text-muted-foreground" },
         ].map(m => (
           <Card key={m.label}>
             <CardContent className="p-4">
@@ -1040,6 +1271,18 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
             {profileNames.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
           </SelectContent>
         </Select>
+        <Select value={filterType} onValueChange={setFilterType}>
+          <SelectTrigger className="w-[140px] h-9" data-testid="select-filter-type">
+            <SelectValue placeholder="All Types" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Types</SelectItem>
+            <SelectItem value="Import">Import</SelectItem>
+            <SelectItem value="Posting">Posting</SelectItem>
+            <SelectItem value="Callback">Callback</SelectItem>
+            <SelectItem value="Webhook">Webhook</SelectItem>
+          </SelectContent>
+        </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
           <SelectTrigger className="w-[140px] h-9" data-testid="select-filter-status">
             <SelectValue placeholder="All Status" />
@@ -1052,8 +1295,8 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
             <SelectItem value="Warning">Warning</SelectItem>
           </SelectContent>
         </Select>
-        {(filterProfile !== "all" || filterStatus !== "all" || search) && (
-          <Button size="sm" variant="ghost" onClick={() => { setFilterProfile("all"); setFilterStatus("all"); setSearch(""); }} data-testid="button-clear-filters">
+        {hasFilters && (
+          <Button size="sm" variant="ghost" onClick={() => { setFilterProfile("all"); setFilterStatus("all"); setFilterType("all"); setSearch(""); }} data-testid="button-clear-filters">
             <X className="h-3.5 w-3.5 mr-1" />Clear
           </Button>
         )}
@@ -1067,12 +1310,12 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
               <TableRow>
                 <TableHead className="pl-6">Time</TableHead>
                 <TableHead>ERP Profile</TableHead>
-                <TableHead>Direction</TableHead>
-                <TableHead>Event</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Event / API Flow</TableHead>
                 <TableHead>Records</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Duration</TableHead>
-                <TableHead className="pr-6 w-16"></TableHead>
+                <TableHead className="pr-6 w-24"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1084,7 +1327,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
                 <TableRow key={entry.id} data-testid={`row-activity-${entry.id}`}>
                   <TableCell className="pl-6 text-xs text-muted-foreground whitespace-nowrap">{entry.time}</TableCell>
                   <TableCell className="text-xs font-medium max-w-[160px] truncate">{entry.erpProfile}</TableCell>
-                  <TableCell><DirectionBadge direction={entry.direction} /></TableCell>
+                  <TableCell><TypeBadge type={entry.direction} /></TableCell>
                   <TableCell className="text-xs">{entry.apiEvent}{entry.ref ? <span className="text-muted-foreground ml-1">· {entry.ref}</span> : ""}</TableCell>
                   <TableCell className="text-xs">{entry.records ?? "—"}</TableCell>
                   <TableCell><ActivityStatusBadge status={entry.status} /></TableCell>
@@ -1120,12 +1363,12 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: "ERP Profile", value: selectedEntry.erpProfile },
-                    { label: "Direction",   value: selectedEntry.direction },
-                    { label: "Event",       value: selectedEntry.apiEvent },
-                    { label: "Records",     value: String(selectedEntry.records ?? "—") },
-                    { label: "Status",      value: selectedEntry.status },
-                    { label: "Duration",    value: selectedEntry.duration ?? "—" },
+                    { label: "ERP Profile",    value: selectedEntry.erpProfile },
+                    { label: "Type",           value: selectedEntry.direction },
+                    { label: "Event / API Flow", value: selectedEntry.apiEvent },
+                    { label: "Records",        value: String(selectedEntry.records ?? "—") },
+                    { label: "Status",         value: selectedEntry.status },
+                    { label: "Duration",       value: selectedEntry.duration ?? "—" },
                   ].map(f => (
                     <div key={f.label}>
                       <p className="text-xs text-muted-foreground">{f.label}</p>
@@ -1184,19 +1427,31 @@ export default function ERPIntegration() {
   const { toast } = useToast();
   const [activeSection, setActiveSection] = useState<NavSection>("erp-profiles");
   const [monitoringFilter, setMonitoringFilter] = useState<string | undefined>(undefined);
-  const [showTestAll, setShowTestAll] = useState(false);
+  const [showProfileSelect, setShowProfileSelect] = useState(false);
+  const [testingProfile, setTestingProfile] = useState<ERPProfile | null>(null);
 
-  const profileNames = mockERPProfiles.map(p => p.name);
+  const profiles = mockERPProfiles;
+  const profileNames = profiles.map(p => p.name);
 
   function handleViewLogs(profileName: string) {
     setMonitoringFilter(profileName);
     setActiveSection("monitoring");
   }
 
+  function handleTestConnection() {
+    const activeProfiles = profiles.filter(p => p.status !== "Disabled");
+    if (activeProfiles.length === 1) {
+      setTestingProfile(activeProfiles[0]);
+    } else {
+      setShowProfileSelect(true);
+    }
+  }
+
   const sectionMeta: Record<NavSection, { title: string; subtitle: string }> = {
     "erp-profiles": { title: "ERP Profiles",  subtitle: "Configure ERP profiles used for master data import and invoice posting through secure OpenAPI integrations." },
-    "webhooks":     { title: "Webhooks",       subtitle: "Configure webhook endpoints for invoice posting events and ERP status callbacks." },
-    "monitoring":   { title: "Monitoring",     subtitle: "API health, import history, posting calls, and error log." },
+    "apis":         { title: "APIs",           subtitle: "Manage enabled API flows for each ERP profile. API credentials, schemas, and mock testing are managed in the Developer Portal." },
+    "webhooks":     { title: "Webhooks",       subtitle: "Configure outbound webhook endpoints to deliver Alevate AP events to your ERP or middleware." },
+    "monitoring":   { title: "Monitoring",     subtitle: "Unified operational log — imports, postings, callbacks, and webhook deliveries." },
   };
   const current = sectionMeta[activeSection];
 
@@ -1220,7 +1475,7 @@ export default function ERPIntegration() {
               >
                 <ExternalLink className="h-3.5 w-3.5 mr-1.5" />Open Developer Portal
               </Button>
-              <Button size="sm" onClick={() => setShowTestAll(true)} data-testid="button-test-connection">
+              <Button size="sm" onClick={handleTestConnection} data-testid="button-test-connection">
                 <FlaskConical className="h-3.5 w-3.5 mr-1.5" />Test Connection
               </Button>
             </div>
@@ -1258,17 +1513,27 @@ export default function ERPIntegration() {
                 <p className="text-sm text-muted-foreground mt-0.5">{current.subtitle}</p>
               </div>
               {activeSection === "erp-profiles" && <ERPProfilesSection onViewLogs={handleViewLogs} />}
+              {activeSection === "apis"         && <APIsSection profileNames={profileNames} onViewLogs={handleViewLogs} />}
               {activeSection === "webhooks"     && <WebhooksSection profileNames={profileNames} />}
               {activeSection === "monitoring"   && <MonitoringSection filterProfileName={monitoringFilter} />}
             </div>
           </main>
         </div>
 
-        {/* Global test all connections dialog */}
+        {/* Profile Select Dialog for Test Connection */}
+        <ProfileSelectDialog
+          open={showProfileSelect}
+          onClose={() => setShowProfileSelect(false)}
+          profiles={profiles.filter(p => p.status !== "Disabled")}
+          onSelect={profile => setTestingProfile(profile)}
+        />
+
+        {/* Test Connection Dialog */}
         <TestConnectionDialog
-          open={showTestAll}
-          onClose={() => setShowTestAll(false)}
-          profileName="All Active Profiles"
+          open={!!testingProfile}
+          onClose={() => setTestingProfile(null)}
+          profileName={testingProfile?.name ?? ""}
+          shouldFail={testingProfile?.status === "Warning"}
         />
       </div>
     </TooltipProvider>

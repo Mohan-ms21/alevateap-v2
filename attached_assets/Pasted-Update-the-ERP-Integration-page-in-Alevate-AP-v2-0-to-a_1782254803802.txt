@@ -1,0 +1,341 @@
+Update the ERP Integration page in Alevate AP v2.0 to add lightweight API management while keeping detailed developer functionality in the Developer Portal.
+
+Context:
+Alevate AP v2.0 supports ERP integration only through secure OpenAPI-based integrations. Customers may connect their ERP directly or through middleware/iPaaS such as SAP CPI, MuleSoft, Boomi, Azure Logic Apps, Workato, etc.
+
+Alevate AP also has a separate Developer Portal where customers manage:
+
+* API documentation
+* OpenAPI specs
+* API keys and credentials
+* Payload schemas
+* Sample payloads
+* Mock API testing
+* Detailed developer guides
+
+The ERP Integration page inside Alevate AP should not duplicate the Developer Portal. It should focus on simple business/admin configuration, operational visibility, webhooks, and monitoring.
+
+Current ERP Integration tabs:
+
+* ERP Profiles
+* Webhooks
+* Monitoring
+
+Update to:
+
+* ERP Profiles
+* APIs
+* Webhooks
+* Monitoring
+
+1. Keep ERP Profiles tab
+
+Keep the existing ERP Profiles tab structure.
+
+Top summary cards:
+
+* Active Connections
+* Last Successful Import
+* Last Successful Posting
+* Open Errors / Warnings
+
+Keep the label “ERP Profiles”.
+
+Keep the profile card fields simple:
+
+* ERP Profile Name
+* ERP Category
+* Environment
+* Connection Path
+* Data Direction
+* Entities in Scope
+* Status
+* Last Activity
+
+Do not create separate “Connection Name” and “ERP Name” fields. Use only “ERP Profile Name” to avoid duplication.
+
+Environment options:
+
+* Staging
+* Production
+
+Data Direction options:
+
+* Master Data Import
+* Invoice Posting
+* Both
+
+Connection Path options:
+
+* Direct ERP API
+* Middleware / iPaaS
+
+Do not reintroduce Data Scope or Field Mapping in this page. Data filtering, field mapping, and transformation are handled by the customer’s ERP or middleware and documented in the Developer Portal.
+
+2. Add new left tab: APIs
+
+Add a new tab between ERP Profiles and Webhooks.
+
+Tab name:
+APIs
+
+Tab description:
+Manage enabled API flows for each ERP profile. API credentials, schemas, and mock testing are managed in the Developer Portal.
+
+Add an info banner:
+API keys, authentication, payload schemas, OpenAPI specs, and mock testing are managed in the Developer Portal. Use this page to enable API flows and monitor operational status.
+
+Add button:
+Open Developer Portal
+
+3. APIs tab layout
+
+Add 3 summary cards at the top:
+
+* Enabled API Flows
+* Last API Success
+* API Errors Today
+* Average Response Time
+
+Then add a table called:
+API Flows
+
+Columns:
+
+* API Flow
+* ERP Profile
+* Direction
+* Environment
+* Status
+* Last Success
+* Last Error
+* Actions
+
+API Flow values:
+
+* Master Data Import
+* Invoice Posting
+* Posting Status Callback
+* Payment Status Callback
+
+Direction values:
+
+* Import to Alevate AP
+* Send to ERP
+* Callback to Alevate AP
+
+Status values:
+
+* Active
+* Setup Required
+* Warning
+* Disabled
+* Error
+
+Actions:
+
+* Test
+* View Logs
+* Configure
+* Open Developer Portal
+
+4. API flow behavior
+
+Master Data Import:
+Used when ERP or middleware sends suppliers, entities, GL accounts, cost centers, profit centers, projects/orders, purchase orders, goods receipts, tax codes, payment terms, payment methods, and other reference data into Alevate AP.
+
+Invoice Posting:
+Used when approved invoices are sent from Alevate AP to the customer ERP or middleware for posting.
+
+Posting Status Callback:
+Used when ERP or middleware sends posting success, posting failure, ERP document number, and posting messages back to Alevate AP.
+
+Payment Status Callback:
+Used when ERP or middleware sends payment scheduled, payment completed, payment blocked, or payment failed status back to Alevate AP.
+
+5. Keep Webhooks tab, but simplify it
+
+Webhooks should be for outbound event delivery from Alevate AP to the customer ERP or middleware.
+
+Webhook examples:
+
+* Invoice Approved
+* Invoice Ready for Posting
+* Invoice Cancelled
+* Invoice Rejected
+* Posting Failed
+* Payment Status Changed
+
+Keep the Webhooks tab focused on:
+
+* Webhook Name
+* ERP Profile
+* Event
+* Target URL
+* Status
+* Last Delivery
+* Failures
+* Actions
+
+Actions:
+
+* Test Webhook
+* Disable
+* View Delivery Logs
+* Remove
+
+Remove “Inbound Callbacks” from the Webhooks tab and move those concepts to the new APIs tab as:
+
+* Posting Status Callback
+* Payment Status Callback
+
+6. Monitoring tab updates
+
+Keep Monitoring as a unified operational log.
+
+Monitoring should show:
+
+* Master Data Imports
+* Invoice Posting Calls
+* Status Callbacks
+* Webhook Deliveries
+
+Update table columns:
+
+* Time
+* ERP Profile
+* Type
+* Event / API Flow
+* Records
+* Status
+* Duration
+* Details
+
+Type values:
+
+* Import
+* Posting
+* Callback
+* Webhook
+
+Status values:
+
+* Success
+* Partial
+* Failed
+* Warning
+
+7. Top-right actions
+
+Keep:
+
+* Open Developer Portal
+* Test Connection
+
+Do not add Export.
+
+Test Connection behavior:
+If there is only one ERP profile, run the test for that profile.
+If multiple ERP profiles exist, open a small modal to select the ERP profile to test.
+
+8. Add ERP Profile detail drawer
+
+When user clicks Configure on an ERP Profile, keep the existing side drawer, but update fields to:
+
+Required:
+
+* ERP Profile Name
+* ERP Category
+* Environment
+* Connection Path
+* Data Direction
+* Company Codes / Entities in Scope
+* Status
+
+Optional:
+
+* Middleware / iPaaS Name
+* Notes
+
+Do not include API credentials, API keys, payload mapping, payload schemas, or transformation rules in the drawer. Show a small note:
+Credentials, schemas, mapping, and mock testing are managed in the Developer Portal or customer middleware.
+
+9. Data model updates
+
+Add sample API flow records:
+
+API Flow 1:
+
+* API Flow: Master Data Import
+* ERP Profile: SAP S/4HANA Production
+* Direction: Import to Alevate AP
+* Environment: Production
+* Status: Active
+* Last Success: Today 09:12
+* Last Error: —
+* Actions: Test, View Logs, Configure, Open Developer Portal
+
+API Flow 2:
+
+* API Flow: Invoice Posting
+* ERP Profile: SAP S/4HANA Production
+* Direction: Send to ERP
+* Environment: Production
+* Status: Active
+* Last Success: Today 08:00
+* Last Error: —
+* Actions: Test, View Logs, Configure, Open Developer Portal
+
+API Flow 3:
+
+* API Flow: Posting Status Callback
+* ERP Profile: SAP S/4HANA Production
+* Direction: Callback to Alevate AP
+* Environment: Production
+* Status: Active
+* Last Success: Today 09:14
+* Last Error: —
+* Actions: Test, View Logs, Configure, Open Developer Portal
+
+API Flow 4:
+
+* API Flow: Payment Status Callback
+* ERP Profile: Microsoft D365 Canada
+* Direction: Callback to Alevate AP
+* Environment: Staging
+* Status: Setup Required
+* Last Success: —
+* Last Error: Not configured
+* Actions: Configure, Open Developer Portal
+
+10. UX rules
+
+Keep the page simple and self-service.
+
+Do not make the ERP Integration page a developer portal.
+
+Do not include:
+
+* Full API documentation
+* Full OpenAPI schemas
+* Payload builders
+* API key generation
+* Secret management
+* Mapping/transformation designer
+* Complex data scope setup
+* Technical endpoint-level configuration beyond basic operational status
+
+Those belong in the Developer Portal or customer middleware/ERP.
+
+11. Acceptance criteria
+
+* ERP Integration left tabs are: ERP Profiles, APIs, Webhooks, Monitoring.
+* APIs tab shows enabled API flows by ERP profile.
+* Webhooks tab is focused only on outbound webhook delivery.
+* Inbound callbacks are represented in the APIs tab as Posting Status Callback and Payment Status Callback.
+* Developer Portal remains the place for API keys, OpenAPI docs, schemas, payload examples, and mock testing.
+* ERP Profile form remains simple and business-admin friendly.
+* No Export button appears in the top-right actions.
+* Test Connection remains available.
+* Data mapping, filtering, and transformation are not configured inside Alevate AP.
+* UI remains clean, simple, ERP-agnostic, and aligned with the current Alevate AP v2.0 design.
