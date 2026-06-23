@@ -74,6 +74,21 @@ export interface ActivityEvent {
   timestamp: string;
 }
 
+export interface POHistoryEntry {
+  id: string;
+  date: string;
+  documentType: "Goods Receipt" | "Service Entry" | "Invoice" | "Credit Note" | "Debit Note" | "Return" | "Reversal" | "Cancellation" | "PO Change";
+  documentNumber: string;
+  poLine: string;
+  quantity: number;
+  quantityUom: string;
+  amount: number;
+  currency: string;
+  status: "Posted" | "Available" | "Reversed" | "Cancelled" | "Pending" | "Failed";
+  linkedInvoice?: string;
+  linkedReceipt?: string;
+}
+
 export interface POData {
   poNumber: string;
   poType: string;
@@ -111,6 +126,7 @@ export interface POData {
   grns: GRNEntry[];
   matchedInvoices: MatchedInvoice[];
   activity: ActivityEvent[];
+  poHistory?: POHistoryEntry[];
   supplierEmail: string;
   lastMatchedInvoice?: string;
   lastMatchedDate?: string;
@@ -1952,6 +1968,10 @@ export const mockPOData: Record<string, POData> = {
       { type: "grn_posted", title: "Service entry SES-2024-0155 accepted", detail: "June social media campaign delivered", timestamp: "Jul 10, 2024" },
       { type: "status_changed", title: "PO status changed: Open \u2192 Partially Matched", detail: "First invoice matched", timestamp: "Jul 15, 2024" },
       { type: "po_synced", title: "PO created in SAP and synced", detail: "Initial sync — 5 lines loaded", timestamp: "May 15, 2024" },
+    ],
+    poHistory: [
+      { id: "h-1", date: "Jul 10, 2024", documentType: "Service Entry", documentNumber: "SES-2024-0155", poLine: "10", quantity: 1, quantityUom: "MON", amount: 2500.00, currency: "USD", status: "Available", linkedReceipt: "SES-2024-0155" },
+      { id: "h-2", date: "Jul 15, 2024", documentType: "Invoice", documentNumber: "INV-2024-1420", poLine: "10", quantity: 1, quantityUom: "MON", amount: 4680.00, currency: "USD", status: "Posted", linkedInvoice: "INV-2024-1420" },
     ],
   },
 };
