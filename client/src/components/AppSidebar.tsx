@@ -21,6 +21,7 @@ import {
   Database,
   Cpu,
   Scale,
+  GitBranch,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -59,6 +60,7 @@ const masterDataItems: NavItem[] = [
 const setupMenuItems: NavItem[] = [
   { title: "Business Rules", url: "/rules", icon: Scale, module: "business-rules" },
   { title: "Digital Workforce", url: "/agents", icon: Cpu, badge: "Beta", module: "digital-workforce" },
+  { title: "Version History", url: "/version-history", icon: GitBranch, module: "settings" },
   { title: "Settings", url: "/settings", icon: Settings, module: "settings" },
 ];
 
