@@ -18,6 +18,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
   Table,
   TableBody,
   TableCell,
@@ -42,7 +49,6 @@ import {
   GitBranch,
   CheckCircle2,
   ChevronsUp,
-  Archive,
   Plus,
   Info,
   FlaskConical,
@@ -53,6 +59,7 @@ import {
   Pencil,
   RotateCcw,
   AlertTriangle,
+  ChevronDown,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -95,7 +102,6 @@ function DevelopmentRelevancePill({ version }: { version: AppVersion }) {
 // ── Types ─────────────────────────────────────────────────────────────────────
 type ConfirmAction =
   | { type: "promote"; version: AppVersion }
-  | { type: "supersede"; version: AppVersion }
   | { type: "archive"; version: AppVersion }
   | { type: "reset" };
 
@@ -116,7 +122,6 @@ export default function VersionHistory() {
     setSelectedVersionId,
     createDraftFromCurrent,
     promoteToApproved,
-    markSuperseded,
     archiveVersion,
     updateVersion,
     resetToDefaults,
@@ -157,14 +162,17 @@ export default function VersionHistory() {
     toast({ title: "Draft created", description: `A new draft has been created from v${selectedVersion.number}.`, duration: 3000 });
   };
 
+  const handleStatusChange = (id: string, status: VersionStatus) => {
+    const v = versions.find((v) => v.id === id);
+    updateVersion(id, { status });
+    toast({ title: "Status updated", description: `v${v?.number} is now ${STATUS_CONFIG[status].label}.`, duration: 2000 });
+  };
+
   const handleConfirm = () => {
     if (!confirmDialog) return;
     if (confirmDialog.type === "promote") {
       promoteToApproved(confirmDialog.version.id);
       toast({ title: "Version promoted", description: `v${confirmDialog.version.number} is now the approved development baseline.`, duration: 4000 });
-    } else if (confirmDialog.type === "supersede") {
-      markSuperseded(confirmDialog.version.id);
-      toast({ title: "Version superseded", description: `v${confirmDialog.version.number} has been marked as superseded.`, duration: 3000 });
     } else if (confirmDialog.type === "archive") {
       archiveVersion(confirmDialog.version.id);
       toast({ title: "Version archived", description: `v${confirmDialog.version.number} has been archived.`, duration: 3000 });
@@ -184,9 +192,6 @@ export default function VersionHistory() {
 
   const canArchive = (v: AppVersion) =>
     !v.isCurrentBaseline && (v.status === "Superseded" || v.status === "Deprecated" || v.status === "Experimental");
-
-  const canSupersede = (v: AppVersion) =>
-    v.status === "Approved for development" || v.status === "Draft";
 
   return (
     <div className="space-y-6" data-testid="page-version-history">
@@ -282,7 +287,42 @@ export default function VersionHistory() {
                   {/* Status */}
                   <TableCell>
                     <div className="flex flex-col gap-1">
-                      <StatusBadge status={version.status} />
+                      {version.archived ? (
+                        <StatusBadge status={version.status} />
+                      ) : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              className="flex items-center gap-0.5 hover-elevate rounded-sm p-0.5 w-fit"
+                              data-testid={`button-status-dropdown-${version.id}`}
+                            >
+                              <StatusBadge status={version.status} />
+                              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" className="w-44">
+                            {version.isCurrentBaseline && (
+                              <>
+                                <div className="px-2 py-1 text-[10px] text-muted-foreground">
+                                  Changing status will remove baseline designation
+                                </div>
+                                <DropdownMenuSeparator />
+                              </>
+                            )}
+                            {EDITABLE_STATUSES.map((s) => (
+                              <DropdownMenuItem
+                                key={s}
+                                className={`gap-2 ${version.status === s ? "bg-muted/60" : ""}`}
+                                onClick={() => s !== version.status && handleStatusChange(version.id, s)}
+                                data-testid={`menuitem-status-${version.id}-${s}`}
+                              >
+                                <StatusBadge status={s} />
+                                {version.status === s && <span className="ml-auto text-[10px] text-muted-foreground">current</span>}
+                              </DropdownMenuItem>
+                            ))}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                       {version.isCurrentBaseline && (
                         <Badge
                           variant="outline"
@@ -370,44 +410,6 @@ export default function VersionHistory() {
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent side="top" className="text-xs">Promote to approved baseline</TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {/* Supersede non-baseline */}
-                        {canSupersede(version) && !version.isCurrentBaseline && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                                onClick={() => setConfirmDialog({ type: "supersede", version })}
-                                data-testid={`button-supersede-${version.id}`}
-                              >
-                                <Archive className="h-3 w-3" />
-                                Supersede
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">Mark as superseded</TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {/* Supersede baseline */}
-                        {version.isCurrentBaseline && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                                onClick={() => setConfirmDialog({ type: "supersede", version })}
-                                data-testid={`button-supersede-baseline-${version.id}`}
-                              >
-                                <Archive className="h-3 w-3" />
-                                Supersede
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">Mark the current baseline as superseded</TooltipContent>
                           </Tooltip>
                         )}
 
@@ -519,16 +521,12 @@ export default function VersionHistory() {
           <DialogHeader>
             <DialogTitle>
               {confirmDialog?.type === "promote" && `Promote v${(confirmDialog as any).version?.number} to approved baseline?`}
-              {confirmDialog?.type === "supersede" && `Mark v${(confirmDialog as any).version?.number} as superseded?`}
               {confirmDialog?.type === "archive" && `Archive v${(confirmDialog as any).version?.number}?`}
               {confirmDialog?.type === "reset" && "Reset version history to defaults?"}
             </DialogTitle>
             <DialogDescription className="text-sm">
               {confirmDialog?.type === "promote" && (
                 <>This will promote <strong>v{(confirmDialog as any).version?.number}</strong> to the current approved development baseline. The existing baseline will be marked as superseded.</>
-              )}
-              {confirmDialog?.type === "supersede" && (
-                <>This will mark <strong>v{(confirmDialog as any).version?.number}</strong> as superseded. It will remain visible in the history for reference.</>
               )}
               {confirmDialog?.type === "archive" && (
                 <>This will archive <strong>v{(confirmDialog as any).version?.number}</strong> and hide it from the active list. Use "Show archived" to reveal it again.</>
@@ -552,7 +550,6 @@ export default function VersionHistory() {
               data-testid="button-dialog-confirm"
             >
               {confirmDialog?.type === "promote" && "Promote to baseline"}
-              {confirmDialog?.type === "supersede" && "Mark as superseded"}
               {confirmDialog?.type === "archive" && "Archive version"}
               {confirmDialog?.type === "reset" && "Reset to defaults"}
             </Button>
