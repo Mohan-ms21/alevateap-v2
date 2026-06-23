@@ -622,19 +622,6 @@ export default function VersionHistory() {
               </div>
             </div>
 
-            {/* Description */}
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-description" className="text-xs font-medium">Description</Label>
-              <Textarea
-                id="edit-description"
-                value={editForm.description}
-                onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
-                className="text-sm resize-none"
-                rows={2}
-                data-testid="textarea-edit-description"
-              />
-            </div>
-
             {/* Changes / Summary */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -650,34 +637,6 @@ export default function VersionHistory() {
                 className="text-sm resize-none"
                 rows={3}
                 data-testid="textarea-edit-changes"
-              />
-            </div>
-
-            {/* Implementation note */}
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-note" className="text-xs font-medium">Implementation note</Label>
-              <Textarea
-                id="edit-note"
-                value={editForm.implementationNote}
-                onChange={(e) => setEditForm((f) => ({ ...f, implementationNote: e.target.value }))}
-                className="text-sm resize-none"
-                rows={2}
-                placeholder="Notes for developers — shown in developer mode"
-                data-testid="textarea-edit-impl-note"
-              />
-              <p className="text-[10px] text-muted-foreground">Shown to developers when Developer Mode is enabled.</p>
-            </div>
-
-            {/* Development relevance */}
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-relevance" className="text-xs font-medium">Development relevance note</Label>
-              <Input
-                id="edit-relevance"
-                value={editForm.developmentRelevance}
-                onChange={(e) => setEditForm((f) => ({ ...f, developmentRelevance: e.target.value }))}
-                className="h-8 text-sm"
-                placeholder="e.g. Under active development, Reference only…"
-                data-testid="input-edit-relevance"
               />
             </div>
           </div>
