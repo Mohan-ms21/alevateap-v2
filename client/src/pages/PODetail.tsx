@@ -54,10 +54,23 @@ import {
   HelpCircle,
   Minus,
   Settings,
+  History,
+  Send,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { mockPOData } from "@/data/poMockData";
-import type { POLineItem, GRNEntry, MatchedInvoice, ActivityEvent, POData, ERPSpecificFields } from "@/data/poMockData";
+import type { POLineItem, GRNEntry, MatchedInvoice, ActivityEvent, POData, ERPSpecificFields, POHistoryEntry } from "@/data/poMockData";
 
 
 function getStatusStyle(status: string): { bg: string; text: string } {
@@ -282,6 +295,12 @@ export default function PODetail() {
       count: po.grns.length,
       icon: Truck,
     },
+    {
+      id: "po-history",
+      label: "PO History",
+      count: po.poHistory?.length,
+      icon: History,
+    },
     { id: "activity", label: "Activity", icon: Clock },
   ];
 
@@ -429,7 +448,7 @@ export default function PODetail() {
             testId: "kpi-line-items",
           },
           {
-            label: "GRN Count",
+            label: "Receipts",
             value: String(po.grns.length),
             sub: po.lastGrnDate
               ? `Last receipt: ${po.lastGrnDate}`
@@ -494,6 +513,7 @@ export default function PODetail() {
       {activeTab === "overview" && <OverviewTab po={po} matchPercent={matchPercent} matchBarColor={matchBarColor} fullyMatchedLines={fullyMatchedLines} openLines={openLines} setActiveTab={setActiveTab} />}
       {activeTab === "line-items" && <LineItemsTab po={po} expandedLines={expandedLines} toggleLineExpand={toggleLineExpand} />}
       {activeTab === "goods-receipts" && <GoodsReceiptsTab po={po} />}
+      {activeTab === "po-history" && <POHistoryTab po={po} setActiveTab={setActiveTab} />}
       {activeTab === "activity" && (
         <ActivityTab
           po={po}
@@ -946,7 +966,7 @@ function OverviewTab({
 
         <Card data-testid="card-grn-summary">
           <CardContent className="p-5">
-            <h3 className="font-semibold text-sm mb-3">Goods Receipts Summary</h3>
+            <h3 className="font-semibold text-sm mb-3">Receipts / Service Entries</h3>
             {po.grns.length === 0 ? (
               <p className="text-sm text-muted-foreground">No goods receipts</p>
             ) : (
@@ -1015,6 +1035,74 @@ function OverviewTab({
             )}
           </CardContent>
         </Card>
+        {po.poHistory && po.poHistory.length > 0 && (
+          <Card data-testid="card-po-history-summary">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-semibold text-sm">PO History</h3>
+                  <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">ERP-owned · Read only</span>
+                </div>
+                <button
+                  onClick={() => setActiveTab("po-history")}
+                  className="text-xs font-medium hover:underline flex items-center gap-1"
+                  style={{ color: "#1F84FF" }}
+                  data-testid="button-view-po-history"
+                >
+                  View PO History
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                {[
+                  { label: "Total Documents", value: String(po.poHistory.length) },
+                  { label: "Service Entries", value: String(po.poHistory.filter(h => h.documentType === "Service Entry" || h.documentType === "Goods Receipt").length) },
+                  { label: "Invoices", value: String(po.poHistory.filter(h => h.documentType === "Invoice").length) },
+                  { label: "Posted / Available", value: String(po.poHistory.filter(h => h.status === "Posted" || h.status === "Available").length) },
+                ].map(({ label, value }) => (
+                  <div key={label}>
+                    <p className="text-xs text-muted-foreground mb-0.5">{label}</p>
+                    <p className="text-sm font-semibold">{value}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2">
+                {po.poHistory.slice(0, 3).map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center justify-between text-sm gap-2 flex-wrap"
+                    data-testid={`row-po-history-summary-${entry.id}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {entry.status === "Posted" || entry.status === "Available" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" style={{ color: "#16A34A" }} />
+                      ) : entry.status === "Reversed" || entry.status === "Cancelled" ? (
+                        <XCircle className="h-3.5 w-3.5 shrink-0" style={{ color: "#E53935" }} />
+                      ) : (
+                        <Clock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      )}
+                      <span className="font-mono text-xs font-medium">{entry.documentNumber}</span>
+                      <Badge
+                        className="text-xs no-default-hover-elevate no-default-active-elevate"
+                        style={{
+                          backgroundColor: entry.documentType === "Invoice" ? "#DBEAFE" : "#EDE9FE",
+                          color: entry.documentType === "Invoice" ? "#2563EB" : "#7C3AED",
+                        }}
+                      >
+                        {entry.documentType === "Invoice" ? "INV" : "SES"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Line {entry.poLine}</span>
+                      <span className="text-xs text-muted-foreground">{entry.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
@@ -1140,7 +1228,7 @@ function SAPTechnicalDetails({ line }: { line: POLineItem }) {
   );
 }
 
-function ExpandedLineDetail({ line, erpSystemId }: { line: POLineItem; erpSystemId: string }) {
+function ExpandedLineDetail({ line, erpSystemId, lineHistory }: { line: POLineItem; erpSystemId: string; lineHistory?: POHistoryEntry[] }) {
   const materialLabel = getMaterialLabel(erpSystemId);
   const materialValue = getMaterialValue(line, erpSystemId);
   const hasTier2 = !!(line.businessUnit || line.controllingArea || materialValue);
@@ -1292,6 +1380,63 @@ function ExpandedLineDetail({ line, erpSystemId }: { line: POLineItem; erpSystem
 
         {showSapTechnicalDetails && (
           <SAPTechnicalDetails line={line} />
+        )}
+
+        {lineHistory && lineHistory.length > 0 && (
+          <div className="border-t border-border pt-3 mt-3" data-testid={`section-line-history-${line.lineNumber}`}>
+            <div className="flex items-center gap-2 mb-2">
+              <History className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Line History</span>
+            </div>
+            <div className="border rounded-md overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="font-medium text-xs h-8">Date</TableHead>
+                    <TableHead className="font-medium text-xs h-8">Document Type</TableHead>
+                    <TableHead className="font-medium text-xs h-8">Document No.</TableHead>
+                    <TableHead className="font-medium text-xs h-8 text-right">Quantity</TableHead>
+                    <TableHead className="font-medium text-xs h-8 text-right">Amount</TableHead>
+                    <TableHead className="font-medium text-xs h-8">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {lineHistory.map((entry) => {
+                    const isPositive = entry.status === "Posted" || entry.status === "Available";
+                    const isNegative = entry.status === "Reversed" || entry.status === "Cancelled" || entry.status === "Failed";
+                    const statusBg = isPositive ? "#DCFCE7" : isNegative ? "#FEE2E2" : "#FEF9C3";
+                    const statusColor = isPositive ? "#16A34A" : isNegative ? "#E53935" : "#CA8A04";
+                    const docTypeBg = entry.documentType === "Invoice" || entry.documentType === "Credit Note" ? "#DBEAFE" : "#EDE9FE";
+                    const docTypeColor = entry.documentType === "Invoice" || entry.documentType === "Credit Note" ? "#2563EB" : "#7C3AED";
+                    return (
+                      <TableRow key={entry.id} data-testid={`row-line-history-${entry.id}`} className="text-xs">
+                        <TableCell className="text-muted-foreground py-2">{entry.date}</TableCell>
+                        <TableCell className="py-2">
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{ backgroundColor: docTypeBg, color: docTypeColor }}
+                          >
+                            {entry.documentType}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono font-medium py-2">{entry.documentNumber}</TableCell>
+                        <TableCell className="text-right py-2">{entry.quantity}</TableCell>
+                        <TableCell className="text-right font-mono py-2">{entry.amount}</TableCell>
+                        <TableCell className="py-2">
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{ backgroundColor: statusBg, color: statusColor }}
+                          >
+                            {entry.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
         )}
       </TableCell>
     </TableRow>
@@ -1445,6 +1590,7 @@ function LineItemsTab({
                     <ExpandedLineDetail
                       line={line}
                       erpSystemId={po.erpSystemId}
+                      lineHistory={(po.poHistory || []).filter(h => h.poLine === line.lineNumber)}
                     />
                   )}
                 </Fragment>
@@ -1718,6 +1864,339 @@ function ActivityTab({
           })
         )}
       </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// REQUEST ERP CHANGE MODAL
+// ──────────────────────────────────────────────────────────────────────────────
+function RequestERPChangeModal({
+  open,
+  onClose,
+  entry,
+  poNumber,
+}: {
+  open: boolean;
+  onClose: () => void;
+  entry: POHistoryEntry | null;
+  poNumber: string;
+}) {
+  const [subject, setSubject] = useState("");
+  const [description, setDescription] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const { toast } = useToast();
+
+  const handleSubmit = () => {
+    toast({
+      title: "Change request submitted",
+      description: "Your ERP change request has been sent to the team for review.",
+    });
+    setSubmitted(true);
+    setTimeout(() => {
+      setSubmitted(false);
+      setSubject("");
+      setDescription("");
+      onClose();
+    }, 1500);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-md" data-testid="modal-request-erp-change">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Lock className="h-4 w-4 text-muted-foreground" />
+            Request ERP Change
+          </DialogTitle>
+          <DialogDescription>
+            PO History records are ERP-owned and read-only in Alevate. Submit a change request to your ERP team.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 py-2">
+          <div className="rounded-md bg-secondary px-3 py-2 text-sm space-y-1">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">PO</span>
+              <span className="font-mono font-medium">{poNumber}</span>
+            </div>
+            {entry && (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Document</span>
+                  <span className="font-mono font-medium">{entry.documentNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Type</span>
+                  <span>{entry.documentType}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Date</span>
+                  <span>{entry.date}</span>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="erp-change-subject" className="text-sm">Subject</Label>
+            <Input
+              id="erp-change-subject"
+              placeholder="e.g. Incorrect amount on service entry"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              data-testid="input-erp-change-subject"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="erp-change-description" className="text-sm">Description</Label>
+            <Textarea
+              id="erp-change-description"
+              placeholder="Describe the change needed and the reason..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={4}
+              data-testid="input-erp-change-description"
+            />
+          </div>
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} data-testid="button-erp-change-cancel">Cancel</Button>
+          <Button
+            onClick={handleSubmit}
+            disabled={!subject.trim() || !description.trim() || submitted}
+            data-testid="button-erp-change-submit"
+          >
+            <Send className="h-4 w-4 mr-2" />
+            {submitted ? "Submitted" : "Submit Request"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// PO HISTORY TAB
+// ──────────────────────────────────────────────────────────────────────────────
+function POHistoryTab({ po, setActiveTab: _setActiveTab }: { po: POData; setActiveTab: (tab: string) => void }) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [docTypeFilter, setDocTypeFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [changeModalOpen, setChangeModalOpen] = useState(false);
+  const [selectedEntry, setSelectedEntry] = useState<POHistoryEntry | null>(null);
+
+  const entries: POHistoryEntry[] = po.poHistory || [];
+
+  const filtered = entries.filter((entry) => {
+    const q = searchQuery.toLowerCase();
+    const matchesSearch =
+      !q ||
+      entry.documentNumber.toLowerCase().includes(q) ||
+      entry.documentType.toLowerCase().includes(q) ||
+      entry.poLine.includes(q);
+    const matchesDocType = docTypeFilter === "all" || entry.documentType === docTypeFilter;
+    const matchesStatus = statusFilter === "all" || entry.status === statusFilter;
+    return matchesSearch && matchesDocType && matchesStatus;
+  });
+
+  const summaryCards = [
+    {
+      label: "Total Documents",
+      value: entries.length,
+      sub: "All ERP history",
+      testId: "kpi-history-total",
+    },
+    {
+      label: "Receipts / SES",
+      value: entries.filter(e => e.documentType === "Service Entry" || e.documentType === "Goods Receipt").length,
+      sub: "Received documents",
+      testId: "kpi-history-receipts",
+    },
+    {
+      label: "Invoices",
+      value: entries.filter(e => e.documentType === "Invoice" || e.documentType === "Credit Note").length,
+      sub: "Invoice documents",
+      testId: "kpi-history-invoices",
+    },
+    {
+      label: "Posted / Available",
+      value: entries.filter(e => e.status === "Posted" || e.status === "Available").length,
+      sub: "Active documents",
+      testId: "kpi-history-active",
+    },
+  ];
+
+  const docTypes = Array.from(new Set(entries.map(e => e.documentType)));
+  const statuses = Array.from(new Set(entries.map(e => e.status)));
+
+  if (entries.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center" data-testid="tab-content-po-history-empty">
+        <History className="h-12 w-12 text-muted-foreground mb-4" />
+        <p className="text-lg font-medium mb-1">No PO history available</p>
+        <p className="text-sm text-muted-foreground">
+          Document history is sourced from your ERP system.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5" data-testid="tab-content-po-history">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {summaryCards.map((card) => (
+          <Card key={card.label} data-testid={card.testId}>
+            <CardContent className="p-4">
+              <p className="text-xs text-muted-foreground mb-1">{card.label}</p>
+              <p className="text-xl font-bold">{card.value}</p>
+              <p className="text-xs text-muted-foreground mt-1">{card.sub}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <Card data-testid="card-po-history-table">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-sm">Document History</h3>
+              <Lock className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">ERP-owned · Read only</span>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Input
+                placeholder="Search documents..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-48 h-8 text-sm"
+                data-testid="input-po-history-search"
+              />
+              <Select value={docTypeFilter} onValueChange={setDocTypeFilter}>
+                <SelectTrigger className="w-36 h-8 text-sm" data-testid="select-po-history-doc-type">
+                  <SelectValue placeholder="Doc Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {docTypes.map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="w-32 h-8 text-sm" data-testid="select-po-history-status">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Statuses</SelectItem>
+                  {statuses.map((s) => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="py-10 text-center text-muted-foreground text-sm" data-testid="po-history-no-results">
+              No documents match your filters.
+            </div>
+          ) : (
+            <div className="border rounded-md overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="font-medium">Date</TableHead>
+                    <TableHead className="font-medium">Document Type</TableHead>
+                    <TableHead className="font-medium">Document No.</TableHead>
+                    <TableHead className="font-medium">PO Line</TableHead>
+                    <TableHead className="font-medium text-right">Quantity</TableHead>
+                    <TableHead className="font-medium text-right">Amount</TableHead>
+                    <TableHead className="font-medium">Status</TableHead>
+                    <TableHead className="font-medium">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((entry) => {
+                    const isPositive = entry.status === "Posted" || entry.status === "Available";
+                    const isNegative = entry.status === "Reversed" || entry.status === "Cancelled" || entry.status === "Failed";
+                    const statusBg = isPositive ? "#DCFCE7" : isNegative ? "#FEE2E2" : "#FEF9C3";
+                    const statusColor = isPositive ? "#16A34A" : isNegative ? "#E53935" : "#CA8A04";
+                    const docTypeBg = entry.documentType === "Invoice" || entry.documentType === "Credit Note" ? "#DBEAFE" : "#EDE9FE";
+                    const docTypeColor = entry.documentType === "Invoice" || entry.documentType === "Credit Note" ? "#2563EB" : "#7C3AED";
+                    return (
+                      <TableRow key={entry.id} data-testid={`row-po-history-${entry.id}`}>
+                        <TableCell className="text-sm text-muted-foreground">{entry.date}</TableCell>
+                        <TableCell>
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{ backgroundColor: docTypeBg, color: docTypeColor }}
+                          >
+                            {entry.documentType}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-mono text-sm font-medium">{entry.documentNumber}</TableCell>
+                        <TableCell className="text-sm">Line {entry.poLine}</TableCell>
+                        <TableCell className="text-right text-sm">{entry.quantity}</TableCell>
+                        <TableCell className="text-right text-sm font-mono">{entry.amount}</TableCell>
+                        <TableCell>
+                          <Badge
+                            className="text-xs no-default-hover-elevate no-default-active-elevate"
+                            style={{ backgroundColor: statusBg, color: statusColor }}
+                          >
+                            {entry.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1" data-testid={`actions-po-history-${entry.id}`}>
+                            {entry.linkedReceiptNumber && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-xs h-7 px-2"
+                                data-testid={`button-view-receipt-${entry.id}`}
+                              >
+                                <ExternalLink className="h-3 w-3 mr-1" />
+                                View Receipt
+                              </Button>
+                            )}
+                            {entry.linkedInvoiceNumber && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-xs h-7 px-2"
+                                data-testid={`button-view-invoice-${entry.id}`}
+                              >
+                                <ExternalLink className="h-3 w-3 mr-1" />
+                                View Invoice
+                              </Button>
+                            )}
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-xs h-7 px-2"
+                              onClick={() => { setSelectedEntry(entry); setChangeModalOpen(true); }}
+                              data-testid={`button-request-erp-change-${entry.id}`}
+                            >
+                              <Flag className="h-3 w-3 mr-1" />
+                              Request Change
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <RequestERPChangeModal
+        open={changeModalOpen}
+        onClose={() => { setChangeModalOpen(false); setSelectedEntry(null); }}
+        entry={selectedEntry}
+        poNumber={po.poNumber}
+      />
     </div>
   );
 }

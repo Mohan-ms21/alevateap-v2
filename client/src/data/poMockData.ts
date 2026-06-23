@@ -8,6 +8,38 @@ export interface ERPSpecificFields {
   materialNumber?: string;
 }
 
+export type POHistoryDocType =
+  | "Goods Receipt"
+  | "Service Entry"
+  | "Invoice"
+  | "Credit Note"
+  | "Debit Note"
+  | "Return"
+  | "Reversal"
+  | "Cancellation"
+  | "PO Change";
+
+export type POHistoryStatus =
+  | "Posted"
+  | "Available"
+  | "Reversed"
+  | "Cancelled"
+  | "Pending"
+  | "Failed";
+
+export interface POHistoryEntry {
+  id: string;
+  date: string;
+  documentType: POHistoryDocType;
+  documentNumber: string;
+  poLine: string;
+  quantity: string;
+  amount: string;
+  status: POHistoryStatus;
+  linkedInvoiceNumber?: string;
+  linkedReceiptNumber?: string;
+}
+
 export interface POLineItem {
   lineNumber: string;
   materialDescription: string;
@@ -118,6 +150,7 @@ export interface POData {
   poHeaderBuffer?: number | null;
   poHeaderCharges?: { chargeType: string; chargeAmount: number; currency: string }[];
   poDefaultTaxCode?: string | null;
+  poHistory?: POHistoryEntry[];
 }
 
 export const mockPOData: Record<string, POData> = {
@@ -1952,6 +1985,30 @@ export const mockPOData: Record<string, POData> = {
       { type: "grn_posted", title: "Service entry SES-2024-0155 accepted", detail: "June social media campaign delivered", timestamp: "Jul 10, 2024" },
       { type: "status_changed", title: "PO status changed: Open \u2192 Partially Matched", detail: "First invoice matched", timestamp: "Jul 15, 2024" },
       { type: "po_synced", title: "PO created in SAP and synced", detail: "Initial sync — 5 lines loaded", timestamp: "May 15, 2024" },
+    ],
+    poHistory: [
+      {
+        id: "ph-1",
+        date: "Jul 10, 2024",
+        documentType: "Service Entry",
+        documentNumber: "SES-2024-0155",
+        poLine: "10",
+        quantity: "1 MON",
+        amount: "$2,500.00 USD",
+        status: "Available",
+        linkedReceiptNumber: "SES-2024-0155",
+      },
+      {
+        id: "ph-2",
+        date: "Jul 15, 2024",
+        documentType: "Invoice",
+        documentNumber: "INV-2024-1420",
+        poLine: "10",
+        quantity: "1 MON",
+        amount: "$4,680.00 USD",
+        status: "Posted",
+        linkedInvoiceNumber: "INV-2024-1420",
+      },
     ],
   },
 };
