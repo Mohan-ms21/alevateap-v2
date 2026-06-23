@@ -135,6 +135,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
 
 // ── Persistence ───────────────────────────────────────────────────────────────
 const STORAGE_KEY = "serrala-version-state-v2";
+const LEGACY_KEY = "serrala-version-state-v1";
 
 interface PersistedState {
   versions: AppVersion[];
@@ -143,15 +144,30 @@ interface PersistedState {
 }
 
 function loadState(): PersistedState | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as PersistedState;
-    if (!Array.isArray(parsed.versions) || parsed.versions.length === 0) return null;
-    return parsed;
-  } catch {
-    return null;
+  // Try current key first
+  for (const key of [STORAGE_KEY, LEGACY_KEY]) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as PersistedState & { changeLogs?: unknown };
+      if (!Array.isArray(parsed.versions) || parsed.versions.length === 0) continue;
+      // Migrate: if loaded from legacy key, re-save under current key and remove legacy
+      if (key === LEGACY_KEY) {
+        const migrated: PersistedState = {
+          versions: parsed.versions,
+          selectedVersionId: parsed.selectedVersionId ?? "",
+          developerMode: parsed.developerMode ?? false,
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+          localStorage.removeItem(LEGACY_KEY);
+        } catch {}
+        return migrated;
+      }
+      return { versions: parsed.versions, selectedVersionId: parsed.selectedVersionId, developerMode: parsed.developerMode };
+    } catch {}
   }
+  return null;
 }
 
 function saveState(state: PersistedState): void {
