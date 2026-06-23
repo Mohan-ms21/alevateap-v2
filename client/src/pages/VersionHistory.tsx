@@ -7,16 +7,6 @@ import {
 } from "@/context/VersionContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,13 +40,10 @@ import {
   CheckCircle2,
   ChevronsUp,
   Plus,
-  Info,
   FlaskConical,
   Code2,
-  Trash2,
   Eye,
   EyeOff,
-  Pencil,
   RotateCcw,
   AlertTriangle,
   ChevronDown,
@@ -78,40 +65,18 @@ function StatusBadge({ status }: { status: VersionStatus }) {
   );
 }
 
-// ── Development relevance pill ────────────────────────────────────────────────
-function DevelopmentRelevancePill({ version }: { version: AppVersion }) {
-  if (version.isCurrentBaseline) {
-    return (
-      <Badge
-        variant="outline"
-        className="text-[10px] h-5 px-1.5 font-medium no-default-hover-elevate no-default-active-elevate border-emerald-400 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 whitespace-nowrap"
-      >
-        Current baseline
-      </Badge>
-    );
-  }
-  if (version.status === "Draft") {
-    return <span className="text-xs text-blue-600 dark:text-blue-400">Pending approval</span>;
-  }
-  if (version.status === "Experimental") {
-    return <span className="text-xs text-violet-600 dark:text-violet-400">Tech spike only</span>;
-  }
-  return <span className="text-xs text-muted-foreground">Reference only</span>;
-}
-
 // ── Types ─────────────────────────────────────────────────────────────────────
 type ConfirmAction =
   | { type: "promote"; version: AppVersion }
-  | { type: "archive"; version: AppVersion }
   | { type: "reset" };
 
-interface EditForm {
-  number: string;
-  status: VersionStatus;
-  changes: string;
-}
-
 const EDITABLE_STATUSES: VersionStatus[] = ["Draft", "Experimental", "Superseded", "Deprecated"];
+
+// ── Version number sort ───────────────────────────────────────────────────────
+function versionToNum(n: string): number {
+  const parts = n.split(".");
+  return parseInt(parts[0] || "0") * 10000 + parseInt(parts[1] || "0");
+}
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function VersionHistory() {
@@ -122,7 +87,6 @@ export default function VersionHistory() {
     setSelectedVersionId,
     createDraftFromCurrent,
     promoteToApproved,
-    archiveVersion,
     updateVersion,
     resetToDefaults,
   } = useVersion();
@@ -130,37 +94,6 @@ export default function VersionHistory() {
 
   const [confirmDialog, setConfirmDialog] = useState<ConfirmAction | null>(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [editingVersion, setEditingVersion] = useState<AppVersion | null>(null);
-  const [editForm, setEditForm] = useState<EditForm>({
-    number: "",
-    status: "Draft",
-    changes: "",
-  });
-
-  const openEdit = (version: AppVersion) => {
-    setEditingVersion(version);
-    setEditForm({
-      number: version.number,
-      status: version.status,
-      changes: version.changes,
-    });
-  };
-
-  const handleEditSave = () => {
-    if (!editingVersion) return;
-    updateVersion(editingVersion.id, {
-      number: editForm.number.trim() || editingVersion.number,
-      status: editForm.status,
-      changes: editForm.changes,
-    });
-    toast({ title: "Version updated", description: `v${editForm.number} has been saved.`, duration: 3000 });
-    setEditingVersion(null);
-  };
-
-  const handleCreateDraft = () => {
-    createDraftFromCurrent();
-    toast({ title: "Draft created", description: `A new draft has been created from v${selectedVersion.number}.`, duration: 3000 });
-  };
 
   const handleStatusChange = (id: string, status: VersionStatus) => {
     const v = versions.find((v) => v.id === id);
@@ -168,14 +101,16 @@ export default function VersionHistory() {
     toast({ title: "Status updated", description: `v${v?.number} is now ${STATUS_CONFIG[status].label}.`, duration: 2000 });
   };
 
+  const handleCreateDraft = () => {
+    createDraftFromCurrent();
+    toast({ title: "Draft created", description: "A new draft has been created.", duration: 3000 });
+  };
+
   const handleConfirm = () => {
     if (!confirmDialog) return;
     if (confirmDialog.type === "promote") {
       promoteToApproved(confirmDialog.version.id);
       toast({ title: "Version promoted", description: `v${confirmDialog.version.number} is now the approved development baseline.`, duration: 4000 });
-    } else if (confirmDialog.type === "archive") {
-      archiveVersion(confirmDialog.version.id);
-      toast({ title: "Version archived", description: `v${confirmDialog.version.number} has been archived.`, duration: 3000 });
     } else if (confirmDialog.type === "reset") {
       resetToDefaults();
       toast({ title: "Reset complete", description: "Version history has been restored to default state.", duration: 3000 });
@@ -188,10 +123,8 @@ export default function VersionHistory() {
     : versions.filter((v) => !v.archived);
 
   const archivedVersions = versions.filter((v) => v.archived);
-  const displayedVersions = showArchived ? versions : activeVersions;
-
-  const canArchive = (v: AppVersion) =>
-    !v.isCurrentBaseline && (v.status === "Superseded" || v.status === "Deprecated" || v.status === "Experimental");
+  const unsortedDisplay = showArchived ? versions : activeVersions;
+  const displayedVersions = [...unsortedDisplay].sort((a, b) => versionToNum(b.number) - versionToNum(a.number));
 
   return (
     <div className="space-y-6" data-testid="page-version-history">
@@ -200,7 +133,7 @@ export default function VersionHistory() {
         <div>
           <h1 className="text-xl font-semibold">Version History</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Track approved scope, drafts, and experimental changes for this prototype. Changes persist across sessions.
+            Track approved scope, drafts, and experimental changes. Changes persist across sessions.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -234,7 +167,7 @@ export default function VersionHistory() {
             className="flex items-center gap-1.5"
           >
             <Plus className="h-3.5 w-3.5" />
-            Create draft from current
+            Create draft
           </Button>
         </div>
       </div>
@@ -254,11 +187,9 @@ export default function VersionHistory() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-28">Version</TableHead>
-              <TableHead className="w-48">Status</TableHead>
               <TableHead className="w-32">Date</TableHead>
               <TableHead>Change log</TableHead>
-              <TableHead className="w-36">Relevance</TableHead>
-              <TableHead className="w-44 text-right">Actions</TableHead>
+              <TableHead className="w-52">Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -284,9 +215,32 @@ export default function VersionHistory() {
                     </button>
                   </TableCell>
 
-                  {/* Status */}
+                  {/* Dates */}
                   <TableCell>
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-0.5 text-xs">
+                      <span className="text-foreground">{version.lastUpdatedDate}</span>
+                      <span className="text-muted-foreground">Created {version.createdDate}</span>
+                    </div>
+                  </TableCell>
+
+                  {/* Change log */}
+                  <TableCell>
+                    <div className="space-y-1">
+                      <p className="text-xs text-foreground whitespace-pre-line leading-relaxed">{version.changes}</p>
+                      {developerMode && version.implementationNote && !version.archived && (
+                        <div className="flex items-start gap-1 mt-1">
+                          <Code2 className="h-3 w-3 text-blue-500 flex-shrink-0 mt-0.5" />
+                          <p className="text-[11px] text-blue-600 dark:text-blue-400">
+                            {version.implementationNote}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </TableCell>
+
+                  {/* Status — with inline dropdown + Promote */}
+                  <TableCell>
+                    <div className="flex flex-col gap-1.5">
                       {version.archived ? (
                         <StatusBadge status={version.status} />
                       ) : (
@@ -304,7 +258,7 @@ export default function VersionHistory() {
                             {version.isCurrentBaseline && (
                               <>
                                 <div className="px-2 py-1 text-[10px] text-muted-foreground">
-                                  Changing status will remove baseline designation
+                                  Changing status removes baseline designation
                                 </div>
                                 <DropdownMenuSeparator />
                               </>
@@ -323,6 +277,8 @@ export default function VersionHistory() {
                           </DropdownMenuContent>
                         </DropdownMenu>
                       )}
+
+                      {/* Baseline badge */}
                       {version.isCurrentBaseline && (
                         <Badge
                           variant="outline"
@@ -331,6 +287,8 @@ export default function VersionHistory() {
                           Current baseline
                         </Badge>
                       )}
+
+                      {/* Archived badge */}
                       {version.archived && (
                         <Badge
                           variant="outline"
@@ -339,100 +297,26 @@ export default function VersionHistory() {
                           Archived
                         </Badge>
                       )}
-                    </div>
-                  </TableCell>
 
-                  {/* Dates */}
-                  <TableCell>
-                    <div className="flex flex-col gap-0.5 text-xs">
-                      <span className="text-foreground">{version.lastUpdatedDate}</span>
-                      <span className="text-muted-foreground">Created {version.createdDate}</span>
-                    </div>
-                  </TableCell>
-
-                  {/* Change log */}
-                  <TableCell>
-                    <div className="space-y-1">
-                      <p className="text-xs text-foreground">{version.changes}</p>
-                      {developerMode && version.implementationNote && !version.archived && (
-                        <div className="flex items-start gap-1 mt-1">
-                          <Code2 className="h-3 w-3 text-blue-500 flex-shrink-0 mt-0.5" />
-                          <p className="text-[11px] text-blue-600 dark:text-blue-400">
-                            {version.implementationNote}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-
-                  {/* Relevance */}
-                  <TableCell>
-                    {version.archived ? (
-                      <span className="text-xs text-muted-foreground">Archived</span>
-                    ) : (
-                      <DevelopmentRelevancePill version={version} />
-                    )}
-                  </TableCell>
-
-                  {/* Actions */}
-                  <TableCell>
-                    {version.archived ? null : (
-                      <div className="flex items-center justify-end gap-1">
-                        {/* Edit */}
+                      {/* Promote — only for Draft, inline in Status column */}
+                      {version.status === "Draft" && !version.archived && (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               size="sm"
-                              variant="ghost"
-                              className="h-7 w-7 p-0 text-muted-foreground"
-                              onClick={() => openEdit(version)}
-                              data-testid={`button-edit-${version.id}`}
+                              variant="outline"
+                              className="h-6 text-xs px-2 gap-1 w-fit"
+                              onClick={() => setConfirmDialog({ type: "promote", version })}
+                              data-testid={`button-promote-${version.id}`}
                             >
-                              <Pencil className="h-3 w-3" />
+                              <ChevronsUp className="h-3 w-3" />
+                              Promote
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent side="top" className="text-xs">Edit version</TooltipContent>
+                          <TooltipContent side="top" className="text-xs">Promote to approved baseline</TooltipContent>
                         </Tooltip>
-
-                        {/* Promote */}
-                        {version.status === "Draft" && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 text-xs px-2 gap-1"
-                                onClick={() => setConfirmDialog({ type: "promote", version })}
-                                data-testid={`button-promote-${version.id}`}
-                              >
-                                <ChevronsUp className="h-3 w-3" />
-                                Promote
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">Promote to approved baseline</TooltipContent>
-                          </Tooltip>
-                        )}
-
-                        {/* Archive */}
-                        {canArchive(version) && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                                onClick={() => setConfirmDialog({ type: "archive", version })}
-                                data-testid={`button-archive-${version.id}`}
-                              >
-                                <Trash2 className="h-3 w-3" />
-                                Archive
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent side="top" className="text-xs">Archive — hides from active list</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </TableCell>
                 </TableRow>
               </Fragment>
@@ -441,95 +325,17 @@ export default function VersionHistory() {
         </Table>
       </div>
 
-      {/* ── Edit Version Dialog ──────────────────────────────────────────────── */}
-      <Dialog open={!!editingVersion} onOpenChange={() => setEditingVersion(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit version v{editingVersion?.number}</DialogTitle>
-            <DialogDescription className="text-sm">
-              Update the version number, status, and change log.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-1">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-number" className="text-xs font-medium">Version number</Label>
-                <Input
-                  id="edit-number"
-                  value={editForm.number}
-                  onChange={(e) => setEditForm((f) => ({ ...f, number: e.target.value }))}
-                  className="h-8 text-sm"
-                  data-testid="input-edit-version-number"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-status" className="text-xs font-medium">Status</Label>
-                {editingVersion?.isCurrentBaseline || editingVersion?.status === "Approved for development" ? (
-                  <div className="flex items-center gap-1.5 h-8 px-2 rounded-md border bg-muted/50 text-xs text-muted-foreground">
-                    <Info className="h-3 w-3 flex-shrink-0" />
-                    Use Promote / Supersede
-                  </div>
-                ) : (
-                  <Select
-                    value={editForm.status}
-                    onValueChange={(v) => setEditForm((f) => ({ ...f, status: v as VersionStatus }))}
-                  >
-                    <SelectTrigger id="edit-status" className="h-8 text-sm" data-testid="select-edit-status">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EDITABLE_STATUSES.map((s) => (
-                        <SelectItem key={s} value={s} className="text-sm">
-                          {STATUS_CONFIG[s].label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-changes" className="text-xs font-medium">Change log</Label>
-              <Textarea
-                id="edit-changes"
-                value={editForm.changes}
-                onChange={(e) => setEditForm((f) => ({ ...f, changes: e.target.value }))}
-                className="text-sm resize-none"
-                rows={4}
-                placeholder="Describe what changed in this version…"
-                data-testid="textarea-edit-changes"
-              />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setEditingVersion(null)} data-testid="button-edit-cancel">
-              Cancel
-            </Button>
-            <Button size="sm" onClick={handleEditSave} data-testid="button-edit-save">
-              Save changes
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       {/* ── Confirm Dialog ───────────────────────────────────────────────────── */}
       <Dialog open={!!confirmDialog} onOpenChange={() => setConfirmDialog(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
               {confirmDialog?.type === "promote" && `Promote v${(confirmDialog as any).version?.number} to approved baseline?`}
-              {confirmDialog?.type === "archive" && `Archive v${(confirmDialog as any).version?.number}?`}
               {confirmDialog?.type === "reset" && "Reset version history to defaults?"}
             </DialogTitle>
             <DialogDescription className="text-sm">
               {confirmDialog?.type === "promote" && (
                 <>This will promote <strong>v{(confirmDialog as any).version?.number}</strong> to the current approved development baseline. The existing baseline will be marked as superseded.</>
-              )}
-              {confirmDialog?.type === "archive" && (
-                <>This will archive <strong>v{(confirmDialog as any).version?.number}</strong> and hide it from the active list. Use "Show archived" to reveal it again.</>
               )}
               {confirmDialog?.type === "reset" && (
                 <span className="flex items-start gap-2">
@@ -545,12 +351,11 @@ export default function VersionHistory() {
             </Button>
             <Button
               size="sm"
-              variant={confirmDialog?.type === "archive" || confirmDialog?.type === "reset" ? "destructive" : "default"}
+              variant={confirmDialog?.type === "reset" ? "destructive" : "default"}
               onClick={handleConfirm}
               data-testid="button-dialog-confirm"
             >
               {confirmDialog?.type === "promote" && "Promote to baseline"}
-              {confirmDialog?.type === "archive" && "Archive version"}
               {confirmDialog?.type === "reset" && "Reset to defaults"}
             </Button>
           </DialogFooter>

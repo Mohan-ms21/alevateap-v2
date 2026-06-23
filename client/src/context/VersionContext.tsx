@@ -32,6 +32,7 @@ interface VersionContextType {
   markSuperseded: (id: string) => void;
   archiveVersion: (id: string) => void;
   updateVersion: (id: string, updates: Partial<Pick<AppVersion, "number" | "status" | "description" | "implementationNote" | "changes" | "developmentRelevance">>) => void;
+  logChange: (entry: string) => void;
   visibleVersions: AppVersion[];
   resetToDefaults: () => void;
 }
@@ -223,13 +224,21 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
 
   // ── Create draft ─────────────────────────────────────────────────────────
   const createDraftFromCurrent = useCallback(() => {
-    const base = versions.find((v) => v.id === selectedVersionId);
-    if (!base) return;
-    const parts = base.number.split(".");
-    const minor = parseInt(parts[1] ?? "0") + 1;
-    const newNumber = `${parts[0]}.${minor}`;
     const today = new Date().toISOString().split("T")[0];
-    const newId = `v${parts[0]}-${minor}-draft-${Date.now()}`;
+    // Find the highest numeric major.minor across all versions
+    let maxMajor = 1, maxMinor = 0;
+    for (const v of versions) {
+      const parts = v.number.split(".");
+      const major = parseInt(parts[0]) || 0;
+      const minor = parseInt(parts[1]) || 0;
+      if (major > maxMajor || (major === maxMajor && minor > maxMinor)) {
+        maxMajor = major;
+        maxMinor = minor;
+      }
+    }
+    const newMinor = maxMinor + 1;
+    const newNumber = `${maxMajor}.${newMinor}`;
+    const newId = `v${maxMajor}-${newMinor}-draft-${Date.now()}`;
 
     const newVersion: AppVersion = {
       id: newId,
@@ -238,16 +247,16 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
       isCurrentBaseline: false,
       createdDate: today,
       lastUpdatedDate: today,
-      description: `Draft based on v${base.number}.`,
-      implementationNote: `Created from v${base.number}. Update description and implementation notes before promoting.`,
-      changes: `Draft created from v${base.number}. Add a summary of planned changes here.`,
+      description: `Draft v${newNumber}.`,
+      implementationNote: `New draft. Update description before promoting.`,
+      changes: `[${today}] Draft v${newNumber} created.`,
       developmentRelevance: "New draft. Not yet approved for development.",
       archived: false,
     };
 
     setVersions((prev) => [newVersion, ...prev]);
     setSelectedVersionIdRaw(newId);
-  }, [versions, selectedVersionId]);
+  }, [versions]);
 
   // ── Promote ──────────────────────────────────────────────────────────────
   const promoteToApproved = useCallback((id: string) => {
@@ -312,6 +321,23 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  // ── Log change into the latest draft ─────────────────────────────────────
+  const logChange = useCallback((entry: string) => {
+    const today = new Date().toISOString().split("T")[0];
+    setVersions((prev) => {
+      const draft = prev.find((v) => v.status === "Draft" && !v.archived);
+      if (!draft) return prev;
+      const newEntry = `[${today}] ${entry}`;
+      const existing = draft.changes.trim();
+      if (existing === newEntry || existing.endsWith("\n" + newEntry)) return prev;
+      return prev.map((v) =>
+        v.id === draft.id
+          ? { ...v, changes: existing ? `${existing}\n${newEntry}` : newEntry, lastUpdatedDate: today }
+          : v
+      );
+    });
+  }, []);
+
   // ── Reset to factory defaults ─────────────────────────────────────────────
   const resetToDefaults = useCallback(() => {
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
@@ -333,6 +359,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         markSuperseded,
         archiveVersion,
         updateVersion,
+        logChange,
         visibleVersions,
         resetToDefaults,
       }}

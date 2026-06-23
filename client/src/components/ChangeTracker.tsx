@@ -12,9 +12,13 @@ export default function ChangeTracker() {
   useEffect(() => {
     if (!hasDrafts) return;
     if (location === prevLocation.current) return;
+    if (location === "/version-history") {
+      prevLocation.current = location;
+      return;
+    }
     prevLocation.current = location;
     const pageName = routeToPageName(location);
-    logChange(pageName, "navigation");
+    logChange(`Reviewed ${pageName}`);
   }, [location, hasDrafts, logChange]);
 
   return null;
