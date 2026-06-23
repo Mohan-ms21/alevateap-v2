@@ -12,11 +12,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
-  Bell, Search, User, Settings, LogOut, Moon, Sun, HelpCircle,
+  Bell, Search, User, Settings, LogOut, Moon, Sun,
   ChevronDown, Check, AlertTriangle, GitBranch, Code2, FlaskConical,
-  CheckCircle2,
+  CheckCircle2, ExternalLink,
 } from "lucide-react";
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { HelpButton } from "@/components/GuideManager";
 import { useRoleImpersonation, ALL_ROLES, type SystemRole } from "@/context/RoleImpersonationContext";
 import { useVersion, STATUS_CONFIG, type VersionStatus } from "@/context/VersionContext";
@@ -46,6 +47,7 @@ function VersionStatusDot({ status }: { status: VersionStatus }) {
 
 export default function TopNav({ notificationCount = 3 }: TopNavProps) {
   const [darkMode, setDarkMode] = useState(false);
+  const [, navigate] = useLocation();
   const { currentRole, currentUser, setRole, isAdmin, scopeLabel, erpLabel } = useRoleImpersonation();
   const { versions, selectedVersion, developerMode, setSelectedVersionId, setDeveloperMode, visibleVersions } = useVersion();
   const { toast } = useToast();
@@ -159,6 +161,15 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
               <div className="px-2 py-1.5 text-[10px] text-muted-foreground">
                 <p>{selectedVersion.description}</p>
               </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => navigate("/version-history")}
+                className="flex items-center gap-2 text-xs"
+                data-testid="button-view-version-history"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                View version history
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

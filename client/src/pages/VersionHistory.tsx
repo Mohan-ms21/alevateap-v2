@@ -32,6 +32,9 @@ import {
   Info,
   FlaskConical,
   Code2,
+  Trash2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -69,6 +72,11 @@ function DevelopmentRelevancePill({ version }: { version: AppVersion }) {
   return <span className="text-xs text-muted-foreground">Reference only</span>;
 }
 
+type ConfirmAction =
+  | { type: "promote"; version: AppVersion }
+  | { type: "supersede"; version: AppVersion }
+  | { type: "archive"; version: AppVersion };
+
 export default function VersionHistory() {
   const {
     versions,
@@ -78,12 +86,11 @@ export default function VersionHistory() {
     createDraftFromCurrent,
     promoteToApproved,
     markSuperseded,
+    archiveVersion,
   } = useVersion();
   const { toast } = useToast();
-  const [confirmDialog, setConfirmDialog] = useState<{
-    type: "promote" | "supersede";
-    version: AppVersion;
-  } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<ConfirmAction | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
 
   const handleCreateDraft = () => {
     createDraftFromCurrent();
@@ -92,14 +99,6 @@ export default function VersionHistory() {
       description: `A new draft has been created from v${selectedVersion.number}.`,
       duration: 3000,
     });
-  };
-
-  const handlePromote = (version: AppVersion) => {
-    setConfirmDialog({ type: "promote", version });
-  };
-
-  const handleSupersede = (version: AppVersion) => {
-    setConfirmDialog({ type: "supersede", version });
   };
 
   const handleConfirm = () => {
@@ -111,20 +110,35 @@ export default function VersionHistory() {
         description: `v${confirmDialog.version.number} is now the approved development baseline.`,
         duration: 4000,
       });
-    } else {
+    } else if (confirmDialog.type === "supersede") {
       markSuperseded(confirmDialog.version.id);
       toast({
         title: "Version superseded",
         description: `v${confirmDialog.version.number} has been marked as superseded.`,
         duration: 3000,
       });
+    } else if (confirmDialog.type === "archive") {
+      archiveVersion(confirmDialog.version.id);
+      toast({
+        title: "Version archived",
+        description: `v${confirmDialog.version.number} has been archived and hidden from the active list.`,
+        duration: 3000,
+      });
     }
     setConfirmDialog(null);
   };
 
-  const displayedVersions = developerMode
-    ? versions.filter((v) => v.status !== "Experimental")
-    : versions;
+  const activeVersions = developerMode
+    ? versions.filter((v) => v.status !== "Experimental" && !v.archived)
+    : versions.filter((v) => !v.archived);
+
+  const archivedVersions = versions.filter((v) => v.archived);
+
+  const displayedVersions = showArchived ? versions : activeVersions;
+
+  const canArchive = (v: AppVersion) =>
+    !v.isCurrentBaseline &&
+    (v.status === "Superseded" || v.status === "Deprecated" || v.status === "Experimental");
 
   return (
     <div className="space-y-6" data-testid="page-version-history">
@@ -136,16 +150,30 @@ export default function VersionHistory() {
             Track approved scope, drafts, and experimental changes for this prototype.
           </p>
         </div>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={handleCreateDraft}
-          data-testid="button-create-draft"
-          className="flex items-center gap-1.5"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Create draft from current
-        </Button>
+        <div className="flex items-center gap-2">
+          {archivedVersions.length > 0 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setShowArchived((v) => !v)}
+              data-testid="button-toggle-archived"
+              className="flex items-center gap-1.5 text-muted-foreground"
+            >
+              {showArchived ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+              {showArchived ? "Hide archived" : `Show archived (${archivedVersions.length})`}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={handleCreateDraft}
+            data-testid="button-create-draft"
+            className="flex items-center gap-1.5"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create draft from current
+          </Button>
+        </div>
       </div>
 
       {developerMode && (
@@ -167,24 +195,24 @@ export default function VersionHistory() {
               <TableHead className="w-32">Date</TableHead>
               <TableHead>Summary of changes</TableHead>
               <TableHead className="w-36">Development relevance</TableHead>
-              <TableHead className="w-40 text-right">Actions</TableHead>
+              <TableHead className="w-44 text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {displayedVersions.map((version) => (
               <TableRow
                 key={version.id}
-                className={
-                  selectedVersion.id === version.id
-                    ? "bg-muted/50"
-                    : undefined
-                }
+                className={[
+                  selectedVersion.id === version.id ? "bg-muted/50" : "",
+                  version.archived ? "opacity-50" : "",
+                ].join(" ")}
                 data-testid={`row-version-${version.id}`}
               >
                 <TableCell>
                   <button
-                    className="flex items-center gap-1.5 hover-elevate rounded-sm px-1 py-0.5 text-sm font-medium"
-                    onClick={() => setSelectedVersionId(version.id)}
+                    className="flex items-center gap-1.5 hover-elevate rounded-sm px-1 py-0.5 text-sm font-medium disabled:pointer-events-none"
+                    onClick={() => !version.archived && setSelectedVersionId(version.id)}
+                    disabled={version.archived}
                     data-testid={`button-select-version-${version.id}`}
                   >
                     <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
@@ -202,6 +230,14 @@ export default function VersionHistory() {
                         Current baseline
                       </Badge>
                     )}
+                    {version.archived && (
+                      <Badge
+                        variant="outline"
+                        className="text-[10px] h-5 px-1.5 w-fit font-medium no-default-hover-elevate no-default-active-elevate border-slate-300 text-slate-500 dark:text-slate-500"
+                      >
+                        Archived
+                      </Badge>
+                    )}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -213,7 +249,7 @@ export default function VersionHistory() {
                 <TableCell>
                   <div className="space-y-1">
                     <p className="text-xs text-foreground">{version.changes}</p>
-                    {developerMode && version.implementationNote && (
+                    {developerMode && version.implementationNote && !version.archived && (
                       <div className="flex items-start gap-1 mt-1">
                         <Code2 className="h-3 w-3 text-blue-500 flex-shrink-0 mt-0.5" />
                         <p className="text-[11px] text-blue-600 dark:text-blue-400">
@@ -224,82 +260,111 @@ export default function VersionHistory() {
                   </div>
                 </TableCell>
                 <TableCell>
-                  <DevelopmentRelevancePill version={version} />
+                  {version.archived ? (
+                    <span className="text-xs text-muted-foreground">Archived</span>
+                  ) : (
+                    <DevelopmentRelevancePill version={version} />
+                  )}
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center justify-end gap-1">
-                    {version.status === "Draft" && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 text-xs px-2 gap-1"
-                            onClick={() => handlePromote(version)}
-                            data-testid={`button-promote-${version.id}`}
-                          >
-                            <ChevronsUp className="h-3 w-3" />
-                            Promote
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="text-xs">
-                          Promote this draft to the approved baseline
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                    {(version.status === "Approved for development" || version.status === "Draft") &&
-                      !version.isCurrentBaseline && (
+                  {version.archived ? null : (
+                    <div className="flex items-center justify-end gap-1">
+                      {version.status === "Draft" && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 text-xs px-2 gap-1"
+                              onClick={() => setConfirmDialog({ type: "promote", version })}
+                              data-testid={`button-promote-${version.id}`}
+                            >
+                              <ChevronsUp className="h-3 w-3" />
+                              Promote
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="text-xs">
+                            Promote this draft to the approved baseline
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+
+                      {(version.status === "Approved for development" || version.status === "Draft") &&
+                        !version.isCurrentBaseline && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 text-xs px-2 gap-1 text-muted-foreground"
+                                onClick={() => setConfirmDialog({ type: "supersede", version })}
+                                data-testid={`button-supersede-${version.id}`}
+                              >
+                                <Archive className="h-3 w-3" />
+                                Supersede
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">
+                              Mark this version as superseded
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
+                      {version.isCurrentBaseline && (
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
                               size="sm"
                               variant="ghost"
                               className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                              onClick={() => handleSupersede(version)}
-                              data-testid={`button-supersede-${version.id}`}
+                              onClick={() => setConfirmDialog({ type: "supersede", version })}
+                              data-testid={`button-supersede-baseline-${version.id}`}
                             >
                               <Archive className="h-3 w-3" />
                               Supersede
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent side="top" className="text-xs">
-                            Mark this version as superseded
+                            Mark the current baseline as superseded
                           </TooltipContent>
                         </Tooltip>
                       )}
-                    {version.isCurrentBaseline && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 text-xs px-2 gap-1 text-muted-foreground"
-                            onClick={() => handleSupersede(version)}
-                            data-testid={`button-supersede-baseline-${version.id}`}
-                          >
-                            <Archive className="h-3 w-3" />
-                            Supersede
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="text-xs">
-                          Mark the current baseline as superseded
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
-                    {!["Draft", "Approved for development"].includes(version.status) &&
-                      !version.isCurrentBaseline && (
+
+                      {canArchive(version) && (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <span>
-                              <Info className="h-3.5 w-3.5 text-muted-foreground" />
-                            </span>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-xs px-2 gap-1 text-muted-foreground"
+                              onClick={() => setConfirmDialog({ type: "archive", version })}
+                              data-testid={`button-archive-${version.id}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Archive
+                            </Button>
                           </TooltipTrigger>
                           <TooltipContent side="top" className="text-xs">
-                            No actions available for this status
+                            Archive this version — hides it from the active list
                           </TooltipContent>
                         </Tooltip>
                       )}
-                  </div>
+
+                      {!["Draft", "Approved for development"].includes(version.status) &&
+                        !canArchive(version) && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span>
+                                <Info className="h-3.5 w-3.5 text-muted-foreground" />
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">
+                              No actions available for this status
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+                    </div>
+                  )}
                 </TableCell>
               </TableRow>
             ))}
@@ -312,22 +377,29 @@ export default function VersionHistory() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {confirmDialog?.type === "promote"
-                ? `Promote v${confirmDialog.version.number} to approved baseline?`
-                : `Mark v${confirmDialog?.version.number} as superseded?`}
+              {confirmDialog?.type === "promote" && `Promote v${confirmDialog.version.number} to approved baseline?`}
+              {confirmDialog?.type === "supersede" && `Mark v${confirmDialog?.version.number} as superseded?`}
+              {confirmDialog?.type === "archive" && `Archive v${confirmDialog?.version.number}?`}
             </DialogTitle>
             <DialogDescription className="text-sm">
-              {confirmDialog?.type === "promote" ? (
+              {confirmDialog?.type === "promote" && (
                 <>
-                  This will promote <strong>v{confirmDialog.version.number}</strong> to the current
-                  approved development baseline. The existing baseline will be marked as superseded.
-                  This action affects the development reference for all team members.
+                  This will promote <strong>v{confirmDialog.version.number}</strong> to the current approved
+                  development baseline. The existing baseline will be marked as superseded. This action affects
+                  the development reference for all team members.
                 </>
-              ) : (
+              )}
+              {confirmDialog?.type === "supersede" && (
                 <>
-                  This will mark <strong>v{confirmDialog?.version.number}</strong> as superseded.
-                  It will remain visible in the history for reference but will no longer be the active
-                  version.
+                  This will mark <strong>v{confirmDialog?.version.number}</strong> as superseded. It will remain
+                  visible in the history for reference but will no longer be the active version.
+                </>
+              )}
+              {confirmDialog?.type === "archive" && (
+                <>
+                  This will archive <strong>v{confirmDialog?.version.number}</strong> and hide it from the active
+                  version list. Archived versions can still be revealed using "Show archived" on this page. This
+                  action cannot be undone in the current session.
                 </>
               )}
             </DialogDescription>
@@ -343,10 +415,13 @@ export default function VersionHistory() {
             </Button>
             <Button
               size="sm"
+              variant={confirmDialog?.type === "archive" ? "destructive" : "default"}
               onClick={handleConfirm}
               data-testid="button-dialog-confirm"
             >
-              {confirmDialog?.type === "promote" ? "Promote" : "Mark as superseded"}
+              {confirmDialog?.type === "promote" && "Promote"}
+              {confirmDialog?.type === "supersede" && "Mark as superseded"}
+              {confirmDialog?.type === "archive" && "Archive version"}
             </Button>
           </DialogFooter>
         </DialogContent>

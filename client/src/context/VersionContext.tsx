@@ -18,6 +18,7 @@ export interface AppVersion {
   implementationNote: string;
   changes: string;
   developmentRelevance: string;
+  archived: boolean;
 }
 
 interface VersionContextType {
@@ -29,6 +30,7 @@ interface VersionContextType {
   createDraftFromCurrent: () => void;
   promoteToApproved: (id: string) => void;
   markSuperseded: (id: string) => void;
+  archiveVersion: (id: string) => void;
   visibleVersions: AppVersion[];
 }
 
@@ -44,6 +46,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
     implementationNote: "This is the stable baseline. Use this version as the ground truth for all sprint work until v2.1 is promoted.",
     changes: "AI-powered invoice matching, 6-phase business rules engine, multi-role RBAC, ERP integration layer.",
     developmentRelevance: "Current development baseline — all active sprints target this scope.",
+    archived: false,
   },
   {
     id: "v2-1",
@@ -56,6 +59,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
     implementationNote: "Work in progress. Supplier portal design not yet signed off. Do not implement until promoted to approved.",
     changes: "Supplier portal MVP, exception drill-down analytics, bulk approval actions, notification email templates.",
     developmentRelevance: "Under review. Not yet approved for development. Reference only.",
+    archived: false,
   },
   {
     id: "v2-2-exp",
@@ -68,6 +72,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
     implementationNote: "Experimental only — not committed to roadmap. Tech spike in progress. May be abandoned.",
     changes: "AI co-pilot panel in Resolution Center, streaming LLM suggestions, agent action logging.",
     developmentRelevance: "Experimental spike. Not approved for production development.",
+    archived: false,
   },
   {
     id: "v1-5",
@@ -80,6 +85,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
     implementationNote: "Superseded by v2.0. Keep for historical reference only.",
     changes: "Three-way matching, sequential approvals, basic vendor master, PDF invoice upload.",
     developmentRelevance: "No longer relevant for active development. Historical reference only.",
+    archived: false,
   },
   {
     id: "v1-0",
@@ -92,6 +98,7 @@ const INITIAL_VERSIONS: AppVersion[] = [
     implementationNote: "Deprecated. Do not reference for implementation decisions.",
     changes: "Invoice capture, manual routing, basic vendor list, export to CSV.",
     developmentRelevance: "Deprecated — no relevance to current scope.",
+    archived: false,
   },
 ];
 
@@ -105,11 +112,11 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
   );
 
   const visibleVersions = developerMode
-    ? versions.filter((v) => v.status !== "Experimental")
-    : versions;
+    ? versions.filter((v) => v.status !== "Experimental" && !v.archived)
+    : versions.filter((v) => !v.archived);
 
   const selectedVersion =
-    versions.find((v) => v.id === selectedVersionId) ?? versions[0];
+    versions.find((v) => v.id === selectedVersionId) ?? versions.filter((v) => !v.archived)[0] ?? versions[0];
 
   const handleSetDeveloperMode = useCallback(
     (val: boolean) => {
@@ -140,33 +147,26 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
       implementationNote: `Created from ${base.number}. Update description and implementation notes before promoting.`,
       changes: "Pending — define scope before promoting to approved.",
       developmentRelevance: "New draft. Not yet approved for development.",
+      archived: false,
     };
     setVersions((prev) => [newVersion, ...prev]);
     setSelectedVersionId(newVersion.id);
   }, [versions, selectedVersionId]);
 
-  const promoteToApproved = useCallback(
-    (id: string) => {
-      const today = new Date().toISOString().split("T")[0];
-      setVersions((prev) =>
-        prev.map((v) => {
-          if (v.id === id) {
-            return {
-              ...v,
-              status: "Approved for development" as VersionStatus,
-              isCurrentBaseline: true,
-              lastUpdatedDate: today,
-            };
-          }
-          if (v.isCurrentBaseline) {
-            return { ...v, isCurrentBaseline: false, status: "Superseded" as VersionStatus, lastUpdatedDate: today };
-          }
-          return v;
-        })
-      );
-    },
-    []
-  );
+  const promoteToApproved = useCallback((id: string) => {
+    const today = new Date().toISOString().split("T")[0];
+    setVersions((prev) =>
+      prev.map((v) => {
+        if (v.id === id) {
+          return { ...v, status: "Approved for development" as VersionStatus, isCurrentBaseline: true, lastUpdatedDate: today };
+        }
+        if (v.isCurrentBaseline) {
+          return { ...v, isCurrentBaseline: false, status: "Superseded" as VersionStatus, lastUpdatedDate: today };
+        }
+        return v;
+      })
+    );
+  }, []);
 
   const markSuperseded = useCallback((id: string) => {
     const today = new Date().toISOString().split("T")[0];
@@ -179,6 +179,18 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
+  const archiveVersion = useCallback(
+    (id: string) => {
+      setVersions((prev) => prev.map((v) => (v.id === id ? { ...v, archived: true } : v)));
+      if (selectedVersionId === id) {
+        const baseline = versions.find((v) => v.isCurrentBaseline && v.id !== id);
+        const fallback = versions.find((v) => !v.archived && v.id !== id);
+        setSelectedVersionId(baseline?.id ?? fallback?.id ?? versions[0].id);
+      }
+    },
+    [selectedVersionId, versions]
+  );
+
   return (
     <VersionContext.Provider
       value={{
@@ -190,6 +202,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         createDraftFromCurrent,
         promoteToApproved,
         markSuperseded,
+        archiveVersion,
         visibleVersions,
       }}
     >
