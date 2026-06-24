@@ -224,6 +224,95 @@ export const approvalWorkflows = pgTable("approval_workflows", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// ── Version types (shared between client and server) ──────────────────────────
+export type VersionStatus =
+  | "Approved for development"
+  | "Draft"
+  | "Experimental"
+  | "Deprecated";
+
+export interface AppVersion {
+  id: string;
+  number: string;
+  status: VersionStatus;
+  isCurrentBaseline: boolean;
+  createdDate: string;
+  lastUpdatedDate: string;
+  description: string;
+  implementationNote: string;
+  changes: string;
+  developmentRelevance: string;
+  archived: boolean;
+}
+
+export const INITIAL_VERSIONS: AppVersion[] = [
+  {
+    id: "v2-0",
+    number: "2.0",
+    status: "Approved for development",
+    isCurrentBaseline: true,
+    createdDate: "2026-03-01",
+    lastUpdatedDate: "2026-05-15",
+    description: "Full AP automation platform with AI matching, approval workflows, and ERP integration.",
+    implementationNote: "This is the stable baseline. Use this version as the ground truth for all sprint work until v2.1 is promoted.",
+    changes: "AI-powered invoice matching, 6-phase business rules engine, multi-role RBAC, ERP integration layer.",
+    developmentRelevance: "Current development baseline — all active sprints target this scope.",
+    archived: false,
+  },
+  {
+    id: "v2-1",
+    number: "2.1",
+    status: "Draft",
+    isCurrentBaseline: false,
+    createdDate: "2026-05-20",
+    lastUpdatedDate: "2026-06-18",
+    description: "Adds supplier self-service portal and enhanced exception analytics dashboard.",
+    implementationNote: "Work in progress. Supplier portal design not yet signed off. Do not implement until promoted to approved.",
+    changes: "Supplier portal MVP, exception drill-down analytics, bulk approval actions, notification email templates.",
+    developmentRelevance: "Under review. Not yet approved for development. Reference only.",
+    archived: false,
+  },
+  {
+    id: "v2-2-exp",
+    number: "2.2-exp",
+    status: "Experimental",
+    isCurrentBaseline: false,
+    createdDate: "2026-06-01",
+    lastUpdatedDate: "2026-06-22",
+    description: "Explores real-time AI agent co-pilot for exception resolution using LLM-guided suggestions.",
+    implementationNote: "Experimental only — not committed to roadmap. Tech spike in progress. May be abandoned.",
+    changes: "AI co-pilot panel in Resolution Center, streaming LLM suggestions, agent action logging.",
+    developmentRelevance: "Experimental spike. Not approved for production development.",
+    archived: false,
+  },
+  {
+    id: "v1-5",
+    number: "1.5",
+    status: "Deprecated",
+    isCurrentBaseline: false,
+    createdDate: "2025-10-01",
+    lastUpdatedDate: "2026-02-28",
+    description: "Manual AP processing with basic three-way matching and linear approval chains.",
+    implementationNote: "Deprecated by v2.0. Keep for historical reference only.",
+    changes: "Three-way matching, sequential approvals, basic vendor master, PDF invoice upload.",
+    developmentRelevance: "No longer relevant for active development. Historical reference only.",
+    archived: false,
+  },
+  {
+    id: "v1-0",
+    number: "1.0",
+    status: "Deprecated",
+    isCurrentBaseline: false,
+    createdDate: "2025-04-01",
+    lastUpdatedDate: "2025-09-30",
+    description: "Initial prototype for AP automation concept validation.",
+    implementationNote: "Deprecated. Do not reference for implementation decisions.",
+    changes: "Invoice capture, manual routing, basic vendor list, export to CSV.",
+    developmentRelevance: "Deprecated — no relevance to current scope.",
+    archived: false,
+  },
+];
+
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export const insertInvoiceSchema = createInsertSchema(invoices).omit({ id: true, createdAt: true });
 export const insertBusinessRuleSchema = createInsertSchema(businessRules).omit({ id: true, createdAt: true });

@@ -1,29 +1,16 @@
 import { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import type { AppVersion, VersionStatus } from "@shared/schema";
+import { INITIAL_VERSIONS } from "@shared/schema";
 
-export type VersionStatus =
-  | "Approved for development"
-  | "Draft"
-  | "Experimental"
-  | "Deprecated";
-
-export interface AppVersion {
-  id: string;
-  number: string;
-  status: VersionStatus;
-  isCurrentBaseline: boolean;
-  createdDate: string;
-  lastUpdatedDate: string;
-  description: string;
-  implementationNote: string;
-  changes: string;
-  developmentRelevance: string;
-  archived: boolean;
-}
+export type { VersionStatus, AppVersion };
 
 interface VersionContextType {
   versions: AppVersion[];
   selectedVersion: AppVersion;
   developerMode: boolean;
+  isLoading: boolean;
   setSelectedVersionId: (id: string) => void;
   setDeveloperMode: (val: boolean) => void;
   createDraftFromCurrent: () => void;
@@ -64,169 +51,68 @@ export function routeToPageName(path: string): string {
   return "Unknown page";
 }
 
-// ── Initial data ─────────────────────────────────────────────────────────────
-const INITIAL_VERSIONS: AppVersion[] = [
-  {
-    id: "v2-0",
-    number: "2.0",
-    status: "Approved for development",
-    isCurrentBaseline: true,
-    createdDate: "2026-03-01",
-    lastUpdatedDate: "2026-05-15",
-    description: "Full AP automation platform with AI matching, approval workflows, and ERP integration.",
-    implementationNote: "This is the stable baseline. Use this version as the ground truth for all sprint work until v2.1 is promoted.",
-    changes: "AI-powered invoice matching, 6-phase business rules engine, multi-role RBAC, ERP integration layer.",
-    developmentRelevance: "Current development baseline — all active sprints target this scope.",
-    archived: false,
-  },
-  {
-    id: "v2-1",
-    number: "2.1",
-    status: "Draft",
-    isCurrentBaseline: false,
-    createdDate: "2026-05-20",
-    lastUpdatedDate: "2026-06-18",
-    description: "Adds supplier self-service portal and enhanced exception analytics dashboard.",
-    implementationNote: "Work in progress. Supplier portal design not yet signed off. Do not implement until promoted to approved.",
-    changes: "Supplier portal MVP, exception drill-down analytics, bulk approval actions, notification email templates.",
-    developmentRelevance: "Under review. Not yet approved for development. Reference only.",
-    archived: false,
-  },
-  {
-    id: "v2-2-exp",
-    number: "2.2-exp",
-    status: "Experimental",
-    isCurrentBaseline: false,
-    createdDate: "2026-06-01",
-    lastUpdatedDate: "2026-06-22",
-    description: "Explores real-time AI agent co-pilot for exception resolution using LLM-guided suggestions.",
-    implementationNote: "Experimental only — not committed to roadmap. Tech spike in progress. May be abandoned.",
-    changes: "AI co-pilot panel in Resolution Center, streaming LLM suggestions, agent action logging.",
-    developmentRelevance: "Experimental spike. Not approved for production development.",
-    archived: false,
-  },
-  {
-    id: "v1-5",
-    number: "1.5",
-    status: "Deprecated",
-    isCurrentBaseline: false,
-    createdDate: "2025-10-01",
-    lastUpdatedDate: "2026-02-28",
-    description: "Manual AP processing with basic three-way matching and linear approval chains.",
-    implementationNote: "Deprecated by v2.0. Keep for historical reference only.",
-    changes: "Three-way matching, sequential approvals, basic vendor master, PDF invoice upload.",
-    developmentRelevance: "No longer relevant for active development. Historical reference only.",
-    archived: false,
-  },
-  {
-    id: "v1-0",
-    number: "1.0",
-    status: "Deprecated",
-    isCurrentBaseline: false,
-    createdDate: "2025-04-01",
-    lastUpdatedDate: "2025-09-30",
-    description: "Initial prototype for AP automation concept validation.",
-    implementationNote: "Deprecated. Do not reference for implementation decisions.",
-    changes: "Invoice capture, manual routing, basic vendor list, export to CSV.",
-    developmentRelevance: "Deprecated — no relevance to current scope.",
-    archived: false,
-  },
-];
+// ── UI-only preferences (per-browser, not version state) ─────────────────────
+const UI_PREFS_KEY = "serrala-ui-prefs-v1";
 
-// ── Persistence ───────────────────────────────────────────────────────────────
-const STORAGE_KEY = "serrala-version-state-v2";
-const LEGACY_KEY = "serrala-version-state-v1";
-const SEED_VERSION = "2026-06-23";
-
-const INITIAL_VERSION_IDS = new Set(INITIAL_VERSIONS.map((v) => v.id));
-
-interface PersistedState {
-  versions: AppVersion[];
+interface UIPrefs {
   selectedVersionId: string;
   developerMode: boolean;
-  seedVersion?: string;
 }
 
-function migrateVersionStatus(status: string): VersionStatus {
-  if (status === "Superseded") return "Deprecated";
-  return status as VersionStatus;
-}
-
-function migrateVersions(vers: AppVersion[]): AppVersion[] {
-  return vers.map((v) => ({ ...v, status: migrateVersionStatus(v.status as string) }));
-}
-
-function mergeWithInitial(persisted: AppVersion[]): AppVersion[] {
-  const userDrafts = persisted.filter((v) => !INITIAL_VERSION_IDS.has(v.id));
-  return [...INITIAL_VERSIONS, ...userDrafts];
-}
-
-function loadState(): PersistedState | null {
-  for (const key of [STORAGE_KEY, LEGACY_KEY]) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) continue;
-      const parsed = JSON.parse(raw) as PersistedState & { changeLogs?: unknown };
-      if (!Array.isArray(parsed.versions) || parsed.versions.length === 0) continue;
-      const migrated: PersistedState = {
-        versions: migrateVersions(parsed.versions),
-        selectedVersionId: parsed.selectedVersionId ?? "",
-        developerMode: parsed.developerMode ?? false,
-        seedVersion: parsed.seedVersion,
-      };
-      if (key === LEGACY_KEY) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-          localStorage.removeItem(LEGACY_KEY);
-        } catch {}
-      }
-      return migrated;
-    } catch {}
-  }
-  return null;
-}
-
-function saveState(state: PersistedState): void {
+function loadUIPrefs(): UIPrefs {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const raw = localStorage.getItem(UI_PREFS_KEY);
+    if (raw) return JSON.parse(raw) as UIPrefs;
+  } catch {}
+  return { selectedVersionId: "", developerMode: false };
+}
+
+function saveUIPrefs(prefs: UIPrefs): void {
+  try {
+    localStorage.setItem(UI_PREFS_KEY, JSON.stringify(prefs));
   } catch {}
 }
+
+const PLACEHOLDER_VERSION: AppVersion = INITIAL_VERSIONS.find((v) => v.isCurrentBaseline) ?? INITIAL_VERSIONS[0];
 
 // ── Context ───────────────────────────────────────────────────────────────────
 const VersionContext = createContext<VersionContextType | null>(null);
 
 export function VersionProvider({ children }: { children: React.ReactNode }) {
-  const [versions, setVersions] = useState<AppVersion[]>(() => {
-    const saved = loadState();
-    if (!saved) return INITIAL_VERSIONS;
-    const needsReseed = saved.seedVersion !== SEED_VERSION;
-    const merged = mergeWithInitial(saved.versions);
-    if (needsReseed) {
-      saveState({ ...saved, versions: merged, seedVersion: SEED_VERSION });
-    }
-    return merged;
-  });
-  const [developerMode, setDeveloperModeRaw] = useState<boolean>(() => {
-    return loadState()?.developerMode ?? false;
-  });
-  const [selectedVersionId, setSelectedVersionIdRaw] = useState<string>(() => {
-    const saved = loadState();
-    if (saved?.selectedVersionId) return saved.selectedVersionId;
-    return INITIAL_VERSIONS.find((v) => v.isCurrentBaseline)?.id ?? INITIAL_VERSIONS[0].id;
+  const queryClient = useQueryClient();
+
+  const { data: versions = [], isLoading } = useQuery<AppVersion[]>({
+    queryKey: ["/api/versions"],
   });
 
+  const prefs = loadUIPrefs();
+  const [selectedVersionId, setSelectedVersionIdRaw] = useState<string>(prefs.selectedVersionId);
+  const [developerMode, setDeveloperModeRaw] = useState<boolean>(prefs.developerMode);
+
   useEffect(() => {
-    saveState({ versions, selectedVersionId, developerMode, seedVersion: SEED_VERSION });
-  }, [versions, selectedVersionId, developerMode]);
+    saveUIPrefs({ selectedVersionId, developerMode });
+  }, [selectedVersionId, developerMode]);
+
+  // Once versions load, ensure selectedVersionId points to a valid version
+  useEffect(() => {
+    if (versions.length === 0) return;
+    const valid = versions.find((v) => v.id === selectedVersionId && !v.archived);
+    if (!valid) {
+      const baseline = versions.find((v) => v.isCurrentBaseline && !v.archived);
+      const fallback = versions.find((v) => !v.archived);
+      setSelectedVersionIdRaw(baseline?.id ?? fallback?.id ?? versions[0].id);
+    }
+  }, [versions, selectedVersionId]);
 
   const visibleVersions = developerMode
     ? versions.filter((v) => v.status !== "Experimental" && !v.archived)
     : versions.filter((v) => !v.archived);
 
-  const selectedVersion =
+  const selectedVersion: AppVersion =
     versions.find((v) => v.id === selectedVersionId) ??
-    versions.filter((v) => !v.archived)[0] ??
-    versions[0];
+    versions.find((v) => v.isCurrentBaseline && !v.archived) ??
+    versions.find((v) => !v.archived) ??
+    PLACEHOLDER_VERSION;
 
   const setSelectedVersionId = useCallback((id: string) => {
     setSelectedVersionIdRaw(id);
@@ -245,127 +131,124 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
   );
 
   // ── Create draft ─────────────────────────────────────────────────────────
+  const createDraftMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/versions");
+      return res.json() as Promise<AppVersion>;
+    },
+    onSuccess: (newVersion) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
+      setSelectedVersionIdRaw(newVersion.id);
+    },
+  });
+
   const createDraftFromCurrent = useCallback(() => {
-    const today = new Date().toISOString().split("T")[0];
-    let maxMajor = 1, maxMinor = 0;
-    for (const v of versions) {
-      const parts = v.number.split(".");
-      const major = parseInt(parts[0]) || 0;
-      const minor = parseInt(parts[1]) || 0;
-      if (major > maxMajor || (major === maxMajor && minor > maxMinor)) {
-        maxMajor = major;
-        maxMinor = minor;
-      }
-    }
-    const newMinor = maxMinor + 1;
-    const newNumber = `${maxMajor}.${newMinor}`;
-    const newId = `v${maxMajor}-${newMinor}-draft-${Date.now()}`;
-
-    const newVersion: AppVersion = {
-      id: newId,
-      number: newNumber,
-      status: "Draft",
-      isCurrentBaseline: false,
-      createdDate: today,
-      lastUpdatedDate: today,
-      description: `Draft v${newNumber}.`,
-      implementationNote: `New draft. Update description before promoting.`,
-      changes: `[${today}] Draft v${newNumber} created.`,
-      developmentRelevance: "New draft. Not yet approved for development.",
-      archived: false,
-    };
-
-    setVersions((prev) => [newVersion, ...prev]);
-    setSelectedVersionIdRaw(newId);
-  }, [versions]);
+    createDraftMutation.mutate();
+  }, [createDraftMutation]);
 
   // ── Promote ──────────────────────────────────────────────────────────────
-  const promoteToApproved = useCallback((id: string) => {
-    const today = new Date().toISOString().split("T")[0];
-    setVersions((prev) =>
-      prev.map((v) => {
-        if (v.id === id) {
-          return { ...v, status: "Approved for development" as VersionStatus, isCurrentBaseline: true, lastUpdatedDate: today };
-        }
-        if (v.isCurrentBaseline) {
-          return { ...v, isCurrentBaseline: false, status: "Deprecated" as VersionStatus, lastUpdatedDate: today };
-        }
-        return v;
-      })
-    );
-    setSelectedVersionIdRaw(id);
-  }, []);
+  const promoteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("POST", `/api/versions/${id}/promote`);
+      return res.json();
+    },
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
+      setSelectedVersionIdRaw(id);
+    },
+  });
 
-  // ── Mark deprecated (replaces Superseded) ────────────────────────────────
+  const promoteToApproved = useCallback((id: string) => {
+    promoteMutation.mutate(id);
+  }, [promoteMutation]);
+
+  // ── Mark deprecated ──────────────────────────────────────────────────────
+  const deprecateMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("POST", `/api/versions/${id}/deprecate`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
+    },
+  });
+
   const markSuperseded = useCallback((id: string) => {
-    const today = new Date().toISOString().split("T")[0];
-    setVersions((prev) =>
-      prev.map((v) =>
-        v.id === id
-          ? { ...v, status: "Deprecated" as VersionStatus, isCurrentBaseline: false, lastUpdatedDate: today }
-          : v
-      )
-    );
-  }, []);
+    deprecateMutation.mutate(id);
+  }, [deprecateMutation]);
 
   // ── Archive ──────────────────────────────────────────────────────────────
-  const archiveVersion = useCallback(
-    (id: string) => {
-      setVersions((prev) => prev.map((v) => (v.id === id ? { ...v, archived: true } : v)));
+  const archiveMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("POST", `/api/versions/${id}/archive`);
+      return res.json();
+    },
+    onSuccess: (_data, id) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
       if (selectedVersionId === id) {
         const baseline = versions.find((v) => v.isCurrentBaseline && v.id !== id);
         const fallback = versions.find((v) => !v.archived && v.id !== id);
-        setSelectedVersionIdRaw(baseline?.id ?? fallback?.id ?? versions[0].id);
+        setSelectedVersionIdRaw(baseline?.id ?? fallback?.id ?? "");
       }
     },
-    [selectedVersionId, versions]
-  );
+  });
+
+  const archiveVersion = useCallback((id: string) => {
+    archiveMutation.mutate(id);
+  }, [archiveMutation]);
 
   // ── Update version details ───────────────────────────────────────────────
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, updates }: { id: string; updates: Partial<AppVersion> }) => {
+      const res = await apiRequest("PATCH", `/api/versions/${id}`, updates);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
+    },
+  });
+
   const updateVersion = useCallback(
     (
       id: string,
       updates: Partial<Pick<AppVersion, "number" | "status" | "description" | "implementationNote" | "changes" | "developmentRelevance">>
     ) => {
-      const today = new Date().toISOString().split("T")[0];
-      setVersions((prev) =>
-        prev.map((v) => {
-          if (v.id !== id) return v;
-          const updated = { ...v, ...updates, lastUpdatedDate: today };
-          if (updates.status && updates.status !== "Approved for development" && v.isCurrentBaseline) {
-            updated.isCurrentBaseline = false;
-          }
-          return updated;
-        })
-      );
+      updateMutation.mutate({ id, updates });
     },
-    []
+    [updateMutation]
   );
 
   // ── Log change into the latest draft ─────────────────────────────────────
+  const logChangeMutation = useMutation({
+    mutationFn: async (entry: string) => {
+      const res = await apiRequest("POST", "/api/versions/log-change", { entry });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
+    },
+  });
+
   const logChange = useCallback((entry: string) => {
-    const today = new Date().toISOString().split("T")[0];
-    setVersions((prev) => {
-      const draft = prev.find((v) => v.status === "Draft" && !v.archived);
-      if (!draft) return prev;
-      const newEntry = `[${today}] ${entry}`;
-      const existing = draft.changes.trim();
-      if (existing === newEntry || existing.endsWith("\n" + newEntry)) return prev;
-      return prev.map((v) =>
-        v.id === draft.id
-          ? { ...v, changes: existing ? `${existing}\n${newEntry}` : newEntry, lastUpdatedDate: today }
-          : v
-      );
-    });
-  }, []);
+    logChangeMutation.mutate(entry);
+  }, [logChangeMutation]);
 
   // ── Reset to factory defaults ─────────────────────────────────────────────
+  const resetMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/versions/reset");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/versions"] });
+      setDeveloperModeRaw(false);
+      setSelectedVersionIdRaw("");
+    },
+  });
+
   const resetToDefaults = useCallback(() => {
-    try { localStorage.removeItem(STORAGE_KEY); } catch {}
-    setVersions(INITIAL_VERSIONS);
-    setDeveloperModeRaw(false);
-    setSelectedVersionIdRaw(INITIAL_VERSIONS.find((v) => v.isCurrentBaseline)?.id ?? INITIAL_VERSIONS[0].id);
-  }, []);
+    resetMutation.mutate();
+  }, [resetMutation]);
 
   return (
     <VersionContext.Provider
@@ -373,6 +256,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
         versions,
         selectedVersion,
         developerMode,
+        isLoading,
         setSelectedVersionId,
         setDeveloperMode,
         createDraftFromCurrent,
