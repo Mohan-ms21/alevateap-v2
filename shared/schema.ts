@@ -224,6 +224,21 @@ export const approvalWorkflows = pgTable("approval_workflows", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// ── Version table (persisted to PostgreSQL) ───────────────────────────────────
+export const appVersions = pgTable("app_versions", {
+  id: text("id").primaryKey(),
+  number: text("number").notNull(),
+  status: text("status").notNull(),
+  isCurrentBaseline: boolean("is_current_baseline").notNull().default(false),
+  createdDate: text("created_date").notNull(),
+  lastUpdatedDate: text("last_updated_date").notNull(),
+  description: text("description").notNull().default(""),
+  implementationNote: text("implementation_note").notNull().default(""),
+  changes: text("changes").notNull().default(""),
+  developmentRelevance: text("development_relevance").notNull().default(""),
+  archived: boolean("archived").notNull().default(false),
+});
+
 // ── Version types (shared between client and server) ──────────────────────────
 export type VersionStatus =
   | "Approved for development"

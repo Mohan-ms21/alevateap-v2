@@ -1,5 +1,7 @@
-import { type User, type InsertUser, type AppVersion, INITIAL_VERSIONS } from "@shared/schema";
+import { type User, type InsertUser, type AppVersion, appVersions, INITIAL_VERSIONS } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -12,16 +14,11 @@ export interface IStorage {
   resetVersions(): Promise<AppVersion[]>;
 }
 
-export class MemStorage implements IStorage {
+export class DbStorage implements IStorage {
   private users: Map<string, User>;
-  private versions: Map<string, AppVersion>;
 
   constructor() {
     this.users = new Map();
-    this.versions = new Map();
-    for (const v of INITIAL_VERSIONS) {
-      this.versions.set(v.id, { ...v });
-    }
   }
 
   async getUser(id: string): Promise<User | undefined> {
@@ -41,34 +38,97 @@ export class MemStorage implements IStorage {
     return user;
   }
 
+  private rowToAppVersion(row: typeof appVersions.$inferSelect): AppVersion {
+    return {
+      id: row.id,
+      number: row.number,
+      status: row.status as AppVersion["status"],
+      isCurrentBaseline: row.isCurrentBaseline,
+      createdDate: row.createdDate,
+      lastUpdatedDate: row.lastUpdatedDate,
+      description: row.description,
+      implementationNote: row.implementationNote,
+      changes: row.changes,
+      developmentRelevance: row.developmentRelevance,
+      archived: row.archived,
+    };
+  }
+
   async getVersions(): Promise<AppVersion[]> {
-    return Array.from(this.versions.values());
+    const rows = await db.select().from(appVersions);
+    if (rows.length === 0) {
+      await this.seedInitialVersions();
+      const seeded = await db.select().from(appVersions);
+      return seeded.map((r) => this.rowToAppVersion(r));
+    }
+    return rows.map((r) => this.rowToAppVersion(r));
   }
 
   async getVersion(id: string): Promise<AppVersion | undefined> {
-    return this.versions.get(id);
+    const rows = await db.select().from(appVersions).where(eq(appVersions.id, id));
+    return rows[0] ? this.rowToAppVersion(rows[0]) : undefined;
   }
 
   async createVersion(version: AppVersion): Promise<AppVersion> {
-    this.versions.set(version.id, { ...version });
+    await db.insert(appVersions).values({
+      id: version.id,
+      number: version.number,
+      status: version.status,
+      isCurrentBaseline: version.isCurrentBaseline,
+      createdDate: version.createdDate,
+      lastUpdatedDate: version.lastUpdatedDate,
+      description: version.description,
+      implementationNote: version.implementationNote,
+      changes: version.changes,
+      developmentRelevance: version.developmentRelevance,
+      archived: version.archived,
+    });
     return version;
   }
 
   async updateVersion(id: string, updates: Partial<AppVersion>): Promise<AppVersion | undefined> {
-    const existing = this.versions.get(id);
+    const existing = await this.getVersion(id);
     if (!existing) return undefined;
-    const updated = { ...existing, ...updates };
-    this.versions.set(id, updated);
-    return updated;
+    const merged = { ...existing, ...updates };
+    await db.update(appVersions).set({
+      number: merged.number,
+      status: merged.status,
+      isCurrentBaseline: merged.isCurrentBaseline,
+      createdDate: merged.createdDate,
+      lastUpdatedDate: merged.lastUpdatedDate,
+      description: merged.description,
+      implementationNote: merged.implementationNote,
+      changes: merged.changes,
+      developmentRelevance: merged.developmentRelevance,
+      archived: merged.archived,
+    }).where(eq(appVersions.id, id));
+    return merged;
   }
 
   async resetVersions(): Promise<AppVersion[]> {
-    this.versions.clear();
-    for (const v of INITIAL_VERSIONS) {
-      this.versions.set(v.id, { ...v });
-    }
-    return Array.from(this.versions.values());
+    await db.delete(appVersions);
+    await this.seedInitialVersions();
+    const rows = await db.select().from(appVersions);
+    return rows.map((r) => this.rowToAppVersion(r));
+  }
+
+  private async seedInitialVersions(): Promise<void> {
+    await db.insert(appVersions).values(
+      INITIAL_VERSIONS.map((v) => ({
+        id: v.id,
+        number: v.number,
+        status: v.status,
+        isCurrentBaseline: v.isCurrentBaseline,
+        createdDate: v.createdDate,
+        lastUpdatedDate: v.lastUpdatedDate,
+        description: v.description,
+        implementationNote: v.implementationNote,
+        changes: v.changes,
+        developmentRelevance: v.developmentRelevance,
+        archived: v.archived,
+      }))
+    );
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DbStorage();
