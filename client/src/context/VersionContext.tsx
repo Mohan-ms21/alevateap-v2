@@ -136,11 +136,15 @@ const INITIAL_VERSIONS: AppVersion[] = [
 // ── Persistence ───────────────────────────────────────────────────────────────
 const STORAGE_KEY = "serrala-version-state-v2";
 const LEGACY_KEY = "serrala-version-state-v1";
+const SEED_VERSION = "2026-06-23";
+
+const INITIAL_VERSION_IDS = new Set(INITIAL_VERSIONS.map((v) => v.id));
 
 interface PersistedState {
   versions: AppVersion[];
   selectedVersionId: string;
   developerMode: boolean;
+  seedVersion?: string;
 }
 
 function migrateVersionStatus(status: string): VersionStatus {
@@ -150,6 +154,11 @@ function migrateVersionStatus(status: string): VersionStatus {
 
 function migrateVersions(vers: AppVersion[]): AppVersion[] {
   return vers.map((v) => ({ ...v, status: migrateVersionStatus(v.status as string) }));
+}
+
+function mergeWithInitial(persisted: AppVersion[]): AppVersion[] {
+  const userDrafts = persisted.filter((v) => !INITIAL_VERSION_IDS.has(v.id));
+  return [...INITIAL_VERSIONS, ...userDrafts];
 }
 
 function loadState(): PersistedState | null {
@@ -163,6 +172,7 @@ function loadState(): PersistedState | null {
         versions: migrateVersions(parsed.versions),
         selectedVersionId: parsed.selectedVersionId ?? "",
         developerMode: parsed.developerMode ?? false,
+        seedVersion: parsed.seedVersion,
       };
       if (key === LEGACY_KEY) {
         try {
@@ -187,7 +197,14 @@ const VersionContext = createContext<VersionContextType | null>(null);
 
 export function VersionProvider({ children }: { children: React.ReactNode }) {
   const [versions, setVersions] = useState<AppVersion[]>(() => {
-    return loadState()?.versions ?? INITIAL_VERSIONS;
+    const saved = loadState();
+    if (!saved) return INITIAL_VERSIONS;
+    const needsReseed = saved.seedVersion !== SEED_VERSION;
+    const merged = mergeWithInitial(saved.versions);
+    if (needsReseed) {
+      saveState({ ...saved, versions: merged, seedVersion: SEED_VERSION });
+    }
+    return merged;
   });
   const [developerMode, setDeveloperModeRaw] = useState<boolean>(() => {
     return loadState()?.developerMode ?? false;
@@ -199,7 +216,7 @@ export function VersionProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    saveState({ versions, selectedVersionId, developerMode });
+    saveState({ versions, selectedVersionId, developerMode, seedVersion: SEED_VERSION });
   }, [versions, selectedVersionId, developerMode]);
 
   const visibleVersions = developerMode
