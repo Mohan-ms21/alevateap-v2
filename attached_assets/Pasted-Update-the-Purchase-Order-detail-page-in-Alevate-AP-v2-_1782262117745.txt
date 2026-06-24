@@ -1,0 +1,168 @@
+Update the Purchase Order detail page in Alevate AP v2.0 to refine the new **PO History** tab.
+
+Context:
+Alevate AP v2.0 is ERP-agnostic and should not mimic SAP-specific terminology. PO History should show a simple, read-only transaction history imported from the customer’s ERP through OpenAPI. This tab should help AP users understand what has happened against a PO without navigating to ERP.
+
+Scope:
+Update only the Purchase Order detail page and the PO History tab. Do not redesign the entire PO page.
+
+Required changes:
+
+1. Keep the PO History tab
+
+* Keep the tab placement after Goods Receipts and before Activity.
+* Tab label should remain: `PO History`
+* Show count in the tab label, for example: `PO History (2)`
+
+2. Keep the ERP-owned read-only message
+
+* At the top of the PO History tab, show:
+  `ERP-owned · Read only · Last synced: Today, 10:30 AM`
+* This confirms that PO history is imported from ERP and cannot be edited in Alevate AP.
+
+3. Remove “Request ERP Change” from the PO History tab content
+
+* Do not show `Request ERP Change` inside the PO History tab.
+* If the PO page already has a header overflow menu, the action can remain there, but it should not be a prominent action inside PO History.
+
+4. Rename the summary cards
+   Current cards should be updated as follows:
+
+* `Receipts / Service Entries` → `Receipts & Service Entries`
+* `Invoices` → keep as `Invoices`
+* `Adjustments` → `Credit / Debit Adjustments`
+* `Reversals` → keep as `Reversals`
+
+Use the same card design already used on the page. Keep the layout simple.
+
+5. Keep the filters simple
+   Use only these filters:
+
+* Search by document number
+* All Document Types
+* All Statuses
+
+Do not add supplier, source, currency, or advanced filters.
+
+6. Update the PO History table columns
+   Use only these columns:
+
+* Date
+* Document Type
+* Document Number
+* PO Line
+* Quantity
+* Amount
+* Status
+
+Do not add separate columns for:
+
+* Supplier
+* Currency
+* Source
+* Actions
+
+Currency should be shown inline with Amount, for example:
+`$4,680.00 USD`
+
+7. Remove Source from the table
+
+* Do not show `Source` as a column.
+* Do not show `ERP` on every row.
+* The top read-only message is enough to communicate that the records are ERP-owned.
+
+8. Use ERP-agnostic document types
+   Supported document types should include:
+
+* Receipt
+* Service Entry
+* Invoice
+* Credit Note
+* Debit Note
+* Adjustment
+* Reversal
+
+Avoid SAP-only naming. If sample data uses service entry, display it as `Service Entry`.
+
+9. Improve status labels
+   Replace unclear statuses:
+
+* `Available` → `Available for Matching`
+
+Use business-friendly statuses such as:
+
+* Available for Matching
+* Matched
+* Posted
+* Applied
+* Reversed
+* Paid
+* Cancelled
+
+10. Add lightweight related-document context
+    Where useful, show a small secondary text line under the document number or status to explain the relationship.
+
+Examples:
+
+* Under invoice row: `Matched to SES-2024-0155`
+* Under service entry row: `Used by INV-2024-1420`
+
+Do not add a separate “Related Document” column. Keep it lightweight.
+
+11. Make document numbers clickable only when applicable
+
+* If the document exists in Alevate AP, make the document number clickable.
+
+  * Example: clicking `INV-2024-1420` opens the invoice detail page.
+* If the document only exists in ERP, show the document number as plain text.
+* Do not create broken links or placeholder routes.
+
+12. Update sample PO History data
+    For PO-2024-1260, show sample rows like:
+
+Row 1:
+
+* Date: Jul 10, 2024
+* Document Type: Service Entry
+* Document Number: SES-2024-0155
+* PO Line: Line 10
+* Quantity: 1 MON
+* Amount: $2,500.00 USD
+* Status: Available for Matching
+
+Row 2:
+
+* Date: Jul 15, 2024
+* Document Type: Invoice
+* Document Number: INV-2024-1420
+* PO Line: Line 10
+* Quantity: 1 MON
+* Amount: $4,680.00 USD
+* Status: Posted
+* Secondary context: Matched to SES-2024-0155
+
+13. Empty state
+    If a PO has no history records, show a simple empty state:
+    Title: `No PO history yet`
+    Description: `Receipts, invoices, credit notes, and reversals imported from ERP will appear here.`
+
+14. UX consistency
+
+* Keep the current Alevate AP v2.0 visual style.
+* Use existing table, badge, card, tab, and spacing patterns.
+* Keep the page clean and functional.
+* Do not add complex analytics, charts, source timelines, or SAP-specific sections.
+
+Acceptance criteria:
+
+* PO History tab is visible on PO detail page.
+* Summary cards use the updated labels.
+* Table shows only the approved columns.
+* No Source column is shown.
+* No Supplier column is shown.
+* Currency appears inline with Amount.
+* `Available` status is replaced with `Available for Matching`.
+* Related document context is shown as small secondary text where applicable.
+* Request ERP Change is not prominently shown inside the PO History tab.
+* PO History remains read-only and ERP-owned.
+* UI remains ERP-agnostic and does not use SAP-specific language.

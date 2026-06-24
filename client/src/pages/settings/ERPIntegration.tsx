@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -18,21 +19,20 @@ import {
   Activity, Search, Zap, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight,
   Settings2, RefreshCw, X, AlertCircle, ServerCrash, Check, Globe,
   Loader2, Trash2, FlaskConical, Play, CircleDot, ExternalLink,
-  ScrollText, Info, Shield, Code2,
+  ScrollText, Info, Shield,
 } from "lucide-react";
 import {
-  mockERPProfiles, mockActivity, mockWebhooks, mockAPIFlows,
-  ERP_CATEGORIES, ERP_CATEGORY_COLORS, ERP_CATEGORY_BADGE, CONNECTION_PATHS,
-  type ERPProfile, type ERPProfileStatus, type ERPDirection, type ERPEnvironment,
-  type ERPConnectionPath, type ActivityEntry, type WebhookEntry, type APIFlowEntry,
+  mockERPProfiles, mockActivity, mockWebhooks,
+  ERP_CATEGORIES, ERP_CATEGORY_COLORS, ERP_CATEGORY_BADGE, CONNECTION_PATHS, ENABLED_FLOW_OPTIONS,
+  type ERPProfile, type ERPProfileStatus, type EnabledFlow, type ERPEnvironment,
+  type ERPConnectionPath, type ActivityEntry, type WebhookEntry,
 } from "@/data/erpIntegrationMockData";
 import { useToast } from "@/hooks/use-toast";
 
-type NavSection = "erp-profiles" | "apis" | "webhooks" | "monitoring";
+type NavSection = "erp-profiles" | "webhooks" | "monitoring";
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Activity }[] = [
   { id: "erp-profiles", label: "ERP Profiles", icon: Globe },
-  { id: "apis",         label: "APIs",         icon: Code2 },
   { id: "webhooks",     label: "Webhooks",     icon: Zap },
   { id: "monitoring",   label: "Monitoring",   icon: Activity },
 ];
@@ -112,38 +112,6 @@ function WebhookStatusBadge({ status }: { status: WebhookEntry["status"] }) {
   return (
     <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
       <Icon className="h-3 w-3" />{status}
-    </Badge>
-  );
-}
-
-function APIFlowStatusBadge({ status }: { status: string }) {
-  const cfg: Record<string, { icon: typeof Check; cls: string }> = {
-    "Active":         { icon: CheckCircle2,  cls: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" },
-    "Setup Required": { icon: AlertCircle,   cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" },
-    "Warning":        { icon: AlertTriangle, cls: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400" },
-    "Disabled":       { icon: X,             cls: "bg-muted text-muted-foreground" },
-    "Error":          { icon: XCircle,       cls: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400" },
-  };
-  const c = cfg[status] ?? cfg["Disabled"];
-  const Icon = c.icon;
-  return (
-    <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
-      <Icon className="h-3 w-3" />{status}
-    </Badge>
-  );
-}
-
-function APIFlowDirectionBadge({ direction }: { direction: string }) {
-  const cfg: Record<string, { icon: typeof ArrowDownToLine; cls: string }> = {
-    "Import to Alevate AP":   { icon: ArrowDownToLine, cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" },
-    "Send to ERP":            { icon: ArrowUpFromLine, cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400" },
-    "Callback to Alevate AP": { icon: ArrowLeftRight,  cls: "bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300" },
-  };
-  const c = cfg[direction] ?? cfg["Import to Alevate AP"];
-  const Icon = c.icon;
-  return (
-    <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate whitespace-nowrap`}>
-      <Icon className="h-3 w-3 shrink-0" />{direction}
     </Badge>
   );
 }
@@ -257,7 +225,7 @@ function TestConnectionDialog({
   );
 }
 
-// ─── Profile Select Dialog (for Test Connection with multiple profiles) ──────
+// ─── Profile Select Dialog (Test Connection with multiple profiles) ───────────
 
 function ProfileSelectDialog({
   open, onClose, profiles, onSelect,
@@ -302,6 +270,45 @@ function ProfileSelectDialog({
   );
 }
 
+// ─── Enabled Flows multi-select ──────────────────────────────────────────────
+
+function EnabledFlowsField({
+  value,
+  onChange,
+}: {
+  value: EnabledFlow[];
+  onChange: (flows: EnabledFlow[]) => void;
+}) {
+  function toggle(flow: EnabledFlow) {
+    if (value.includes(flow)) {
+      onChange(value.filter(f => f !== flow));
+    } else {
+      onChange([...value, flow]);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      {ENABLED_FLOW_OPTIONS.map(flow => (
+        <label
+          key={flow}
+          className="flex items-center gap-3 cursor-pointer"
+          data-testid={`checkbox-flow-${flow.toLowerCase().replace(/\s+/g, "-")}`}
+        >
+          <Checkbox
+            checked={value.includes(flow)}
+            onCheckedChange={() => toggle(flow)}
+          />
+          <span className="text-sm">{flow}</span>
+        </label>
+      ))}
+      <p className="text-xs text-muted-foreground pt-1">
+        Select the integration flows expected for this ERP profile. API setup, credentials, payload schemas, and mock testing are managed in the Developer Portal or customer middleware.
+      </p>
+    </div>
+  );
+}
+
 // ─── ERP Profile form ────────────────────────────────────────────────────────
 
 type ProfileForm = {
@@ -309,7 +316,7 @@ type ProfileForm = {
   erpCategory: string;
   connectionPath: ERPConnectionPath | "";
   environment: ERPEnvironment;
-  direction: ERPDirection;
+  enabledFlows: EnabledFlow[];
   middlewareName: string;
   notes: string;
   companyCodes: string;
@@ -318,7 +325,7 @@ type ProfileForm = {
 
 const EMPTY_FORM: ProfileForm = {
   name: "", erpCategory: "", connectionPath: "",
-  environment: "Production", direction: "Both",
+  environment: "Production", enabledFlows: [],
   middlewareName: "", notes: "",
   companyCodes: "",
   status: "Setup Required",
@@ -330,7 +337,7 @@ function profileToForm(p: ERPProfile): ProfileForm {
     erpCategory: p.erpCategory,
     connectionPath: p.connectionPath,
     environment: p.environment,
-    direction: p.direction,
+    enabledFlows: p.enabledFlows ?? [],
     middlewareName: p.middlewareName ?? "",
     notes: p.notes ?? "",
     companyCodes: p.companyCodes?.join(", ") ?? "",
@@ -375,27 +382,21 @@ function ProfileFormFields({ form, onChange, isEdit = false }: {
           </Select>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label>Connection Path <span className="text-destructive">*</span></Label>
-          <Select value={form.connectionPath} onValueChange={v => onChange({ connectionPath: v as ERPConnectionPath })}>
-            <SelectTrigger data-testid="select-connection-path"><SelectValue placeholder="Select..." /></SelectTrigger>
-            <SelectContent>
-              {CONNECTION_PATHS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="space-y-1.5">
-          <Label>Data Direction <span className="text-destructive">*</span></Label>
-          <Select value={form.direction} onValueChange={v => onChange({ direction: v as ERPDirection })}>
-            <SelectTrigger data-testid="select-direction"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Both">Both</SelectItem>
-              <SelectItem value="Master Data Import">Master Data Import</SelectItem>
-              <SelectItem value="Invoice Posting">Invoice Posting</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="space-y-1.5">
+        <Label>Connection Path <span className="text-destructive">*</span></Label>
+        <Select value={form.connectionPath} onValueChange={v => onChange({ connectionPath: v as ERPConnectionPath })}>
+          <SelectTrigger data-testid="select-connection-path"><SelectValue placeholder="Select..." /></SelectTrigger>
+          <SelectContent>
+            {CONNECTION_PATHS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Enabled Flows <span className="text-destructive">*</span></Label>
+        <EnabledFlowsField
+          value={form.enabledFlows}
+          onChange={flows => onChange({ enabledFlows: flows })}
+        />
       </div>
       <div className="space-y-1.5">
         <Label>Company Codes / Entities in Scope <span className="text-destructive">*</span></Label>
@@ -461,13 +462,13 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
   const openErrors = profiles.filter(p => p.status === "Warning").length;
 
   function handleAdd() {
-    if (!addForm.name || !addForm.erpCategory || !addForm.connectionPath) return;
+    if (!addForm.name || !addForm.erpCategory || !addForm.connectionPath || addForm.enabledFlows.length === 0) return;
     const np: ERPProfile = {
       id: `erp-${Date.now()}`,
       name: addForm.name,
       erpCategory: addForm.erpCategory,
       connectionPath: addForm.connectionPath as ERPConnectionPath,
-      direction: addForm.direction,
+      enabledFlows: addForm.enabledFlows,
       environment: addForm.environment,
       status: "Setup Required",
       lastActivity: "Not yet tested",
@@ -493,7 +494,7 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
       name: configForm.name,
       erpCategory: configForm.erpCategory,
       connectionPath: configForm.connectionPath as ERPConnectionPath,
-      direction: configForm.direction,
+      enabledFlows: configForm.enabledFlows,
       environment: configForm.environment,
       status: configForm.status,
       middlewareName: configForm.middlewareName || undefined,
@@ -518,8 +519,8 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
     toast({ title: "Profile enabled" });
   }
 
-  const addFormValid = !!(addForm.name && addForm.erpCategory && addForm.connectionPath);
-  const configFormValid = !!(configForm.name && configForm.erpCategory && configForm.connectionPath);
+  const addFormValid = !!(addForm.name && addForm.erpCategory && addForm.connectionPath && addForm.enabledFlows.length > 0);
+  const configFormValid = !!(configForm.name && configForm.erpCategory && configForm.connectionPath && configForm.enabledFlows.length > 0);
 
   return (
     <div className="space-y-6">
@@ -574,19 +575,29 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
                       )}
                       <ProfileStatusBadge status={profile.status} />
                     </div>
-                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <span className="text-xs text-muted-foreground">{profile.erpCategory}</span>
                       <span className="text-xs text-muted-foreground">·</span>
                       <span className="text-xs text-muted-foreground">{profile.connectionPath}{profile.middlewareName ? ` via ${profile.middlewareName}` : ""}</span>
-                      <span className="text-xs text-muted-foreground">·</span>
-                      <span className="text-xs text-muted-foreground">{profile.direction}</span>
-                      {profile.companyCodes && profile.companyCodes.length > 0 && (
+                      {profile.environment === "Production" && (
                         <>
                           <span className="text-xs text-muted-foreground">·</span>
-                          <span className="text-xs text-muted-foreground">{profile.companyCodes.join(", ")}</span>
+                          <span className="text-xs text-muted-foreground">Production</span>
                         </>
                       )}
                     </div>
+                    {profile.enabledFlows && profile.enabledFlows.length > 0 && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        <span className="font-medium text-foreground">Enabled Flows:</span>{" "}
+                        {profile.enabledFlows.join(", ")}
+                      </p>
+                    )}
+                    {profile.companyCodes && profile.companyCodes.length > 0 && (
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        <span className="font-medium text-foreground">Entities:</span>{" "}
+                        {profile.companyCodes.join(", ")}
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right hidden sm:block">
@@ -646,7 +657,7 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
         </Button>
       )}
 
-      {/* Data mapping info card */}
+      {/* Info banner */}
       <Card className="border-dashed">
         <CardContent className="p-5">
           <div className="flex items-start gap-4">
@@ -654,9 +665,9 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
               <Info className="h-4 w-4 text-muted-foreground" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium">Data mapping is managed outside Alevate AP</p>
+              <p className="text-sm font-medium">Developer Portal manages all technical API setup</p>
               <p className="text-sm text-muted-foreground mt-1">
-                Customers configure filtering, field mapping, and transformations in their ERP or middleware. Use the Developer Portal for supported APIs, schemas, sample payloads, and testing tools.
+                API credentials, OpenAPI specs, payload schemas, mapping, transformation, and mock testing are managed in the Developer Portal or customer middleware. Alevate AP uses this page only to define ERP profiles, expected integration flows, and operational status.
               </p>
               <Button size="sm" variant="outline" className="mt-3 gap-1.5" data-testid="button-open-dev-portal-info">
                 <ExternalLink className="h-3.5 w-3.5" />Open Developer Portal
@@ -668,7 +679,7 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
 
       {/* Add Profile Modal */}
       <Dialog open={showAddModal} onOpenChange={open => { setShowAddModal(open); if (!open) setAddForm(EMPTY_FORM); }}>
-        <DialogContent className="max-w-lg" data-testid="dialog-add-profile">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-add-profile">
           <DialogHeader>
             <DialogTitle>Add ERP Profile</DialogTitle>
             <DialogDescription>
@@ -742,186 +753,6 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-// ─── APIs Section ─────────────────────────────────────────────────────────────
-
-function APIsSection({ profileNames, onViewLogs }: { profileNames: string[]; onViewLogs: (profileName: string) => void }) {
-  const { toast } = useToast();
-  const [flows] = useState<APIFlowEntry[]>(mockAPIFlows);
-  const [filterProfile, setFilterProfile] = useState("all");
-  const [filterStatus, setFilterStatus] = useState("all");
-
-  const filtered = flows.filter(f => {
-    if (filterProfile !== "all" && f.erpProfile !== filterProfile) return false;
-    if (filterStatus !== "all" && f.status !== filterStatus) return false;
-    return true;
-  });
-
-  const enabledCount = flows.filter(f => f.status === "Active").length;
-  const errorsToday = flows.filter(f => f.status === "Error").length;
-  const hasFilters = filterProfile !== "all" || filterStatus !== "all";
-
-  return (
-    <div className="space-y-6">
-      {/* Info banner */}
-      <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
-        <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
-        <p className="text-sm text-blue-700 dark:text-blue-300 flex-1 min-w-0">
-          API keys, authentication, payload schemas, OpenAPI specs, and mock testing are managed in the Developer Portal. Use this page to enable API flows and monitor operational status.
-        </p>
-        <Button
-          size="sm" variant="outline"
-          className="shrink-0"
-          onClick={() => toast({ title: "Opening Developer Portal", description: "API documentation, OpenAPI specs, API keys, and mock testing are available there." })}
-          data-testid="button-open-dev-portal-apis-banner"
-        >
-          <ExternalLink className="h-3.5 w-3.5 mr-1.5" />Open Developer Portal
-        </Button>
-      </div>
-
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "Enabled API Flows",  value: String(enabledCount), icon: CheckCircle2,   color: "text-green-600 dark:text-green-400" },
-          { label: "Last API Success",   value: "Today 09:14",        icon: Clock,           color: "text-blue-600 dark:text-blue-400" },
-          { label: "API Errors Today",   value: String(errorsToday),  icon: AlertTriangle,  color: errorsToday > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground" },
-          { label: "Avg Response Time",  value: "118ms",              icon: Activity,        color: "text-muted-foreground" },
-        ].map(m => (
-          <Card key={m.label}>
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs text-muted-foreground">{m.label}</p>
-                  <p className="text-lg font-semibold mt-0.5">{m.value}</p>
-                </div>
-                <m.icon className={`h-4 w-4 mt-0.5 shrink-0 ${m.color}`} />
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Filters */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <Select value={filterProfile} onValueChange={setFilterProfile}>
-          <SelectTrigger className="w-[200px] h-9" data-testid="select-api-filter-profile">
-            <SelectValue placeholder="All ERP Profiles" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All ERP Profiles</SelectItem>
-            {profileNames.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-[160px] h-9" data-testid="select-api-filter-status">
-            <SelectValue placeholder="All Status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Status</SelectItem>
-            <SelectItem value="Active">Active</SelectItem>
-            <SelectItem value="Setup Required">Setup Required</SelectItem>
-            <SelectItem value="Warning">Warning</SelectItem>
-            <SelectItem value="Disabled">Disabled</SelectItem>
-            <SelectItem value="Error">Error</SelectItem>
-          </SelectContent>
-        </Select>
-        {hasFilters && (
-          <Button size="sm" variant="ghost" onClick={() => { setFilterProfile("all"); setFilterStatus("all"); }} data-testid="button-clear-api-filters">
-            <X className="h-3.5 w-3.5 mr-1" />Clear
-          </Button>
-        )}
-      </div>
-
-      {/* API Flows table */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">API Flows</CardTitle>
-          <p className="text-sm text-muted-foreground mt-0.5">Manage enabled API flows by ERP profile.</p>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">API Flow</TableHead>
-                <TableHead>ERP Profile</TableHead>
-                <TableHead>Direction</TableHead>
-                <TableHead>Environment</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Last Success</TableHead>
-                <TableHead>Last Error</TableHead>
-                <TableHead className="pr-6 w-16"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground text-sm">
-                    No API flows match your filters.
-                  </TableCell>
-                </TableRow>
-              ) : filtered.map(flow => (
-                <TableRow key={flow.id} data-testid={`row-api-flow-${flow.id}`}>
-                  <TableCell className="pl-6 text-sm font-medium">{flow.apiFlow}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground max-w-[140px] truncate">{flow.erpProfile}</TableCell>
-                  <TableCell><APIFlowDirectionBadge direction={flow.direction} /></TableCell>
-                  <TableCell>
-                    {flow.environment === "Production"
-                      ? <span className="text-xs text-muted-foreground">Production</span>
-                      : <Badge variant="outline" className="text-xs no-default-hover-elevate no-default-active-elevate">Staging</Badge>}
-                  </TableCell>
-                  <TableCell><APIFlowStatusBadge status={flow.status} /></TableCell>
-                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{flow.lastSuccess}</TableCell>
-                  <TableCell className="text-xs whitespace-nowrap">
-                    {flow.lastError === "—" || !flow.lastError
-                      ? <span className="text-muted-foreground">—</span>
-                      : <span className="text-red-600 dark:text-red-400">{flow.lastError}</span>}
-                  </TableCell>
-                  <TableCell className="pr-6">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button size="icon" variant="ghost" data-testid={`button-api-flow-menu-${flow.id}`}>
-                          <MoreVertical className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          disabled={flow.status === "Setup Required" || flow.status === "Disabled"}
-                          onClick={() => toast({ title: "Test sent", description: `A test call was initiated for "${flow.apiFlow}".` })}
-                          data-testid={`menu-test-flow-${flow.id}`}
-                        >
-                          <Play className="h-4 w-4 mr-2" />Test
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => onViewLogs(flow.erpProfile)}
-                          data-testid={`menu-logs-flow-${flow.id}`}
-                        >
-                          <ScrollText className="h-4 w-4 mr-2" />View Logs
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => toast({ title: "Developer Portal", description: "API flow configuration is available in the Developer Portal." })}
-                          data-testid={`menu-configure-flow-${flow.id}`}
-                        >
-                          <Settings2 className="h-4 w-4 mr-2" />Configure
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => toast({ title: "Opening Developer Portal", description: "API documentation, schemas, and testing are available there." })}
-                          data-testid={`menu-dev-portal-flow-${flow.id}`}
-                        >
-                          <ExternalLink className="h-4 w-4 mr-2" />Open Developer Portal
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -1000,8 +831,7 @@ function WebhooksSection({ profileNames }: { profileNames: string[] }) {
         <p className="text-sm text-blue-700 dark:text-blue-300">
           Webhook authentication, signing secrets, and payload schemas are managed in the{" "}
           <button className="font-semibold underline underline-offset-2" data-testid="link-dev-portal-webhooks">Developer Portal</button>.
-          Inbound callbacks (Posting Status, Payment Status) are configured in the{" "}
-          <button className="font-semibold underline underline-offset-2" onClick={() => {}} data-testid="link-apis-tab">APIs tab</button>.
+          Inbound callbacks are configured as enabled flows on each ERP profile and monitored in the Monitoring tab.
         </p>
       </div>
 
@@ -1311,7 +1141,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
                 <TableHead className="pl-6">Time</TableHead>
                 <TableHead>ERP Profile</TableHead>
                 <TableHead>Type</TableHead>
-                <TableHead>Event / API Flow</TableHead>
+                <TableHead>Event / Flow</TableHead>
                 <TableHead>Records</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Duration</TableHead>
@@ -1363,12 +1193,12 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   {[
-                    { label: "ERP Profile",    value: selectedEntry.erpProfile },
-                    { label: "Type",           value: selectedEntry.direction },
-                    { label: "Event / API Flow", value: selectedEntry.apiEvent },
-                    { label: "Records",        value: String(selectedEntry.records ?? "—") },
-                    { label: "Status",         value: selectedEntry.status },
-                    { label: "Duration",       value: selectedEntry.duration ?? "—" },
+                    { label: "ERP Profile",  value: selectedEntry.erpProfile },
+                    { label: "Type",         value: selectedEntry.direction },
+                    { label: "Event / Flow", value: selectedEntry.apiEvent },
+                    { label: "Records",      value: String(selectedEntry.records ?? "—") },
+                    { label: "Status",       value: selectedEntry.status },
+                    { label: "Duration",     value: selectedEntry.duration ?? "—" },
                   ].map(f => (
                     <div key={f.label}>
                       <p className="text-xs text-muted-foreground">{f.label}</p>
@@ -1448,8 +1278,7 @@ export default function ERPIntegration() {
   }
 
   const sectionMeta: Record<NavSection, { title: string; subtitle: string }> = {
-    "erp-profiles": { title: "ERP Profiles",  subtitle: "Configure ERP profiles used for master data import and invoice posting through secure OpenAPI integrations." },
-    "apis":         { title: "APIs",           subtitle: "Manage enabled API flows for each ERP profile. API credentials, schemas, and mock testing are managed in the Developer Portal." },
+    "erp-profiles": { title: "ERP Profiles",  subtitle: "Configure ERP profiles, enabled flows, and connection settings for OpenAPI-based ERP integrations." },
     "webhooks":     { title: "Webhooks",       subtitle: "Configure outbound webhook endpoints to deliver Alevate AP events to your ERP or middleware." },
     "monitoring":   { title: "Monitoring",     subtitle: "Unified operational log — imports, postings, callbacks, and webhook deliveries." },
   };
@@ -1465,7 +1294,7 @@ export default function ERPIntegration() {
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <h1 className="text-xl font-semibold">ERP Integration</h1>
-              <p className="text-sm text-muted-foreground mt-0.5">Configure ERP profiles used for master data import and invoice posting through secure OpenAPI integrations.</p>
+              <p className="text-sm text-muted-foreground mt-0.5">Configure ERP profiles, webhook events, and integration monitoring for OpenAPI-based ERP connections.</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Button
@@ -1513,7 +1342,6 @@ export default function ERPIntegration() {
                 <p className="text-sm text-muted-foreground mt-0.5">{current.subtitle}</p>
               </div>
               {activeSection === "erp-profiles" && <ERPProfilesSection onViewLogs={handleViewLogs} />}
-              {activeSection === "apis"         && <APIsSection profileNames={profileNames} onViewLogs={handleViewLogs} />}
               {activeSection === "webhooks"     && <WebhooksSection profileNames={profileNames} />}
               {activeSection === "monitoring"   && <MonitoringSection filterProfileName={monitoringFilter} />}
             </div>

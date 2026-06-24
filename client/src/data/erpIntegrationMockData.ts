@@ -1,5 +1,5 @@
 export type ERPProfileStatus = "Active" | "Setup Required" | "Warning" | "Disabled";
-export type ERPDirection = "Master Data Import" | "Invoice Posting" | "Both";
+export type EnabledFlow = "Master Data Import" | "Invoice Posting" | "Posting Status Callback" | "Payment Status Callback";
 export type ERPEnvironment = "Production" | "Staging";
 export type ERPConnectionPath = "Middleware / iPaaS" | "Direct ERP API";
 
@@ -8,7 +8,7 @@ export interface ERPProfile {
   name: string;
   erpCategory: string;
   connectionPath: ERPConnectionPath;
-  direction: ERPDirection;
+  enabledFlows: EnabledFlow[];
   environment: ERPEnvironment;
   status: ERPProfileStatus;
   lastActivity: string;
@@ -51,21 +51,6 @@ export interface CallbackEntry {
   lastResult: "Success" | "Failed" | "—";
 }
 
-export type APIFlowStatus = "Active" | "Setup Required" | "Warning" | "Disabled" | "Error";
-export type APIFlowDirection = "Import to Alevate AP" | "Send to ERP" | "Callback to Alevate AP";
-export type APIFlowName = "Master Data Import" | "Invoice Posting" | "Posting Status Callback" | "Payment Status Callback";
-
-export interface APIFlowEntry {
-  id: string;
-  apiFlow: APIFlowName;
-  erpProfile: string;
-  direction: APIFlowDirection;
-  environment: ERPEnvironment;
-  status: APIFlowStatus;
-  lastSuccess: string;
-  lastError: string;
-}
-
 // ─── Display config ─────────────────────────────────────────────────────────
 
 export const ERP_CATEGORY_COLORS: Record<string, string> = {
@@ -106,6 +91,13 @@ export const CONNECTION_PATHS: ERPConnectionPath[] = [
   "Direct ERP API",
 ];
 
+export const ENABLED_FLOW_OPTIONS: EnabledFlow[] = [
+  "Master Data Import",
+  "Invoice Posting",
+  "Posting Status Callback",
+  "Payment Status Callback",
+];
+
 // ─── Mock data ───────────────────────────────────────────────────────────────
 
 export const mockERPProfiles: ERPProfile[] = [
@@ -114,7 +106,7 @@ export const mockERPProfiles: ERPProfile[] = [
     name: "SAP S/4HANA Production",
     erpCategory: "SAP",
     connectionPath: "Middleware / iPaaS",
-    direction: "Both",
+    enabledFlows: ["Master Data Import", "Invoice Posting", "Posting Status Callback"],
     environment: "Production",
     status: "Active",
     lastActivity: "Today 09:12",
@@ -126,7 +118,7 @@ export const mockERPProfiles: ERPProfile[] = [
     name: "Microsoft D365 Canada",
     erpCategory: "Microsoft Dynamics",
     connectionPath: "Direct ERP API",
-    direction: "Invoice Posting",
+    enabledFlows: ["Invoice Posting", "Payment Status Callback"],
     environment: "Staging",
     status: "Setup Required",
     lastActivity: "Not yet tested",
@@ -137,55 +129,12 @@ export const mockERPProfiles: ERPProfile[] = [
     name: "Oracle Fusion EMEA",
     erpCategory: "Oracle",
     connectionPath: "Middleware / iPaaS",
-    direction: "Master Data Import",
+    enabledFlows: ["Master Data Import"],
     environment: "Production",
     status: "Warning",
     lastActivity: "Yesterday 16:40",
     middlewareName: "Boomi",
     companyCodes: ["UK01", "DE01"],
-  },
-];
-
-export const mockAPIFlows: APIFlowEntry[] = [
-  {
-    id: "af-1",
-    apiFlow: "Master Data Import",
-    erpProfile: "SAP S/4HANA Production",
-    direction: "Import to Alevate AP",
-    environment: "Production",
-    status: "Active",
-    lastSuccess: "Today 09:12",
-    lastError: "—",
-  },
-  {
-    id: "af-2",
-    apiFlow: "Invoice Posting",
-    erpProfile: "SAP S/4HANA Production",
-    direction: "Send to ERP",
-    environment: "Production",
-    status: "Active",
-    lastSuccess: "Today 08:00",
-    lastError: "—",
-  },
-  {
-    id: "af-3",
-    apiFlow: "Posting Status Callback",
-    erpProfile: "SAP S/4HANA Production",
-    direction: "Callback to Alevate AP",
-    environment: "Production",
-    status: "Active",
-    lastSuccess: "Today 09:14",
-    lastError: "—",
-  },
-  {
-    id: "af-4",
-    apiFlow: "Payment Status Callback",
-    erpProfile: "Microsoft D365 Canada",
-    direction: "Callback to Alevate AP",
-    environment: "Staging",
-    status: "Setup Required",
-    lastSuccess: "—",
-    lastError: "Not configured",
   },
 ];
 
@@ -222,56 +171,7 @@ export const mockWebhooks: WebhookEntry[] = [
   },
 ];
 
-export const mockCallbacks: CallbackEntry[] = [
-  {
-    id: "cb-1",
-    callbackType: "Posting Success",
-    erpProfile: "SAP S/4HANA Production",
-    endpointStatus: "Active",
-    lastReceived: "Today 09:14",
-    lastResult: "Success",
-  },
-  {
-    id: "cb-2",
-    callbackType: "Posting Failed",
-    erpProfile: "SAP S/4HANA Production",
-    endpointStatus: "Active",
-    lastReceived: "Yesterday",
-    lastResult: "Failed",
-  },
-  {
-    id: "cb-3",
-    callbackType: "ERP Document Number Updated",
-    erpProfile: "SAP S/4HANA Production",
-    endpointStatus: "Active",
-    lastReceived: "Today 09:14",
-    lastResult: "Success",
-  },
-  {
-    id: "cb-4",
-    callbackType: "Posting Failed",
-    erpProfile: "Oracle Fusion EMEA",
-    endpointStatus: "Active",
-    lastReceived: "Yesterday 16:40",
-    lastResult: "Failed",
-  },
-  {
-    id: "cb-5",
-    callbackType: "Payment Completed",
-    erpProfile: "SAP S/4HANA Production",
-    endpointStatus: "Active",
-    lastReceived: "2 days ago",
-    lastResult: "Success",
-  },
-  {
-    id: "cb-6",
-    callbackType: "Payment Scheduled",
-    erpProfile: "Microsoft D365 Canada",
-    endpointStatus: "Not configured",
-    lastReceived: "—",
-    lastResult: "—",
-  },
-];
+export const mockCallbacks: CallbackEntry[] = [];
 
 export const mockActivity: ActivityEntry[] = [
   {

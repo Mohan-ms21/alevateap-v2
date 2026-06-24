@@ -1,0 +1,258 @@
+Update the ERP Integration page in Alevate AP v2.5 based on the revised OpenAPI integration scope.
+
+Context:
+Alevate AP v2.5 supports ERP integration through secure OpenAPI-based integrations. Customers connect their ERP either directly or through middleware/iPaaS such as SAP CPI, MuleSoft, Boomi, Azure Logic Apps, Workato, etc.
+
+Alevate AP also has a separate Developer Portal. The Developer Portal is where customers manage:
+
+* API documentation
+* OpenAPI specs
+* API keys and credentials
+* Authentication details
+* Payload schemas
+* Sample payloads
+* Mock testing
+* Developer guides
+
+The ERP Integration page inside Alevate AP should not duplicate the Developer Portal. It should be simple, business-admin friendly, and focused on ERP profile setup, webhook setup, and monitoring.
+
+1. Remove the APIs tab
+
+Remove the standalone left navigation tab called “APIs”.
+
+Reason:
+APIs are not configured inside Alevate AP. API implementation, authentication, payload schemas, mapping, transformation, and mock testing are handled through the Developer Portal and the customer’s ERP/middleware.
+
+The left-side tabs should be only:
+
+* ERP Profiles
+* Webhooks
+* Monitoring
+
+2. Update page header text
+
+Current header:
+“Configure ERP profiles used for master data import and invoice posting through secure OpenAPI integrations.”
+
+Keep this, or update slightly to:
+“Configure ERP profiles, webhook events, and integration monitoring for OpenAPI-based ERP connections.”
+
+Top-right actions:
+
+* Open Developer Portal
+* Test Connection
+
+Do not add Export.
+
+3. ERP Profiles tab updates
+
+Keep ERP Profiles as the main configuration area.
+
+ERP Profiles should represent the logical ERP or middleware connection used by Alevate AP.
+
+Keep summary cards:
+
+* Active Connections
+* Last Successful Import
+* Last Successful Posting
+* Open Errors / Warnings
+
+On each ERP profile card, show:
+
+* ERP Profile Name
+* ERP Category
+* Environment
+* Connection Path
+* Enabled Flows
+* Entities in Scope
+* Status
+* Last Activity
+
+Example card:
+SAP S/4HANA Production
+SAP · Middleware / iPaaS via SAP CPI · Production
+Enabled Flows: Master Data Import, Invoice Posting, Status Callback
+Entities: US01, CA01, DE01
+Status: Active
+Last activity: Today 09:12
+
+4. Add “Enabled Flows” to ERP Profile form/drawer
+
+In the Add/Edit ERP Profile modal or side drawer, replace “Data Direction” with “Enabled Flows”.
+
+Enabled Flows should be a multi-select field with:
+
+* Master Data Import
+* Invoice Posting
+* Posting Status Callback
+* Payment Status Callback
+
+Help text:
+“Select the integration flows expected for this ERP profile. API setup, credentials, payload schemas, and mock testing are managed in the Developer Portal or customer middleware.”
+
+Important:
+Do not make this a technical API configuration section. This is only a business/admin-level indication of which flows are active for the ERP profile.
+
+5. ERP Profile form fields
+
+Use these fields only:
+
+Required:
+
+* ERP Profile Name
+* ERP Category
+* Environment
+* Connection Path
+* Enabled Flows
+* Company Codes / Entities in Scope
+* Status
+
+Optional:
+
+* Middleware / iPaaS Name
+* Notes
+
+Environment options:
+
+* Staging
+* Production
+
+Connection Path options:
+
+* Direct ERP API
+* Middleware / iPaaS
+
+ERP Category examples:
+
+* SAP
+* Microsoft Dynamics
+* Oracle
+* NetSuite
+* Workday
+* Other
+
+Status options:
+
+* Active
+* Setup Required
+* Warning
+* Disabled
+
+Remove:
+
+* Data Direction
+* API endpoint fields
+* API credentials
+* API keys
+* Payload schemas
+* Mapping configuration
+* Transformation configuration
+* Mock testing controls
+
+6. Add an informational note under ERP Profiles
+
+Add a small info banner at the bottom of the ERP Profiles tab:
+
+“API credentials, OpenAPI specs, payload schemas, mapping, transformation, and mock testing are managed in the Developer Portal or customer middleware. Alevate AP uses this page only to define ERP profiles, expected integration flows, and operational status.”
+
+Include button:
+Open Developer Portal
+
+7. Webhooks tab updates
+
+Keep Webhooks as a separate tab.
+
+Purpose:
+Configure outbound webhook events sent from Alevate AP to the customer ERP or middleware.
+
+Webhook examples:
+
+* Invoice Approved
+* Invoice Ready for Posting
+* Invoice Cancelled
+* Invoice Rejected
+* Posting Failed
+* Payment Status Changed
+
+Webhook table columns:
+
+* Webhook Name
+* ERP Profile
+* Event
+* Target URL
+* Status
+* Last Delivery
+* Failures
+* Actions
+
+Actions:
+
+* Test Webhook
+* Disable
+* View Delivery Logs
+* Remove
+
+Remove any inbound callback configuration from the Webhooks tab. Inbound callbacks are represented as enabled flows under the ERP Profile and monitored in the Monitoring tab.
+
+8. Monitoring tab updates
+
+Keep Monitoring as the operational log for all integration activity.
+
+Monitoring should show:
+
+* Master Data Imports
+* Invoice Posting Calls
+* Posting Status Callbacks
+* Payment Status Callbacks
+* Webhook Deliveries
+
+Monitoring table columns:
+
+* Time
+* ERP Profile
+* Type
+* Event / Flow
+* Records
+* Status
+* Duration
+* Details
+
+Type values:
+
+* Import
+* Posting
+* Callback
+* Webhook
+
+Status values:
+
+* Success
+* Partial
+* Failed
+* Warning
+
+9. Test Connection behavior
+
+Keep the top-right “Test Connection” button.
+
+If there is one ERP Profile:
+
+* Test that profile.
+
+If there are multiple ERP Profiles:
+
+* Open a small modal asking the user to select the ERP Profile to test.
+
+Test Connection should validate basic reachability/status only. It should not expose API credentials or detailed developer configuration.
+
+10. Acceptance criteria
+
+* The standalone APIs tab is removed.
+* ERP Integration left tabs are only ERP Profiles, Webhooks, and Monitoring.
+* ERP Profiles include a simple “Enabled Flows” field.
+* “Data Direction” is removed and replaced with “Enabled Flows”.
+* API keys, authentication, OpenAPI specs, payload schemas, mock testing, mapping, and transformation are not configured inside Alevate AP.
+* Developer Portal remains the place for all technical API setup and documentation.
+* Webhooks tab is only for outbound webhook event configuration.
+* Monitoring tab shows all import, posting, callback, and webhook activity.
+* The page remains simple, ERP-agnostic, and business-admin friendly.
