@@ -23,6 +23,7 @@ import { useRoleImpersonation, ALL_ROLES, type SystemRole } from "@/context/Role
 import { useVersion, STATUS_CONFIG, type VersionStatus } from "@/context/VersionContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface TopNavProps {
   notificationCount?: number;
@@ -49,7 +50,7 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const [, navigate] = useLocation();
   const { currentRole, currentUser, setRole, isAdmin, scopeLabel, erpLabel } = useRoleImpersonation();
-  const { versions, selectedVersion, developerMode, setSelectedVersionId, setDeveloperMode, visibleVersions } = useVersion();
+  const { versions, selectedVersion, developerMode, isLoading, setSelectedVersionId, setDeveloperMode, visibleVersions } = useVersion();
   const { toast } = useToast();
 
   const handleThemeToggle = () => {
@@ -116,6 +117,13 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
 
         {/* ── Version Selector ── */}
         <div className="flex items-center gap-1.5 border rounded-md px-2.5 py-1 bg-muted/40">
+          {isLoading ? (
+            <div className="flex items-center gap-1.5 px-0.5" data-testid="button-version-selector">
+              <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="text-muted-foreground hidden sm:inline text-xs">Version:</span>
+              <Skeleton className="h-3.5 w-10" />
+            </div>
+          ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -172,6 +180,7 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </div>
 
         {/* ── Developer Mode Toggle ── */}

@@ -1,9 +1,21 @@
 import { useVersion, STATUS_CONFIG } from "@/context/VersionContext";
 import { AlertTriangle, CheckCircle2, FlaskConical, GitBranch, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function VersionBanner() {
-  const { selectedVersion, developerMode } = useVersion();
+  const { selectedVersion, developerMode, isLoading } = useVersion();
+
+  if (isLoading) {
+    return (
+      <div className="border-b px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="version-banner">
+        <Skeleton className="h-4 w-16" />
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-3 w-64" />
+      </div>
+    );
+  }
+
   const config = STATUS_CONFIG[selectedVersion.status];
   const isApproved = selectedVersion.status === "Approved for development";
   const isNotApproved = !isApproved;

@@ -1,4 +1,5 @@
 import { useState, Fragment } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   useVersion,
   STATUS_CONFIG,
@@ -86,6 +87,7 @@ export default function VersionHistory() {
     versions,
     selectedVersion,
     developerMode,
+    isLoading,
     setSelectedVersionId,
     createDraftFromCurrent,
     promoteToApproved,
@@ -199,7 +201,21 @@ export default function VersionHistory() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {displayedVersions.map((version) => (
+            {isLoading ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <TableRow key={i} data-testid={`row-version-skeleton-${i}`}>
+                  <TableCell><Skeleton className="h-4 w-12" /></TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      <Skeleton className="h-3 w-20" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                  </TableCell>
+                  <TableCell><Skeleton className="h-3 w-full" /></TableCell>
+                  <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                </TableRow>
+              ))
+            ) : displayedVersions.map((version) => (
               <Fragment key={version.id}>
                 <TableRow
                   className={[
@@ -341,6 +357,7 @@ export default function VersionHistory() {
               </Fragment>
             ))}
           </TableBody>
+
         </Table>
       </div>
 
