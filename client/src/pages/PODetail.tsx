@@ -217,6 +217,7 @@ function getGrnSummaryStatusDisplay(grn: GRNEntry): { label: string; bg: string;
 function getDocTypeStyle(type: POHistoryEntry["documentType"]): { bg: string; text: string } {
   const cfg: Record<string, { bg: string; text: string }> = {
     "Goods Receipt": { bg: "#DBEAFE", text: "#2563EB" },
+    "Receipt":       { bg: "#DBEAFE", text: "#2563EB" },
     "Service Entry": { bg: "#EDE9FE", text: "#7C3AED" },
     "Invoice":       { bg: "#FDE8EF", text: "#FA1468" },
     "Credit Note":   { bg: "#FEE2E2", text: "#DC2626" },
@@ -231,12 +232,14 @@ function getDocTypeStyle(type: POHistoryEntry["documentType"]): { bg: string; te
 
 function getHistoryStatusDisplay(status: POHistoryEntry["status"]): { bg: string; text: string } {
   const cfg: Record<string, { bg: string; text: string }> = {
-    Posted:    { bg: "#DCFCE7", text: "#16A34A" },
-    Available: { bg: "#DCFCE7", text: "#16A34A" },
-    Reversed:  { bg: "#FEE2E2", text: "#E53935" },
-    Cancelled: { bg: "#F3F4F6", text: "#6B7280" },
-    Pending:   { bg: "#FEF9C3", text: "#CA8A04" },
-    Failed:    { bg: "#FEE2E2", text: "#E53935" },
+    Posted:                  { bg: "#DCFCE7", text: "#16A34A" },
+    Available:               { bg: "#DBEAFE", text: "#2563EB" },
+    "Available for Matching":{ bg: "#DBEAFE", text: "#2563EB" },
+    Matched:                 { bg: "#DCFCE7", text: "#16A34A" },
+    Reversed:                { bg: "#FEE2E2", text: "#E53935" },
+    Cancelled:               { bg: "#F3F4F6", text: "#6B7280" },
+    Pending:                 { bg: "#FEF9C3", text: "#CA8A04" },
+    Failed:                  { bg: "#FEE2E2", text: "#E53935" },
   };
   return cfg[status] ?? { bg: "#F3F4F6", text: "#6B7280" };
 }
@@ -539,7 +542,7 @@ export default function PODetail() {
       </div>
 
       {activeTab === "overview" && <OverviewTab po={po} matchPercent={matchPercent} matchBarColor={matchBarColor} fullyMatchedLines={fullyMatchedLines} openLines={openLines} setActiveTab={setActiveTab} />}
-      {activeTab === "line-items" && <LineItemsTab po={po} expandedLines={expandedLines} toggleLineExpand={toggleLineExpand} />}
+      {activeTab === "line-items" && <LineItemsTab po={po} expandedLines={expandedLines} toggleLineExpand={toggleLineExpand} setActiveTab={setActiveTab} />}
       {activeTab === "goods-receipts" && <GoodsReceiptsTab po={po} />}
       {activeTab === "po-history" && <POHistoryTab po={po} setActiveTab={setActiveTab} />}
       {activeTab === "activity" && (
@@ -1235,7 +1238,7 @@ function SAPTechnicalDetails({ line }: { line: POLineItem }) {
   );
 }
 
-function ExpandedLineDetail({ line, erpSystemId, lineHistory = [] }: { line: POLineItem; erpSystemId: string; lineHistory?: POHistoryEntry[] }) {
+function ExpandedLineDetail({ line, erpSystemId, lineHistory = [], onViewFullHistory }: { line: POLineItem; erpSystemId: string; lineHistory?: POHistoryEntry[]; onViewFullHistory?: () => void }) {
   const materialLabel = getMaterialLabel(erpSystemId);
   const materialValue = getMaterialValue(line, erpSystemId);
   const hasTier2 = !!(line.businessUnit || line.controllingArea || materialValue);
@@ -1387,10 +1390,20 @@ function ExpandedLineDetail({ line, erpSystemId, lineHistory = [] }: { line: POL
 
         {lineHistory.length > 0 && (
           <div className="border-t border-border pt-3 mt-3" data-testid={`section-line-history-${line.lineNumber}`}>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
               <ScrollText className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Line History</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Line-Level History</span>
               <Badge variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate px-1.5 py-0">{lineHistory.length}</Badge>
+              {onViewFullHistory && (
+                <button
+                  onClick={onViewFullHistory}
+                  className="ml-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  data-testid={`button-view-full-po-history-${line.lineNumber}`}
+                >
+                  View full PO history
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
@@ -1445,10 +1458,12 @@ function LineItemsTab({
   po,
   expandedLines,
   toggleLineExpand,
+  setActiveTab,
 }: {
   po: POData;
   expandedLines: Set<string>;
   toggleLineExpand: (lineNumber: string) => void;
+  setActiveTab: (tab: string) => void;
 }) {
   const totalNet = po.lineItems.reduce((sum, l) => sum + l.netLineValue, 0);
 
@@ -1589,6 +1604,7 @@ function LineItemsTab({
                       line={line}
                       erpSystemId={po.erpSystemId}
                       lineHistory={po.poHistory?.filter(h => h.poLine === line.lineNumber) ?? []}
+                      onViewFullHistory={() => setActiveTab("po-history")}
                     />
                   )}
                 </Fragment>
@@ -1745,7 +1761,8 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
   const history = po.poHistory ?? [];
 
   const filtered = history.filter(h => {
-    const matchType = docTypeFilter === "all" || h.documentType === docTypeFilter;
+    const matchType = docTypeFilter === "all"
+      || (docTypeFilter === "Receipt" ? (h.documentType === "Goods Receipt" || h.documentType === "Receipt") : h.documentType === docTypeFilter);
     const matchStatus = statusFilter === "all" || h.status === statusFilter;
     const matchSearch = !searchQuery || h.documentNumber.toLowerCase().includes(searchQuery.toLowerCase());
     return matchType && matchStatus && matchSearch;
@@ -1793,9 +1810,9 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {[
-          { label: "Receipts / Service Entries", value: receiptsCount, textColor: "#7C3AED" },
+          { label: "Receipts & Service Entries", value: receiptsCount, textColor: "#7C3AED" },
           { label: "Invoices", value: invoicesCount, textColor: "#FA1468" },
-          { label: "Adjustments", value: adjustmentsCount, textColor: "#D97706" },
+          { label: "Credit / Debit Adjustments", value: adjustmentsCount, textColor: "#D97706" },
           { label: "Reversals", value: reversalsCount, textColor: "#E53935" },
         ].map(s => (
           <Card key={s.label} data-testid={`kpi-history-${s.label.toLowerCase().replace(/[/\s]+/g, "-")}`}>
@@ -1822,29 +1839,25 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="Goods Receipt">Goods Receipt</SelectItem>
+            <SelectItem value="Receipt">Receipt</SelectItem>
             <SelectItem value="Service Entry">Service Entry</SelectItem>
             <SelectItem value="Invoice">Invoice</SelectItem>
             <SelectItem value="Credit Note">Credit Note</SelectItem>
             <SelectItem value="Debit Note">Debit Note</SelectItem>
-            <SelectItem value="Return">Return</SelectItem>
             <SelectItem value="Reversal">Reversal</SelectItem>
-            <SelectItem value="Cancellation">Cancellation</SelectItem>
-            <SelectItem value="PO Change">PO Change</SelectItem>
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="h-8 w-36 text-sm" data-testid="select-history-status">
+          <SelectTrigger className="h-8 w-48 text-sm" data-testid="select-history-status">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="Available for Matching">Available for Matching</SelectItem>
+            <SelectItem value="Matched">Matched</SelectItem>
             <SelectItem value="Posted">Posted</SelectItem>
-            <SelectItem value="Available">Available</SelectItem>
             <SelectItem value="Reversed">Reversed</SelectItem>
             <SelectItem value="Cancelled">Cancelled</SelectItem>
-            <SelectItem value="Pending">Pending</SelectItem>
-            <SelectItem value="Failed">Failed</SelectItem>
           </SelectContent>
         </Select>
         {(docTypeFilter !== "all" || statusFilter !== "all" || searchQuery) && (
@@ -1871,12 +1884,13 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
               <TableHead className="font-medium text-right">Quantity</TableHead>
               <TableHead className="font-medium text-right">Amount</TableHead>
               <TableHead className="font-medium">Status</TableHead>
+              <TableHead className="font-medium w-10"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="text-center py-10 text-muted-foreground text-sm">
+                <TableCell colSpan={8} className="text-center py-10 text-muted-foreground text-sm">
                   No entries match the current filters
                 </TableCell>
               </TableRow>
@@ -1884,6 +1898,7 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
               filtered.map(h => {
                 const dtStyle = getDocTypeStyle(h.documentType);
                 const stStyle = getHistoryStatusDisplay(h.status);
+                const isReceipt = h.documentType === "Goods Receipt" || h.documentType === "Receipt" || h.documentType === "Service Entry";
                 return (
                   <TableRow key={h.id} data-testid={`row-history-${h.id}`}>
                     <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{h.date}</TableCell>
@@ -1892,7 +1907,12 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
                         {h.documentType}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-mono text-sm font-medium">{h.documentNumber}</TableCell>
+                    <TableCell>
+                      <p className="font-mono text-sm font-medium">{h.documentNumber}</p>
+                      {h.relationshipText && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{h.relationshipText}</p>
+                      )}
+                    </TableCell>
                     <TableCell className="text-sm">
                       <span className="text-muted-foreground">Line </span>{h.poLine}
                     </TableCell>
@@ -1906,6 +1926,43 @@ function POHistoryTab({ po, setActiveTab }: { po: POData; setActiveTab: (tab: st
                       <Badge className="text-xs no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: stStyle.bg, color: stStyle.text }}>
                         {h.status}
                       </Badge>
+                    </TableCell>
+                    <TableCell className="w-10 px-2">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7" data-testid={`button-history-actions-${h.id}`}>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem
+                            onClick={() => toast({ title: "View Details", description: `Viewing details for ${h.documentNumber}` })}
+                            data-testid={`menu-view-details-${h.id}`}
+                          >
+                            <FileText className="h-3.5 w-3.5 mr-2" />
+                            View Details
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => { navigator.clipboard.writeText(h.documentNumber); toast({ title: "Copied", description: `${h.documentNumber} copied to clipboard` }); }}
+                            data-testid={`menu-copy-doc-${h.id}`}
+                          >
+                            <Copy className="h-3.5 w-3.5 mr-2" />
+                            Copy Document Number
+                          </DropdownMenuItem>
+                          {(h.linkedInvoice || h.linkedReceipt) && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => toast({ title: isReceipt ? "View Related Invoice" : "View Related Receipt / Service Entry", description: isReceipt ? h.linkedInvoice : h.linkedReceipt })}
+                                data-testid={`menu-view-related-${h.id}`}
+                              >
+                                <ExternalLink className="h-3.5 w-3.5 mr-2" />
+                                {isReceipt ? `View Related Invoice` : `View Related Receipt / SES`}
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 );

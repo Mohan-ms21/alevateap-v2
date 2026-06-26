@@ -1,0 +1,244 @@
+Update the Purchase Orders detail page in Alevate AP v2.0 to improve PO History and line-level history.
+
+Context:
+Alevate AP v2.0 is ERP-agnostic. PO history data is ERP-owned and read-only. Do not design this like SAP specifically. The goal is to provide a simple AP-user-friendly view of all ERP transactions linked to a PO, including receipts, service entries, invoices, credit/debit adjustments, and reversals.
+
+Scope:
+Update two areas:
+
+1. PO History tab
+
+2. Expanded Line Items view inside the Line Items tab
+
+3. PO History tab updates
+
+Keep PO History as a separate tab.
+
+Purpose:
+The PO History tab should show the full PO-level transaction history from the ERP across all PO lines.
+
+Update the header metadata above the summary cards to show:
+
+* ERP-owned
+* Read only
+* Last sync: Today, 10:30 AM
+* Keep “Request ERP Change” button on the right
+
+Update the summary cards to use these labels:
+
+* Receipts & Service Entries
+* Invoices
+* Credit / Debit Adjustments
+* Reversals
+
+Replace the current “Adjustments” card label with “Credit / Debit Adjustments”.
+
+Keep the existing counts:
+
+* Receipts & Service Entries: 1
+* Invoices: 1
+* Credit / Debit Adjustments: 0
+* Reversals: 0
+
+Update the PO History table columns to:
+
+* Date
+* Document Type
+* Document Number
+* PO Line
+* Quantity
+* Amount
+* Status
+* Actions
+
+Remove Source column because source is always ERP.
+Do not show Supplier because the supplier is already shown in the PO header.
+Do not show Currency as a separate column if currency is already displayed inline with Amount. Keep currency as small secondary text beside the amount, e.g. “$2,500.00 USD”.
+
+Use these sample rows:
+
+Row 1:
+
+* Date: Jul 10, 2024
+* Document Type: Service Entry
+* Document Number: SES-2024-0155
+* Secondary text under document number: Used by INV-2024-1420
+* PO Line: Line 10
+* Quantity: 1 MON
+* Amount: $2,500.00 USD
+* Status: Available for Matching
+
+Row 2:
+
+* Date: Jul 15, 2024
+* Document Type: Invoice
+* Document Number: INV-2024-1420
+* Secondary text under document number: Matched to SES-2024-0155
+* PO Line: Line 10
+* Quantity: 1 MON
+* Amount: $4,680.00 USD
+* Status: Posted
+
+Status label updates:
+
+* Replace “Available” with “Available for Matching”
+* Keep “Posted” for posted invoice
+* Use badge styling consistent with the rest of the app
+
+Filters:
+Keep:
+
+* Search document number
+* All Types
+* All Statuses
+
+Update the document type filter options to:
+
+* All Types
+* Receipt
+* Service Entry
+* Invoice
+* Credit Note
+* Debit Note
+* Reversal
+
+Update the status filter options to:
+
+* All Statuses
+* Available for Matching
+* Matched
+* Posted
+* Reversed
+* Cancelled
+
+Actions:
+Add an Actions column with a three-dot menu.
+For each row, actions should include:
+
+* View Details
+* Copy Document Number
+* View Related Invoice or View Related Receipt/Service Entry, depending on document type
+
+Do not allow edit/delete because this is ERP-owned read-only data.
+
+2. Line Items tab updates
+
+In the expanded PO line section, keep the line-level history but make it compact and contextual.
+
+Rename the section from:
+“Line History”
+
+To:
+“Line-Level History”
+
+Purpose:
+This section should show only the PO history records related to the expanded PO line.
+
+For the Line-Level History table, keep only:
+
+* Date
+* Document Type
+* Document Number
+* Quantity
+* Amount
+* Status
+
+Do not include PO Line in this table because the user is already inside the expanded line.
+Do not include Supplier.
+Do not include Source.
+Do not include Currency as a separate column if currency is shown inline with Amount.
+
+Use the same line-level sample records for Line 10:
+Row 1:
+
+* Date: Jul 10, 2024
+* Document Type: Service Entry
+* Document Number: SES-2024-0155
+* Quantity: 1 MON
+* Amount: $2,500.00 USD
+* Status: Available for Matching
+
+Row 2:
+
+* Date: Jul 15, 2024
+* Document Type: Invoice
+* Document Number: INV-2024-1420
+* Quantity: 1 MON
+* Amount: $4,680.00 USD
+* Status: Posted
+
+Add a small link or button at the top-right of the Line-Level History section:
+“View full PO history →”
+
+When clicked, it should navigate to the PO History tab and show the full PO-level history.
+
+3. Goods Receipts tab positioning
+
+Keep the Goods Receipts tab as-is for receipt/service-entry-specific details.
+
+Do not merge Goods Receipts and PO History.
+
+The intended separation is:
+
+* Goods Receipts tab = receipt/service entry records only
+* PO History tab = full ERP transaction history across receipts, invoices, credit/debit notes, and reversals
+* Line-Level History = filtered PO history for the selected PO line
+* Activity tab = Alevate AP user/system activity, not ERP posting history
+
+4. UX and visual requirements
+
+Keep the UI clean, modern, and aligned with the existing Alevate AP v2.0 design.
+
+Use existing badge styles, cards, table styling, icons, spacing, and typography.
+
+Do not overload the page with SAP-specific fields.
+Do not rename the tab to “SAP History”.
+Keep it ERP-agnostic as “PO History”.
+
+Do not add new complex charts.
+
+The page should be easy for AP clerks, AP managers, and invoice exception resolvers to understand.
+
+5. Acceptance criteria
+
+The PO detail page has both:
+
+* PO History tab for full PO-level ERP history
+* Line-Level History inside expanded line item rows for line-specific history
+
+PO History table includes:
+
+* Date
+* Document Type
+* Document Number
+* PO Line
+* Quantity
+* Amount
+* Status
+* Actions
+
+Line-Level History table includes:
+
+* Date
+* Document Type
+* Document Number
+* Quantity
+* Amount
+* Status
+
+“Adjustments” summary card is renamed to “Credit / Debit Adjustments”.
+
+“Available” status is renamed to “Available for Matching”.
+
+Document Number displays helpful relationship context:
+
+* Service Entry row shows “Used by INV-2024-1420”
+* Invoice row shows “Matched to SES-2024-0155”
+
+Source column is removed because the source is always ERP.
+
+The data is clearly marked as ERP-owned and read-only.
+
+No edit/delete actions are available for PO History records.
+
+The UI remains simple, functional, and ERP-agnostic.
