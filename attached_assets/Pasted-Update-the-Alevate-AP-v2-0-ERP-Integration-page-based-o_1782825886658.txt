@@ -1,0 +1,440 @@
+Update the Alevate AP v2.0 ERP Integration page based on the latest product direction.
+
+Context:
+Alevate AP v2.0 supports OpenAPI-based ERP integration only. Customers may integrate through their ERP directly or through middleware/iPaaS such as SAP CPI, MuleSoft, Boomi, Azure Logic Apps, Workato, etc.
+
+Alevate AP also has a separate Developer Portal. The Developer Portal is for technical documentation and developer enablement:
+- API documentation
+- OpenAPI specs
+- API Reference
+- API Explorer / mock testing
+- Payload schemas
+- Webhook guide
+- Error reference
+- Developer onboarding
+
+The ERP Integration page inside Alevate AP is for admin configuration and operational control:
+- ERP profiles
+- API access / token management
+- Webhook configuration
+- Integration monitoring
+
+Do not create a full API Management module inside Alevate AP. Instead, add a lightweight “API Access” section for token management.
+
+Update the left-side ERP Integration navigation to:
+
+1. ERP Profiles
+2. API Access
+3. Webhooks
+4. Monitoring
+
+Remove any section called:
+- APIs
+- API Management
+- Integration Flows
+
+Enabled flows should remain part of ERP Profiles, not a separate page.
+
+Top page header:
+Title: ERP Integration
+Subtitle: Configure ERP profiles, API access, webhook events, and integration monitoring for OpenAPI-based ERP connections.
+
+Top-right actions:
+- Open Developer Portal
+- Test Connection
+
+Do not show Export.
+
+SECTION 1: ERP Profiles
+
+Keep the current ERP Profiles section mostly as-is.
+
+ERP Profile cards should show:
+- ERP Profile Name
+- ERP Category
+- Connection Path
+- Environment
+- Status
+- Enabled Flows
+- Entities in Scope
+- Last Activity
+- Test button
+- Three-dot actions menu
+
+Sample profile card values:
+
+Profile 1:
+ERP Profile Name: SAP S/4HANA Production
+ERP Category: SAP
+Connection Path: Middleware / iPaaS via SAP CPI
+Environment: Production
+Status: Active
+Enabled Flows: Master Data Import, Invoice Posting, Posting Status Callback
+Entities: US01, CA01, DE01
+Last Activity: Today 09:12
+
+Profile 2:
+ERP Profile Name: Microsoft D365 Canada
+ERP Category: Microsoft Dynamics
+Connection Path: Direct ERP API
+Environment: Staging
+Status: Setup Required
+Enabled Flows: Invoice Posting, Payment Status Callback
+Entities: CA01
+Last Activity: Not yet tested
+
+Profile 3:
+ERP Profile Name: Oracle Fusion EMEA
+ERP Category: Oracle
+Connection Path: Middleware / iPaaS via Boomi
+Environment: Production
+Status: Warning
+Enabled Flows: Master Data Import
+Entities: UK01, DE01
+Last Activity: Yesterday 16:40
+
+ERP Profile modal fields:
+- ERP Profile Name
+- ERP Category
+  - SAP
+  - Microsoft Dynamics
+  - Oracle
+  - NetSuite
+  - Workday
+  - Other
+- Environment
+  - Staging
+  - Production
+- Connection Path
+  - Middleware / iPaaS
+  - Direct ERP API
+  - Other
+- Enabled Flows
+  - Master Data Import
+  - Invoice Posting
+  - Posting Status Callback
+  - Payment Status Callback
+- Company Codes / Entities in Scope
+- Middleware / iPaaS Name
+- Notes
+
+Do not include payload mapping, payload schemas, mock testing, or OpenAPI specs in the ERP Profile modal.
+
+Add helper text:
+“Payload schemas, OpenAPI specs, and mock testing are available in the Developer Portal. Alevate AP uses this ERP profile to control enabled flows, entity scope, and operational monitoring.”
+
+SECTION 2: API Access
+
+Add a new section called “API Access”.
+
+Purpose:
+Allow AP admins to manage API tokens used by the customer ERP or middleware to authenticate OpenAPI calls with Alevate AP.
+
+This section should be lightweight and admin-focused. It should not duplicate the Developer Portal’s API documentation, schemas, or mock testing.
+
+Section title:
+API Access
+
+Subtitle:
+Generate and manage API tokens used by ERP and middleware systems to connect with Alevate AP.
+
+Add an informational callout:
+“Use API tokens to authenticate ERP and middleware integrations. API documentation, OpenAPI specs, payload schemas, and mock testing are available in the Developer Portal.”
+
+Add top summary cards:
+- Active Tokens
+- Expiring Soon
+- Last Token Used
+- Failed Auth Attempts
+
+API Tokens table columns:
+- Token Name
+- ERP Profile
+- Environment
+- Scopes
+- Created
+- Last Used
+- Expires
+- Status
+- Actions
+
+Sample rows:
+
+Row 1:
+Token Name: SAP Production Integration Token
+ERP Profile: SAP S/4HANA Production
+Environment: Production
+Scopes: Master Data Import, Invoice Posting, Posting Status Callback
+Created: Jan 12, 2025
+Last Used: Today 09:12
+Expires: Apr 19, 2026
+Status: Active
+
+Row 2:
+Token Name: Microsoft D365 Staging Token
+ERP Profile: Microsoft D365 Canada
+Environment: Staging
+Scopes: Invoice Posting, Payment Status Callback
+Created: Feb 1, 2025
+Last Used: Never
+Expires: Never
+Status: Active
+
+Row 3:
+Token Name: Oracle EMEA Import Token
+ERP Profile: Oracle Fusion EMEA
+Environment: Production
+Scopes: Master Data Import
+Created: Jan 20, 2025
+Last Used: Yesterday 16:40
+Expires: In 7 days
+Status: Expiring Soon
+
+Actions menu:
+- View Token Details
+- Rotate Token
+- Revoke Token
+- View Usage
+- Open Developer Portal
+
+Primary button:
+Generate Token
+
+Generate Token modal fields:
+- Token Name
+- ERP Profile
+- Environment
+  - Staging
+  - Production
+- Scopes
+  - Master Data Import
+  - Invoice Posting
+  - Posting Status Callback
+  - Payment Status Callback
+- Expiration
+  - 30 days
+  - 90 days
+  - 180 days
+  - 1 year
+  - Never expires
+- Notes
+
+After generating a token:
+- Show the token only once.
+- Provide Copy Token button.
+- Show warning: “Copy this token now. For security reasons, it will not be shown again.”
+- Do not show full token value in the table after creation.
+- Mask token values everywhere after creation.
+
+Token details drawer should show:
+- Token Name
+- ERP Profile
+- Environment
+- Scopes
+- Created By
+- Created Date
+- Last Used
+- Expiry Date
+- Status
+- Last 5 usage events
+- Failed authentication attempts
+- Rotate Token button
+- Revoke Token button
+
+Token status values:
+- Active
+- Expiring Soon
+- Expired
+- Revoked
+
+Important:
+Do not include API endpoint documentation, OpenAPI schemas, payload samples, or API Explorer inside this section. Use “Open Developer Portal” for those.
+
+SECTION 3: Webhooks
+
+Keep the current Webhooks page design and behavior as-is.
+
+Do not replace the current Webhooks page.
+
+Keep:
+- Outbound Webhooks table
+- Inbound Callbacks table if currently present
+- Add Webhook modal
+- Webhook actions menu
+- Test Webhook
+- Disable
+- View Delivery Logs
+- Remove, if already supported with confirmation
+
+Only make minor copy refinements if needed.
+
+Section title:
+Webhooks
+
+Subtitle:
+Configure outbound webhook endpoints to deliver Alevate AP events to your ERP or middleware.
+
+Keep the existing informational callout, but update the wording to:
+“Webhook authentication, signing secrets, and payload schemas are available in the Developer Portal. Use this page to configure webhook routing and monitor delivery status.”
+
+Webhook event options for v1:
+- Invoice Ready for Posting
+- Invoice Cancelled
+- Posting Failed
+- Payment Status Updated
+
+Webhook table columns should remain close to the current design:
+- Webhook Name
+- ERP Profile
+- Event
+- Target URL
+- Status
+- Last Delivery
+- Failures
+- Actions
+
+Do not overcomplicate this section.
+
+SECTION 4: Monitoring
+
+Keep the Monitoring section as a unified operational log.
+
+Section title:
+Monitoring
+
+Subtitle:
+Unified operational log for imports, postings, callbacks, webhook deliveries, and authentication events.
+
+Summary cards:
+- API Health
+- Imports Today
+- Posting Calls Today
+- Webhook Deliveries
+- Failed Calls
+
+Add one optional metric:
+- Failed Auth Attempts
+
+Filters:
+- Search events
+- ERP Profile
+- Type
+- Status
+
+Monitoring table columns:
+- Time
+- ERP Profile
+- Type
+- Event / Flow
+- Document / Reference
+- Records
+- Status
+- Duration
+- Details
+
+Type values:
+- Import
+- Posting
+- Callback
+- Webhook
+- Authentication
+
+Sample monitoring rows:
+
+1.
+Time: Today 09:12
+ERP Profile: SAP S/4HANA Production
+Type: Import
+Event / Flow: Supplier Import
+Document / Reference: Batch IMP-0912
+Records: 47
+Status: Success
+Duration: 0.4s
+
+2.
+Time: Today 08:00
+ERP Profile: SAP S/4HANA Production
+Type: Posting
+Event / Flow: Invoice Posting Sent
+Document / Reference: INV-0892
+Records: 1
+Status: Success
+Duration: 142ms
+
+3.
+Time: Today 09:12
+ERP Profile: SAP S/4HANA Production
+Type: Webhook
+Event / Flow: Invoice Ready for Posting
+Document / Reference: INV-0901
+Records: 1
+Status: Success
+Duration: 34ms
+
+4.
+Time: Yesterday 16:40
+ERP Profile: Oracle Fusion EMEA
+Type: Callback
+Event / Flow: Posting Status Callback
+Document / Reference: INV-0877
+Records: 1
+Status: Failed
+Duration: —
+
+5.
+Time: Today 09:05
+ERP Profile: Microsoft D365 Canada
+Type: Authentication
+Event / Flow: API Token Authentication
+Document / Reference: Token ending 8F2A
+Records: —
+Status: Failed
+Duration: 18ms
+
+Details drawer should show:
+- Timestamp
+- ERP Profile
+- Environment
+- Type
+- Event / Flow
+- Direction
+- Document / Reference
+- Status
+- Error message if failed
+- Correlation ID
+- Retry count
+- Last attempt
+- Suggested next step
+- Open Developer Portal button
+
+Do not expose full raw payloads or unmasked secrets in Alevate AP.
+
+Developer Portal alignment:
+Keep the Developer Portal as the place for:
+- API Reference
+- API Explorer
+- OpenAPI specs
+- Payload schemas
+- Mock testing
+- Webhook technical guide
+- Error reference
+
+Alevate AP ERP Integration should now be the admin control center for:
+- ERP Profiles
+- API Access / token management
+- Webhook configuration
+- Monitoring
+
+Final acceptance criteria:
+- ERP Integration left navigation has exactly:
+  - ERP Profiles
+  - API Access
+  - Webhooks
+  - Monitoring
+- API token management exists inside API Access.
+- Webhooks page remains mostly as currently built.
+- Developer Portal remains available through “Open Developer Portal.”
+- No full API Management or API documentation module is added inside Alevate AP.
+- Token values are secure and masked after creation.
+- ERP Profiles remain simple and ERP-agnostic.
+- The design follows the current Alevate AP v2.0 UI style, spacing, typography, badges, cards, and pink primary action color.

@@ -21,7 +21,7 @@ export interface ActivityEntry {
   id: string;
   time: string;
   erpProfile: string;
-  direction: "Import" | "Posting" | "Callback" | "Webhook";
+  direction: "Import" | "Posting" | "Callback" | "Webhook" | "Authentication";
   apiEvent: string;
   records: number | null;
   status: "Success" | "Partial" | "Failed" | "Warning";
@@ -29,6 +29,8 @@ export interface ActivityEntry {
   ref?: string;
   errorSummary?: string;
   suggestedFix?: string;
+  correlationId?: string;
+  retryCount?: number;
 }
 
 export interface WebhookEntry {
@@ -49,6 +51,24 @@ export interface CallbackEntry {
   endpointStatus: "Active" | "Not configured";
   lastReceived: string;
   lastResult: "Success" | "Failed" | "—";
+}
+
+export type APITokenStatus = "Active" | "Expiring Soon" | "Expired" | "Revoked";
+
+export interface APIToken {
+  id: string;
+  name: string;
+  erpProfile: string;
+  environment: ERPEnvironment;
+  scopes: EnabledFlow[];
+  created: string;
+  createdBy: string;
+  lastUsed: string;
+  expires: string;
+  status: APITokenStatus;
+  tokenSuffix: string;
+  usageEvents?: { time: string; event: string; status: "Success" | "Failed" }[];
+  failedAuthCount?: number;
 }
 
 // ─── Display config ─────────────────────────────────────────────────────────
@@ -173,6 +193,63 @@ export const mockWebhooks: WebhookEntry[] = [
 
 export const mockCallbacks: CallbackEntry[] = [];
 
+export const mockAPITokens: APIToken[] = [
+  {
+    id: "tok-1",
+    name: "SAP Production Integration Token",
+    erpProfile: "SAP S/4HANA Production",
+    environment: "Production",
+    scopes: ["Master Data Import", "Invoice Posting", "Posting Status Callback"],
+    created: "Jan 12, 2025",
+    createdBy: "admin@acmecorp.com",
+    lastUsed: "Today 09:12",
+    expires: "Jan 12, 2026",
+    status: "Active",
+    tokenSuffix: "A3F9",
+    usageEvents: [
+      { time: "Today 09:12", event: "Master Data Import", status: "Success" },
+      { time: "Today 08:00", event: "Invoice Posting", status: "Success" },
+      { time: "Yesterday 16:40", event: "Posting Status Callback", status: "Success" },
+      { time: "Yesterday 09:00", event: "Master Data Import", status: "Success" },
+      { time: "2 days ago", event: "Invoice Posting", status: "Success" },
+    ],
+    failedAuthCount: 0,
+  },
+  {
+    id: "tok-2",
+    name: "Microsoft D365 Staging Token",
+    erpProfile: "Microsoft D365 Canada",
+    environment: "Staging",
+    scopes: ["Invoice Posting", "Payment Status Callback"],
+    created: "Feb 1, 2025",
+    createdBy: "admin@acmecorp.com",
+    lastUsed: "Never",
+    expires: "Never",
+    status: "Active",
+    tokenSuffix: "8F2A",
+    usageEvents: [],
+    failedAuthCount: 1,
+  },
+  {
+    id: "tok-3",
+    name: "Oracle EMEA Import Token",
+    erpProfile: "Oracle Fusion EMEA",
+    environment: "Production",
+    scopes: ["Master Data Import"],
+    created: "Jan 20, 2025",
+    createdBy: "admin@acmecorp.com",
+    lastUsed: "Yesterday 16:40",
+    expires: "In 7 days",
+    status: "Expiring Soon",
+    tokenSuffix: "C7D2",
+    usageEvents: [
+      { time: "Yesterday 16:40", event: "Master Data Import", status: "Success" },
+      { time: "2 days ago", event: "Master Data Import", status: "Failed" },
+    ],
+    failedAuthCount: 0,
+  },
+];
+
 export const mockActivity: ActivityEntry[] = [
   {
     id: "act-1",
@@ -284,6 +361,19 @@ export const mockActivity: ActivityEntry[] = [
     records: 1,
     status: "Success",
     duration: "112ms",
+  },
+  {
+    id: "act-11",
+    time: "Today 09:05",
+    erpProfile: "Microsoft D365 Canada",
+    direction: "Authentication",
+    apiEvent: "API Token Authentication",
+    records: null,
+    status: "Failed",
+    duration: "18ms",
+    ref: "Token ••••8F2A",
+    errorSummary: "Invalid or expired API token",
+    suggestedFix: "Rotate or regenerate the API token for this ERP profile. Check the API Access section for token status.",
   },
 ];
 

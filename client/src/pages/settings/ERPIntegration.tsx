@@ -19,20 +19,22 @@ import {
   Activity, Search, Zap, ArrowDownToLine, ArrowUpFromLine, ArrowLeftRight,
   Settings2, RefreshCw, X, AlertCircle, ServerCrash, Check, Globe,
   Loader2, Trash2, FlaskConical, Play, CircleDot, ExternalLink,
-  ScrollText, Info, Shield,
+  ScrollText, Info, Shield, Key, RotateCcw, Copy, ShieldCheck,
 } from "lucide-react";
 import {
-  mockERPProfiles, mockActivity, mockWebhooks,
+  mockERPProfiles, mockActivity, mockWebhooks, mockAPITokens,
   ERP_CATEGORIES, ERP_CATEGORY_COLORS, ERP_CATEGORY_BADGE, CONNECTION_PATHS, ENABLED_FLOW_OPTIONS,
   type ERPProfile, type ERPProfileStatus, type EnabledFlow, type ERPEnvironment,
   type ERPConnectionPath, type ActivityEntry, type WebhookEntry,
+  type APIToken, type APITokenStatus,
 } from "@/data/erpIntegrationMockData";
 import { useToast } from "@/hooks/use-toast";
 
-type NavSection = "erp-profiles" | "webhooks" | "monitoring";
+type NavSection = "erp-profiles" | "api-access" | "webhooks" | "monitoring";
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Activity }[] = [
   { id: "erp-profiles", label: "ERP Profiles", icon: Globe },
+  { id: "api-access",   label: "API Access",   icon: Key },
   { id: "webhooks",     label: "Webhooks",     icon: Zap },
   { id: "monitoring",   label: "Monitoring",   icon: Activity },
 ];
@@ -87,16 +89,33 @@ function ActivityStatusBadge({ status }: { status: ActivityEntry["status"] }) {
 
 function TypeBadge({ type }: { type: string }) {
   const cfg: Record<string, { icon: typeof ArrowDownToLine; cls: string }> = {
-    "Import":   { icon: ArrowDownToLine, cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" },
-    "Posting":  { icon: ArrowUpFromLine, cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400" },
-    "Callback": { icon: ArrowLeftRight,  cls: "bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300" },
-    "Webhook":  { icon: Zap,             cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" },
+    "Import":         { icon: ArrowDownToLine, cls: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400" },
+    "Posting":        { icon: ArrowUpFromLine, cls: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400" },
+    "Callback":       { icon: ArrowLeftRight,  cls: "bg-slate-100 text-slate-700 dark:bg-slate-800/50 dark:text-slate-300" },
+    "Webhook":        { icon: Zap,             cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" },
+    "Authentication": { icon: ShieldCheck,     cls: "bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-400" },
   };
   const c = cfg[type] ?? cfg["Import"];
   const Icon = c.icon;
   return (
     <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
       <Icon className="h-3 w-3" />{type}
+    </Badge>
+  );
+}
+
+function TokenStatusBadge({ status }: { status: APITokenStatus }) {
+  const cfg: Record<APITokenStatus, { icon: typeof Check; cls: string }> = {
+    "Active":        { icon: CheckCircle2,  cls: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400" },
+    "Expiring Soon": { icon: AlertTriangle, cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400" },
+    "Expired":       { icon: XCircle,       cls: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400" },
+    "Revoked":       { icon: X,             cls: "bg-muted text-muted-foreground" },
+  };
+  const c = cfg[status];
+  const Icon = c.icon;
+  return (
+    <Badge variant="secondary" className={`${c.cls} gap-1 no-default-hover-elevate no-default-active-elevate`}>
+      <Icon className="h-3 w-3" />{status}
     </Badge>
   );
 }
@@ -757,15 +776,486 @@ function ERPProfilesSection({ onViewLogs }: { onViewLogs: (profileName: string) 
   );
 }
 
+// ─── API Access Section ──────────────────────────────────────────────────────
+
+type GenerateTokenForm = {
+  name: string;
+  erpProfile: string;
+  environment: ERPEnvironment;
+  scopes: EnabledFlow[];
+  expiration: string;
+  notes: string;
+};
+
+const EMPTY_TOKEN_FORM: GenerateTokenForm = {
+  name: "", erpProfile: "", environment: "Production",
+  scopes: [], expiration: "1 year", notes: "",
+};
+
+function APIAccessSection({ profileNames }: { profileNames: string[] }) {
+  const { toast } = useToast();
+  const [tokens, setTokens] = useState<APIToken[]>(mockAPITokens);
+  const [showGenModal, setShowGenModal] = useState(false);
+  const [genForm, setGenForm] = useState<GenerateTokenForm>(EMPTY_TOKEN_FORM);
+  const [revealedToken, setRevealedToken] = useState<{ name: string; value: string } | null>(null);
+  const [selectedToken, setSelectedToken] = useState<APIToken | null>(null);
+  const [rotatingToken, setRotatingToken] = useState<APIToken | null>(null);
+  const [revokingToken, setRevokingToken] = useState<APIToken | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const activeCount = tokens.filter(t => t.status === "Active").length;
+  const expiringSoonCount = tokens.filter(t => t.status === "Expiring Soon").length;
+  const usedTokens = tokens.filter(t => t.lastUsed !== "Never");
+  const lastTokenUsed = usedTokens.length > 0 ? usedTokens[0].lastUsed : "Never";
+  const failedAuthCount = tokens.reduce((sum, t) => sum + (t.failedAuthCount ?? 0), 0);
+
+  function handleGenerate() {
+    if (!genForm.name || !genForm.erpProfile || genForm.scopes.length === 0) return;
+    const suffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const tokenValue = `aap_${genForm.environment === "Production" ? "prod" : "stg"}_sk_${Math.random().toString(36).substring(2, 18)}${suffix}`;
+    const newToken: APIToken = {
+      id: `tok-${Date.now()}`,
+      name: genForm.name,
+      erpProfile: genForm.erpProfile,
+      environment: genForm.environment,
+      scopes: genForm.scopes,
+      created: "Today",
+      createdBy: "admin@acmecorp.com",
+      lastUsed: "Never",
+      expires: genForm.expiration === "Never expires" ? "Never" : genForm.expiration,
+      status: "Active",
+      tokenSuffix: suffix,
+      usageEvents: [],
+      failedAuthCount: 0,
+    };
+    setTokens(prev => [...prev, newToken]);
+    setShowGenModal(false);
+    setRevealedToken({ name: genForm.name, value: tokenValue });
+    setGenForm(EMPTY_TOKEN_FORM);
+  }
+
+  function handleRotateToken() {
+    if (!rotatingToken) return;
+    const suffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const tokenValue = `aap_${rotatingToken.environment === "Production" ? "prod" : "stg"}_sk_${Math.random().toString(36).substring(2, 18)}${suffix}`;
+    setTokens(prev => prev.map(t => t.id === rotatingToken.id ? { ...t, tokenSuffix: suffix, lastUsed: "Never", failedAuthCount: 0 } : t));
+    setRotatingToken(null);
+    setSelectedToken(null);
+    setRevealedToken({ name: `${rotatingToken.name} (Rotated)`, value: tokenValue });
+  }
+
+  function handleRevokeToken() {
+    if (!revokingToken) return;
+    setTokens(prev => prev.map(t => t.id === revokingToken.id ? { ...t, status: "Revoked" as const } : t));
+    toast({ title: "Token revoked", description: `${revokingToken.name} has been permanently revoked.` });
+    setRevokingToken(null);
+    setSelectedToken(null);
+  }
+
+  function copyToken(value: string) {
+    navigator.clipboard.writeText(value).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  const genFormValid = !!(genForm.name && genForm.erpProfile && genForm.scopes.length > 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Info callout */}
+      <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+        <Key className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
+        <p className="text-sm text-blue-700 dark:text-blue-300">
+          API tokens authenticate ERP and middleware integrations with Alevate AP. Payload schemas, OpenAPI specs, and mock testing are available in the{" "}
+          <button
+            className="font-semibold underline underline-offset-2"
+            onClick={() => toast({ title: "Opening Developer Portal", description: "API documentation and OpenAPI spec are available there." })}
+            data-testid="link-dev-portal-api-access"
+          >
+            Developer Portal
+          </button>.
+        </p>
+      </div>
+
+      {/* Summary cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Active Tokens",        value: String(activeCount),       icon: Key,          color: "text-green-600 dark:text-green-400" },
+          { label: "Expiring Soon",        value: String(expiringSoonCount), icon: AlertTriangle, color: expiringSoonCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground" },
+          { label: "Last Token Used",      value: lastTokenUsed,             icon: Clock,         color: "text-blue-600 dark:text-blue-400" },
+          { label: "Failed Auth Attempts", value: String(failedAuthCount),   icon: ShieldCheck,   color: failedAuthCount > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground" },
+        ].map(m => (
+          <Card key={m.label}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs text-muted-foreground">{m.label}</p>
+                  <p className="text-lg font-semibold mt-0.5">{m.value}</p>
+                </div>
+                <m.icon className={`h-4 w-4 mt-0.5 shrink-0 ${m.color}`} />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Tokens table */}
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <CardTitle className="text-base">API Tokens</CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">Manage API tokens used by ERP and middleware to authenticate OpenAPI calls.</p>
+            </div>
+            <Button size="sm" onClick={() => setShowGenModal(true)} data-testid="button-generate-token">
+              <Plus className="h-3.5 w-3.5 mr-1.5" />Generate Token
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-6">Token Name</TableHead>
+                <TableHead>ERP Profile</TableHead>
+                <TableHead>Environment</TableHead>
+                <TableHead>Scopes</TableHead>
+                <TableHead>Created</TableHead>
+                <TableHead>Last Used</TableHead>
+                <TableHead>Expires</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="pr-6 w-16"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {tokens.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground text-sm">No API tokens configured.</TableCell>
+                </TableRow>
+              ) : tokens.map(tok => (
+                <TableRow key={tok.id} data-testid={`row-token-${tok.id}`}>
+                  <TableCell className="pl-6">
+                    <div>
+                      <p className="text-sm font-medium">{tok.name}</p>
+                      <p className="text-xs font-mono text-muted-foreground mt-0.5">••••••••{tok.tokenSuffix}</p>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[140px] truncate">{tok.erpProfile}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-xs no-default-hover-elevate no-default-active-elevate">{tok.environment}</Badge>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground max-w-[200px]">
+                    <span className="line-clamp-2">{tok.scopes.join(", ")}</span>
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{tok.created}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{tok.lastUsed}</TableCell>
+                  <TableCell className="text-xs whitespace-nowrap">
+                    {tok.expires === "In 7 days"
+                      ? <span className="text-amber-600 dark:text-amber-400 font-medium">{tok.expires}</span>
+                      : <span className="text-muted-foreground">{tok.expires}</span>}
+                  </TableCell>
+                  <TableCell><TokenStatusBadge status={tok.status} /></TableCell>
+                  <TableCell className="pr-6">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button size="icon" variant="ghost" data-testid={`button-token-menu-${tok.id}`}>
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setSelectedToken(tok)} data-testid={`menu-view-token-${tok.id}`}>
+                          <ScrollText className="h-4 w-4 mr-2" />View Token Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setRotatingToken(tok)} disabled={tok.status === "Revoked"} data-testid={`menu-rotate-token-${tok.id}`}>
+                          <RotateCcw className="h-4 w-4 mr-2" />Rotate Token
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => toast({ title: "Usage logs", description: "Detailed token usage is available in the Developer Portal." })} data-testid={`menu-usage-token-${tok.id}`}>
+                          <Activity className="h-4 w-4 mr-2" />View Usage
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => toast({ title: "Opening Developer Portal" })} data-testid={`menu-dev-portal-token-${tok.id}`}>
+                          <ExternalLink className="h-4 w-4 mr-2" />Open Developer Portal
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => setRevokingToken(tok)}
+                          disabled={tok.status === "Revoked"}
+                          data-testid={`menu-revoke-token-${tok.id}`}
+                        >
+                          <XCircle className="h-4 w-4 mr-2" />Revoke Token
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Generate Token Modal */}
+      <Dialog open={showGenModal} onOpenChange={open => { setShowGenModal(open); if (!open) setGenForm(EMPTY_TOKEN_FORM); }}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-generate-token">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Key className="h-4 w-4" />Generate API Token
+            </DialogTitle>
+            <DialogDescription>
+              Create an API token for ERP or middleware authentication. The token value will only be shown once after creation.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label>Token Name <span className="text-destructive">*</span></Label>
+              <Input
+                placeholder="e.g. SAP Production Integration Token"
+                value={genForm.name}
+                onChange={e => setGenForm(f => ({ ...f, name: e.target.value }))}
+                data-testid="input-token-name"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label>ERP Profile <span className="text-destructive">*</span></Label>
+                <Select value={genForm.erpProfile} onValueChange={v => setGenForm(f => ({ ...f, erpProfile: v }))}>
+                  <SelectTrigger data-testid="select-token-profile"><SelectValue placeholder="Select..." /></SelectTrigger>
+                  <SelectContent>
+                    {profileNames.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Environment <span className="text-destructive">*</span></Label>
+                <Select value={genForm.environment} onValueChange={v => setGenForm(f => ({ ...f, environment: v as ERPEnvironment }))}>
+                  <SelectTrigger data-testid="select-token-env"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Production">Production</SelectItem>
+                    <SelectItem value="Staging">Staging</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Scopes <span className="text-destructive">*</span></Label>
+              <EnabledFlowsField value={genForm.scopes} onChange={scopes => setGenForm(f => ({ ...f, scopes }))} />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Token Expiration</Label>
+              <Select value={genForm.expiration} onValueChange={v => setGenForm(f => ({ ...f, expiration: v }))}>
+                <SelectTrigger data-testid="select-token-expiry"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="30 days">30 days</SelectItem>
+                  <SelectItem value="90 days">90 days</SelectItem>
+                  <SelectItem value="180 days">180 days</SelectItem>
+                  <SelectItem value="1 year">1 year</SelectItem>
+                  <SelectItem value="Never expires">Never expires</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Notes <span className="text-xs text-muted-foreground">(optional)</span></Label>
+              <Textarea
+                placeholder="Optional notes about this token…"
+                value={genForm.notes}
+                onChange={e => setGenForm(f => ({ ...f, notes: e.target.value }))}
+                className="resize-none"
+                rows={2}
+                data-testid="textarea-token-notes"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setShowGenModal(false); setGenForm(EMPTY_TOKEN_FORM); }}>Cancel</Button>
+            <Button onClick={handleGenerate} disabled={!genFormValid} data-testid="button-confirm-generate-token">
+              Generate Token
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Token Revealed Dialog — shown once */}
+      <Dialog open={!!revealedToken} onOpenChange={open => !open && setRevealedToken(null)}>
+        <DialogContent className="max-w-lg" data-testid="dialog-token-revealed">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Key className="h-4 w-4 text-green-600 dark:text-green-400" />Token Generated
+            </DialogTitle>
+            <DialogDescription>
+              <span className="font-medium">{revealedToken?.name}</span> has been created.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2 space-y-4">
+            <div className="flex items-start gap-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+              <p className="text-sm text-amber-700 dark:text-amber-300">
+                Copy this token now. For security reasons, it will not be shown again.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">API Token</p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 p-2.5 rounded-md bg-muted text-xs font-mono break-all border select-all">
+                  {revealedToken?.value}
+                </code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => copyToken(revealedToken?.value ?? "")}
+                  data-testid="button-copy-token"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setRevealedToken(null)} data-testid="button-close-token-reveal">
+              I've copied the token
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Token Details Drawer */}
+      <Sheet open={!!selectedToken} onOpenChange={open => !open && setSelectedToken(null)}>
+        <SheetContent className="w-full sm:max-w-lg overflow-y-auto" data-testid="sheet-token-details">
+          {selectedToken && (
+            <>
+              <SheetHeader className="pb-4">
+                <SheetTitle className="flex items-center gap-2">
+                  <Key className="h-4 w-4" />Token Details
+                </SheetTitle>
+                <SheetDescription>{selectedToken.name}</SheetDescription>
+              </SheetHeader>
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { label: "Token Name",           value: selectedToken.name },
+                    { label: "ERP Profile",          value: selectedToken.erpProfile },
+                    { label: "Environment",          value: selectedToken.environment },
+                    { label: "Created By",           value: selectedToken.createdBy },
+                    { label: "Created",              value: selectedToken.created },
+                    { label: "Last Used",            value: selectedToken.lastUsed },
+                    { label: "Expires",              value: selectedToken.expires },
+                    { label: "Failed Auth Attempts", value: String(selectedToken.failedAuthCount ?? 0) },
+                  ].map(f => (
+                    <div key={f.label}>
+                      <p className="text-xs text-muted-foreground">{f.label}</p>
+                      <p className="text-sm font-medium mt-0.5">{f.value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1.5">Scopes</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedToken.scopes.map(s => (
+                      <Badge key={s} variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate">{s}</Badge>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1.5">Status</p>
+                  <TokenStatusBadge status={selectedToken.status} />
+                </div>
+                {selectedToken.usageEvents && selectedToken.usageEvents.length > 0 && (
+                  <>
+                    <Separator />
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Last 5 Usage Events</p>
+                      <div className="space-y-2">
+                        {selectedToken.usageEvents.slice(0, 5).map((ev, i) => (
+                          <div key={i} className="flex items-center gap-2 text-xs">
+                            {ev.status === "Success"
+                              ? <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400 shrink-0" />
+                              : <XCircle className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />
+                            }
+                            <span className="text-muted-foreground whitespace-nowrap">{ev.time}</span>
+                            <span className="flex-1 truncate">{ev.event}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+                <Separator />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { setSelectedToken(null); setRotatingToken(selectedToken); }}
+                    disabled={selectedToken.status === "Revoked"}
+                    data-testid="button-rotate-token-drawer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5 mr-1.5" />Rotate Token
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="text-destructive border-destructive/30"
+                    onClick={() => { setSelectedToken(null); setRevokingToken(selectedToken); }}
+                    disabled={selectedToken.status === "Revoked"}
+                    data-testid="button-revoke-token-drawer"
+                  >
+                    <XCircle className="h-3.5 w-3.5 mr-1.5" />Revoke Token
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Rotate confirmation */}
+      <Dialog open={!!rotatingToken} onOpenChange={open => !open && setRotatingToken(null)}>
+        <DialogContent data-testid="dialog-rotate-token">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <RotateCcw className="h-4 w-4" />Rotate Token?
+            </DialogTitle>
+            <DialogDescription>
+              This will immediately invalidate the current token for <span className="font-semibold">{rotatingToken?.name}</span>. A new token will be generated and shown once. Any ERP or middleware using the old token will need to be updated.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRotatingToken(null)}>Cancel</Button>
+            <Button onClick={handleRotateToken} data-testid="button-confirm-rotate-token">
+              Rotate Token
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Revoke confirmation */}
+      <Dialog open={!!revokingToken} onOpenChange={open => !open && setRevokingToken(null)}>
+        <DialogContent data-testid="dialog-revoke-token">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <XCircle className="h-4 w-4" />Revoke Token?
+            </DialogTitle>
+            <DialogDescription>
+              This will immediately and permanently revoke <span className="font-semibold">{revokingToken?.name}</span>. Any ERP or middleware using this token will lose access. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRevokingToken(null)}>Cancel</Button>
+            <Button variant="destructive" onClick={handleRevokeToken} data-testid="button-confirm-revoke-token">
+              Revoke Token
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 // ─── Webhooks Section ────────────────────────────────────────────────────────
 
 const OUTBOUND_EVENTS = [
-  "Invoice Approved",
   "Invoice Ready for Posting",
   "Invoice Cancelled",
-  "Invoice Rejected",
   "Posting Failed",
-  "Payment Status Changed",
+  "Payment Status Updated",
 ];
 
 type AddWebhookForm = {
@@ -829,9 +1319,9 @@ function WebhooksSection({ profileNames }: { profileNames: string[] }) {
       <div className="flex items-start gap-3 p-3.5 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
         <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
         <p className="text-sm text-blue-700 dark:text-blue-300">
-          Webhook authentication, signing secrets, and payload schemas are managed in the{" "}
+          Webhook authentication, signing secrets, and payload schemas are available in the{" "}
           <button className="font-semibold underline underline-offset-2" data-testid="link-dev-portal-webhooks">Developer Portal</button>.
-          Inbound callbacks are configured as enabled flows on each ERP profile and monitored in the Monitoring tab.
+          Use this page to configure webhook routing and monitor delivery status.
         </p>
       </div>
 
@@ -1046,6 +1536,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
   const importToday  = activity.filter(a => a.time.startsWith("Today") && a.direction === "Import").length;
   const postingToday = activity.filter(a => a.time.startsWith("Today") && a.direction === "Posting").length;
   const webhookToday = activity.filter(a => a.time.startsWith("Today") && a.direction === "Webhook").length;
+  const authFailed   = activity.filter(a => a.direction === "Authentication" && a.status === "Failed").length;
 
   function handleRetry(id: string) {
     setActivity(prev => prev.map(a => a.id === id ? { ...a, status: "Success" as const, duration: "312ms" } : a));
@@ -1064,13 +1555,14 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
   return (
     <div className="space-y-5">
       {/* KPI tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
-          { label: "API Health",           value: "Operational",        icon: Activity,       color: "text-green-600 dark:text-green-400" },
-          { label: "Imports Today",        value: String(importToday),  icon: ArrowDownToLine, color: "text-blue-600 dark:text-blue-400" },
-          { label: "Posting Calls Today",  value: String(postingToday), icon: ArrowUpFromLine, color: "text-purple-600 dark:text-purple-400" },
-          { label: "Webhook Deliveries",   value: String(webhookToday), icon: Zap,            color: "text-amber-600 dark:text-amber-400" },
-          { label: "Failed Calls",         value: String(failedCount),  icon: ServerCrash,    color: failedCount > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground" },
+          { label: "API Health",             value: "Operational",         icon: Activity,       color: "text-green-600 dark:text-green-400" },
+          { label: "Imports Today",          value: String(importToday),   icon: ArrowDownToLine, color: "text-blue-600 dark:text-blue-400" },
+          { label: "Posting Calls Today",    value: String(postingToday),  icon: ArrowUpFromLine, color: "text-purple-600 dark:text-purple-400" },
+          { label: "Webhook Deliveries",     value: String(webhookToday),  icon: Zap,             color: "text-amber-600 dark:text-amber-400" },
+          { label: "Failed Calls",           value: String(failedCount),   icon: ServerCrash,     color: failedCount > 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground" },
+          { label: "Failed Auth Attempts",   value: String(authFailed),    icon: ShieldCheck,     color: authFailed > 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground" },
         ].map(m => (
           <Card key={m.label}>
             <CardContent className="p-4">
@@ -1111,6 +1603,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
             <SelectItem value="Posting">Posting</SelectItem>
             <SelectItem value="Callback">Callback</SelectItem>
             <SelectItem value="Webhook">Webhook</SelectItem>
+            <SelectItem value="Authentication">Authentication</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -1142,6 +1635,7 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
                 <TableHead>ERP Profile</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Event / Flow</TableHead>
+                <TableHead>Document / Reference</TableHead>
                 <TableHead>Records</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Duration</TableHead>
@@ -1151,14 +1645,15 @@ function MonitoringSection({ filterProfileName }: { filterProfileName?: string }
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground text-sm">No activity found matching your filters.</TableCell>
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground text-sm">No activity found matching your filters.</TableCell>
                 </TableRow>
               ) : filtered.map(entry => (
                 <TableRow key={entry.id} data-testid={`row-activity-${entry.id}`}>
                   <TableCell className="pl-6 text-xs text-muted-foreground whitespace-nowrap">{entry.time}</TableCell>
-                  <TableCell className="text-xs font-medium max-w-[160px] truncate">{entry.erpProfile}</TableCell>
+                  <TableCell className="text-xs font-medium max-w-[140px] truncate">{entry.erpProfile}</TableCell>
                   <TableCell><TypeBadge type={entry.direction} /></TableCell>
-                  <TableCell className="text-xs">{entry.apiEvent}{entry.ref ? <span className="text-muted-foreground ml-1">· {entry.ref}</span> : ""}</TableCell>
+                  <TableCell className="text-xs">{entry.apiEvent}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">{entry.ref ?? "—"}</TableCell>
                   <TableCell className="text-xs">{entry.records ?? "—"}</TableCell>
                   <TableCell><ActivityStatusBadge status={entry.status} /></TableCell>
                   <TableCell className="text-xs text-muted-foreground">{entry.duration ?? "—"}</TableCell>
@@ -1279,8 +1774,9 @@ export default function ERPIntegration() {
 
   const sectionMeta: Record<NavSection, { title: string; subtitle: string }> = {
     "erp-profiles": { title: "ERP Profiles",  subtitle: "Configure ERP profiles, enabled flows, and connection settings for OpenAPI-based ERP integrations." },
+    "api-access":   { title: "API Access",     subtitle: "Manage API tokens used by ERP and middleware to authenticate with Alevate AP over OpenAPI." },
     "webhooks":     { title: "Webhooks",       subtitle: "Configure outbound webhook endpoints to deliver Alevate AP events to your ERP or middleware." },
-    "monitoring":   { title: "Monitoring",     subtitle: "Unified operational log — imports, postings, callbacks, and webhook deliveries." },
+    "monitoring":   { title: "Monitoring",     subtitle: "Unified operational log — imports, postings, callbacks, webhook deliveries, and authentication events." },
   };
   const current = sectionMeta[activeSection];
 
@@ -1294,7 +1790,7 @@ export default function ERPIntegration() {
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <h1 className="text-xl font-semibold">ERP Integration</h1>
-              <p className="text-sm text-muted-foreground mt-0.5">Configure ERP profiles, webhook events, and integration monitoring for OpenAPI-based ERP connections.</p>
+              <p className="text-sm text-muted-foreground mt-0.5">Configure ERP profiles, API access, webhook events, and integration monitoring for OpenAPI-based ERP connections.</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Button
@@ -1342,6 +1838,7 @@ export default function ERPIntegration() {
                 <p className="text-sm text-muted-foreground mt-0.5">{current.subtitle}</p>
               </div>
               {activeSection === "erp-profiles" && <ERPProfilesSection onViewLogs={handleViewLogs} />}
+              {activeSection === "api-access"   && <APIAccessSection profileNames={profileNames} />}
               {activeSection === "webhooks"     && <WebhooksSection profileNames={profileNames} />}
               {activeSection === "monitoring"   && <MonitoringSection filterProfileName={monitoringFilter} />}
             </div>
