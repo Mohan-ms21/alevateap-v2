@@ -4714,26 +4714,47 @@ function InvoiceContent({
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Add Attachment</DialogTitle>
-                <DialogDescription>Choose whether this file should become the invoice's primary document, or be added as an additional attachment.</DialogDescription>
+                <DialogDescription>Choose what type of file you're adding to this invoice.</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-1 gap-3 py-2">
-                <button
-                  type="button"
-                  className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
-                  onClick={() => { setShowAddAttachmentDialog(false); primaryFileInputRef.current?.click(); }}
-                  data-testid="button-choose-primary-attachment"
-                >
-                  <div className="font-medium text-sm">Primary attachment</div>
-                  <div className="text-xs text-muted-foreground mt-1">Replaces the current primary document shown in the document viewer. PDF, JPG, JPEG, or PNG only.</div>
-                </button>
+                {primaryAttachmentInTab ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div>
+                        <button
+                          type="button"
+                          disabled
+                          className="w-full text-left p-4 rounded-md border opacity-50 cursor-not-allowed"
+                          data-testid="button-choose-primary-attachment"
+                        >
+                          <div className="font-medium text-sm">Primary document</div>
+                          <div className="text-xs text-muted-foreground mt-1">This invoice already has a primary document. Rename, replace, or remove it first.</div>
+                        </button>
+                      </div>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      An invoice can only have one primary document at a time.
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <button
+                    type="button"
+                    className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
+                    onClick={() => { setShowAddAttachmentDialog(false); primaryFileInputRef.current?.click(); }}
+                    data-testid="button-choose-primary-attachment"
+                  >
+                    <div className="font-medium text-sm">Primary document</div>
+                    <div className="text-xs text-muted-foreground mt-1">The main invoice file shown in the document viewer. PDF, JPG, JPEG, or PNG only.</div>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
                   onClick={() => { setShowAddAttachmentDialog(false); additionalFileInputRef.current?.click(); }}
                   data-testid="button-choose-additional-attachment"
                 >
-                  <div className="font-medium text-sm">Additional attachment</div>
-                  <div className="text-xs text-muted-foreground mt-1">Supporting documents such as receipts, justifications, or correspondence. Multiple files allowed.</div>
+                  <div className="font-medium text-sm">Supporting documents</div>
+                  <div className="text-xs text-muted-foreground mt-1">Receipts, justifications, or correspondence related to this invoice. Multiple files allowed.</div>
                 </button>
               </div>
             </DialogContent>
