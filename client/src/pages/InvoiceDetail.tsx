@@ -879,9 +879,14 @@ export default function InvoiceDetail() {
   ]);
 
   const { toast } = useToast();
-  const [lockState, setLockState] = useState<LockState>({
-    state: "locked-by-other", firstName: "David", fullName: "David Chen", minutesAgo: 5
-  });
+  // Invoices ready for AP Specialist review are not locked by anyone; all others default to
+  // the demo "locked by another user" scenario used throughout the prototype.
+  const unlockedInvoiceIds = ["INV-2024-0950", "INV-2024-0951", "INV-2024-0952"];
+  const [lockState, setLockState] = useState<LockState>(
+    unlockedInvoiceIds.includes(invoiceId)
+      ? { state: "unlocked" }
+      : { state: "locked-by-other", firstName: "David", fullName: "David Chen", minutesAgo: 5 }
+  );
 
   const activeUsers: ActiveUser[] = [
     { id: "1", name: "Maria Garcia", initials: "MG", action: "viewing", since: "2 min ago" },
@@ -1150,6 +1155,9 @@ export default function InvoiceDetail() {
     { id: "INV-2024-0044", invoiceNumber: "INV-2024-0044", supplierName: "IT Systems Inc", amount: 5600.00, status: "Approved" },
     { id: "INV-2024-0890", invoiceNumber: "INV-2024-0890", supplierName: "Pacific Rim Trading Co.", amount: 3400.00, status: "Awaiting Approval" },
     { id: "INV-2024-0891", invoiceNumber: "INV-2024-0891", supplierName: "European Auto Parts GmbH", amount: 8200.00, status: "Awaiting Approval" },
+    { id: "INV-2024-0950", invoiceNumber: "INV-2024-0950", supplierName: "Global Office Supplies", amount: 1875.00, status: "Needs Review" },
+    { id: "INV-2024-0951", invoiceNumber: "INV-2024-0951", supplierName: "Nordic Freight Services", amount: 6320.50, status: "Pending Approval" },
+    { id: "INV-2024-0952", invoiceNumber: "INV-2024-0952", supplierName: "BrightTech Components", amount: 4210.75, status: "Needs Review" },
   ];
 
   // Routing data per invoice for Return to AP modal (Priority 1/2a/2b/3 logic)
