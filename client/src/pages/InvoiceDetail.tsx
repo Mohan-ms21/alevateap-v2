@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
 import { useRoute, Link, useLocation } from "wouter";
-import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X } from "lucide-react";
+import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X, Check } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { useToast } from "@/hooks/use-toast";
@@ -150,26 +150,87 @@ interface OtherCharge {
 
 interface Attachment {
   id: string;
+  invoiceId: string;
   fileName: string;
+  fileExtension: string;
   fileType: string;
+  mimeType: string;
   fileSize: number;
-  uploadedAt: string;
+  attachmentType: "primary" | "additional";
+  displayOrder: number;
   uploadedBy: string;
-  isPrimary: boolean;
-  order: number;
+  uploadedAt: string;
+  updatedBy?: string;
+  updatedAt?: string;
+  deletedBy?: string;
+  deletedAt?: string;
+  isDeleted: boolean;
+  downloadUrl?: string;
+  openUrl?: string;
 }
 
 // File types eligible to be set as the primary attachment for an invoice.
 const PRIMARY_ELIGIBLE_FILE_TYPES = ["PDF", "JPG", "JPEG", "PNG"];
-// Roles permitted to change the primary attachment.
+// File extensions (lowercase, no dot) allowed for additional attachments.
+const ADDITIONAL_ALLOWED_EXTENSIONS = [
+  "pdf", "doc", "docx", "msg", "eml", "xml", "ubl", "jpg", "jpeg", "png",
+  "tif", "tiff", "csv", "xls", "xlsx", "zip", "json", "txt",
+];
+// Risky/executable file extensions that must never be accepted, for security reasons.
+const RISKY_FILE_EXTENSIONS = ["exe", "bat", "cmd", "js", "vbs", "ps1", "html", "svg", "xlsm", "docm"];
+// Maximum allowed attachment file size (100 MB).
+const MAX_ATTACHMENT_FILE_SIZE = 100 * 1024 * 1024;
+// Characters that are not allowed in a (renamed) file's base name.
+const INVALID_FILENAME_CHARS_REGEX = /[\/\\:*?"<>|]/;
+const MIME_TYPE_BY_EXTENSION: Record<string, string> = {
+  pdf: "application/pdf", doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  msg: "application/vnd.ms-outlook", eml: "message/rfc822", xml: "application/xml", ubl: "application/xml",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", tif: "image/tiff", tiff: "image/tiff",
+  csv: "text/csv", xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  zip: "application/zip", json: "application/json", txt: "text/plain",
+};
+// Roles permitted to manage attachments (add/rename/delete/reorder/set primary) before approval starts.
 const PRIMARY_ATTACHMENT_ALLOWED_ROLES = ["Admin", "AP Manager", "AP Specialist"];
-// Invoice statuses that are considered "sent for approval" or later — primary attachment is locked at this point.
+// Roles that can only view, open, and download attachments.
+const ATTACHMENT_READONLY_ROLES = ["Approver", "Buyer", "Requisitioner", "MDM Specialist"];
+// Invoice statuses that are considered "sent for approval" or later — attachment management is locked at this point.
 const POST_APPROVAL_INVOICE_STATUSES = [
   "Awaiting Approval", "Pending Approval", "In Review", "Approved", "Rejected", "Posted", "Paid", "Completed",
 ];
 
 function isAttachmentEligibleForPrimary(att: Attachment): boolean {
   return PRIMARY_ELIGIBLE_FILE_TYPES.includes(att.fileType.toUpperCase());
+}
+
+function getFileExtension(fileName: string): string {
+  const idx = fileName.lastIndexOf(".");
+  return idx === -1 ? "" : fileName.slice(idx + 1).toLowerCase();
+}
+
+function getFileBaseName(fileName: string): string {
+  const idx = fileName.lastIndexOf(".");
+  return idx === -1 ? fileName : fileName.slice(0, idx);
+}
+
+function isRiskyExtension(ext: string): boolean {
+  return RISKY_FILE_EXTENSIONS.includes(ext.toLowerCase());
+}
+
+// Auto-dedupe a candidate file name against a list of existing (active) file names, appending " (n)" as needed.
+function dedupeFileName(candidate: string, existingNames: string[]): string {
+  const existing = new Set(existingNames.map(n => n.toLowerCase()));
+  if (!existing.has(candidate.toLowerCase())) return candidate;
+  const ext = getFileExtension(candidate);
+  const base = getFileBaseName(candidate);
+  let n = 1;
+  let attempt = `${base} (${n}).${ext}`;
+  while (existing.has(attempt.toLowerCase())) {
+    n += 1;
+    attempt = `${base} (${n}).${ext}`;
+  }
+  return attempt;
 }
 
 interface SupplierContact {
@@ -1147,17 +1208,17 @@ export default function InvoiceDetail() {
     processingMode: "ai-assisted",
   });
 
-  const attachmentsStorageKey = `alevate_attachments_${invoiceId}`;
+  const attachmentsStorageKey = `alevate_attachments_v2_${invoiceId}`;
   const [attachments, setAttachments] = useState<Attachment[]>(() => {
     try {
       const saved = localStorage.getItem(attachmentsStorageKey);
       if (saved) return JSON.parse(saved);
     } catch {}
     return [
-      { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
-      { id: "2", fileName: "delivery_receipt.pdf", fileType: "PDF", fileSize: 345122, uploadedAt: "2024-01-15 15:10", uploadedBy: "Maria Garcia", isPrimary: false, order: 2 },
-      { id: "3", fileName: "price_justification.docx", fileType: "DOCX", fileSize: 28456, uploadedAt: "2024-01-16 09:15", uploadedBy: "Sarah Johnson", isPrimary: false, order: 3 },
-      { id: "4", fileName: "packing_list.pdf", fileType: "PDF", fileSize: 156789, uploadedAt: "2024-01-15 15:15", uploadedBy: "System", isPrimary: false, order: 4 },
+      { id: "1", invoiceId, fileName: "invoice_acme_jan2024.pdf", fileExtension: "pdf", fileType: "PDF", mimeType: "application/pdf", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", attachmentType: "primary", displayOrder: 1, isDeleted: false },
+      { id: "2", invoiceId, fileName: "delivery_receipt.pdf", fileExtension: "pdf", fileType: "PDF", mimeType: "application/pdf", fileSize: 345122, uploadedAt: "2024-01-15 15:10", uploadedBy: "Maria Garcia", attachmentType: "additional", displayOrder: 2, isDeleted: false },
+      { id: "3", invoiceId, fileName: "price_justification.docx", fileExtension: "docx", fileType: "DOCX", mimeType: MIME_TYPE_BY_EXTENSION.docx, fileSize: 28456, uploadedAt: "2024-01-16 09:15", uploadedBy: "Sarah Johnson", attachmentType: "additional", displayOrder: 3, isDeleted: false },
+      { id: "4", invoiceId, fileName: "packing_list.pdf", fileExtension: "pdf", fileType: "PDF", mimeType: "application/pdf", fileSize: 156789, uploadedAt: "2024-01-15 15:15", uploadedBy: "System", attachmentType: "additional", displayOrder: 4, isDeleted: false },
     ];
   });
 
@@ -1180,19 +1241,60 @@ export default function InvoiceDetail() {
   }, [extraAuditEvents, auditExtraStorageKey]);
 
   const canManagePrimaryAttachment = PRIMARY_ATTACHMENT_ALLOWED_ROLES.includes(currentRole);
+  const isAttachmentReadOnlyRole = ATTACHMENT_READONLY_ROLES.includes(currentRole);
+  const isPostApproval = POST_APPROVAL_INVOICE_STATUSES.includes(invoice.status);
+  const isInvoiceLockedByOther = lockState.state === "locked-by-other";
 
-  const primaryAttachment = attachments.find(a => a.isPrimary);
+  // Single source of truth for whether attachment management (add/rename/delete/reorder/set-primary) is blocked,
+  // and why — used to drive disabled states + tooltips across the Attachments tab.
+  function getAttachmentActionBlockReason(): string | null {
+    if (isAttachmentReadOnlyRole || !canManagePrimaryAttachment) {
+      return "You do not have permission to manage attachments.";
+    }
+    if (isInvoiceLockedByOther) {
+      return "This invoice is locked by another user.";
+    }
+    if (isPostApproval) {
+      return "Attachments cannot be changed after approval has started.";
+    }
+    return null;
+  }
+  const attachmentActionBlockReason = getAttachmentActionBlockReason();
+  const [showAddAttachmentDialog, setShowAddAttachmentDialog] = useState(false);
+  const primaryFileInputRef = useRef<HTMLInputElement>(null);
+  const additionalFileInputRef = useRef<HTMLInputElement>(null);
+
+  const activeAttachments = attachments.filter(a => !a.isDeleted);
+  const primaryAttachment = activeAttachments.find(a => a.attachmentType === "primary");
+
+  function addAuditEvent(event: string) {
+    setExtraAuditEvents(prev => [...prev, {
+      timestamp: new Date().toISOString().slice(0, 19).replace("T", " "),
+      event,
+      user: currentUser.name,
+      color: "text-primary",
+    }]);
+  }
+
+  function nowTimestamp() {
+    return new Date().toISOString().slice(0, 19).replace("T", " ");
+  }
+
+  // Guardrail: an invoice must always have exactly one active primary attachment.
+  useEffect(() => {
+    if (activeAttachments.length > 0 && !activeAttachments.some(a => a.attachmentType === "primary")) {
+      toast({ title: "Invoice must have one primary attachment.", variant: "destructive" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attachments]);
 
   function handleSetPrimaryAttachment(attachmentId: string) {
-    const target = attachments.find(a => a.id === attachmentId);
+    const target = activeAttachments.find(a => a.id === attachmentId);
     if (!target) return;
 
-    if (!canManagePrimaryAttachment) {
-      toast({ title: "Permission denied", description: "Only Admin, AP Manager, or AP Specialist can change the primary attachment.", variant: "destructive" });
-      return;
-    }
-    if (POST_APPROVAL_INVOICE_STATUSES.includes(invoice.status)) {
-      toast({ title: "Action not allowed", description: "The primary attachment cannot be changed once the invoice has been sent for approval.", variant: "destructive" });
+    const blockReason = getAttachmentActionBlockReason();
+    if (blockReason) {
+      toast({ title: "Action not allowed", description: blockReason, variant: "destructive" });
       return;
     }
     if (!isAttachmentEligibleForPrimary(target)) {
@@ -1200,34 +1302,199 @@ export default function InvoiceDetail() {
       return;
     }
 
-    const previous = attachments.find(a => a.isPrimary);
+    const previous = activeAttachments.find(a => a.attachmentType === "primary");
     if (previous?.id === target.id) return;
 
-    setAttachments(prev => prev.map(a => ({ ...a, isPrimary: a.id === attachmentId })));
+    setAttachments(prev => prev.map(a => {
+      if (a.id === target.id) return { ...a, attachmentType: "primary", updatedBy: currentUser.name, updatedAt: nowTimestamp() };
+      if (a.id === previous?.id) return { ...a, attachmentType: "additional", updatedBy: currentUser.name, updatedAt: nowTimestamp() };
+      return a;
+    }));
 
-    setExtraAuditEvents(prev => [...prev, {
-      timestamp: new Date().toISOString().slice(0, 19).replace("T", " "),
-      event: previous
-        ? `Primary attachment changed from ${previous.fileName} to ${target.fileName} by ${currentUser.name}.`
-        : `Primary attachment set to ${target.fileName} by ${currentUser.name}.`,
-      user: currentUser.name,
-      color: "text-primary",
-    }]);
+    addAuditEvent(previous
+      ? `Primary attachment changed from ${previous.fileName} to ${target.fileName} by ${currentUser.name}.`
+      : `Primary attachment set to ${target.fileName} by ${currentUser.name}.`);
 
-    toast({ title: "Primary attachment updated", description: `${target.fileName} is now the primary attachment.` });
+    toast({ title: "Primary attachment updated." });
   }
 
-  function handleDeleteAttachment(attachmentId: string) {
-    const target = attachments.find(a => a.id === attachmentId);
-    if (!target) return;
+  function handleAddAttachmentFiles(files: FileList | null, mode: "primary" | "additional") {
+    if (!files || files.length === 0) return;
 
-    if (target.isPrimary) {
-      toast({ title: "Cannot delete primary attachment", description: "Set another attachment as primary before deleting this file.", variant: "destructive" });
+    const blockReason = getAttachmentActionBlockReason();
+    if (blockReason) {
+      toast({ title: "Action not allowed", description: blockReason, variant: "destructive" });
       return;
     }
 
-    setAttachments(prev => prev.filter(a => a.id !== attachmentId));
-    toast({ title: "Attachment deleted", description: `${target.fileName} has been removed.` });
+    const fileArray = Array.from(files);
+    if (mode === "primary" && fileArray.length > 1) fileArray.length = 1;
+
+    const existingNames = activeAttachments.map(a => a.fileName);
+    const newAttachments: Attachment[] = [];
+    let previousPrimary = activeAttachments.find(a => a.attachmentType === "primary");
+    let addedPrimaryFileName: string | null = null;
+    let successCount = 0;
+
+    fileArray.forEach((file) => {
+      const ext = getFileExtension(file.name);
+
+      if (isRiskyExtension(ext)) {
+        toast({ title: "Upload blocked", description: `${file.name} could not be uploaded because the file type is not supported.`, variant: "destructive" });
+        return;
+      }
+      if (file.size > MAX_ATTACHMENT_FILE_SIZE) {
+        toast({ title: "File too large", description: `${file.name} could not be uploaded because it exceeds the 100 MB file size limit.`, variant: "destructive" });
+        return;
+      }
+
+      if (mode === "primary") {
+        if (!PRIMARY_ELIGIBLE_FILE_TYPES.includes(ext.toUpperCase())) {
+          toast({ title: "Unsupported file type", description: "Only PDF, JPG, JPEG, and PNG files can be used as the primary attachment.", variant: "destructive" });
+          return;
+        }
+      } else {
+        if (!ADDITIONAL_ALLOWED_EXTENSIONS.includes(ext)) {
+          toast({ title: "Upload blocked", description: `${file.name} could not be uploaded because the file type is not supported.`, variant: "destructive" });
+          return;
+        }
+      }
+
+      const dedupedName = dedupeFileName(file.name, [...existingNames, ...newAttachments.map(a => a.fileName)]);
+      const openUrl = URL.createObjectURL(file);
+      const newAttachment: Attachment = {
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        invoiceId,
+        fileName: dedupedName,
+        fileExtension: ext,
+        fileType: ext.toUpperCase(),
+        mimeType: file.type || MIME_TYPE_BY_EXTENSION[ext] || "application/octet-stream",
+        fileSize: file.size,
+        attachmentType: mode === "primary" ? "primary" : "additional",
+        displayOrder: activeAttachments.length + newAttachments.length + 1,
+        uploadedBy: currentUser.name,
+        uploadedAt: nowTimestamp(),
+        isDeleted: false,
+        downloadUrl: openUrl,
+        openUrl,
+      };
+      newAttachments.push(newAttachment);
+      successCount += 1;
+      if (mode === "primary") addedPrimaryFileName = dedupedName;
+    });
+
+    if (newAttachments.length === 0) return;
+
+    setAttachments(prev => {
+      let next = prev;
+      if (mode === "primary" && previousPrimary) {
+        next = next.map(a => a.id === previousPrimary!.id ? { ...a, attachmentType: "additional", updatedBy: currentUser.name, updatedAt: nowTimestamp() } : a);
+      }
+      return [...next, ...newAttachments];
+    });
+
+    newAttachments.forEach(a => addAuditEvent(`Attachment added: ${a.fileName} (${a.attachmentType}) by ${currentUser.name}.`));
+
+    if (mode === "primary" && addedPrimaryFileName) {
+      if (previousPrimary) {
+        addAuditEvent(`Primary attachment changed from ${previousPrimary.fileName} to ${addedPrimaryFileName} by ${currentUser.name}.`);
+      }
+      toast({ title: "Primary attachment updated." });
+    } else if (successCount > 0) {
+      toast({ title: successCount === 1 ? "Attachment added." : `${successCount} attachments added.` });
+    }
+  }
+
+  function handleRenameAttachment(attachmentId: string, newBaseName: string) {
+    const target = activeAttachments.find(a => a.id === attachmentId);
+    if (!target) return false;
+
+    const blockReason = getAttachmentActionBlockReason();
+    if (blockReason) {
+      toast({ title: "Action not allowed", description: blockReason, variant: "destructive" });
+      return false;
+    }
+
+    const trimmed = newBaseName.trim();
+    if (!trimmed) {
+      toast({ title: "Invalid file name", description: "File name cannot be empty.", variant: "destructive" });
+      return false;
+    }
+    if (INVALID_FILENAME_CHARS_REGEX.test(trimmed)) {
+      toast({ title: "Invalid file name", description: 'File name cannot contain: / \\ : * ? " < > |', variant: "destructive" });
+      return false;
+    }
+
+    const candidateName = `${trimmed}.${target.fileExtension}`;
+    const otherNames = activeAttachments.filter(a => a.id !== attachmentId).map(a => a.fileName);
+    const finalName = dedupeFileName(candidateName, otherNames);
+
+    if (finalName === target.fileName) return true;
+
+    setAttachments(prev => prev.map(a => a.id === attachmentId
+      ? { ...a, fileName: finalName, updatedBy: currentUser.name, updatedAt: nowTimestamp() }
+      : a));
+
+    addAuditEvent(`Attachment renamed from ${target.fileName} to ${finalName} by ${currentUser.name}.`);
+    toast({ title: "Attachment renamed." });
+    return true;
+  }
+
+  function handleReorderAdditionalAttachments(reorderedAdditional: Attachment[]) {
+    const blockReason = getAttachmentActionBlockReason();
+    if (blockReason) {
+      toast({ title: "Action not allowed", description: blockReason, variant: "destructive" });
+      return;
+    }
+    setAttachments(prev => {
+      const orderMap = new Map(reorderedAdditional.map((a, i) => [a.id, i + 2]));
+      return prev.map(a => orderMap.has(a.id) ? { ...a, displayOrder: orderMap.get(a.id)! } : a);
+    });
+    addAuditEvent(`Attachment order updated by ${currentUser.name}.`);
+    toast({ title: "Attachment order updated." });
+  }
+
+  function handleDeleteAttachment(attachmentId: string) {
+    const target = activeAttachments.find(a => a.id === attachmentId);
+    if (!target) return;
+
+    if (target.attachmentType === "primary") {
+      toast({ title: "Cannot delete primary attachment", description: "Set another attachment as primary before deleting this file.", variant: "destructive" });
+      return;
+    }
+    const blockReason = getAttachmentActionBlockReason();
+    if (blockReason) {
+      toast({ title: "Action not allowed", description: blockReason, variant: "destructive" });
+      return;
+    }
+
+    setAttachments(prev => prev.map(a => a.id === attachmentId
+      ? { ...a, isDeleted: true, deletedBy: currentUser.name, deletedAt: nowTimestamp() }
+      : a));
+
+    addAuditEvent(`Attachment deleted: ${target.fileName} by ${currentUser.name}.`);
+    toast({ title: "Attachment deleted." });
+  }
+
+  function handleOpenAttachment(att: Attachment) {
+    if (att.openUrl) {
+      window.open(att.openUrl, "_blank", "noopener,noreferrer");
+    } else {
+      toast({ title: "Preview not available", description: "This sample attachment does not have a real file to open." });
+    }
+  }
+
+  function handleDownloadAttachment(att: Attachment) {
+    if (att.downloadUrl) {
+      const link = document.createElement("a");
+      link.href = att.downloadUrl;
+      link.download = att.fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } else {
+      toast({ title: "Download not available", description: "This sample attachment does not have a real file to download." });
+    }
   }
 
   const supplierContacts: SupplierContact[] = [
@@ -1854,7 +2121,12 @@ export default function InvoiceDetail() {
                 <div className="p-6">
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                    attachments={attachments} onReorderAttachments={setAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment} canManagePrimaryAttachment={canManagePrimaryAttachment} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                    attachments={attachments} onReorderAdditionalAttachments={handleReorderAdditionalAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment}
+                    onAddAttachmentFiles={handleAddAttachmentFiles} onRenameAttachment={handleRenameAttachment} onOpenAttachment={handleOpenAttachment} onDownloadAttachment={handleDownloadAttachment}
+                    canManagePrimaryAttachment={canManagePrimaryAttachment} attachmentActionBlockReason={attachmentActionBlockReason}
+                    showAddAttachmentDialog={showAddAttachmentDialog} setShowAddAttachmentDialog={setShowAddAttachmentDialog}
+                    primaryFileInputRef={primaryFileInputRef} additionalFileInputRef={additionalFileInputRef}
+                    supplierContacts={supplierContacts} approvalChain={approvalChain}
                     comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
@@ -1895,7 +2167,12 @@ export default function InvoiceDetail() {
               <div className="p-6">
                 <InvoiceContent
                   invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                  attachments={attachments} onReorderAttachments={setAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment} canManagePrimaryAttachment={canManagePrimaryAttachment} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                  attachments={attachments} onReorderAdditionalAttachments={handleReorderAdditionalAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment}
+                    onAddAttachmentFiles={handleAddAttachmentFiles} onRenameAttachment={handleRenameAttachment} onOpenAttachment={handleOpenAttachment} onDownloadAttachment={handleDownloadAttachment}
+                    canManagePrimaryAttachment={canManagePrimaryAttachment} attachmentActionBlockReason={attachmentActionBlockReason}
+                    showAddAttachmentDialog={showAddAttachmentDialog} setShowAddAttachmentDialog={setShowAddAttachmentDialog}
+                    primaryFileInputRef={primaryFileInputRef} additionalFileInputRef={additionalFileInputRef}
+                    supplierContacts={supplierContacts} approvalChain={approvalChain}
                   comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
@@ -2541,10 +2818,19 @@ interface InvoiceContentProps {
   lineFilter: "all" | "po" | "non-po";
   setLineFilter: (filter: "all" | "po" | "non-po") => void;
   attachments: Attachment[];
-  onReorderAttachments: (attachments: Attachment[]) => void;
+  onReorderAdditionalAttachments: (reordered: Attachment[]) => void;
   onSetPrimaryAttachment: (attachmentId: string) => void;
   onDeleteAttachment: (attachmentId: string) => void;
+  onAddAttachmentFiles: (files: FileList | null, mode: "primary" | "additional") => void;
+  onRenameAttachment: (attachmentId: string, newBaseName: string) => boolean;
+  onOpenAttachment: (att: Attachment) => void;
+  onDownloadAttachment: (att: Attachment) => void;
   canManagePrimaryAttachment: boolean;
+  attachmentActionBlockReason: string | null;
+  showAddAttachmentDialog: boolean;
+  setShowAddAttachmentDialog: (show: boolean) => void;
+  primaryFileInputRef: React.RefObject<HTMLInputElement>;
+  additionalFileInputRef: React.RefObject<HTMLInputElement>;
   supplierContacts: SupplierContact[];
   approvalChain: ApprovalChain;
   comments: Comment[];
@@ -2953,7 +3239,9 @@ function PipelineProgress({
 }
 
 function InvoiceContent({
-  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, onSetPrimaryAttachment, onDeleteAttachment, canManagePrimaryAttachment, supplierContacts, approvalChain,
+  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAdditionalAttachments, onSetPrimaryAttachment, onDeleteAttachment,
+  onAddAttachmentFiles, onRenameAttachment, onOpenAttachment, onDownloadAttachment, canManagePrimaryAttachment, attachmentActionBlockReason,
+  showAddAttachmentDialog, setShowAddAttachmentDialog, primaryFileInputRef, additionalFileInputRef, supplierContacts, approvalChain,
   comments, onAddComment, onAddReply, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
   auditViewMode, setAuditViewMode, invoiceJourney,
@@ -2975,8 +3263,21 @@ function InvoiceContent({
   
   const [expandedLineIds, setExpandedLineIds] = useState<string[]>([]);
   const [reorderMode, setReorderMode] = useState(false);
+  const [renamingAttachmentId, setRenamingAttachmentId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [confirmDeleteAttachmentId, setConfirmDeleteAttachmentId] = useState<string | null>(null);
+  const [addAttachmentMode, setAddAttachmentMode] = useState<"choose" | null>(null);
   const dragIdRef = useRef<string | null>(null);
   const dragOverIdRef = useRef<string | null>(null);
+
+  const activeAttachmentsList = attachments.filter(a => !a.isDeleted);
+  const primaryAttachmentInTab = activeAttachmentsList.find(a => a.attachmentType === "primary");
+  const additionalAttachments = activeAttachmentsList
+    .filter(a => a.attachmentType === "additional")
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const sortedAttachmentsForDisplay = primaryAttachmentInTab
+    ? [primaryAttachmentInTab, ...additionalAttachments]
+    : additionalAttachments;
 
   const handleDragStart = (id: string) => { dragIdRef.current = id; };
   const handleDragOver = (e: React.DragEvent, id: string) => {
@@ -2987,13 +3288,14 @@ function InvoiceContent({
     const fromId = dragIdRef.current;
     const toId = dragOverIdRef.current;
     if (!fromId || !toId || fromId === toId) return;
-    const sorted = [...attachments].sort((a, b) => a.order - b.order);
+    const sorted = [...additionalAttachments];
     const fromIdx = sorted.findIndex(a => a.id === fromId);
     const toIdx = sorted.findIndex(a => a.id === toId);
+    if (fromIdx === -1 || toIdx === -1) return;
     const reordered = [...sorted];
     const [moved] = reordered.splice(fromIdx, 1);
     reordered.splice(toIdx, 0, moved);
-    onReorderAttachments(reordered.map((a, i) => ({ ...a, order: i + 1 })));
+    onReorderAdditionalAttachments(reordered);
     dragIdRef.current = null;
     dragOverIdRef.current = null;
   };
@@ -4202,76 +4504,163 @@ function InvoiceContent({
 
           {activeTab === "attachments" && (
             <div className="space-y-4">
+              <input
+                ref={primaryFileInputRef}
+                type="file"
+                className="hidden"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => { onAddAttachmentFiles(e.target.files, "primary"); e.target.value = ""; }}
+                data-testid="input-add-primary-attachment"
+              />
+              <input
+                ref={additionalFileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                accept={ADDITIONAL_ALLOWED_EXTENSIONS.map(ext => `.${ext}`).join(",")}
+                onChange={(e) => { onAddAttachmentFiles(e.target.files, "additional"); e.target.value = ""; }}
+                data-testid="input-add-additional-attachment"
+              />
               <Card data-testid="card-attachments" id="section-attachments" style={{ scrollMarginTop: "140px" }}>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base font-medium">Attachments ({attachments.length})</CardTitle>
+                    <CardTitle className="text-base font-medium">Attachments ({activeAttachmentsList.length})</CardTitle>
                     <div className="flex gap-2">
-                      <Button
-                        variant={reorderMode ? "default" : "ghost"}
-                        size="sm"
-                        data-testid="button-reorder-attachments"
-                        onClick={() => setReorderMode(m => !m)}
-                      >
-                        <ArrowUpDown className="h-4 w-4 mr-1" />
-                        {reorderMode ? "Done" : "Reorder"}
-                      </Button>
-                      <Button variant="ghost" size="sm" data-testid="button-add-attachment">
-                        <Plus className="h-4 w-4 mr-1" />Add
-                      </Button>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span tabIndex={attachmentActionBlockReason ? 0 : -1}>
+                            <Button
+                              variant={reorderMode ? "default" : "ghost"}
+                              size="sm"
+                              data-testid="button-reorder-attachments"
+                              disabled={!!attachmentActionBlockReason || additionalAttachments.length < 2}
+                              onClick={() => setReorderMode(m => !m)}
+                            >
+                              <ArrowUpDown className="h-4 w-4 mr-1" />
+                              {reorderMode ? "Done" : "Reorder"}
+                            </Button>
+                          </span>
+                        </TooltipTrigger>
+                        {attachmentActionBlockReason && <TooltipContent>{attachmentActionBlockReason}</TooltipContent>}
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span tabIndex={attachmentActionBlockReason ? 0 : -1}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={!!attachmentActionBlockReason}
+                              onClick={() => setShowAddAttachmentDialog(true)}
+                              data-testid="button-add-attachment"
+                            >
+                              <Plus className="h-4 w-4 mr-1" />Add
+                            </Button>
+                          </span>
+                        </TooltipTrigger>
+                        {attachmentActionBlockReason && <TooltipContent>{attachmentActionBlockReason}</TooltipContent>}
+                      </Tooltip>
                     </div>
                   </div>
                   {reorderMode && (
-                    <p className="text-xs text-muted-foreground mt-1">Drag the handle to reorder attachments. Click "Done" when finished.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Drag the handle to reorder additional attachments. The primary attachment always stays pinned at the top. Click "Done" when finished.</p>
                   )}
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  {[...attachments].sort((a, b) => a.order - b.order).map((att) => (
+                  {sortedAttachmentsForDisplay.map((att) => {
+                    const isPrimary = att.attachmentType === "primary";
+                    const isDraggable = reorderMode && !isPrimary;
+                    const isRenaming = renamingAttachmentId === att.id;
+                    const isConfirmingDelete = confirmDeleteAttachmentId === att.id;
+                    return (
                     <div
                       key={att.id}
-                      draggable={reorderMode}
-                      onDragStart={reorderMode ? () => handleDragStart(att.id) : undefined}
-                      onDragOver={reorderMode ? (e) => handleDragOver(e, att.id) : undefined}
-                      onDrop={reorderMode ? handleDrop : undefined}
-                      onDragEnd={reorderMode ? handleDragEnd : undefined}
-                      className={`flex items-center justify-between p-3 rounded-md border transition-colors ${att.isPrimary ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'} ${reorderMode ? 'cursor-default' : ''}`}
+                      draggable={isDraggable}
+                      onDragStart={isDraggable ? () => handleDragStart(att.id) : undefined}
+                      onDragOver={isDraggable ? (e) => handleDragOver(e, att.id) : undefined}
+                      onDrop={isDraggable ? handleDrop : undefined}
+                      onDragEnd={isDraggable ? handleDragEnd : undefined}
+                      className={`flex items-center justify-between p-3 rounded-md border transition-colors gap-2 flex-wrap ${isPrimary ? 'bg-primary/5 border-primary/20' : 'bg-muted/30'} ${reorderMode ? 'cursor-default' : ''}`}
                       data-testid={`attachment-${att.id}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`text-muted-foreground transition-colors ${reorderMode ? 'cursor-grab active:cursor-grabbing text-foreground' : 'cursor-default opacity-30'}`}
-                          data-testid={`drag-handle-${att.id}`}
-                        >
-                          <GripVertical className="h-4 w-4" />
-                        </div>
-                        <div className={`p-2 rounded ${att.isPrimary ? 'bg-primary/10' : 'bg-muted'}`}>
+                      <div className="flex items-center gap-3 min-w-0">
+                        {reorderMode && (
+                          <div
+                            className={`text-muted-foreground transition-colors ${isDraggable ? 'cursor-grab active:cursor-grabbing text-foreground' : 'cursor-default opacity-30'}`}
+                            data-testid={`drag-handle-${att.id}`}
+                          >
+                            <GripVertical className="h-4 w-4" />
+                          </div>
+                        )}
+                        <div className={`p-2 rounded ${isPrimary ? 'bg-primary/10' : 'bg-muted'}`}>
                           <Paperclip className="h-4 w-4" />
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium">{att.fileName}</span>
-                            {att.isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
-                          </div>
+                        <div className="min-w-0">
+                          {isRenaming ? (
+                            <div className="flex items-center gap-1.5">
+                              <Input
+                                autoFocus
+                                value={renameValue}
+                                onChange={(e) => setRenameValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    if (onRenameAttachment(att.id, renameValue)) setRenamingAttachmentId(null);
+                                  } else if (e.key === "Escape") {
+                                    setRenamingAttachmentId(null);
+                                  }
+                                }}
+                                className="h-8 w-48"
+                                data-testid={`input-rename-${att.id}`}
+                              />
+                              <span className="text-sm text-muted-foreground">.{att.fileExtension}</span>
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { if (onRenameAttachment(att.id, renameValue)) setRenamingAttachmentId(null); }} data-testid={`button-save-rename-${att.id}`}>
+                                <Check className="h-4 w-4" />
+                              </Button>
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setRenamingAttachmentId(null)} data-testid={`button-cancel-rename-${att.id}`}>
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-medium truncate" data-testid={`text-filename-${att.id}`}>{att.fileName}</span>
+                              {isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
+                            </div>
+                          )}
                           <div className="text-xs text-muted-foreground">{formatFileSize(att.fileSize)} • {att.uploadedBy} • {att.uploadedAt}</div>
                         </div>
                       </div>
-                      {!reorderMode && (
+                      {isConfirmingDelete ? (
+                        <div className="flex items-center gap-2 text-sm" data-testid={`confirm-delete-${att.id}`}>
+                          <span className="text-muted-foreground">Delete this attachment?</span>
+                          <Button size="sm" variant="destructive" onClick={() => { onDeleteAttachment(att.id); setConfirmDeleteAttachmentId(null); }} data-testid={`button-confirm-delete-${att.id}`}>
+                            Delete
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setConfirmDeleteAttachmentId(null)} data-testid={`button-cancel-delete-${att.id}`}>
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : !reorderMode && !isRenaming ? (
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onOpenAttachment(att)} data-testid={`button-view-${att.id}`}><ExternalLink className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onDownloadAttachment(att)} data-testid={`button-download-${att.id}`}><Download className="h-4 w-4" /></Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-menu-${att.id}`}><MoreHorizontal className="h-4 w-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              {!att.isPrimary && isAttachmentEligibleForPrimary(att) && canManagePrimaryAttachment && !POST_APPROVAL_INVOICE_STATUSES.includes(invoice.status) && (
+                              {!isPrimary && isAttachmentEligibleForPrimary(att) && !attachmentActionBlockReason && (
                                 <DropdownMenuItem onClick={() => onSetPrimaryAttachment(att.id)} data-testid={`menu-item-set-primary-${att.id}`}>
                                   Set as Primary
                                 </DropdownMenuItem>
                               )}
-                              <DropdownMenuItem>Rename</DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!!attachmentActionBlockReason}
+                                onClick={() => { setRenamingAttachmentId(att.id); setRenameValue(getFileBaseName(att.fileName)); }}
+                                data-testid={`menu-item-rename-${att.id}`}
+                              >
+                                Rename
+                              </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              {att.isPrimary ? (
+                              {isPrimary ? (
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <div>
@@ -4292,7 +4681,8 @@ function InvoiceContent({
                               ) : (
                                 <DropdownMenuItem
                                   className="text-destructive"
-                                  onClick={() => onDeleteAttachment(att.id)}
+                                  disabled={!!attachmentActionBlockReason}
+                                  onClick={() => setConfirmDeleteAttachmentId(att.id)}
                                   data-testid={`menu-item-delete-${att.id}`}
                                 >
                                   Delete
@@ -4301,16 +4691,45 @@ function InvoiceContent({
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>
-                      )}
-                      {reorderMode && (
-                        <span className="text-xs text-muted-foreground pr-1">#{att.order}</span>
-                      )}
+                      ) : reorderMode && !isPrimary ? (
+                        <span className="text-xs text-muted-foreground pr-1">#{att.displayOrder}</span>
+                      ) : null}
                     </div>
-                  ))}
+                    );
+                  })}
                 </CardContent>
               </Card>
             </div>
           )}
+
+          <Dialog open={showAddAttachmentDialog} onOpenChange={setShowAddAttachmentDialog}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add Attachment</DialogTitle>
+                <DialogDescription>Choose whether this file should become the invoice's primary document, or be added as an additional attachment.</DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-1 gap-3 py-2">
+                <button
+                  type="button"
+                  className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
+                  onClick={() => { setShowAddAttachmentDialog(false); primaryFileInputRef.current?.click(); }}
+                  data-testid="button-choose-primary-attachment"
+                >
+                  <div className="font-medium text-sm">Primary attachment</div>
+                  <div className="text-xs text-muted-foreground mt-1">Replaces the current primary document shown in the document viewer. PDF, JPG, JPEG, or PNG only.</div>
+                </button>
+                <button
+                  type="button"
+                  className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
+                  onClick={() => { setShowAddAttachmentDialog(false); additionalFileInputRef.current?.click(); }}
+                  data-testid="button-choose-additional-attachment"
+                >
+                  <div className="font-medium text-sm">Additional attachment</div>
+                  <div className="text-xs text-muted-foreground mt-1">Supporting documents such as receipts, justifications, or correspondence. Multiple files allowed.</div>
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
 
           {activeTab === "contacts" && (
             <div className="space-y-4">

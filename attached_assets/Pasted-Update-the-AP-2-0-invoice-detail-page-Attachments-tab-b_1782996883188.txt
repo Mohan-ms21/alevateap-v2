@@ -1,0 +1,413 @@
+Update the AP 2.0 invoice detail page Attachments tab based on the following requirements.
+
+Context:
+The Attachments tab already exists on the invoice detail page. The list currently shows attachments, a Primary badge, Open, Download, and a 3-dot menu. The page also has a View Document / Hide Document feature that is common across all invoice detail tabs and displays the current primary attachment.
+
+Goal:
+Enhance the Attachments tab so users can add either a Primary attachment or Additional attachments, rename files safely, maintain primary attachment rules, and display the primary attachment consistently at the top of the list.
+
+Functional requirements:
+
+1. Add attachment dialog
+
+When the user clicks the Add button in the Attachments tab, do not immediately open the file picker.
+
+Instead, open a small dialog/modal titled:
+Add attachment
+
+The dialog must show two selectable options:
+
+Option 1:
+Primary attachment
+
+Description:
+Use this for the main invoice document shown in View Document.
+
+Option 2:
+Additional attachment
+
+Description:
+Use this for supporting files such as delivery notes, emails, spreadsheets, XML files, or other backup documents.
+
+Each option should be displayed as a clickable card or button.
+
+2. Primary attachment upload behavior
+
+When the user clicks Primary attachment:
+
+Launch the file picker.
+
+Allow only the following file types:
+.pdf
+.jpg
+.jpeg
+.png
+
+Do not allow .tif or .tiff as primary attachment.
+
+Only one primary attachment can exist at a time.
+
+If the invoice already has a primary attachment and the user uploads a new primary attachment:
+- add the new file as the primary attachment
+- automatically change the previous primary attachment to an additional attachment
+- update the UI immediately
+- show a toast message:
+"Primary attachment updated."
+
+If the uploaded file type is not allowed for primary attachment, block the upload and show a toast:
+"Only PDF, JPG, JPEG, and PNG files can be used as the primary attachment."
+
+3. Additional attachment upload behavior
+
+When the user clicks Additional attachment:
+
+Launch the file picker.
+
+Allow multi-select upload.
+
+Support the following file extensions:
+.pdf
+.doc
+.docx
+.msg
+.eml
+.xml
+.ubl
+.jpg
+.jpeg
+.png
+.tif
+.tiff
+.csv
+.xls
+.xlsx
+.zip
+.json
+.txt
+
+Additional attachments cannot be marked as primary unless their file type is eligible for primary attachment.
+
+If one or more selected files are unsupported, upload the valid files and show toast errors for the invalid files.
+
+Example toast:
+"invoice.exe could not be uploaded because the file type is not supported."
+
+4. File size validation
+
+Each uploaded attachment must have a maximum file size of 100 MB.
+
+If a file exceeds 100 MB, block that file and show a toast:
+"[filename] could not be uploaded because it exceeds the 100 MB file size limit."
+
+If multiple files are uploaded, one failed file must not block other valid files.
+
+5. Attachment type flag
+
+Each attachment must store an attachment type flag in local state/mock backend state.
+
+Supported values:
+primary
+additional
+
+The attachment type must control:
+- which file is shown by View Document
+- which file gets the Primary badge
+- whether Delete is allowed
+- whether Set as Primary is shown in the 3-dot menu
+
+This flag is important because it will later be used when invoice attachments are posted to ERP.
+
+6. Primary attachment display order
+
+Always show the primary attachment at the top of the attachment list.
+
+Show all additional attachments below the primary attachment.
+
+The Primary badge should be displayed next to the primary attachment filename.
+
+Additional attachments should not show a Primary badge.
+
+The attachment count badge should include all active attachments.
+
+7. Set as Primary action
+
+In the 3-dot menu for each attachment:
+
+Show Set as Primary only for additional attachments that are eligible to become primary.
+
+Eligible primary file types:
+.pdf
+.jpg
+.jpeg
+.png
+
+Hide Set as Primary for:
+- the current primary attachment
+- unsupported primary file types such as .docx, .xlsx, .xml, .zip, .msg, .eml, .csv, .txt, .json, .tif, .tiff
+
+When the user clicks Set as Primary:
+- update the selected attachment type to primary
+- update the previous primary attachment type to additional
+- move the new primary attachment to the top of the list
+- update the View Document panel to display the new primary attachment
+- show toast:
+"Primary attachment updated."
+
+8. Delete behavior
+
+The primary attachment cannot be deleted.
+
+For the current primary attachment:
+- keep the Delete action visible but disabled
+- show tooltip:
+"Set another attachment as primary before deleting this file."
+
+For additional attachments:
+- Delete is enabled
+
+When the user clicks Delete for an additional attachment:
+- show inline confirmation, not a modal popup
+- the inline confirmation should appear in the same row/menu area
+- message:
+"Delete this attachment?"
+- actions:
+Delete
+Cancel
+
+When confirmed:
+- soft-delete the attachment from the active list
+- remove it from the UI
+- update the attachment count
+- show toast:
+"Attachment deleted."
+
+Do not physically remove the record from mock backend state. Mark it as deleted using deletedAt and deletedBy fields.
+
+9. Rename behavior
+
+Implement the Rename action from the 3-dot menu.
+
+When the user clicks Rename:
+- show an inline rename input for that attachment row
+- prefill only the base filename without the extension
+- keep the extension visible but not editable
+
+Example:
+For file invoice_acme_jan2024.pdf:
+Editable input value: invoice_acme_jan2024
+Fixed extension text: .pdf
+
+User must not be able to change the extension.
+
+Show Save and Cancel actions inline.
+
+Validation:
+- filename cannot be empty
+- filename cannot contain unsupported characters: / \ : * ? " < > |
+- filename must keep the original extension
+- if the new display filename already exists on the invoice, auto-adjust it by appending a number
+
+Example:
+invoice.pdf already exists
+User renames another file to invoice.pdf
+System saves it as invoice (1).pdf
+
+After successful rename:
+- update the row display name
+- show toast:
+"Attachment renamed."
+
+10. Open behavior
+
+Open icon should be available for all active attachments.
+
+When clicked:
+- open the attachment in a new browser tab
+- let the browser handle preview/download behavior based on file type
+- do not build a custom viewer for non-primary attachments
+
+11. Download behavior
+
+Download icon should be available for all active attachments.
+
+When clicked:
+- download the selected file
+
+12. View Document behavior
+
+The View Document / Hide Document button is common across all invoice detail tabs.
+
+When opened:
+- display the current primary attachment
+- show the primary attachment filename and Primary badge
+- do not create a custom toolbar if the browser/PDF viewer already provides controls
+- do not build a separate refresh button
+
+If the primary attachment changes while View Document is open:
+- update the displayed document to the new primary attachment
+
+13. Reorder behavior
+
+Keep the Reorder option in the Attachments tab.
+
+Reorder should apply only to additional attachments.
+
+The primary attachment must always remain at the top.
+
+When users reorder additional attachments:
+- persist the new order in local/mock backend state
+- keep the primary attachment fixed at the top
+- show toast:
+"Attachment order updated."
+
+14. Lock and read-only behavior
+
+If the invoice is locked by another user, as shown in the header:
+- disable Add
+- disable Rename
+- disable Delete
+- disable Set as Primary
+- disable Reorder
+- keep Open and Download enabled
+
+Show tooltip on disabled actions:
+"This invoice is locked by another user."
+
+15. Approval state behavior
+
+Attachment management is allowed only before the invoice approval process starts.
+
+When the invoice is still in AP review / before approval:
+- AP Specialist, AP Manager, and Admin can add, rename, delete additional attachments, reorder, and set eligible attachments as primary
+
+Once approval starts:
+- make attachment management read-only
+- disable Add, Rename, Delete, Reorder, and Set as Primary
+- keep Open and Download enabled
+
+Show tooltip on disabled actions:
+"Attachments cannot be changed after approval has started."
+
+16. Role behavior
+
+For the prototype, simulate role-based behavior using the existing Viewing as role switcher.
+
+AP Specialist:
+- can manage attachments before approval starts
+
+AP Manager:
+- can manage attachments before approval starts
+
+Admin:
+- can manage attachments before approval starts
+
+Approver:
+- can view, open, and download attachments only
+
+Buyer:
+- can view, open, and download attachments only
+
+Requisitioner:
+- can view, open, and download attachments only
+
+MDM Specialist:
+- can view, open, and download attachments only
+
+For read-only roles:
+- disable Add, Rename, Delete, Reorder, and Set as Primary
+- show tooltip:
+"You do not have permission to manage attachments."
+
+17. Invoice creation guardrail
+
+Add mock validation logic so an invoice cannot exist without one primary attachment.
+
+For prototype purposes:
+- ensure the sample invoice always has exactly one primary attachment
+- if all attachment data is modified in a way that leaves no primary attachment, show an error state:
+"Invoice must have one primary attachment."
+
+Do not allow save/update actions that result in zero primary attachments.
+
+18. File metadata to maintain
+
+Each attachment object in local/mock backend state should include:
+
+id
+invoiceId
+fileName
+fileExtension
+mimeType
+fileSize
+attachmentType: primary or additional
+displayOrder
+uploadedBy
+uploadedAt
+updatedBy
+updatedAt
+deletedBy
+deletedAt
+isDeleted
+downloadUrl or mock file URL
+openUrl or mock file URL
+
+Do not implement ERP transfer in this scope.
+
+19. Audit mock behavior
+
+Add a mock audit entry in local/mock backend state for these actions:
+- attachment added
+- attachment renamed
+- attachment deleted
+- attachment set as primary
+- attachment reordered
+
+Each audit entry should include:
+action
+invoiceId
+attachmentId
+oldValue where relevant
+newValue where relevant
+actor
+timestamp
+
+No audit UI is required unless an audit/history area already exists.
+
+20. Security expectation
+
+Validate both file extension and MIME/content type where possible in the prototype.
+
+Do not rely only on the filename.
+
+Do not allow risky executable/script file types such as:
+.exe
+.bat
+.cmd
+.js
+.vbs
+.ps1
+.html
+.svg
+.xlsm
+.docm
+
+21. Toast behavior
+
+Use toast messages for upload, validation, rename, delete, primary update, and reorder outcomes.
+
+Do not use blocking popups for validation errors.
+
+22. UI alignment
+
+Keep the current visual style from the existing Replit mockup.
+
+Use the same Primary badge style already shown in the screenshots.
+
+Keep the 3-dot menu structure:
+Set as Primary
+Rename
+Delete
+
+But apply show/hide/disabled behavior based on the rules above.
+
+The final behavior should feel like a production AP attachment management experience, not only a static mockup.
