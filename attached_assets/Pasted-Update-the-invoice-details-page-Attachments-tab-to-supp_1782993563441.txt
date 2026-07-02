@@ -1,0 +1,134 @@
+Update the invoice details page > Attachments tab to support setting one attachment as the primary attachment.
+Context
+The invoice details page has multiple tabs. One tab is “Attachments”. In this tab, users can see a list of attached files, including one file currently marked with a “Primary” badge.
+Each attachment row already has a 3-dot menu with actions such as:
+Rename
+Delete
+Add a new action called:
+Set as primary
+This action should allow the user to make another attachment the primary attachment for the invoice.
+Required UI changes
+1.	Add “Set as primary” in the 3-dot menu of each attachment row before the Delete option. 
+2.	Do not show “Set as primary” for the attachment that is already primary. 
+3.	Show “Set as primary” only for eligible files. 
+Eligible file types are:
+PDF
+JPG
+JPEG
+PNG
+Other image file types already supported by the prototype, if any
+4.	Do not show “Set as primary” for unsupported file types such as DOCX, XLSX, ZIP, TXT, XML, CSV, etc. 
+5.	When a user selects “Set as primary”: 
+The selected attachment should get the “Primary” badge.
+The previous primary attachment should lose the “Primary” badge.
+There must never be more than one attachment with the “Primary” badge.
+6.	After setting a new primary attachment, the document preview panel on the left side should automatically switch to the newly selected primary attachment. 
+7.	If the newly selected primary attachment is previewable, show it in the document preview. 
+8.	If the newly selected primary attachment is technically supported as primary but cannot be previewed for any reason, show the existing fallback/non-previewable document state. 
+Business rules
+1.	Only one primary attachment is allowed per invoice at any point in time. 
+2.	The primary attachment must be persisted in the backend/data state, not only changed in the UI. 
+3.	The invoice attachment data model should include a clear field to identify the primary attachment. 
+Recommended approach:
+Add or reuse a field like:
+isPrimary: true/false
+or
+primaryAttachmentId on the invoice header/object
+Use whichever pattern best fits the current prototype structure, but the backend/state must have one source of truth.
+4.	When setting a new primary attachment, update the backend/state so that: 
+The selected attachment becomes primary.
+All other attachments for the same invoice become non-primary.
+5.	The “Set as primary” action should only be available to Admin, AP Manager, and AP Specialist before the invoice is sent for approval.
+Approver, Buyer, Requisitioner, and MDM Specialist must not be able to set an attachment as primary. If any restricted role somehow triggers the action directly through state/API logic, block it and return a permission error. 
+For this prototype, allow the action only for invoices in a pre-approval state.
+Do not allow changing the primary attachment once the invoice has been sent for approval or is already in approval/review/posting/completed states.
+6.	If the user does not have permission to change attachments, the “Set as primary” option should not be available. 
+Allowed roles:
+Admin
+AP Manager
+AP Specialist
+
+Not allowed:
+Approver
+Buyer
+Requisitioner
+MDM Specialist
+
+Any other role that should not modify invoice documents
+7.	If a restricted user somehow triggers the action directly through state/API logic, block it and return a permission error. 
+8.	The primary attachment cannot be deleted while it is primary. 
+When the user opens the 3-dot menu for the primary attachment, the Delete option should either be hidden or disabled.
+Preferred behavior:
+Keep Delete visible but disabled.
+Show tooltip or helper text:
+“Set another attachment as primary before deleting this file.”
+9.	If delete is triggered directly through state/API logic for a primary attachment, block the deletion and return a validation error. 
+Validation message:
+“Primary attachment cannot be deleted. Set another attachment as primary before deleting this file.”
+10.	The system should always ensure the invoice has one primary attachment if eligible attachments exist. 
+If there are no eligible PDF/image attachments, then no primary attachment should be set.
+Audit trail requirement
+When the primary attachment is changed, create an audit trail entry.
+Audit trail entry should include:
+Action type: Primary attachment changed
+Previous primary attachment filename
+New primary attachment filename
+User who performed the action
+Timestamp
+Example audit message:
+“Primary attachment changed from invoice_acme_jan2024.pdf to delivery_receipt.pdf by Maria Garcia.”
+If there was no previous primary attachment, use:
+“Primary attachment set to delivery_receipt.pdf by Maria Garcia.”
+Backend/state behavior
+1.	Persist the primary attachment change in the invoice data. 
+2.	The change should remain visible after: 
+Switching tabs
+Refreshing/reloading the invoice detail page
+Navigating away and returning to the invoice
+3.	The primary attachment should be used as the main document for the invoice preview. 
+4.	The primary attachment should remain part of the invoice attachment list and should not be duplicated. 
+5.	The “Primary” badge should be rendered based on the persisted primary attachment state, not based on row position. 
+6.	Do not assume the first attachment is always primary once the user manually changes it. 
+Interaction behavior
+1.	User opens the Attachments tab. 
+2.	User clicks the 3-dot menu for an eligible non-primary attachment. 
+3.	User sees “Set as primary”. 
+4.	User clicks “Set as primary”. 
+5.	System updates the selected attachment as primary. 
+6.	System removes the Primary badge from the old primary attachment. 
+7.	System shows the Primary badge on the selected attachment. 
+8.	System updates the document preview panel to show the new primary attachment. 
+9.	System creates an audit trail entry. 
+10.	System persists the change. 
+Acceptance checks
+1.	“Set as primary” appears in the 3-dot menu only for eligible non-primary PDF/image attachments. 
+2.	“Set as primary” does not appear for the current primary attachment. 
+3.	“Set as primary” does not appear for unsupported file types such as DOCX. 
+4.	Selecting “Set as primary” moves the Primary badge to the selected attachment. 
+5.	Only one attachment has the Primary badge after the change. 
+6.	The left document preview switches to the new primary attachment. 
+7.	Refreshing the invoice detail page keeps the newly selected primary attachment. 
+8.	The previous primary attachment becomes a normal attachment. 
+9.	The primary attachment cannot be deleted until another attachment is set as primary. 
+10.	Changing the primary attachment creates an audit trail entry with old file, new file, user, and timestamp. 
+11.	Admin, AP Manager, and AP Specialist can set an eligible attachment as primary.
+12.	Approver, Buyer, Requisitioner, and MDM Specialist cannot set an attachment as primary.
+13.	Direct/backend attempts by restricted roles must be blocked.
+14.	The action is allowed only before the invoice is sent for approval. 
+15.	The action is blocked after the invoice is sent for approval. 
+16.	Direct/backend attempts to set an unsupported file type as primary are blocked. 
+17.	Direct/backend attempts to delete the current primary attachment are blocked. 
+Do not change
+1.	Do not redesign the full Attachments tab layout. 
+2.	Do not move attachment actions out of the 3-dot menu. 
+3.	Do not change existing Rename behavior. 
+4.	Do not change existing Add attachment behavior. 
+5.	Do not change existing Reorder behavior unless it currently depends on primary attachment order. 
+6.	Do not make row order determine which attachment is primary. 
+7.	Do not allow multiple primary attachments. 
+8.	Do not allow DOCX or other non-PDF/non-image documents to become primary. 
+9.	Do not allow changing the primary attachment after the invoice has been sent for approval. 
+10.	Do not allow approvers to change the primary attachment. 
+Product note
+This is not just a UI tag. In AP, the primary attachment is usually treated as the main invoice document for review, audit, export, and future posting package logic. So make the primary attachment a proper persisted invoice-level state, not a temporary visual flag.
+

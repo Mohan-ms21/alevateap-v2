@@ -1,9 +1,10 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
 import { useRoute, Link, useLocation } from "wouter";
 import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
+import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -156,6 +157,19 @@ interface Attachment {
   uploadedBy: string;
   isPrimary: boolean;
   order: number;
+}
+
+// File types eligible to be set as the primary attachment for an invoice.
+const PRIMARY_ELIGIBLE_FILE_TYPES = ["PDF", "JPG", "JPEG", "PNG"];
+// Roles permitted to change the primary attachment.
+const PRIMARY_ATTACHMENT_ALLOWED_ROLES = ["Admin", "AP Manager", "AP Specialist"];
+// Invoice statuses that are considered "sent for approval" or later — primary attachment is locked at this point.
+const POST_APPROVAL_INVOICE_STATUSES = [
+  "Awaiting Approval", "Pending Approval", "In Review", "Approved", "Rejected", "Posted", "Paid", "Completed",
+];
+
+function isAttachmentEligibleForPrimary(att: Attachment): boolean {
+  return PRIMARY_ELIGIBLE_FILE_TYPES.includes(att.fileType.toUpperCase());
 }
 
 interface SupplierContact {
@@ -705,6 +719,7 @@ export default function InvoiceDetail() {
   const [, navigate] = useLocation();
   const invoiceId = params?.id || "INV-2024-0042";
   const mockOverride = getInvoiceMock(invoiceId);
+  const { currentRole, currentUser } = useRoleImpersonation();
   const [showDocumentViewer, setShowDocumentViewer] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [zoomLevel, setZoomLevel] = useState(100);
@@ -1132,12 +1147,88 @@ export default function InvoiceDetail() {
     processingMode: "ai-assisted",
   });
 
-  const [attachments, setAttachments] = useState<Attachment[]>([
-    { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
-    { id: "2", fileName: "delivery_receipt.pdf", fileType: "PDF", fileSize: 345122, uploadedAt: "2024-01-15 15:10", uploadedBy: "Maria Garcia", isPrimary: false, order: 2 },
-    { id: "3", fileName: "price_justification.docx", fileType: "DOCX", fileSize: 28456, uploadedAt: "2024-01-16 09:15", uploadedBy: "Sarah Johnson", isPrimary: false, order: 3 },
-    { id: "4", fileName: "packing_list.pdf", fileType: "PDF", fileSize: 156789, uploadedAt: "2024-01-15 15:15", uploadedBy: "System", isPrimary: false, order: 4 },
-  ]);
+  const attachmentsStorageKey = `alevate_attachments_${invoiceId}`;
+  const [attachments, setAttachments] = useState<Attachment[]>(() => {
+    try {
+      const saved = localStorage.getItem(attachmentsStorageKey);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      { id: "1", fileName: "invoice_acme_jan2024.pdf", fileType: "PDF", fileSize: 1245678, uploadedAt: "2024-01-15 14:35", uploadedBy: "System", isPrimary: true, order: 1 },
+      { id: "2", fileName: "delivery_receipt.pdf", fileType: "PDF", fileSize: 345122, uploadedAt: "2024-01-15 15:10", uploadedBy: "Maria Garcia", isPrimary: false, order: 2 },
+      { id: "3", fileName: "price_justification.docx", fileType: "DOCX", fileSize: 28456, uploadedAt: "2024-01-16 09:15", uploadedBy: "Sarah Johnson", isPrimary: false, order: 3 },
+      { id: "4", fileName: "packing_list.pdf", fileType: "PDF", fileSize: 156789, uploadedAt: "2024-01-15 15:15", uploadedBy: "System", isPrimary: false, order: 4 },
+    ];
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(attachmentsStorageKey, JSON.stringify(attachments)); } catch {}
+  }, [attachments, attachmentsStorageKey]);
+
+  // Persisted (non-icon) audit events appended at runtime, e.g. primary attachment changes.
+  const auditExtraStorageKey = `alevate_audit_extra_${invoiceId}`;
+  const [extraAuditEvents, setExtraAuditEvents] = useState<{ timestamp: string; event: string; user: string; color: string }[]>(() => {
+    try {
+      const saved = localStorage.getItem(auditExtraStorageKey);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(auditExtraStorageKey, JSON.stringify(extraAuditEvents)); } catch {}
+  }, [extraAuditEvents, auditExtraStorageKey]);
+
+  const canManagePrimaryAttachment = PRIMARY_ATTACHMENT_ALLOWED_ROLES.includes(currentRole);
+
+  const primaryAttachment = attachments.find(a => a.isPrimary);
+
+  function handleSetPrimaryAttachment(attachmentId: string) {
+    const target = attachments.find(a => a.id === attachmentId);
+    if (!target) return;
+
+    if (!canManagePrimaryAttachment) {
+      toast({ title: "Permission denied", description: "Only Admin, AP Manager, or AP Specialist can change the primary attachment.", variant: "destructive" });
+      return;
+    }
+    if (POST_APPROVAL_INVOICE_STATUSES.includes(invoice.status)) {
+      toast({ title: "Action not allowed", description: "The primary attachment cannot be changed once the invoice has been sent for approval.", variant: "destructive" });
+      return;
+    }
+    if (!isAttachmentEligibleForPrimary(target)) {
+      toast({ title: "Unsupported file type", description: "Only PDF, JPG, JPEG, and PNG files can be set as the primary attachment.", variant: "destructive" });
+      return;
+    }
+
+    const previous = attachments.find(a => a.isPrimary);
+    if (previous?.id === target.id) return;
+
+    setAttachments(prev => prev.map(a => ({ ...a, isPrimary: a.id === attachmentId })));
+
+    setExtraAuditEvents(prev => [...prev, {
+      timestamp: new Date().toISOString().slice(0, 19).replace("T", " "),
+      event: previous
+        ? `Primary attachment changed from ${previous.fileName} to ${target.fileName} by ${currentUser.name}.`
+        : `Primary attachment set to ${target.fileName} by ${currentUser.name}.`,
+      user: currentUser.name,
+      color: "text-primary",
+    }]);
+
+    toast({ title: "Primary attachment updated", description: `${target.fileName} is now the primary attachment.` });
+  }
+
+  function handleDeleteAttachment(attachmentId: string) {
+    const target = attachments.find(a => a.id === attachmentId);
+    if (!target) return;
+
+    if (target.isPrimary) {
+      toast({ title: "Cannot delete primary attachment", description: "Set another attachment as primary before deleting this file.", variant: "destructive" });
+      return;
+    }
+
+    setAttachments(prev => prev.filter(a => a.id !== attachmentId));
+    toast({ title: "Attachment deleted", description: `${target.fileName} has been removed.` });
+  }
 
   const supplierContacts: SupplierContact[] = [
     { id: "1", name: "Sarah Johnson", role: "Accounts Receivable Manager", email: "sarah.johnson@acmecorp.com", phone: "+1 (555) 123-4567", address: "123 Business St, Dallas, TX 75001", isPrimary: true },
@@ -1161,7 +1252,7 @@ export default function InvoiceDetail() {
     { id: "3", user: "Sarah Johnson", userInitials: "SJ", timestamp: "2024-01-16 09:15", content: "Price justification letter attached.", isInternal: false, mentions: [] },
   ]);
 
-  const auditTrail: AuditEvent[] = mockOverride?.auditTrail ?? [
+  const baseAuditTrail: AuditEvent[] = mockOverride?.auditTrail ?? [
     { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
     { 
       timestamp: "2024-01-15 14:35:24", 
@@ -1419,6 +1510,11 @@ export default function InvoiceDetail() {
     },
     { timestamp: "2024-01-15 15:00:00", event: "Approved by John Smith (AP Clerk)", user: "John Smith", icon: CheckCircle, color: "text-green-600" },
     { timestamp: "2024-01-16 09:15:00", event: "Price Justification Attached", user: "Sarah Johnson", icon: Paperclip, color: "text-gray-600" },
+  ];
+
+  const auditTrail: AuditEvent[] = [
+    ...baseAuditTrail,
+    ...extraAuditEvents.map(e => ({ ...e, icon: Paperclip })),
   ];
 
   const processingMode = aiMode;
@@ -1750,7 +1846,7 @@ export default function InvoiceDetail() {
         {showDocumentViewer ? (
           <ResizablePanelGroup direction="horizontal" className="h-full">
             <ResizablePanel defaultSize={40} minSize={25} maxSize={55}>
-              <DocumentViewer zoomLevel={zoomLevel} setZoomLevel={setZoomLevel} currentPage={currentPage} setCurrentPage={setCurrentPage} totalPages={totalPages} />
+              <DocumentViewer zoomLevel={zoomLevel} setZoomLevel={setZoomLevel} currentPage={currentPage} setCurrentPage={setCurrentPage} totalPages={totalPages} primaryAttachment={primaryAttachment} />
             </ResizablePanel>
             <ResizableHandle withHandle />
             <ResizablePanel defaultSize={60} minSize={45}>
@@ -1758,7 +1854,7 @@ export default function InvoiceDetail() {
                 <div className="p-6">
                   <InvoiceContent
                     invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                    attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                    attachments={attachments} onReorderAttachments={setAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment} canManagePrimaryAttachment={canManagePrimaryAttachment} supplierContacts={supplierContacts} approvalChain={approvalChain}
                     comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                     auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                     showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
@@ -1799,7 +1895,7 @@ export default function InvoiceDetail() {
               <div className="p-6">
                 <InvoiceContent
                   invoice={invoice} invoiceTaxSummary={invoiceTaxSummary} lineItems={filteredLineItems} lineFilter={lineFilter} setLineFilter={setLineFilter}
-                  attachments={attachments} onReorderAttachments={setAttachments} supplierContacts={supplierContacts} approvalChain={approvalChain}
+                  attachments={attachments} onReorderAttachments={setAttachments} onSetPrimaryAttachment={handleSetPrimaryAttachment} onDeleteAttachment={handleDeleteAttachment} canManagePrimaryAttachment={canManagePrimaryAttachment} supplierContacts={supplierContacts} approvalChain={approvalChain}
                   comments={comments} onAddComment={(c) => setComments(prev => [...prev, c])} onAddReply={(parentId, reply) => setComments(prev => prev.map(c => c.id === parentId ? { ...c, replies: [...(c.replies ?? []), reply] } : c))} newComment={newComment} setNewComment={setNewComment} isInternalComment={isInternalComment} setIsInternalComment={setIsInternalComment}
                   auditTrail={auditTrail} expandedAgentActions={expandedAgentActions} toggleAgentAction={toggleAgentAction}
                   showAddApproverDialog={showAddApproverDialog} setShowAddApproverDialog={setShowAddApproverDialog}
@@ -2366,13 +2462,19 @@ export default function InvoiceDetail() {
   );
 }
 
-function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, totalPages }: {
+function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, totalPages, primaryAttachment }: {
   zoomLevel: number; setZoomLevel: (level: number) => void; currentPage: number; setCurrentPage: (page: number) => void; totalPages: number;
+  primaryAttachment?: Attachment;
 }) {
+  const fileName = primaryAttachment?.fileName ?? "No primary attachment";
+  const fileType = primaryAttachment?.fileType?.toUpperCase();
+  // In this prototype only the PDF mock content is renderable; image types fall back to a non-previewable state.
+  const isPreviewablePdf = !!primaryAttachment && fileType === "PDF";
+
   return (
     <div className="flex flex-col h-full border-r">
       <div className="flex items-center justify-between p-3 border-b bg-muted/30">
-        <div className="flex items-center gap-2"><FileText className="h-4 w-4" /><span className="text-sm font-medium">invoice_acme_jan2024.pdf</span></div>
+        <div className="flex items-center gap-2"><FileText className="h-4 w-4" /><span className="text-sm font-medium" data-testid="text-document-viewer-filename">{fileName}</span>{primaryAttachment && <Badge variant="default" className="text-xs">Primary</Badge>}</div>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setZoomLevel(Math.max(50, zoomLevel - 10))}><ZoomOut className="h-4 w-4" /></Button>
           <span className="text-xs font-mono w-12 text-center">{zoomLevel}%</span>
@@ -2381,16 +2483,30 @@ function DocumentViewer({ zoomLevel, setZoomLevel, currentPage, setCurrentPage, 
         </div>
       </div>
       <ScrollArea className="flex-1">
-        <div className="p-4 flex items-center justify-center min-h-full bg-muted/20">
-          <div className="bg-white shadow-lg border rounded" style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}>
-            <div className="w-[500px] h-[700px] p-6 space-y-4">
-              <div className="text-center border-b pb-3"><h2 className="text-xl font-bold text-gray-800">INVOICE</h2><p className="text-gray-600 text-sm">Acme Corporation</p></div>
-              <div className="grid grid-cols-2 gap-4 text-sm"><div><span className="text-gray-500">Invoice #:</span> INV-2024-0042</div><div><span className="text-gray-500">Date:</span> Jan 10, 2024</div></div>
-              <div className="border-t pt-4"><table className="w-full text-xs"><thead><tr className="border-b"><th className="text-left py-2">Description</th><th className="text-right py-2">Qty</th><th className="text-right py-2">Price</th><th className="text-right py-2">Amount</th></tr></thead><tbody><tr className="border-b"><td className="py-2">Dell Laptop</td><td className="text-right">2</td><td className="text-right">$400</td><td className="text-right">$800</td></tr><tr className="border-b"><td className="py-2">Dell Monitor 27"</td><td className="text-right">4</td><td className="text-right">$150</td><td className="text-right">$600</td></tr><tr className="border-b"><td className="py-2">KB & Mouse Combo</td><td className="text-right">10</td><td className="text-right">$80</td><td className="text-right">$800</td></tr></tbody></table></div>
-              <div className="border-t pt-4 text-sm"><div className="flex justify-between"><span>Subtotal:</span><span>$2,200.00</span></div><div className="flex justify-between"><span>Tax (10%):</span><span>$250.00</span></div><div className="flex justify-between font-bold text-base mt-2"><span>Total:</span><span>$2,450.00</span></div></div>
+        {!primaryAttachment ? (
+          <div className="flex flex-col items-center justify-center min-h-full gap-2 p-8 text-center bg-muted/20" data-testid="state-no-primary-attachment">
+            <Paperclip className="h-8 w-8 text-muted-foreground" />
+            <p className="text-sm font-medium">No primary attachment</p>
+            <p className="text-xs text-muted-foreground">Set an eligible attachment as primary to preview it here.</p>
+          </div>
+        ) : isPreviewablePdf ? (
+          <div className="p-4 flex items-center justify-center min-h-full bg-muted/20">
+            <div className="bg-white shadow-lg border rounded" style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: 'top center' }}>
+              <div className="w-[500px] h-[700px] p-6 space-y-4">
+                <div className="text-center border-b pb-3"><h2 className="text-xl font-bold text-gray-800">INVOICE</h2><p className="text-gray-600 text-sm">Acme Corporation</p></div>
+                <div className="grid grid-cols-2 gap-4 text-sm"><div><span className="text-gray-500">Invoice #:</span> INV-2024-0042</div><div><span className="text-gray-500">Date:</span> Jan 10, 2024</div></div>
+                <div className="border-t pt-4"><table className="w-full text-xs"><thead><tr className="border-b"><th className="text-left py-2">Description</th><th className="text-right py-2">Qty</th><th className="text-right py-2">Price</th><th className="text-right py-2">Amount</th></tr></thead><tbody><tr className="border-b"><td className="py-2">Dell Laptop</td><td className="text-right">2</td><td className="text-right">$400</td><td className="text-right">$800</td></tr><tr className="border-b"><td className="py-2">Dell Monitor 27"</td><td className="text-right">4</td><td className="text-right">$150</td><td className="text-right">$600</td></tr><tr className="border-b"><td className="py-2">KB & Mouse Combo</td><td className="text-right">10</td><td className="text-right">$80</td><td className="text-right">$800</td></tr></tbody></table></div>
+                <div className="border-t pt-4 text-sm"><div className="flex justify-between"><span>Subtotal:</span><span>$2,200.00</span></div><div className="flex justify-between"><span>Tax (10%):</span><span>$250.00</span></div><div className="flex justify-between font-bold text-base mt-2"><span>Total:</span><span>$2,450.00</span></div></div>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center min-h-full gap-2 p-8 text-center bg-muted/20" data-testid="state-non-previewable-attachment">
+            <div className="p-3 rounded-full bg-muted"><FileText className="h-6 w-6 text-muted-foreground" /></div>
+            <p className="text-sm font-medium">{fileName}</p>
+            <p className="text-xs text-muted-foreground">Preview isn't available for this file. Download to view the full document.</p>
+          </div>
+        )}
       </ScrollArea>
       <div className="flex items-center justify-center gap-2 p-2 border-t">
         <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}><ChevronLeft className="h-4 w-4" /></Button>
@@ -2426,6 +2542,9 @@ interface InvoiceContentProps {
   setLineFilter: (filter: "all" | "po" | "non-po") => void;
   attachments: Attachment[];
   onReorderAttachments: (attachments: Attachment[]) => void;
+  onSetPrimaryAttachment: (attachmentId: string) => void;
+  onDeleteAttachment: (attachmentId: string) => void;
+  canManagePrimaryAttachment: boolean;
   supplierContacts: SupplierContact[];
   approvalChain: ApprovalChain;
   comments: Comment[];
@@ -2834,7 +2953,7 @@ function PipelineProgress({
 }
 
 function InvoiceContent({
-  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, supplierContacts, approvalChain,
+  invoice, invoiceTaxSummary, lineItems, lineFilter, setLineFilter, attachments, onReorderAttachments, onSetPrimaryAttachment, onDeleteAttachment, canManagePrimaryAttachment, supplierContacts, approvalChain,
   comments, onAddComment, onAddReply, newComment, setNewComment, isInternalComment, setIsInternalComment, auditTrail, expandedAgentActions, toggleAgentAction,
   showAddApproverDialog, setShowAddApproverDialog, selectedInsertPosition, setSelectedInsertPosition,
   auditViewMode, setAuditViewMode, invoiceJourney,
@@ -4145,10 +4264,40 @@ function InvoiceContent({
                               <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`button-menu-${att.id}`}><MoreHorizontal className="h-4 w-4" /></Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              {!att.isPrimary && <DropdownMenuItem>Set as Primary</DropdownMenuItem>}
+                              {!att.isPrimary && isAttachmentEligibleForPrimary(att) && canManagePrimaryAttachment && !POST_APPROVAL_INVOICE_STATUSES.includes(invoice.status) && (
+                                <DropdownMenuItem onClick={() => onSetPrimaryAttachment(att.id)} data-testid={`menu-item-set-primary-${att.id}`}>
+                                  Set as Primary
+                                </DropdownMenuItem>
+                              )}
                               <DropdownMenuItem>Rename</DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                              {att.isPrimary ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <div>
+                                      <DropdownMenuItem
+                                        className="text-destructive"
+                                        disabled
+                                        onSelect={(e) => e.preventDefault()}
+                                        data-testid={`menu-item-delete-${att.id}`}
+                                      >
+                                        Delete
+                                      </DropdownMenuItem>
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    Set another attachment as primary before deleting this file.
+                                  </TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <DropdownMenuItem
+                                  className="text-destructive"
+                                  onClick={() => onDeleteAttachment(att.id)}
+                                  data-testid={`menu-item-delete-${att.id}`}
+                                >
+                                  Delete
+                                </DropdownMenuItem>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>
