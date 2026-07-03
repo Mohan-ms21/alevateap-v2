@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useLocation, Link } from "wouter";
-import { ArrowLeft, FileText, CreditCard, RotateCcw, Calendar, Plus, Trash2, Upload, Building2, User, Package, Calculator, Save, Send, ChevronDown, Receipt, FileCheck, Percent, DollarSign } from "lucide-react";
+import { ArrowLeft, FileText, CreditCard, RotateCcw, Calendar, Plus, Trash2, Upload, Building2, User, Package, Calculator, Save, Send, ChevronDown, Receipt, FileCheck, Percent, DollarSign, Paperclip, MoreHorizontal, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type InvoiceType = "standard" | "credit_note" | "downpayment" | "recurring";
 
@@ -58,6 +61,67 @@ const OC_CHARGE_TYPES = [
   "Shipping", "Freight", "Handling", "Packaging",
   "Fuel Surcharge", "Environmental Fee", "Miscellaneous", "Discount",
 ];
+
+interface Attachment {
+  id: string;
+  fileName: string;
+  fileExtension: string;
+  fileType: string;
+  mimeType: string;
+  fileSize: number;
+  attachmentType: "primary" | "additional";
+  uploadedAt: string;
+  isDeleted: boolean;
+  openUrl?: string;
+}
+
+const PRIMARY_ELIGIBLE_FILE_TYPES = ["PDF", "JPG", "JPEG", "PNG"];
+const ADDITIONAL_ALLOWED_EXTENSIONS = [
+  "pdf", "doc", "docx", "msg", "eml", "xml", "ubl", "jpg", "jpeg", "png",
+  "tif", "tiff", "csv", "xls", "xlsx", "zip", "json", "txt",
+];
+const RISKY_FILE_EXTENSIONS = ["exe", "bat", "cmd", "js", "vbs", "ps1", "html", "svg", "xlsm", "docm"];
+const MAX_ATTACHMENT_FILE_SIZE = 100 * 1024 * 1024;
+const INVALID_FILENAME_CHARS_REGEX = /[\/\\:*?"<>|]/;
+const MIME_TYPE_BY_EXT: Record<string, string> = {
+  pdf: "application/pdf", doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  msg: "application/vnd.ms-outlook", eml: "message/rfc822", xml: "application/xml", ubl: "application/xml",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", tif: "image/tiff", tiff: "image/tiff",
+  csv: "text/csv", xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  zip: "application/zip", json: "application/json", txt: "text/plain",
+};
+
+function attGetExt(fileName: string): string {
+  const idx = fileName.lastIndexOf(".");
+  return idx === -1 ? "" : fileName.slice(idx + 1).toLowerCase();
+}
+function attGetBase(fileName: string): string {
+  const idx = fileName.lastIndexOf(".");
+  return idx === -1 ? fileName : fileName.slice(0, idx);
+}
+function attIsRisky(ext: string): boolean {
+  return RISKY_FILE_EXTENSIONS.includes(ext.toLowerCase());
+}
+function attDedupe(candidate: string, existingNames: string[]): string {
+  const existing = new Set(existingNames.map(n => n.toLowerCase()));
+  if (!existing.has(candidate.toLowerCase())) return candidate;
+  const ext = attGetExt(candidate);
+  const base = attGetBase(candidate);
+  let n = 1;
+  let attempt = `${base} (${n}).${ext}`;
+  while (existing.has(attempt.toLowerCase())) { n += 1; attempt = `${base} (${n}).${ext}`; }
+  return attempt;
+}
+function attFormatSize(bytes: number): string {
+  if (bytes < 1024) return bytes + " B";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
+function attNow(): string {
+  return new Date().toISOString().slice(0, 19).replace("T", " ");
+}
 
 const invoiceTypes = [
   { id: "standard", label: "Standard Invoice", icon: FileText, description: "Regular vendor invoice for goods or services" },
@@ -138,6 +202,170 @@ export default function CreateInvoice() {
     taxAmount: 0,
     useHeaderTax: false,
   });
+
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [showAddAttachmentDialog, setShowAddAttachmentDialog] = useState(false);
+  const [renamingAttachmentId, setRenamingAttachmentId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const [pendingDropFiles, setPendingDropFiles] = useState<FileList | null>(null);
+  const primaryFileInputRef = useRef<HTMLInputElement>(null);
+  const additionalFileInputRef = useRef<HTMLInputElement>(null);
+
+  const activeAttachments = attachments.filter(a => !a.isDeleted);
+  const primaryAttachment = activeAttachments.find(a => a.attachmentType === "primary");
+  const sortedAttachments = [
+    ...activeAttachments.filter(a => a.attachmentType === "primary"),
+    ...activeAttachments.filter(a => a.attachmentType === "additional"),
+  ];
+
+  const handleAddFiles = useCallback((files: FileList | null, mode: "primary" | "additional") => {
+    if (!files || files.length === 0) return;
+    const fileArray = Array.from(files);
+    if (mode === "primary" && fileArray.length > 1) fileArray.length = 1;
+    const existingNames = activeAttachments.map(a => a.fileName);
+    const newAtts: Attachment[] = [];
+    let prevPrimary = activeAttachments.find(a => a.attachmentType === "primary");
+    let successCount = 0;
+
+    fileArray.forEach((file) => {
+      const ext = attGetExt(file.name);
+      if (attIsRisky(ext)) {
+        toast({ title: "Upload blocked", description: `${file.name} could not be uploaded because the file type is not supported.`, variant: "destructive" });
+        return;
+      }
+      if (file.size > MAX_ATTACHMENT_FILE_SIZE) {
+        toast({ title: "File too large", description: `${file.name} exceeds the 100 MB file size limit.`, variant: "destructive" });
+        return;
+      }
+      if (mode === "primary") {
+        if (!PRIMARY_ELIGIBLE_FILE_TYPES.includes(ext.toUpperCase())) {
+          toast({ title: "Unsupported file type", description: "Only PDF, JPG, JPEG, and PNG files can be used as the primary document.", variant: "destructive" });
+          return;
+        }
+      } else {
+        if (!ADDITIONAL_ALLOWED_EXTENSIONS.includes(ext)) {
+          toast({ title: "Upload blocked", description: `${file.name} could not be uploaded because the file type is not supported.`, variant: "destructive" });
+          return;
+        }
+      }
+      const dedupedName = attDedupe(file.name, [...existingNames, ...newAtts.map(a => a.fileName)]);
+      const openUrl = URL.createObjectURL(file);
+      newAtts.push({
+        id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        fileName: dedupedName,
+        fileExtension: ext,
+        fileType: ext.toUpperCase(),
+        mimeType: file.type || MIME_TYPE_BY_EXT[ext] || "application/octet-stream",
+        fileSize: file.size,
+        attachmentType: mode === "primary" ? "primary" : "additional",
+        uploadedAt: attNow(),
+        isDeleted: false,
+        openUrl,
+      });
+      successCount += 1;
+    });
+
+    if (newAtts.length === 0) return;
+    setAttachments(prev => {
+      let next = prev;
+      if (mode === "primary" && prevPrimary) {
+        next = next.map(a => a.id === prevPrimary!.id ? { ...a, attachmentType: "additional" } : a);
+      }
+      return [...next, ...newAtts];
+    });
+    if (mode === "primary") {
+      toast({ title: "Primary document added." });
+    } else if (successCount > 0) {
+      toast({ title: successCount === 1 ? "Attachment added." : `${successCount} attachments added.` });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [attachments]);
+
+  const handleSetPrimary = (id: string) => {
+    const target = activeAttachments.find(a => a.id === id);
+    if (!target) return;
+    if (!PRIMARY_ELIGIBLE_FILE_TYPES.includes(target.fileType.toUpperCase())) {
+      toast({ title: "Unsupported file type", description: "Only PDF, JPG, JPEG, and PNG files can be set as the primary document.", variant: "destructive" });
+      return;
+    }
+    const prev = activeAttachments.find(a => a.attachmentType === "primary");
+    if (prev?.id === target.id) return;
+    setAttachments(atts => atts.map(a => {
+      if (a.id === target.id) return { ...a, attachmentType: "primary" };
+      if (a.id === prev?.id) return { ...a, attachmentType: "additional" };
+      return a;
+    }));
+    toast({ title: "Primary document updated." });
+  };
+
+  const handleRename = (id: string, newBase: string): boolean => {
+    const target = activeAttachments.find(a => a.id === id);
+    if (!target) return false;
+    const trimmed = newBase.trim();
+    if (!trimmed) {
+      toast({ title: "Invalid file name", description: "File name cannot be empty.", variant: "destructive" });
+      return false;
+    }
+    if (INVALID_FILENAME_CHARS_REGEX.test(trimmed)) {
+      toast({ title: "Invalid file name", description: 'File name cannot contain: / \\ : * ? " < > |', variant: "destructive" });
+      return false;
+    }
+    const candidate = `${trimmed}.${target.fileExtension}`;
+    const others = activeAttachments.filter(a => a.id !== id).map(a => a.fileName);
+    const final = attDedupe(candidate, others);
+    if (final === target.fileName) return true;
+    setAttachments(atts => atts.map(a => a.id === id ? { ...a, fileName: final } : a));
+    toast({ title: "Attachment renamed." });
+    return true;
+  };
+
+  const handleDeleteAttachment = (id: string) => {
+    const target = activeAttachments.find(a => a.id === id);
+    if (!target) return;
+    if (target.attachmentType === "primary") {
+      toast({ title: "Cannot delete primary document", description: "Set another attachment as primary before deleting.", variant: "destructive" });
+      return;
+    }
+    setAttachments(atts => atts.map(a => a.id === id ? { ...a, isDeleted: true } : a));
+    toast({ title: "Attachment deleted." });
+  };
+
+  const handleBrowseFiles = () => {
+    if (!primaryAttachment) {
+      setShowAddAttachmentDialog(true);
+    } else {
+      additionalFileInputRef.current?.click();
+    }
+  };
+
+  const handleDropZoneDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const files = e.dataTransfer.files;
+    if (!files || files.length === 0) return;
+    if (!primaryAttachment) {
+      setPendingDropFiles(files);
+      setShowAddAttachmentDialog(true);
+    } else {
+      handleAddFiles(files, "additional");
+    }
+  };
+
+  const handleDialogChoose = (mode: "primary" | "additional") => {
+    setShowAddAttachmentDialog(false);
+    if (pendingDropFiles) {
+      handleAddFiles(pendingDropFiles, mode);
+      setPendingDropFiles(null);
+    } else {
+      if (mode === "primary") {
+        primaryFileInputRef.current?.click();
+      } else {
+        additionalFileInputRef.current?.click();
+      }
+    }
+  };
 
   const toggleSection = (section: string) => {
     setExpandedSections(prev => 
@@ -689,17 +917,179 @@ export default function CreateInvoice() {
                 <CardTitle className="text-base font-medium">Attachments</CardTitle>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="border-2 border-dashed rounded-lg p-8 text-center">
+            <CardContent className="space-y-3">
+              {/* Hidden file inputs */}
+              <input
+                ref={primaryFileInputRef}
+                type="file"
+                className="hidden"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={(e) => { handleAddFiles(e.target.files, "primary"); e.target.value = ""; }}
+                data-testid="input-primary-attachment"
+              />
+              <input
+                ref={additionalFileInputRef}
+                type="file"
+                className="hidden"
+                multiple
+                accept=".pdf,.doc,.docx,.msg,.eml,.xml,.ubl,.jpg,.jpeg,.png,.tif,.tiff,.csv,.xls,.xlsx,.zip,.json,.txt"
+                onChange={(e) => { handleAddFiles(e.target.files, "additional"); e.target.value = ""; }}
+                data-testid="input-additional-attachment"
+              />
+
+              {/* Drop zone */}
+              <div
+                className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${isDragOver ? "border-primary bg-primary/5" : "border-border"}`}
+                onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+                onDragLeave={() => setIsDragOver(false)}
+                onDrop={handleDropZoneDrop}
+                data-testid="dropzone-attachments"
+              >
                 <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                 <p className="text-sm text-muted-foreground">Drag and drop files here, or click to browse</p>
-                <p className="text-xs text-muted-foreground mt-1">PDF, PNG, JPG up to 10MB</p>
-                <Button variant="outline" size="sm" className="mt-4" data-testid="button-upload">
-                  <Upload className="h-4 w-4 mr-2" />Browse Files
-                </Button>
+                <p className="text-xs text-muted-foreground mt-1">Primary document required · 100MB per file</p>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="outline" size="sm" className="mt-4" onClick={handleBrowseFiles} data-testid="button-upload">
+                      <Upload className="h-4 w-4 mr-2" />Browse Files
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs">
+                    <p className="font-medium mb-1">Supported file types</p>
+                    <p><span className="font-medium">Primary:</span> PDF, JPG, JPEG, PNG</p>
+                    <p><span className="font-medium">Supporting:</span> PDF, DOC, DOCX, MSG, EML, XML, UBL, JPG, JPEG, PNG, TIF, TIFF, CSV, XLS, XLSX, ZIP, JSON, TXT</p>
+                  </TooltipContent>
+                </Tooltip>
               </div>
+
+              {/* Compact uploaded file list */}
+              {sortedAttachments.length > 0 && (
+                <div className="space-y-2" data-testid="attachment-list">
+                  {sortedAttachments.map((att) => {
+                    const isPrimary = att.attachmentType === "primary";
+                    const isRenaming = renamingAttachmentId === att.id;
+                    const isConfirmingDelete = confirmDeleteId === att.id;
+                    return (
+                      <div
+                        key={att.id}
+                        className={`flex items-center justify-between p-3 rounded-md border gap-2 flex-wrap ${isPrimary ? "bg-primary/5 border-primary/20" : "bg-muted/30"}`}
+                        data-testid={`attachment-${att.id}`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`p-2 rounded ${isPrimary ? "bg-primary/10" : "bg-muted"}`}>
+                            <Paperclip className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            {isRenaming ? (
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  autoFocus
+                                  value={renameValue}
+                                  onChange={(e) => setRenameValue(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") { if (handleRename(att.id, renameValue)) setRenamingAttachmentId(null); }
+                                    else if (e.key === "Escape") { setRenamingAttachmentId(null); }
+                                  }}
+                                  className="h-8 w-44"
+                                  data-testid={`input-rename-${att.id}`}
+                                />
+                                <span className="text-sm text-muted-foreground">.{att.fileExtension}</span>
+                                <Button size="icon" variant="ghost" onClick={() => { if (handleRename(att.id, renameValue)) setRenamingAttachmentId(null); }} data-testid={`button-save-rename-${att.id}`}>
+                                  <Check className="h-4 w-4" />
+                                </Button>
+                                <Button size="icon" variant="ghost" onClick={() => setRenamingAttachmentId(null)} data-testid={`button-cancel-rename-${att.id}`}>
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium truncate" data-testid={`text-filename-${att.id}`}>{att.fileName}</span>
+                                {isPrimary && <Badge variant="default" className="text-xs">Primary</Badge>}
+                              </div>
+                            )}
+                            <div className="text-xs text-muted-foreground">{attFormatSize(att.fileSize)}</div>
+                          </div>
+                        </div>
+
+                        {isConfirmingDelete ? (
+                          <div className="flex items-center gap-2 text-sm" data-testid={`confirm-delete-${att.id}`}>
+                            <span className="text-muted-foreground text-xs">Delete?</span>
+                            <Button size="sm" variant="destructive" onClick={() => { handleDeleteAttachment(att.id); setConfirmDeleteId(null); }} data-testid={`button-confirm-delete-${att.id}`}>Delete</Button>
+                            <Button size="sm" variant="outline" onClick={() => setConfirmDeleteId(null)} data-testid={`button-cancel-delete-${att.id}`}>Cancel</Button>
+                          </div>
+                        ) : !isRenaming ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" data-testid={`button-menu-${att.id}`}>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              {!isPrimary && PRIMARY_ELIGIBLE_FILE_TYPES.includes(att.fileType.toUpperCase()) && (
+                                <DropdownMenuItem onClick={() => handleSetPrimary(att.id)} data-testid={`menu-item-set-primary-${att.id}`}>
+                                  Set as Primary
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem onClick={() => { setRenamingAttachmentId(att.id); setRenameValue(attGetBase(att.fileName)); }} data-testid={`menu-item-rename-${att.id}`}>
+                                Rename
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              {isPrimary ? (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <div>
+                                      <DropdownMenuItem className="text-destructive" disabled onSelect={(e) => e.preventDefault()} data-testid={`menu-item-delete-${att.id}`}>
+                                        Delete
+                                      </DropdownMenuItem>
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Set another attachment as primary before deleting.</TooltipContent>
+                                </Tooltip>
+                              ) : (
+                                <DropdownMenuItem className="text-destructive" onClick={() => setConfirmDeleteId(att.id)} data-testid={`menu-item-delete-${att.id}`}>
+                                  Delete
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
+
+          {/* Add Attachment Dialog */}
+          <Dialog open={showAddAttachmentDialog} onOpenChange={(open) => { setShowAddAttachmentDialog(open); if (!open) setPendingDropFiles(null); }}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add Attachment</DialogTitle>
+                <DialogDescription>Choose what type of file you're adding to this invoice.</DialogDescription>
+              </DialogHeader>
+              <div className="grid grid-cols-1 gap-3 py-2">
+                <button
+                  type="button"
+                  className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
+                  onClick={() => handleDialogChoose("primary")}
+                  data-testid="button-choose-primary-attachment"
+                >
+                  <div className="font-medium text-sm">Primary document</div>
+                  <div className="text-xs text-muted-foreground mt-1">The main invoice file. PDF, JPG, JPEG, or PNG only.</div>
+                </button>
+                <button
+                  type="button"
+                  className="text-left p-4 rounded-md border hover-elevate active-elevate-2"
+                  onClick={() => handleDialogChoose("additional")}
+                  data-testid="button-choose-additional-attachment"
+                >
+                  <div className="font-medium text-sm">Supporting documents</div>
+                  <div className="text-xs text-muted-foreground mt-1">Receipts, justifications, or correspondence. Multiple files allowed.</div>
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <div className="space-y-4">
