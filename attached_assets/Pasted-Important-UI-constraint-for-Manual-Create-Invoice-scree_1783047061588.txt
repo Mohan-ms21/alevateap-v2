@@ -1,0 +1,73 @@
+Important UI constraint for Manual Create Invoice screen:
+
+Do not redesign the Create Invoice page.
+
+Do not replace the existing Attachments section layout with the invoice detail Attachments tab layout.
+
+The Create Invoice screen must keep the current attachment card/drop-zone design:
+- section title: Attachments
+- upload icon
+- drag-and-drop area
+- Browse Files button
+- same overall spacing, border, and visual structure
+
+Only make these UI changes in the Create Invoice Attachments section:
+1. Update the helper text from:
+   PDF, PNG, JPG up to 10MB
+
+   To:
+   Primary document required · 100MB per file
+
+2. Add tooltip/helper text for supported file types if needed:
+   Primary: PDF, JPG, JPEG, PNG
+   Supporting: PDF, DOC, DOCX, MSG, EML, XML, UBL, JPG, JPEG, PNG, TIF, TIFF, CSV, XLS, XLSX, ZIP, JSON, TXT
+
+3. Wire the existing Browse Files button to the shared attachment upload logic.
+
+4. When the user clicks Browse Files and no primary document exists:
+   - open the Add attachment dialog
+   - show two options:
+     - Primary document
+     - Supporting documents
+
+5. When the user clicks Browse Files and a primary document already exists:
+   - skip the Add attachment dialog
+   - directly launch the multi-select file picker for Supporting documents
+
+6. Keep drag-and-drop behavior inside the same existing drop-zone.
+
+7. If no primary document exists and files are dropped:
+   - open the Add attachment dialog and let the user choose whether the dropped file(s) should be handled as Primary document or Supporting documents
+
+8. If a primary document already exists and files are dropped:
+   - process dropped files directly as Supporting documents
+
+9. After files are uploaded, show a compact uploaded-file list inside the same Attachments section, below the existing drop-zone.
+   Do not use the full invoice detail Attachments tab layout here.
+
+10. The compact uploaded-file list should show:
+   - filename
+   - Primary badge where applicable
+   - file size
+   - basic actions through the 3-dot menu where applicable:
+     - Set as Primary
+     - Rename
+     - Delete
+
+11. The primary document should appear first in the compact list.
+    Supporting documents should appear below it.
+
+12. Use the same shared attachment rules and helper functions used by the invoice detail Attachments tab:
+    - attachmentType = primary/supporting
+    - 100MB per-file validation
+    - supported file type validation
+    - duplicate filename handling
+    - rename without extension change
+    - set as primary
+    - soft delete
+    - toast messages
+
+13. Reuse code at the business logic/helper level.
+    Do not force the Create Invoice screen to use the same full visual layout as the invoice detail Attachments tab.
+
+14. The goal is consistent behavior, not identical UI.
