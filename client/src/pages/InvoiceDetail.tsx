@@ -4558,7 +4558,13 @@ function InvoiceContent({
                               variant="ghost"
                               size="sm"
                               disabled={!!attachmentActionBlockReason}
-                              onClick={() => setShowAddAttachmentDialog(true)}
+                              onClick={() => {
+                                if (primaryAttachment) {
+                                  additionalFileInputRef.current?.click();
+                                } else {
+                                  setShowAddAttachmentDialog(true);
+                                }
+                              }}
                               data-testid="button-add-attachment"
                             >
                               <Plus className="h-4 w-4 mr-1" />Add
