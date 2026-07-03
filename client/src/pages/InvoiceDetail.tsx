@@ -4559,7 +4559,7 @@ function InvoiceContent({
                               size="sm"
                               disabled={!!attachmentActionBlockReason}
                               onClick={() => {
-                                if (primaryAttachment) {
+                                if (primaryAttachmentInTab) {
                                   additionalFileInputRef.current?.click();
                                 } else {
                                   setShowAddAttachmentDialog(true);
