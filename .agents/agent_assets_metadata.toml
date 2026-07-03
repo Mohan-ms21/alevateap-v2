@@ -48,3 +48,9 @@ id = "2jwamfGfyE78paxWnK0wu"
 uri = "file://JIRA/PRD/JIRA_PRD_FieldSettings.md"
 type = "text"
 title = "PRD — Field Settings (with Field Dictionary)"
+
+[[outputs]]
+id = "_eXjaRERksMsU2FZsfrK8"
+uri = "file://docs/PRD-Attachments.md"
+type = "text"
+title = "PRD: Invoice Attachments"
