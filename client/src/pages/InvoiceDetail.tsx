@@ -5768,7 +5768,12 @@ function InvoiceContent({
                 const ATTACHMENT_ICON_BG_FAT = "bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-300";
 
                 const primaryFileName = `invoice_${invoice.invoiceNumber.toLowerCase().replace(/-/g, "_")}.pdf`;
-                const invoiceBaseDate = invoice.invoiceDate ?? "2024-01-15";
+                // Base fullAuditEvents are anchored to 2024-01-15; seeded attachment
+                // events MUST use the same base date so they interleave chronologically
+                // (Invoice Received 14:28:42 → attachments → Data Extracted 14:28:55 →
+                // rules → Approval Route 14:29:55). Using invoice.invoiceDate here would
+                // sort every attachment to the very top/bottom of the timeline.
+                const invoiceBaseDate = "2024-01-15";
                 const AP_ROLE_BY_NAME: Record<string, string> = {
                   "Emily Rodriguez": "AP Specialist", "Sarah Chen": "AP Specialist",
                   "David Kim": "AP Specialist", "Michael Torres": "AP Manager",
@@ -5890,9 +5895,10 @@ function InvoiceContent({
                       ];
                       break;
                     default:
-                      // Manual upload: AP Specialist uploads everything directly — no Capture
+                      // Manual upload: AP Specialist uploads the primary at receipt time,
+                      // then adds supporting documents during pre-approval review
                       seededAttachmentEvents = [
-                        mkAtt("att-s1", "Attachment Added", actorLine, "14:28:55",
+                        mkAtt("att-s1", "Attachment Added", actorLine, "14:28:46",
                           `${primaryFileName} was added as Primary document.`, "user-actions"),
                         mkAtt("att-s2", "Attachment Added", actorLine, "14:29:10",
                           "supporting_documentation.pdf was added as Supporting document.", "user-actions"),
