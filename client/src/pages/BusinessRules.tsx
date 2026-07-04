@@ -4240,6 +4240,7 @@ export default function BusinessRules() {
   const [selectedRule, setSelectedRule] = useState<BusinessRule | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"config" | "audit">("config");
+  const [editDialogTab, setEditDialogTab] = useState<"config" | "audit">("config");
   const [drawerMode, setDrawerMode] = useState<"view" | "edit">("view");
   const [editedRuleName, setEditedRuleName] = useState("");
   const [editedRuleDescription, setEditedRuleDescription] = useState("");
@@ -4356,6 +4357,7 @@ export default function BusinessRules() {
     });
     setEditingRuleId(null);
     setEditingRuleOriginal(null);
+    setEditDialogTab("config");
   };
 
   const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
@@ -6004,7 +6006,89 @@ export default function BusinessRules() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-5 py-4">
+              {editingRuleId && (
+                <Tabs value={editDialogTab} onValueChange={(v) => setEditDialogTab(v as "config" | "audit")} className="w-full mt-2">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="config" data-testid="tab-edit-config">Configuration</TabsTrigger>
+                    <TabsTrigger value="audit" data-testid="tab-edit-audit">Audit History</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              )}
+
+              {/* Audit History tab (edit mode only) */}
+              {editingRuleId && editDialogTab === "audit" && editingRuleOriginal && (
+                <div className="space-y-4 py-4">
+                  {/* Scope metrics on top of the audit history */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-3 bg-muted/50 rounded-md">
+                      <p className="text-xs text-muted-foreground">Invoices Processed</p>
+                      <p className="text-lg font-semibold" data-testid="text-edit-invoices-processed">{editingRuleOriginal.metricsCount || 0}</p>
+                    </div>
+                    <div className="p-3 bg-muted/50 rounded-md">
+                      <p className="text-xs text-muted-foreground">Last Triggered</p>
+                      <p className="text-lg font-semibold" data-testid="text-edit-last-triggered">{getRelativeTime(editingRuleOriginal.lastTriggeredAt)}</p>
+                    </div>
+                  </div>
+
+                  {(editingRuleOriginal.auditHistory || []).length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <Clock className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                      <p>No audit history available</p>
+                    </div>
+                  ) : (
+                    <div className="relative">
+                      {/* Timeline line */}
+                      <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-border" />
+                      <div className="space-y-4">
+                        {(editingRuleOriginal.auditHistory || []).map((entry, idx) => (
+                          <div key={entry.id} className="relative flex gap-4 pl-10" data-testid={`audit-edit-entry-${idx}`}>
+                            {/* Timeline dot */}
+                            <div className={cn(
+                              "absolute left-2.5 w-3 h-3 rounded-full border-2 border-background",
+                              entry.action === "created" ? "bg-green-500" :
+                              entry.action === "activated" ? "bg-blue-500" :
+                              entry.action === "deactivated" ? "bg-yellow-500" :
+                              entry.action === "deleted" ? "bg-red-500" :
+                              "bg-muted-foreground"
+                            )} />
+                            <div className="flex-1 pb-4">
+                              <div className="flex items-start gap-3">
+                                <Avatar className="h-8 w-8">
+                                  <AvatarImage src={entry.userAvatar || ""} />
+                                  <AvatarFallback className="text-xs">
+                                    {(entry.userName || "User").split(" ").map(n => n?.[0] || "").join("").toUpperCase() || "U"}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="font-medium text-sm">{entry.userName || "Unknown User"}</span>
+                                    <span className="text-xs text-muted-foreground">{getRelativeTime(entry.timestamp)}</span>
+                                  </div>
+                                  <p className="text-sm mt-0.5">{entry.description}</p>
+                                  {entry.oldValue && entry.newValue && (
+                                    <div className="mt-2 text-xs p-2 bg-muted/50 rounded-md space-y-1">
+                                      <div className="flex gap-2">
+                                        <span className="text-muted-foreground">From:</span>
+                                        <span className="line-through text-muted-foreground">{entry.oldValue}</span>
+                                      </div>
+                                      <div className="flex gap-2">
+                                        <span className="text-muted-foreground">To:</span>
+                                        <span>{entry.newValue}</span>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className={cn("space-y-5 py-4", editingRuleId && editDialogTab === "audit" && "hidden")}>
                 {/* Rule Scope Selector */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
@@ -10643,7 +10727,7 @@ export default function BusinessRules() {
                 )}
               </div>
 
-              {testResult.matchCount !== null && (
+              {testResult.matchCount !== null && !(editingRuleId && editDialogTab === "audit") && (
                 <Card className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
                   <CardContent className="p-3">
                     <div className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
@@ -10667,35 +10751,37 @@ export default function BusinessRules() {
                 </Card>
               )}
 
-              <DialogFooter className="flex-col sm:flex-row gap-2">
-                {!editingRuleId && (
-                  <Button variant="outline" onClick={() => setDialogStep("type")} data-testid="button-back">
-                    <ChevronLeft className="h-4 w-4 mr-2" />
-                    Back
-                  </Button>
-                )}
-                <Button 
-                  variant="outline" 
-                  onClick={testRuleOnHistoricalData}
-                  disabled={!isConditionComplete || testResult.isLoading}
-                  data-testid="button-test-rule"
-                >
-                  {testResult.isLoading ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  ) : (
-                    <FlaskConical className="h-4 w-4 mr-2" />
+              {!(editingRuleId && editDialogTab === "audit") && (
+                <DialogFooter className="flex-col sm:flex-row gap-2">
+                  {!editingRuleId && (
+                    <Button variant="outline" onClick={() => setDialogStep("type")} data-testid="button-back">
+                      <ChevronLeft className="h-4 w-4 mr-2" />
+                      Back
+                    </Button>
                   )}
-                  Test on Historical Data
-                </Button>
-                <Button 
-                  disabled={!canProceedToPreview}
-                  onClick={() => setDialogStep("preview")}
-                  data-testid="button-preview"
-                >
-                  Preview Rule
-                  <ChevronRight className="h-4 w-4 ml-2" />
-                </Button>
-              </DialogFooter>
+                  <Button 
+                    variant="outline" 
+                    onClick={testRuleOnHistoricalData}
+                    disabled={!isConditionComplete || testResult.isLoading}
+                    data-testid="button-test-rule"
+                  >
+                    {testResult.isLoading ? (
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <FlaskConical className="h-4 w-4 mr-2" />
+                    )}
+                    Test on Historical Data
+                  </Button>
+                  <Button 
+                    disabled={!canProceedToPreview}
+                    onClick={() => setDialogStep("preview")}
+                    data-testid="button-preview"
+                  >
+                    Preview Rule
+                    <ChevronRight className="h-4 w-4 ml-2" />
+                  </Button>
+                </DialogFooter>
+              )}
             </>
           )}
 
