@@ -5767,28 +5767,30 @@ function InvoiceContent({
                 const ATTACHMENT_PHASE_COLOR_FAT = "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300";
                 const ATTACHMENT_ICON_BG_FAT = "bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-300";
 
-                const seededAttachmentEvents: FullAuditEvent[] = invoice.invoiceNumber === "INV-2024-0042" ? [
+                const primaryFileName = `invoice_${invoice.invoiceNumber.toLowerCase().replace(/-/g, "_")}.pdf`;
+                const invoiceBaseDate = invoice.invoiceDate ?? "2024-01-15";
+                const seededAttachmentEvents: FullAuditEvent[] = [
                   {
                     id: "att-seed-1", phase: "Attachments", phaseKey: "attachments",
                     phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
                     event: "Attachment Added", actor: "Capture · System",
-                    timestamp: "2024-01-15 14:28:48", outcome: "info" as const,
-                    detail: "invoice_acme_jan2024.pdf was added as Primary document from Capture.",
+                    timestamp: `${invoiceBaseDate} 14:28:48`, outcome: "info" as const,
+                    detail: `${primaryFileName} was added as Primary document from Capture.`,
                     eventType: "system" as const,
                   },
                   {
                     id: "att-seed-2", phase: "Attachments", phaseKey: "attachments",
                     phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
                     event: "Attachment Added", actor: "Capture · System",
-                    timestamp: "2024-01-15 14:28:50", outcome: "info" as const,
+                    timestamp: `${invoiceBaseDate} 14:28:50`, outcome: "info" as const,
                     detail: "packing_list.pdf was added as Supporting document from Capture.",
                     eventType: "system" as const,
                   },
                   {
                     id: "att-seed-3", phase: "Attachments", phaseKey: "attachments",
                     phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
-                    event: "Attachment Added", actor: "Maria Garcia · AP Specialist",
-                    timestamp: "2024-01-15 15:12:00", outcome: "info" as const,
+                    event: "Attachment Added", actor: `${invoice.currentAssignee} · AP Specialist`,
+                    timestamp: `${invoiceBaseDate} 15:12:00`, outcome: "info" as const,
                     detail: "delivery_receipt.pdf was added as Supporting document.",
                     eventType: "user-actions" as const,
                   },
@@ -5796,11 +5798,11 @@ function InvoiceContent({
                     id: "att-seed-4", phase: "Attachments", phaseKey: "attachments",
                     phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
                     event: "Attachment Added", actor: "Sarah Johnson · AP Specialist",
-                    timestamp: "2024-01-16 09:15:00", outcome: "info" as const,
+                    timestamp: `${invoiceBaseDate} 16:45:00`, outcome: "info" as const,
                     detail: "price_justification.docx was added as Supporting document.",
                     eventType: "user-actions" as const,
                   },
-                ] : [];
+                ];
 
                 const mergedFullAuditEvents: FullAuditEvent[] = [
                   ...fullAuditEvents,
