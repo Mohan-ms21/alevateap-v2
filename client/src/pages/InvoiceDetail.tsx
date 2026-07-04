@@ -5769,40 +5769,139 @@ function InvoiceContent({
 
                 const primaryFileName = `invoice_${invoice.invoiceNumber.toLowerCase().replace(/-/g, "_")}.pdf`;
                 const invoiceBaseDate = invoice.invoiceDate ?? "2024-01-15";
-                const seededAttachmentEvents: FullAuditEvent[] = [
-                  {
-                    id: "att-seed-1", phase: "Attachments", phaseKey: "attachments",
-                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
-                    event: "Attachment Added", actor: "Capture · System",
-                    timestamp: `${invoiceBaseDate} 14:28:48`, outcome: "info" as const,
-                    detail: `${primaryFileName} was added as Primary document from Capture.`,
-                    eventType: "system" as const,
-                  },
-                  {
-                    id: "att-seed-2", phase: "Attachments", phaseKey: "attachments",
-                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
-                    event: "Attachment Added", actor: "Capture · System",
-                    timestamp: `${invoiceBaseDate} 14:28:50`, outcome: "info" as const,
-                    detail: "packing_list.pdf was added as Supporting document from Capture.",
-                    eventType: "system" as const,
-                  },
-                  {
-                    id: "att-seed-3", phase: "Attachments", phaseKey: "attachments",
-                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
-                    event: "Attachment Added", actor: `${invoice.currentAssignee} · AP Specialist`,
-                    timestamp: `${invoiceBaseDate} 14:29:05`, outcome: "info" as const,
-                    detail: "delivery_receipt.pdf was added as Supporting document.",
-                    eventType: "user-actions" as const,
-                  },
-                  {
-                    id: "att-seed-4", phase: "Attachments", phaseKey: "attachments",
-                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
-                    event: "Attachment Added", actor: "Sarah Johnson · AP Specialist",
-                    timestamp: `${invoiceBaseDate} 14:29:45`, outcome: "info" as const,
-                    detail: "price_justification.docx was added as Supporting document.",
-                    eventType: "user-actions" as const,
-                  },
-                ];
+                const AP_ROLE_BY_NAME: Record<string, string> = {
+                  "Emily Rodriguez": "AP Specialist", "Sarah Chen": "AP Specialist",
+                  "David Kim": "AP Specialist", "Michael Torres": "AP Manager",
+                  "Lisa Patel": "AP Manager", "James Wilson": "AP Manager",
+                  "Mohan Sivakumar": "AP Manager",
+                };
+                const assigneeRole = AP_ROLE_BY_NAME[invoice.currentAssignee] ?? "AP Specialist";
+                const actorLine = `${invoice.currentAssignee} · ${assigneeRole}`;
+                const ph = ATTACHMENT_PHASE_COLOR_FAT;
+                const ib = ATTACHMENT_ICON_BG_FAT;
+                const mkAtt = (
+                  id: string, evtName: string, actor: string, time: string,
+                  detail: string, et: FullAuditEvent["eventType"],
+                  extra?: Partial<FullAuditEvent>,
+                ): FullAuditEvent => ({
+                  id, phase: "Attachments", phaseKey: "attachments",
+                  phaseColor: ph, icon: Paperclip, iconBg: ib,
+                  event: evtName, actor,
+                  timestamp: `${invoiceBaseDate} ${time}`,
+                  outcome: "info", detail, eventType: et, ...extra,
+                });
+                const invNum = invoice.invoiceNumber;
+                const isCN = invNum.startsWith("CN-");
+                const isDN = invNum.startsWith("DN-");
+                const isSB = invNum.startsWith("SB-");
+                const attHash = invNum.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
+                let seededAttachmentEvents: FullAuditEvent[];
+
+                if (isCN || isDN) {
+                  // Credit / Debit notes: minimal — primary from Capture, optionally one user supporting
+                  seededAttachmentEvents = attHash % 2 === 0
+                    ? [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                      ]
+                    : [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                        mkAtt("att-s2", "Attachment Added", actorLine, "14:29:10",
+                          "credit_memo_backup.pdf was added as Supporting document.", "user-actions"),
+                      ];
+                } else if (isSB) {
+                  // Self-billing: primary from Capture + remittance advice from Capture
+                  seededAttachmentEvents = [
+                    mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                      `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                    mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:52",
+                      "remittance_advice.pdf was added as Supporting document from Capture.", "system"),
+                  ];
+                } else {
+                  // Regular invoices — 6 distinct patterns spread by hash
+                  switch (attHash % 6) {
+                    case 0:
+                      // Standard: Primary(Capture) + Supporting(Capture) + Supporting(user-add)
+                      seededAttachmentEvents = [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                        mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:50",
+                          "packing_list.pdf was added as Supporting document from Capture.", "system"),
+                        mkAtt("att-s3", "Attachment Added", actorLine, "14:29:05",
+                          "delivery_receipt.pdf was added as Supporting document.", "user-actions"),
+                      ];
+                      break;
+                    case 1:
+                      // Primary Changed: initial primary replaced by user-uploaded corrected version
+                      seededAttachmentEvents = [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                        mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:51",
+                          "delivery_note.pdf was added as Supporting document from Capture.", "system"),
+                        mkAtt("att-s3", "Attachment Added", actorLine, "14:29:10",
+                          `corrected_${primaryFileName} was added as Supporting document.`, "user-actions"),
+                        mkAtt("att-s4", "Primary Attachment Changed", actorLine, "14:29:20",
+                          `Primary attachment changed from ${primaryFileName} to corrected_${primaryFileName}.`,
+                          "user-actions", {
+                            fieldChanges: [
+                              { field: "Primary attachment", before: primaryFileName, after: `corrected_${primaryFileName}` },
+                            ],
+                          }),
+                      ];
+                      break;
+                    case 2:
+                      // Delete + Add: wrong Capture supporting deleted, correct one added by user
+                      seededAttachmentEvents = [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                        mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:50",
+                          "draft_supporting_doc.pdf was added as Supporting document from Capture.", "system"),
+                        mkAtt("att-s3", "Attachment Deleted", actorLine, "14:29:08",
+                          "draft_supporting_doc.pdf was deleted from the invoice attachments.", "user-actions"),
+                        mkAtt("att-s4", "Attachment Added", actorLine, "14:29:15",
+                          "final_delivery_note.pdf was added as Supporting document.", "user-actions"),
+                      ];
+                      break;
+                    case 3:
+                      // Capture-only multi: Primary + 2 Supporting, all from Capture
+                      seededAttachmentEvents = [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                        mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:50",
+                          "goods_receipt.pdf was added as Supporting document from Capture.", "system"),
+                        mkAtt("att-s3", "Attachment Added", "Capture · System", "14:28:52",
+                          "purchase_order_copy.pdf was added as Supporting document from Capture.", "system"),
+                      ];
+                      break;
+                    case 4:
+                      // Multi user actions: Capture primary + supporting, user adds one, deletes old, adds replacement
+                      seededAttachmentEvents = [
+                        mkAtt("att-s1", "Attachment Added", "Capture · System", "14:28:48",
+                          `${primaryFileName} was added as Primary document from Capture.`, "system"),
+                        mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:50",
+                          "vendor_statement.pdf was added as Supporting document from Capture.", "system"),
+                        mkAtt("att-s3", "Attachment Added", actorLine, "14:29:05",
+                          "price_confirmation.pdf was added as Supporting document.", "user-actions"),
+                        mkAtt("att-s4", "Attachment Deleted", actorLine, "14:29:30",
+                          "vendor_statement.pdf was deleted from the invoice attachments.", "user-actions"),
+                        mkAtt("att-s5", "Attachment Added", actorLine, "14:29:40",
+                          "approved_vendor_statement.pdf was added as Supporting document.", "user-actions"),
+                      ];
+                      break;
+                    default:
+                      // Manual upload: AP Specialist uploads everything directly — no Capture
+                      seededAttachmentEvents = [
+                        mkAtt("att-s1", "Attachment Added", actorLine, "14:28:55",
+                          `${primaryFileName} was added as Primary document.`, "user-actions"),
+                        mkAtt("att-s2", "Attachment Added", actorLine, "14:29:10",
+                          "supporting_documentation.pdf was added as Supporting document.", "user-actions"),
+                        mkAtt("att-s3", "Attachment Added", actorLine, "14:29:30",
+                          "vendor_quote.pdf was added as Supporting document.", "user-actions"),
+                      ];
+                      break;
+                  }
+                }
 
                 const mergedFullAuditEvents: FullAuditEvent[] = [
                   ...fullAuditEvents,

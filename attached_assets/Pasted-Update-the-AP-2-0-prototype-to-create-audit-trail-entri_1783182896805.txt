@@ -1,0 +1,711 @@
+Update the AP 2.0 prototype to create audit trail entries for attachment-related actions on the invoice details page.
+
+Context
+
+The invoice details page has an Attachments tab where users can manage invoice attachments.
+
+The invoice details page also has an Audit Trail tab. Inside Audit Trail, there is a “Full Audit” section that shows invoice-level audit events in a vertical timeline.
+
+The prototype must now record audit events when attachments are added, deleted, or when the primary attachment is changed.
+
+This is a sample-data enrichment and runtime behavior update.
+
+Do not create new sample invoice records.
+
+Do not replace or rewrite existing audit history.
+
+Only append missing attachment-related audit events to existing invoice records that already exist in the prototype.
+
+Do not change any existing audit entries that are already present in the sample invoices.
+
+Actions that require audit logs
+
+Create audit logs only for these actions:
+
+1. Attachment added
+2. Attachment deleted
+3. Primary attachment changed
+
+Do not create audit logs for these actions:
+
+1. Primary attachment set for the first time
+2. Attachment reordered
+3. Attachment renamed
+4. Attachment opened
+5. Attachment downloaded
+
+Important: no separate “Primary Attachment Set” audit event is required.
+
+If an attachment is added as the initial primary document, create only the normal “Attachment Added” audit event and mention that it was added as the Primary document.
+
+Example:
+
+Attachment Added
+Attachments
+Capture · System
+invoice_acme_jan2024.pdf was added as Primary document from Capture.
+
+Only create “Primary Attachment Changed” when there was already an existing primary attachment and the user changes it to another eligible attachment.
+
+Required behavior
+
+1. When a user adds an attachment from the Attachments tab, create a new audit event in the invoice’s Full Audit timeline.
+
+2. When a user deletes an attachment from the Attachments tab, create a new audit event in the invoice’s Full Audit timeline.
+
+3. When a user changes the primary attachment from one existing attachment to another, create a new audit event in the invoice’s Full Audit timeline.
+
+4. When a user adds a primary document for the first time, do not create a separate primary-specific audit event. Only create “Attachment Added”.
+
+5. The audit event must be persisted in the invoice data/state and must remain visible after:
+   - switching tabs
+   - navigating away and returning to the invoice
+   - refreshing the invoice detail page
+
+6. The Audit Trail count badge should update based on the new audit events.
+
+7. The Full Audit list count should update correctly. For example, if the list currently shows “24 of 24”, it should increase when new audit entries are added.
+
+8. The new attachment audit entries should follow the same visual style used by the existing Full Audit timeline:
+   - icon on the left
+   - vertical timeline line
+   - event title
+   - category pill
+   - actor/user line
+   - short description
+   - timestamp aligned to the right
+   - optional detail section where useful
+
+Audit event category and visual design
+
+Create a new audit category called:
+
+Attachments
+
+Use this category for all attachment-related audit events.
+
+Use an attachment, paperclip, or document-style icon for these events.
+
+The category pill should look consistent with existing category pills such as:
+- Receipt
+- Data Quality
+- Matching
+- Approval Routing
+
+Do not redesign the full audit trail UI.
+
+Do not change the Audit Trail tab layout.
+
+Only add the new attachment event type and render it using the current audit trail design.
+
+Audit event details
+
+For “Attachment Added”, show:
+
+Event title:
+Attachment Added
+
+Category:
+Attachments
+
+Actor line:
+{userName} · {role}
+
+Description:
+{fileName} was added as {attachmentType}.
+
+If the attachment was added from Capture, use:
+{fileName} was added as {attachmentType} from Capture.
+
+If the attachment was added through API, use:
+{fileName} was added as {attachmentType} from API.
+
+If the attachment was added manually through the UI, use:
+{fileName} was added as {attachmentType}.
+
+Attachment type values:
+- Primary document
+- Supporting document
+- Attachment, if the exact attachment type is not available
+
+Details to store in the audit event data:
+- file name
+- file type / extension
+- file size
+- attachment type
+- source
+- uploaded by
+- timestamp
+- requestId / correlationId / importId / externalDocumentId, if available
+
+Example UI-added primary document:
+
+Attachment Added
+Attachments
+Maria Garcia · AP Specialist
+invoice_acme_jan2024.pdf was added as Primary document.
+
+Example UI-added supporting document:
+
+Attachment Added
+Attachments
+David Chen · AP Manager
+delivery_receipt.pdf was added as Supporting document.
+
+Example Capture-added primary document:
+
+Attachment Added
+Attachments
+Capture · System
+invoice_acme_jan2024.pdf was added as Primary document from Capture.
+
+Example Capture-added supporting document:
+
+Attachment Added
+Attachments
+Capture · System
+packing_list.pdf was added as Supporting document from Capture.
+
+For “Attachment Deleted”, show:
+
+Event title:
+Attachment Deleted
+
+Category:
+Attachments
+
+Actor line:
+{userName} · {role}
+
+Description:
+{fileName} was deleted from the invoice attachments.
+
+Details to store in the audit event data:
+- file name
+- file type / extension
+- file size
+- attachment type
+- deleted by
+- timestamp
+- whether the file was primary or supporting at the time of deletion
+- source
+
+Example:
+
+Attachment Deleted
+Attachments
+David Chen · AP Manager
+delivery_receipt.pdf was deleted from the invoice attachments.
+
+Important deletion rule:
+
+If attachment deletion is blocked because the attachment is currently primary, do not create a deletion audit event.
+
+For “Primary Attachment Changed”, show:
+
+Event title:
+Primary Attachment Changed
+
+Category:
+Attachments
+
+Actor line:
+{userName} · {role}
+
+Description:
+Primary attachment changed from {oldPrimaryFileName} to {newPrimaryFileName}.
+
+Details to store in the audit event data:
+- previous primary attachment file name
+- new primary attachment file name
+- changed by
+- timestamp
+- source
+
+Example:
+
+Primary Attachment Changed
+Attachments
+David Chen · AP Manager
+Primary attachment changed from invoice_acme_jan2024.pdf to corrected_invoice.pdf.
+
+Optional detail table for primary attachment changes
+
+If the existing audit trail supports field change tables, show a small field change table for “Primary Attachment Changed”.
+
+Table:
+
+Field | Before | After
+Primary attachment | invoice_acme_jan2024.pdf | corrected_invoice.pdf
+
+Only add this table if it fits naturally into the existing audit trail component.
+
+Do not redesign the audit trail just to support this table.
+
+Runtime audit logging
+
+Add or reuse a shared helper/service function for creating attachment audit events.
+
+Recommended helper name:
+
+createAttachmentAuditEvent(invoiceId, actionType, payload)
+
+Use this shared logic instead of duplicating audit event creation in each button handler.
+
+The helper should:
+
+1. Find the invoice record.
+2. Create an audit event object.
+3. Add the audit event to the invoice’s Full Audit list.
+4. Persist/update invoice state.
+5. Refresh the Audit Trail count.
+6. Refresh the Full Audit count.
+7. Insert or sort the event based on the current audit trail ordering pattern.
+8. Avoid duplicate audit events for the same successful action.
+
+The helper must support both human users and system actors.
+
+For UI actions, actor should be the logged-in user.
+
+Example:
+
+Maria Garcia · AP Specialist
+
+For Capture-created attachments, actor should be:
+
+Capture · System
+
+For generic API-created attachments, actor should be:
+
+API · System
+
+Use the current prototype’s actor formatting pattern if it already has one, but do not show a human AP role for Capture/API-created attachments.
+
+AP 2.0 role names
+
+Use only these AP 2.0 role names in new audit entries:
+
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+Do not use old role names such as:
+- AP User
+- AP Analyst
+- AP Approver
+- Master Data Manager
+
+For attachment modification actions from the UI, the actor will normally be one of:
+
+1. AP Specialist
+2. AP Manager
+3. Admin
+
+Attachment audit behavior for manual UI actions
+
+When a user manually adds an attachment:
+
+1. Store the attachment.
+2. Create one “Attachment Added” audit event.
+3. Include the file name, file type, file size, attachment type, actor, role, timestamp, and source = UI.
+4. If the attachment is added as the initial primary document, do not create a separate “Primary Attachment Set” event.
+
+When a user manually deletes an attachment:
+
+1. Delete or soft-delete the attachment according to the current prototype behavior.
+2. Create one “Attachment Deleted” audit event.
+3. Include the file name, file type, file size, attachment type, actor, role, timestamp, and source = UI.
+4. Do not create an audit event if the deletion is blocked or fails.
+
+When a user changes the primary attachment:
+
+1. Update the primary attachment state.
+2. Move the Primary badge to the selected attachment.
+3. Update the document preview to the selected primary attachment.
+4. Create one “Primary Attachment Changed” audit event only if there was already a previous primary attachment.
+5. Include the old primary file name, new primary file name, actor, role, timestamp, and source = UI.
+6. Do not create an audit event if the action is blocked or fails.
+7. Do not create “Primary Attachment Set” if there was no previous primary attachment.
+
+Attachment audit behavior for Capture/API invoice creation
+
+Invoices can be created not only from the UI, but also by Capture pushing an invoice payload into AP 2.0.
+
+Capture will most likely call an invoice creation API and send invoice header, line items, tax data, supplier details, and attachments in one request.
+
+The request may include:
+
+1. The primary invoice document
+2. One or more supporting documents
+3. Attachment metadata such as file name, file type, file size, attachment type, and primary document flag
+
+When Capture creates an invoice with attachments, the system must also create attachment audit entries in the invoice’s Full Audit section.
+
+Capture/API audit rules:
+
+1. When Capture creates an invoice and sends attachments in the same payload, create “Attachment Added” audit entries for the attachments created from that payload.
+
+2. Create one “Attachment Added” audit entry per successfully stored attachment.
+
+3. Do not group multiple attachments into one audit entry such as “3 attachments added”.
+
+4. Do not create “Primary Attachment Set” audit entries.
+
+5. If the primary invoice document is included in the Capture payload, create only an “Attachment Added” audit entry and mention that it was added as the Primary document from Capture.
+
+6. If supporting documents are included in the Capture payload, create one “Attachment Added” audit entry per supporting document.
+
+7. The actor should be:
+Capture · System
+
+8. The source should be:
+Capture
+
+9. The timestamp of the attachment audit entries should match the invoice creation time or be a few seconds after the “Invoice Received” event.
+
+10. The attachment audit entries should appear near the beginning of the audit trail, after “Invoice Received” and before or around “Data Extracted”, depending on how the current prototype structures the invoice journey.
+
+Recommended timeline order for Capture-created invoice:
+
+1. Invoice Received
+2. Attachment Added - primary document
+3. Attachment Added - supporting document
+4. Data Extracted
+5. Data Quality Check Passed
+6. Matching / business rule events
+
+Example if Capture sends multiple attachments in one payload
+
+If Capture sends:
+
+1. invoice_acme_jan2024.pdf as Primary document
+2. delivery_receipt.pdf as Supporting document
+3. packing_list.pdf as Supporting document
+
+Then Full Audit should show three “Attachment Added” entries:
+
+Attachment Added
+Attachments
+Capture · System
+invoice_acme_jan2024.pdf was added as Primary document from Capture.
+
+Attachment Added
+Attachments
+Capture · System
+delivery_receipt.pdf was added as Supporting document from Capture.
+
+Attachment Added
+Attachments
+Capture · System
+packing_list.pdf was added as Supporting document from Capture.
+
+Do not create a separate “Primary Attachment Set” event for invoice_acme_jan2024.pdf.
+
+Capture/API validation rules
+
+1. Capture must send exactly one primary attachment when creating an invoice.
+
+2. The primary attachment must be an eligible file type.
+
+Eligible primary attachment file types:
+- PDF
+- JPG
+- JPEG
+- PNG
+- other supported image file types already available in the prototype
+
+3. Supporting documents may use the file types currently allowed by the prototype.
+
+4. If Capture sends no primary attachment, reject invoice creation with this validation error:
+
+Primary attachment is required to create an invoice.
+
+5. If Capture sends more than one primary attachment, reject invoice creation with this validation error:
+
+Only one primary attachment is allowed per invoice.
+
+6. If Capture sends an unsupported primary attachment file type, reject invoice creation with this validation error:
+
+Primary attachment must be a PDF or supported image file.
+
+7. When validation fails, do not create invoice records and do not create audit records.
+
+8. If an attachment from Capture fails validation and is not stored, do not create an audit entry for that failed attachment.
+
+9. If the invoice is created but one attachment fails, only create audit entries for attachments that were actually stored successfully.
+
+API/data behavior
+
+1. The invoice creation API logic should call the same audit helper/service used by UI attachment actions.
+
+2. Do not duplicate audit logic separately for Capture.
+
+3. The shared audit helper should support both human users and system actors.
+
+4. The audit event payload should support a source field.
+
+Allowed source values:
+- UI
+- Capture
+- API
+- System
+
+5. For Capture-created attachments, source should be Capture.
+
+6. For manual UI attachment actions, source should be UI.
+
+7. For generic API-created attachments, source should be API.
+
+8. If a requestId, correlationId, importId, or externalDocumentId exists in the Capture/API payload, store it in the audit event details.
+
+9. If the API request fails and the invoice is not created, no audit entries should be created.
+
+Existing prototype data update
+
+Update the existing prototype invoice data so that invoices with attachments have realistic attachment audit entries inside Full Audit.
+
+This must be done only for existing invoice records.
+
+Do not create new invoice records.
+
+For each existing invoice that already has attachments:
+
+1. Add missing “Attachment Added” audit events for the current primary attachment.
+2. Add missing “Attachment Added” audit events for supporting attachments where useful.
+3. Add “Primary Attachment Changed” only if the seeded invoice data clearly represents a realistic change from one primary attachment to another.
+4. Do not add “Primary Attachment Set” events.
+5. Do not overfill the audit trail with too many seeded attachment events.
+6. Keep the seeded audit history believable and consistent with the current invoice journey timestamps.
+
+If an existing invoice appears to be Capture-created:
+
+Use actor:
+Capture · System
+
+Use source:
+Capture
+
+Example:
+
+Attachment Added
+Attachments
+Capture · System
+invoice_acme_jan2024.pdf was added as Primary document from Capture.
+
+Attachment Added
+Attachments
+Capture · System
+delivery_receipt.pdf was added as Supporting document from Capture.
+
+Attachment Added
+Attachments
+Capture · System
+packing_list.pdf was added as Supporting document from Capture.
+
+If an existing invoice appears to be manually created or manually updated by an AP user:
+
+Use the relevant human actor from the invoice sample data, for example:
+
+Maria Garcia · AP Specialist
+
+or
+
+David Chen · AP Manager
+
+Do not force all invoices to look Capture-created.
+
+Keep the seeded data believable.
+
+Timestamp rules for seeded records
+
+1. Seeded attachment audit timestamps should fit into the existing invoice timeline.
+
+2. Attachment added events from Capture should usually appear shortly after “Invoice Received” and before or around “Data Extracted”.
+
+3. Attachment added events from AP Specialist/AP Manager/Admin should usually appear during AP review before approval starts.
+
+4. Primary attachment changed events should usually appear during AP review before approval starts.
+
+5. Do not add attachment modification events after approval if the invoice is already in approval, unless the seeded event clearly happened before approval started.
+
+6. Do not change any existing event timestamp.
+
+Important data update guardrails
+
+When updating the prototype sample data, do not create any new invoice records.
+
+Only update the existing invoice records by appending new attachment-related audit entries to their existing Full Audit arrays/lists.
+
+Do not delete, rename, reorder, rewrite, regenerate, or modify any existing audit entries that are already present in the sample invoices.
+
+Existing audit entries must remain exactly as they are today, including:
+
+1. Event title
+2. Category
+3. Actor/user
+4. Timestamp
+5. Description
+6. Field changes
+7. Rule evaluation details
+8. Status timeline details
+9. Existing ordering relative to other existing events
+
+The update should be append-only for audit data.
+
+For each existing invoice that already has attachments, add only the missing attachment audit entries needed to represent the current attachments.
+
+Do not create duplicate attachment audit entries if an attachment audit entry already exists for that same attachment and action.
+
+Do not change the existing invoice journey, status timeline, approval events, comments, business rule events, matching events, or data quality events.
+
+Seeded attachment audit entries should be inserted into the existing audit trail at a timestamp that fits the current invoice timeline, but this must not require changing any existing event timestamp.
+
+If insertion into the correct chronological position is needed, insert only the new attachment audit events into the right position.
+
+Do not rewrite existing events.
+
+Do not regenerate the full audit history.
+
+Do not change the meaning of existing audit records.
+
+The final result should be:
+
+1. Same invoice records as before
+2. Same existing audit entries as before
+3. Additional attachment audit entries added into those same invoice records
+4. Updated audit counts based on the new total number of audit entries
+
+Important functional rules
+
+1. Adding an attachment must create one “Attachment Added” audit event.
+
+2. Deleting an attachment must create one “Attachment Deleted” audit event.
+
+3. Changing the primary attachment from one existing file to another must create one “Primary Attachment Changed” audit event.
+
+4. Adding an initial primary document must create only one “Attachment Added” audit event.
+
+5. Do not create “Primary Attachment Set” audit events.
+
+6. Renaming an attachment must not create an audit event.
+
+7. Reordering attachments must not create an audit event.
+
+8. Opening an attachment must not create an audit event.
+
+9. Downloading an attachment must not create an audit event.
+
+10. Do not create duplicate audit events for a single action.
+
+11. If an action fails validation, do not create an audit event.
+
+12. If attachment deletion is blocked because the attachment is primary, do not create a deletion audit event.
+
+13. If Capture/API invoice creation fails, do not create audit events.
+
+Acceptance checks
+
+1. No new invoice records are created.
+
+2. Existing invoice records remain the same, except for appended attachment audit entries.
+
+3. Existing audit entries are not deleted, renamed, reordered, rewritten, regenerated, or modified.
+
+4. Every existing invoice record with attachments has realistic attachment-related entries in the Full Audit section.
+
+5. Attachment audit entries follow the current audit timeline design.
+
+6. Attachment audit entries use the category pill “Attachments”.
+
+7. Adding a new attachment from the UI creates an “Attachment Added” audit event.
+
+8. Deleting an attachment from the UI creates an “Attachment Deleted” audit event.
+
+9. Changing the primary attachment creates a “Primary Attachment Changed” audit event.
+
+10. Adding or receiving an initial primary document does not create a “Primary Attachment Set” audit event.
+
+11. Adding a primary document creates only “Attachment Added”.
+
+12. Capture-created primary attachments create only “Attachment Added”.
+
+13. Capture-created supporting attachments create “Attachment Added”.
+
+14. Capture-created attachment audit entries show actor as “Capture · System”.
+
+15. UI-created attachment audit entries show the actual user and AP 2.0 role.
+
+16. Primary attachment change entries show the old primary file and new primary file.
+
+17. The audit entry includes the user or system actor, role/system label, timestamp, action title, category, and file name.
+
+18. Refreshing the invoice detail page does not remove newly created audit entries.
+
+19. The Audit Trail count badge updates after attachment audit entries are added.
+
+20. The Full Audit count updates after attachment audit entries are added.
+
+21. Rename does not create an audit entry.
+
+22. Reorder does not create an audit entry.
+
+23. Open does not create an audit entry.
+
+24. Download does not create an audit entry.
+
+25. Failed or blocked attachment actions do not create audit entries.
+
+26. If Capture sends no primary attachment, invoice creation is blocked and no audit entries are created.
+
+27. If Capture sends more than one primary attachment, invoice creation is blocked and no audit entries are created.
+
+28. If Capture sends an unsupported primary attachment file type, invoice creation is blocked and no audit entries are created.
+
+29. If Capture sends multiple valid attachments in one payload, each successfully stored attachment gets its own “Attachment Added” audit entry.
+
+30. The same audit helper/service is used for UI and Capture/API attachment audit entries.
+
+31. New audit entries use AP 2.0 role names only:
+   - AP Specialist
+   - AP Manager
+   - Admin
+   - Approver
+   - Buyer
+   - Requisitioner
+   - MDM Specialist
+
+Do not change
+
+1. Do not redesign the Audit Trail tab.
+
+2. Do not remove existing audit event types.
+
+3. Do not modify existing audit entries.
+
+4. Do not create new invoice records.
+
+5. Do not replace the sample invoice dataset.
+
+6. Do not change the existing Full Audit / Status Timeline / Invoice Journey / Audit Packet navigation.
+
+7. Do not change attachment reorder behavior.
+
+8. Do not add audit logs for reorder, rename, open, or download.
+
+9. Do not create audit entries for failed actions.
+
+10. Do not create “Primary Attachment Set” audit events.
+
+11. Do not use old Alevate AP role names such as AP User, AP Analyst, AP Approver, or Master Data Manager.
+
+12. Do not change the invoice header layout.
+
+13. Do not change the attachment card/list layout except where needed to support existing attachment actions.
+
+14. Do not change approval action behavior.
+
+15. Do not change existing invoice journey, status timeline, approval, comments, business rule, matching, or data quality events.
