@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
-import { useRoute, Link, useLocation } from "wouter";
+import { useRoute, Link, useLocation, useSearch } from "wouter";
 import { ArrowLeft, AlertTriangle, CheckCircle, CheckCircle2, Brain, FileText, Download, PanelLeftClose, PanelLeft, ZoomIn, ZoomOut, RotateCw, ChevronLeft, ChevronRight, MessageSquare, Send, Lock, Globe, Bot, ChevronDown, ChevronUp, Lightbulb, Target, Shield, Zap, Mail, Calendar, Building2, CreditCard, Package, User, Clock, Edit2, Copy, ExternalLink, Paperclip, GripVertical, Plus, Trash2, Phone, MapPin, MoreHorizontal, UserPlus, RotateCcw, FastForward, GitBranch, Users, Pause, Play, SkipForward, ArrowUpDown, FileCheck, AlertCircle, AlertOctagon, Ban, RefreshCw, Eye, Flame, List, Receipt, Calculator, FileStack, Contact, Workflow, History, Star, DollarSign, Truck, Info, Cpu, Layers, Database, Gauge, TrendingUp, CheckSquare, ScanLine, Sparkles, AtSign, Reply, ThumbsUp, XCircle, Server, Hash, FileSpreadsheet, Search, Save, Upload, Pencil, X, Check } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
@@ -872,6 +872,8 @@ function getInvoiceMock(invoiceId: string) {
 export default function InvoiceDetail() {
   const [, params] = useRoute("/invoices/:id");
   const [, navigate] = useLocation();
+  const search = useSearch();
+  const initialTab = new URLSearchParams(search).get("tab") ?? "summary";
   const invoiceId = params?.id || "INV-2024-0042";
   const mockOverride = getInvoiceMock(invoiceId);
   const { currentRole, currentUser } = useRoleImpersonation();
@@ -887,7 +889,7 @@ export default function InvoiceDetail() {
   const [selectedInsertPosition, setSelectedInsertPosition] = useState<number>(0);
   const [showAISidebar, setShowAISidebar] = useState(true);
   const [showAIDrawer, setShowAIDrawer] = useState(false);
-  const [activeTab, setActiveTab] = useState("summary");
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full" | "timeline">("journey");
   const [auditFilter, setAuditFilter] = useState("");
@@ -2199,7 +2201,7 @@ export default function InvoiceDetail() {
             <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}`)} data-testid="button-prev-invoice">
+                  <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}?tab=${activeTab}`)} data-testid="button-prev-invoice">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
@@ -2208,7 +2210,7 @@ export default function InvoiceDetail() {
               <span className="text-sm text-muted-foreground">{currentIndex + 1} of {invoiceList.length}</span>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}`)} data-testid="button-next-invoice">
+                  <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}?tab=${activeTab}`)} data-testid="button-next-invoice">
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
