@@ -1,0 +1,108 @@
+Update the Business Rules edit behavior across the prototype.
+
+Current behavior:
+When I click an existing Business Rule or click the edit icon, the edit screen opens as a slide-in panel from the right.
+
+Required behavior:
+Remove the slide-in edit panel behavior completely.
+
+When a user edits an existing Business Rule, open the rule in a centered dialog/modal instead.
+
+The edit dialog must reuse the existing create dialog/builder pattern for that rule type.
+
+Important note:
+Do not create new layouts for rule types where a create dialog/builder already exists. Reuse the existing create dialog/builder components and adapt them to support edit mode.
+
+I have mainly reviewed the Data Quality create dialog. For other rule types, inspect the current prototype implementation and reuse whatever create dialog/builder already exists for that specific rule type. Do not invent new fields, new steps, or new layouts for other rule types.
+
+Required behavior:
+
+1. Editing must not open a right-side slide-in panel anymore.
+
+2. Clicking a rule row or the edit icon should open a centered modal dialog.
+
+3. The modal must be prefilled with the selected rule’s existing data.
+
+4. For Data Quality rules, use the existing Data Quality create rule dialog/builder layout and prefill the selected rule data.
+
+5. For other business rule types, reuse the existing create dialog/builder for that rule type if it exists in the prototype.
+
+6. If a rule type does not currently have a dedicated create dialog/builder implemented, do not invent a new one. In that case, use the closest existing generic Business Rule dialog pattern and preserve the selected rule’s current fields.
+
+7. The edit dialog should not ask the user to select the rule type again. The rule type should be derived from the selected rule and should remain locked/read-only during edit.
+
+8. The edit dialog should keep the same visual structure as the create dialog for that rule type.
+
+9. Rename the primary action button in edit mode to “Save Changes” or “Update Rule” instead of “Create Rule”.
+
+10. Saving from edit mode must update the existing rule record only. It must not create a new rule.
+
+11. Cancel or close must dismiss the modal without saving changes.
+
+12. The existing Business Rules list should refresh after saving changes and show the updated rule values.
+
+13. Keep existing rule data intact unless the user changes it in the edit dialog.
+
+14. Do not change existing sample rules, existing rule names, existing audit entries, or existing metrics unless the user explicitly edits and saves a rule.
+
+15. Do not redesign the Business Rules page layout. This change is only about replacing the slide-in edit panel with modal-based edit behavior.
+
+Implementation guidance:
+
+Refactor the existing create rule dialog/builder components so they can support both create mode and edit mode.
+
+Recommended approach:
+
+1. Identify the component currently used for creating a Business Rule.
+
+2. Identify whether each rule type has its own builder or whether the prototype uses a shared builder.
+
+3. Add support for mode = "create" and mode = "edit".
+
+4. In create mode, keep the current create flow unchanged.
+
+5. In edit mode, pass the selected rule object into the dialog and prefill all available fields.
+
+6. In edit mode, skip the rule type selection step and open the builder for the selected rule’s existing type.
+
+7. Keep the rule type read-only in edit mode.
+
+8. On save in edit mode, update the existing rule by ID.
+
+9. Remove or disable the old right-side slide-in edit panel code path.
+
+Data Quality edit behavior:
+
+For Data Quality rules, the edit modal should open directly in the Data Quality rule builder with the selected rule data prefilled, including:
+
+1. Rule scope
+2. Rule name
+3. Description
+4. IF conditions
+5. THEN actions
+6. Assignment or notification fields where applicable
+7. Active/inactive state where applicable
+
+The modal should behave like the Data Quality create dialog, but in edit mode.
+
+Validation:
+
+After implementation, test the following:
+
+1. Create Rule still works as before.
+
+2. Editing a Data Quality rule opens a centered modal, not a right-side panel.
+
+3. Data Quality rule fields are prefilled correctly.
+
+4. Saving a Data Quality rule updates the selected rule and does not create a duplicate.
+
+5. Cancelling the edit closes the modal and does not change the rule.
+
+6. Editing other rule types opens the existing create/edit dialog pattern available for that rule type.
+
+7. No new fields or layouts are invented for rule types that do not already have a dedicated builder.
+
+8. No right-side slide-in edit panel appears anywhere in Business Rules.
+
+9. Existing sample rule records are not changed unless edited and saved by the user.

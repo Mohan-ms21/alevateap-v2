@@ -4109,6 +4109,9 @@ export default function BusinessRules() {
   const [dialogStep, setDialogStep] = useState<"type" | "build" | "ai" | "preview">("type");
   const [selectedType, setSelectedType] = useState<RuleType | null>(null);
   const [useAI, setUseAI] = useState(false);
+  // Edit mode: when set, the create dialog/builder is reused to edit an existing rule
+  const [editingRuleId, setEditingRuleId] = useState<string | null>(null);
+  const [editingRuleOriginal, setEditingRuleOriginal] = useState<BusinessRule | null>(null);
   
   const [ruleName, setRuleName] = useState("");
   const [ruleDescription, setRuleDescription] = useState("");
@@ -4347,6 +4350,12 @@ export default function BusinessRules() {
     setScopeDropdownOpen(false);
     // Reset Stop Processing: Coding rules default to false (stackable), other types default to true (first-match-wins)
     setCodingStopProcessing(false);
+    setSplitAllocationConfig({
+      mode: "percentage",
+      allocations: [{ id: "1", gl: "", costCenter: "", project: "", value: 0 }]
+    });
+    setEditingRuleId(null);
+    setEditingRuleOriginal(null);
   };
 
   const getSuggestionsForRoleType = (roleType: RoleType | undefined): string[] => {
@@ -4387,6 +4396,60 @@ export default function BusinessRules() {
   const closeDialog = () => {
     setIsDialogOpen(false);
     resetDialog();
+  };
+
+  // Open the existing create dialog/builder in EDIT mode, prefilled with the rule's data.
+  // Reuses the same builder layout per rule type; the rule type is derived and locked.
+  const openEditDialog = (rule: BusinessRule) => {
+    resetDialog();
+    setEditingRuleId(rule.id);
+    setEditingRuleOriginal(rule);
+    setSelectedType(rule.ruleType);
+    setUseAI(false);
+    setRuleName(rule.name);
+    setRuleDescription(rule.description);
+    setConditionGroups(JSON.parse(JSON.stringify(rule.conditionGroups)));
+    setActions(
+      rule.actions && rule.actions.length > 0
+        ? JSON.parse(JSON.stringify(rule.actions))
+        : [{ id: "1", type: "", value: "" }]
+    );
+    setApprovalStrategy(rule.approvalStrategy ?? "custom");
+    setRoutingType(rule.routingType ?? "sequential");
+    setMatchingConfig(rule.matchingConfig ? JSON.parse(JSON.stringify(rule.matchingConfig)) : defaultMatchingConfig);
+    setLineSplitConfig(rule.lineSplitConfig ? JSON.parse(JSON.stringify(rule.lineSplitConfig)) : defaultLineSplitConfig);
+    setRuleScope(rule.scope ? JSON.parse(JSON.stringify(rule.scope)) : defaultEntityScope);
+
+    // Reconstruct coding & allocation builder state that create-mode embeds into the action value
+    if (rule.ruleType === "coding_allocation") {
+      const firstAction = rule.actions?.[0];
+      if (firstAction?.type === "split_allocation" && firstAction.value) {
+        try {
+          const parsed = JSON.parse(firstAction.value);
+          if (parsed?.allocations) {
+            setSplitAllocationConfig({ mode: parsed.mode ?? "percentage", allocations: parsed.allocations });
+          }
+          setCodingStopProcessing(Boolean(parsed?.stopProcessing));
+        } catch {
+          setCodingStopProcessing(Boolean((firstAction as any)?.stopProcessing));
+        }
+      } else {
+        setCodingStopProcessing(Boolean((firstAction as any)?.stopProcessing));
+      }
+    }
+
+    // Skip the type-selection step — open the builder directly
+    setDialogStep("build");
+    setIsDialogOpen(true);
+  };
+
+  // Row / card click: editable rules open the edit modal; locked system rules open the read-only view drawer
+  const handleRowClick = (rule: BusinessRule) => {
+    if (rule.isSystemRule) {
+      openRuleDrawer(rule, "view");
+    } else {
+      openEditDialog(rule);
+    }
   };
 
   // Rule Details Drawer handlers
@@ -4868,6 +4931,26 @@ export default function BusinessRules() {
       } : a);
     }
     
+    // EDIT MODE: update the existing rule record only — never create a new one.
+    // Preserve fields not owned by the builder (id, createdAt, priority, metrics, audit, system flag, active state).
+    if (editingRuleId && editingRuleOriginal) {
+      const updatedRule: BusinessRule = {
+        ...editingRuleOriginal,
+        name: ruleName || editingRuleOriginal.name,
+        description: ruleDescription || editingRuleOriginal.description,
+        conditionGroups,
+        actions: selectedType === "matching" ? [] : (selectedType === "routing" && routingType === "line_split" ? [] : finalActions),
+        routingType: selectedType === "routing" && approvalStrategy === "custom" ? routingType : undefined,
+        approvalStrategy: selectedType === "routing" ? approvalStrategy : undefined,
+        matchingConfig: selectedType === "matching" ? matchingConfig : undefined,
+        lineSplitConfig: selectedType === "routing" && routingType === "line_split" ? lineSplitConfig : undefined,
+        scope: ruleScope,
+      };
+      setRules(prev => prev.map(r => (r.id === editingRuleId ? updatedRule : r)));
+      closeDialog();
+      return;
+    }
+
     // Auto-calculate priority: append to end of phase group
     const rulePhase = ruleTypeConfig[selectedType || "auto_approval"]?.phase || 5;
     const rulesInSamePhase = rules.filter(r => {
@@ -5913,7 +5996,7 @@ export default function BusinessRules() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <FileCheck className="h-5 w-5 text-primary" />
-                  Build Rule
+                  {editingRuleId ? "Edit Rule" : "Build Rule"}
                   <Badge variant="outline" className="ml-2">{ruleTypeConfig[selectedType].label}</Badge>
                 </DialogTitle>
                 <DialogDescription>
@@ -10585,10 +10668,12 @@ export default function BusinessRules() {
               )}
 
               <DialogFooter className="flex-col sm:flex-row gap-2">
-                <Button variant="outline" onClick={() => setDialogStep("type")} data-testid="button-back">
-                  <ChevronLeft className="h-4 w-4 mr-2" />
-                  Back
-                </Button>
+                {!editingRuleId && (
+                  <Button variant="outline" onClick={() => setDialogStep("type")} data-testid="button-back">
+                    <ChevronLeft className="h-4 w-4 mr-2" />
+                    Back
+                  </Button>
+                )}
                 <Button 
                   variant="outline" 
                   onClick={testRuleOnHistoricalData}
@@ -10950,7 +11035,7 @@ export default function BusinessRules() {
                   data-testid="button-save-rule"
                 >
                   <CheckCircle className="h-4 w-4 mr-2" />
-                  Save Rule
+                  {editingRuleId ? "Save Changes" : "Save Rule"}
                 </Button>
               </DialogFooter>
             </>
@@ -11010,8 +11095,8 @@ export default function BusinessRules() {
                                   timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                                 }}
                                 onToggle={(active) => toggleRule(rule.id, active)}
-                                onView={() => openRuleDrawer(rule, "view")}
-                                onEdit={() => openRuleDrawer(rule, "edit")}
+                                onView={() => handleRowClick(rule)}
+                                onEdit={() => openEditDialog(rule)}
                                 onDelete={() => handleDeleteClick(rule)}
                                 hidePhase={true}
                               />
@@ -11081,7 +11166,7 @@ export default function BusinessRules() {
                               timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                             }}
                             onToggle={(active) => toggleRule(rule.id, active)}
-                            onView={() => openRuleDrawer(rule, "view")}
+                            onView={() => handleRowClick(rule)}
                             hidePhase={true}
                           />
                         ))}
@@ -11115,8 +11200,8 @@ export default function BusinessRules() {
                         timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
                       }}
                       onToggle={(active) => toggleRule(rule.id, active)}
-                      onView={() => openRuleDrawer(rule, "view")}
-                      onEdit={() => openRuleDrawer(rule, "edit")}
+                      onView={() => handleRowClick(rule)}
+                      onEdit={() => openEditDialog(rule)}
                       onDelete={() => handleDeleteClick(rule)}
                     />
                   ))}
@@ -11213,8 +11298,8 @@ export default function BusinessRules() {
                           isSelected={selectedRules.has(rule.id)}
                           onToggleSelection={() => toggleRuleSelection(rule.id)}
                           onToggleRule={(active) => toggleRule(rule.id, active)}
-                          onView={() => openRuleDrawer(rule, "view")}
-                          onEdit={() => openRuleDrawer(rule, "edit")}
+                          onView={() => handleRowClick(rule)}
+                          onEdit={() => openEditDialog(rule)}
                           onDelete={() => handleDeleteClick(rule)}
                           ruleTypeConfig={ruleTypeConfig}
                           scopeFilter={scopeFilter}
@@ -11345,8 +11430,8 @@ export default function BusinessRules() {
                                   isSelected={selectedRules.has(rule.id)}
                                   onToggleSelection={() => toggleRuleSelection(rule.id)}
                                   onToggleRule={(active) => toggleRule(rule.id, active)}
-                                  onView={() => openRuleDrawer(rule, "view")}
-                                  onEdit={() => openRuleDrawer(rule, "edit")}
+                                  onView={() => handleRowClick(rule)}
+                                  onEdit={() => openEditDialog(rule)}
                                   onDelete={() => handleDeleteClick(rule)}
                                   ruleTypeConfig={ruleTypeConfig}
                                   dragDisabled={false}
@@ -11402,7 +11487,7 @@ export default function BusinessRules() {
                                   <TableCell className="align-middle">
                                     <div className="flex items-center gap-2">
                                       <button
-                                        onClick={() => openRuleDrawer(rule, "view")}
+                                        onClick={() => handleRowClick(rule)}
                                         className="font-medium text-left hover:text-primary hover:underline transition-colors truncate"
                                         data-testid={`button-view-system-rule-name-${rule.id}`}
                                       >
@@ -11542,8 +11627,8 @@ export default function BusinessRules() {
                               isSelected={selectedRules.has(rule.id)}
                               onToggleSelection={() => toggleRuleSelection(rule.id)}
                               onToggleRule={(active) => toggleRule(rule.id, active)}
-                              onView={() => openRuleDrawer(rule, "view")}
-                              onEdit={() => openRuleDrawer(rule, "edit")}
+                              onView={() => handleRowClick(rule)}
+                              onEdit={() => openEditDialog(rule)}
                               onDelete={() => handleDeleteClick(rule)}
                               ruleTypeConfig={ruleTypeConfig}
                               dragDisabled={false}
@@ -11671,7 +11756,7 @@ export default function BusinessRules() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      onClick={() => setDrawerMode("edit")}
+                      onClick={() => { const r = selectedRule; closeRuleDrawer(); openEditDialog(r); }}
                       data-testid="button-drawer-edit-mode"
                     >
                       <Edit className="h-4 w-4 mr-1" />
@@ -12590,7 +12675,7 @@ export default function BusinessRules() {
                         <>
                           <Button 
                             variant="outline"
-                            onClick={() => setDrawerMode("edit")} 
+                            onClick={() => { const r = selectedRule; closeRuleDrawer(); openEditDialog(r); }} 
                             disabled={selectedRule.isSystemRule}
                             className="flex-1"
                             data-testid="button-drawer-start-edit"
