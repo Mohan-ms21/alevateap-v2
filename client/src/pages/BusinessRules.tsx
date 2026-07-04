@@ -3626,6 +3626,73 @@ const initialRules: BusinessRule[] = [
   }
 ];
 
+// Sample audit-history generator so every rule has a populated Audit History tab.
+const auditUsers = [
+  { userId: "u1", userName: "Mike S." },
+  { userId: "u2", userName: "Sarah J." },
+  { userId: "u3", userName: "Emily D." },
+  { userId: "u4", userName: "David K." },
+  { userId: "u5", userName: "Priya N." },
+];
+
+const generateSampleAuditHistory = (rule: BusinessRule): AuditLogEntry[] => {
+  const day = 24 * 60 * 60000;
+  const now = Date.now();
+  const seed = (rule.id + rule.name).split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const pick = (offset: number) => auditUsers[(seed + offset) % auditUsers.length];
+  const creator = pick(0);
+  const activator = pick(2);
+  const editor = pick(4);
+
+  const createdMs = rule.createdAt ? new Date(rule.createdAt).getTime() : now - 30 * day;
+  // Guarantee a sensible, past chronological order: created < activated < updated < now
+  const createdTs = Math.min(createdMs, now - 6 * day);
+  const activatedTs = createdTs + day;
+  const updatedTs = now - (((seed % 5) + 1) * 60 * 60000);
+
+  const prevPriority = Math.max(0, rule.priority - 10);
+
+  return [
+    {
+      id: `${rule.id}-ah-updated`,
+      userId: editor.userId,
+      userName: editor.userName,
+      userAvatar: "",
+      action: "updated",
+      timestamp: new Date(updatedTs).toISOString(),
+      field: "Priority",
+      oldValue: String(prevPriority),
+      newValue: String(rule.priority),
+      description: `Updated Priority: ${prevPriority} → ${rule.priority}`,
+    },
+    {
+      id: `${rule.id}-ah-activated`,
+      userId: activator.userId,
+      userName: activator.userName,
+      userAvatar: "",
+      action: rule.isActive ? "activated" : "deactivated",
+      timestamp: new Date(activatedTs).toISOString(),
+      description: rule.isActive ? "Activated Rule" : "Deactivated Rule",
+    },
+    {
+      id: `${rule.id}-ah-created`,
+      userId: creator.userId,
+      userName: creator.userName,
+      userAvatar: "",
+      action: "created",
+      timestamp: new Date(createdTs).toISOString(),
+      description: "Created Rule",
+    },
+  ];
+};
+
+// Attach generated audit history to any rule that does not already have entries.
+const initialRulesWithAudit: BusinessRule[] = initialRules.map(rule =>
+  rule.auditHistory && rule.auditHistory.length > 0
+    ? rule
+    : { ...rule, auditHistory: generateSampleAuditHistory(rule) }
+);
+
 const getCategoryForRule = (rule: BusinessRule): RuleCategory[] => {
   switch (rule.ruleType) {
     case "validation":
@@ -4095,7 +4162,7 @@ export default function BusinessRules() {
   const { toast } = useToast();
   const { aiMode: currentAIMode } = useSettings();
   const { hasAction } = useRoleImpersonation();
-  const [rules, setRules] = useState<BusinessRule[]>(initialRules);
+  const [rules, setRules] = useState<BusinessRule[]>(initialRulesWithAudit);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("card");
   const [activeCategory, setActiveCategory] = useState<RuleCategory>("all");
