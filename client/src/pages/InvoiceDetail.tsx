@@ -397,6 +397,52 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
   },
 };
 
+const INVOICE_BASE_DATA: Record<string, {
+  invoiceNumber: string; supplierName: string; invoiceDate: string; dueDate: string;
+  totalGrossAmount: number; status: string; exceptionType: string; assignee: string;
+  poNumber: string; currency: string; invoiceType: string; processingMode: "ai-assisted" | "rules-only" | "manual";
+}> = {
+  "INV-789":        { invoiceNumber: "INV-789",        supplierName: "Acme Supplies",               invoiceDate: "2026-06-10", dueDate: "2026-06-24", totalGrossAmount: 28450,   status: "Needs Review",     exceptionType: "Multiple Exceptions",      assignee: "Emily Rodriguez",  poNumber: "PO-2026-0042",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0893":  { invoiceNumber: "INV-2024-0893",  supplierName: "Consulting Partners LLC",     invoiceDate: "2024-03-17", dueDate: "2024-04-16", totalGrossAmount: 8200,    status: "Pending Approval", exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0950":  { invoiceNumber: "INV-2024-0950",  supplierName: "Global Office Supplies",      invoiceDate: "2026-06-28", dueDate: "2026-07-28", totalGrossAmount: 1875,    status: "Needs Review",     exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "PO-2026-0950",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0951":  { invoiceNumber: "INV-2024-0951",  supplierName: "Nordic Freight Services",     invoiceDate: "2026-06-27", dueDate: "2026-07-11", totalGrossAmount: 6320.50, status: "Pending Approval", exceptionType: "",                         assignee: "Sarah Chen",       poNumber: "PO-2026-0951",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0952":  { invoiceNumber: "INV-2024-0952",  supplierName: "BrightTech Components",       invoiceDate: "2026-06-29", dueDate: "2026-07-29", totalGrossAmount: 4210.75, status: "Needs Review",     exceptionType: "",                         assignee: "David Kim",        poNumber: "PO-2026-0952",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0895":  { invoiceNumber: "INV-2024-0895",  supplierName: "Marketing Agency Pro",        invoiceDate: "2024-03-19", dueDate: "2024-04-18", totalGrossAmount: 7500,    status: "Posted",           exceptionType: "",                         assignee: "Lisa Patel",       poNumber: "PO-2024-1156",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0896":  { invoiceNumber: "INV-2024-0896",  supplierName: "Logistics Partners",          invoiceDate: "2024-03-20", dueDate: "2024-03-22", totalGrossAmount: 3200,    status: "Exception",        exceptionType: "Missing Goods Receipt",    assignee: "David Kim",        poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "CN-2024-0121":   { invoiceNumber: "CN-2024-0121",   supplierName: "Office Supplies Co.",         invoiceDate: "2024-03-21", dueDate: "2024-04-20", totalGrossAmount: -450,    status: "Pending Approval", exceptionType: "",                         assignee: "Sarah Chen",       poNumber: "PO-2024-1234",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
+  "INV-2024-0897":  { invoiceNumber: "INV-2024-0897",  supplierName: "Industrial Equipment Corp",   invoiceDate: "2024-03-22", dueDate: "2024-04-21", totalGrossAmount: 45600,   status: "Pending Approval", exceptionType: "",                         assignee: "Michael Torres",   poNumber: "PO-2024-1245",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "DN-2024-0045":   { invoiceNumber: "DN-2024-0045",   supplierName: "Tech Solutions Inc.",         invoiceDate: "2024-03-23", dueDate: "2024-04-22", totalGrossAmount: 1200,    status: "Processing",       exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Debit Note",             processingMode: "ai-assisted" },
+  "INV-2024-0898":  { invoiceNumber: "INV-2024-0898",  supplierName: "Global Freight Services",     invoiceDate: "2024-03-24", dueDate: "2024-03-25", totalGrossAmount: 18750,   status: "Exception",        exceptionType: "Quantity Variance",        assignee: "Lisa Patel",       poNumber: "PO-2024-1198",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "SB-2024-0012":   { invoiceNumber: "SB-2024-0012",   supplierName: "Manufacturing Hub Ltd",       invoiceDate: "2024-03-25", dueDate: "2024-04-24", totalGrossAmount: 22300,   status: "Approved",         exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1267",  currency: "USD", invoiceType: "Self-Billing Invoice",   processingMode: "ai-assisted" },
+  "INV-2024-0899":  { invoiceNumber: "INV-2024-0899",  supplierName: "Premium Software Inc",        invoiceDate: "2024-03-26", dueDate: "2024-04-25", totalGrossAmount: 5999,    status: "Posted",           exceptionType: "",                         assignee: "David Kim",        poNumber: "PO-2024-1178",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0900":  { invoiceNumber: "INV-2024-0900",  supplierName: "Healthcare Solutions",        invoiceDate: "2024-03-27", dueDate: "2024-04-26", totalGrossAmount: 15750,   status: "Paid",             exceptionType: "",                         assignee: "Sarah Chen",       poNumber: "PO-2024-1290",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0901":  { invoiceNumber: "INV-2024-0901",  supplierName: "Energy Corp International",   invoiceDate: "2024-03-28", dueDate: "2024-04-27", totalGrossAmount: 32100,   status: "Paid",             exceptionType: "",                         assignee: "Michael Torres",   poNumber: "PO-2024-1301",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "CN-2024-0122":   { invoiceNumber: "CN-2024-0122",   supplierName: "Tech Solutions Inc.",         invoiceDate: "2024-03-29", dueDate: "2024-04-28", totalGrossAmount: -2500,   status: "Approved",         exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "PO-2024-1189",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
+  "INV-2024-0902":  { invoiceNumber: "INV-2024-0902",  supplierName: "Construction Materials Ltd",  invoiceDate: "2024-03-30", dueDate: "2024-04-29", totalGrossAmount: 67800,   status: "Needs Review",     exceptionType: "Missing Mandatory Data",   assignee: "James Wilson",     poNumber: "PO-2024-1315",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0903":  { invoiceNumber: "INV-2024-0903",  supplierName: "Telecom Services Global",     invoiceDate: "2024-03-31", dueDate: "2024-04-30", totalGrossAmount: 8450,    status: "Paid",             exceptionType: "",                         assignee: "Lisa Patel",       poNumber: "PO-2024-1328",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "SB-2024-0013":   { invoiceNumber: "SB-2024-0013",   supplierName: "Auto Parts Manufacturer",     invoiceDate: "2024-04-01", dueDate: "2024-05-01", totalGrossAmount: 28900,   status: "Posted",           exceptionType: "",                         assignee: "David Kim",        poNumber: "PO-2024-1342",  currency: "USD", invoiceType: "Self-Billing Invoice",   processingMode: "ai-assisted" },
+  "INV-2024-0904":  { invoiceNumber: "INV-2024-0904",  supplierName: "Chemical Supplies Inc",       invoiceDate: "2024-04-02", dueDate: "2024-05-02", totalGrossAmount: 11200,   status: "Exception",        exceptionType: "Tax Variance",             assignee: "Sarah Chen",       poNumber: "PO-2024-1356",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "DN-2024-0046":   { invoiceNumber: "DN-2024-0046",   supplierName: "Logistics Partners",          invoiceDate: "2024-04-03", dueDate: "2024-05-03", totalGrossAmount: 850,     status: "Approved",         exceptionType: "",                         assignee: "Michael Torres",   poNumber: "",              currency: "USD", invoiceType: "Debit Note",             processingMode: "ai-assisted" },
+  "INV-2024-0905":  { invoiceNumber: "INV-2024-0905",  supplierName: "Office Furniture Plus",       invoiceDate: "2024-04-04", dueDate: "2024-05-04", totalGrossAmount: 6320,    status: "On Hold",          exceptionType: "Disputed",                 assignee: "Emily Rodriguez",  poNumber: "PO-2024-1372",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0906":  { invoiceNumber: "INV-2024-0906",  supplierName: "Security Systems Corp",       invoiceDate: "2024-04-05", dueDate: "2024-05-05", totalGrossAmount: 14500,   status: "Paid",             exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1385",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0907":  { invoiceNumber: "INV-2024-0907",  supplierName: "Packaging Solutions Ltd",     invoiceDate: "2024-04-06", dueDate: "2024-05-06", totalGrossAmount: 3780,    status: "Posted",           exceptionType: "",                         assignee: "Lisa Patel",       poNumber: "PO-2024-1398",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "CN-2024-0123":   { invoiceNumber: "CN-2024-0123",   supplierName: "Cloud Services Ltd.",         invoiceDate: "2024-04-07", dueDate: "2024-05-07", totalGrossAmount: -650,    status: "Paid",             exceptionType: "",                         assignee: "David Kim",        poNumber: "PO-2024-1201",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
+  "INV-2024-0908":  { invoiceNumber: "INV-2024-0908",  supplierName: "Raw Materials Inc",           invoiceDate: "2024-04-08", dueDate: "2024-05-08", totalGrossAmount: 89500,   status: "Needs Review",     exceptionType: "Low Confidence Prediction",assignee: "Sarah Chen",       poNumber: "PO-2024-1412",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0909":  { invoiceNumber: "INV-2024-0909",  supplierName: "Training Academy Pro",        invoiceDate: "2024-04-09", dueDate: "2024-05-09", totalGrossAmount: 4200,    status: "Approved",         exceptionType: "",                         assignee: "Michael Torres",   poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0910":  { invoiceNumber: "INV-2024-0910",  supplierName: "Cleaning Services Corp",      invoiceDate: "2024-04-10", dueDate: "2024-05-10", totalGrossAmount: 2100,    status: "Posted",           exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0911":  { invoiceNumber: "INV-2024-0911",  supplierName: "Research Labs International", invoiceDate: "2024-04-11", dueDate: "2024-05-11", totalGrossAmount: 56700,   status: "Exception",        exceptionType: "Duplicate Detected",       assignee: "James Wilson",     poNumber: "PO-2024-1438",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "SB-2024-0014":   { invoiceNumber: "SB-2024-0014",   supplierName: "Metal Works Factory",         invoiceDate: "2024-04-12", dueDate: "2024-05-12", totalGrossAmount: 19800,   status: "Paid",             exceptionType: "",                         assignee: "Lisa Patel",       poNumber: "PO-2024-1452",  currency: "USD", invoiceType: "Self-Billing Invoice",   processingMode: "ai-assisted" },
+  "INV-2024-0912":  { invoiceNumber: "INV-2024-0912",  supplierName: "IT Infrastructure Ltd",       invoiceDate: "2024-04-13", dueDate: "2024-05-13", totalGrossAmount: 124000,  status: "Pending Approval", exceptionType: "",                         assignee: "David Kim",        poNumber: "PO-2024-1465",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0913":  { invoiceNumber: "INV-2024-0913",  supplierName: "Industrial Supplies Corp",    invoiceDate: "2024-04-14", dueDate: "2024-05-14", totalGrossAmount: 8950,    status: "On Hold",          exceptionType: "Awaiting GR",              assignee: "Sarah Chen",       poNumber: "PO-2024-1478",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0914":  { invoiceNumber: "INV-2024-0914",  supplierName: "Electronics Wholesale Inc",   invoiceDate: "2024-04-15", dueDate: "2024-05-15", totalGrossAmount: 15200,   status: "On Hold",          exceptionType: "Payment Block",            assignee: "Michael Torres",   poNumber: "PO-2024-1485",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0915":  { invoiceNumber: "INV-2024-0915",  supplierName: "Raw Materials Trading",       invoiceDate: "2024-04-16", dueDate: "2024-05-16", totalGrossAmount: 42800,   status: "On Hold",          exceptionType: "Vendor Investigation",     assignee: "Emily Rodriguez",  poNumber: "PO-2024-1492",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0916":  { invoiceNumber: "INV-2024-0916",  supplierName: "Equipment Rentals Ltd",       invoiceDate: "2024-04-17", dueDate: "2024-05-17", totalGrossAmount: 6500,    status: "Processing",       exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1498",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0871":  { invoiceNumber: "INV-2024-0871",  supplierName: "Office Depot",                invoiceDate: "2024-03-24", dueDate: "2024-04-23", totalGrossAmount: 3200,    status: "Rejected",         exceptionType: "Duplicate Invoice",        assignee: "Mohan Sivakumar",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0863":  { invoiceNumber: "INV-2024-0863",  supplierName: "FastFreight Logistics",       invoiceDate: "2024-03-20", dueDate: "2024-04-19", totalGrossAmount: 11750,   status: "Rejected",         exceptionType: "Price Mismatch",           assignee: "Sarah Chen",       poNumber: "PO-2024-1103",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0851":  { invoiceNumber: "INV-2024-0851",  supplierName: "Global Stationery Inc.",      invoiceDate: "2024-03-15", dueDate: "2024-04-14", totalGrossAmount: 1890,    status: "Rejected",         exceptionType: "Missing PO Reference",     assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "CN-2024-0045":   { invoiceNumber: "CN-2024-0045",   supplierName: "Tech Solutions Inc.",         invoiceDate: "2024-03-28", dueDate: "2024-04-27", totalGrossAmount: 5400,    status: "Rejected",         exceptionType: "Vendor Dispute",           assignee: "Michael Torres",   poNumber: "PO-2024-1189",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
+};
+
 function getInvoiceMock(invoiceId: string) {
   if (invoiceId === "INV-2024-0891") {
     return {
@@ -784,6 +830,39 @@ function getInvoiceMock(invoiceId: string) {
         { timestamp: "2026-06-10 14:22:11", event: "Task Owner: AP Clerk (Robert Kim) — Missing Cost Center", user: "System", icon: Users, color: "text-blue-600" },
         { timestamp: "2026-06-10 14:22:12", event: "Task Owner: Tax Specialist (Lisa Park) — Tax Variance", user: "System", icon: Users, color: "text-blue-600" },
       ],
+    };
+  }
+
+  const base = INVOICE_BASE_DATA[invoiceId];
+  if (base) {
+    const net = Math.round(base.totalGrossAmount / 1.1 * 100) / 100;
+    const tax = Math.round((base.totalGrossAmount - net) * 100) / 100;
+    return {
+      processingMode: base.processingMode,
+      invoice: {
+        source: "Email",
+        invoiceType: base.invoiceType,
+        invoiceNumber: base.invoiceNumber,
+        supplierName: base.supplierName,
+        supplierId: "",
+        invoiceDate: base.invoiceDate,
+        receivedDate: base.invoiceDate,
+        postingDate: base.invoiceDate,
+        dueDate: base.dueDate,
+        currency: base.currency,
+        totalNetAmount: net,
+        taxAmount: tax,
+        totalGrossAmount: base.totalGrossAmount,
+        poNumber: base.poNumber,
+        contractReference: "",
+        paymentTerms: "Net 30",
+        currentAssignee: base.assignee,
+        status: base.status,
+        exceptionType: base.exceptionType,
+        isExpress: false,
+        priority: "normal" as const,
+        processingMode: base.processingMode,
+      },
     };
   }
 
