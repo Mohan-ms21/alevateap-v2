@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect, useLocation, useRoute } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -84,11 +84,6 @@ function LocationGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function InvoiceDetailKeyed() {
-  const [, params] = useRoute("/invoices/:id");
-  return <InvoiceDetail key={params?.id ?? "default"} />;
-}
-
 function Router() {
   return (
     <Switch>
@@ -96,7 +91,7 @@ function Router() {
       <Route path="/invoices" component={Invoices} />
       <Route path="/invoices/create" component={CreateInvoice} />
       <Route path="/invoices/:id/analyze" component={DocumentComparison} />
-      <Route path="/invoices/:id" component={InvoiceDetailKeyed} />
+      <Route path="/invoices/:id">{(params) => <InvoiceDetail key={params?.id ?? "default"} />}</Route>
       <Route path="/approvals" component={Approvals} />
       <Route path="/exceptions" component={Exceptions} />
       <Route path="/analytics" component={Analytics} />
