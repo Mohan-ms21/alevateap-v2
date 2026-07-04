@@ -330,6 +330,21 @@ interface AuditEvent {
   agentActions?: AgentAction[];
 }
 
+interface AttachmentAuditEntry {
+  id: string;
+  phase: string;
+  phaseKey: string;
+  phaseColor: string;
+  iconBg: string;
+  event: string;
+  actor: string;
+  timestamp: string;
+  outcome: "pass" | "fail" | "warning" | "info" | "pending";
+  detail: string;
+  eventType: "system" | "rule-evaluations" | "field-changes" | "exceptions" | "user-actions" | "lock";
+  fieldChanges?: { field: string; before: string; after: string }[];
+}
+
 interface InvoiceListItem {
   id: string;
   invoiceNumber: string;
@@ -1248,6 +1263,19 @@ export default function InvoiceDetail() {
     try { localStorage.setItem(auditExtraStorageKey, JSON.stringify(extraAuditEvents)); } catch {}
   }, [extraAuditEvents, auditExtraStorageKey]);
 
+  const attachmentAuditStorageKey = `alevate_att_audit_v1_${invoiceId}`;
+  const [attachmentAuditEntries, setAttachmentAuditEntries] = useState<AttachmentAuditEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(`alevate_att_audit_v1_${invoiceId}`);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem(attachmentAuditStorageKey, JSON.stringify(attachmentAuditEntries)); } catch {}
+  }, [attachmentAuditEntries, attachmentAuditStorageKey]);
+
   const canManagePrimaryAttachment = PRIMARY_ATTACHMENT_ALLOWED_ROLES.includes(currentRole);
   const isAttachmentReadOnlyRole = ATTACHMENT_READONLY_ROLES.includes(currentRole);
   const isPostApproval = POST_APPROVAL_INVOICE_STATUSES.includes(invoice.status);
@@ -1288,6 +1316,65 @@ export default function InvoiceDetail() {
     return new Date().toISOString().slice(0, 19).replace("T", " ");
   }
 
+  const ATTACHMENT_PHASE_COLOR = "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300";
+  const ATTACHMENT_ICON_BG = "bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-300";
+
+  function createAttachmentAuditEvent(
+    actionType: "added" | "deleted" | "primary-changed",
+    payload: {
+      fileName?: string;
+      fileType?: string;
+      fileSize?: number;
+      attachmentType?: "primary" | "additional";
+      source?: "UI" | "Capture" | "System";
+      previousPrimaryFileName?: string;
+      newPrimaryFileName?: string;
+      actorOverride?: string;
+    }
+  ) {
+    const source = payload.source ?? "UI";
+    const actor = payload.actorOverride ?? `${currentUser.name} · ${currentRole}`;
+
+    let event: string;
+    let detail: string;
+    let fieldChanges: { field: string; before: string; after: string }[] | undefined;
+    let eventType: AttachmentAuditEntry["eventType"];
+
+    if (actionType === "added") {
+      event = "Attachment Added";
+      const attTypeLabel = payload.attachmentType === "primary" ? "Primary document" : "Supporting document";
+      const srcSuffix = source === "Capture" ? " from Capture" : source === "System" ? " from System" : "";
+      detail = `${payload.fileName} was added as ${attTypeLabel}${srcSuffix}.`;
+      eventType = source === "UI" ? "user-actions" : "system";
+    } else if (actionType === "deleted") {
+      event = "Attachment Deleted";
+      detail = `${payload.fileName} was deleted from the invoice attachments.`;
+      eventType = "user-actions";
+    } else {
+      event = "Primary Attachment Changed";
+      detail = `Primary attachment changed from ${payload.previousPrimaryFileName} to ${payload.newPrimaryFileName}.`;
+      fieldChanges = [{ field: "Primary attachment", before: payload.previousPrimaryFileName!, after: payload.newPrimaryFileName! }];
+      eventType = "user-actions";
+    }
+
+    const entry: AttachmentAuditEntry = {
+      id: `att-audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      phase: "Attachments",
+      phaseKey: "attachments",
+      phaseColor: ATTACHMENT_PHASE_COLOR,
+      iconBg: ATTACHMENT_ICON_BG,
+      event,
+      actor,
+      timestamp: nowTimestamp(),
+      outcome: "info",
+      detail,
+      eventType,
+      ...(fieldChanges ? { fieldChanges } : {}),
+    };
+
+    setAttachmentAuditEntries(prev => [...prev, entry]);
+  }
+
   // Guardrail: an invoice must always have exactly one active primary attachment.
   useEffect(() => {
     if (activeAttachments.length > 0 && !activeAttachments.some(a => a.attachmentType === "primary")) {
@@ -1319,9 +1406,13 @@ export default function InvoiceDetail() {
       return a;
     }));
 
-    addAuditEvent(previous
-      ? `Primary attachment changed from ${previous.fileName} to ${target.fileName} by ${currentUser.name}.`
-      : `Primary attachment set to ${target.fileName} by ${currentUser.name}.`);
+    if (previous) {
+      createAttachmentAuditEvent("primary-changed", {
+        previousPrimaryFileName: previous.fileName,
+        newPrimaryFileName: target.fileName,
+        source: "UI",
+      });
+    }
 
     toast({ title: "Primary attachment updated." });
   }
@@ -1401,11 +1492,23 @@ export default function InvoiceDetail() {
       return [...next, ...newAttachments];
     });
 
-    newAttachments.forEach(a => addAuditEvent(`Attachment added: ${a.fileName} (${a.attachmentType}) by ${currentUser.name}.`));
+    newAttachments.forEach(a => {
+      createAttachmentAuditEvent("added", {
+        fileName: a.fileName,
+        fileType: a.fileType,
+        fileSize: a.fileSize,
+        attachmentType: a.attachmentType,
+        source: "UI",
+      });
+    });
 
     if (mode === "primary" && addedPrimaryFileName) {
       if (previousPrimary) {
-        addAuditEvent(`Primary attachment changed from ${previousPrimary.fileName} to ${addedPrimaryFileName} by ${currentUser.name}.`);
+        createAttachmentAuditEvent("primary-changed", {
+          previousPrimaryFileName: previousPrimary.fileName,
+          newPrimaryFileName: addedPrimaryFileName,
+          source: "UI",
+        });
       }
       toast({ title: "Primary attachment updated." });
     } else if (successCount > 0) {
@@ -1443,7 +1546,6 @@ export default function InvoiceDetail() {
       ? { ...a, fileName: finalName, updatedBy: currentUser.name, updatedAt: nowTimestamp() }
       : a));
 
-    addAuditEvent(`Attachment renamed from ${target.fileName} to ${finalName} by ${currentUser.name}.`);
     toast({ title: "Attachment renamed." });
     return true;
   }
@@ -1458,7 +1560,6 @@ export default function InvoiceDetail() {
       const orderMap = new Map(reorderedAdditional.map((a, i) => [a.id, i + 2]));
       return prev.map(a => orderMap.has(a.id) ? { ...a, displayOrder: orderMap.get(a.id)! } : a);
     });
-    addAuditEvent(`Attachment order updated by ${currentUser.name}.`);
     toast({ title: "Attachment order updated." });
   }
 
@@ -1480,7 +1581,13 @@ export default function InvoiceDetail() {
       ? { ...a, isDeleted: true, deletedBy: currentUser.name, deletedAt: nowTimestamp() }
       : a));
 
-    addAuditEvent(`Attachment deleted: ${target.fileName} by ${currentUser.name}.`);
+    createAttachmentAuditEvent("deleted", {
+      fileName: target.fileName,
+      fileType: target.fileType,
+      fileSize: target.fileSize,
+      attachmentType: target.attachmentType,
+      source: "UI",
+    });
     toast({ title: "Attachment deleted." });
   }
 
@@ -2164,6 +2271,7 @@ export default function InvoiceDetail() {
                     showInlineNewCharge={showInlineNewCharge} setShowInlineNewCharge={setShowInlineNewCharge}
                     newChargeForm={newChargeForm} setNewChargeForm={setNewChargeForm}
                     onConfirmAddCharge={handleAddCharge} onDeleteCharge={handleDeleteCharge}
+                    attachmentAuditEntries={attachmentAuditEntries}
                   />
                 </div>
               </div>
@@ -2210,6 +2318,7 @@ export default function InvoiceDetail() {
                   showInlineNewCharge={showInlineNewCharge} setShowInlineNewCharge={setShowInlineNewCharge}
                   newChargeForm={newChargeForm} setNewChargeForm={setNewChargeForm}
                   onConfirmAddCharge={handleAddCharge} onDeleteCharge={handleDeleteCharge}
+                  attachmentAuditEntries={attachmentAuditEntries}
                 />
               </div>
             </div>
@@ -2914,6 +3023,7 @@ interface InvoiceContentProps {
   setNewChargeForm: React.Dispatch<React.SetStateAction<Omit<OtherCharge, "id">>>;
   onConfirmAddCharge: () => void;
   onDeleteCharge: (id: string) => void;
+  attachmentAuditEntries: AttachmentAuditEntry[];
 }
 
 function IntelligencePanel({
@@ -3265,6 +3375,7 @@ function InvoiceContent({
   otherCharges, isEditingCharges, onStartEditCharges, onSaveEditCharges, onCancelEditCharges,
   editingChargesMap, setEditingChargesMap, showInlineNewCharge, setShowInlineNewCharge,
   newChargeForm, setNewChargeForm, onConfirmAddCharge, onDeleteCharge,
+  attachmentAuditEntries,
 }: InvoiceContentProps) {
   const poLines = lineItems.filter(l => l.isPOLine);
   const nonPoLines = lineItems.filter(l => !l.isPOLine);
@@ -5537,6 +5648,50 @@ function InvoiceContent({
                   },
                 ];
 
+                const ATTACHMENT_PHASE_COLOR_FAT = "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300";
+                const ATTACHMENT_ICON_BG_FAT = "bg-teal-100 text-teal-600 dark:bg-teal-900/40 dark:text-teal-300";
+
+                const seededAttachmentEvents: FullAuditEvent[] = invoice.invoiceNumber === "INV-2024-0042" ? [
+                  {
+                    id: "att-seed-1", phase: "Attachments", phaseKey: "attachments",
+                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
+                    event: "Attachment Added", actor: "Capture · System",
+                    timestamp: "2024-01-15 14:28:48", outcome: "info" as const,
+                    detail: "invoice_acme_jan2024.pdf was added as Primary document from Capture.",
+                    eventType: "system" as const,
+                  },
+                  {
+                    id: "att-seed-2", phase: "Attachments", phaseKey: "attachments",
+                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
+                    event: "Attachment Added", actor: "Capture · System",
+                    timestamp: "2024-01-15 14:28:50", outcome: "info" as const,
+                    detail: "packing_list.pdf was added as Supporting document from Capture.",
+                    eventType: "system" as const,
+                  },
+                  {
+                    id: "att-seed-3", phase: "Attachments", phaseKey: "attachments",
+                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
+                    event: "Attachment Added", actor: "Maria Garcia · AP Specialist",
+                    timestamp: "2024-01-15 15:12:00", outcome: "info" as const,
+                    detail: "delivery_receipt.pdf was added as Supporting document.",
+                    eventType: "user-actions" as const,
+                  },
+                  {
+                    id: "att-seed-4", phase: "Attachments", phaseKey: "attachments",
+                    phaseColor: ATTACHMENT_PHASE_COLOR_FAT, icon: Paperclip, iconBg: ATTACHMENT_ICON_BG_FAT,
+                    event: "Attachment Added", actor: "Sarah Johnson · AP Specialist",
+                    timestamp: "2024-01-16 09:15:00", outcome: "info" as const,
+                    detail: "price_justification.docx was added as Supporting document.",
+                    eventType: "user-actions" as const,
+                  },
+                ] : [];
+
+                const mergedFullAuditEvents: FullAuditEvent[] = [
+                  ...fullAuditEvents,
+                  ...seededAttachmentEvents,
+                  ...attachmentAuditEntries.map(e => ({ ...e, icon: Paperclip })),
+                ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+
                 const phaseOptions = [
                   { value: "all", label: "All Phases" },
                   { value: "receipt", label: "Receipt" },
@@ -5546,10 +5701,11 @@ function InvoiceContent({
                   { value: "variance", label: "Variance & Exceptions" },
                   { value: "auto-approval", label: "Auto-Approval" },
                   { value: "routing", label: "Approval Routing" },
+                  { value: "attachments", label: "Attachments" },
                   { value: "payment", label: "Payment" },
                 ];
 
-                const filteredEvents = fullAuditEvents.filter(e => {
+                const filteredEvents = mergedFullAuditEvents.filter(e => {
                   const matchesPhase = auditPhaseFilter === "all" || e.phaseKey === auditPhaseFilter;
                   const matchesEventType = auditEventFilter === "all" || e.eventType === auditEventFilter;
                   const matchesSearch = !auditFilter ||
@@ -5617,7 +5773,7 @@ function InvoiceContent({
                           className="w-full pl-8 pr-3 h-8 text-xs rounded-md border bg-background focus:outline-none focus:ring-1 focus:ring-ring"
                         />
                       </div>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">{filteredEvents.length} of {fullAuditEvents.length}</span>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap">{filteredEvents.length} of {mergedFullAuditEvents.length}</span>
                     </div>
 
                     {/* Event list */}
