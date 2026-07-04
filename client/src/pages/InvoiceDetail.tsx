@@ -873,7 +873,9 @@ export default function InvoiceDetail() {
   const [, params] = useRoute("/invoices/:id");
   const [, navigate] = useLocation();
   const search = useSearch();
-  const initialTab = new URLSearchParams(search).get("tab") ?? "summary";
+  const _searchParams = new URLSearchParams(search);
+  const initialTab = _searchParams.get("tab") ?? "summary";
+  const initialAuditViewMode = (_searchParams.get("auditMode") ?? "journey") as "journey" | "full" | "timeline";
   const invoiceId = params?.id || "INV-2024-0042";
   const mockOverride = getInvoiceMock(invoiceId);
   const { currentRole, currentUser } = useRoleImpersonation();
@@ -891,7 +893,7 @@ export default function InvoiceDetail() {
   const [showAIDrawer, setShowAIDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
   const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
-  const [auditViewMode, setAuditViewMode] = useState<"journey" | "full" | "timeline">("journey");
+  const [auditViewMode, setAuditViewMode] = useState<"journey" | "full" | "timeline">(initialAuditViewMode);
   const [auditFilter, setAuditFilter] = useState("");
   const [auditPhaseFilter, setAuditPhaseFilter] = useState("all");
   const [highlightedLineIds, setHighlightedLineIds] = useState<string[] | null>(null);
@@ -2201,7 +2203,7 @@ export default function InvoiceDetail() {
             <div className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}?tab=${activeTab}`)} data-testid="button-prev-invoice">
+                  <Button variant="outline" size="sm" disabled={!prevInvoice} onClick={() => prevInvoice && navigate(`/invoices/${prevInvoice.id}?tab=${activeTab}&auditMode=${auditViewMode}`)} data-testid="button-prev-invoice">
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
@@ -2210,7 +2212,7 @@ export default function InvoiceDetail() {
               <span className="text-sm text-muted-foreground">{currentIndex + 1} of {invoiceList.length}</span>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}?tab=${activeTab}`)} data-testid="button-next-invoice">
+                  <Button variant="outline" size="sm" disabled={!nextInvoice} onClick={() => nextInvoice && navigate(`/invoices/${nextInvoice.id}?tab=${activeTab}&auditMode=${auditViewMode}`)} data-testid="button-next-invoice">
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
