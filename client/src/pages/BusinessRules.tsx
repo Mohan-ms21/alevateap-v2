@@ -3829,9 +3829,16 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
               <GripVertical className="h-4 w-4 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
           ) : (
-            <span title="Clear search/filters to reorder">
-              <GripVertical className="h-4 w-4 text-muted-foreground/30" />
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="cursor-not-allowed" data-testid={`drag-handle-disabled-${rule.id}`}>
+                  <GripVertical className="h-4 w-4 text-muted-foreground/30" />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p className="text-xs">Clear filters to reorder rules.</p>
+              </TooltipContent>
+            </Tooltip>
           )}
           <span className="text-sm font-medium text-muted-foreground w-4 text-center">{rowIndex}</span>
         </div>
@@ -4036,9 +4043,16 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-1">
-          <span title="Clear search/filters to reorder">
-            <GripVertical className="h-4 w-4 text-muted-foreground/30" />
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="cursor-not-allowed" data-testid={`drag-handle-disabled-${rule.id}`}>
+                <GripVertical className="h-4 w-4 text-muted-foreground/30" />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="text-xs">Clear filters to reorder rules.</p>
+            </TooltipContent>
+          </Tooltip>
           <span className="text-sm font-medium text-muted-foreground w-4 text-center">{rowIndex}</span>
         </div>
       </TableCell>
@@ -5408,6 +5422,16 @@ export default function BusinessRules() {
     return grouped;
   }, [allCustomRulesSorted]);
 
+  // Saved execution order of each rule within its FULL phase (unaffected by filters).
+  // Used so filtered views keep showing the saved order number, not the visible position.
+  const executionOrderById = useMemo(() => {
+    const map = new Map<string, number>();
+    Object.values(rulesByPhase).forEach(phaseRules => {
+      phaseRules.forEach((rule, idx) => map.set(rule.id, idx + 1));
+    });
+    return map;
+  }, [rulesByPhase]);
+
   // Get visible custom rules (after all filters applied)
   const visibleCustomRules = useMemo(() => {
     return filteredRules.filter(r => !r.isSystemRule);
@@ -5432,11 +5456,12 @@ export default function BusinessRules() {
     return grouped;
   }, [visibleCustomRules]);
 
-  // Check if drag-and-drop should be disabled (when search or scope filters are active)
+  // Check if drag-and-drop should be disabled (when search, scope, or status filters are active)
   // Category tabs don't disable DnD - they just filter which rules to show
   const hasSearchFilter = searchQuery.trim().length > 0;
   const hasScopeFilter = !scopeFilter.includes("all");
-  const isDragDisabled = hasSearchFilter || hasScopeFilter;
+  const hasStatusFilter = statusFilter !== "all";
+  const isDragDisabled = hasSearchFilter || hasScopeFilter || hasStatusFilter;
 
   // Clear pending reorder when filters change (to prevent stale state)
   useEffect(() => {
@@ -11232,6 +11257,7 @@ export default function BusinessRules() {
                             {phaseRules.map(rule => (
                               <BusinessRuleCard 
                                 key={rule.id}
+                                executionOrder={executionOrderById.get(rule.id)}
                                 name={rule.name}
                                 description={rule.description}
                                 ruleType={rule.ruleType}
@@ -11337,6 +11363,7 @@ export default function BusinessRules() {
                   {visibleCustomRules.map(rule => (
                     <BusinessRuleCard 
                       key={rule.id}
+                      executionOrder={executionOrderById.get(rule.id)}
                       name={rule.name}
                       description={rule.description}
                       ruleType={rule.ruleType}
@@ -11445,7 +11472,7 @@ export default function BusinessRules() {
                     <TableBody>
                       {visibleCustomRules.map((rule, index) => (
                         <StaticRow
-                          rowIndex={index + 1}
+                          rowIndex={executionOrderById.get(rule.id) ?? index + 1}
                           key={rule.id}
                           rule={rule}
                           isSelected={selectedRules.has(rule.id)}
@@ -11578,7 +11605,7 @@ export default function BusinessRules() {
                               {phaseRules.map((rule, index) => (
                                 <SortableRow
                                   key={rule.id}
-                                  rowIndex={index + 1}
+                                  rowIndex={executionOrderById.get(rule.id) ?? index + 1}
                                   rule={rule}
                                   isSelected={selectedRules.has(rule.id)}
                                   onToggleSelection={() => toggleRuleSelection(rule.id)}
@@ -11775,7 +11802,7 @@ export default function BusinessRules() {
                           {visibleCustomRules.map((rule, index) => (
                             <SortableRow
                               key={rule.id}
-                              rowIndex={index + 1}
+                              rowIndex={executionOrderById.get(rule.id) ?? index + 1}
                               rule={rule}
                               isSelected={selectedRules.has(rule.id)}
                               onToggleSelection={() => toggleRuleSelection(rule.id)}

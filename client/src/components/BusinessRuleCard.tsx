@@ -114,6 +114,7 @@ interface BusinessRuleCardProps {
   onView?: () => void;
   showDragHandle?: boolean;
   hidePhase?: boolean;
+  executionOrder?: number;
 }
 
 
@@ -135,7 +136,8 @@ export default function BusinessRuleCard({
   onDelete,
   onView,
   showDragHandle = false,
-  hidePhase = false
+  hidePhase = false,
+  executionOrder
 }: BusinessRuleCardProps) {
   const typeConfig = ruleTypeConfig[ruleType.toLowerCase()] || ruleTypeConfig[ruleType];
   
@@ -316,6 +318,14 @@ export default function BusinessRuleCard({
             <div className="flex items-center gap-2 mb-1.5">
               {showDragHandle && (
                 <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+              )}
+              {executionOrder !== undefined && (
+                <span
+                  className="text-sm font-medium text-muted-foreground shrink-0"
+                  data-testid={`text-execution-order-${name.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  #{executionOrder}
+                </span>
               )}
               <CardTitle className="text-base flex items-center gap-2">
                 {name}
