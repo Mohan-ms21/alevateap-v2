@@ -1,0 +1,23 @@
+There are certain adjustments needed in Replit in the IF conditions on create/edit the Data Quality rules dialog. Below is the list:
+
+1. For Invoice Date condition, for "Is Before (Field)" and "Is After (Field)" operators, the values in the field selection dropdown need to be updated. Only Due Date and Received Date should be present in the dropdown. Invoice Date needs to be removed.
+
+2. For Due Date condition, for "Is Before (Field)" and "Is After (Field)" operators, the values in the field selection dropdown need to be updated. Only Invoice Date and Received Date should be present in the dropdown. Due Date needs to be removed.
+
+3. For Received Date condition, for "Is Before (Field)" and "Is After (Field)" operators, the values in the field selection dropdown need to be updated. Only Due Date and Invoice Date should be present in the dropdown. Received Date needs to be removed.
+
+4. For all IF conditions, wherever there is a country dropdown, there should be a searchbox inside the dropdown, so that users can search for country codes and select instead of scrolling through the dropdown list. 
+
+5. For Supplier Country IF condition, when "Is One Of" operator is being used, the value dropdown should be a multi select dropdown, so that user can select multiple country codes for matching.
+
+6. For Supplier Country IF condition, when "Is None Of" operator is being used, the value dropdown should be a multi select dropdown, so that user can select multiple country codes for matching.
+
+7. Rename the "Invoice Type" IF condition to "Document Type".
+
+8. For Supplier Name IF condition, make the search box in the value field functional. I should be able to live search for suppliers present in the prototype database by their name after I type at least 3 characters and select the supplier. The search results dropdown should show columns Supplier name, Country and ERP Profile tag.
+
+9. For Supplier Number IF condition, make the search box in the value field functional. I should be able to live search for suppliers present in the prototype database by their number after I type at least 3 characters and select the supplier. The search results dropdown should show columns Supplier name, Country and ERP Profile tag.
+
+10. Rename "Missing PO Number" condition to "Missing Header PO Number"
+
+11. Update the "Supplier Blocked" condition. This condition should have operators: "Is Any Of" and "Is None Of". The value should be a multiselect dropdown with three options - "Blocked for Payment", "Blocked for Posting" and "Marked for deletion" for both the operators.

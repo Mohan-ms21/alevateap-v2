@@ -134,7 +134,7 @@ interface FilterState {
   hasMissingEmail: boolean;
 }
 
-interface Vendor {
+export interface Vendor {
   id: string;
   erpId: string;
   name: string;
@@ -202,7 +202,7 @@ const savedViews: SavedView[] = [
   { id: "missing-email", name: "Missing Email", icon: "mail", filters: { hasMissingEmail: true } },
 ];
 
-const mockVendors: Vendor[] = [
+export const mockVendors: Vendor[] = [
   { id: "1", erpId: "V-1001", name: "Acme Corporation", country: "US", sourceSystem: "SAP", companyCodes: ["US-100", "US-101"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 85, riskLevel: "low", bankStatus: "verified", spendYTD: 245000, availableCredit: 1200, paymentTerms: "Net 30", lastActivity: "2 hours ago", lastActivityType: "login", contactName: "Martha Smith", contactEmail: "martha@acme.com", taxId: "US-12-3456789", taxType: "TIN" },
   { id: "2", erpId: "V-1002", name: "TechSupply Inc.", country: "US", sourceSystem: "SAP", companyCodes: ["US-100"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "registered", riskScore: 72, riskLevel: "low", bankStatus: "verified", spendYTD: 189500, availableCredit: 0, paymentTerms: "2/10 Net 60", lastActivity: "Yesterday", lastActivityType: "invoice", contactName: "John Davis", contactEmail: "john.davis@techsupply.com", taxId: "US-98-7654321", taxType: "TIN" },
   { id: "3", erpId: "V-1003", name: "Global Logistics Ltd.", country: "JP", sourceSystem: "NetSuite", companyCodes: ["JP-500", "SG-501"], isOneTimeSupplier: false, isBlocked: false, status: "active", portalStatus: "invited", riskScore: 45, riskLevel: "medium", bankStatus: "changed", spendYTD: 567800, availableCredit: 3500, paymentTerms: "Net 45", lastActivity: "3 days ago", lastActivityType: "invoice", contactName: "Yuki Tanaka", contactEmail: "y.tanaka@globallogistics.com", taxId: "JP-456789012", taxType: "VAT" },

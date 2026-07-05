@@ -33,8 +33,11 @@ import {
   Square, SquareCheck, HelpCircle, Package, FileText, Scale, Timer,
   Percent, Mail, Network, ArrowDownToLine, CheckCheck, Info, X, Lightbulb, Globe,
   XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye, Receipt,
-  TriangleAlert as TriangleAlertIcon, ShieldCheck as ShieldCheckIcon
+  TriangleAlert as TriangleAlertIcon, ShieldCheck as ShieldCheckIcon, Check, ChevronsUpDown
 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { mockVendors, type Vendor } from "@/pages/Suppliers";
 import { useSettings } from "@/context/SettingsContext";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
@@ -42,6 +45,260 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, rectSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+
+const conditionCountryOptions = [
+  { value: "US", label: "United States" },
+  { value: "CA", label: "Canada" },
+  { value: "GB", label: "United Kingdom" },
+  { value: "DE", label: "Germany" },
+  { value: "FR", label: "France" },
+  { value: "JP", label: "Japan" },
+  { value: "AU", label: "Australia" },
+  { value: "CN", label: "China" },
+  { value: "IN", label: "India" },
+  { value: "BR", label: "Brazil" },
+  { value: "MX", label: "Mexico" },
+  { value: "IT", label: "Italy" },
+  { value: "ES", label: "Spain" },
+  { value: "NL", label: "Netherlands" },
+  { value: "CH", label: "Switzerland" },
+  { value: "SG", label: "Singapore" },
+  { value: "HK", label: "Hong Kong" },
+  { value: "KR", label: "South Korea" }
+];
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
+function SearchableSelect({
+  value,
+  onValueChange,
+  options,
+  placeholder,
+  searchPlaceholder,
+  emptyText,
+  testId
+}: {
+  value: string;
+  onValueChange: (v: string) => void;
+  options: SelectOption[];
+  placeholder: string;
+  searchPlaceholder: string;
+  emptyText: string;
+  testId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(o => o.value === value);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" role="combobox" aria-expanded={open} className="w-[180px] justify-between font-normal" data-testid={testId}>
+          <span className={cn("truncate", !selected && "text-muted-foreground")}>
+            {selected ? selected.label : placeholder}
+          </span>
+          <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[240px] p-0" align="start">
+        <Command>
+          <CommandInput placeholder={searchPlaceholder} data-testid={`${testId}-search`} />
+          <CommandList>
+            <CommandEmpty>{emptyText}</CommandEmpty>
+            <CommandGroup>
+              {options.map(o => (
+                <CommandItem
+                  key={o.value}
+                  value={`${o.label} ${o.value}`}
+                  onSelect={() => {
+                    onValueChange(o.value);
+                    setOpen(false);
+                  }}
+                  data-testid={`${testId}-option-${o.value}`}
+                >
+                  <Check className={cn("mr-2 h-4 w-4", value === o.value ? "opacity-100" : "opacity-0")} />
+                  {o.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function MultiSelectDropdown({
+  selected,
+  onChange,
+  options,
+  placeholder,
+  searchPlaceholder,
+  emptyText,
+  searchable = true,
+  testId
+}: {
+  selected: string[];
+  onChange: (values: string[]) => void;
+  options: SelectOption[];
+  placeholder: string;
+  searchPlaceholder?: string;
+  emptyText?: string;
+  searchable?: boolean;
+  testId: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const toggleValue = (v: string) => {
+    onChange(selected.includes(v) ? selected.filter(s => s !== v) : [...selected, v]);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="min-w-[220px] max-w-[380px] justify-between font-normal h-auto min-h-9"
+          data-testid={testId}
+        >
+          <div className="flex flex-wrap items-center gap-1">
+            {selected.length === 0 ? (
+              <span className="text-muted-foreground">{placeholder}</span>
+            ) : (
+              selected.map(v => {
+                const label = options.find(o => o.value === v)?.label || v;
+                return (
+                  <Badge key={v} variant="secondary" className="flex items-center gap-1 no-default-hover-elevate">
+                    {label}
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      className="ml-0.5 cursor-pointer hover:text-destructive"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleValue(v);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.stopPropagation();
+                          toggleValue(v);
+                        }
+                      }}
+                      data-testid={`${testId}-remove-${v}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </span>
+                  </Badge>
+                );
+              })
+            )}
+          </div>
+          <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[260px] p-0" align="start">
+        <Command>
+          {searchable && <CommandInput placeholder={searchPlaceholder || "Search..."} data-testid={`${testId}-search`} />}
+          <CommandList>
+            <CommandEmpty>{emptyText || "No results found."}</CommandEmpty>
+            <CommandGroup>
+              {options.map(o => (
+                <CommandItem
+                  key={o.value}
+                  value={`${o.label} ${o.value}`}
+                  onSelect={() => toggleValue(o.value)}
+                  data-testid={`${testId}-option-${o.value}`}
+                >
+                  <Check className={cn("mr-2 h-4 w-4", selected.includes(o.value) ? "opacity-100" : "opacity-0")} />
+                  {o.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function SupplierSearchInput({
+  searchBy,
+  onSelect,
+  testId
+}: {
+  searchBy: "name" | "number";
+  onSelect: (vendor: Vendor) => void;
+  testId: string;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const trimmed = query.trim();
+  const results = useMemo(() => {
+    if (trimmed.length < 3) return [];
+    const q = trimmed.toLowerCase();
+    return mockVendors.filter(v =>
+      searchBy === "name" ? v.name.toLowerCase().includes(q) : v.erpId.toLowerCase().includes(q)
+    ).slice(0, 8);
+  }, [trimmed, searchBy]);
+  const showResults = open && trimmed.length >= 3;
+  return (
+    <Popover open={showResults} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Input
+          placeholder={searchBy === "name" ? "Type at least 3 characters to search suppliers by name..." : "Type at least 3 characters to search suppliers by number..."}
+          className="flex-1 min-w-[220px] border-0 h-6 p-0 focus-visible:ring-0"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            setOpen(true);
+          }}
+          data-testid={testId}
+        />
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[440px] p-0"
+        align="start"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        {results.length === 0 ? (
+          <p className="p-3 text-sm text-muted-foreground" data-testid={`${testId}-empty`}>No suppliers found.</p>
+        ) : (
+          <div className="max-h-[260px] overflow-y-auto">
+            <div className="grid grid-cols-[1fr_90px_100px] gap-2 px-3 py-1.5 border-b bg-muted/50 text-xs font-medium text-muted-foreground sticky top-0">
+              <span>Supplier name</span>
+              <span>Country</span>
+              <span>ERP Profile</span>
+            </div>
+            {results.map(vendor => (
+              <button
+                key={vendor.id}
+                type="button"
+                className="grid grid-cols-[1fr_90px_100px] gap-2 px-3 py-2 w-full text-left text-sm hover-elevate items-center"
+                onClick={() => {
+                  onSelect(vendor);
+                  setQuery("");
+                  setOpen(false);
+                }}
+                data-testid={`${testId}-result-${vendor.id}`}
+              >
+                <span className="truncate font-medium">{vendor.name}</span>
+                <span className="text-muted-foreground">{vendor.country}</span>
+                <span>
+                  <Badge variant="outline" className="text-xs no-default-hover-elevate">{vendor.sourceSystem}</Badge>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 type MetricsTimeframe = "7d" | "30d" | "90d" | "all";
 
@@ -1662,7 +1919,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   },
   { 
     value: "invoice_type", 
-    label: "Invoice Type", 
+    label: "Document Type", 
     description: "Type of invoice document",
     category: "context_fields",
     inputType: "validation",
@@ -1722,7 +1979,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     label: "Supplier Number", 
     description: "Supplier/Vendor ID for allow-listing and exclusion rules",
     category: "context_fields",
-    inputType: "text",
+    inputType: "supplier_lookup",
     operators: [
       { value: "equals", label: "Equals" },
       { value: "not_equals", label: "Does Not Equal" },
@@ -1737,7 +1994,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   // --- PO & Reference Checks (Migrated from Exception Rules) ---
   { 
     value: "missing_po_validation", 
-    label: "Missing PO Number", 
+    label: "Missing Header PO Number", 
     description: "Invoice arrived without a PO reference",
     category: "po_reference_checks",
     inputType: "boolean",
@@ -1780,8 +2037,17 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     label: "Supplier Blocked", 
     description: "Supplier is blocked for payment or purchasing",
     category: "vendor_compliance",
-    inputType: "boolean",
-    preCalculated: true
+    inputType: "validation",
+    operators: [
+      { value: "is_any_of", label: "Is Any Of" },
+      { value: "is_none_of", label: "Is None Of" }
+    ],
+    dropdownOptions: [
+      { value: "blocked_for_payment", label: "Blocked for Payment" },
+      { value: "blocked_for_posting", label: "Blocked for Posting" },
+      { value: "marked_for_deletion", label: "Marked for deletion" }
+    ],
+    defaultOperator: "is_any_of"
   },
   { 
     value: "bank_details_changed_validation", 
@@ -6951,19 +7217,31 @@ export default function BusinessRules() {
                                         </SelectContent>
                                       </Select>
                                     )}
-                                    <Select
-                                      value={condition.value}
-                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
-                                    >
-                                      <SelectTrigger className="w-[150px]" data-testid={`select-value-${condition.id}`}>
-                                        <SelectValue placeholder="Select value..." />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {filteredOptions.map(opt => (
-                                          <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
+                                    {condition.field === "supplier_country" || condition.field === "ship_to_country" ? (
+                                      <SearchableSelect
+                                        value={condition.value}
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                        options={filteredOptions}
+                                        placeholder="Select country..."
+                                        searchPlaceholder="Search country..."
+                                        emptyText="No country found."
+                                        testId={`select-value-${condition.id}`}
+                                      />
+                                    ) : (
+                                      <Select
+                                        value={condition.value}
+                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
+                                      >
+                                        <SelectTrigger className="w-[150px]" data-testid={`select-value-${condition.id}`}>
+                                          <SelectValue placeholder="Select value..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {filteredOptions.map(opt => (
+                                            <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    )}
                                   </>
                                 );
                               }
@@ -7016,6 +7294,9 @@ export default function BusinessRules() {
                                 const isNoValueOperator = effectiveOperator === "is_in_future" || effectiveOperator === "is_negative" || effectiveOperator === "not_equals_sum_of_lines" || effectiveOperator === "is_zero" || isEmptyOperator || isCrossFieldCompareOperator;
                                 const hasDropdownOptions = validationCondDef.dropdownOptions && validationCondDef.dropdownOptions.length > 0;
                                 const needsDropdownValue = hasDropdownOptions && !isNoValueOperator && !isExistsOperator && (effectiveOperator === "equals" || effectiveOperator === "not_equals");
+                                const isListValidationOperator = effectiveOperator === "in_list" || effectiveOperator === "not_in_list" || effectiveOperator === "is_any_of" || effectiveOperator === "is_none_of";
+                                const needsMultiDropdown = hasDropdownOptions && isListValidationOperator;
+                                const isCountryConditionField = condition.field === "supplier_country" || condition.field === "ship_to_country";
                                 const isContextField = validationCondDef.category === "context_fields";
                                 
                                 return (
@@ -7101,9 +7382,15 @@ export default function BusinessRules() {
                                           <SelectValue placeholder="Select field..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                          <SelectItem value="invoice_date">Invoice Date</SelectItem>
-                                          <SelectItem value="due_date">Due Date</SelectItem>
-                                          <SelectItem value="received_date">Received Date</SelectItem>
+                                          {[
+                                            { value: "invoice_date", label: "Invoice Date" },
+                                            { value: "due_date", label: "Due Date" },
+                                            { value: "received_date", label: "Received Date" }
+                                          ]
+                                            .filter(f => f.value !== condition.field)
+                                            .map(f => (
+                                              <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
+                                            ))}
                                         </SelectContent>
                                       </Select>
                                     )}
@@ -7150,17 +7437,6 @@ export default function BusinessRules() {
                                       </div>
                                     )}
                                     
-                                    {/* Text input for supplier number and other text validation fields */}
-                                    {(effectiveOperator === "equals" || effectiveOperator === "not_equals") && 
-                                     condition.field === "supplier_number" && (
-                                      <Input
-                                        placeholder="Enter supplier number..."
-                                        value={condition.value}
-                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
-                                        className="w-40"
-                                        data-testid={`input-supplier-number-${condition.id}`}
-                                      />
-                                    )}
                                     
                                     {/* Exists/Not Exists operators - no value input needed */}
                                     {isExistsOperator && (
@@ -7172,51 +7448,30 @@ export default function BusinessRules() {
                                       <span className="text-sm text-muted-foreground italic">(Auto-calculated)</span>
                                     )}
                                     
-                                    {/* Context fields - dropdown selectors (only show when value is needed) */}
-                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "supplier_country" && (
-                                      <Select 
-                                        value={condition.value} 
+                                    {/* Country fields - searchable single select for Equals / Does Not Equal */}
+                                    {isContextField && !isExistsOperator && !isNoValueOperator && !isListValidationOperator && isCountryConditionField && (
+                                      <SearchableSelect
+                                        value={condition.value}
                                         onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
-                                      >
-                                        <SelectTrigger className="w-[160px]" data-testid={`select-country-${condition.id}`}>
-                                          <SelectValue placeholder="Select country..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="US">United States</SelectItem>
-                                          <SelectItem value="DE">Germany</SelectItem>
-                                          <SelectItem value="GB">United Kingdom</SelectItem>
-                                          <SelectItem value="FR">France</SelectItem>
-                                          <SelectItem value="CN">China</SelectItem>
-                                          <SelectItem value="JP">Japan</SelectItem>
-                                          <SelectItem value="IN">India</SelectItem>
-                                          <SelectItem value="BR">Brazil</SelectItem>
-                                          <SelectItem value="MX">Mexico</SelectItem>
-                                          <SelectItem value="CA">Canada</SelectItem>
-                                        </SelectContent>
-                                      </Select>
+                                        options={conditionCountryOptions}
+                                        placeholder="Select country..."
+                                        searchPlaceholder="Search country..."
+                                        emptyText="No country found."
+                                        testId={`select-country-${condition.id}`}
+                                      />
                                     )}
                                     
-                                    {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "ship_to_country" && (
-                                      <Select 
-                                        value={condition.value} 
-                                        onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
-                                      >
-                                        <SelectTrigger className="w-[160px]" data-testid={`select-ship-country-${condition.id}`}>
-                                          <SelectValue placeholder="Select country..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="US">United States</SelectItem>
-                                          <SelectItem value="DE">Germany</SelectItem>
-                                          <SelectItem value="GB">United Kingdom</SelectItem>
-                                          <SelectItem value="FR">France</SelectItem>
-                                          <SelectItem value="CN">China</SelectItem>
-                                          <SelectItem value="JP">Japan</SelectItem>
-                                          <SelectItem value="IN">India</SelectItem>
-                                          <SelectItem value="BR">Brazil</SelectItem>
-                                          <SelectItem value="MX">Mexico</SelectItem>
-                                          <SelectItem value="CA">Canada</SelectItem>
-                                        </SelectContent>
-                                      </Select>
+                                    {/* Country fields - searchable multi-select for Is One Of / Is None Of */}
+                                    {isContextField && isListValidationOperator && isCountryConditionField && (
+                                      <MultiSelectDropdown
+                                        selected={condition.value ? condition.value.split(",").filter(Boolean) : []}
+                                        onChange={(values) => updateConditionInGroup(group.id, condition.id, "value", values.join(","))}
+                                        options={conditionCountryOptions}
+                                        placeholder="Select countries..."
+                                        searchPlaceholder="Search country..."
+                                        emptyText="No country found."
+                                        testId={`multiselect-country-${condition.id}`}
+                                      />
                                     )}
                                     
                                     {isContextField && !isExistsOperator && !isNoValueOperator && condition.field === "erp_system" && (
@@ -7235,6 +7490,18 @@ export default function BusinessRules() {
                                           <SelectItem value="Workday">Workday</SelectItem>
                                         </SelectContent>
                                       </Select>
+                                    )}
+                                    
+                                    {/* Multi-select dropdown for list operators on fields with dropdownOptions (e.g., Supplier Blocked) */}
+                                    {needsMultiDropdown && (
+                                      <MultiSelectDropdown
+                                        selected={condition.value ? condition.value.split(",").filter(Boolean) : []}
+                                        onChange={(values) => updateConditionInGroup(group.id, condition.id, "value", values.join(","))}
+                                        options={validationCondDef.dropdownOptions || []}
+                                        placeholder="Select values..."
+                                        searchable={(validationCondDef.dropdownOptions || []).length > 6}
+                                        testId={`multiselect-value-${condition.id}`}
+                                      />
                                     )}
                                     
                                     {/* Generic dropdown value selector for fields with dropdownOptions */}
@@ -7262,9 +7529,10 @@ export default function BusinessRules() {
                                 );
                               }
                               
-                              // Supplier lookup - multi-select with autocomplete
+                              // Supplier lookup - multi-select with live supplier search
                               if (condDef.inputType === "supplier_lookup") {
                                 const selectedSuppliers = condition.value ? condition.value.split(",").filter(Boolean) : [];
+                                const supplierSearchBy: "name" | "number" = condition.field === "supplier_number" ? "number" : "name";
                                 
                                 return (
                                   <>
@@ -7301,23 +7569,22 @@ export default function BusinessRules() {
                                             </button>
                                           </Badge>
                                         ))}
-                                        <Input
-                                          placeholder="Type 2-3 letters to search suppliers..."
-                                          className="flex-1 min-w-[180px] border-0 h-6 p-0 focus-visible:ring-0"
-                                          onKeyDown={(e) => {
-                                            if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                                              e.preventDefault();
-                                              const newValue = e.currentTarget.value.trim();
-                                              if (!selectedSuppliers.includes(newValue)) {
-                                                updateConditionInGroup(group.id, condition.id, "value", [...selectedSuppliers, newValue].join(","));
-                                              }
-                                              e.currentTarget.value = "";
+                                        <SupplierSearchInput
+                                          searchBy={supplierSearchBy}
+                                          onSelect={(vendor) => {
+                                            const newValue = supplierSearchBy === "number" ? vendor.erpId : vendor.name;
+                                            if (!selectedSuppliers.includes(newValue)) {
+                                              updateConditionInGroup(group.id, condition.id, "value", [...selectedSuppliers, newValue].join(","));
                                             }
                                           }}
-                                          data-testid={`input-supplier-search-${condition.id}`}
+                                          testId={`input-supplier-search-${condition.id}`}
                                         />
                                       </div>
-                                      <p className="text-xs text-muted-foreground mt-1">Press Enter to add supplier. Type to search master data.</p>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        {supplierSearchBy === "number"
+                                          ? "Type at least 3 characters to search suppliers by number, then select from the results."
+                                          : "Type at least 3 characters to search suppliers by name, then select from the results."}
+                                      </p>
                                     </div>
                                   </>
                                 );
@@ -7356,26 +7623,7 @@ export default function BusinessRules() {
                               const selectedListValues = isListOperator && condition.value ? condition.value.split(",").filter(Boolean) : [];
                               
                               // Country options for multi-select
-                              const countryOptions = [
-                                { value: "US", label: "United States" },
-                                { value: "CA", label: "Canada" },
-                                { value: "GB", label: "United Kingdom" },
-                                { value: "DE", label: "Germany" },
-                                { value: "FR", label: "France" },
-                                { value: "JP", label: "Japan" },
-                                { value: "AU", label: "Australia" },
-                                { value: "CN", label: "China" },
-                                { value: "IN", label: "India" },
-                                { value: "BR", label: "Brazil" },
-                                { value: "MX", label: "Mexico" },
-                                { value: "IT", label: "Italy" },
-                                { value: "ES", label: "Spain" },
-                                { value: "NL", label: "Netherlands" },
-                                { value: "CH", label: "Switzerland" },
-                                { value: "SG", label: "Singapore" },
-                                { value: "HK", label: "Hong Kong" },
-                                { value: "KR", label: "South Korea" }
-                              ];
+                              const countryOptions = conditionCountryOptions;
                               
                               // Determine if this field should use country dropdown
                               const isCountryField = condition.field === "supplier_country" || condition.field === "ship_to_country";
@@ -7416,72 +7664,56 @@ export default function BusinessRules() {
                                   
                                   {/* Multi-select for Is One Of / Is None Of operators */}
                                   {isListOperator ? (
+                                    isCountryField ? (
+                                      <div className="flex-1 min-w-[220px]">
+                                        <MultiSelectDropdown
+                                          selected={selectedListValues}
+                                          onChange={(values) => updateConditionInGroup(group.id, condition.id, "value", values.join(","))}
+                                          options={countryOptions}
+                                          placeholder="Select countries..."
+                                          searchPlaceholder="Search country..."
+                                          emptyText="No country found."
+                                          testId={`multiselect-country-${condition.id}`}
+                                        />
+                                      </div>
+                                    ) : (
                                     <div className="flex-1 min-w-[200px]">
                                       <div className="flex flex-wrap gap-1 p-2 border rounded-md min-h-[38px] bg-background">
-                                        {selectedListValues.map((item, idx) => {
-                                          const countryLabel = countryOptions.find(c => c.value === item)?.label || item;
-                                          return (
-                                            <Badge key={idx} variant="secondary" className="flex items-center gap-1">
-                                              {isCountryField ? countryLabel : item}
-                                              <button
-                                                type="button"
-                                                className="ml-1 hover:text-destructive"
-                                                onClick={() => {
-                                                  const newItems = selectedListValues.filter((_, i) => i !== idx);
-                                                  updateConditionInGroup(group.id, condition.id, "value", newItems.join(","));
-                                                }}
-                                                data-testid={`button-remove-item-${idx}`}
-                                              >
-                                                <X className="h-3 w-3" />
-                                              </button>
-                                            </Badge>
-                                          );
-                                        })}
-                                        
-                                        {isCountryField ? (
-                                          <Select
-                                            value=""
-                                            onValueChange={(v) => {
-                                              if (v && !selectedListValues.includes(v)) {
-                                                updateConditionInGroup(group.id, condition.id, "value", [...selectedListValues, v].join(","));
+                                        {selectedListValues.map((item, idx) => (
+                                          <Badge key={idx} variant="secondary" className="flex items-center gap-1">
+                                            {item}
+                                            <button
+                                              type="button"
+                                              className="ml-1 hover:text-destructive"
+                                              onClick={() => {
+                                                const newItems = selectedListValues.filter((_, i) => i !== idx);
+                                                updateConditionInGroup(group.id, condition.id, "value", newItems.join(","));
+                                              }}
+                                              data-testid={`button-remove-item-${idx}`}
+                                            >
+                                              <X className="h-3 w-3" />
+                                            </button>
+                                          </Badge>
+                                        ))}
+                                        <Input
+                                          placeholder="Type and press Enter to add..."
+                                          className="flex-1 min-w-[150px] border-0 h-6 p-0 focus-visible:ring-0"
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                                              e.preventDefault();
+                                              const newValue = e.currentTarget.value.trim();
+                                              if (!selectedListValues.includes(newValue)) {
+                                                updateConditionInGroup(group.id, condition.id, "value", [...selectedListValues, newValue].join(","));
                                               }
-                                            }}
-                                          >
-                                            <SelectTrigger className="flex-1 min-w-[120px] border-0 h-6 p-0 focus:ring-0 shadow-none" data-testid={`select-add-country-${condition.id}`}>
-                                              <SelectValue placeholder="+ Add country..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                              {countryOptions
-                                                .filter(c => !selectedListValues.includes(c.value))
-                                                .map(country => (
-                                                  <SelectItem key={country.value} value={country.value}>
-                                                    {country.label}
-                                                  </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                          </Select>
-                                        ) : (
-                                          <Input
-                                            placeholder="Type and press Enter to add..."
-                                            className="flex-1 min-w-[150px] border-0 h-6 p-0 focus-visible:ring-0"
-                                            onKeyDown={(e) => {
-                                              if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                                                e.preventDefault();
-                                                const newValue = e.currentTarget.value.trim();
-                                                if (!selectedListValues.includes(newValue)) {
-                                                  updateConditionInGroup(group.id, condition.id, "value", [...selectedListValues, newValue].join(","));
-                                                }
-                                                e.currentTarget.value = "";
-                                              }
-                                            }}
-                                            data-testid={`input-list-value-${condition.id}`}
-                                          />
-                                        )}
+                                              e.currentTarget.value = "";
+                                            }
+                                          }}
+                                          data-testid={`input-list-value-${condition.id}`}
+                                        />
                                       </div>
-                                      <p className="text-xs text-muted-foreground mt-1">
-                                        {isCountryField ? "Select countries from the dropdown." : "Press Enter to add items."}
-                                      </p>
+                                      <p className="text-xs text-muted-foreground mt-1">Press Enter to add items.</p>
                                     </div>
+                                    )
                                   ) : (
                                     !operatorsWithoutValue.includes(condition.operator) && (
                                       <Input
