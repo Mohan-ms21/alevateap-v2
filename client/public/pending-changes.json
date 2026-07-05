@@ -5,6 +5,7 @@
     { "id": 3, "text": "Auto-changelog enabled — AI agent changes now sync to active draft change log" },
     { "id": 4, "text": "Version numbers auto-increment from highest existing version when creating a draft" },
     { "id": 5, "text": "Storage migrates legacy Superseded values to Deprecated on load" },
-    { "id": 6, "text": "Reject & Return to Vendor action: read-only Email Subject field, AR Clerk supplier-contact warning, preview shows subject/message/warnings, seeded return-to-vendor audit entry on INV-2024-0871" }
+    { "id": 6, "text": "Reject & Return to Vendor action: read-only Email Subject field, AR Clerk supplier-contact warning, preview shows subject/message/warnings, seeded return-to-vendor audit entry on INV-2024-0871" },
+    { "id": 7, "text": "Reject & Return to Vendor: variables renamed to {Document_Number}/{Document_Date} for credit note support, shortened supplier-contact warning text, return-to-vendor audit entry moved to end of timeline" }
   ]
 }

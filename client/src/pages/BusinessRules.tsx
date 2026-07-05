@@ -4588,8 +4588,8 @@ export default function BusinessRules() {
   
   // Available tags for rejection messages
   const rejectionMessageTags = [
-    { tag: "{Invoice_Number}", label: "Invoice Number" },
-    { tag: "{Invoice_Date}", label: "Invoice Date" },
+    { tag: "{Document_Number}", label: "Document Number" },
+    { tag: "{Document_Date}", label: "Document Date" },
     { tag: "{Missing_Field}", label: "Missing Field" },
     { tag: "{Rule_Description}", label: "Rule Description" }
   ];
@@ -9351,7 +9351,7 @@ export default function BusinessRules() {
                                     <Label className="text-sm font-medium">Email Subject</Label>
                                     <Input
                                       readOnly
-                                      value={"Invoice {Invoice_Number} returned for correction"}
+                                      value={"Invoice {Document_Number} returned for correction"}
                                       className="bg-muted/50 text-muted-foreground"
                                       data-testid={`input-email-subject-${action.id}`}
                                     />
@@ -9364,8 +9364,8 @@ export default function BusinessRules() {
                                   </Label>
                                   <textarea
                                     ref={(el) => { rejectionTextareaRefs.current[action.id] = el; }}
-                                    placeholder="Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."
-                                    value={action.value || "Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."}
+                                    placeholder="Your invoice {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."
+                                    value={action.value || "Your invoice {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
                                     onChange={(e) => updateAction(action.id, "value", e.target.value)}
                                     className="w-full min-h-[80px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                                     data-testid={`textarea-rejection-message-${action.id}`}
@@ -9393,7 +9393,7 @@ export default function BusinessRules() {
                                     <div>
                                       <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier contact required</p>
                                       <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                                        This action sends the rejection email to all active supplier contacts with contact type <span className="font-semibold">"AR Clerk"</span>. AP 2.0 does not use the original sender email from Capture. If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied later (planned: assignment to a default AP Specialist group).
+                                        This action sends the rejection email to all active supplier contacts with contact type <span className="font-semibold">"AR Clerk"</span>. If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied.
                                       </p>
                                     </div>
                                   </div>
@@ -11539,12 +11539,12 @@ export default function BusinessRules() {
                             <div className="mt-3 space-y-3 border-l-2 border-red-300 dark:border-red-700 pl-3" data-testid="preview-reject-return-vendor">
                               <div>
                                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Email Subject</p>
-                                <p className="text-sm" data-testid="text-preview-email-subject">{"Invoice {Invoice_Number} returned for correction"}</p>
+                                <p className="text-sm" data-testid="text-preview-email-subject">{"Invoice {Document_Number} returned for correction"}</p>
                               </div>
                               <div>
                                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Vendor Rejection Message</p>
                                 <p className="text-sm" data-testid="text-preview-rejection-message">
-                                  {actions.find(a => a.type === "reject_return_vendor")?.value || "Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."}
+                                  {actions.find(a => a.type === "reject_return_vendor")?.value || "Your invoice {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
                                 </p>
                               </div>
                               <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
@@ -11552,7 +11552,7 @@ export default function BusinessRules() {
                                 <div>
                                   <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier contact required</p>
                                   <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-                                    This action sends the rejection email to all active supplier contacts with contact type "AR Clerk". If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied later.
+                                    This action sends the rejection email to all active supplier contacts with contact type "AR Clerk". If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied.
                                   </p>
                                 </div>
                               </div>
