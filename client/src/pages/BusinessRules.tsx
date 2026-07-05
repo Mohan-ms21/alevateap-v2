@@ -9351,7 +9351,7 @@ export default function BusinessRules() {
                                     <Label className="text-sm font-medium">Email Subject</Label>
                                     <Input
                                       readOnly
-                                      value={"Invoice {Document_Number} returned for correction"}
+                                      value={"Document {Document_Number} returned for correction"}
                                       className="bg-muted/50 text-muted-foreground"
                                       data-testid={`input-email-subject-${action.id}`}
                                     />
@@ -9364,8 +9364,8 @@ export default function BusinessRules() {
                                   </Label>
                                   <textarea
                                     ref={(el) => { rejectionTextareaRefs.current[action.id] = el; }}
-                                    placeholder="Your invoice {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."
-                                    value={action.value || "Your invoice {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
+                                    placeholder="Your document {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."
+                                    value={action.value || "Your document {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
                                     onChange={(e) => updateAction(action.id, "value", e.target.value)}
                                     className="w-full min-h-[80px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                                     data-testid={`textarea-rejection-message-${action.id}`}
@@ -11539,12 +11539,12 @@ export default function BusinessRules() {
                             <div className="mt-3 space-y-3 border-l-2 border-red-300 dark:border-red-700 pl-3" data-testid="preview-reject-return-vendor">
                               <div>
                                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Email Subject</p>
-                                <p className="text-sm" data-testid="text-preview-email-subject">{"Invoice {Document_Number} returned for correction"}</p>
+                                <p className="text-sm" data-testid="text-preview-email-subject">{"Document {Document_Number} returned for correction"}</p>
                               </div>
                               <div>
                                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Vendor Rejection Message</p>
                                 <p className="text-sm" data-testid="text-preview-rejection-message">
-                                  {actions.find(a => a.type === "reject_return_vendor")?.value || "Your invoice {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
+                                  {actions.find(a => a.type === "reject_return_vendor")?.value || "Your document {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
                                 </p>
                               </div>
                               <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">

@@ -5923,7 +5923,7 @@ function InvoiceContent({
                       { field: "Action", before: "—", after: "Reject & Return to Vendor" },
                       { field: "Recipient Type", before: "—", after: "Supplier AR Clerk" },
                       { field: "Email Status", before: "—", after: "Sent" },
-                      { field: "Email Subject", before: "—", after: "Invoice INV-2024-0871 returned for correction" },
+                      { field: "Email Subject", before: "—", after: "Document INV-2024-0871 returned for correction" },
                       { field: "Triggered By", before: "—", after: "Business Rules" },
                       { field: "invoiceStatus", before: "In Review", after: "Rejected > Returned to Vendor" },
                     ],
@@ -5931,7 +5931,7 @@ function InvoiceContent({
                 ] : [];
 
                 const mergedFullAuditEvents: FullAuditEvent[] = [
-                  ...fullAuditEvents,
+                  ...fullAuditEvents.filter(e => !(invoice.invoiceNumber === "INV-2024-0871" && e.id === "evt-payment")),
                   ...seededAttachmentEvents,
                   ...businessRuleVendorReturnEvents,
                   ...attachmentAuditEntries.map(e => ({ ...e, icon: Paperclip })),
