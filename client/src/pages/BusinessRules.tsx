@@ -40,7 +40,7 @@ import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy, rectSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 type MetricsTimeframe = "7d" | "30d" | "90d" | "all";
@@ -3959,6 +3959,29 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
   );
 }
 
+// Sortable wrapper for card view drag-and-drop reordering
+function SortableRuleCardWrapper({
+  id,
+  disabled = false,
+  children,
+}: {
+  id: string;
+  disabled?: boolean;
+  children: (dragHandleProps: Record<string, any>) => JSX.Element;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled });
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={isDragging ? "opacity-60 relative z-50 shadow-lg rounded-md" : undefined}
+      data-testid={`sortable-card-${id}`}
+    >
+      {children({ ...attributes, ...listeners })}
+    </div>
+  );
+}
+
 // Static Row Component for when drag is disabled (no useSortable hook)
 interface StaticRowProps {
   rule: BusinessRule;
@@ -5102,6 +5125,9 @@ export default function BusinessRules() {
     
     if (!over || active.id === over.id) return;
     
+    // Only allow reorder when the user has edit permission
+    if (!canReorderRules) return;
+    
     // Only allow reorder when showing full list
     if (isDragDisabled) return;
     
@@ -5462,6 +5488,9 @@ export default function BusinessRules() {
   const hasScopeFilter = !scopeFilter.includes("all");
   const hasStatusFilter = statusFilter !== "all";
   const isDragDisabled = hasSearchFilter || hasScopeFilter || hasStatusFilter;
+
+  // Permission to reorder rules (mirrors list view edit rights)
+  const canReorderRules = hasAction("business-rules", "edit");
 
   // Clear pending reorder when filters change (to prevent stale state)
   useEffect(() => {
@@ -11224,10 +11253,20 @@ export default function BusinessRules() {
         <div className="space-y-4">
           {activeCategory === "all" ? (
             // "All Rules" view - Stacked Phase Sections with collapsible headers
-            (<>
+            (<DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
               {phaseDefinitions.map(phaseDef => {
                 const phaseRules = filteredRulesByPhase[phaseDef.phase] || [];
                 const isCollapsed = collapsedPhases.has(phaseDef.phase);
+                const cardDragDisabled = !canReorderRules || isDragDisabled || phaseRules.length < 2;
+                const cardDragReason = !canReorderRules
+                  ? "You do not have permission to reorder business rules."
+                  : isDragDisabled
+                    ? "Clear filters to reorder rules."
+                    : undefined;
                 
                 return (
                   <div key={phaseDef.phase} className="border rounded-md overflow-hidden bg-background">
@@ -11253,34 +11292,50 @@ export default function BusinessRules() {
                     {!isCollapsed && (
                       <div className="p-6">
                         {phaseRules.length > 0 ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                            {phaseRules.map(rule => (
-                              <BusinessRuleCard 
-                                key={rule.id}
-                                executionOrder={executionOrderById.get(rule.id)}
-                                name={rule.name}
-                                description={rule.description}
-                                ruleType={rule.ruleType}
-                                isActive={rule.isActive}
-                                aiGenerated={rule.aiGenerated}
-                                priority={rule.priority}
-                                isSystemRule={rule.isSystemRule}
-                                stopProcessing={rule.stopProcessing}
-                                scope={rule.scope}
-                                specializedSettings={rule.specializedSettings}
-                                isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
-                                performance={{
-                                  invoicesProcessed: rule.metricsCount || 0,
-                                  timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
-                                }}
-                                onToggle={(active) => toggleRule(rule.id, active)}
-                                onView={() => handleRowClick(rule)}
-                                onEdit={() => openEditDialog(rule)}
-                                onDelete={() => handleDeleteClick(rule)}
-                                hidePhase={true}
-                              />
-                            ))}
-                          </div>
+                          <SortableContext
+                            items={phaseRules.map(r => r.id)}
+                            strategy={rectSortingStrategy}
+                          >
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                              {phaseRules.map(rule => (
+                                <SortableRuleCardWrapper
+                                  key={rule.id}
+                                  id={rule.id}
+                                  disabled={cardDragDisabled}
+                                >
+                                  {(dragHandleProps) => (
+                                    <BusinessRuleCard 
+                                      executionOrder={executionOrderById.get(rule.id)}
+                                      showDragHandle={true}
+                                      dragHandleProps={dragHandleProps}
+                                      dragDisabled={cardDragDisabled}
+                                      dragDisabledReason={cardDragReason}
+                                      name={rule.name}
+                                      description={rule.description}
+                                      ruleType={rule.ruleType}
+                                      isActive={rule.isActive}
+                                      aiGenerated={rule.aiGenerated}
+                                      priority={rule.priority}
+                                      isSystemRule={rule.isSystemRule}
+                                      stopProcessing={rule.stopProcessing}
+                                      scope={rule.scope}
+                                      specializedSettings={rule.specializedSettings}
+                                      isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
+                                      performance={{
+                                        invoicesProcessed: rule.metricsCount || 0,
+                                        timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                                      }}
+                                      onToggle={(active) => toggleRule(rule.id, active)}
+                                      onView={() => handleRowClick(rule)}
+                                      onEdit={() => openEditDialog(rule)}
+                                      onDelete={() => handleDeleteClick(rule)}
+                                      hidePhase={true}
+                                    />
+                                  )}
+                                </SortableRuleCardWrapper>
+                              ))}
+                            </div>
+                          </SortableContext>
                         ) : (
                           <div className="border-2 border-dashed border-muted-foreground/30 rounded-md p-8 text-center">
                             <p className="text-muted-foreground text-sm italic">No rules configured for this phase.</p>
@@ -11354,38 +11409,68 @@ export default function BusinessRules() {
                   )}
                 </div>
               )}
-            </>)
+            </DndContext>)
           ) : (
             // Specific category selected - Show only that phase's cards without accordion headers
             (<div className="space-y-4">
               {visibleCustomRules.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {visibleCustomRules.map(rule => (
-                    <BusinessRuleCard 
-                      key={rule.id}
-                      executionOrder={executionOrderById.get(rule.id)}
-                      name={rule.name}
-                      description={rule.description}
-                      ruleType={rule.ruleType}
-                      isActive={rule.isActive}
-                      aiGenerated={rule.aiGenerated}
-                      priority={rule.priority}
-                      isSystemRule={rule.isSystemRule}
-                      stopProcessing={rule.stopProcessing}
-                      scope={rule.scope}
-                      specializedSettings={rule.specializedSettings}
-                      isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
-                      performance={{
-                        invoicesProcessed: rule.metricsCount || 0,
-                        timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
-                      }}
-                      onToggle={(active) => toggleRule(rule.id, active)}
-                      onView={() => handleRowClick(rule)}
-                      onEdit={() => openEditDialog(rule)}
-                      onDelete={() => handleDeleteClick(rule)}
-                    />
-                  ))}
-                </div>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={handleDragEnd}
+                >
+                  <SortableContext
+                    items={visibleCustomRules.map(r => r.id)}
+                    strategy={rectSortingStrategy}
+                  >
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                      {visibleCustomRules.map(rule => {
+                        const cardDragDisabled = !canReorderRules || isDragDisabled || visibleCustomRules.length < 2;
+                        const cardDragReason = !canReorderRules
+                          ? "You do not have permission to reorder business rules."
+                          : isDragDisabled
+                            ? "Clear filters to reorder rules."
+                            : undefined;
+                        return (
+                          <SortableRuleCardWrapper
+                            key={rule.id}
+                            id={rule.id}
+                            disabled={cardDragDisabled}
+                          >
+                            {(dragHandleProps) => (
+                              <BusinessRuleCard 
+                                executionOrder={executionOrderById.get(rule.id)}
+                                showDragHandle={true}
+                                dragHandleProps={dragHandleProps}
+                                dragDisabled={cardDragDisabled}
+                                dragDisabledReason={cardDragReason}
+                                name={rule.name}
+                                description={rule.description}
+                                ruleType={rule.ruleType}
+                                isActive={rule.isActive}
+                                aiGenerated={rule.aiGenerated}
+                                priority={rule.priority}
+                                isSystemRule={rule.isSystemRule}
+                                stopProcessing={rule.stopProcessing}
+                                scope={rule.scope}
+                                specializedSettings={rule.specializedSettings}
+                                isInherited={isFilteringBySpecificEntity && (!rule.scope || rule.scope.type === "global")}
+                                performance={{
+                                  invoicesProcessed: rule.metricsCount || 0,
+                                  timesSaved: `~${Math.floor((rule.metricsCount || 0) * 0.05) + 2} hours/month`
+                                }}
+                                onToggle={(active) => toggleRule(rule.id, active)}
+                                onView={() => handleRowClick(rule)}
+                                onEdit={() => openEditDialog(rule)}
+                                onDelete={() => handleDeleteClick(rule)}
+                              />
+                            )}
+                          </SortableRuleCardWrapper>
+                        );
+                      })}
+                    </div>
+                  </SortableContext>
+                </DndContext>
               ) : (
                 <Card className="border-dashed">
                   <CardContent className="p-8 text-center">

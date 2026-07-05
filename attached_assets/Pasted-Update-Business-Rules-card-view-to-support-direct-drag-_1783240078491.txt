@@ -1,0 +1,111 @@
+Update Business Rules card view to support direct drag-and-drop reordering without a separate reorder mode.
+
+Context:
+- The Business Rules page has card view and list view.
+- Each business rule has an execution order.
+- List view already supports reordering and already shows a confirmation dialog before applying the changed order.
+- Card view exists in All Rules and in all individual business rule tabs:
+  - Data Quality
+  - Matching
+  - Coding & Allocation
+  - Variance & Controls
+  - Auto-Approval
+  - Approval Routing
+- Card view currently does not clearly show or support rule execution order.
+
+Required changes:
+
+1. Show execution order number on rule cards
+- In card view, add a visible execution order number badge to the top-left area of every rule card.
+- The number should show the rule’s execution order within its phase.
+- Example:
+  - 1 Line Total Mismatch Check
+  - 2 UK VAT Format Validation
+  - 3 Validate Invoice Date Age
+- The number must match the order shown in list view.
+- The order is phase-specific, not global across all phases.
+
+2. Show drag-and-drop handle directly on cards
+- Add a drag-and-drop handle directly on each rule card in card view.
+- Do not add a separate “Reorder within phase” button.
+- Do not create a separate reorder mode.
+- The handle should be visible by default on the card.
+- Place the drag handle near the execution order number in the top-left area of the card.
+- Suggested layout:
+  - Drag handle
+  - Order number badge
+  - Rule name
+- Keep the existing card design as much as possible.
+
+3. Drag behavior
+- Users can drag cards to change the execution order.
+- Dragging should only be allowed within the same phase.
+- Do not allow rules to be dragged from one phase to another.
+- Do not allow changing a rule’s type or phase through drag-and-drop.
+- When a card is dragged, show a clear visual drop target/placeholder so the user understands where the card will be placed.
+- While dragging, the moved card should have a clear lifted/dragged state.
+- After dropping, update the temporary visual order immediately.
+
+4. Confirmation before applying order
+- Reuse the same confirmation dialog that already exists for reordering in list view.
+- Do not create a new confirmation dialog if the list view dialog can be reused.
+- The confirmation dialog should appear after the user drops a card into a new position and attempts to apply/save the new order, based on the existing list view behavior.
+- The confirmation should explain that changing rule order can impact rule execution.
+- If the user confirms, persist the new order.
+- If the user cancels, revert the cards to the previous order.
+
+5. Keep card and list view consistent
+- When order is changed in card view, the list view must show the same updated order.
+- When order is changed in list view, the card view must show the same updated order.
+- The order number badges in card view must always reflect the latest saved order.
+- Sorting, filtering, searching, and phase grouping must not break the execution order display.
+
+6. Apply to all card views
+- Apply this behavior to card view in:
+  - All Rules tab
+  - Data Quality tab
+  - Matching tab
+  - Coding & Allocation tab
+  - Variance & Controls tab
+  - Auto-Approval tab
+  - Approval Routing tab
+- In All Rules, rules should still be grouped by phase and reorder should only work within the respective phase group.
+- In individual phase tabs, reorder should work within that selected phase.
+
+7. Audit/change history
+- Reuse the same audit/change history behavior that exists for list view reordering.
+- Do not create duplicate audit entries.
+- Only create an audit/change history entry after the user confirms and the new order is saved.
+- The audit entry should capture the changed phase, previous order, new order, user, and timestamp if this is already supported by the existing list view logic.
+
+8. Permissions
+- Follow the same permission rules as list view reordering.
+- If the user does not have permission to reorder rules, the drag handle should either be hidden or disabled.
+- If disabled, show a tooltip:
+  “You do not have permission to reorder business rules.”
+- Do not allow unauthorized users to reorder by direct API call or UI manipulation.
+
+9. Visual design
+- Keep the current Business Rules page layout unchanged.
+- Keep existing filters, search, metrics selector, status toggle, edit, delete, expand/collapse, and view switcher behavior.
+- Do not redesign the cards.
+- Only add:
+  - Execution order number badge
+  - Drag handle
+  - Drag/drop visual feedback
+- The drag handle should be subtle but clearly discoverable.
+- The order number should be easier to notice than the drag handle.
+
+10. Edge cases
+- If a phase has only one rule, show the order number but the drag handle can be disabled.
+- If filters or search results hide some rules, do not allow reorder across a partial filtered list unless the existing list view already supports this safely.
+- If partial-list reordering is risky, disable drag-and-drop when search or filters are active and show a tooltip:
+  “Clear filters to reorder rules.”
+- If reordering fails, show an error toast and restore the previous order.
+- The page should not lose expanded/collapsed phase state after a successful reorder.
+
+Important:
+- Do not create a new reorder button.
+- Do not create a separate reorder mode.
+- Reuse the existing list view reorder confirmation dialog and persistence logic wherever possible.
+- Make the change reusable across all business rule card views, not only the All Rules page.

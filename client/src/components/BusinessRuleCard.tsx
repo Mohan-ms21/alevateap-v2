@@ -115,6 +115,9 @@ interface BusinessRuleCardProps {
   showDragHandle?: boolean;
   hidePhase?: boolean;
   executionOrder?: number;
+  dragHandleProps?: Record<string, any>;
+  dragDisabled?: boolean;
+  dragDisabledReason?: string;
 }
 
 
@@ -137,7 +140,10 @@ export default function BusinessRuleCard({
   onView,
   showDragHandle = false,
   hidePhase = false,
-  executionOrder
+  executionOrder,
+  dragHandleProps,
+  dragDisabled = false,
+  dragDisabledReason
 }: BusinessRuleCardProps) {
   const typeConfig = ruleTypeConfig[ruleType.toLowerCase()] || ruleTypeConfig[ruleType];
   
@@ -317,14 +323,45 @@ export default function BusinessRuleCard({
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1.5">
               {showDragHandle && (
-                <GripVertical className="h-4 w-4 text-muted-foreground cursor-grab" />
+                dragDisabled ? (
+                  dragDisabledReason ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span
+                          className="cursor-not-allowed shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                          data-testid={`drag-handle-card-disabled-${name.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          <GripVertical className="h-4 w-4 text-muted-foreground/30" />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">{dragDisabledReason}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <span className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <GripVertical className="h-4 w-4 text-muted-foreground/30" />
+                    </span>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    {...dragHandleProps}
+                    onClick={(e) => e.stopPropagation()}
+                    className="cursor-grab active:cursor-grabbing touch-none shrink-0"
+                    data-testid={`drag-handle-card-${name.toLowerCase().replace(/\s+/g, '-')}`}
+                  >
+                    <GripVertical className="h-4 w-4 text-muted-foreground hover:text-foreground transition-colors" />
+                  </button>
+                )
               )}
               {executionOrder !== undefined && (
                 <span
-                  className="text-sm font-medium text-muted-foreground shrink-0"
+                  className="inline-flex items-center justify-center h-5 min-w-[1.25rem] px-1.5 rounded-full bg-muted text-xs font-semibold shrink-0"
                   data-testid={`text-execution-order-${name.toLowerCase().replace(/\s+/g, '-')}`}
                 >
-                  #{executionOrder}
+                  {executionOrder}
                 </span>
               )}
               <CardTitle className="text-base flex items-center gap-2">
