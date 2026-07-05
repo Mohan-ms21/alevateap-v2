@@ -439,6 +439,7 @@ const INVOICE_BASE_DATA: Record<string, {
   "INV-2024-0916":  { invoiceNumber: "INV-2024-0916",  supplierName: "Equipment Rentals Ltd",       invoiceDate: "2024-04-17", dueDate: "2024-05-17", totalGrossAmount: 6500,    status: "Processing",       exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1498",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0917":  { invoiceNumber: "INV-2024-0917",  supplierName: "Apex Industrial Supply",      invoiceDate: "2024-04-18", dueDate: "2024-05-18", totalGrossAmount: 23750,   status: "On Hold",          exceptionType: "Vendor Investigation",     assignee: "Sarah Johnson",    poNumber: "PO-2024-1503",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0918":  { invoiceNumber: "INV-2024-0918",  supplierName: "Meridian Office Systems",     invoiceDate: "2024-04-19", dueDate: "2024-05-19", totalGrossAmount: 9840,    status: "Needs Review",     exceptionType: "Data Quality Review",      assignee: "AP Specialist",    poNumber: "PO-2024-1509",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0919":  { invoiceNumber: "INV-2024-0919",  supplierName: "Northwind Print Solutions",   invoiceDate: "2024-01-12", dueDate: "2024-02-11", totalGrossAmount: 6275,    status: "Pending Approval", exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "PO-2024-1512",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0871":  { invoiceNumber: "INV-2024-0871",  supplierName: "Office Depot",                invoiceDate: "2024-03-24", dueDate: "2024-04-23", totalGrossAmount: 3200,    status: "Rejected",         exceptionType: "Duplicate Invoice",        assignee: "Mohan Sivakumar",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0863":  { invoiceNumber: "INV-2024-0863",  supplierName: "FastFreight Logistics",       invoiceDate: "2024-03-20", dueDate: "2024-04-19", totalGrossAmount: 11750,   status: "Rejected",         exceptionType: "Price Mismatch",           assignee: "Sarah Chen",       poNumber: "PO-2024-1103",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0851":  { invoiceNumber: "INV-2024-0851",  supplierName: "Global Stationery Inc.",      invoiceDate: "2024-03-15", dueDate: "2024-04-14", totalGrossAmount: 1890,    status: "Rejected",         exceptionType: "Missing PO Reference",     assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
@@ -1289,6 +1290,7 @@ export default function InvoiceDetail() {
     { id: "INV-2024-0916",   invoiceNumber: "INV-2024-0916",   supplierName: "Equipment Rentals Ltd",        amount: 6500.00,   status: "Processing" },
     { id: "INV-2024-0917",   invoiceNumber: "INV-2024-0917",   supplierName: "Apex Industrial Supply",       amount: 23750.00,  status: "On Hold" },
     { id: "INV-2024-0918",   invoiceNumber: "INV-2024-0918",   supplierName: "Meridian Office Systems",      amount: 9840.00,   status: "Needs Review" },
+    { id: "INV-2024-0919",   invoiceNumber: "INV-2024-0919",   supplierName: "Northwind Print Solutions",    amount: 6275.00,   status: "Pending Approval" },
     { id: "INV-2024-0871",   invoiceNumber: "INV-2024-0871",   supplierName: "Office Depot",                 amount: 3200.00,   status: "Rejected" },
     { id: "INV-2024-0863",   invoiceNumber: "INV-2024-0863",   supplierName: "FastFreight Logistics",        amount: 11750.00,  status: "Rejected" },
     { id: "INV-2024-0851",   invoiceNumber: "INV-2024-0851",   supplierName: "Global Stationery Inc.",       amount: 1890.00,   status: "Rejected" },
@@ -2339,6 +2341,21 @@ export default function InvoiceDetail() {
               </Avatar>
               <span className="text-amber-700 dark:text-amber-400" data-testid="text-review-assignee">{invoice.currentAssignee} (User Group)</span>
             </span>
+          </div>
+        </div>
+      )}
+
+      {invoice.invoiceNumber === "INV-2024-0919" && (
+        <div className="flex items-center justify-between gap-4 px-6 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex-shrink-0" data-testid="bar-warning-note">
+          <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300 flex-wrap">
+            <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <span className="font-medium">Warning Note</span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="text-amber-700 dark:text-amber-400" data-testid="text-warning-note">
+              Warning added by Business Rule "Validate Invoice Date Age". Invoice date is older than the configured threshold. Please review before posting.
+            </span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="text-amber-700 dark:text-amber-400" data-testid="text-warning-note-impact">No status change — processing continued</span>
           </div>
         </div>
       )}
@@ -5368,7 +5385,13 @@ function InvoiceContent({
                   slaTargetMin: number | null;
                   isActive: boolean;
                 };
-                const statusRows: StatusRow[] = invoice.invoiceNumber === "INV-2024-0918" ? [
+                const statusRows: StatusRow[] = invoice.invoiceNumber === "INV-2024-0919" ? [
+                  { id: "st-1", status: "Received", category: "automated", owner: "System", entered: "Jan 15, 14:28", exited: "Jan 15, 14:28", durationSec: 2, slaTargetMin: null, isActive: false },
+                  { id: "st-2", status: "Processing — Data Extraction", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:28", exited: "Jan 15, 14:28", durationSec: 13, slaTargetMin: null, isActive: false },
+                  { id: "st-3", status: "Processing — Validation · 1 rule triggered warning", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:28", exited: "Jan 15, 14:29", durationSec: 17, slaTargetMin: null, isActive: false },
+                  { id: "st-4", status: "Processing — Matching & Coding", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:29", exited: "Jan 15, 14:29", durationSec: 25, slaTargetMin: null, isActive: false },
+                  { id: "st-5", status: "Pending Approval — With Cost Center Owner", category: "approval", owner: "Emily Rodriguez · AP Specialist", entered: "Jan 15, 14:29", exited: null, durationSec: 300 * 60, slaTargetMin: 18 * 60, isActive: true },
+                ] : invoice.invoiceNumber === "INV-2024-0918" ? [
                   { id: "st-1", status: "Received", category: "automated", owner: "System", entered: "Jan 15, 14:28", exited: "Jan 15, 14:28", durationSec: 2, slaTargetMin: null, isActive: false },
                   { id: "st-2", status: "Processing — Data Extraction", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:28", exited: "Jan 15, 14:28", durationSec: 13, slaTargetMin: null, isActive: false },
                   { id: "st-3", status: "Processing — Validation · 1 rule triggered review", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:28", exited: "Jan 15, 14:29", durationSec: 15, slaTargetMin: null, isActive: false },
@@ -6036,16 +6059,47 @@ function InvoiceContent({
                   },
                 ] : [];
 
+                const businessRuleWarningNoteEvents: FullAuditEvent[] = invoice.invoiceNumber === "INV-2024-0919" ? [
+                  {
+                    id: "evt-br-warn-trigger", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const,
+                    phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: AlertTriangle, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
+                    event: "Data Quality warning triggered", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
+                    detail: "Data Quality rule \"Validate Invoice Date Age\" triggered Add Warning Note. A warning note was added to the invoice and processing continued.",
+                    rules: [{ id: "DQ-010", name: "Validate Invoice Date Age", result: "warning" }],
+                    fieldChanges: [
+                      { field: "Rule", before: "—", after: "Validate Invoice Date Age" },
+                      { field: "Rule Type", before: "—", after: "Data Quality" },
+                      { field: "Action", before: "—", after: "Add Warning Note" },
+                      { field: "Warning Note Message", before: "—", after: "Invoice date is older than the configured threshold. Please review before posting." },
+                      { field: "Triggered By", before: "—", after: "Business Rules" },
+                      { field: "Status Impact", before: "—", after: "No status change" },
+                    ],
+                  },
+                  {
+                    id: "evt-br-warn-added", phase: "Data Quality", phaseKey: "validation", eventType: "field-changes" as const,
+                    phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: MessageSquare, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
+                    event: "Warning note added by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:14", outcome: "warning" as const,
+                    detail: "Warning note \"Invoice date is older than the configured threshold. Please review before posting.\" was added to the invoice and is visible to processors. Invoice status was not changed and processing continued.",
+                    fieldChanges: [
+                      { field: "Warning Note", before: "—", after: "Invoice date is older than the configured threshold. Please review before posting." },
+                    ],
+                  },
+                ] : [];
+
                 const mergedFullAuditEvents: FullAuditEvent[] = [
                   ...fullAuditEvents.filter(e => {
                     if (invoice.invoiceNumber === "INV-2024-0871" && e.id === "evt-payment") return false;
                     if (["INV-2024-0917", "INV-2024-0918"].includes(invoice.invoiceNumber) && !["evt-1", "evt-2"].includes(e.id)) return false;
+                    if (invoice.invoiceNumber === "INV-2024-0919" && !["evt-1", "evt-2", "evt-3", "evt-4", "evt-5", "evt-9"].includes(e.id)) return false;
                     return true;
                   }),
                   ...seededAttachmentEvents,
                   ...businessRuleVendorReturnEvents,
                   ...businessRuleBlockEvents,
                   ...businessRuleFlagReviewEvents,
+                  ...businessRuleWarningNoteEvents,
                   ...attachmentAuditEntries.map(e => ({ ...e, icon: Paperclip })),
                 ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 

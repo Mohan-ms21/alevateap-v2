@@ -1,0 +1,369 @@
+Create one new sample invoice in the Replit prototype to demonstrate the standalone Add Warning Note use case from a Data Quality Business Rule.
+
+Context:
+I need a new invoice record that shows what happens when a Data Quality Business Rule triggers the THEN action Add Warning Note only.
+
+This sample must clearly show that Add Warning Note is non-blocking.
+
+Important:
+Create one new invoice record for this use case.
+
+Do not modify existing invoice records.
+
+Do not remove or change existing audit timeline entries on existing invoices.
+
+Do not redesign the Invoices page.
+
+Do not redesign the Invoice Detail page.
+
+Do not redesign the Resolution Center.
+
+Do not create multiple new invoices.
+
+Main use case to demonstrate
+
+A Data Quality Business Rule is evaluated during Validation.
+
+The rule condition is triggered.
+
+The rule action is:
+
+Add Warning Note
+
+The invoice receives a warning banner on the Invoice Detail page.
+
+The invoice does not move to Needs Review because of this action.
+
+The invoice does not move to On Hold.
+
+The invoice does not move to Rejected.
+
+The invoice does not appear in the Resolution Center only because of the warning note.
+
+The invoice continues normal downstream processing after the warning note is added.
+
+Recommended sample scenario
+
+Use a realistic Data Quality warning scenario.
+
+Suggested rule:
+
+Validate Invoice Date Age
+
+Suggested IF condition:
+
+Invoice Date is older than configured threshold
+
+Suggested THEN action:
+
+Add Warning Note
+
+Suggested warning note message:
+
+Invoice date is older than the configured threshold. Please review before posting.
+
+The exact invoice details can be decided based on the existing prototype data model and sample records.
+
+New invoice details
+
+Create one realistic invoice record using the existing AP 2.0 sample data style.
+
+The invoice should include realistic values such as:
+
+Invoice number
+
+Supplier
+
+Supplier number
+
+Buyer/entity
+
+Document type
+
+Invoice date
+
+Due date
+
+Currency
+
+Amount
+
+Case owner
+
+Status
+
+Warning note
+
+Recommended values if needed:
+
+Status: continue normal process status, not Needs Review only because of Add Warning Note
+
+Suggested status:
+
+Pending Approval
+
+or the closest existing non-blocking status used by the prototype after Validation.
+
+Warning note:
+
+Invoice date is older than the configured threshold. Please review before posting.
+
+Rule type:
+
+Data Quality
+
+Rule action:
+
+Add Warning Note
+
+Invoice list behavior
+
+The new invoice should appear in the Invoices list.
+
+The invoice should not show Needs Review only because of Add Warning Note.
+
+If the invoice list supports secondary badges, show a non-blocking warning badge such as:
+
+Warning Note
+
+or
+
+Business Rule Warning
+
+Use the existing badge style.
+
+Do not create a new blocking status for this invoice.
+
+Resolution Center behavior
+
+The new invoice must not appear in the Resolution Center only because of Add Warning Note.
+
+Add Warning Note alone must not create a Resolution Center task.
+
+If the prototype has filters or counts for Resolution Center, this sample invoice should not increase Resolution Center exception counts only because of this warning note.
+
+Invoice detail behavior
+
+When opening the new invoice, the Invoice Detail page must clearly show a non-blocking warning banner.
+
+Suggested banner text:
+
+Warning added by Business Rule "Validate Invoice Date Age". Invoice date is older than the configured threshold. Please review before posting.
+
+The banner must be shown near the invoice header or summary area.
+
+The banner must use a warning style.
+
+The banner must not imply that the invoice is blocked, rejected, or needs review.
+
+Do not show:
+
+Needs Review
+
+On Hold
+
+Rejected
+
+Returned to Vendor
+
+unless another action actually caused that status.
+
+For this sample invoice, Add Warning Note is the only rule action.
+
+Status timeline behavior
+
+Build the status timeline correctly for this invoice.
+
+The timeline should show that the invoice continued after Validation.
+
+Expected status timeline sequence:
+
+1. Invoice received
+
+2. Data captured
+
+3. Validation
+
+Validation should show that a Data Quality rule triggered a warning note.
+
+4. Continue to the next normal processing step used by the prototype
+
+This can be Matching, Coding, Pending Approval, or another normal downstream step depending on the existing prototype flow.
+
+The timeline must not show that the invoice moved to Needs Review, On Hold, or Rejected because of this warning note.
+
+Suggested validation timeline text:
+
+Validation
+
+1 rule triggered warning
+
+Data Quality rule "Validate Invoice Date Age" added a warning note.
+
+Audit trail / Full Audit behavior
+
+Add audit timeline entries to the new invoice.
+
+Use the same style, wording pattern, icons, timestamps, and structure that already exist in the prototype for invoice audit events.
+
+The Full Audit trail should include the rule audit entry similar to other Business Rule sample invoices.
+
+The sequence must show:
+
+1. Invoice received
+
+Use the same existing audit event style used by other invoices when an invoice is first received.
+
+2. Data captured
+
+Use the same existing audit event style used by other invoices when invoice data is captured/extracted.
+
+3. Data Quality rule warning triggered
+
+Add a new event showing that a Data Quality Business Rule was evaluated and triggered Add Warning Note.
+
+Suggested title:
+
+Data Quality warning triggered
+
+Suggested description:
+
+Data Quality rule "Validate Invoice Date Age" triggered Add Warning Note. A warning note was added to the invoice and processing continued.
+
+4. Warning note added by Business Rule
+
+Add a clear event showing the result of the action.
+
+Suggested title:
+
+Warning note added by Business Rule
+
+Suggested description:
+
+Warning note "Invoice date is older than the configured threshold. Please review before posting." was added to the invoice and is visible to processors.
+
+Timeline details should include, where supported:
+
+Rule name
+
+Rule type: Data Quality
+
+Action: Add Warning Note
+
+Warning Note Message
+
+Triggered by: Business Rules
+
+Status impact: No status change
+
+Timestamp
+
+The timestamps should be realistic and ordered correctly.
+
+The audit trail must show that invoice receipt happened first, data capture happened second, and the Business Rule warning happened after data capture.
+
+Business rule linkage
+
+Use an existing suitable Data Quality rule if available.
+
+Preferred rule:
+
+Validate Invoice Date Age
+
+If this rule exists, link the sample invoice to it.
+
+If no suitable rule exists, create only the minimum sample rule reference needed in the invoice timeline/result data.
+
+Do not create a new visible Business Rule unless the prototype data model requires it.
+
+The rule action shown in invoice history should be:
+
+Add Warning Note
+
+The rule result should show:
+
+Rule type: Data Quality
+
+Action: Add Warning Note
+
+Status impact: No status change
+
+Warning Note Message: Invoice date is older than the configured threshold. Please review before posting.
+
+Data consistency
+
+Make sure the same values are consistent across the prototype:
+
+Invoices list status = normal downstream status, not Needs Review only due to warning
+
+Invoice detail banner = non-blocking warning
+
+Status timeline = validation warning followed by continued processing
+
+Full Audit = Add Warning Note entry
+
+Resolution Center = invoice should not appear only because of this warning
+
+Rule action = Add Warning Note
+
+What not to change
+
+Do not redesign the Business Rules page.
+
+Do not change the Add Warning Note action UI.
+
+Do not change existing invoice records.
+
+Do not remove existing sample data.
+
+Do not overwrite existing audit timeline entries.
+
+Do not create multiple sample invoices.
+
+Do not show this invoice as Needs Review only because of Add Warning Note.
+
+Do not show this invoice as On Hold.
+
+Do not show this invoice as Rejected.
+
+Do not route this invoice to the Resolution Center only because of Add Warning Note.
+
+Do not add assignment behavior for Add Warning Note.
+
+Do not send the warning note to the supplier.
+
+Validation checklist
+
+After implementation, verify:
+
+One new invoice is created.
+
+The new invoice appears in the Invoices list.
+
+The new invoice has a non-blocking warning banner on the Invoice Detail page.
+
+The warning banner says it was added by a Business Rule.
+
+The invoice does not move to Needs Review because of Add Warning Note alone.
+
+The invoice does not move to On Hold.
+
+The invoice does not move to Rejected.
+
+The invoice does not appear in the Resolution Center only because of the warning note.
+
+The status timeline shows Invoice received.
+
+The status timeline shows Data captured.
+
+The status timeline shows Validation with a warning note result.
+
+The status timeline shows continued downstream processing after Validation.
+
+The Full Audit trail shows Add Warning Note was triggered.
+
+The Full Audit trail shows no status change from Add Warning Note.
+
+The new invoice can be opened from the Invoices list.
+
+No existing invoice records were changed.
