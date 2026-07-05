@@ -437,6 +437,7 @@ const INVOICE_BASE_DATA: Record<string, {
   "INV-2024-0914":  { invoiceNumber: "INV-2024-0914",  supplierName: "Electronics Wholesale Inc",   invoiceDate: "2024-04-15", dueDate: "2024-05-15", totalGrossAmount: 15200,   status: "On Hold",          exceptionType: "Payment Block",            assignee: "Michael Torres",   poNumber: "PO-2024-1485",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0915":  { invoiceNumber: "INV-2024-0915",  supplierName: "Raw Materials Trading",       invoiceDate: "2024-04-16", dueDate: "2024-05-16", totalGrossAmount: 42800,   status: "On Hold",          exceptionType: "Vendor Investigation",     assignee: "Emily Rodriguez",  poNumber: "PO-2024-1492",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0916":  { invoiceNumber: "INV-2024-0916",  supplierName: "Equipment Rentals Ltd",       invoiceDate: "2024-04-17", dueDate: "2024-05-17", totalGrossAmount: 6500,    status: "Processing",       exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1498",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0917":  { invoiceNumber: "INV-2024-0917",  supplierName: "Apex Industrial Supply",      invoiceDate: "2024-04-18", dueDate: "2024-05-18", totalGrossAmount: 23750,   status: "On Hold",          exceptionType: "Vendor Investigation",     assignee: "Sarah Johnson",    poNumber: "PO-2024-1503",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0871":  { invoiceNumber: "INV-2024-0871",  supplierName: "Office Depot",                invoiceDate: "2024-03-24", dueDate: "2024-04-23", totalGrossAmount: 3200,    status: "Rejected",         exceptionType: "Duplicate Invoice",        assignee: "Mohan Sivakumar",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0863":  { invoiceNumber: "INV-2024-0863",  supplierName: "FastFreight Logistics",       invoiceDate: "2024-03-20", dueDate: "2024-04-19", totalGrossAmount: 11750,   status: "Rejected",         exceptionType: "Price Mismatch",           assignee: "Sarah Chen",       poNumber: "PO-2024-1103",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0851":  { invoiceNumber: "INV-2024-0851",  supplierName: "Global Stationery Inc.",      invoiceDate: "2024-03-15", dueDate: "2024-04-14", totalGrossAmount: 1890,    status: "Rejected",         exceptionType: "Missing PO Reference",     assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
@@ -1285,6 +1286,7 @@ export default function InvoiceDetail() {
     { id: "INV-2024-0914",   invoiceNumber: "INV-2024-0914",   supplierName: "Electronics Wholesale Inc",    amount: 15200.00,  status: "On Hold" },
     { id: "INV-2024-0915",   invoiceNumber: "INV-2024-0915",   supplierName: "Raw Materials Trading",        amount: 42800.00,  status: "On Hold" },
     { id: "INV-2024-0916",   invoiceNumber: "INV-2024-0916",   supplierName: "Equipment Rentals Ltd",        amount: 6500.00,   status: "Processing" },
+    { id: "INV-2024-0917",   invoiceNumber: "INV-2024-0917",   supplierName: "Apex Industrial Supply",       amount: 23750.00,  status: "On Hold" },
     { id: "INV-2024-0871",   invoiceNumber: "INV-2024-0871",   supplierName: "Office Depot",                 amount: 3200.00,   status: "Rejected" },
     { id: "INV-2024-0863",   invoiceNumber: "INV-2024-0863",   supplierName: "FastFreight Logistics",        amount: 11750.00,  status: "Rejected" },
     { id: "INV-2024-0851",   invoiceNumber: "INV-2024-0851",   supplierName: "Global Stationery Inc.",       amount: 1890.00,   status: "Rejected" },
@@ -2298,6 +2300,26 @@ export default function InvoiceDetail() {
           ))}
         </div>
       </div>
+
+      {invoice.invoiceNumber === "INV-2024-0917" && invoice.status === "On Hold" && (
+        <div className="flex items-center justify-between gap-4 px-6 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex-shrink-0" data-testid="bar-on-hold">
+          <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300 flex-wrap">
+            <Pause className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <span className="font-medium">On Hold — Vendor Investigation</span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="text-amber-700 dark:text-amber-400" data-testid="text-hold-reason">
+              Blocked by Business Rule "Line Total Mismatch Check" (Block Invoice Processing). No further processing or payment will occur until the hold is resolved.
+            </span>
+            <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
+            <span className="flex items-center gap-1.5">
+              <Avatar className="h-5 w-5">
+                <AvatarFallback className="text-[9px] bg-amber-200 text-amber-800">{invoice.currentAssignee.split(' ').map(n => n[0]).join('')}</AvatarFallback>
+              </Avatar>
+              <span className="text-amber-700 dark:text-amber-400" data-testid="text-hold-assignee">{invoice.currentAssignee}</span>
+            </span>
+          </div>
+        </div>
+      )}
 
       {(invoice.status === "Exception" || invoice.status === "Pending Approval") && (
         <div className="flex items-center justify-between gap-4 px-6 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex-shrink-0" data-testid="bar-action">
@@ -5778,7 +5800,7 @@ function InvoiceContent({
                   "Emily Rodriguez": "AP Specialist", "Sarah Chen": "AP Specialist",
                   "David Kim": "AP Specialist", "Michael Torres": "AP Manager",
                   "Lisa Patel": "AP Manager", "James Wilson": "AP Manager",
-                  "Mohan Sivakumar": "AP Manager",
+                  "Mohan Sivakumar": "AP Manager", "Sarah Johnson": "AP Manager",
                 };
                 const assigneeRole = AP_ROLE_BY_NAME[invoice.currentAssignee] ?? "AP Specialist";
                 const actorLine = `${invoice.currentAssignee} · ${assigneeRole}`;
@@ -5930,10 +5952,43 @@ function InvoiceContent({
                   },
                 ] : [];
 
+                const businessRuleBlockEvents: FullAuditEvent[] = invoice.invoiceNumber === "INV-2024-0917" ? [
+                  {
+                    id: "evt-br-block-fail", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const,
+                    phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
+                    event: "Business Rule validation failed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:10", outcome: "fail" as const,
+                    detail: "Data Quality rule \"Line Total Mismatch Check\" triggered Block Invoice Processing. Invoice status changed to On Hold with reason \"Vendor Investigation\" and assigned to Sarah Johnson.",
+                    rules: [{ id: "DQ-005", name: "Line Total Mismatch Check", result: "fail" }],
+                    workflowStatus: { status: "On Hold", queue: "Business Issues", assignedTo: "Sarah Johnson" },
+                    fieldChanges: [
+                      { field: "Rule", before: "—", after: "Line Total Mismatch Check" },
+                      { field: "Rule Type", before: "—", after: "Data Quality" },
+                      { field: "Action", before: "—", after: "Block Invoice Processing" },
+                      { field: "Block Reason", before: "—", after: "Vendor Investigation" },
+                      { field: "Assigned to", before: "—", after: "Sarah Johnson" },
+                      { field: "Triggered By", before: "—", after: "Business Rules" },
+                      { field: "invoiceStatus", before: "Processing", after: "On Hold" },
+                    ],
+                  },
+                  {
+                    id: "evt-br-block-hold", phase: "Data Quality", phaseKey: "validation", eventType: "exceptions" as const,
+                    phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: Pause, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
+                    event: "Invoice placed on hold by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
+                    detail: "The invoice was moved to On Hold. No further processing or payment will occur until the hold is resolved.",
+                  },
+                ] : [];
+
                 const mergedFullAuditEvents: FullAuditEvent[] = [
-                  ...fullAuditEvents.filter(e => !(invoice.invoiceNumber === "INV-2024-0871" && e.id === "evt-payment")),
+                  ...fullAuditEvents.filter(e => {
+                    if (invoice.invoiceNumber === "INV-2024-0871" && e.id === "evt-payment") return false;
+                    if (invoice.invoiceNumber === "INV-2024-0917" && !["evt-1", "evt-2"].includes(e.id)) return false;
+                    return true;
+                  }),
                   ...seededAttachmentEvents,
                   ...businessRuleVendorReturnEvents,
+                  ...businessRuleBlockEvents,
                   ...attachmentAuditEntries.map(e => ({ ...e, icon: Paperclip })),
                 ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 

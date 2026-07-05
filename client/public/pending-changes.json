@@ -8,6 +8,7 @@
     { "id": 6, "text": "Reject & Return to Vendor action: read-only Email Subject field, AR Clerk supplier-contact warning, preview shows subject/message/warnings, seeded return-to-vendor audit entry on INV-2024-0871" },
     { "id": 7, "text": "Reject & Return to Vendor: variables renamed to {Document_Number}/{Document_Date} for credit note support, shortened supplier-contact warning text, return-to-vendor audit entry moved to end of timeline" },
     { "id": 8, "text": "Reject & Return to Vendor: subject and rejection message now say Document instead of Invoice; removed Payment Recorded audit entry from returned-to-vendor invoice INV-2024-0871" },
-    { "id": 9, "text": "Data Quality THEN actions: Payment Block renamed to AP Payment Hold; Block Invoice Processing and Flag for Review now use a two-step Assign To (Specific User / User Group with search); assignment required before Preview or Save; preview shows block reason and assignee; Supplier Contact Required title capitalization" }
+    { "id": 9, "text": "Data Quality THEN actions: Payment Block renamed to AP Payment Hold; Block Invoice Processing and Flag for Review now use a two-step Assign To (Specific User / User Group with search); assignment required before Preview or Save; preview shows block reason and assignee; Supplier Contact Required title capitalization" },
+    { "id": 10, "text": "New sample invoice INV-2024-0917 (Apex Industrial Supply, $23,750) demonstrating Block Invoice Processing: On Hold with reason Vendor Investigation, assigned to Sarah Johnson; visible in Invoices list and Resolution Center (Business Issues); detail page shows hold banner and audit timeline with Business Rule validation failed and Invoice placed on hold by Business Rule events" }
   ]
 }

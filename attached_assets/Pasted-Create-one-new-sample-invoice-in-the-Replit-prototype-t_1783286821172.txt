@@ -1,0 +1,278 @@
+Create one new sample invoice in the Replit prototype to demonstrate the Block Invoice Processing use case from Business Rules.
+
+Context:
+I need a new invoice record that shows what happens when a Data Quality Business Rule triggers the THEN action Block Invoice Processing.
+
+The invoice should appear in the Resolution Center as a blocked/on-hold invoice.
+
+Main use case to demonstrate:
+A Business Rule failed during Data Quality validation and triggered Block Invoice Processing with:
+
+Block Reason / Sub-Status: Vendor Investigation
+
+Assigned to: Sarah Johnson
+
+Status: On Hold
+
+Important:
+Create a new invoice record for this use case.
+
+Do not modify existing invoice records.
+
+Do not remove or change existing audit timeline entries on existing invoices.
+
+Do not change the Business Rules UI.
+
+Do not redesign the Resolution Center.
+
+Do not create multiple new invoices.
+
+New invoice behavior
+
+Create one realistic invoice record with details that fit the existing AP 2.0 sample data style.
+
+Replit can decide the invoice details based on the existing product data model and current sample records, but the invoice should include realistic values such as:
+
+Invoice number
+
+Supplier
+
+Buyer/entity
+
+Document type
+
+Invoice date
+
+Due date
+
+Currency
+
+Amount
+
+Case owner/task owner
+
+Status
+
+Exception/issue details
+
+The invoice should be created with status:
+
+On Hold
+
+The invoice should have sub-status / block reason:
+
+Vendor Investigation
+
+The invoice should be assigned to:
+
+Sarah Johnson
+
+The invoice should be visible in the Resolution Center.
+
+Resolution Center behavior
+
+The new invoice must appear in the Resolution Center.
+
+It should be visible in:
+
+All
+
+My Tasks, if Sarah Johnson is the logged-in or filter-relevant owner in the prototype logic
+
+Business Issues or the most suitable existing issue category used by the prototype for blocked invoices
+
+The Resolution Center row should clearly show:
+
+Invoice number
+
+Supplier
+
+Issue / sub-status: Vendor Investigation
+
+Amount
+
+Due date
+
+Task owner: Sarah Johnson
+
+Action buttons consistent with existing Resolution Center rows, such as Open and Resolve
+
+If the Resolution Center groups exceptions by invoice, the new invoice should fit the existing grouping behavior.
+
+Invoice list behavior
+
+The new invoice should also appear in the Invoices list.
+
+The invoice status should show as On Hold, or the closest existing prototype status label used for blocked invoices.
+
+If the prototype does not currently have an On Hold badge, add a badge consistent with the existing badge design and color style, but do not redesign the full status system.
+
+Business rule linkage
+
+The invoice timeline/audit trail should show that the invoice was blocked by a Business Rule.
+
+Use an existing suitable Data Quality rule if available.
+
+If there is an existing rule such as Line Total Mismatch Check or another Data Quality rule that can reasonably trigger Block Invoice Processing, link the invoice to that rule.
+
+If no suitable rule exists, create only the minimum sample rule reference needed in the invoice timeline/result data. Do not create a new visible Business Rule unless the prototype data model requires it.
+
+The rule action shown in the invoice history should be:
+
+Block Invoice Processing
+
+Block Reason / Sub-Status:
+
+Vendor Investigation
+
+Assigned to:
+
+Sarah Johnson
+
+Audit timeline / invoice history
+
+Add audit timeline entries to the new invoice.
+
+Use the same style, wording pattern, icons, timestamps, and structure that already exist in the prototype for invoice audit events.
+
+The sequence should show:
+
+1. Invoice received
+
+Use the same existing audit event style used by other invoices when an invoice is first received.
+
+2. Data captured
+
+Use the same existing audit event style used by other invoices when invoice data is captured/extracted.
+
+3. Business Rule validation failed
+
+Add a new event showing that a Data Quality Business Rule was evaluated and triggered Block Invoice Processing.
+
+Suggested title:
+
+Business Rule validation failed
+
+Suggested description:
+
+Data Quality rule "{Rule_Name}" triggered Block Invoice Processing. Invoice status changed to On Hold with reason "Vendor Investigation" and assigned to Sarah Johnson.
+
+4. Invoice placed on hold
+
+Add a clear event showing the result of the action.
+
+Suggested title:
+
+Invoice placed on hold by Business Rule
+
+Suggested description:
+
+The invoice was moved to On Hold. No further processing or payment will occur until the hold is resolved.
+
+Timeline details should include, where supported by the prototype:
+
+Rule name
+
+Rule type: Data Quality
+
+Action: Block Invoice Processing
+
+Block Reason / Sub-Status: Vendor Investigation
+
+Assigned to: Sarah Johnson
+
+Triggered by: Business Rules
+
+Status change: On Hold
+
+Timestamp
+
+The timestamps should be realistic and ordered correctly.
+
+The audit trail should show that invoice receipt happened first, data capture happened second, and the Business Rule failure happened after data capture.
+
+Invoice detail page
+
+When opening the new invoice, the invoice detail page should clearly show:
+
+Status: On Hold
+
+Block Reason / Sub-Status: Vendor Investigation
+
+Assigned to: Sarah Johnson
+
+Business Rule that caused the hold
+
+Block action: Block Invoice Processing
+
+A visible indication that no further processing or payment will occur until the hold is resolved
+
+If the invoice detail page has an Audit Trail / Full Audit section, the new audit timeline entries should appear there.
+
+Data consistency
+
+Make sure the same values are consistent across the prototype:
+
+Resolution Center task owner = Sarah Johnson
+
+Invoice detail assignee = Sarah Johnson
+
+Audit timeline assignee = Sarah Johnson
+
+Block Reason / Sub-Status = Vendor Investigation
+
+Status = On Hold
+
+Business Rule action = Block Invoice Processing
+
+Do not show AP Specialist as assignee for this sample invoice unless the selected assignment is a group. For this use case, the assignee must be Sarah Johnson.
+
+What not to change
+
+Do not redesign the Business Rules page.
+
+Do not change the Block Invoice Processing action UI.
+
+Do not change existing invoice records.
+
+Do not remove existing sample data.
+
+Do not overwrite existing audit timeline entries.
+
+Do not create multiple sample invoices.
+
+Do not create a supplier portal flow.
+
+Do not add ERP posting or payment logic.
+
+Do not add ERP payment block integration.
+
+Validation checklist
+
+After implementation, verify:
+
+One new invoice is created.
+
+The new invoice appears in the Invoices list.
+
+The new invoice appears in the Resolution Center.
+
+The new invoice status is On Hold.
+
+The new invoice sub-status/block reason is Vendor Investigation.
+
+The new invoice is assigned to Sarah Johnson.
+
+The audit timeline shows Invoice received.
+
+The audit timeline shows Data captured.
+
+The audit timeline shows Business Rule validation failed after data capture.
+
+The audit timeline shows Invoice placed on hold by Business Rule.
+
+The new invoice can be opened from the Resolution Center.
+
+The invoice detail page shows the On Hold reason and Sarah Johnson assignment.
+
+No existing invoice records were changed.
