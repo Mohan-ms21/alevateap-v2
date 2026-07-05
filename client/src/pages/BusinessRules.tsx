@@ -92,7 +92,7 @@ function SearchableSelect({
   const [open, setOpen] = useState(false);
   const selected = options.find(o => o.value === value);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={true}>
       <PopoverTrigger asChild>
         <Button variant="outline" role="combobox" aria-expanded={open} className="w-[180px] justify-between font-normal" data-testid={testId}>
           <span className={cn("truncate", !selected && "text-muted-foreground")}>
@@ -153,7 +153,7 @@ function MultiSelectDropdown({
     onChange(selected.includes(v) ? selected.filter(s => s !== v) : [...selected, v]);
   };
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={true}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -232,7 +232,7 @@ function SupplierSearchInput({
   testId: string;
 }) {
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const trimmed = query.trim();
   const results = useMemo(() => {
     if (trimmed.length < 3) return [];
@@ -241,62 +241,56 @@ function SupplierSearchInput({
       searchBy === "name" ? v.name.toLowerCase().includes(q) : v.erpId.toLowerCase().includes(q)
     ).slice(0, 8);
   }, [trimmed, searchBy]);
-  const showResults = open && trimmed.length >= 3;
+  const showResults = focused && trimmed.length >= 3;
   return (
-    <Popover open={showResults} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Input
-          placeholder={searchBy === "name" ? "Type at least 3 characters to search suppliers by name..." : "Type at least 3 characters to search suppliers by number..."}
-          className="flex-1 min-w-[220px] border-0 h-6 p-0 focus-visible:ring-0"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onClick={(e) => {
-            e.preventDefault();
-            setOpen(true);
-          }}
-          data-testid={testId}
-        />
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-[440px] p-0"
-        align="start"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
-        {results.length === 0 ? (
-          <p className="p-3 text-sm text-muted-foreground" data-testid={`${testId}-empty`}>No suppliers found.</p>
-        ) : (
-          <div className="max-h-[260px] overflow-y-auto">
-            <div className="grid grid-cols-[1fr_90px_100px] gap-2 px-3 py-1.5 border-b bg-muted/50 text-xs font-medium text-muted-foreground sticky top-0">
-              <span>Supplier name</span>
-              <span>Country</span>
-              <span>ERP Profile</span>
+    <div className="relative flex-1 min-w-[220px]">
+      <Input
+        placeholder={searchBy === "name" ? "Type at least 3 characters to search suppliers by name..." : "Type at least 3 characters to search suppliers by number..."}
+        className="w-full border-0 h-6 p-0 focus-visible:ring-0"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setTimeout(() => setFocused(false), 150);
+        }}
+        data-testid={testId}
+      />
+      {showResults && (
+        <div className="absolute left-0 top-full mt-1 w-[440px] max-w-[80vw] z-50 rounded-md border bg-popover text-popover-foreground shadow-md">
+          {results.length === 0 ? (
+            <p className="p-3 text-sm text-muted-foreground" data-testid={`${testId}-empty`}>No suppliers found.</p>
+          ) : (
+            <div className="max-h-[260px] overflow-y-auto">
+              <div className="grid grid-cols-[1fr_90px_100px] gap-2 px-3 py-1.5 border-b bg-muted/50 text-xs font-medium text-muted-foreground sticky top-0">
+                <span>Supplier name</span>
+                <span>Country</span>
+                <span>ERP Profile</span>
+              </div>
+              {results.map(vendor => (
+                <button
+                  key={vendor.id}
+                  type="button"
+                  className="grid grid-cols-[1fr_90px_100px] gap-2 px-3 py-2 w-full text-left text-sm hover-elevate items-center"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onSelect(vendor);
+                    setQuery("");
+                    setFocused(false);
+                  }}
+                  data-testid={`${testId}-result-${vendor.id}`}
+                >
+                  <span className="truncate font-medium">{vendor.name}</span>
+                  <span className="text-muted-foreground">{vendor.country}</span>
+                  <span>
+                    <Badge variant="outline" className="text-xs no-default-hover-elevate">{vendor.sourceSystem}</Badge>
+                  </span>
+                </button>
+              ))}
             </div>
-            {results.map(vendor => (
-              <button
-                key={vendor.id}
-                type="button"
-                className="grid grid-cols-[1fr_90px_100px] gap-2 px-3 py-2 w-full text-left text-sm hover-elevate items-center"
-                onClick={() => {
-                  onSelect(vendor);
-                  setQuery("");
-                  setOpen(false);
-                }}
-                data-testid={`${testId}-result-${vendor.id}`}
-              >
-                <span className="truncate font-medium">{vendor.name}</span>
-                <span className="text-muted-foreground">{vendor.country}</span>
-                <span>
-                  <Badge variant="outline" className="text-xs no-default-hover-elevate">{vendor.sourceSystem}</Badge>
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -7449,7 +7443,7 @@ export default function BusinessRules() {
                                     )}
                                     
                                     {/* Country fields - searchable single select for Equals / Does Not Equal */}
-                                    {isContextField && !isExistsOperator && !isNoValueOperator && !isListValidationOperator && isCountryConditionField && (
+                                    {isContextField && !isExistsOperator && !isNoValueOperator && !isListValidationOperator && !isContainsOperator && !isRegexOperator && isCountryConditionField && (
                                       <SearchableSelect
                                         value={condition.value}
                                         onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "value", v)}
