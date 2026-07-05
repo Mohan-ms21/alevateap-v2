@@ -461,11 +461,12 @@ interface Action {
   holdReason?: string;
   subStatusMode?: "auto" | "custom";
   customSubStatus?: string;
+  assigneeId?: string;
 }
 
 // Block Reason options for "Block Invoice Processing" action
 const blockReasonOptions = [
-  { value: "payment_block", label: "Payment Block" },
+  { value: "payment_block", label: "AP Payment Hold" },
   { value: "vendor_investigation", label: "Vendor Investigation" },
   { value: "internal_inquiry", label: "Internal Inquiry" },
   { value: "disputed", label: "Disputed" },
@@ -598,6 +599,25 @@ const userGroupSuggestions = [
   "Procurement Team",
   "Capital Expenditure Committee",
   "Audit Committee"
+];
+
+// Platform user/group directory (mock of Platform user & group search APIs)
+const platformUserOptions = [
+  { id: "U-1001", name: "John Smith" },
+  { id: "U-1002", name: "Sarah Johnson" },
+  { id: "U-1003", name: "Michael Chen" },
+  { id: "U-1004", name: "Emily Davis" },
+  { id: "U-1005", name: "Robert Wilson" },
+  { id: "U-1006", name: "Lisa Anderson" },
+];
+
+const platformGroupOptions = [
+  { id: "G-2001", name: "AP Specialist" },
+  { id: "G-2002", name: "AP Manager" },
+  { id: "G-2003", name: "Finance Approvers" },
+  { id: "G-2004", name: "Compliance Team" },
+  { id: "G-2005", name: "Master Data Team" },
+  { id: "G-2006", name: "Procurement Team" },
 ];
 
 interface TestResult {
@@ -5252,6 +5272,120 @@ export default function BusinessRules() {
     setActions(actions.map(a => a.id === id ? { ...a, [field]: value } : a));
   };
 
+  // Two-step assignment picker (Assignment Type + Platform user/group search)
+  // Used by "Block Invoice Processing" and "Flag for Review" actions
+  const renderAssignmentPicker = (action: Action, testPrefix: string) => {
+    const assignType = action.roleType === "specific_user" ? "specific_user" : "user_group";
+    const directory = assignType === "specific_user" ? platformUserOptions : platformGroupOptions;
+    const searchLabel = assignType === "specific_user" ? "Search User" : "Search Group";
+    const searchPlaceholder = assignType === "specific_user" ? "Type to search users..." : "Type to search groups...";
+    const missingMessage = assignType === "specific_user" ? "Select a user." : "Select a group.";
+    const filter = roleValueFilter[action.id] || "";
+
+    return (
+      <div className="space-y-2">
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">Assignment Type</Label>
+          <Select
+            value={assignType}
+            onValueChange={(v) => {
+              setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+              setActions(prev => prev.map(a =>
+                a.id === action.id
+                  ? { ...a, roleType: v as RoleType, roleValue: "", assigneeId: "" }
+                  : a
+              ));
+            }}
+          >
+            <SelectTrigger className="w-[200px]" data-testid={`select-${testPrefix}-assign-type-${action.id}`}>
+              <SelectValue placeholder="Select assignee type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="specific_user">
+                <span className="flex items-center gap-2">
+                  <User className="h-3.5 w-3.5" />
+                  Specific User
+                </span>
+              </SelectItem>
+              <SelectItem value="user_group">
+                <span className="flex items-center gap-2">
+                  <Users className="h-3.5 w-3.5" />
+                  User Group
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label className="text-xs text-muted-foreground">{searchLabel}</Label>
+          <div className="relative max-w-[320px]">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder={searchPlaceholder}
+              value={action.roleValue || filter}
+              onChange={(e) => {
+                const val = e.target.value;
+                setRoleValueFilter(prev => ({ ...prev, [action.id]: val }));
+                if (action.roleValue) {
+                  setActions(prev => prev.map(a =>
+                    a.id === action.id ? { ...a, roleValue: "", assigneeId: "" } : a
+                  ));
+                }
+              }}
+              className="pl-8 h-9"
+              data-testid={`input-${testPrefix}-assignee-search-${action.id}`}
+            />
+            {(() => {
+              if (filter.length < 1 || action.roleValue) return null;
+              const suggestions = directory.filter(s =>
+                s.name.toLowerCase().includes(filter.toLowerCase())
+              );
+              if (suggestions.length === 0) return (
+                <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
+                  <p className="text-xs text-muted-foreground">
+                    {assignType === "specific_user" ? "No users found" : "No groups found"}
+                  </p>
+                </div>
+              );
+              return (
+                <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
+                  {suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion.id}
+                      type="button"
+                      className="w-full px-3 py-1.5 text-left text-sm hover-elevate cursor-pointer flex items-center gap-2"
+                      onClick={() => {
+                        setActions(prev => prev.map(a =>
+                          a.id === action.id
+                            ? { ...a, roleType: assignType as RoleType, roleValue: suggestion.name, assigneeId: suggestion.id }
+                            : a
+                        ));
+                        setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
+                      }}
+                      data-testid={`option-${testPrefix}-assignee-${suggestion.id}`}
+                    >
+                      {assignType === "specific_user" ? (
+                        <User className="h-3.5 w-3.5 text-muted-foreground" />
+                      ) : (
+                        <Users className="h-3.5 w-3.5 text-muted-foreground" />
+                      )}
+                      {suggestion.name}
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+          {!action.roleValue && (
+            <p className="text-xs text-red-600 dark:text-red-400" data-testid={`error-${testPrefix}-assignee-${action.id}`}>
+              {missingMessage}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   const handleAiSubmit = () => {
     if (!aiPrompt.trim()) return;
     
@@ -5553,6 +5687,17 @@ export default function BusinessRules() {
     ? true
     : selectedType === "coding_allocation"
     ? (actions.every(a => a.type) && isSplitAllocationValid())
+    : selectedType === "validation"
+    ? (
+        actions.every(a => a.type) &&
+        actions.filter(a => a.type === "block_processing").every(a =>
+          a.blockReason && (a.value || "").trim() !== "" && a.roleValue &&
+          (a.roleType === "specific_user" || a.roleType === "user_group")
+        ) &&
+        actions.filter(a => a.type === "flag_for_review").every(a =>
+          !!a.roleValue && (a.roleType === "specific_user" || a.roleType === "user_group")
+        )
+      )
     : actions.every(a => a.type);
   const canProceedToBuild = selectedType !== null;
   const canProceedToPreview = ruleName && isConditionComplete && isActionComplete;
@@ -9331,6 +9476,17 @@ export default function BusinessRules() {
                                         ))}
                                       </SelectContent>
                                     </Select>
+                                    {!action.blockReason && (
+                                      <p className="text-xs text-red-600 dark:text-red-400" data-testid={`error-block-reason-${action.id}`}>
+                                        Select a block reason.
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="space-y-2">
+                                    <Label className="text-sm font-medium">
+                                      Assign To <span className="text-red-500">*</span>
+                                    </Label>
+                                    {renderAssignmentPicker(action, "block")}
                                   </div>
                                   <div className="flex items-start gap-2 p-3 rounded-lg bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
                                     <Hand className="h-4 w-4 text-orange-600 dark:text-orange-400 mt-0.5 shrink-0" />
@@ -9391,7 +9547,7 @@ export default function BusinessRules() {
                                   <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" data-testid={`warning-supplier-contact-${action.id}`}>
                                     <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                                     <div>
-                                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier contact required</p>
+                                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier Contact Required</p>
                                       <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
                                         This action sends the rejection email to all active supplier contacts with contact type <span className="font-semibold">"AR Clerk"</span>. If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied.
                                       </p>
@@ -9436,92 +9592,7 @@ export default function BusinessRules() {
                                     <Label className="text-sm font-medium">
                                       Assign Review To <span className="text-red-500">*</span>
                                     </Label>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <Select 
-                                        value={action.roleType || "ap_specialist"} 
-                                        onValueChange={(v) => {
-                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
-                                          setActions(prev => prev.map(a => 
-                                            a.id === action.id 
-                                              ? { ...a, roleType: v as RoleType, roleValue: v !== "specific_user" ? "" : a.roleValue }
-                                              : a
-                                          ));
-                                        }}
-                                      >
-                                        <SelectTrigger className="w-[180px]" data-testid={`select-flag-reviewer-${action.id}`}>
-                                          <SelectValue placeholder="Select reviewer" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="ap_specialist">
-                                            <span className="flex items-center gap-2">
-                                              <Users className="h-3.5 w-3.5" />
-                                              AP Specialist
-                                            </span>
-                                          </SelectItem>
-                                          <SelectItem value="ap_manager">
-                                            <span className="flex items-center gap-2">
-                                              <Users className="h-3.5 w-3.5" />
-                                              AP Manager
-                                            </span>
-                                          </SelectItem>
-                                          <SelectItem value="specific_user">
-                                            <span className="flex items-center gap-2">
-                                              <User className="h-3.5 w-3.5" />
-                                              Specific User
-                                            </span>
-                                          </SelectItem>
-                                        </SelectContent>
-                                      </Select>
-                                      {action.roleType === "specific_user" && (
-                                        <div className="relative flex-1 min-w-[200px]">
-                                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                                          <Input
-                                            placeholder="Search user..."
-                                            value={action.roleValue || roleValueFilter[action.id] || ""}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setRoleValueFilter(prev => ({ ...prev, [action.id]: val }));
-                                              if (action.roleValue) {
-                                                updateAction(action.id, "roleValue", "");
-                                              }
-                                            }}
-                                            className="pl-8 h-9"
-                                            data-testid={`input-flag-user-search-${action.id}`}
-                                          />
-                                          {(() => {
-                                            const filter = roleValueFilter[action.id] || "";
-                                            if (filter.length < 2 || action.roleValue) return null;
-                                            const suggestions = specificUserSuggestions.filter(s => 
-                                              s.toLowerCase().includes(filter.toLowerCase())
-                                            );
-                                            if (suggestions.length === 0) return (
-                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
-                                                <p className="text-xs text-muted-foreground">No users found</p>
-                                              </div>
-                                            );
-                                            return (
-                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
-                                                {suggestions.map((suggestion, i) => (
-                                                  <button
-                                                    key={i}
-                                                    type="button"
-                                                    className="w-full px-3 py-1.5 text-left text-sm hover-elevate cursor-pointer flex items-center gap-2"
-                                                    onClick={() => {
-                                                      updateAction(action.id, "roleValue", suggestion);
-                                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
-                                                    }}
-                                                    data-testid={`option-flag-user-${i}`}
-                                                  >
-                                                    <User className="h-3.5 w-3.5 text-muted-foreground" />
-                                                    {suggestion}
-                                                  </button>
-                                                ))}
-                                              </div>
-                                            );
-                                          })()}
-                                        </div>
-                                      )}
-                                    </div>
+                                    {renderAssignmentPicker(action, "flag-review")}
                                   </div>
 
                                   {/* Exception Reason / Sub-Status */}
@@ -9926,6 +9997,11 @@ export default function BusinessRules() {
                                       className="w-full min-h-[80px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
                                       data-testid={`textarea-block-reason-${action.id}`}
                                     />
+                                    {!(action.value || "").trim() && (
+                                      <p className="text-xs text-red-600 dark:text-red-400" data-testid={`error-block-message-${action.id}`}>
+                                        Enter a block reason message.
+                                      </p>
+                                    )}
                                   </div>
                                 </div>
                               )}
@@ -11522,16 +11598,33 @@ export default function BusinessRules() {
                                 return null;
                               };
                               const roleLabel = a.type === "route_internal_review" ? getRoleLabel(a.roleType, a.roleValue) : null;
+                              const blockReasonLabel = a.type === "block_processing"
+                                ? blockReasonOptions.find(o => o.value === a.blockReason)?.label
+                                : null;
+                              const assignedTo = (a.type === "block_processing" || a.type === "flag_for_review") ? (a.roleValue || null) : null;
                               
                               return (
-                                <p key={a.id} className="text-sm">
-                                  {i > 0 && <span className="text-muted-foreground">AND </span>}
-                                  <span className="font-medium">
-                                    {actionOptions[selectedType].find(o => o.value === a.type)?.label}
-                                  </span>
-                                  {roleLabel && <span className="text-muted-foreground"> → {roleLabel}</span>}
-                                  {a.type !== "route_internal_review" && a.value && <span className="text-muted-foreground"> → {a.value}</span>}
-                                </p>
+                                <div key={a.id} className="text-sm">
+                                  <p>
+                                    {i > 0 && <span className="text-muted-foreground">AND </span>}
+                                    <span className="font-medium">
+                                      {actionOptions[selectedType].find(o => o.value === a.type)?.label}
+                                    </span>
+                                    {roleLabel && <span className="text-muted-foreground"> → {roleLabel}</span>}
+                                    {blockReasonLabel && <span className="text-muted-foreground"> → {blockReasonLabel}</span>}
+                                    {a.type === "flag_for_review" && assignedTo && (
+                                      <span className="text-muted-foreground" data-testid={`text-preview-flag-assignee-${a.id}`}> → Assigned to: {assignedTo}</span>
+                                    )}
+                                    {a.type !== "route_internal_review" && a.type !== "block_processing" && a.type !== "flag_for_review" && a.value && (
+                                      <span className="text-muted-foreground"> → {a.value}</span>
+                                    )}
+                                  </p>
+                                  {a.type === "block_processing" && assignedTo && (
+                                    <p className="text-xs text-muted-foreground" data-testid={`text-preview-block-assignee-${a.id}`}>
+                                      Assigned to: {assignedTo}
+                                    </p>
+                                  )}
+                                </div>
                               );
                             })}
                           </div>
@@ -11550,7 +11643,7 @@ export default function BusinessRules() {
                               <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
                                 <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                                 <div>
-                                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier contact required</p>
+                                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier Contact Required</p>
                                   <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
                                     This action sends the rejection email to all active supplier contacts with contact type "AR Clerk". If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied.
                                   </p>
@@ -11591,7 +11684,14 @@ export default function BusinessRules() {
                   disabled={
                     selectedType === "validation" && (
                       actions.some(a => a.type === "reject_return_vendor" && (!a.value || a.value.trim() === "")) ||
-                      actions.some(a => a.type === "block_processing" && !a.blockReason) ||
+                      actions.some(a => a.type === "block_processing" && (
+                        !a.blockReason || !(a.value || "").trim() || !a.roleValue ||
+                        (a.roleType !== "specific_user" && a.roleType !== "user_group")
+                      )) ||
+                      actions.some(a => a.type === "flag_for_review" && (
+                        !a.roleValue ||
+                        (a.roleType !== "specific_user" && a.roleType !== "user_group")
+                      )) ||
                       actions.some(a => a.type === "route_internal_review" && (
                         !a.roleType || 
                         (a.roleType === "specific_user" && !a.roleValue)

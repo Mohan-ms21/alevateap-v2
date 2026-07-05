@@ -1,0 +1,150 @@
+Additional change: Update Flag for Review assignment behavior
+
+Also update the Flag for Review action to use the same assignment approach as Block Invoice Processing.
+
+Current behavior:
+Flag for Review currently has a single Assign Review To dropdown, for example AP Specialist.
+
+Required behavior:
+Replace the single Assign Review To dropdown with a two-step assignment UI.
+
+Placement:
+Keep the assignment section in the same position where Assign Review To currently appears in the Flag for Review action.
+
+Field label:
+
+Assign Review To *
+
+The assignment is mandatory for Flag for Review.
+
+The assignment UI must use two controls:
+
+1. Assignment Type dropdown
+2. Search field
+
+Assignment Type dropdown values:
+
+Specific User
+
+User Group
+
+Do not show ellipses in the dropdown labels. Use “Specific User” and “User Group”, not “Specific User...” or “User Group...”.
+
+Default value:
+
+User Group
+
+Search field behavior:
+
+If Assignment Type = Specific User:
+
+Show a search input with label:
+
+Search User
+
+Placeholder:
+
+Type to search users...
+
+The search should use the Platform user search API or the existing user search logic used elsewhere in the prototype.
+
+The user must be able to select one user from the search results.
+
+If Assignment Type = User Group:
+
+Show a search input with label:
+
+Search Group
+
+Placeholder:
+
+Type to search groups...
+
+The search should use the Platform group search API or the existing group search logic used elsewhere in the prototype.
+
+The user must be able to select one group from the search results.
+
+Reason:
+The user/group type selector is required because Platform uses different search APIs for users and groups.
+
+Validation:
+
+Flag for Review must not allow Preview Rule, Save, or Save Changes if assignment details are missing.
+
+Required validation:
+
+Assignment Type is required.
+
+Selected User is required when Assignment Type = Specific User.
+
+Selected Group is required when Assignment Type = User Group.
+
+Suggested validation messages:
+
+Select an assignee type.
+
+Select a user.
+
+Select a group.
+
+Preview behavior:
+
+Update the Review & Save / Preview Rule dialog for Flag for Review.
+
+The Actions summary should show:
+
+Flag for Review → Assigned to: {Selected User or Group}
+
+Examples:
+
+Flag for Review → Assigned to: AP Specialist Group
+
+Flag for Review → Assigned to: John Smith
+
+Do not show placeholder values.
+
+Data behavior:
+
+When the user saves a rule with Flag for Review, store the selected assignment information with the action configuration.
+
+Store:
+
+Assignment Type
+
+Selected User ID and display name, if Specific User is selected
+
+Selected Group ID and display name, if User Group is selected
+
+The rule list and preview should show the display name.
+
+The system should use the ID internally.
+
+Sample data:
+
+If existing sample Flag for Review rules do not have assignment data, add safe sample assignment values so the prototype does not break.
+
+Use a realistic group assignment by default.
+
+Example:
+
+Assignment Type: User Group
+
+Selected Group: AP Specialist
+
+Do not create new business rules only for this change.
+
+Do not modify unrelated rule fields.
+
+Validation checklist addition:
+
+Flag for Review action shows the two-step assignment UI.
+
+Flag for Review assignment type dropdown contains Specific User and User Group without ellipses.
+
+When Specific User is selected, user search is shown.
+
+When User Group is selected, group search is shown.
+
+Flag for Review cannot be saved without assignment.
+
+Preview shows the selected Flag for Review assignee correctly.
