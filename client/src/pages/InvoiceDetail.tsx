@@ -5909,9 +5909,31 @@ function InvoiceContent({
                   }
                 }
 
+                const businessRuleVendorReturnEvents: FullAuditEvent[] = invoice.invoiceNumber === "INV-2024-0871" ? [
+                  {
+                    id: "evt-br-return-vendor", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const,
+                    phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+                    icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
+                    event: "Invoice returned to vendor by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 17:20:00", outcome: "fail" as const,
+                    detail: "Rule \"Missing Supplier Tax ID Check\" triggered Reject & Return to Vendor. Rejection email was sent to active AR Clerk contact(s). Invoice status changed to Rejected > Returned to Vendor.",
+                    note: "Email partially sent: sent to 1 of 2 AR Clerk contacts. Delivery to at least one active AR Clerk contact is treated as successfully sent.",
+                    workflowStatus: { status: "Rejected > Returned to Vendor", queue: "Returned to Vendor", assignedTo: "—" },
+                    fieldChanges: [
+                      { field: "Rule", before: "—", after: "Missing Supplier Tax ID Check" },
+                      { field: "Action", before: "—", after: "Reject & Return to Vendor" },
+                      { field: "Recipient Type", before: "—", after: "Supplier AR Clerk" },
+                      { field: "Email Status", before: "—", after: "Sent" },
+                      { field: "Email Subject", before: "—", after: "Invoice INV-2024-0871 returned for correction" },
+                      { field: "Triggered By", before: "—", after: "Business Rules" },
+                      { field: "invoiceStatus", before: "In Review", after: "Rejected > Returned to Vendor" },
+                    ],
+                  },
+                ] : [];
+
                 const mergedFullAuditEvents: FullAuditEvent[] = [
                   ...fullAuditEvents,
                   ...seededAttachmentEvents,
+                  ...businessRuleVendorReturnEvents,
                   ...attachmentAuditEntries.map(e => ({ ...e, icon: Paperclip })),
                 ].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 

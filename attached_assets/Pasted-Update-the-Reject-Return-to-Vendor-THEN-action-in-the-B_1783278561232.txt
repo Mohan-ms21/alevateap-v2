@@ -1,0 +1,128 @@
+Update the Reject & Return to Vendor THEN action in the Business Rules prototype.
+
+Context:
+This change applies to the Data Quality Business Rule builder, specifically the THEN action called Reject & Return to Vendor.
+
+Current UI:
+The action currently shows:
+
+* Vendor Rejection Message
+* Variable chips: {Invoice_Number}, {Invoice_Date}, {Missing_Field}, {Rule_Description}
+* Existing Status Impact warning:
+  Invoice will be moved to "Rejected" > "Returned to Vendor". An automated email will be sent to the Supplier.
+
+Required changes:
+
+1. Add AR Clerk dependency warning
+
+Add a second warning/info message in the Reject & Return to Vendor action configuration, along with the existing Status Impact warning.
+
+The new warning should clearly explain:
+
+* The rejection email will be sent only to active supplier contacts with contact type AR Clerk.
+* AP 2.0 does not use the original sender email from Capture for this action.
+* If no active AR Clerk contact exists for the supplier, the vendor rejection email cannot be sent.
+* Fallback handling for missing AR Clerk contacts will be handled later, most likely by assigning the document to a default AP Specialist group.
+
+Suggested warning text:
+
+Supplier contact required
+This action sends the rejection email to all active supplier contacts with contact type "AR Clerk". If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied later.
+
+Display this warning inside the action card, before the Status Impact section.
+
+Do not remove the existing Status Impact warning.
+
+2. Add default read-only email subject
+
+Add a default email subject for the Reject & Return to Vendor action.
+
+Subject:
+
+Invoice {Invoice_Number} returned for correction
+
+The subject should be read-only in the rule builder for now.
+
+Show this subject in the Reject & Return to Vendor action card above the Vendor Rejection Message.
+
+Label:
+
+Email Subject
+
+Field behavior:
+
+* Read-only
+* Pre-filled with: Invoice {Invoice_Number} returned for correction
+* Variables should be resolved at runtime when the email is generated.
+* Do not allow users to edit the subject in this prototype change.
+
+3. Show email subject in Preview Rule
+
+Update the Preview Rule screen/dialog so that Reject & Return to Vendor shows:
+
+* Email Subject
+* Vendor Rejection Message
+* Status Impact
+* Supplier contact dependency warning
+
+The preview should show the read-only subject:
+
+Invoice {Invoice_Number} returned for correction
+
+Do not resolve the variable in preview unless the preview has a selected sample invoice. If no sample invoice is selected, show the variable as-is.
+
+5. Partial email success behavior
+
+If the supplier has multiple active AR Clerk contacts and the email is sent successfully to at least one AR Clerk contact, treat the rejection email as successfully sent.
+
+If some AR Clerk emails fail and at least one succeeds, show partial success in the invoice timeline or execution result.
+
+Suggested Audit text:
+
+Email partially sent: sent to 1 of 2 AR Clerk contacts.
+
+10. Invoice timeline entry
+
+Add one sample invoice timeline/audit timeline entry to an existing invoice record that is already in Rejected status in the prototype.
+
+Do not create a new invoice record.
+
+Do not modify other existing timeline entries.
+
+Append one new entry only.
+
+The timeline entry should demonstrate that Reject & Return to Vendor was triggered by a Business Rule.
+
+Suggested timeline entry:
+
+Title:
+Invoice returned to vendor by Business Rule
+
+Description:
+Rule "Missing Supplier Tax ID Check" triggered Reject & Return to Vendor. Rejection email was sent to active AR Clerk contact(s). Invoice status changed to Rejected > Returned to Vendor.
+
+Additional details to show if supported:
+
+* Rule name
+* Action: Reject & Return to Vendor
+* Recipient type: Supplier AR Clerk
+* Email status: Sent
+* Subject: Invoice {Invoice_Number} returned for correction
+* Timestamp
+* Triggered by: Business Rules
+
+Use an existing rejected invoice in the prototype sample data.
+
+Do not change any unrelated invoice records.
+
+12. What not to change
+
+Do not redesign the full Business Rules page.
+
+Do not change the Data Quality IF condition builder.
+
+Do not change other THEN actions except where needed to preserve the existing allowed combination behavior.
+
+Do not create new invoice records.
+
+Do not remove the existing Status Impact warning.

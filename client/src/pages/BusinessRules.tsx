@@ -9347,6 +9347,18 @@ export default function BusinessRules() {
                               {/* Dynamic Rejection Message for "Reject & Return to Vendor" */}
                               {selectedAction?.value === "reject_return_vendor" && (
                                 <div className="space-y-2 pl-2 border-l-2 border-red-300 dark:border-red-700">
+                                  <div className="space-y-1">
+                                    <Label className="text-sm font-medium">Email Subject</Label>
+                                    <Input
+                                      readOnly
+                                      value={"Invoice {Invoice_Number} returned for correction"}
+                                      className="bg-muted/50 text-muted-foreground"
+                                      data-testid={`input-email-subject-${action.id}`}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                      Subject is fixed for this action. Variables are resolved when the email is generated.
+                                    </p>
+                                  </div>
                                   <Label className="text-sm font-medium text-red-700 dark:text-red-400">
                                     Vendor Rejection Message <span className="text-red-500">*</span>
                                   </Label>
@@ -9374,6 +9386,15 @@ export default function BusinessRules() {
                                           {tagItem.tag}
                                         </button>
                                       ))}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" data-testid={`warning-supplier-contact-${action.id}`}>
+                                    <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                                    <div>
+                                      <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier contact required</p>
+                                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                                        This action sends the rejection email to all active supplier contacts with contact type <span className="font-semibold">"AR Clerk"</span>. AP 2.0 does not use the original sender email from Capture. If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied later (planned: assignment to a default AP Specialist group).
+                                      </p>
                                     </div>
                                   </div>
                                   <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
@@ -11514,6 +11535,38 @@ export default function BusinessRules() {
                               );
                             })}
                           </div>
+                          {selectedType === "validation" && actions.some(a => a.type === "reject_return_vendor") && (
+                            <div className="mt-3 space-y-3 border-l-2 border-red-300 dark:border-red-700 pl-3" data-testid="preview-reject-return-vendor">
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Email Subject</p>
+                                <p className="text-sm" data-testid="text-preview-email-subject">{"Invoice {Invoice_Number} returned for correction"}</p>
+                              </div>
+                              <div>
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Vendor Rejection Message</p>
+                                <p className="text-sm" data-testid="text-preview-rejection-message">
+                                  {actions.find(a => a.type === "reject_return_vendor")?.value || "Your invoice {Invoice_Number} was rejected because it failed our validation checks: {Rule_Description}."}
+                                </p>
+                              </div>
+                              <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+                                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                                <div>
+                                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Supplier contact required</p>
+                                  <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                                    This action sends the rejection email to all active supplier contacts with contact type "AR Clerk". If no active AR Clerk contact exists for the supplier, the email cannot be sent and fallback handling will be applied later.
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-start gap-2 p-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
+                                <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                                <div>
+                                  <p className="text-sm font-medium text-red-800 dark:text-red-300">Status Impact</p>
+                                  <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">
+                                    Invoice will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
