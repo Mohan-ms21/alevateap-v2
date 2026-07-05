@@ -1,0 +1,216 @@
+Update the Trigger Notification THEN action in the Data Quality Business Rule builder.
+
+Context:
+The Trigger Notification action currently has a single Notify dropdown. This needs to be replaced with the same two-step user/group selection pattern used in Flag for Review and Block Invoice Processing.
+
+Do not redesign the full Business Rules page.
+
+Do not change the IF condition builder.
+
+Do not change unrelated THEN actions except where needed to reuse the same assignment/search component.
+
+Required UI change
+
+Replace the current single Notify dropdown with two fields:
+
+1. Notification Recipient Type dropdown
+2. Search User or Search Group field
+
+Field section label:
+
+Notify *
+
+The Notify section is mandatory.
+
+Recipient Type dropdown values:
+
+Specific User
+
+User Group
+
+Do not use ellipses in the dropdown labels.
+
+Use “Specific User” and “User Group”, not “Specific User...” or “User Group...”.
+
+Default value:
+
+User Group
+
+Reason:
+Platform uses different search APIs for users and groups, so the user must first choose whether they are searching for an individual user or a group.
+
+Search field behavior
+
+If Recipient Type = Specific User:
+
+Show a search field with label:
+
+Search User
+
+Placeholder:
+
+Type to search users...
+
+The field must use the existing Platform user search logic or the same user search behavior already used in the prototype.
+
+The user must be able to select one user from the search results.
+
+If Recipient Type = User Group:
+
+Show a search field with label:
+
+Search Group
+
+Placeholder:
+
+Type to search groups...
+
+The field must use the existing Platform group search logic or the same group search behavior already used in the prototype.
+
+The user must be able to select one group from the search results.
+
+UI layout
+
+Use the same visual pattern used in Flag for Review and Block Invoice Processing:
+
+Assignment/recipient type dropdown on the left.
+
+Search field on the right.
+
+Keep the existing Trigger Notification action card styling.
+
+Keep the existing blue information message:
+
+Notification will be sent without stopping invoice processing.
+
+Do not add assignment behavior. This action only sends a notification.
+
+Validation
+
+Trigger Notification must not allow Preview Rule, Save, or Save Changes if recipient details are missing.
+
+Required validation:
+
+Recipient Type is required.
+
+Selected User is required when Recipient Type = Specific User.
+
+Selected Group is required when Recipient Type = User Group.
+
+Suggested validation messages:
+
+Select a recipient type.
+
+Select a user.
+
+Select a group.
+
+Preview behavior
+
+Update the Review & Save / Preview Rule dialog for Trigger Notification.
+
+The Actions summary should show the selected notification recipient.
+
+Examples:
+
+Trigger Notification → AP Manager
+
+Trigger Notification → Sarah Johnson
+
+If Recipient Type = User Group, show the selected group display name.
+
+If Recipient Type = Specific User, show the selected user display name.
+
+Do not show only “Trigger Notification” without recipient details.
+
+Do not show placeholder values.
+
+Data behavior
+
+When the user saves a rule with Trigger Notification, store the selected notification recipient information with the action configuration.
+
+Store:
+
+Recipient Type
+
+Selected User ID and display name, if Specific User is selected
+
+Selected Group ID and display name, if User Group is selected
+
+The rule preview should show the display name.
+
+The system should use the ID internally.
+
+Sample data
+
+If existing sample Trigger Notification rules do not have recipient data, add safe sample recipient values so the prototype does not break.
+
+Use a realistic group recipient by default.
+
+Example:
+
+Recipient Type: User Group
+
+Selected Group: AP Manager
+
+Do not create new business rules only for this change.
+
+Do not modify unrelated rule fields.
+
+Action combination behavior
+
+Keep the existing behavior where Trigger Notification is non-terminating.
+
+Trigger Notification can be combined with:
+
+Reject & Return to Vendor
+
+Block Invoice Processing
+
+Flag for Review
+
+Add Warning Note
+
+If Trigger Notification is configured with a main action, execute the main action first, then execute Trigger Notification.
+
+If Trigger Notification is the only action, execute it directly when the rule is triggered.
+
+What not to change
+
+Do not redesign the full Business Rules page.
+
+Do not change the IF condition builder.
+
+Do not change the behavior of Reject & Return to Vendor, Block Invoice Processing, Flag for Review, or Add Warning Note.
+
+Do not make Trigger Notification change invoice status by itself.
+
+Do not create a Resolution Center task for Trigger Notification alone.
+
+Do not add supplier-facing communication for this action.
+
+Do not create new invoice records.
+
+Validation checklist
+
+After implementation, verify:
+
+Trigger Notification shows Notify * section.
+
+Recipient Type dropdown contains Specific User and User Group without ellipses.
+
+When Specific User is selected, Search User is shown.
+
+When User Group is selected, Search Group is shown.
+
+Trigger Notification cannot be saved without recipient details.
+
+Preview shows the selected notification recipient.
+
+Trigger Notification alone does not change invoice status.
+
+Trigger Notification alone does not route the invoice to Resolution Center.
+
+Existing Create Rule and Edit Rule flows still work.
+
+No unrelated Business Rules screens are redesigned.

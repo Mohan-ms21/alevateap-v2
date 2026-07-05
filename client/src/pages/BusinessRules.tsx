@@ -5272,9 +5272,9 @@ export default function BusinessRules() {
     setActions(actions.map(a => a.id === id ? { ...a, [field]: value } : a));
   };
 
-  // Two-step assignment picker (Assignment Type + Platform user/group search)
-  // Used by "Block Invoice Processing" and "Flag for Review" actions
-  const renderAssignmentPicker = (action: Action, testPrefix: string) => {
+  // Two-step assignment picker (Assignment/Recipient Type + Platform user/group search)
+  // Used by "Block Invoice Processing", "Flag for Review", and "Trigger Notification" actions
+  const renderAssignmentPicker = (action: Action, testPrefix: string, typeLabel: string = "Assignment Type") => {
     const assignType = action.roleType === "specific_user" ? "specific_user" : "user_group";
     const directory = assignType === "specific_user" ? platformUserOptions : platformGroupOptions;
     const searchLabel = assignType === "specific_user" ? "Search User" : "Search Group";
@@ -5285,7 +5285,7 @@ export default function BusinessRules() {
     return (
       <div className="flex items-start gap-3 flex-wrap">
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Assignment Type</Label>
+          <Label className="text-xs text-muted-foreground">{typeLabel}</Label>
           <Select
             value={assignType}
             onValueChange={(v) => {
@@ -5695,6 +5695,9 @@ export default function BusinessRules() {
           (a.roleType === "specific_user" || a.roleType === "user_group")
         ) &&
         actions.filter(a => a.type === "flag_for_review").every(a =>
+          !!a.roleValue && (a.roleType === "specific_user" || a.roleType === "user_group")
+        ) &&
+        actions.filter(a => a.type === "trigger_notification").every(a =>
           !!a.roleValue && (a.roleType === "specific_user" || a.roleType === "user_group")
         )
       )
@@ -9757,105 +9760,14 @@ export default function BusinessRules() {
                                   </div>
                                 </div>
                               )}
-                              {/* Trigger Notification - role selector with user search */}
+                              {/* Trigger Notification - recipient type selector with user/group search */}
                               {selectedAction?.value === "trigger_notification" && (
                                 <div className="space-y-3 pl-2 border-l-2 border-blue-300 dark:border-blue-700">
                                   <div className="space-y-2">
                                     <Label className="text-sm font-medium">
                                       Notify <span className="text-red-500">*</span>
                                     </Label>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                      <Select 
-                                        value={action.roleType || "ap_manager"} 
-                                        onValueChange={(v) => {
-                                          setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
-                                          setActions(prev => prev.map(a => 
-                                            a.id === action.id 
-                                              ? { ...a, roleType: v as RoleType, roleValue: v !== "specific_user" ? "" : a.roleValue }
-                                              : a
-                                          ));
-                                        }}
-                                      >
-                                        <SelectTrigger className="w-[180px]" data-testid={`select-notification-target-${action.id}`}>
-                                          <SelectValue placeholder="Select recipient" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                          <SelectItem value="ap_specialist">
-                                            <span className="flex items-center gap-2">
-                                              <Users className="h-3.5 w-3.5" />
-                                              AP Specialist
-                                            </span>
-                                          </SelectItem>
-                                          <SelectItem value="ap_manager">
-                                            <span className="flex items-center gap-2">
-                                              <Users className="h-3.5 w-3.5" />
-                                              AP Manager
-                                            </span>
-                                          </SelectItem>
-                                          <SelectItem value="vendor">
-                                            <span className="flex items-center gap-2">
-                                              <Building2 className="h-3.5 w-3.5" />
-                                              Vendor
-                                            </span>
-                                          </SelectItem>
-                                          <SelectItem value="specific_user">
-                                            <span className="flex items-center gap-2">
-                                              <User className="h-3.5 w-3.5" />
-                                              Specific User
-                                            </span>
-                                          </SelectItem>
-                                        </SelectContent>
-                                      </Select>
-                                      {action.roleType === "specific_user" && (
-                                        <div className="relative flex-1 min-w-[200px]">
-                                          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                                          <Input
-                                            placeholder="Search user..."
-                                            value={action.roleValue || roleValueFilter[action.id] || ""}
-                                            onChange={(e) => {
-                                              const val = e.target.value;
-                                              setRoleValueFilter(prev => ({ ...prev, [action.id]: val }));
-                                              if (action.roleValue) {
-                                                updateAction(action.id, "roleValue", "");
-                                              }
-                                            }}
-                                            className="pl-8 h-9"
-                                            data-testid={`input-notify-user-search-${action.id}`}
-                                          />
-                                          {(() => {
-                                            const filter = roleValueFilter[action.id] || "";
-                                            if (filter.length < 2 || action.roleValue) return null;
-                                            const suggestions = specificUserSuggestions.filter(s => 
-                                              s.toLowerCase().includes(filter.toLowerCase())
-                                            );
-                                            if (suggestions.length === 0) return (
-                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg p-2">
-                                                <p className="text-xs text-muted-foreground">No users found</p>
-                                              </div>
-                                            );
-                                            return (
-                                              <div className="absolute z-50 w-full mt-1 bg-popover border rounded-md shadow-lg max-h-32 overflow-auto">
-                                                {suggestions.map((suggestion, i) => (
-                                                  <button
-                                                    key={i}
-                                                    type="button"
-                                                    className="w-full px-3 py-1.5 text-left text-sm hover-elevate cursor-pointer flex items-center gap-2"
-                                                    onClick={() => {
-                                                      updateAction(action.id, "roleValue", suggestion);
-                                                      setRoleValueFilter(prev => ({ ...prev, [action.id]: "" }));
-                                                    }}
-                                                    data-testid={`option-notify-user-${i}`}
-                                                  >
-                                                    <User className="h-3.5 w-3.5 text-muted-foreground" />
-                                                    {suggestion}
-                                                  </button>
-                                                ))}
-                                              </div>
-                                            );
-                                          })()}
-                                        </div>
-                                      )}
-                                    </div>
+                                    {renderAssignmentPicker(action, "notify", "Recipient Type")}
                                   </div>
                                   <div className="flex items-center gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                                     <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
@@ -11602,6 +11514,7 @@ export default function BusinessRules() {
                                 ? blockReasonOptions.find(o => o.value === a.blockReason)?.label
                                 : null;
                               const assignedTo = (a.type === "block_processing" || a.type === "flag_for_review") ? (a.roleValue || null) : null;
+                              const notifyRecipient = a.type === "trigger_notification" ? (a.roleValue || null) : null;
                               
                               return (
                                 <div key={a.id} className="text-sm">
@@ -11615,7 +11528,10 @@ export default function BusinessRules() {
                                     {a.type === "flag_for_review" && assignedTo && (
                                       <span className="text-muted-foreground" data-testid={`text-preview-flag-assignee-${a.id}`}> → Assigned to: {assignedTo}</span>
                                     )}
-                                    {a.type !== "route_internal_review" && a.type !== "block_processing" && a.type !== "flag_for_review" && a.value && (
+                                    {a.type === "trigger_notification" && notifyRecipient && (
+                                      <span className="text-muted-foreground" data-testid={`text-preview-notify-recipient-${a.id}`}> → {notifyRecipient}</span>
+                                    )}
+                                    {a.type !== "route_internal_review" && a.type !== "block_processing" && a.type !== "flag_for_review" && a.type !== "trigger_notification" && a.value && (
                                       <span className="text-muted-foreground"> → {a.value}</span>
                                     )}
                                   </p>
@@ -11689,6 +11605,10 @@ export default function BusinessRules() {
                         (a.roleType !== "specific_user" && a.roleType !== "user_group")
                       )) ||
                       actions.some(a => a.type === "flag_for_review" && (
+                        !a.roleValue ||
+                        (a.roleType !== "specific_user" && a.roleType !== "user_group")
+                      )) ||
+                      actions.some(a => a.type === "trigger_notification" && (
                         !a.roleValue ||
                         (a.roleType !== "specific_user" && a.roleType !== "user_group")
                       )) ||
