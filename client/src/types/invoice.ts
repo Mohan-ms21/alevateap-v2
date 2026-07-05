@@ -26,6 +26,7 @@ export type StatusContext =
   | 'Invalid Tax ID'
   | 'Missing Mandatory Data'
   | 'Low Confidence Prediction'
+  | 'Data Quality Review'
   | 'Business Rules'
   | 'AI Coding'
   | 'AI Agent Active'
@@ -90,6 +91,7 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Invalid Tax ID',
     'Missing Mandatory Data',
     'Low Confidence Prediction',
+    'Data Quality Review',
   ],
   'Processing': ['Business Rules', 'AI Coding', 'AI Agent Active'],
   'Exception': [

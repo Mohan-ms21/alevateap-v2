@@ -1,0 +1,361 @@
+Create one new sample invoice in the Replit prototype to demonstrate the Flag for Review use case from a Data Quality Business Rule.
+
+Context:
+I need a new invoice record that shows what happens when a Data Quality Business Rule triggers the THEN action Flag for Review.
+
+This invoice must demonstrate that the invoice is moved to Needs Review immediately after the Validation step because the Data Quality rule condition is triggered.
+
+Important:
+Create one new invoice record for this use case.
+
+Do not modify existing invoice records.
+
+Do not remove or change existing audit timeline entries on existing invoices.
+
+Do not redesign the Invoices page.
+
+Do not redesign the Resolution Center.
+
+Do not create multiple new invoices.
+
+Main use case to demonstrate
+
+A Data Quality Business Rule is evaluated during Validation.
+
+The rule condition is triggered.
+
+The rule action is:
+
+Flag for Review
+
+The invoice status becomes:
+
+Needs Review
+
+The invoice appears in the Resolution Center.
+
+The review item should be assigned based on the rule action configuration.
+
+Use a realistic assignment consistent with the current Flag for Review prototype behavior.
+
+Preferred sample assignment:
+
+Assignment Type: User Group
+
+Assigned to: AP Specialist
+
+If the prototype needs a specific user instead, use Sarah Johnson, but keep the data consistent across invoice detail, Resolution Center, and audit trail.
+
+New invoice details
+
+Create one realistic invoice record using the existing AP 2.0 sample data style.
+
+Replit can decide the remaining invoice details based on the current data model and sample records, but the invoice should include realistic values such as:
+
+Invoice number
+
+Supplier
+
+Supplier number
+
+Buyer/entity
+
+Document type
+
+Invoice date
+
+Due date
+
+Currency
+
+Amount
+
+Case owner/task owner
+
+Status
+
+Exception/review reason
+
+Recommended values if needed:
+
+Status: Needs Review
+
+Exception Reason / Sub-Status: Data Quality Review
+
+Rule Type: Data Quality
+
+Rule Action: Flag for Review
+
+Assigned to: AP Specialist group
+
+The invoice should not be posted, approved, paid, or in approval.
+
+Resolution Center behavior
+
+The new invoice must appear in the Resolution Center.
+
+It should be visible in:
+
+All
+
+Data Issues, or the most suitable existing category used by the prototype for Data Quality review items
+
+My Tasks, if the selected assignee makes it relevant in the prototype logic
+
+The Resolution Center row should clearly show:
+
+Invoice number
+
+Supplier
+
+Issue / exception reason: Data Quality Review or the selected review reason
+
+Amount
+
+Due date
+
+Task owner: AP Specialist group or selected assignee
+
+Action buttons consistent with existing Resolution Center rows, such as Open and Resolve
+
+If the Resolution Center groups exceptions by invoice, the new invoice should fit the existing grouping behavior.
+
+Invoices list behavior
+
+The new invoice should also appear in the Invoices list.
+
+The invoice status should show:
+
+Needs Review
+
+If the invoice list supports secondary badges, show a badge such as:
+
+Data Quality Review
+
+or
+
+Business Rule Review
+
+Use the existing badge style. Do not redesign the status system.
+
+Invoice detail behavior
+
+When opening the new invoice, the Invoice Detail page should clearly show:
+
+Status: Needs Review
+
+Exception Reason / Sub-Status: Data Quality Review
+
+Assigned user or group
+
+Business Rule that caused the review
+
+Action: Flag for Review
+
+A visible indication that the invoice needs AP review before it can continue
+
+If the invoice detail page has an Audit Trail / Full Audit section, the rule-related audit entry must appear there.
+
+Status timeline behavior
+
+Build the status timeline correctly for this invoice.
+
+The invoice should move to Needs Review right after Validation.
+
+The timeline should not show Matching, Coding, Variance, Auto-Approval, Approval Routing, Posting, Paid, or any downstream successful processing after the validation failure.
+
+Use the same status timeline style already available in the prototype.
+
+Expected status timeline sequence:
+
+1. Invoice received
+
+2. Data captured
+
+3. Validation
+
+Validation should show that the Data Quality rule failed or triggered review.
+
+4. Needs Review
+
+Needs Review should be the current status.
+
+The timeline should clearly show that the invoice stopped after Validation and moved to Needs Review because of the Business Rule.
+
+Suggested status timeline entry:
+
+Validation
+
+1 rule triggered review
+
+Data Quality rule "{Rule_Name}" triggered Flag for Review.
+
+Suggested current status entry:
+
+Needs Review
+
+Assigned to AP Specialist
+
+Awaiting AP review due to Data Quality rule result.
+
+Audit trail / Full Audit behavior
+
+Add audit timeline entries to the new invoice.
+
+Use the same style, wording pattern, icons, timestamps, and structure that already exist in the prototype for invoice audit events.
+
+The Full Audit trail should include the rule audit entry similar to the previous Business Rule sample invoice we created.
+
+The sequence must show:
+
+1. Invoice received
+
+Use the same existing audit event style used by other invoices when an invoice is first received.
+
+2. Data captured
+
+Use the same existing audit event style used by other invoices when invoice data is captured/extracted.
+
+3. Data Quality validation failed
+
+Add a new event showing that a Data Quality Business Rule was evaluated and triggered Flag for Review.
+
+Suggested title:
+
+Data Quality validation failed
+
+Suggested description:
+
+Data Quality rule "{Rule_Name}" triggered Flag for Review. Invoice status changed to Needs Review and assigned to "{Assignee_Name}".
+
+4. Invoice flagged for review by Business Rule
+
+Add a clear event showing the action result.
+
+Suggested title:
+
+Invoice flagged for review by Business Rule
+
+Suggested description:
+
+The invoice was moved to Needs Review and routed to the Resolution Center for AP review.
+
+Timeline details should include, where supported:
+
+Rule name
+
+Rule type: Data Quality
+
+Action: Flag for Review
+
+Exception Reason / Sub-Status: Data Quality Review
+
+Assigned to: AP Specialist group or selected assignee
+
+Triggered by: Business Rules
+
+Status change: Needs Review
+
+Timestamp
+
+The timestamps should be realistic and ordered correctly.
+
+The audit trail must show that invoice receipt happened first, data capture happened second, and the Business Rule validation result happened after data capture.
+
+Business rule linkage
+
+Use an existing suitable Data Quality rule if available.
+
+If there is an existing rule that can reasonably trigger Flag for Review, link the invoice to that rule.
+
+If no suitable rule exists, create only the minimum sample rule reference needed in the invoice timeline/result data.
+
+Do not create a new visible Business Rule unless the prototype data model requires it.
+
+The rule action shown in the invoice history should be:
+
+Flag for Review
+
+The rule result should show:
+
+Rule type: Data Quality
+
+Action: Flag for Review
+
+Status impact: Needs Review
+
+Assigned to: AP Specialist group or selected assignee
+
+Exception Reason / Sub-Status: Data Quality Review
+
+Data consistency
+
+Make sure the same values are consistent across the prototype:
+
+Invoices list status = Needs Review
+
+Resolution Center status/issue = Data Quality Review or selected review reason
+
+Invoice detail status = Needs Review
+
+Status timeline current state = Needs Review
+
+Full Audit contains the Business Rule audit entry
+
+Assignee in Resolution Center = assignee shown on invoice detail and audit timeline
+
+The invoice must not show downstream processing after the validation failure.
+
+What not to change
+
+Do not redesign the Business Rules page.
+
+Do not change the Flag for Review action UI.
+
+Do not change existing invoice records.
+
+Do not remove existing sample data.
+
+Do not overwrite existing audit timeline entries.
+
+Do not create multiple sample invoices.
+
+Do not add posting or payment logic.
+
+Do not show this invoice as posted, paid, approved, or in approval.
+
+Do not add Matching, Coding, Approval Routing, Posting, or Paid timeline entries after the validation failure.
+
+Validation checklist
+
+After implementation, verify:
+
+One new invoice is created.
+
+The new invoice appears in the Invoices list.
+
+The new invoice appears in the Resolution Center.
+
+The new invoice status is Needs Review.
+
+The new invoice has a Data Quality review reason or sub-status.
+
+The new invoice is assigned consistently across Resolution Center, invoice detail, status timeline, and Full Audit.
+
+The status timeline shows Invoice received.
+
+The status timeline shows Data captured.
+
+The status timeline shows Validation.
+
+The invoice moves to Needs Review immediately after Validation.
+
+The status timeline does not show downstream processing after the validation failure.
+
+The Full Audit trail shows the Business Rule validation failure.
+
+The Full Audit trail shows that Flag for Review was triggered.
+
+The new invoice can be opened from the Resolution Center.
+
+No existing invoice records were changed.

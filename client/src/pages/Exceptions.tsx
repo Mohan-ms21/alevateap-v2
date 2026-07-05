@@ -41,6 +41,23 @@ export default function Exceptions() {
   // Today is Jan 27, 2026 - items with receivedDate 3+ days ago will breach the 2-day SLA
   const [exceptions, setExceptions] = useState<Exception[]>([
     {
+      id: "EXC-918-001",
+      invoice: "INV-2024-0918",
+      vendor: "Meridian Office Systems",
+      type: "Data Quality Review",
+      status: "Needs Review",
+      assignedTo: "AP Specialist",
+      taskOwner: "AP Specialist",
+      taskOwnerRole: "User Group",
+      severity: "medium",
+      resolutionStatus: "open",
+      daysOpen: 1,
+      amount: 9840,
+      dueDate: "2024-05-19",
+      entityId: "US-100",
+      receivedDate: "2026-01-26",
+    },
+    {
       id: "EXC-917-001",
       invoice: "INV-2024-0917",
       vendor: "Apex Industrial Supply",
