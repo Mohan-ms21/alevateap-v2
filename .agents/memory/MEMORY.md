@@ -1,1 +1,2 @@
 - [Serrala changelog auto-sync](serrala-changelog-sync.md) — static JSON file + localStorage cursor is how agent changes reach the draft change log; backend POST works but curl stdout is unreliable in Replit bash.
+- [Dropdowns inside Dialogs](dialog-dropdown-portals.md) — Radix Popover/Command portaled from a Dialog breaks typing (even modal); use inline absolute-positioned dropdowns instead.

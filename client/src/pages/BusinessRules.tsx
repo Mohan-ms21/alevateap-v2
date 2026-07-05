@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useRoleImpersonation } from "@/context/RoleImpersonationContext";
 import BusinessRuleCard from "@/components/BusinessRuleCard";
 import RuleConfigurationForm, { 
@@ -35,8 +35,6 @@ import {
   XCircle, CornerDownRight, User, Users, Building2, MoreHorizontal, Bell, Wand2, Hand, Eye, Receipt,
   TriangleAlert as TriangleAlertIcon, ShieldCheck as ShieldCheckIcon, Check, ChevronsUpDown
 } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { mockVendors, type Vendor } from "@/pages/Suppliers";
 import { useSettings } from "@/context/SettingsContext";
 import { Slider } from "@/components/ui/slider";
@@ -72,6 +70,26 @@ interface SelectOption {
   label: string;
 }
 
+function useOutsideClose(onClose: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [onClose]);
+  return ref;
+}
+
+function filterOptions(options: SelectOption[], query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return options;
+  return options.filter(o => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q));
+}
+
 function SearchableSelect({
   value,
   onValueChange,
@@ -90,42 +108,67 @@ function SearchableSelect({
   testId: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const close = useCallback(() => setOpen(false), []);
+  const ref = useOutsideClose(close);
   const selected = options.find(o => o.value === value);
+  const filtered = filterOptions(options, query);
   return (
-    <Popover open={open} onOpenChange={setOpen} modal={true}>
-      <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" aria-expanded={open} className="w-[180px] justify-between font-normal" data-testid={testId}>
-          <span className={cn("truncate", !selected && "text-muted-foreground")}>
-            {selected ? selected.label : placeholder}
-          </span>
-          <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[240px] p-0" align="start">
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} data-testid={`${testId}-search`} />
-          <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
-            <CommandGroup>
-              {options.map(o => (
-                <CommandItem
+    <div className="relative" ref={ref}>
+      <Button
+        type="button"
+        variant="outline"
+        role="combobox"
+        aria-expanded={open}
+        className="w-[180px] justify-between font-normal"
+        onClick={() => {
+          setOpen(!open);
+          setQuery("");
+        }}
+        data-testid={testId}
+      >
+        <span className={cn("truncate", !selected && "text-muted-foreground")}>
+          {selected ? selected.label : placeholder}
+        </span>
+        <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
+      </Button>
+      {open && (
+        <div className="absolute left-0 top-full mt-1 w-[240px] z-50 rounded-md border bg-popover text-popover-foreground shadow-md">
+          <div className="p-2 border-b">
+            <Input
+              autoFocus
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-8"
+              data-testid={`${testId}-search`}
+            />
+          </div>
+          <div className="max-h-[220px] overflow-y-auto p-1">
+            {filtered.length === 0 ? (
+              <p className="px-2 py-3 text-sm text-muted-foreground text-center">{emptyText}</p>
+            ) : (
+              filtered.map(o => (
+                <button
                   key={o.value}
-                  value={`${o.label} ${o.value}`}
-                  onSelect={() => {
+                  type="button"
+                  className="flex w-full items-center rounded-sm px-2 py-1.5 text-sm text-left hover-elevate"
+                  onClick={() => {
                     onValueChange(o.value);
                     setOpen(false);
+                    setQuery("");
                   }}
                   data-testid={`${testId}-option-${o.value}`}
                 >
-                  <Check className={cn("mr-2 h-4 w-4", value === o.value ? "opacity-100" : "opacity-0")} />
+                  <Check className={cn("mr-2 h-4 w-4 shrink-0", value === o.value ? "opacity-100" : "opacity-0")} />
                   {o.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -149,76 +192,96 @@ function MultiSelectDropdown({
   testId: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const close = useCallback(() => setOpen(false), []);
+  const ref = useOutsideClose(close);
   const toggleValue = (v: string) => {
     onChange(selected.includes(v) ? selected.filter(s => s !== v) : [...selected, v]);
   };
+  const filtered = filterOptions(options, query);
   return (
-    <Popover open={open} onOpenChange={setOpen} modal={true}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          className="min-w-[220px] max-w-[380px] justify-between font-normal h-auto min-h-9"
-          data-testid={testId}
-        >
-          <div className="flex flex-wrap items-center gap-1">
-            {selected.length === 0 ? (
-              <span className="text-muted-foreground">{placeholder}</span>
-            ) : (
-              selected.map(v => {
-                const label = options.find(o => o.value === v)?.label || v;
-                return (
-                  <Badge key={v} variant="secondary" className="flex items-center gap-1 no-default-hover-elevate">
-                    {label}
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className="ml-0.5 cursor-pointer hover:text-destructive"
-                      onClick={(e) => {
+    <div className="relative" ref={ref}>
+      <Button
+        type="button"
+        variant="outline"
+        role="combobox"
+        aria-expanded={open}
+        className="min-w-[220px] max-w-[380px] justify-between font-normal h-auto min-h-9"
+        onClick={() => {
+          setOpen(!open);
+          setQuery("");
+        }}
+        data-testid={testId}
+      >
+        <div className="flex flex-wrap items-center gap-1">
+          {selected.length === 0 ? (
+            <span className="text-muted-foreground">{placeholder}</span>
+          ) : (
+            selected.map(v => {
+              const label = options.find(o => o.value === v)?.label || v;
+              return (
+                <Badge key={v} variant="secondary" className="flex items-center gap-1 no-default-hover-elevate">
+                  {label}
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="ml-0.5 cursor-pointer hover:text-destructive"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleValue(v);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
                         e.stopPropagation();
                         toggleValue(v);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.stopPropagation();
-                          toggleValue(v);
-                        }
-                      }}
-                      data-testid={`${testId}-remove-${v}`}
-                    >
-                      <X className="h-3 w-3" />
-                    </span>
-                  </Badge>
-                );
-              })
-            )}
-          </div>
-          <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[260px] p-0" align="start">
-        <Command>
-          {searchable && <CommandInput placeholder={searchPlaceholder || "Search..."} data-testid={`${testId}-search`} />}
-          <CommandList>
-            <CommandEmpty>{emptyText || "No results found."}</CommandEmpty>
-            <CommandGroup>
-              {options.map(o => (
-                <CommandItem
+                      }
+                    }}
+                    data-testid={`${testId}-remove-${v}`}
+                  >
+                    <X className="h-3 w-3" />
+                  </span>
+                </Badge>
+              );
+            })
+          )}
+        </div>
+        <ChevronsUpDown className="ml-1 h-4 w-4 shrink-0 opacity-50" />
+      </Button>
+      {open && (
+        <div className="absolute left-0 top-full mt-1 w-[260px] z-50 rounded-md border bg-popover text-popover-foreground shadow-md">
+          {searchable && (
+            <div className="p-2 border-b">
+              <Input
+                autoFocus
+                placeholder={searchPlaceholder || "Search..."}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="h-8"
+                data-testid={`${testId}-search`}
+              />
+            </div>
+          )}
+          <div className="max-h-[220px] overflow-y-auto p-1">
+            {filtered.length === 0 ? (
+              <p className="px-2 py-3 text-sm text-muted-foreground text-center">{emptyText || "No results found."}</p>
+            ) : (
+              filtered.map(o => (
+                <button
                   key={o.value}
-                  value={`${o.label} ${o.value}`}
-                  onSelect={() => toggleValue(o.value)}
+                  type="button"
+                  className="flex w-full items-center rounded-sm px-2 py-1.5 text-sm text-left hover-elevate"
+                  onClick={() => toggleValue(o.value)}
                   data-testid={`${testId}-option-${o.value}`}
                 >
-                  <Check className={cn("mr-2 h-4 w-4", selected.includes(o.value) ? "opacity-100" : "opacity-0")} />
+                  <Check className={cn("mr-2 h-4 w-4 shrink-0", selected.includes(o.value) ? "opacity-100" : "opacity-0")} />
                   {o.label}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -245,7 +308,6 @@ function SupplierSearchInput({
   return (
     <div className="relative flex-1 min-w-[220px]">
       <Input
-        placeholder={searchBy === "name" ? "Type at least 3 characters to search suppliers by name..." : "Type at least 3 characters to search suppliers by number..."}
         className="w-full border-0 h-6 p-0 focus-visible:ring-0"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -7527,12 +7589,21 @@ export default function BusinessRules() {
                               if (condDef.inputType === "supplier_lookup") {
                                 const selectedSuppliers = condition.value ? condition.value.split(",").filter(Boolean) : [];
                                 const supplierSearchBy: "name" | "number" = condition.field === "supplier_number" ? "number" : "name";
+                                const supplierOperator = condition.operator || condDef.defaultOperator;
+                                const isSupplierContainsOperator = supplierOperator === "contains" || supplierOperator === "not_contains";
                                 
                                 return (
                                   <>
                                     <Select 
-                                      value={condition.operator || condDef.defaultOperator} 
-                                      onValueChange={(v) => updateConditionInGroup(group.id, condition.id, "operator", v)}
+                                      value={supplierOperator} 
+                                      onValueChange={(v) => {
+                                        const wasContains = isSupplierContainsOperator;
+                                        const willBeContains = v === "contains" || v === "not_contains";
+                                        updateConditionInGroup(group.id, condition.id, "operator", v);
+                                        if (wasContains !== willBeContains) {
+                                          updateConditionInGroup(group.id, condition.id, "value", "");
+                                        }
+                                      }}
                                     >
                                       <SelectTrigger className="w-[160px]" data-testid={`select-operator-${condition.id}`}>
                                         <SelectValue placeholder="Select check..." />
@@ -7544,7 +7615,15 @@ export default function BusinessRules() {
                                       </SelectContent>
                                     </Select>
                                     
-                                    {/* Multi-select supplier lookup */}
+                                    {isSupplierContainsOperator ? (
+                                      <Input
+                                        placeholder="Text to match..."
+                                        value={condition.value}
+                                        onChange={(e) => updateConditionInGroup(group.id, condition.id, "value", e.target.value)}
+                                        className="flex-1 min-w-[200px]"
+                                        data-testid={`input-contains-${condition.id}`}
+                                      />
+                                    ) : (
                                     <div className="flex-1 min-w-[200px]">
                                       <div className="flex flex-wrap gap-1 p-2 border rounded-md min-h-[38px] bg-background">
                                         {selectedSuppliers.map((supplier, idx) => (
@@ -7580,6 +7659,7 @@ export default function BusinessRules() {
                                           : "Type at least 3 characters to search suppliers by name, then select from the results."}
                                       </p>
                                     </div>
+                                    )}
                                   </>
                                 );
                               }
