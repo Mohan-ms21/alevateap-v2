@@ -5973,7 +5973,7 @@ export default function BusinessRules() {
     <div className="space-y-5 -m-6 p-6 min-h-full bg-[#F8FAFC] dark:bg-background" data-testid="page-business-rules">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold">Business Rules</h1>
+          <h1 className="text-2xl font-semibold" style={{ fontFamily: "'Roboto', sans-serif", fontSize: '24px', fontWeight: 600, color: '#334155' }}>Business Rules</h1>
           <p className="text-muted-foreground mt-0.5 text-sm">Manage automation rules and workflows</p>
         </div>
         <div className="flex items-center border rounded-md">
