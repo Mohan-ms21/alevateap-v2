@@ -5970,7 +5970,7 @@ export default function BusinessRules() {
   }, [isDragDisabled, showReorderConfirm]);
 
   return (
-    <div className="space-y-5" data-testid="page-business-rules">
+    <div className="space-y-5 -m-6 p-6 min-h-full bg-[#F8FAFC] dark:bg-background" data-testid="page-business-rules">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-semibold">Business Rules</h1>
