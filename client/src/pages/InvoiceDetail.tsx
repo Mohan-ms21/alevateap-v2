@@ -895,6 +895,18 @@ export default function InvoiceDetail() {
   const [showAISidebar, setShowAISidebar] = useState(true);
   const [showAIDrawer, setShowAIDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
+
+  const handleDocumentExceptionFocus = useCallback((exceptionType: string) => {
+    setActiveTab("summary");
+    setTimeout(() => {
+      const row = document.querySelector(`[data-exception-row="${CSS.escape(exceptionType)}"]`);
+      if (row) {
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.classList.add("bg-amber-100", "dark:bg-amber-900/40");
+        setTimeout(() => row.classList.remove("bg-amber-100", "dark:bg-amber-900/40"), 2000);
+      }
+    }, 150);
+  }, []);
   const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full" | "timeline">(initialAuditViewMode);
   const [auditFilter, setAuditFilter] = useState("");
@@ -2503,9 +2515,11 @@ export default function InvoiceDetail() {
             <div className={`flex-shrink-0 border-l flex flex-col bg-background transition-all duration-200 overflow-hidden ${showAISidebar ? 'w-[300px]' : 'w-0'}`}>
               <div className="w-[300px] h-full overflow-y-auto thin-scrollbar flex flex-col">
                 {!(activeTab === "audit" && (auditViewMode === "full" || auditViewMode === "timeline")) && (
-                  <IntelligencePanel
+                  <DocumentSidebarSections
+                    documentNumber={invoice.invoiceNumber}
                     processingMode={processingMode}
                     onViewReasoning={() => setActiveTab("audit")}
+                    onExceptionClick={handleDocumentExceptionFocus}
                   />
                 )}
                 {activeTab !== "audit" && (
@@ -2544,6 +2558,8 @@ export default function InvoiceDetail() {
         <AISlideOverDrawer
           onClose={() => setShowAIDrawer(false)}
           processingMode={processingMode}
+          documentNumber={invoice.invoiceNumber}
+          onExceptionClick={(exceptionType) => { setShowAIDrawer(false); handleDocumentExceptionFocus(exceptionType); }}
           onViewReasoning={() => { setActiveTab("audit"); setShowAIDrawer(false); }}
           onNavigateToTab={(tab) => { setActiveTab(tab); setShowAIDrawer(false); }}
           comments={comments}
@@ -3206,9 +3222,11 @@ interface InvoiceContentProps {
 function IntelligencePanel({
   processingMode,
   onViewReasoning,
+  embedded = false,
 }: {
   processingMode: string;
   onViewReasoning: () => void;
+  embedded?: boolean;
 }) {
   const isRulesOnly  = processingMode === "rules-only";
   const isAiAgents   = processingMode === "ai-agents";
@@ -3236,22 +3254,8 @@ function IntelligencePanel({
     : "text-blue-600 dark:text-blue-400";
   const modeLabel = isRulesOnly ? "Rules Only" : isAiAgents ? "AI Agents" : "AI Assisted";
 
-  return (
-    <Card data-testid="card-intelligence-panel">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <HeaderIcon className={`h-5 w-5 ${headerColor}`} />
-            <CardTitle className="text-base font-medium">
-              {isRulesOnly ? "Rules Applied" : "AI Analysis"}
-            </CardTitle>
-          </div>
-          <Badge variant="outline" className={`text-[10px] ${headerColor} border-current`}>
-            {modeLabel}
-          </Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+  const panelContent = (
+    <div className="space-y-4">
         {isRulesOnly ? (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
@@ -3390,8 +3394,153 @@ function IntelligencePanel({
             )}
           </>
         )}
-      </CardContent>
+    </div>
+  );
+
+  if (embedded) {
+    return <div className="p-3" data-testid="panel-intelligence-embedded">{panelContent}</div>;
+  }
+
+  return (
+    <Card data-testid="card-intelligence-panel">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <HeaderIcon className={`h-5 w-5 ${headerColor}`} />
+            <CardTitle className="text-base font-medium">
+              {isRulesOnly ? "Rules Applied" : "AI Analysis"}
+            </CardTitle>
+          </div>
+          <Badge variant="outline" className={`text-[10px] ${headerColor} border-current`}>
+            {modeLabel}
+          </Badge>
+        </div>
+      </CardHeader>
+      <CardContent>{panelContent}</CardContent>
     </Card>
+  );
+}
+
+type DocumentExceptionItem = (typeof INVOICE_EXCEPTIONS_MAP)[string]["taskOwners"][number];
+
+const ACTIVE_EXCEPTION_STATUS_META: Record<string, { label: string; cls: string; rank: number }> = {
+  escalated:   { label: "Escalated",   cls: "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-800", rank: 1 },
+  in_progress: { label: "In Progress", cls: "text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800", rank: 2 },
+  blocked:     { label: "Blocked",     cls: "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800", rank: 3 },
+  waiting:     { label: "Waiting",     cls: "text-muted-foreground bg-muted border-border", rank: 3 },
+  open:        { label: "Open",        cls: "text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800", rank: 4 },
+};
+
+function getActiveDocumentExceptions(documentNumber: string): DocumentExceptionItem[] {
+  const data = INVOICE_EXCEPTIONS_MAP[documentNumber];
+  if (!data) return [];
+  return data.taskOwners
+    .filter(t => t.resolutionStatus in ACTIVE_EXCEPTION_STATUS_META)
+    .slice()
+    .sort((a, b) => {
+      const blockRank = (t: DocumentExceptionItem) => (t.blocks ? 0 : 1);
+      if (blockRank(a) !== blockRank(b)) return blockRank(a) - blockRank(b);
+      return (ACTIVE_EXCEPTION_STATUS_META[a.resolutionStatus]?.rank ?? 9) - (ACTIVE_EXCEPTION_STATUS_META[b.resolutionStatus]?.rank ?? 9);
+    });
+}
+
+function DocumentSidebarSections({
+  documentNumber,
+  processingMode,
+  onViewReasoning,
+  onExceptionClick,
+}: {
+  documentNumber: string;
+  processingMode: string;
+  onViewReasoning: () => void;
+  onExceptionClick?: (exceptionType: string) => void;
+}) {
+  const [expandedSection, setExpandedSection] = useState<"exceptions" | "rules">("exceptions");
+  const activeExceptions = getActiveDocumentExceptions(documentNumber);
+  const isRulesOnly = processingMode === "rules-only";
+  const rulesLabel = isRulesOnly ? "Rules Applied" : "AI Analysis";
+  const RulesIcon = isRulesOnly ? CheckSquare : Sparkles;
+
+  return (
+    <div className="flex flex-col border-b" data-testid="sidebar-accordion-sections">
+      <button
+        onClick={() => setExpandedSection("exceptions")}
+        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 hover-elevate"
+        data-testid="button-section-active-exceptions"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+          <span className="text-sm font-medium">Active exceptions</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 font-semibold" data-testid="text-active-exceptions-count">
+            {activeExceptions.length}
+          </span>
+        </div>
+        {expandedSection === "exceptions"
+          ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
+          : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
+      </button>
+      {expandedSection === "exceptions" && (
+        <div className="px-3 pb-3 space-y-2" data-testid="section-active-exceptions">
+          {activeExceptions.length === 0 ? (
+            <div className="rounded-md border bg-muted/30 p-4 text-center" data-testid="empty-active-exceptions">
+              <CheckCircle className="h-5 w-5 text-green-600 mx-auto mb-1.5" />
+              <p className="text-sm font-medium">No active exceptions</p>
+              <p className="text-xs text-muted-foreground mt-0.5">This document has no unresolved exceptions.</p>
+            </div>
+          ) : (
+            activeExceptions.map((ex, exIndex) => {
+              const meta = ACTIVE_EXCEPTION_STATUS_META[ex.resolutionStatus];
+              const clickable = !!onExceptionClick;
+              return (
+                <div
+                  key={`${ex.exceptionType}-${exIndex}`}
+                  onClick={() => onExceptionClick?.(ex.exceptionType)}
+                  role={clickable ? "button" : undefined}
+                  className={`rounded-md border bg-muted/20 p-2.5 space-y-1.5 ${clickable ? "cursor-pointer hover-elevate" : ""}`}
+                  data-testid={`card-active-exception-${ex.exceptionType.replace(/\s+/g, "-").toLowerCase()}`}
+                >
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <p className="text-sm font-medium leading-tight">{ex.exceptionType}</p>
+                    {meta && (
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0 ${meta.cls}`}>
+                        {meta.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-0.5">
+                    {ex.ownerName && (
+                      <p className="text-xs text-muted-foreground">Owner: {ex.ownerName}{ex.ownerRole ? ` \u00b7 ${ex.ownerRole}` : ""}</p>
+                    )}
+                    {ex.dueDate && <p className="text-xs text-muted-foreground">Due: {ex.dueDate}</p>}
+                    {ex.blocks && <p className="text-xs text-amber-700 dark:text-amber-400">Blocks: {ex.blocks}</p>}
+                    {ex.blockedBy && <p className="text-xs text-muted-foreground">Waiting on: {ex.blockedBy}</p>}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      <div className="border-t" />
+
+      <button
+        onClick={() => setExpandedSection("rules")}
+        className="w-full flex items-center justify-between gap-2 px-3 py-2.5 hover-elevate"
+        data-testid="button-section-rules-applied"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <RulesIcon className={`h-4 w-4 shrink-0 ${isRulesOnly ? "text-slate-600 dark:text-slate-400" : "text-violet-600 dark:text-violet-400"}`} />
+          <span className="text-sm font-medium">{rulesLabel}</span>
+        </div>
+        {expandedSection === "rules"
+          ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
+          : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />}
+      </button>
+      {expandedSection === "rules" && (
+        <IntelligencePanel processingMode={processingMode} onViewReasoning={onViewReasoning} embedded />
+      )}
+    </div>
   );
 }
 
@@ -3895,7 +4044,7 @@ function InvoiceContent({
                           </thead>
                           <tbody className="divide-y">
                             {exData.taskOwners.map((t, i) => (
-                              <tr key={i} className={t.resolutionStatus === "waiting" ? "bg-muted/20" : ""}>
+                              <tr key={i} data-exception-row={t.exceptionType} className={`transition-colors ${t.resolutionStatus === "waiting" ? "bg-muted/20" : ""}`}>
                                 <td className="px-3 py-2 text-sm font-medium">{t.exceptionType}</td>
                                 <td className="px-3 py-2">
                                   <div>
@@ -6476,8 +6625,10 @@ function FloatingAIButton({ onClick, processingMode }: { onClick: () => void; pr
   );
 }
 
-function AISlideOverDrawer({ onClose, processingMode, onViewReasoning, onNavigateToTab, comments, attachments, auditTrail, approvalChain }: {
+function AISlideOverDrawer({ onClose, processingMode, documentNumber, onExceptionClick, onViewReasoning, onNavigateToTab, comments, attachments, auditTrail, approvalChain }: {
   onClose: () => void; processingMode: string; onViewReasoning: () => void;
+  documentNumber: string;
+  onExceptionClick?: (exceptionType: string) => void;
   onNavigateToTab: (tab: string) => void;
   comments: Comment[]; attachments: Attachment[]; auditTrail: AuditEvent[]; approvalChain: ApprovalChain;
 }) {
@@ -6500,7 +6651,12 @@ function AISlideOverDrawer({ onClose, processingMode, onViewReasoning, onNavigat
           </Button>
         </div>
         <div className="flex-1 overflow-y-auto">
-          <IntelligencePanel processingMode={processingMode} onViewReasoning={onViewReasoning} />
+          <DocumentSidebarSections
+            documentNumber={documentNumber}
+            processingMode={processingMode}
+            onViewReasoning={onViewReasoning}
+            onExceptionClick={onExceptionClick}
+          />
           <QuickActionsPanel
             commentsCount={comments.length}
             newCommentsCount={comments.filter(c => c.isInternal).length}
