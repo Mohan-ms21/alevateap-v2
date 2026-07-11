@@ -43,7 +43,7 @@ interface NavItem {
 
 const mainMenuItems: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard, badge: "Coming Soon", module: "dashboard" },
-  { title: "Invoices", url: "/invoices", icon: FileText, module: "invoices" },
+  { title: "Documents", url: "/invoices", icon: FileText, module: "invoices" },
   { title: "Approvals", url: "/approvals", icon: CheckSquare, count: "7", module: "approvals" },
   { title: "Resolution Center", url: "/exceptions", icon: AlertTriangle, module: "resolution-center" },
   { title: "AI Insights", url: "/insights", icon: Sparkles, badge: "Coming Soon", module: "ai-insights" },

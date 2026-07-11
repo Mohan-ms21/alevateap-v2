@@ -102,7 +102,7 @@ export default function InvoiceDetailDrawer({
             <div className="space-y-3">
               <h4 className="text-sm font-semibold flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-destructive" />
-                Errors on this Invoice
+                Errors on this Document
               </h4>
               <div className="space-y-2" data-testid="drawer-errors-list">
                 {errors.length > 0 ? (

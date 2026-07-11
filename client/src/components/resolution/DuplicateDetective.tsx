@@ -72,7 +72,7 @@ export default function DuplicateDetective({
         <Card className="p-4 border-2 border-amber-200 dark:border-amber-700" data-testid="card-current-invoice">
           <div className="flex items-center gap-2 mb-3">
             <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50 dark:bg-amber-950/50">
-              This Invoice
+              This Document
             </Badge>
           </div>
           
@@ -80,7 +80,7 @@ export default function DuplicateDetective({
             <div className="flex items-start gap-2">
               <FileText className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
-                <p className="text-xs text-muted-foreground">Invoice #</p>
+                <p className="text-xs text-muted-foreground">Document #</p>
                 <p className="text-sm font-medium" data-testid="text-current-invoice-number">{currentInvoice.invoiceNumber}</p>
               </div>
             </div>
@@ -99,7 +99,7 @@ export default function DuplicateDetective({
             <div className="flex items-start gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
-                <p className="text-xs text-muted-foreground">Invoice Date</p>
+                <p className="text-xs text-muted-foreground">Document Date</p>
                 <p className={`text-sm font-medium ${datesMatch ? "text-amber-600" : ""}`} data-testid="text-current-date">
                   {formatDate(currentInvoice.invoiceDate)}
                   {datesMatch && <span className="ml-1.5 text-[10px] bg-amber-100 dark:bg-amber-900/50 px-1 py-0.5 rounded" data-testid="indicator-date-match">MATCH</span>}
@@ -123,7 +123,7 @@ export default function DuplicateDetective({
         <Card className="p-4 border-2 border-green-200 dark:border-green-700" data-testid="card-existing-invoice">
           <div className="flex items-center gap-2 mb-3">
             <Badge variant="outline" className="text-green-600 border-green-300 bg-green-50 dark:bg-green-950/50">
-              Existing Invoice
+              Existing Document
             </Badge>
           </div>
           
@@ -131,7 +131,7 @@ export default function DuplicateDetective({
             <div className="flex items-start gap-2">
               <FileText className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
-                <p className="text-xs text-muted-foreground">Invoice #</p>
+                <p className="text-xs text-muted-foreground">Document #</p>
                 <p className="text-sm font-medium" data-testid="text-existing-invoice-number">{duplicateMatch.invoiceNumber}</p>
               </div>
             </div>
@@ -147,7 +147,7 @@ export default function DuplicateDetective({
             <div className="flex items-start gap-2">
               <Calendar className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
-                <p className="text-xs text-muted-foreground">Invoice Date</p>
+                <p className="text-xs text-muted-foreground">Document Date</p>
                 <p className="text-sm font-medium" data-testid="text-existing-date">{formatDate(duplicateMatch.invoiceDate)}</p>
               </div>
             </div>
@@ -202,7 +202,7 @@ export default function DuplicateDetective({
       </div>
       
       <p className="text-xs text-muted-foreground text-center" data-testid="text-duplicate-warning">
-        Confirming as duplicate will reject this invoice and mark it as cancelled.
+        Confirming as duplicate will reject this document and mark it as cancelled.
       </p>
     </div>
   );

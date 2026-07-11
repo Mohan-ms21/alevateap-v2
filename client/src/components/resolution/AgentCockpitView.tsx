@@ -91,42 +91,42 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         let confidence = 87;
 
         if (type === "Tax Variance") {
-          reasoning = `Detected small tax differences (<$2.00) across ${excs.length} invoices. Consistent with past acceptances for '${vendor}'.`;
+          reasoning = `Detected small tax differences (<$2.00) across ${excs.length} documents. Consistent with past acceptances for '${vendor}'.`;
           primaryAction = "accept_variance_pay";
           primaryActionLabel = `Accept Variance & Pay`;
           confidence = 94;
         } else if (type === "Price Variance") {
-          reasoning = `Vendor is billing amounts above PO price. Detected on ${excs.length} invoices from '${vendor}'. Credit note request recommended.`;
+          reasoning = `Vendor is billing amounts above PO price. Detected on ${excs.length} documents from '${vendor}'. Credit note request recommended.`;
           primaryAction = "request_credit_notes";
           primaryActionLabel = `Request Credit Notes (Bulk)`;
           confidence = 91;
         } else if (type === "Duplicate Detected") {
-          reasoning = `Exact match on Amount and Invoice Date found in history. ${excs.length} submissions flagged as duplicates.`;
+          reasoning = `Exact match on Amount and Document Date found in history. ${excs.length} submissions flagged as duplicates.`;
           primaryAction = "block_reject";
           primaryActionLabel = `Block & Reject`;
           confidence = 96;
         } else if (type === "Missing PO") {
-          reasoning = `${excs.length} invoices from '${vendor}' have no matching Purchase Order. Pattern suggests a blanket PO may be needed.`;
+          reasoning = `${excs.length} documents from '${vendor}' have no matching Purchase Order. Pattern suggests a blanket PO may be needed.`;
           primaryAction = "route_procurement";
           primaryActionLabel = `Route to Procurement`;
           confidence = 88;
         } else if (type === "Quantity Variance") {
-          reasoning = `Quantities invoiced differ from GR quantities across ${excs.length} invoices. Warehouse confirmation needed.`;
+          reasoning = `Quantities invoiced differ from GR quantities across ${excs.length} documents. Warehouse confirmation needed.`;
           primaryAction = "send_gr_confirmation";
           primaryActionLabel = `Email Warehouse`;
           confidence = 85;
         } else if (type === "Missing GL Account") {
-          reasoning = `${excs.length} invoices missing GL Account assignment. Historical coding patterns suggest predictable account mapping.`;
+          reasoning = `${excs.length} documents missing GL Account assignment. Historical coding patterns suggest predictable account mapping.`;
           primaryAction = "apply_predicted_gl";
           primaryActionLabel = `Apply GL Codes & Approve`;
           confidence = 82;
         } else if (type === "Date Logic Error") {
-          reasoning = `${excs.length} invoices have date anomalies (future dates or closed periods). Dates need correction before posting.`;
+          reasoning = `${excs.length} documents have date anomalies (future dates or closed periods). Dates need correction before posting.`;
           primaryAction = "correct_dates";
           primaryActionLabel = `Correct Dates & Reprocess`;
           confidence = 78;
         } else {
-          reasoning = `${excs.length} invoices from '${vendor}' share the same exception type '${type}'. Batch resolution recommended.`;
+          reasoning = `${excs.length} documents from '${vendor}' share the same exception type '${type}'. Batch resolution recommended.`;
           primaryAction = "batch_resolve";
           primaryActionLabel = `Resolve All`;
           confidence = 80;
@@ -159,7 +159,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         count: 4,
         totalAmount: 1240,
         confidence: 94,
-        reasoning: "Detected small tax differences (<$2.00) across 4 invoices from Staples and Uber. Consistent with past acceptances.",
+        reasoning: "Detected small tax differences (<$2.00) across 4 documents from Staples and Uber. Consistent with past acceptances.",
         primaryAction: "accept_variance_pay",
         primaryActionLabel: "Accept Variance & Pay",
         exceptions: [
@@ -178,7 +178,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         count: 3,
         totalAmount: 8750,
         confidence: 91,
-        reasoning: "Vendor is billing $50/unit, but PO is $45/unit. Detected on 3 invoices from Uline Industrial. Credit note request recommended.",
+        reasoning: "Vendor is billing $50/unit, but PO is $45/unit. Detected on 3 documents from Uline Industrial. Credit note request recommended.",
         primaryAction: "request_credit_notes",
         primaryActionLabel: "Request Credit Notes (Bulk)",
         exceptions: [
@@ -196,7 +196,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         count: 2,
         totalAmount: 6400,
         confidence: 97,
-        reasoning: "Exact match on Amount and Invoice Date found in history. High probability of duplicate payment if processed.",
+        reasoning: "Exact match on Amount and Document Date found in history. High probability of duplicate payment if processed.",
         primaryAction: "block_reject",
         primaryActionLabel: "Block & Reject",
         exceptions: [
@@ -248,7 +248,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         aiSuggestion = excs.map(e => "Fix " + e.type).join(" + ");
         confidenceScore = 65;
       } else if (primary.type === "Vendor Blocked") {
-        aiReasoning = `Vendor '${primary.vendor}' has a payment block in ERP. Last 3 invoices from this vendor were processed after block removal.`;
+        aiReasoning = `Vendor '${primary.vendor}' has a payment block in ERP. Last 3 documents from this vendor were processed after block removal.`;
         aiSuggestion = "Escalate to Vendor Management for block review.";
         confidenceScore = 58;
         suggestedResolution = "escalate_vendor_mgmt";
@@ -258,7 +258,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         confidenceScore = 80;
         suggestedResolution = "repost_next_period";
       } else if (primary.type === "Missing Cost Center") {
-        aiReasoning = `Cost center not assigned. Vendor '${primary.vendor}' invoices are typically coded to CC-4200 (Marketing). Last 8 invoices used this cost center.`;
+        aiReasoning = `Cost center not assigned. Vendor '${primary.vendor}' documents are typically coded to CC-4200 (Marketing). Last 8 documents used this cost center.`;
         aiSuggestion = "Apply cost center CC-4200 (Marketing) based on history.";
         confidenceScore = 78;
         suggestedResolution = "apply_predicted_coding";
@@ -357,7 +357,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     }
     toast({
       title: `${cluster.primaryActionLabel}`,
-      description: `Processed ${selected.size} of ${cluster.exceptions.length} invoices. ${cluster.exceptions.length - selected.size > 0 ? `${cluster.exceptions.length - selected.size} item(s) moved to Needs Guidance.` : ""}`,
+      description: `Processed ${selected.size} of ${cluster.exceptions.length} documents. ${cluster.exceptions.length - selected.size > 0 ? `${cluster.exceptions.length - selected.size} item(s) moved to Needs Guidance.` : ""}`,
     });
   };
 
@@ -418,7 +418,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
     if (teacherModal) {
       toast({
         title: "Agent Trained",
-        description: `This resolution pattern will be applied to future invoices from ${teacherModal.vendor}.`,
+        description: `This resolution pattern will be applied to future documents from ${teacherModal.vendor}.`,
       });
     }
     setTeacherModal(null);
@@ -427,7 +427,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
   const handleTeacherNo = () => {
     toast({
       title: "One-time Fix",
-      description: "This resolution will not be applied to future invoices.",
+      description: "This resolution will not be applied to future documents.",
     });
     setTeacherModal(null);
   };
@@ -507,7 +507,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
             <Zap className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#8b5cf6' }} />
             <div className="min-w-0">
               <p className="text-[10px] text-muted-foreground leading-tight">Workload Reduction</p>
-              <p className="text-xs font-bold leading-tight">94% <span className="font-normal text-muted-foreground">invoices processed touchlessly</span></p>
+              <p className="text-xs font-bold leading-tight">94% <span className="font-normal text-muted-foreground">documents processed touchlessly</span></p>
             </div>
           </div>
         </Card>
@@ -626,7 +626,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                           <div className="p-2 rounded-md bg-muted/50 border border-border">
                             <p className="text-xs font-medium text-muted-foreground">
                               Proposed Action: {currentFocus.errors.map(e => {
-                                if (e.type === "Price Variance") return `Short Pay Invoice ($${currentFocus.exception.amount.toLocaleString()})`;
+                                if (e.type === "Price Variance") return `Short Pay Document ($${currentFocus.exception.amount.toLocaleString()})`;
                                 if (e.type === "Missing PO") return "Link to PO-7477";
                                 if (e.type === "Tax Variance") return "Update Tax Code";
                                 if (e.type === "Missing GL Account") return "Apply GL Code";
@@ -756,7 +756,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                             {cluster.type} — {cluster.vendor}
                           </p>
                           <p className="text-xs text-muted-foreground" data-testid={`cluster-stats-${cluster.id}`}>
-                            Affects <span className="font-medium text-foreground">{cluster.count}</span> Invoices
+                            Affects <span className="font-medium text-foreground">{cluster.count}</span> Documents
                             {" | "}Total Value: <span className="font-medium text-foreground">${cluster.totalAmount.toLocaleString()}</span>
                           </p>
                         </div>
@@ -801,7 +801,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                                       {exc.invoice}
                                     </button>
                                   </TooltipTrigger>
-                                  <TooltipContent>View Invoice Details</TooltipContent>
+                                  <TooltipContent>View Document Details</TooltipContent>
                                 </Tooltip>
                                 <span className="text-muted-foreground truncate flex-1">{exc.vendor}</span>
                                 <span className="font-medium flex-shrink-0" data-testid={`text-amount-${exc.id}`}>${exc.amount.toLocaleString()}</span>
@@ -845,7 +845,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                   <div className="flex items-center gap-2 text-xs">
                     <CheckCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                      {resolvedClusters.size} pattern(s) resolved this session ({resolvedCount} invoices)
+                      {resolvedClusters.size} pattern(s) resolved this session ({resolvedCount} documents)
                     </span>
                   </div>
                 </div>

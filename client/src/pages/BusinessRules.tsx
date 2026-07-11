@@ -552,7 +552,7 @@ const approvalStrategyOptions = [
 const routingTypeOptions = [
   { value: "sequential", label: "Sequential", description: "Approvers are routed one after another (Step 1 → Step 2 → Step 3)", icon: "ArrowRight" },
   { value: "parallel", label: "Parallel", description: "All approvers receive the request simultaneously", icon: "Layers" },
-  { value: "line_split", label: "Line-Item Split", description: "Split invoice lines by coding (Cost Center, Project) for parallel approval, then merge", icon: "Network" }
+  { value: "line_split", label: "Line-Item Split", description: "Split document lines by coding (Cost Center, Project) for parallel approval, then merge", icon: "Network" }
 ];
 
 const roleTypeOptions = [
@@ -855,7 +855,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   matching: {
     label: "Matching",
-    description: "Match invoices with purchase orders and receipts, inherit PO data, and calculate variance",
+    description: "Match documents with purchase orders and receipts, inherit PO data, and calculate variance",
     icon: Link2,
     color: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400",
     phase: 2,
@@ -879,7 +879,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   auto_approval: {
     label: "Auto-Approval",
-    description: "Automatically approve invoices based on conditions",
+    description: "Automatically approve documents based on conditions",
     icon: CheckCircle,
     color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
     phase: 5,
@@ -887,7 +887,7 @@ const ruleTypeConfig: Record<RuleType, { label: string; description: string; ico
   },
   routing: {
     label: "Approval Routing",
-    description: "Route invoices to specific approvers or workflows",
+    description: "Route documents to specific approvers or workflows",
     icon: GitBranch,
     color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400",
     phase: 6,
@@ -916,7 +916,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "price_variance", 
     label: "Price Variance", 
-    description: "Difference between invoice and PO unit price",
+    description: "Difference between document and PO unit price",
     category: "matching_events",
     inputType: "threshold",
     operators: [
@@ -929,7 +929,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "quantity_variance", 
     label: "Quantity Variance", 
-    description: "Difference between invoiced and PO quantity",
+    description: "Difference between document and PO quantity",
     category: "matching_events",
     inputType: "threshold",
     operators: [
@@ -957,7 +957,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "total_amount_mismatch", 
     label: "Total Amount Mismatch", 
-    description: "Difference between invoice total and PO total",
+    description: "Difference between document total and PO total",
     category: "matching_events",
     inputType: "threshold",
     operators: [
@@ -973,7 +973,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "missing_po", 
     label: "Missing PO Number", 
-    description: "Invoice arrived without a PO reference",
+    description: "Document arrived without a PO reference",
     category: "process_flags",
     inputType: "boolean",
     preCalculated: true
@@ -981,14 +981,14 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "missing_grn", 
     label: "Missing Goods Receipt", 
-    description: "Invoice received but warehouse hasn't confirmed receipt",
+    description: "Document received but warehouse hasn't confirmed receipt",
     category: "process_flags",
     inputType: "boolean",
     preCalculated: true
   },
   { 
     value: "duplicate_invoice", 
-    label: "Duplicate Invoice", 
+    label: "Duplicate Document", 
     description: "Flagged as potential duplicate by AI detection",
     category: "process_flags",
     inputType: "boolean",
@@ -996,8 +996,8 @@ const smartConditionLibrary: SmartConditionDef[] = [
   },
   { 
     value: "future_dated_invoice", 
-    label: "Future Dated Invoice", 
-    description: "Invoice date is later than today",
+    label: "Future Dated Document", 
+    description: "Document date is later than today",
     category: "process_flags",
     inputType: "boolean",
     preCalculated: true
@@ -1013,7 +1013,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "currency_mismatch", 
     label: "Currency Mismatch", 
-    description: "Invoice currency differs from PO currency",
+    description: "Document currency differs from PO currency",
     category: "process_flags",
     inputType: "boolean",
     preCalculated: true
@@ -1053,8 +1053,8 @@ const smartConditionLibrary: SmartConditionDef[] = [
   },
   { 
     value: "invoice_amount", 
-    label: "Invoice Amount", 
-    description: "Total invoice amount threshold",
+    label: "Document Amount", 
+    description: "Total document amount threshold",
     category: "vendor_logic",
     inputType: "currency",
     operators: [
@@ -1089,7 +1089,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "department", 
     label: "Department", 
-    description: "Invoice department or business unit",
+    description: "Document department or business unit",
     category: "invoice_header",
     inputType: "text",
     operators: [
@@ -1117,7 +1117,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "payment_terms", 
     label: "Payment Terms", 
-    description: "Invoice payment terms",
+    description: "Document payment terms",
     category: "invoice_header",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -1202,8 +1202,8 @@ const smartConditionLibrary: SmartConditionDef[] = [
   },
   { 
     value: "invoice_date", 
-    label: "Invoice Date", 
-    description: "Date on the invoice",
+    label: "Document Date", 
+    description: "Date on the document",
     category: "invoice_header",
     inputType: "date",
     operators: [
@@ -1229,7 +1229,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "line_item_count", 
     label: "Line Item Count", 
-    description: "Number of line items on invoice",
+    description: "Number of line items on document",
     category: "invoice_header",
     inputType: "threshold",
     operators: [
@@ -1246,7 +1246,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
   { 
     value: "currency", 
     label: "Currency", 
-    description: "Invoice currency code",
+    description: "Document currency code",
     category: "invoice_header",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -1274,7 +1274,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
   {
     value: "matching_status",
     label: "Matching Status",
-    description: "Result of PO/Invoice matching process",
+    description: "Result of PO/Document matching process",
     category: "validation_trust",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -1301,8 +1301,8 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
   },
   {
     value: "invoice_source",
-    label: "Invoice Source",
-    description: "How the invoice was received",
+    label: "Document Source",
+    description: "How the document was received",
     category: "validation_trust",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -1377,7 +1377,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
   {
     value: "total_amount",
     label: "Total Amount",
-    description: "Total invoice amount",
+    description: "Total document amount",
     category: "financial_scope",
     inputType: "currency",
     operators: [
@@ -1393,7 +1393,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
   {
     value: "currency",
     label: "Currency",
-    description: "Invoice currency code",
+    description: "Document currency code",
     category: "financial_scope",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -1427,7 +1427,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
   {
     value: "line_type",
     label: "Line Type",
-    description: "Type of invoice line item",
+    description: "Type of document line item",
     category: "line_coding",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -1473,7 +1473,7 @@ const conditionCategories = [
   { key: "matching_events", label: "Matching Exceptions", icon: "AlertTriangle" },
   { key: "process_flags", label: "Process & Validation Flags", icon: "Shield" },
   { key: "vendor_logic", label: "Supplier & Business Logic", icon: "Building" },
-  { key: "invoice_header", label: "Invoice Header Data", icon: "FileText" },
+  { key: "invoice_header", label: "Document Header Data", icon: "FileText" },
   { key: "line_item", label: "Line Item Data", icon: "List" }
 ];
 
@@ -1497,7 +1497,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   {
     value: "total_amount",
     label: "Total Amount",
-    description: "Invoice total amount for threshold-based rules",
+    description: "Document total amount for threshold-based rules",
     category: "context_fields",
     inputType: "threshold",
     operators: [
@@ -1577,7 +1577,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "price_variance", 
     label: "Price Variance", 
-    description: "Difference between invoice and PO unit price",
+    description: "Difference between document and PO unit price",
     category: "matching_discrepancies",
     inputType: "threshold",
     operators: [
@@ -1590,7 +1590,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "quantity_variance", 
     label: "Quantity Variance", 
-    description: "Difference between invoiced and PO quantity",
+    description: "Difference between document and PO quantity",
     category: "matching_discrepancies",
     inputType: "threshold",
     operators: [
@@ -1616,7 +1616,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "unplanned_freight", 
     label: "Unplanned Freight", 
-    description: "Freight charges on invoice not anticipated in PO",
+    description: "Freight charges on document not anticipated in PO",
     category: "matching_discrepancies",
     inputType: "boolean",
     preCalculated: true
@@ -1624,7 +1624,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "missing_po_reference", 
     label: "Missing PO Reference", 
-    description: "Invoice has no PO number and matching engine could not suggest a match — routes to human for manual PO assignment",
+    description: "Document has no PO number and matching engine could not suggest a match — routes to human for manual PO assignment",
     category: "matching_discrepancies",
     inputType: "boolean",
     preCalculated: true
@@ -1634,7 +1634,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "missing_grn", 
     label: "Missing Goods Receipt", 
-    description: "Invoice received but goods receipt not yet posted - enables Smart Wait timing logic",
+    description: "Document received but goods receipt not yet posted - enables Smart Wait timing logic",
     category: "receiving_issues",
     inputType: "boolean",
     preCalculated: true
@@ -1642,7 +1642,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "unexpected_line", 
     label: "Unexpected Line", 
-    description: "Invoice contains line item not on the PO",
+    description: "Document contains line item not on the PO",
     category: "receiving_issues",
     inputType: "boolean",
     preCalculated: true
@@ -1694,7 +1694,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   { 
     value: "approval_limit_exceeded", 
     label: "Approval Limit Exceeded", 
-    description: "Invoice amount exceeds approver's authorization limit",
+    description: "Document amount exceeds approver's authorization limit",
     category: "process_workflow",
     inputType: "boolean",
     preCalculated: true
@@ -1726,8 +1726,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   // --- Date Fields ---
   { 
     value: "invoice_date", 
-    label: "Invoice Date", 
-    description: "Check date-based validation rules for Invoice Date",
+    label: "Document Date", 
+    description: "Check date-based validation rules for Document Date",
     category: "date_fields",
     inputType: "validation",
     operators: [
@@ -1804,8 +1804,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   },
   { 
     value: "invoice_number", 
-    label: "Invoice Number", 
-    description: "Validate Invoice Number format using pattern matching or regex",
+    label: "Document Number", 
+    description: "Validate Document Number format using pattern matching or regex",
     category: "format_id_fields",
     inputType: "validation",
     showRegexInput: true,
@@ -1916,7 +1916,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "line_item_count", 
     label: "Line Item Count", 
-    description: "Validate number of line items on the invoice",
+    description: "Validate number of line items on the document",
     category: "financial_fields",
     inputType: "validation",
     operators: [
@@ -1963,7 +1963,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "erp_system", 
     label: "ERP System", 
-    description: "Target ERP system for this invoice",
+    description: "Target ERP system for this document",
     category: "context_fields",
     inputType: "validation",
     operators: [
@@ -1975,7 +1975,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "source", 
     label: "Source", 
-    description: "How the invoice was received (Email, Scan, API, etc.)",
+    description: "How the document was received (Email, Scan, API, etc.)",
     category: "context_fields",
     inputType: "validation",
     operators: [
@@ -2016,7 +2016,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "line_type", 
     label: "Line Type", 
-    description: "Type of invoice line item",
+    description: "Type of document line item",
     category: "context_fields",
     inputType: "validation",
     operators: [
@@ -2071,7 +2071,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "missing_po_validation", 
     label: "Missing Header PO Number", 
-    description: "Invoice arrived without a PO reference",
+    description: "Document arrived without a PO reference",
     category: "po_reference_checks",
     inputType: "boolean",
     preCalculated: true
@@ -2103,7 +2103,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "vendor_not_found_validation", 
     label: "Supplier Not Found", 
-    description: "Invoice supplier doesn't match any master data record",
+    description: "Document supplier doesn't match any master data record",
     category: "vendor_compliance",
     inputType: "boolean",
     preCalculated: true
@@ -2128,7 +2128,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "bank_details_changed_validation", 
     label: "Bank Details Changed", 
-    description: "Invoice bank details differ from master data",
+    description: "Document bank details differ from master data",
     category: "vendor_compliance",
     inputType: "boolean",
     preCalculated: true
@@ -2146,7 +2146,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "duplicate_invoice_validation", 
     label: "Suspected Duplicate", 
-    description: "Invoice flagged as potential duplicate",
+    description: "Document flagged as potential duplicate",
     category: "data_integrity",
     inputType: "boolean",
     preCalculated: true
@@ -2154,7 +2154,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "uom_mismatch_validation", 
     label: "UOM Mismatch", 
-    description: "Unit of measure differs between invoice and PO",
+    description: "Unit of measure differs between document and PO",
     category: "data_integrity",
     inputType: "boolean",
     preCalculated: true
@@ -2162,15 +2162,15 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "currency_mismatch_validation", 
     label: "Currency Mismatch", 
-    description: "Invoice currency does not match PO or expected currency",
+    description: "Document currency does not match PO or expected currency",
     category: "data_integrity",
     inputType: "boolean",
     preCalculated: true
   },
   { 
     value: "zero_value_invoice_validation", 
-    label: "Zero Value Invoice", 
-    description: "Invoice total amount is zero",
+    label: "Zero Value Document", 
+    description: "Document total amount is zero",
     category: "data_integrity",
     inputType: "boolean",
     preCalculated: true
@@ -2192,7 +2192,7 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   { 
     value: "total_amount", 
     label: "Total Amount", 
-    description: "Total invoice amount",
+    description: "Total document amount",
     category: "financial_scope",
     inputType: "currency",
     operators: [
@@ -2208,7 +2208,7 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   { 
     value: "total_tax_amount", 
     label: "Total Tax Amount", 
-    description: "Total tax on the invoice",
+    description: "Total tax on the document",
     category: "financial_scope",
     inputType: "currency",
     operators: [
@@ -2253,7 +2253,7 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   { 
     value: "currency", 
     label: "Currency", 
-    description: "Invoice currency code",
+    description: "Document currency code",
     category: "financial_scope",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -2354,7 +2354,7 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   { 
     value: "line_type", 
     label: "Line Type", 
-    description: "Type of invoice line item",
+    description: "Type of document line item",
     category: "project_classification",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
@@ -2411,8 +2411,8 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   },
   { 
     value: "invoice_date", 
-    label: "Invoice Date", 
-    description: "Date on the invoice",
+    label: "Document Date", 
+    description: "Date on the document",
     category: "vendor_invoice_details",
     inputType: "date",
     operators: [
@@ -2437,8 +2437,8 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   },
   { 
     value: "is_non_po_invoice", 
-    label: "Is Non-PO Invoice", 
-    description: "Invoice without a purchase order",
+    label: "Is Non-PO Document", 
+    description: "Document without a purchase order",
     category: "vendor_invoice_details",
     inputType: "boolean"
   },
@@ -2476,8 +2476,8 @@ const routingConditionLibrary: RoutingConditionDef[] = [
   },
   { 
     value: "invoice_urgency", 
-    label: "Invoice Urgency", 
-    description: "Urgency level of the invoice",
+    label: "Document Urgency", 
+    description: "Urgency level of the document",
     category: "vendor_invoice_details",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }],
@@ -2493,7 +2493,7 @@ const routingConditionCategories = [
   { key: "financial_scope" as RoutingConditionCategory, label: "Financial Scope" },
   { key: "organization_ownership" as RoutingConditionCategory, label: "Organization & Ownership" },
   { key: "project_classification" as RoutingConditionCategory, label: "Project & Classification" },
-  { key: "vendor_invoice_details" as RoutingConditionCategory, label: "Vendor & Invoice Details" }
+  { key: "vendor_invoice_details" as RoutingConditionCategory, label: "Vendor & Document Details" }
 ];
 
 const getRoutingConditionDef = (value: string): RoutingConditionDef | undefined =>
@@ -2526,7 +2526,7 @@ const codingConditionLibrary: CodingConditionDef[] = [
   {
     value: "line_type",
     label: "Line Type",
-    description: "Type of invoice line item",
+    description: "Type of document line item",
     category: "line_item_details",
     scope: "line",
     inputType: "dropdown",
@@ -2626,7 +2626,7 @@ const codingConditionLibrary: CodingConditionDef[] = [
   {
     value: "currency",
     label: "Currency",
-    description: "Invoice currency code",
+    description: "Document currency code",
     category: "header_vendor",
     scope: "global",
     inputType: "dropdown",
@@ -2643,7 +2643,7 @@ const codingConditionLibrary: CodingConditionDef[] = [
   {
     value: "department",
     label: "Department",
-    description: "Department responsible for the invoice",
+    description: "Department responsible for the document",
     category: "header_vendor",
     scope: "global",
     inputType: "dropdown",
@@ -2662,7 +2662,7 @@ const codingConditionLibrary: CodingConditionDef[] = [
   {
     value: "total_amount",
     label: "Total Amount",
-    description: "Total invoice amount",
+    description: "Total document amount",
     category: "header_vendor",
     scope: "global",
     inputType: "currency",
@@ -2769,7 +2769,7 @@ const matchingConditionLibrary: MatchingConditionDef[] = [
   {
     value: "line_type",
     label: "Line Type",
-    description: "Determines matching strategy based on invoice line type",
+    description: "Determines matching strategy based on document line type",
     category: "critical_segmentation",
     inputType: "dropdown",
     operators: [{ value: "equals", label: "equals" }, { value: "not_equals", label: "does not equal" }],
@@ -2803,7 +2803,7 @@ const matchingConditionLibrary: MatchingConditionDef[] = [
   {
     value: "total_amount",
     label: "Total Amount",
-    description: "Risk management based on invoice value",
+    description: "Risk management based on document value",
     category: "critical_segmentation",
     inputType: "currency",
     operators: [
@@ -2973,14 +2973,14 @@ const creditReasonOptions = [
   { value: "quantity_variance", label: "Quantity Discrepancy" },
   { value: "damaged_goods", label: "Damaged Goods" },
   { value: "wrong_item", label: "Wrong Item Received" },
-  { value: "duplicate_invoice", label: "Duplicate Invoice" },
+  { value: "duplicate_invoice", label: "Duplicate Document" },
   { value: "service_not_rendered", label: "Service Not Rendered" },
   { value: "billing_error", label: "Billing Error" },
   { value: "other", label: "Other (Specify in Message)" }
 ];
 
 const creditAmountTypeOptions = [
-  { value: "full_invoice", label: "Full Invoice Amount" },
+  { value: "full_invoice", label: "Full Document Amount" },
   { value: "variance_amount", label: "Variance Amount Only" },
   { value: "specific_amount", label: "Specific Amount" }
 ];
@@ -3067,7 +3067,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
   ],
   validation: [
     { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Triggers email to vendor with rejection reason" },
-    { value: "block_processing", label: "Block Invoice Processing", category: "critical", description: "Internal block - stops invoice from progressing" },
+    { value: "block_processing", label: "Block Document Processing", category: "critical", description: "Internal block - stops document from progressing" },
     { value: "flag_for_review", label: "Flag for Review", category: "soft", requiresInput: "role", description: "Soft block - routes to reviewer queue" },
     { value: "add_warning_note", label: "Add Warning Note", category: "notification", requiresInput: "text", description: "Does not stop flow - adds header note visible to processors" },
     { value: "trigger_notification", label: "Trigger Notification", category: "notification", requiresInput: "role", description: "Alerts specific user, user group, or role" },
@@ -3102,9 +3102,9 @@ const getAvailableValidationActions = (selectedActionTypes: string[], currentAct
       disabledReason: opt.value === "reject_return_vendor" || opt.value === "block_processing" 
         ? "Cannot add another terminating action"
         : opt.value === "flag_for_review"
-          ? "Cannot flag for review when invoice is already terminated"
+          ? "Cannot flag for review when document is already terminated"
           : opt.value === "auto_correct_value"
-            ? "Cannot auto-correct a terminated invoice"
+            ? "Cannot auto-correct a terminated document"
             : undefined
     }));
   }
@@ -3115,11 +3115,11 @@ const getAvailableValidationActions = (selectedActionTypes: string[], currentAct
       ...opt,
       disabled: !["auto_correct_value", "add_warning_note", "trigger_notification"].includes(opt.value),
       disabledReason: opt.value === "reject_return_vendor"
-        ? "Cannot reject an invoice already flagged for review"
+        ? "Cannot reject a document already flagged for review"
         : opt.value === "block_processing"
-          ? "Cannot block an invoice already flagged for review"
+          ? "Cannot block a document already flagged for review"
           : opt.value === "flag_for_review"
-            ? "Invoice is already flagged for review"
+            ? "Document is already flagged for review"
             : undefined
     }));
   }
@@ -3130,9 +3130,9 @@ const getAvailableValidationActions = (selectedActionTypes: string[], currentAct
       ...opt,
       disabled: !["flag_for_review", "add_warning_note", "trigger_notification"].includes(opt.value),
       disabledReason: opt.value === "reject_return_vendor"
-        ? "Cannot reject an invoice that is being auto-corrected"
+        ? "Cannot reject a document that is being auto-corrected"
         : opt.value === "block_processing"
-          ? "Cannot block an invoice that is being auto-corrected"
+          ? "Cannot block a document that is being auto-corrected"
           : opt.value === "auto_correct_value"
             ? "Auto-correct is already configured"
             : undefined
@@ -3255,8 +3255,8 @@ const mockAuditHistory: AuditLogEntry[] = [
     action: "updated",
     timestamp: new Date(Date.now() - 3 * 24 * 60 * 60000).toISOString(),
     field: "Description",
-    oldValue: "Auto approve small invoices",
-    newValue: "Automatically approve invoices under $500 from verified vendors with matching PO numbers.",
+    oldValue: "Auto approve small documents",
+    newValue: "Automatically approve documents under $500 from verified vendors with matching PO numbers.",
     description: "Updated Description"
   },
   {
@@ -3274,7 +3274,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "1",
     name: "Auto-Approve Small Purchases",
-    description: "Automatically approve invoices under $500 from verified vendors with matching PO numbers.",
+    description: "Automatically approve documents under $500 from verified vendors with matching PO numbers.",
     ruleType: "auto_approval",
     conditionGroups: {
       id: "root",
@@ -3290,7 +3290,7 @@ const initialRules: BusinessRule[] = [
     aiGenerated: true,
     createdAt: "2024-01-15",
     priority: 10,
-    conditionSummary: "Invoice Amount < $500 AND Supplier Type = Verified",
+    conditionSummary: "Document Amount < $500 AND Supplier Type = Verified",
     stopProcessing: true,
     metricsCount: 340,
     lastTriggeredAt: new Date(Date.now() - 2 * 60000).toISOString(),
@@ -3310,7 +3310,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "2",
     name: "Route High-Value Invoices",
-    description: "Send invoices over $10,000 to CFO for additional approval regardless of other criteria.",
+    description: "Send documents over $10,000 to CFO for additional approval regardless of other criteria.",
     ruleType: "routing",
     conditionGroups: {
       id: "root",
@@ -3328,7 +3328,7 @@ const initialRules: BusinessRule[] = [
     priority: 5,
     routingType: "sequential",
     approvalStrategy: "custom",
-    conditionSummary: "Invoice Amount > $10,000",
+    conditionSummary: "Document Amount > $10,000",
     stopProcessing: true,
     metricsCount: 273,
     lastTriggeredAt: new Date(Date.now() - 45 * 60000).toISOString(),
@@ -3343,7 +3343,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "3",
     name: "GL Code Assignment for IT Services",
-    description: "Automatically assign GL code 6500 to all invoices from IT service vendors.",
+    description: "Automatically assign GL code 6500 to all documents from IT service vendors.",
     ruleType: "coding_allocation",
     conditionGroups: {
       id: "root",
@@ -3372,7 +3372,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "4",
     name: "Flag Price Variances",
-    description: "Create exception for invoices with >10% price variance from PO line items.",
+    description: "Create exception for documents with >10% price variance from PO line items.",
     ruleType: "exception",
     conditionGroups: {
       id: "root",
@@ -3393,7 +3393,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "5",
     name: "Line Total Mismatch Check",
-    description: "Flag invoices where line item totals don't match the header total amount.",
+    description: "Flag documents where line item totals don't match the header total amount.",
     ruleType: "validation",
     conditionGroups: {
       id: "root",
@@ -3452,7 +3452,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "7",
     name: "Auto-Approve Utility Bills",
-    description: "Automatically approve recurring utility invoices from pre-approved vendors.",
+    description: "Automatically approve recurring utility documents from pre-approved vendors.",
     ruleType: "auto_approval",
     conditionGroups: {
       id: "root",
@@ -3486,7 +3486,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "8",
     name: "Route International Payments",
-    description: "Route all international supplier invoices to Treasury for currency and compliance review.",
+    description: "Route all international supplier documents to Treasury for currency and compliance review.",
     ruleType: "routing",
     conditionGroups: {
       id: "root",
@@ -3546,7 +3546,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "10",
     name: "Validate Invoice Date Age",
-    description: "Flag invoices with dates more than 90 days in the past for review.",
+    description: "Flag documents with dates more than 90 days in the past for review.",
     ruleType: "validation",
     conditionGroups: {
       id: "root",
@@ -3559,7 +3559,7 @@ const initialRules: BusinessRule[] = [
     aiGenerated: false,
     createdAt: "2024-01-28",
     priority: 35,
-    conditionSummary: "Invoice Date > 90 days old",
+    conditionSummary: "Document Date > 90 days old",
     stopProcessing: false,
     metricsCount: 45,
     scope: { type: "global", companyCodes: [], erpSystems: [] },
@@ -3573,7 +3573,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "11",
     name: "Match Service Contracts",
-    description: "Match service invoices against active contract terms and rates.",
+    description: "Match service documents against active contract terms and rates.",
     ruleType: "matching",
     conditionGroups: {
       id: "root",
@@ -3605,7 +3605,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "12",
     name: "Rush Payment Routing",
-    description: "Route invoices with due dates within 3 days to Payments team for same-day processing.",
+    description: "Route documents with due dates within 3 days to Payments team for same-day processing.",
     ruleType: "routing",
     conditionGroups: {
       id: "root",
@@ -3633,7 +3633,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "13",
     name: "UK VAT Format Validation",
-    description: "Validate VAT registration number format for all UK supplier invoices.",
+    description: "Validate VAT registration number format for all UK supplier documents.",
     ruleType: "validation",
     conditionGroups: {
       id: "root",
@@ -3661,7 +3661,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "14",
     name: "APAC Compliance Check",
-    description: "Route APAC invoices through regional compliance team for regulatory review.",
+    description: "Route APAC documents through regional compliance team for regulatory review.",
     ruleType: "routing",
     conditionGroups: {
       id: "root",
@@ -3724,7 +3724,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "16",
     name: "NetSuite Auto-Posting",
-    description: "Automatically post approved invoices to NetSuite with matched purchase orders.",
+    description: "Automatically post approved documents to NetSuite with matched purchase orders.",
     ruleType: "auto_approval",
     conditionGroups: {
       id: "root",
@@ -3758,7 +3758,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "sys-1",
     name: "Standard Price Variance",
-    description: "Route invoices with price variance to the Buyer who negotiated the PO price.",
+    description: "Route documents with price variance to the Buyer who negotiated the PO price.",
     ruleType: "exception",
     conditionGroups: {
       id: "root",
@@ -3780,7 +3780,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "sys-2",
     name: "Quantity Mismatch",
-    description: "Route invoices with quantity variance to the Receiver/Warehouse for verification.",
+    description: "Route documents with quantity variance to the Receiver/Warehouse for verification.",
     ruleType: "exception",
     conditionGroups: {
       id: "root",
@@ -3802,7 +3802,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "sys-3",
     name: "Missing PO Number",
-    description: "Route invoices without PO reference to the Requester via name matching.",
+    description: "Route documents without PO reference to the Requester via name matching.",
     ruleType: "exception",
     conditionGroups: {
       id: "root",
@@ -3824,7 +3824,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "sys-4",
     name: "Tax Mismatch",
-    description: "Route invoices with tax variance exceeding tolerance to AP Specialist for compliance review.",
+    description: "Route documents with tax variance exceeding tolerance to AP Specialist for compliance review.",
     ruleType: "exception",
     conditionGroups: {
       id: "root",
@@ -3846,7 +3846,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "sys-5",
     name: "Suspected Duplicate",
-    description: "Route suspected duplicate invoices to AP Manager for fraud review and senior approval.",
+    description: "Route suspected duplicate documents to AP Manager for fraud review and senior approval.",
     ruleType: "exception",
     conditionGroups: {
       id: "root",
@@ -4261,7 +4261,7 @@ function SortableRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRu
         <div className="text-sm space-y-0.5">
           <div>
             <span className="font-medium">{rule.metricsCount || 0}</span>
-            <span className="text-muted-foreground ml-1">invoices</span>
+            <span className="text-muted-foreground ml-1">documents</span>
           </div>
           <div className="text-xs text-muted-foreground">
             Last run: {getRelativeTime(rule.lastTriggeredAt)}
@@ -4497,7 +4497,7 @@ function StaticRow({ rule, rowIndex, isSelected, onToggleSelection, onToggleRule
         <div className="text-sm space-y-0.5">
           <div>
             <span className="font-medium">{rule.metricsCount || 0}</span>
-            <span className="text-muted-foreground ml-1">invoices</span>
+            <span className="text-muted-foreground ml-1">documents</span>
           </div>
           <div className="text-xs text-muted-foreground">
             Last run: {getRelativeTime(rule.lastTriggeredAt)}
@@ -5414,7 +5414,7 @@ export default function BusinessRules() {
           groups: []
         };
         generatedActions = [{ id: "1", type: "approve", value: "auto" }];
-        responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Invoice amount is less than $1,000\n- Vendor is verified\n\n**Action:** Auto-Approve & Post\n\nYou can adjust the threshold or add more conditions.";
+        responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Document amount is less than $1,000\n- Vendor is verified\n\n**Action:** Auto-Approve & Post\n\nYou can adjust the threshold or add more conditions.";
       } else if (isRoutingRule || selectedType === "routing") {
         generatedName = "Route High-Value Invoices";
         generatedConditionGroups = {
@@ -5425,7 +5425,7 @@ export default function BusinessRules() {
         };
         generatedActions = [{ id: "1", type: "route", value: "", roleType: "specific_user" as RoleType, roleValue: "John Smith (CFO)" }];
         setRoutingType("sequential");
-        responseMessage = "I've created a routing rule:\n\n**Condition:** Invoice amount exceeds $10,000\n\n**Action:** Route to CFO for approval\n\nWant me to adjust the amount threshold?";
+        responseMessage = "I've created a routing rule:\n\n**Condition:** Document amount exceeds $10,000\n\n**Action:** Route to CFO for approval\n\nWant me to adjust the amount threshold?";
       } else if (isExceptionRule || selectedType === "exception") {
         generatedName = "Flag Suspicious Invoices";
         generatedConditionGroups = {
@@ -5435,7 +5435,7 @@ export default function BusinessRules() {
           groups: []
         };
         generatedActions = [{ id: "1", type: "create_exception", value: "Review required" }];
-        responseMessage = "I've created an exception rule:\n\n**Condition:** Invoice amount exceeds $5,000\n\n**Action:** Create exception for manual review\n\nWould you like to modify the conditions?";
+        responseMessage = "I've created an exception rule:\n\n**Condition:** Document amount exceeds $5,000\n\n**Action:** Create exception for manual review\n\nWould you like to modify the conditions?";
       } else {
         generatedName = "Custom Business Rule";
         generatedConditionGroups = {
@@ -6258,7 +6258,7 @@ export default function BusinessRules() {
               </div>
             </TooltipTrigger>
             <TooltipContent side="bottom" className="max-w-xs">
-              <p className="text-xs">Adjusts the performance metrics displayed on each rule (e.g., Invoices Processed). This does not hide rules from the list.</p>
+              <p className="text-xs">Adjusts the performance metrics displayed on each rule (e.g., Documents Processed). This does not hide rules from the list.</p>
             </TooltipContent>
           </Tooltip>
         </div>
@@ -6511,7 +6511,7 @@ export default function BusinessRules() {
                     <div className="text-center text-muted-foreground py-8">
                       <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
                       <p className="text-sm">Start by describing your rule...</p>
-                      <p className="text-xs mt-1">Example: "Auto-approve all invoices under $500 from verified vendors"</p>
+                      <p className="text-xs mt-1">Example: "Auto-approve all documents under $500 from verified vendors"</p>
                     </div>
                   )}
                   {aiMessages.map((msg, i) => (
@@ -6612,7 +6612,7 @@ export default function BusinessRules() {
                   {/* Scope metrics on top of the audit history */}
                   <div className="grid grid-cols-2 gap-4">
                     <div className="p-3 bg-muted/50 rounded-md">
-                      <p className="text-xs text-muted-foreground">Invoices Processed</p>
+                      <p className="text-xs text-muted-foreground">Documents Processed</p>
                       <p className="text-lg font-semibold" data-testid="text-edit-invoices-processed">{editingRuleOriginal.metricsCount || 0}</p>
                     </div>
                     <div className="p-3 bg-muted/50 rounded-md">
@@ -6900,19 +6900,19 @@ export default function BusinessRules() {
                       <SelectContent>
                         <SelectItem value="non_po">
                           <div className="flex flex-col items-start">
-                            <span className="font-medium">Non-PO Invoices Only</span>
+                            <span className="font-medium">Non-PO Documents Only</span>
                             <span className="text-xs text-muted-foreground">Default. Runs only if no PO is matched.</span>
                           </div>
                         </SelectItem>
                         <SelectItem value="po_only">
                           <div className="flex flex-col items-start">
-                            <span className="font-medium">PO Invoices Only (Post-Match Split)</span>
+                            <span className="font-medium">PO Documents Only (Post-Match Split)</span>
                             <span className="text-xs text-muted-foreground">Runs only if a PO is matched. Splits postings without breaking PO link.</span>
                           </div>
                         </SelectItem>
                         <SelectItem value="all">
                           <div className="flex flex-col items-start">
-                            <span className="font-medium">All Invoices</span>
+                            <span className="font-medium">All Documents</span>
                             <span className="text-xs text-muted-foreground">Runs on everything regardless of PO match status.</span>
                           </div>
                         </SelectItem>
@@ -7110,12 +7110,12 @@ export default function BusinessRules() {
                                                 textValue={opt.label}
                                                 disabled={isDisabledByNonPo}
                                                 className={isDisabledByNonPo ? "opacity-50 cursor-not-allowed" : ""}
-                                                title={isDisabledByNonPo ? "Matching Status is only applicable to PO Invoices." : undefined}
+                                                title={isDisabledByNonPo ? "Matching Status is only applicable to PO Documents." : undefined}
                                               >
                                                 <span className="flex items-center gap-1">
                                                   {opt.label}
                                                   {isDisabledByNonPo && (
-                                                    <span className="text-xs text-muted-foreground italic">(PO Invoices only)</span>
+                                                    <span className="text-xs text-muted-foreground italic">(PO Documents only)</span>
                                                   )}
                                                 </span>
                                               </SelectItem>
@@ -7587,7 +7587,7 @@ export default function BusinessRules() {
                                         </SelectTrigger>
                                         <SelectContent>
                                           {[
-                                            { value: "invoice_date", label: "Invoice Date" },
+                                            { value: "invoice_date", label: "Document Date" },
                                             { value: "due_date", label: "Due Date" },
                                             { value: "received_date", label: "Received Date" }
                                           ]
@@ -8112,7 +8112,7 @@ export default function BusinessRules() {
                                   {card}
                                 </TooltipTrigger>
                                 <TooltipContent side="top" className="max-w-xs">
-                                  <p className="text-sm">Splits invoice lines into separate approval groups based on coding (Cost Center, Project, etc.), then merges for final sign-off.</p>
+                                  <p className="text-sm">Splits document lines into separate approval groups based on coding (Cost Center, Project, etc.), then merges for final sign-off.</p>
                                 </TooltipContent>
                               </Tooltip>
                             ) : card;
@@ -8133,7 +8133,7 @@ export default function BusinessRules() {
                               </div>
                               <div>
                                 <CardTitle className="text-sm">Split Strategy (Line Level)</CardTitle>
-                                <CardDescription className="text-xs">Define how invoice lines are grouped and routed</CardDescription>
+                                <CardDescription className="text-xs">Define how document lines are grouped and routed</CardDescription>
                               </div>
                             </div>
                           </CardHeader>
@@ -8274,7 +8274,7 @@ export default function BusinessRules() {
                                     <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                                   </TooltipTrigger>
                                   <TooltipContent side="top" className="max-w-xs">
-                                    <p className="text-sm">Determines who approves invoice charges that are not assigned to specific lines (e.g., Shipping fees).</p>
+                                    <p className="text-sm">Determines who approves document charges that are not assigned to specific lines (e.g., Shipping fees).</p>
                                   </TooltipContent>
                                 </Tooltip>
                               </div>
@@ -8368,7 +8368,7 @@ export default function BusinessRules() {
                                     <CheckCheck className="h-4 w-4 text-green-600" />
                                     Complete Workflow
                                   </Label>
-                                  <p className="text-xs text-muted-foreground">No further approval steps. Invoice proceeds to posting.</p>
+                                  <p className="text-xs text-muted-foreground">No further approval steps. Document proceeds to posting.</p>
                                 </div>
                               </div>
                               <div className="flex items-start space-x-3">
@@ -8378,7 +8378,7 @@ export default function BusinessRules() {
                                     <Shield className="h-4 w-4 text-blue-600" />
                                     Requires Final Sign-off
                                   </Label>
-                                  <p className="text-xs text-muted-foreground">Trigger a final sign-off at the invoice header level (e.g., CFO approval based on Total Amount).</p>
+                                  <p className="text-xs text-muted-foreground">Trigger a final sign-off at the document header level (e.g., CFO approval based on Total Amount).</p>
                                 </div>
                               </div>
                             </RadioGroup>
@@ -8588,7 +8588,7 @@ export default function BusinessRules() {
                                   Financial Authority Limits will be applied
                                 </p>
                                 <p className="text-xs text-blue-700 dark:text-blue-300">
-                                  Invoices will route sequentially up the approval chain based on amount thresholds defined in Global Settings. No manual approver configuration needed.
+                                  Documents will route sequentially up the approval chain based on amount thresholds defined in Global Settings. No manual approver configuration needed.
                                 </p>
                                 <div className="mt-3 p-3 bg-white dark:bg-blue-950/40 rounded-md border border-blue-200 dark:border-blue-700">
                                   <p className="text-xs text-muted-foreground mb-2">Preview of Authority Limits:</p>
@@ -8783,10 +8783,10 @@ export default function BusinessRules() {
                         <AlertTriangle className="h-4 w-4 text-orange-600 dark:text-orange-400 shrink-0" />
                         <div className="flex-1">
                           <p className="text-sm font-medium text-orange-700 dark:text-orange-300" data-testid="text-scope-header-level">
-                            Applying to <strong>all invoice lines</strong>
+                            Applying to <strong>all document lines</strong>
                           </p>
                           <p className="text-xs text-orange-600 dark:text-orange-400 mt-0.5">
-                            This rule matches the Invoice Header, so the action will overwrite the coding for EVERY line on the invoice.
+                            This rule matches the Document Header, so the action will overwrite the coding for EVERY line on the document.
                           </p>
                         </div>
                       </div>
@@ -9034,7 +9034,7 @@ export default function BusinessRules() {
                                 <div className="flex items-center gap-2 p-2 rounded bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
                                   <Hand className="h-4 w-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
                                   <p className="text-xs text-orange-700 dark:text-orange-300">
-                                    <span className="font-semibold">Status Impact:</span> Invoice will be moved to <span className="font-semibold">'On Hold'</span>. No further processing or payment will occur.
+                                    <span className="font-semibold">Status Impact:</span> Document will be moved to <span className="font-semibold">'On Hold'</span>. No further processing or payment will occur.
                                   </p>
                                 </div>
                               )}
@@ -9175,7 +9175,7 @@ export default function BusinessRules() {
                                   <div className="flex items-center gap-2 p-2.5 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                                     <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                                     <p className="text-xs text-blue-700 dark:text-blue-300">
-                                      <span className="font-semibold">Status Impact:</span> Invoice will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
+                                      <span className="font-semibold">Status Impact:</span> Document will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
                                     </p>
                                   </div>
                                 </div>
@@ -9209,14 +9209,14 @@ export default function BusinessRules() {
                                     <Badge variant="outline" className="text-xs text-destructive border-destructive">Required</Badge>
                                   </div>
                                   <Textarea
-                                    placeholder="e.g., Invoice rejected due to price variance > 10% vs PO."
+                                    placeholder="e.g., Document rejected due to price variance > 10% vs PO."
                                     value={action.value || ""}
                                     onChange={(e) => updateAction(action.id, "value", e.target.value)}
                                     className={`min-h-[80px] resize-none ${!action.value ? 'border-destructive' : ''}`}
                                     data-testid={`textarea-rejection-reason-${action.id}`}
                                   />
                                   <p className="text-xs text-muted-foreground">
-                                    This message will be auto-emailed to the vendor explaining why the invoice was rejected.
+                                    This message will be auto-emailed to the vendor explaining why the document was rejected.
                                   </p>
                                 </div>
                               )}
@@ -9311,7 +9311,7 @@ export default function BusinessRules() {
                                   
                                   <div className="flex items-start gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded text-xs text-blue-700 dark:text-blue-300">
                                     <Mail className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                                    <span>An automated email will be sent to the supplier requesting a credit note. The supplier's response will be tracked in the invoice timeline.</span>
+                                    <span>An automated email will be sent to the supplier requesting a credit note. The supplier's response will be tracked in the document timeline.</span>
                                   </div>
                                 </div>
                               )}
@@ -9330,7 +9330,7 @@ export default function BusinessRules() {
                                     data-testid={`input-approval-note-${action.id}`}
                                   />
                                   <p className="text-xs text-muted-foreground">
-                                    This note will be written to the Invoice History for audit purposes.
+                                    This note will be written to the Document History for audit purposes.
                                   </p>
                                 </div>
                               )}
@@ -9496,7 +9496,7 @@ export default function BusinessRules() {
                                     <div>
                                       <p className="text-sm font-medium text-orange-800 dark:text-orange-300">Status Impact</p>
                                       <p className="text-xs text-orange-700 dark:text-orange-400 mt-0.5">
-                                        Invoice will be moved to <span className="font-semibold">"On Hold"</span>. No further processing or payment will occur.
+                                        Document will be moved to <span className="font-semibold">"On Hold"</span>. No further processing or payment will occur.
                                       </p>
                                     </div>
                                   </div>
@@ -9561,7 +9561,7 @@ export default function BusinessRules() {
                                     <div>
                                       <p className="text-sm font-medium text-red-800 dark:text-red-300">Status Impact</p>
                                       <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">
-                                        Invoice will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
+                                        Document will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
                                       </p>
                                     </div>
                                   </div>
@@ -9583,7 +9583,7 @@ export default function BusinessRules() {
                                   <div className="flex items-center gap-2 p-2 rounded bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
                                     <Info className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                                     <p className="text-xs text-amber-700 dark:text-amber-300">
-                                      This note will be added to the invoice header and visible to all processors.
+                                      This note will be added to the document header and visible to all processors.
                                     </p>
                                   </div>
                                 </div>
@@ -9636,7 +9636,7 @@ export default function BusinessRules() {
                                         missing_po_reference: "Missing PO Reference",
                                         suspected_duplicate: "Suspected Duplicate",
                                         date_error: "Date Out of Range",
-                                        invalid_invoice_format: "Invalid Invoice Format",
+                                        invalid_invoice_format: "Invalid Document Format",
                                         invalid_tax_id: "Invalid / Missing Tax ID",
                                         closed_po: "Closed / Invalid PO",
                                         missing_grn: "Missing Goods Receipt",
@@ -9715,7 +9715,7 @@ export default function BusinessRules() {
                                                 </TooltipProvider>
                                               </div>
                                               <p className="text-xs text-muted-foreground">
-                                                Explicitly set the exception reason shown on the invoice and in the Resolution Center.
+                                                Explicitly set the exception reason shown on the document and in the Resolution Center.
                                               </p>
                                               {subStatusMode === "custom" && (
                                                 <Select
@@ -9729,7 +9729,7 @@ export default function BusinessRules() {
                                                     <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
                                                     <SelectItem value="suspected_duplicate">Suspected Duplicate</SelectItem>
                                                     <SelectItem value="date_error">Date Out of Range</SelectItem>
-                                                    <SelectItem value="invalid_invoice_format">Invalid Invoice Format</SelectItem>
+                                                    <SelectItem value="invalid_invoice_format">Invalid Document Format</SelectItem>
                                                     <SelectItem value="invalid_tax_id">Invalid / Missing Tax ID</SelectItem>
                                                     <SelectItem value="closed_po">Closed / Invalid PO</SelectItem>
                                                     <SelectItem value="missing_grn">Missing Goods Receipt</SelectItem>
@@ -9754,7 +9754,7 @@ export default function BusinessRules() {
                                     <div>
                                       <p className="text-sm font-medium text-blue-800 dark:text-blue-300">Status Impact</p>
                                       <p className="text-xs text-blue-700 dark:text-blue-400 mt-0.5">
-                                        Invoice will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
+                                        Document will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
                                       </p>
                                     </div>
                                   </div>
@@ -9772,7 +9772,7 @@ export default function BusinessRules() {
                                   <div className="flex items-center gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                                     <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                                     <p className="text-xs text-blue-700 dark:text-blue-300">
-                                      Notification will be sent without stopping invoice processing.
+                                      Notification will be sent without stopping document processing.
                                     </p>
                                   </div>
                                 </div>
@@ -9802,7 +9802,7 @@ export default function BusinessRules() {
                                             <SelectItem value="currency">Currency</SelectItem>
                                             <SelectItem value="tax_code">Tax Code</SelectItem>
                                             <SelectItem value="payment_terms">Payment Terms</SelectItem>
-                                            <SelectItem value="invoice_date">Invoice Date</SelectItem>
+                                            <SelectItem value="invoice_date">Document Date</SelectItem>
                                           </SelectContent>
                                         </Select>
                                       </div>
@@ -9903,7 +9903,7 @@ export default function BusinessRules() {
                                       Block Reason Message <span className="text-red-500">*</span>
                                     </Label>
                                     <textarea
-                                      placeholder="Enter the reason for blocking this invoice (visible to AP team)..."
+                                      placeholder="Enter the reason for blocking this document (visible to AP team)..."
                                       value={action.value || ""}
                                       onChange={(e) => updateAction(action.id, "value", e.target.value)}
                                       className="w-full min-h-[80px] px-3 py-2 text-sm border rounded-md bg-background resize-y focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
@@ -10020,7 +10020,7 @@ export default function BusinessRules() {
                                   <div className="flex items-start gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                                     <Info className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
                                     <p className="text-xs text-blue-700 dark:text-blue-300">
-                                      This user/role will receive a task to correct the data before the invoice enters the approval workflow.
+                                      This user/role will receive a task to correct the data before the document enters the approval workflow.
                                     </p>
                                   </div>
                                 </div>
@@ -10125,7 +10125,7 @@ export default function BusinessRules() {
                                           <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                                         </TooltipTrigger>
                                         <TooltipContent className="max-w-xs">
-                                          <p className="text-xs">Pay invoices that match partial Goods Receipts, even if the PO is not fully fulfilled</p>
+                                          <p className="text-xs">Pay documents that match partial Goods Receipts, even if the PO is not fully fulfilled</p>
                                         </TooltipContent>
                                       </Tooltip>
                                     </div>
@@ -10160,7 +10160,7 @@ export default function BusinessRules() {
                                       />
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                      Automatically hold invoices if Goods Receipt is expected soon based on PO delivery date
+                                      Automatically hold documents if Goods Receipt is expected soon based on PO delivery date
                                     </p>
                                     
                                     {matchingConfig.smartWait.enabled && (
@@ -10225,7 +10225,7 @@ export default function BusinessRules() {
                                         <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                                       </TooltipTrigger>
                                       <TooltipContent className="max-w-xs">
-                                        <p className="text-xs">Automatically converts between units (e.g., EA ↔ DZ, KG ↔ LB) using AI when PO and invoice units differ</p>
+                                        <p className="text-xs">Automatically converts between units (e.g., EA ↔ DZ, KG ↔ LB) using AI when PO and document units differ</p>
                                       </TooltipContent>
                                     </Tooltip>
                                   </div>
@@ -10699,7 +10699,7 @@ export default function BusinessRules() {
                                 data-testid={`input-approval-note-${action.id}`}
                               />
                               <p className="text-xs text-muted-foreground">
-                                This note will be written to the Invoice History for audit purposes.
+                                This note will be written to the Document History for audit purposes.
                               </p>
                             </div>
                           )}
@@ -10726,7 +10726,7 @@ export default function BusinessRules() {
                                           <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
                                         </TooltipTrigger>
                                         <TooltipContent side="right" align="start" sideOffset={8} className="max-w-xs z-[100]">
-                                          <p className="text-sm">Invoices above this amount will NOT auto-approve, even if conditions are met.</p>
+                                          <p className="text-sm">Documents above this amount will NOT auto-approve, even if conditions are met.</p>
                                         </TooltipContent>
                                       </Tooltip>
                                       <div className="relative flex-1 max-w-[200px]">
@@ -10757,7 +10757,7 @@ export default function BusinessRules() {
                                         </Tooltip>
                                       )}
                                     </div>
-                                    <p className="text-xs text-muted-foreground">% of invoices to flag for manual review to ensure compliance.</p>
+                                    <p className="text-xs text-muted-foreground">% of documents to flag for manual review to ensure compliance.</p>
                                     <div className="flex items-center gap-4">
                                       <Slider
                                         value={[touchlessConfig.auditSamplingRate]}
@@ -11109,7 +11109,7 @@ export default function BusinessRules() {
                                 <div className="flex items-center gap-2 p-2 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800" data-testid="banner-fixed-amount-warning">
                                   <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
                                   <p className="text-xs text-amber-700 dark:text-amber-300">
-                                    Ensure fixed amounts match the expected invoice total. Fixed splits only work correctly when the sum equals the actual invoice amount.
+                                    Ensure fixed amounts match the expected document total. Fixed splits only work correctly when the sum equals the actual document amount.
                                   </p>
                                 </div>
                               )}
@@ -11170,7 +11170,7 @@ export default function BusinessRules() {
                       <History className="h-4 w-4" />
                       <span className="text-sm">
                         <span className="font-medium">Test Result:</span> This rule would have triggered on{" "}
-                        <span className="font-bold">{testResult.matchCount} invoices</span> in the last 30 days.
+                        <span className="font-bold">{testResult.matchCount} documents</span> in the last 30 days.
                       </span>
                     </div>
                     {testResult.sampleInvoices.length > 0 && (
@@ -11344,7 +11344,7 @@ export default function BusinessRules() {
                               <span className="text-sm font-medium">Apply Financial Policy (DoA)</span>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              Invoices will be routed based on Financial Authority Limits defined in Global Settings.
+                              Documents will be routed based on Financial Authority Limits defined in Global Settings.
                             </p>
                           </div>
                         ) : (
@@ -11570,7 +11570,7 @@ export default function BusinessRules() {
                                 <div>
                                   <p className="text-sm font-medium text-red-800 dark:text-red-300">Status Impact</p>
                                   <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">
-                                    Invoice will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
+                                    Document will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
                                   </p>
                                 </div>
                               </div>
@@ -11583,7 +11583,7 @@ export default function BusinessRules() {
                     {testResult.matchCount !== null && (
                       <div className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 p-2 rounded">
                         <FlaskConical className="h-4 w-4" />
-                        <span>Would trigger on <strong>{testResult.matchCount}</strong> invoices (last 30 days)</span>
+                        <span>Would trigger on <strong>{testResult.matchCount}</strong> documents (last 30 days)</span>
                       </div>
                     )}
                   </CardContent>
@@ -12309,7 +12309,7 @@ export default function BusinessRules() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {selectedRules.size} Rule{selectedRules.size > 1 ? 's' : ''}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. The selected rules will be permanently deleted and will no longer process invoices.
+              This action cannot be undone. The selected rules will be permanently deleted and will no longer process documents.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -12357,7 +12357,7 @@ export default function BusinessRules() {
             <AlertDialogTitle>Delete Rule?</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{ruleToDelete?.name}"? This action cannot be undone. 
-              The rule will be permanently removed and will no longer process invoices.
+              The rule will be permanently removed and will no longer process documents.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -12783,7 +12783,7 @@ export default function BusinessRules() {
                                   <div className="flex items-center gap-2 p-2 rounded bg-orange-50 dark:bg-orange-950/30 border border-orange-200 dark:border-orange-800">
                                     <Hand className="h-4 w-4 text-orange-600 dark:text-orange-400 flex-shrink-0" />
                                     <p className="text-xs text-orange-700 dark:text-orange-300">
-                                      <span className="font-semibold">Status Impact:</span> Invoice will be moved to <span className="font-semibold">'On Hold'</span>. No further processing or payment will occur.
+                                      <span className="font-semibold">Status Impact:</span> Document will be moved to <span className="font-semibold">'On Hold'</span>. No further processing or payment will occur.
                                     </p>
                                   </div>
                                 </div>
@@ -12867,7 +12867,7 @@ export default function BusinessRules() {
                                   <div className="flex items-center gap-2 p-2 rounded bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                                     <Eye className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />
                                     <p className="text-xs text-blue-700 dark:text-blue-300">
-                                      <span className="font-semibold">Status Impact:</span> Invoice will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
+                                      <span className="font-semibold">Status Impact:</span> Document will be moved to <span className="font-semibold">"Needs Review"</span>. It will be routed to the Resolution Center.
                                     </p>
                                   </div>
                                 </div>
@@ -13088,9 +13088,9 @@ export default function BusinessRules() {
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value="non_po">Non-PO Invoices Only</SelectItem>
-                                  <SelectItem value="po_only">PO Invoices Only</SelectItem>
-                                  <SelectItem value="all">All Invoices</SelectItem>
+                                  <SelectItem value="non_po">Non-PO Documents Only</SelectItem>
+                                  <SelectItem value="po_only">PO Documents Only</SelectItem>
+                                  <SelectItem value="all">All Documents</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
@@ -13303,7 +13303,7 @@ export default function BusinessRules() {
                     {drawerMode === "view" && (
                       <div className="grid grid-cols-2 gap-4">
                         <div className="p-3 bg-muted/50 rounded-md">
-                          <p className="text-xs text-muted-foreground">Invoices Processed</p>
+                          <p className="text-xs text-muted-foreground">Documents Processed</p>
                           <p className="text-lg font-semibold">{selectedRule.metricsCount || 0}</p>
                         </div>
                         <div className="p-3 bg-muted/50 rounded-md">

@@ -156,7 +156,7 @@ interface ExportColumn {
 }
 
 const DEFAULT_EXPORT_COLUMNS: ExportColumn[] = [
-  { key: "invoiceNumber", label: "Invoice #", checked: true },
+  { key: "invoiceNumber", label: "Document #", checked: true },
   { key: "poNumber", label: "PO #", checked: true },
   { key: "docType", label: "Doc Type", checked: true },
   { key: "vendor", label: "Supplier", checked: true },
@@ -366,7 +366,7 @@ const COMPANY_CODE_NAMES: Record<string, string> = {
 };
 
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
-  invoiceNumber: { label: "Invoice #", type: "text" },
+  invoiceNumber: { label: "Document #", type: "text" },
   vendor: { label: "Supplier", type: "text" },
   date: { label: "Date", type: "text" },
   dueDate: { label: "Due Date", type: "text" },
@@ -382,7 +382,7 @@ const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "
 };
 
 const STATUS_TABS = [
-  { id: "all", label: "All Invoices", filter: (_inv: Invoice) => true },
+  { id: "all", label: "All Documents", filter: (_inv: Invoice) => true },
   { id: "pending", label: "Pending Approval", filter: (inv: Invoice) => inv.status === "Pending Approval" },
   { id: "awaiting_gr", label: "Awaiting GR", filter: (inv: Invoice) => inv.status === "On Hold" && inv.statusContext === "Awaiting GR" },
   { id: "approved", label: "Approved", filter: (inv: Invoice) => inv.status === "Approved" },
@@ -849,7 +849,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             data-testid="header-invoice-number"
           >
-            Invoice #
+            Document #
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (
@@ -1369,7 +1369,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   data-testid={`action-copy-${invoice.id}`}
                 >
                   <Copy className="mr-2 h-4 w-4" />
-                  Copy Invoice #
+                  Copy Document #
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
@@ -1613,8 +1613,8 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     
     if (eligible.length === 0) {
       toast({
-        title: "No eligible invoices",
-        description: `None of the selected invoices are eligible for "${actionLabel}".`,
+        title: "No eligible documents",
+        description: `None of the selected documents are eligible for "${actionLabel}".`,
         variant: "destructive",
       });
       return;
@@ -1669,12 +1669,12 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       if (skipped > 0) {
         toast({
           title: successMessage || `${actionLabel} completed`,
-          description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}. ${skipped} invoice${skipped > 1 ? 's were' : ' was'} skipped (status incompatible).`,
+          description: `Action performed on ${eligible.length} document${eligible.length > 1 ? 's' : ''}. ${skipped} document${skipped > 1 ? 's were' : ' was'} skipped (status incompatible).`,
         });
       } else {
         toast({
           title: successMessage || `${actionLabel} completed`,
-          description: `Action performed on ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
+          description: `Action performed on ${eligible.length} document${eligible.length > 1 ? 's' : ''}.`,
         });
       }
       
@@ -1689,7 +1689,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
   const handleReassignSubmit = () => {
     const assignee = MOCK_ASSIGNEES.find(a => a.id === bulkReassignTo);
-    executeBulkAction("reassign", `Invoices reassigned to ${assignee?.name || "new assignee"}`);
+    executeBulkAction("reassign", `Documents reassigned to ${assignee?.name || "new assignee"}`);
     setBulkReassignDialogOpen(false);
   };
 
@@ -1705,7 +1705,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
   };
 
   const handleWithdrawSubmit = () => {
-    executeBulkAction("withdraw", "Invoices withdrawn");
+    executeBulkAction("withdraw", "Documents withdrawn");
     setBulkWithdrawDialogOpen(false);
   };
 
@@ -1728,12 +1728,12 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       if (exportIncludeAttachments) {
         toast({
           title: "Export complete",
-          description: `Exported ${eligible.length} invoice${eligible.length > 1 ? 's' : ''} as ${exportFormat === "csv" ? "CSV" : "Excel"}. Attachment ZIP is being prepared separately.`,
+          description: `Exported ${eligible.length} document${eligible.length > 1 ? 's' : ''} as ${exportFormat === "csv" ? "CSV" : "Excel"}. Attachment ZIP is being prepared separately.`,
         });
       } else {
         toast({
           title: "Export complete",
-          description: `Exported ${eligible.length} invoice${eligible.length > 1 ? 's' : ''} as ${exportFormat === "csv" ? "CSV" : "Excel"}.`,
+          description: `Exported ${eligible.length} document${eligible.length > 1 ? 's' : ''} as ${exportFormat === "csv" ? "CSV" : "Excel"}.`,
         });
       }
       setBulkActionLoading(false);
@@ -1748,7 +1748,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
     setTimeout(() => {
       toast({
         title: "Download started",
-        description: `Preparing ${exportAttachmentOption === "all" ? "all attachments" : "primary documents"} for ${eligible.length} invoice${eligible.length > 1 ? 's' : ''}.`,
+        description: `Preparing ${exportAttachmentOption === "all" ? "all attachments" : "primary documents"} for ${eligible.length} document${eligible.length > 1 ? 's' : ''}.`,
       });
       setBulkActionLoading(false);
       setBulkExportDialogOpen(false);
@@ -1768,7 +1768,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       if (emailReportSchedule === "now") {
         toast({
           title: "Report sent",
-          description: `${emailReportFormat === "csv" ? "CSV" : "Excel"} report for ${eligible.length} invoice${eligible.length > 1 ? 's' : ''} sent to ${emailReportAddress}.`,
+          description: `${emailReportFormat === "csv" ? "CSV" : "Excel"} report for ${eligible.length} document${eligible.length > 1 ? 's' : ''} sent to ${emailReportAddress}.`,
         });
       } else {
         toast({
@@ -1977,8 +1977,8 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               />
               <span className="text-sm font-medium">
                 {isAllFilteredSelected 
-                  ? `All ${totalFilteredCount} invoices selected` 
-                  : `${selectedCount} invoice${selectedCount > 1 ? 's' : ''} selected`}
+                  ? `All ${totalFilteredCount} documents selected` 
+                  : `${selectedCount} document${selectedCount > 1 ? 's' : ''} selected`}
               </span>
             </div>
             {showSelectAllPrompt && hasMorePages && !isAllFilteredSelected && (
@@ -1987,7 +1987,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                 onClick={handleSelectAllFiltered}
                 data-testid="button-select-all-filtered"
               >
-                Select all {totalFilteredCount} invoices in filter
+                Select all {totalFilteredCount} documents in filter
               </button>
             )}
           </div>
@@ -2084,7 +2084,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search invoices, suppliers, line items..."
+              placeholder="Search documents, suppliers, line items..."
               value={globalFilter ?? ""}
               onChange={(e) => setGlobalFilter(e.target.value)}
               className="pl-9 pr-8 h-9"
@@ -2113,7 +2113,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               <p className="text-muted-foreground">Type multiple words to narrow results — all terms must match. Use <span className="font-mono bg-muted px-1 rounded">field:value</span> to target a specific field.</p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 text-muted-foreground">
                 <span className="font-mono text-foreground">vendor:office</span><span>Supplier name</span>
-                <span className="font-mono text-foreground">status:exception</span><span>Invoice status</span>
+                <span className="font-mono text-foreground">status:exception</span><span>Document status</span>
                 <span className="font-mono text-foreground">po:PO-2024</span><span>PO number</span>
                 <span className="font-mono text-foreground">line:laptop</span><span>Line description</span>
                 <span className="font-mono text-foreground">gl:6100</span><span>GL account</span>
@@ -2396,7 +2396,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       {Object.keys(rowSelection).length > 0 && (
         <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md">
           <span className="text-sm text-muted-foreground">
-            {Object.keys(rowSelection).length} invoice(s) selected
+            {Object.keys(rowSelection).length} document(s) selected
           </span>
           <Button variant="ghost" size="sm" onClick={() => setRowSelection({})}>
             Clear selection
@@ -2415,7 +2415,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               </Badge>
             )}
             <span className="text-blue-500 dark:text-blue-400 ml-1">
-              ({filteredInvoices.length} of {invoices.length} invoices)
+              ({filteredInvoices.length} of {invoices.length} documents)
             </span>
           </span>
           <Button 
@@ -2466,7 +2466,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No invoices found.
+                  No documents found.
                 </TableCell>
               </TableRow>
             )}
@@ -2477,7 +2477,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <div className="flex items-center gap-4">
           <span>
-            Showing {table.getRowModel().rows.length} of {filteredInvoices.length} invoices
+            Showing {table.getRowModel().rows.length} of {filteredInvoices.length} documents
             {activeFilterRules.length > 0 && ` (filtered from ${invoices.length})`}
           </span>
           <div className="flex items-center gap-2">
@@ -2709,10 +2709,10 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               Send Reminder to Approvers
             </DialogTitle>
             <DialogDescription>
-              Send a reminder notification to approvers for {getEligibleInvoices("remind").length} invoice{getEligibleInvoices("remind").length !== 1 ? 's' : ''}.
+              Send a reminder notification to approvers for {getEligibleInvoices("remind").length} document{getEligibleInvoices("remind").length !== 1 ? 's' : ''}.
               {selectedCount > getEligibleInvoices("remind").length && (
                 <span className="block text-amber-600 mt-1">
-                  {selectedCount - getEligibleInvoices("remind").length} invoice{selectedCount - getEligibleInvoices("remind").length !== 1 ? 's' : ''} will be skipped (not pending).
+                  {selectedCount - getEligibleInvoices("remind").length} document{selectedCount - getEligibleInvoices("remind").length !== 1 ? 's' : ''} will be skipped (not pending).
                 </span>
               )}
             </DialogDescription>
@@ -2746,13 +2746,13 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <UserPlus className="h-5 w-5" />
-              Reassign Invoices
+              Reassign Documents
             </DialogTitle>
             <DialogDescription>
-              Reassign {getEligibleInvoices("reassign").length} invoice{getEligibleInvoices("reassign").length !== 1 ? 's' : ''} to a new assignee.
+              Reassign {getEligibleInvoices("reassign").length} document{getEligibleInvoices("reassign").length !== 1 ? 's' : ''} to a new assignee.
               {selectedCount > getEligibleInvoices("reassign").length && (
                 <span className="block text-amber-600 mt-1">
-                  {selectedCount - getEligibleInvoices("reassign").length} invoice{selectedCount - getEligibleInvoices("reassign").length !== 1 ? 's' : ''} will be skipped (status incompatible).
+                  {selectedCount - getEligibleInvoices("reassign").length} document{selectedCount - getEligibleInvoices("reassign").length !== 1 ? 's' : ''} will be skipped (status incompatible).
                 </span>
               )}
             </DialogDescription>
@@ -2839,10 +2839,10 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MessageSquare className="h-5 w-5" />
-              Add Comment to Invoices
+              Add Comment to Documents
             </DialogTitle>
             <DialogDescription>
-              Add a comment to {getEligibleInvoices("comment").length} invoice{getEligibleInvoices("comment").length !== 1 ? 's' : ''}.
+              Add a comment to {getEligibleInvoices("comment").length} document{getEligibleInvoices("comment").length !== 1 ? 's' : ''}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -2921,13 +2921,13 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <RefreshCw className="h-5 w-5" />
-              Change Invoice Status
+              Change Document Status
             </DialogTitle>
             <DialogDescription>
-              Change the status of {getEligibleInvoices("changeStatus").length} invoice{getEligibleInvoices("changeStatus").length !== 1 ? 's' : ''}.
+              Change the status of {getEligibleInvoices("changeStatus").length} document{getEligibleInvoices("changeStatus").length !== 1 ? 's' : ''}.
               {selectedCount > getEligibleInvoices("changeStatus").length && (
                 <span className="block text-amber-600 mt-1">
-                  {selectedCount - getEligibleInvoices("changeStatus").length} invoice{selectedCount - getEligibleInvoices("changeStatus").length !== 1 ? 's' : ''} will be skipped (status incompatible).
+                  {selectedCount - getEligibleInvoices("changeStatus").length} document{selectedCount - getEligibleInvoices("changeStatus").length !== 1 ? 's' : ''} will be skipped (status incompatible).
                 </span>
               )}
             </DialogDescription>
@@ -2968,13 +2968,13 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-600">
               <Undo2 className="h-5 w-5" />
-              Withdraw Invoices
+              Withdraw Documents
             </DialogTitle>
             <DialogDescription>
-              This will withdraw {getEligibleInvoices("withdraw").length} invoice{getEligibleInvoices("withdraw").length !== 1 ? 's' : ''} from the approval workflow.
+              This will withdraw {getEligibleInvoices("withdraw").length} document{getEligibleInvoices("withdraw").length !== 1 ? 's' : ''} from the approval workflow.
               {selectedCount > getEligibleInvoices("withdraw").length && (
                 <span className="block text-amber-600 mt-1">
-                  {selectedCount - getEligibleInvoices("withdraw").length} invoice{selectedCount - getEligibleInvoices("withdraw").length !== 1 ? 's' : ''} will be skipped (not pending or matched).
+                  {selectedCount - getEligibleInvoices("withdraw").length} document{selectedCount - getEligibleInvoices("withdraw").length !== 1 ? 's' : ''} will be skipped (not pending or matched).
                 </span>
               )}
             </DialogDescription>
@@ -2984,7 +2984,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               <Label htmlFor="withdraw-reason">Reason for withdrawal (optional)</Label>
               <Textarea
                 id="withdraw-reason"
-                placeholder="Enter reason for withdrawing these invoices..."
+                placeholder="Enter reason for withdrawing these documents..."
                 value={bulkWithdrawReason}
                 onChange={(e) => setBulkWithdrawReason(e.target.value)}
                 rows={3}
@@ -2993,7 +2993,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
             </div>
             <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-md p-3">
               <p className="text-sm text-amber-800 dark:text-amber-200">
-                Withdrawn invoices will be removed from the approval queue and returned to draft status.
+                Withdrawn documents will be removed from the approval queue and returned to draft status.
               </p>
             </div>
           </div>
@@ -3002,7 +3002,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleWithdrawSubmit} disabled={bulkActionLoading} data-testid="button-confirm-withdraw">
-              {bulkActionLoading ? "Withdrawing..." : "Withdraw Invoices"}
+              {bulkActionLoading ? "Withdrawing..." : "Withdraw Documents"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3013,10 +3013,10 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2" data-testid="text-export-dialog-title">
               <Download className="h-5 w-5" />
-              Export Invoices
+              Export Documents
             </DialogTitle>
             <DialogDescription>
-              {getEligibleInvoices("export").length} invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''} selected for export.
+              {getEligibleInvoices("export").length} document{getEligibleInvoices("export").length !== 1 ? 's' : ''} selected for export.
             </DialogDescription>
           </DialogHeader>
 
@@ -3099,7 +3099,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
               <div className="bg-muted/50 rounded-md p-3">
                 <p className="text-sm text-muted-foreground" data-testid="text-export-data-summary">
-                  {getEligibleInvoices("export").length} invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''} will be exported with {exportCheckedCount} column{exportCheckedCount !== 1 ? 's' : ''} as {exportFormat === "csv" ? "CSV" : "Excel"}.
+                  {getEligibleInvoices("export").length} document{getEligibleInvoices("export").length !== 1 ? 's' : ''} will be exported with {exportCheckedCount} column{exportCheckedCount !== 1 ? 's' : ''} as {exportFormat === "csv" ? "CSV" : "Excel"}.
                   {exportIncludeAttachments ? " Attachments will be downloaded separately." : ""}
                 </p>
               </div>
@@ -3114,7 +3114,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   {bulkActionLoading ? "Exporting..." : (
                     <>
                       <Download className="h-4 w-4 mr-2" />
-                      Export {getEligibleInvoices("export").length} Invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''}
+                      Export {getEligibleInvoices("export").length} Document{getEligibleInvoices("export").length !== 1 ? 's' : ''}
                     </>
                   )}
                 </Button>
@@ -3133,7 +3133,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                     <RadioGroupItem value="primary" id="attachment-primary" data-testid="radio-attachment-primary" />
                     <div>
                       <div className="font-medium text-sm">Primary documents only</div>
-                      <div className="text-xs text-muted-foreground">Download only the main invoice PDF files</div>
+                      <div className="text-xs text-muted-foreground">Download only the main document PDF files</div>
                     </div>
                   </label>
                   <label className="flex items-center gap-3 p-3 border rounded-md cursor-pointer hover-elevate">
@@ -3148,7 +3148,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
 
               <div className="bg-muted/50 rounded-md p-3">
                 <p className="text-sm text-muted-foreground" data-testid="text-export-attachments-summary">
-                  {exportAttachmentOption === "primary" ? "Primary documents" : "All attachments"} for {getEligibleInvoices("export").length} invoice{getEligibleInvoices("export").length !== 1 ? 's' : ''} will be bundled into a ZIP file.
+                  {exportAttachmentOption === "primary" ? "Primary documents" : "All attachments"} for {getEligibleInvoices("export").length} document{getEligibleInvoices("export").length !== 1 ? 's' : ''} will be bundled into a ZIP file.
                 </p>
               </div>
 
@@ -3228,7 +3228,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
               <div className="bg-muted/50 rounded-md p-3">
                 <p className="text-sm text-muted-foreground" data-testid="text-email-report-summary">
                   {emailReportSchedule === "now"
-                    ? `A one-time ${emailReportFormat === "csv" ? "CSV" : "Excel"} report for ${getEligibleInvoices("export").length} invoice${getEligibleInvoices("export").length !== 1 ? 's' : ''} will be sent${emailReportAddress ? ` to ${emailReportAddress}` : ""}.`
+                    ? `A one-time ${emailReportFormat === "csv" ? "CSV" : "Excel"} report for ${getEligibleInvoices("export").length} document${getEligibleInvoices("export").length !== 1 ? 's' : ''} will be sent${emailReportAddress ? ` to ${emailReportAddress}` : ""}.`
                     : `A ${emailReportSchedule} ${emailReportFormat === "csv" ? "CSV" : "Excel"} report will be sent${emailReportAddress ? ` to ${emailReportAddress}` : ""}.`
                   }
                 </p>
@@ -3296,19 +3296,19 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                 </DialogTitle>
                 <DialogDescription className="text-sm text-muted-foreground" data-testid="text-audit-packets-subtitle">
                   {auditPacketModalInvoices.length === 1
-                    ? "1 invoice selected"
+                    ? "1 document selected"
                     : auditPacketModalInvoices.length <= 10
-                    ? `${auditPacketModalInvoices.length} invoices selected`
+                    ? `${auditPacketModalInvoices.length} documents selected`
                     : auditPacketModalInvoices.length <= 25
-                    ? `${auditPacketModalInvoices.length} invoices selected · May take a moment to generate`
-                    : `${auditPacketModalInvoices.length} invoices selected · See large export note below`}
+                    ? `${auditPacketModalInvoices.length} documents selected · May take a moment to generate`
+                    : `${auditPacketModalInvoices.length} documents selected · See large export note below`}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="space-y-5">
                 {/* Selected invoices preview */}
                 <div>
-                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Selected Invoices</p>
+                  <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Selected Documents</p>
                   <div className="max-h-[160px] overflow-y-auto border rounded-md divide-y" data-testid="audit-packets-invoice-list">
                     {(auditPacketModalInvoices.length > 8
                       ? auditPacketModalInvoices.slice(0, 6)
@@ -3328,7 +3328,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                     ))}
                     {auditPacketModalInvoices.length > 8 && (
                       <div className="px-3 py-2 text-xs text-muted-foreground italic" data-testid="audit-packets-more-row">
-                        + {auditPacketModalInvoices.length - 6} more invoices
+                        + {auditPacketModalInvoices.length - 6} more documents
                       </div>
                     )}
                   </div>
@@ -3339,7 +3339,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   <p className="text-[10px] font-semibold text-[#6B7280] uppercase tracking-[0.05em] mb-2">Include in Each Packet</p>
                   <div className="space-y-2">
                     {([
-                      { key: "originalDoc", label: "Original invoice document (PDF)" },
+                      { key: "originalDoc", label: "Original document (PDF)" },
                       { key: "fieldVersions", label: "All field versions — complete edit history" },
                       { key: "workflowHistory", label: "Workflow history — all status transitions and approvals" },
                       { key: "ruleResults", label: "Rule evaluation results — all phases" },
@@ -3347,7 +3347,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                       { key: "attachments", label: "Attachments" },
                       { key: "exceptionHistory", label: "Exception history" },
                       { key: "lockHistory", label: "Lock history (unchecked by default — reduces file size)" },
-                      { key: "statusTimeline", label: "Status timeline — invoice aging data" },
+                      { key: "statusTimeline", label: "Status timeline — document aging data" },
                     ] as { key: keyof typeof auditPacketsContents; label: string }[]).map(({ key, label }) => (
                       <div key={key} className="flex items-start gap-2">
                         <Checkbox
@@ -3364,7 +3364,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                   <p className="text-xs text-[#6B7280] mt-3 italic">
                     {auditPacketModalInvoices.length === 1
                       ? "Your PDF will be downloaded immediately."
-                      : "Each invoice will have its own separate PDF. They will be delivered as a ZIP file: AuditPackets_[date].zip"}
+                      : "Each document will have its own separate PDF. They will be delivered as a ZIP file: AuditPackets_[date].zip"}
                   </p>
                 </div>
 
@@ -3377,7 +3377,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                         <div className="h-2 w-2 rounded-full bg-[#FA1468]" />
                       </div>
                       <div>
-                        <p className="text-sm">One PDF per invoice{auditPacketModalInvoices.length > 1 ? ", all in a ZIP file" : ""}</p>
+                        <p className="text-sm">One PDF per document{auditPacketModalInvoices.length > 1 ? ", all in a ZIP file" : ""}</p>
                         <p className="text-xs text-[#6B7280]">Filename: AuditPacket_[InvoiceID]_[YYYYMMDD].pdf</p>
                       </div>
                     </div>
@@ -3390,7 +3390,7 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                           </div>
                         </TooltipTrigger>
                         <TooltipContent className="max-w-[240px]">
-                          Merged PDF is only available for single invoice export. Auditors typically need individual packets per invoice.
+                          Merged PDF is only available for single document export. Auditors typically need individual packets per document.
                         </TooltipContent>
                       </Tooltip>
                     )}
@@ -3416,8 +3416,8 @@ export default function InvoiceTable({ invoices, onViewDetails, onApprove, onRej
                       <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
                       <div>
                         <p className="font-medium">Large bulk export — {auditPacketModalInvoices.length} packets selected.</p>
-                        <p className="mt-1">Real-time generation is limited to 25 invoices.</p>
-                        <p className="mt-2">To export {auditPacketModalInvoices.length} invoices, use Scheduled Export:</p>
+                        <p className="mt-1">Real-time generation is limited to 25 documents.</p>
+                        <p className="mt-2">To export {auditPacketModalInvoices.length} documents, use Scheduled Export:</p>
                         <button className="mt-1 text-[#FA1468] hover:underline font-medium text-sm" data-testid="button-request-scheduled-export">
                           Request Scheduled Export →
                         </button>

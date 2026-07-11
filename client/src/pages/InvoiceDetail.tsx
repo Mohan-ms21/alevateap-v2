@@ -480,7 +480,7 @@ function getInvoiceMock(invoiceId: string) {
         { id: "3", lineNumber: 30, lineType: "Item" as const, isPOLine: true, description: "Whiteboard Markers - Pack of 12", quantity: 50, uom: "PACK", unitPrice: 62.00, lineAmount: 3100.00, glAccount: "6100-Office Supplies", costCenter: "CC-2000 Finance", projectWbs: "", poNumber: "PO-2024-1234", poLineRef: 30, grnReference: "GRN-2024-1100", taxCode: "VAT-US", taxRate: 10, taxAmount: 310.00, variance: { amount: 600, percent: 24.00 }, approvalStatus: "pending" as const, approver: "Sarah Chen" },
       ],
       auditTrail: [
-        { timestamp: "2024-03-15 09:12:00", event: "Invoice Received via EDI", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2024-03-15 09:12:00", event: "Document Received via EDI", user: "System", icon: Mail, color: "text-blue-600" },
         { timestamp: "2024-03-15 09:12:05", event: "Phase 1: Data Quality Rules", user: "Business Rules Engine", icon: FileCheck, color: "text-slate-600" },
         { timestamp: "2024-03-15 09:12:06", event: "Phase 2: Matching Rules", user: "Business Rules Engine", icon: Target, color: "text-slate-600" },
         { timestamp: "2024-03-15 09:12:07", event: "Phase 3: Coding & Allocation Rules", user: "Business Rules Engine", icon: Calculator, color: "text-slate-600" },
@@ -522,7 +522,7 @@ function getInvoiceMock(invoiceId: string) {
         { id: "2", lineNumber: 20, lineType: "Service" as const, isPOLine: true, description: "Support & Maintenance - Monthly", quantity: 1, uom: "MON", unitPrice: 200.00, lineAmount: 200.00, glAccount: "5500-Cloud Services", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1201", poLineRef: 20, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 20.00 },
       ],
       auditTrail: [
-        { timestamp: "2024-03-18 10:05:00", event: "Invoice Received via Supplier Portal", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2024-03-18 10:05:00", event: "Document Received via Supplier Portal", user: "System", icon: Mail, color: "text-blue-600" },
         {
           timestamp: "2024-03-18 10:05:01", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600",
           agentActions: [{
@@ -538,7 +538,7 @@ function getInvoiceMock(invoiceId: string) {
             decisionReasoning: "Portal submission pre-validates data. Agent confidence 99% — above autonomous action threshold of 95%.",
             confidence: 99, confidenceThreshold: 95,
             dataPointsExamined: [
-              { label: "Invoice Number", value: "INV-2024-0894", source: "Portal" },
+              { label: "Document Number", value: "INV-2024-0894", source: "Portal" },
               { label: "Supplier", value: "Cloud Services Ltd.", source: "Portal" },
               { label: "Amount", value: "$1,299.00", source: "Portal" },
               { label: "PO Reference", value: "PO-2024-1201", source: "Portal" },
@@ -585,7 +585,7 @@ function getInvoiceMock(invoiceId: string) {
             timestamp: "2024-03-18 10:05:05", duration: "0.7s", status: "completed" as const,
             thoughtProcess: [
               { phase: "perceive" as const, thought: "Inherited GL coding from PO and active contract CTR-0112", details: "5500-Cloud Services confirmed for both lines" },
-              { phase: "reason" as const, thought: "Line 10 project WBS matched from 23 historical invoices from this supplier", details: "PRJ-CloudMigration assigned with 98% historical frequency" },
+              { phase: "reason" as const, thought: "Line 10 project WBS matched from 23 historical documents from this supplier", details: "PRJ-CloudMigration assigned with 98% historical frequency" },
               { phase: "decide" as const, thought: "All lines coded with high confidence — autonomous posting approved", details: "" },
               { phase: "act" as const, thought: "Coding finalised. GL entries created." },
               { phase: "learn" as const, thought: "Pattern reinforced in agent training set", details: "COD-PAT-1142 updated" },
@@ -595,7 +595,7 @@ function getInvoiceMock(invoiceId: string) {
             confidence: 98, confidenceThreshold: 95,
             dataPointsExamined: [
               { label: "Contract GL", value: "5500-Cloud Services", source: "CTR-0112" },
-              { label: "Historical Patterns", value: "23 invoices", source: "Your Intelligence" },
+              { label: "Historical Patterns", value: "23 documents", source: "Your Intelligence" },
             ],
             rulesApplied: [
               { ruleId: "COD-001", ruleName: "Contract GL Inheritance", result: "pass" as const },
@@ -671,7 +671,7 @@ function getInvoiceMock(invoiceId: string) {
         { id: "2", lineNumber: 20, lineType: "Item" as const, isPOLine: true, description: "Network Switch - 48 Port", quantity: 4, uom: "EA", unitPrice: 1200.00, lineAmount: 4800.00, glAccount: "5100-IT Equipment", costCenter: "CC-1000 IT Dept", projectWbs: "", poNumber: "PO-2024-1189", poLineRef: 20, grnReference: "GRN-2024-0955", taxCode: "VAT-US", taxRate: 10, taxAmount: 480.00, variance: { amount: 800, percent: 20.00 }, approvalStatus: "pending" as const, approver: "Michael Torres" },
       ],
       auditTrail: [
-        { timestamp: "2024-03-16 08:30:00", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2024-03-16 08:30:00", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
         {
           timestamp: "2024-03-16 08:30:02", event: "Document Intelligence - OCR", user: "AI Agent", icon: Bot, color: "text-purple-600",
           agentActions: [{
@@ -687,7 +687,7 @@ function getInvoiceMock(invoiceId: string) {
             decisionReasoning: "AI Assisted mode: agent extracted data but all downstream actions require human review before execution.",
             confidence: 96, confidenceThreshold: 85,
             dataPointsExamined: [
-              { label: "Invoice Number", value: "INV-2024-0892", source: "Header" },
+              { label: "Document Number", value: "INV-2024-0892", source: "Header" },
               { label: "Total Amount", value: "$12,400.00", source: "Footer" },
               { label: "Line Items", value: "2 items detected", source: "Table" },
             ],
@@ -734,7 +734,7 @@ function getInvoiceMock(invoiceId: string) {
             timestamp: "2024-03-16 08:30:08", duration: "1.3s", status: "human_required" as const,
             thoughtProcess: [
               { phase: "perceive" as const, thought: "Received Price Variance flag — +20%, $800 total impact", details: "Severity: Medium-High · Invoice overdue in 4 days" },
-              { phase: "perceive" as const, thought: "Loaded Tech Solutions pricing history", details: "312 invoices · 8 price variances in 12 months" },
+              { phase: "perceive" as const, thought: "Loaded Tech Solutions pricing history", details: "312 documents · 8 price variances in 12 months" },
               { phase: "analyze" as const, thought: "Historical variance pattern: 6/8 approved, 2/8 rejected (rejected = data entry errors)", details: "Approval rate for genuine price increases: 100% (6/6)" },
               { phase: "analyze" as const, thought: "No active pricing agreement in system", details: "Last agreement expired 2023-12-31. No renewal found." },
               { phase: "reason" as const, thought: "Pattern suggests legitimate price increase — but no contract to confirm", details: "AI Assisted mode: recommendation generated but human must decide" },
@@ -823,7 +823,7 @@ function getInvoiceMock(invoiceId: string) {
         { id: "3", lineNumber: 30, lineType: "Item" as const, isPOLine: false, description: "Extended warranty - 2yr", quantity: 1, uom: "EA", unitPrice: 2500.00, lineAmount: 2500.00, glAccount: "", costCenter: "", projectWbs: "", poNumber: "", poLineRef: 0, grnReference: "", taxCode: "VAT-US", taxRate: 10, taxAmount: 250.00 },
       ],
       auditTrail: [
-        { timestamp: "2026-06-10 14:22:00", event: "Invoice Received via Portal", user: "System", icon: Mail, color: "text-blue-600" },
+        { timestamp: "2026-06-10 14:22:00", event: "Document Received via Portal", user: "System", icon: Mail, color: "text-blue-600" },
         { timestamp: "2026-06-10 14:22:05", event: "Phase 1: Data Quality Rules", user: "Business Rules Engine", icon: FileCheck, color: "text-slate-600" },
         { timestamp: "2026-06-10 14:22:06", event: "Phase 2: Matching Rules — GR Missing", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
         { timestamp: "2026-06-10 14:22:07", event: "Phase 3: Coding — Missing Cost Center on Line 20", user: "Business Rules Engine", icon: AlertTriangle, color: "text-amber-600" },
@@ -996,7 +996,7 @@ export default function InvoiceDetail() {
 
   const handleReleaseLock = () => {
     setLockState({ state: "unlocked" });
-    toast({ title: "Invoice lock released", description: "Other users can now take action on this invoice." });
+    toast({ title: "Document lock released", description: "Other users can now take action on this document." });
     // TODO: log "Invoice lock released by [user]" to audit trail
   };
 
@@ -1033,7 +1033,7 @@ export default function InvoiceDetail() {
   const handleSaveHeader = () => {
     setInvoice(prev => ({ ...prev, ...editHeaderForm }));
     setIsEditingHeader(false);
-    toast({ title: "Invoice updated", description: "Header fields have been saved successfully." });
+    toast({ title: "Document updated", description: "Header fields have been saved successfully." });
   };
 
   const handleCancelHeader = () => {
@@ -1410,7 +1410,7 @@ export default function InvoiceDetail() {
       return "You do not have permission to manage attachments.";
     }
     if (isInvoiceLockedByOther) {
-      return "This invoice is locked by another user.";
+      return "This document is locked by another user.";
     }
     if (isPostApproval) {
       return "Attachments cannot be changed after approval has started.";
@@ -1470,7 +1470,7 @@ export default function InvoiceDetail() {
       eventType = source === "UI" ? "user-actions" : "system";
     } else if (actionType === "deleted") {
       event = "Attachment Deleted";
-      detail = `${payload.fileName} was deleted from the invoice attachments.`;
+      detail = `${payload.fileName} was deleted from the document attachments.`;
       eventType = "user-actions";
     } else {
       event = "Primary Attachment Changed";
@@ -1500,7 +1500,7 @@ export default function InvoiceDetail() {
   // Guardrail: an invoice must always have exactly one active primary attachment.
   useEffect(() => {
     if (activeAttachments.length > 0 && !activeAttachments.some(a => a.attachmentType === "primary")) {
-      toast({ title: "Invoice must have one primary attachment.", variant: "destructive" });
+      toast({ title: "Document must have one primary attachment.", variant: "destructive" });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attachments]);
@@ -1757,7 +1757,7 @@ export default function InvoiceDetail() {
   ]);
 
   const baseAuditTrail: AuditEvent[] = mockOverride?.auditTrail ?? [
-    { timestamp: "2024-01-15 14:35:22", event: "Invoice Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
+    { timestamp: "2024-01-15 14:35:22", event: "Document Received via Email", user: "System", icon: Mail, color: "text-blue-600" },
     { 
       timestamp: "2024-01-15 14:35:24", 
       event: "Document Intelligence - OCR", 
@@ -1784,7 +1784,7 @@ export default function InvoiceDetail() {
         confidence: 97,
         confidenceThreshold: 85,
         dataPointsExamined: [
-          { label: "Invoice Number", value: "INV-2024-0042", source: "Header Region" },
+          { label: "Document Number", value: "INV-2024-0042", source: "Header Region" },
           { label: "Supplier", value: "Acme Corporation", source: "Header Region" },
           { label: "Total Amount", value: "$2,450.00", source: "Footer Region" },
           { label: "Line Items", value: "4 items detected", source: "Table Region" },
@@ -1870,7 +1870,7 @@ export default function InvoiceDetail() {
           { label: "PO-Linked Lines", value: "3 of 4", source: "Invoice" },
           { label: "GL Accounts", value: "3 unique", source: "Alevate AP (Synced CoA)" },
           { label: "Cost Centers", value: "4 allocated", source: "Alevate AP (Synced CC Master)" },
-          { label: "Historical Patterns", value: "23 similar invoices", source: "Agent Learning DB" }
+          { label: "Historical Patterns", value: "23 similar documents", source: "Agent Learning DB" }
         ],
         rulesApplied: [
           { ruleId: "COD-001", ruleName: "PO Line Inheritance", result: "pass" },
@@ -1895,7 +1895,7 @@ export default function InvoiceDetail() {
         status: "completed",
         thoughtProcess: [
           { phase: "perceive", thought: "Received exception flag from Matching Agent", details: "Exception Type: Price Variance +45.45%, Severity: Medium" },
-          { phase: "perceive", thought: "Loaded supplier pricing history from Alevate AP", details: "Acme Corp: 847 invoices processed, 12 price variances in past 12 months" },
+          { phase: "perceive", thought: "Loaded supplier pricing history from Alevate AP", details: "Acme Corp: 847 documents processed, 12 price variances in past 12 months" },
           { phase: "analyze", thought: "Searching for price justification patterns in historical data", details: "Found 3 similar variances in past 90 days - all approved with 'Market Price Adjustment' reason" },
           { phase: "analyze", thought: "Checking synced contract and pricing agreement master data", details: "No active price agreement found in Alevate AP (Last sync: 6 hours ago)" },
           { phase: "reason", thought: "Agent prompt config: 'Auto-approve price variances ≤10% for trusted suppliers with consistent approval history'", details: "Current variance (45.45%) exceeds auto-fix threshold (10%)" },
@@ -1941,7 +1941,7 @@ export default function InvoiceDetail() {
           { phase: "perceive", thought: "Retrieved supplier tier from synced Supplier Master", details: "Acme Corp: Tier 2 Supplier, Trust Score: 94/100" },
           { phase: "analyze", thought: "Evaluating invoice against auto-approval criteria", details: "Invoice Amount: $2,450.00 vs Tier 2 Auto-Approve Limit: $1,000" },
           { phase: "analyze", thought: "Checking exception resolution status", details: "Active exception: Price Variance (+45.45%) - pending human decision" },
-          { phase: "reason", thought: "Agent behavior config: 'Require human approval for invoices with unresolved exceptions'", details: "Exception not auto-resolved by Exception Agent - human decision required" },
+          { phase: "reason", thought: "Agent behavior config: 'Require human approval for documents with unresolved exceptions'", details: "Exception not auto-resolved by Exception Agent - human decision required" },
           { phase: "reason", thought: "Checking if agent can auto-approve post-exception-resolution", details: "If exception approved by human, invoice still exceeds Tier 2 auto-approval limit" },
           { phase: "decide", thought: "Invoice requires human approval workflow", details: "Confidence below autonomous action threshold due to exception + amount" }
         ],
@@ -1988,7 +1988,7 @@ export default function InvoiceDetail() {
           { phase: "reason", thought: "Building 4-step approval chain with parallel split at step 3", details: "Step 1: AP Clerk (verified), Step 2: AP Manager, Step 3: Budget Owners (parallel), Step 4: Finance Director" },
           { phase: "reason", thought: "Checking approver availability from synced calendar/OOO data", details: "Sarah Johnson (AP Manager) available, John Chen (Budget Owner CC-4100) OOO - fallback to Lisa Park" },
           { phase: "decide", thought: "Approval chain configured with fallback substitutions applied", details: "SLA: 24 hours per step, Escalation: Auto-remind at 80% SLA" },
-          { phase: "act", thought: "Invoice routed to approval queue and notifications sent via email + mobile push" }
+          { phase: "act", thought: "Document routed to approval queue and notifications sent via email + mobile push" }
         ],
         decision: "4-step approval chain initiated with fallback approvers",
         decisionReasoning: "Based on invoice amount ($2,450), exception type (Price Variance), and multi-department allocation from synced master data. DoA Level 2 with Finance Director escalation per agent routing configuration. Fallback approver substituted for OOO budget owner.",
@@ -2024,7 +2024,7 @@ export default function InvoiceDetail() {
   const processingMode = aiMode;
 
   const aiJourney: JourneyStep[] = [
-    { id: "capture", step: "Capture", agentName: "AI Capture", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.8s", description: "Invoice received via email", icon: Mail },
+    { id: "capture", step: "Capture", agentName: "AI Capture", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.8s", description: "Document received via email", icon: Mail },
     { id: "cleanse", step: "Cleanse", agentName: "Ingestion Quality", status: "completed", timestamp: "2024-01-15 14:35", duration: "2.3s", description: "OCR \u00b7 97% confidence", icon: FileText },
     { id: "enrich", step: "Enrich", agentName: "Master Data", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.4s", description: "Vendor + PO validated", icon: Database },
     { id: "screen", step: "Screen", agentName: "Fraud Detector", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.3s", description: "No fraud signals", icon: Shield },
@@ -2121,7 +2121,7 @@ export default function InvoiceDetail() {
                         </div>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>{user.name} is {user.action} this invoice</p>
+                        <p>{user.name} is {user.action} this document</p>
                         <p className="text-xs text-muted-foreground">Since {user.since}</p>
                       </TooltipContent>
                     </Tooltip>
@@ -2141,7 +2141,7 @@ export default function InvoiceDetail() {
               {lockState.state === "locked-by-me" && (
                 <>
                   <Lock className="h-4 w-4" style={{ color: "#FA1468" }} />
-                  <span className="text-xs font-medium" style={{ color: "#FA1468" }}>You have this invoice locked</span>
+                  <span className="text-xs font-medium" style={{ color: "#FA1468" }}>You have this document locked</span>
                   <Button variant="outline" size="sm" className="h-7 text-xs" onClick={handleReleaseLock} data-testid="button-release-lock">
                     Release Lock
                   </Button>
@@ -2228,7 +2228,7 @@ export default function InvoiceDetail() {
             <div className="flex items-center gap-2">
               <Button variant={showDocumentViewer ? "default" : "outline"} size="sm" onClick={() => setShowDocumentViewer(!showDocumentViewer)} data-testid="button-toggle-document">
                 {showDocumentViewer ? <PanelLeftClose className="h-4 w-4 mr-2" /> : <PanelLeft className="h-4 w-4 mr-2" />}
-                {showDocumentViewer ? "Hide Document" : "View Document"}
+                {showDocumentViewer ? "Hide source document" : "View source document"}
               </Button>
               <Link href={`/invoices/${invoiceId}/analyze`}>
                 <Button variant="outline" size="sm" data-testid="button-analyze"><FileText className="h-4 w-4 mr-2" />Analyze</Button>
@@ -2238,7 +2238,7 @@ export default function InvoiceDetail() {
                   <Button variant="outline" size="sm" data-testid="button-export"><Download className="h-4 w-4 mr-2" />Export <ChevronDown className="h-3 w-3 ml-1" /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem data-testid="menu-export-pdf"><FileText className="h-4 w-4 mr-2" />Export Invoice (PDF)</DropdownMenuItem>
+                  <DropdownMenuItem data-testid="menu-export-pdf"><FileText className="h-4 w-4 mr-2" />Export Document (PDF)</DropdownMenuItem>
                   <DropdownMenuItem data-testid="menu-export-csv"><FileSpreadsheet className="h-4 w-4 mr-2" />Export Line Items (CSV)</DropdownMenuItem>
                   <DropdownMenuItem data-testid="menu-export-audit-csv"><History className="h-4 w-4 mr-2" />Export Audit Trail (CSV)</DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -2254,7 +2254,7 @@ export default function InvoiceDetail() {
         <div className="flex items-center gap-0 px-6 overflow-x-auto">
           {[
             { id:"summary",     label:"Summary",           icon:Receipt },
-            { id:"details",     label:"Invoice Details",    icon:FileText },
+            { id:"details",     label:"Document Details",    icon:FileText },
             { id:"lines",       label:"Line Items",         icon:List },
             { id:"tax",         label:"Tax Summary",        icon:Calculator },
             { id:"charges",     label:"Other Charges",      icon:DollarSign },
@@ -2312,7 +2312,7 @@ export default function InvoiceDetail() {
             <span className="font-medium">On Hold — Vendor Investigation</span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="text-amber-700 dark:text-amber-400" data-testid="text-hold-reason">
-              Blocked by Business Rule "Line Total Mismatch Check" (Block Invoice Processing). No further processing or payment will occur until the hold is resolved.
+              Blocked by Business Rule "Line Total Mismatch Check" (Block Document Processing). No further processing or payment will occur until the hold is resolved.
             </span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="flex items-center gap-1.5">
@@ -2352,7 +2352,7 @@ export default function InvoiceDetail() {
             <span className="font-medium">Warning Note</span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="text-amber-700 dark:text-amber-400" data-testid="text-warning-note">
-              Warning added by Business Rule "Validate Invoice Date Age". Invoice date is older than the configured threshold. Please review before posting.
+              Warning added by Business Rule "Validate Invoice Date Age". Document date is older than the configured threshold. Please review before posting.
             </span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="text-amber-700 dark:text-amber-400" data-testid="text-warning-note-impact">No status change — processing continued</span>
@@ -2557,11 +2557,11 @@ export default function InvoiceDetail() {
       <Dialog open={showRejectModal} onOpenChange={setShowRejectModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive"><XCircle className="h-5 w-5" />Reject Invoice</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-destructive"><XCircle className="h-5 w-5" />Reject Document</DialogTitle>
             <DialogDescription>INV-2024-0042 · Acme Corporation · $2,450.00</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">Rejecting this invoice will <strong>terminate the workflow</strong>. A rejection reason is required and will be logged to the audit trail.</p>
+            <p className="text-sm text-muted-foreground">Rejecting this document will <strong>terminate the workflow</strong>. A rejection reason is required and will be logged to the audit trail.</p>
             <div className="space-y-1.5">
               <Label htmlFor="reject-reason" className="text-sm font-medium">Rejection Reason <span className="text-destructive">*</span></Label>
               <Textarea id="reject-reason" placeholder="Provide a clear reason for rejection..." rows={4} value={rejectReason} onChange={e => setRejectReason(e.target.value)} data-testid="input-reject-reason" className="resize-none" />
@@ -2570,8 +2570,8 @@ export default function InvoiceDetail() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowRejectModal(false)} data-testid="button-cancel-reject">Cancel</Button>
-            <Button variant="destructive" disabled={!rejectReason.trim()} onClick={() => { toast({ title: "Invoice rejected", description: `Reason logged to audit trail.` }); setShowRejectModal(false); }} data-testid="button-confirm-reject">
-              <XCircle className="h-4 w-4 mr-2" />Reject Invoice
+            <Button variant="destructive" disabled={!rejectReason.trim()} onClick={() => { toast({ title: "Document rejected", description: `Reason logged to audit trail.` }); setShowRejectModal(false); }} data-testid="button-confirm-reject">
+              <XCircle className="h-4 w-4 mr-2" />Reject Document
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2630,10 +2630,10 @@ export default function InvoiceDetail() {
                 <div>
                   <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">Returning to last AP processor</p>
                   <p className="text-sm text-blue-900 font-medium">
-                    This invoice will be returned to{" "}
+                    This document will be returned to{" "}
                     <span className="font-semibold">{invoiceRouting.lastHumanProcessor}</span>
                   </p>
-                  <p className="text-xs text-blue-700 mt-0.5">who last processed this invoice.</p>
+                  <p className="text-xs text-blue-700 mt-0.5">who last processed this document.</p>
                 </div>
               </div>
             )}
@@ -2641,9 +2641,9 @@ export default function InvoiceDetail() {
               <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#EFF6FF", borderLeft: "3px solid #1E40AF" }}>
                 <Cpu className="h-4 w-4 text-blue-700 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">No-touch invoice — routing to entity AP Manager</p>
+                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">No-touch document — routing to entity AP Manager</p>
                   <p className="text-sm text-blue-900">
-                    This invoice was fully processed automatically by the Business Rules Engine with no manual intervention.
+                    This document was fully processed automatically by the Business Rules Engine with no manual intervention.
                   </p>
                   <p className="text-sm text-blue-900 mt-1">
                     It will be returned to the AP Manager for{" "}
@@ -2658,16 +2658,16 @@ export default function InvoiceDetail() {
               <div className="flex items-start gap-3 p-3 rounded-md" style={{ background: "#EFF6FF", borderLeft: "3px solid #1E40AF" }}>
                 <Building2 className="h-4 w-4 text-blue-700 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">Multi-entity invoice — routing by primary entity</p>
+                  <p className="text-xs font-semibold text-blue-800 uppercase tracking-wide mb-0.5">Multi-entity document — routing by primary entity</p>
                   <p className="text-sm text-blue-900">
-                    This invoice has costs allocated across multiple entities. It will be returned to the AP Manager for the primary entity on this invoice:
+                    This document has costs allocated across multiple entities. It will be returned to the AP Manager for the primary entity on this document:
                   </p>
                   <p className="text-sm text-blue-900 mt-1">
                     <span className="font-mono font-semibold">{invoiceRouting.companyCode}</span>
                     {" · "}{invoiceRouting.entityName}
                     {" — "}<span className="font-semibold">{invoiceRouting.entityApManager}</span>
                   </p>
-                  <p className="text-xs text-blue-600 mt-1 italic">Routing is always based on the invoice header entity, not line-level cost allocations.</p>
+                  <p className="text-xs text-blue-600 mt-1 italic">Routing is always based on the document header entity, not line-level cost allocations.</p>
                 </div>
               </div>
             )}
@@ -2682,10 +2682,10 @@ export default function InvoiceDetail() {
                     {" · "}{invoiceRouting.entityName}.
                   </p>
                   <p className="text-sm text-amber-900 mt-1">
-                    This invoice will route to the <span className="font-semibold">Global AP Manager queue</span>.
+                    This document will route to the <span className="font-semibold">Global AP Manager queue</span>.
                     Contact your Admin to assign an AP Manager to this entity in Settings &gt; User Management.
                   </p>
-                  <p className="text-xs text-amber-700 mt-1.5">The invoice will not be lost — it will appear in the unassigned queue and Admins will be notified.</p>
+                  <p className="text-xs text-amber-700 mt-1.5">The document will not be lost — it will appear in the unassigned queue and Admins will be notified.</p>
                 </div>
               </div>
             )}
@@ -2725,7 +2725,7 @@ export default function InvoiceDetail() {
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Additional notes for AP team <span className="text-muted-foreground font-normal">(optional)</span></Label>
               <Textarea
-                placeholder="Provide any specific guidance to help the AP team correct this invoice..."
+                placeholder="Provide any specific guidance to help the AP team correct this document..."
                 rows={3}
                 value={returnToAPNotes}
                 onChange={e => setReturnToAPNotes(e.target.value)}
@@ -2741,11 +2741,11 @@ export default function InvoiceDetail() {
               disabled={!returnToAPReason || (returnToAPReason === "other" && !returnToAPOtherText.trim())}
               onClick={() => {
                 if (returnToAPScenario === "human") {
-                  toast({ title: `Invoice returned to ${invoiceRouting.lastHumanProcessor} for correction.`, description: "Approval chain reset. SLA clock restarted." });
+                  toast({ title: `Document returned to ${invoiceRouting.lastHumanProcessor} for correction.`, description: "Approval chain reset. SLA clock restarted." });
                 } else if (returnToAPScenario === "entity-manager" || returnToAPScenario === "multi-entity") {
-                  toast({ title: `Invoice returned to ${invoiceRouting.entityApManager} (${invoiceRouting.companyCode} · ${invoiceRouting.entityName}).`, description: "No prior manual processor was found — routed to entity AP Manager." });
+                  toast({ title: `Document returned to ${invoiceRouting.entityApManager} (${invoiceRouting.companyCode} · ${invoiceRouting.entityName}).`, description: "No prior manual processor was found — routed to entity AP Manager." });
                 } else {
-                  toast({ title: `Invoice routed to Global AP Manager queue.`, description: `No AP Manager is configured for ${invoiceRouting.companyCode} · ${invoiceRouting.entityName}. Admin has been notified.`, variant: "destructive" });
+                  toast({ title: `Document routed to Global AP Manager queue.`, description: `No AP Manager is configured for ${invoiceRouting.companyCode} · ${invoiceRouting.entityName}. Admin has been notified.`, variant: "destructive" });
                 }
                 setShowReturnToAPModal(false);
               }}
@@ -2793,14 +2793,14 @@ export default function InvoiceDetail() {
                   <>
                     <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
                     <p className="text-amber-800 dark:text-amber-200 text-xs">
-                      <span className="font-semibold">Lisa Patel's approval limit is $5,000.</span> This invoice ($12,400) exceeds their authority. Consider delegating to an AP Manager instead.
+                      <span className="font-semibold">Lisa Patel's approval limit is $5,000.</span> This document ($12,400) exceeds their authority. Consider delegating to an AP Manager instead.
                     </p>
                   </>
                 ) : (
                   <>
                     <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
                     <p className="text-slate-700 dark:text-slate-300 text-xs">
-                      <span className="font-semibold">{delegateTo === "james_rivera" ? "James Rivera" : delegateTo === "priya_nair" ? "Priya Nair" : "Michael Torres"} can approve invoices up to $25,000.</span> This invoice ($12,400) is within their authority.
+                      <span className="font-semibold">{delegateTo === "james_rivera" ? "James Rivera" : delegateTo === "priya_nair" ? "Priya Nair" : "Michael Torres"} can approve documents up to $25,000.</span> This document ($12,400) is within their authority.
                     </p>
                   </>
                 )}
@@ -2838,7 +2838,7 @@ export default function InvoiceDetail() {
               disabled={!delegateTo}
               onClick={() => {
                 const nameMap: Record<string, string> = { james_rivera: "James Rivera (AP Manager)", priya_nair: "Priya Nair (AP Manager)", michael_torres: "Michael Torres (Finance Controller)", lisa_patel: "Lisa Patel (AP Specialist)" };
-                toast({ title: `Invoice delegated to ${nameMap[delegateTo]}.`, description: "Approval step updated. Invoice has left your queue." });
+                toast({ title: `Document delegated to ${nameMap[delegateTo]}.`, description: "Approval step updated. Document has left your queue." });
                 setShowDelegateModal(false);
               }}
               data-testid="button-confirm-delegate"
@@ -2883,7 +2883,7 @@ export default function InvoiceDetail() {
               </label>
               <label className="flex items-center gap-2.5 cursor-pointer text-sm hover-elevate rounded-md px-2 py-1">
                 <input type="radio" name="audit-format" value="zip" checked={auditPacketFormat === "zip"} onChange={() => setAuditPacketFormat("zip")} />
-                ZIP — PDF report + original invoice + attachments as files
+                ZIP — PDF report + source document + attachments as files
               </label>
             </div>
           </div>
@@ -2934,7 +2934,7 @@ export default function InvoiceDetail() {
                 // PAGE 2 — Invoice Summary
                 doc.addPage();
                 heading("Invoice Summary", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
-                const sumRows = [["Invoice Number","INV-2024-0892"],["Invoice Date","2024-03-16"],["Supplier","Tech Solutions Inc."],["Vendor ID","SUP-11087"],["Total Amount","$12,400.00 USD"],["PO Reference","PO-2024-1235"],["Match Type","3-Way Match"],["Entity","US-100 · North America HQ"],["ERP System","SAP"],["Processing Mode","Rules Only"],["Current Status","Exception — Price Variance"],["Due Date","Mar 19, 2024 (Overdue)"]];
+                const sumRows = [["Document Number","INV-2024-0892"],["Document Date","2024-03-16"],["Supplier","Tech Solutions Inc."],["Vendor ID","SUP-11087"],["Total Amount","$12,400.00 USD"],["PO Reference","PO-2024-1235"],["Match Type","3-Way Match"],["Entity","US-100 · North America HQ"],["ERP System","SAP"],["Processing Mode","Rules Only"],["Current Status","Exception — Price Variance"],["Due Date","Mar 19, 2024 (Overdue)"]];
                 let sy = mt+18; sy = drawTableRow([{text:"Field",x:ml,w:60},{text:"Value",x:ml+62,w:cw-62}], sy, true);
                 sumRows.forEach(([f,v],i) => { sy = drawTableRow([{text:f,x:ml,w:60},{text:v,x:ml+62,w:cw-62}], sy, false, i%2===0); });
                 // PAGE 3 — Field History
@@ -2947,7 +2947,7 @@ export default function InvoiceDetail() {
                 // PAGE 4 — Workflow Chain of Custody
                 doc.addPage();
                 heading("Workflow Chain of Custody", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
-                const wfRows = [["2024-03-16 08:30:00","Invoice Received","System","—","Received"],["2024-03-16 08:30:02","Data Extracted","System","Received","Processing"],["2024-03-16 08:30:10","Validation Passed","Business Rules Engine","Processing","Validated"],["2024-03-16 08:30:22","PO Match Completed","Business Rules Engine","Validated","Matched"],["2024-03-16 08:29:48","Variance Detected","Business Rules Engine","Matched","Exception"],["2024-03-16 08:30:15","Lock Acquired","David Chen","Exception","Locked"],["2024-03-16 08:31:45","Field Values Modified","David Chen","Locked","Locked"],["2024-03-16 08:37:05","Lock Released","David Chen","Locked","Awaiting Approval"],["2024-03-16 08:42:08","Approval Delegated","Sarah Mitchell","Awaiting Approval","Delegated"],["2024-03-16 09:10:30","Step 1 Approved","James Rivera","Delegated","Step 2 Pending"]];
+                const wfRows = [["2024-03-16 08:30:00","Document Received","System","—","Received"],["2024-03-16 08:30:02","Data Extracted","System","Received","Processing"],["2024-03-16 08:30:10","Validation Passed","Business Rules Engine","Processing","Validated"],["2024-03-16 08:30:22","PO Match Completed","Business Rules Engine","Validated","Matched"],["2024-03-16 08:29:48","Variance Detected","Business Rules Engine","Matched","Exception"],["2024-03-16 08:30:15","Lock Acquired","David Chen","Exception","Locked"],["2024-03-16 08:31:45","Field Values Modified","David Chen","Locked","Locked"],["2024-03-16 08:37:05","Lock Released","David Chen","Locked","Awaiting Approval"],["2024-03-16 08:42:08","Approval Delegated","Sarah Mitchell","Awaiting Approval","Delegated"],["2024-03-16 09:10:30","Step 1 Approved","James Rivera","Delegated","Step 2 Pending"]];
                 let wfy = mt+18; const wc = [{text:"Timestamp",x:ml,w:38},{text:"Event",x:ml+40,w:40},{text:"Actor",x:ml+82,w:38},{text:"From",x:ml+122,w:30},{text:"To",x:ml+154,w:28}];
                 wfy = drawTableRow(wc, wfy, true);
                 wfRows.forEach(([ts,ev,ac,fr,to],i) => { wfy = drawTableRow([{text:ts,x:ml,w:38},{text:ev,x:ml+40,w:40},{text:ac,x:ml+82,w:38},{text:fr,x:ml+122,w:30},{text:to,x:ml+154,w:28}], wfy, false, i%2===0); });
@@ -3255,7 +3255,7 @@ function IntelligencePanel({
         {isRulesOnly ? (
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">
-              Invoice processed by Business Rules Engine. No AI inference applied.
+              Document processed by Business Rules Engine. No AI inference applied.
             </p>
             {[
               {
@@ -3427,7 +3427,7 @@ function PipelineProgress({
       <div className="flex items-center justify-between mb-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <ScanLine className="h-3.5 w-3.5" />
-          Invoice Pipeline Progress
+          Document Pipeline Progress
         </p>
         <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium ${modeConfig.color}`}>
           {modeConfig.label}
@@ -3754,7 +3754,7 @@ function InvoiceContent({
                           <CheckCircle2 className="h-4 w-4 text-green-600" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">Approve this invoice</p>
+                          <p className="text-sm font-semibold text-foreground">Approve this document</p>
                           <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">
                             3 identical variances from Tech Solutions in the last 90 days — all approved. Pattern consistent with supply chain price adjustments. No active price agreement to reference.
                           </p>
@@ -3974,7 +3974,7 @@ function InvoiceContent({
               <Card data-testid="card-summary-details">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-base font-medium">Invoice Details</CardTitle>
+                    <CardTitle className="text-base font-medium">Document Details</CardTitle>
                     <Button variant="ghost" size="sm" onClick={() => setActiveTab("details")} data-testid="button-view-all-details">
                       View All <ChevronRight className="h-3.5 w-3.5 ml-1" />
                     </Button>
@@ -3982,8 +3982,8 @@ function InvoiceContent({
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-3">
-                    <FieldDisplay label="Invoice Number" value={invoice.invoiceNumber} testId="field-summary-inv-num" copyable />
-                    <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-summary-inv-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Document Number" value={invoice.invoiceNumber} testId="field-summary-inv-num" copyable />
+                    <FieldDisplay label="Document Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-summary-inv-date" icon={<Calendar className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Source" value={invoice.source} testId="field-summary-source" />
                     <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-summary-po" icon={<Package className="h-3.5 w-3.5" />} linkable />
                     <FieldDisplay label="Payment Terms" value={invoice.paymentTerms} testId="field-summary-terms" />
@@ -4108,7 +4108,7 @@ function InvoiceContent({
               <Card data-testid="card-invoice-details" id="section-details" style={{ scrollMarginTop: "140px" }}>
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="text-base font-medium">Invoice Details</CardTitle>
+                    <CardTitle className="text-base font-medium">Document Details</CardTitle>
                     {isEditingHeader ? (
                       <div className="flex items-center gap-2">
                         <Button variant="outline" size="sm" onClick={onCancelHeader} data-testid="button-cancel-edit-header">Cancel</Button>
@@ -4141,11 +4141,11 @@ function InvoiceContent({
                     <FieldDisplay label="Source" value={invoice.source} testId="field-source" />
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-invoice-date">
-                        <p className="text-xs text-muted-foreground">Invoice Date</p>
+                        <p className="text-xs text-muted-foreground">Document Date</p>
                         <Input type="date" value={editHeaderForm.invoiceDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
                       </div>
                     ) : (
-                      <FieldDisplay label="Invoice Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                      <FieldDisplay label="Document Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
                     )}
                     <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} />
                     {isEditingHeader ? (
@@ -5008,7 +5008,7 @@ function InvoiceContent({
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Add Attachment</DialogTitle>
-                <DialogDescription>Choose what type of file you're adding to this invoice.</DialogDescription>
+                <DialogDescription>Choose what type of file you're adding to this document.</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-1 gap-3 py-2">
                 {primaryAttachmentInTab ? (
@@ -5022,7 +5022,7 @@ function InvoiceContent({
                           data-testid="button-choose-primary-attachment"
                         >
                           <div className="font-medium text-sm">Primary document</div>
-                          <div className="text-xs text-muted-foreground mt-1">This invoice already has a primary document. Rename, replace, or remove it first.</div>
+                          <div className="text-xs text-muted-foreground mt-1">This document already has a primary document. Rename, replace, or remove it first.</div>
                         </button>
                       </div>
                     </TooltipTrigger>
@@ -5048,7 +5048,7 @@ function InvoiceContent({
                   data-testid="button-choose-additional-attachment"
                 >
                   <div className="font-medium text-sm">Supporting documents</div>
-                  <div className="text-xs text-muted-foreground mt-1">Receipts, justifications, or correspondence related to this invoice. Multiple files allowed.</div>
+                  <div className="text-xs text-muted-foreground mt-1">Receipts, justifications, or correspondence related to this document. Multiple files allowed.</div>
                 </button>
               </div>
             </DialogContent>
@@ -5300,7 +5300,7 @@ function InvoiceContent({
                   <CheckSquare className="h-3.5 w-3.5 text-gray-500 flex-shrink-0" />
                   <span>
                     <span className="font-semibold text-gray-700 dark:text-gray-300">Rules Only</span>
-                    {" — Deterministic rule evaluation. No AI inference or agent reasoning applied to this invoice."}
+                    {" — Deterministic rule evaluation. No AI inference or agent reasoning applied to this document."}
                   </span>
                 </div>
               )}
@@ -5314,7 +5314,7 @@ function InvoiceContent({
                   </Button>
                   <div className="flex items-center gap-1 border rounded-md p-0.5">
                     <Button variant={auditViewMode === "journey" ? "default" : "ghost"} size="sm" className="h-7 px-3 text-xs" onClick={() => setAuditViewMode("journey")} data-testid="button-view-journey">
-                      <GitBranch className="h-3 w-3 mr-1" />Invoice Journey
+                      <GitBranch className="h-3 w-3 mr-1" />Document Journey
                     </Button>
                     <Button
                       size="sm"
@@ -5587,7 +5587,7 @@ function InvoiceContent({
                   {
                     id: "evt-1", phase: "Receipt", phaseKey: "receipt", eventType: "system" as const, phaseColor: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
                     icon: Mail, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-                    event: "Invoice Received", actor: "System", timestamp: "2024-01-15 14:28:42", outcome: "info",
+                    event: "Document Received", actor: "System", timestamp: "2024-01-15 14:28:42", outcome: "info",
                     detail: "Invoice submitted via supplier portal. Assigned ID INV-2024-0042. Processing initiated.",
                   },
                   {
@@ -5689,7 +5689,7 @@ function InvoiceContent({
                     id: "evt-10", phase: "Approval Routing", phaseKey: "routing", eventType: "lock" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: Lock, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
                     event: "Lock Acquired", actor: "David Chen · AP Analyst", timestamp: "2024-01-15 14:30:15", outcome: "info",
-                    detail: "David Chen acquired an exclusive review lock on this invoice. Editing is restricted to David Chen until the lock is released.",
+                    detail: "David Chen acquired an exclusive review lock on this document. Editing is restricted to David Chen until the lock is released.",
                   },
                   {
                     id: "evt-11", phase: "Coding & Allocation", phaseKey: "coding", eventType: "field-changes" as const, phaseColor: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
@@ -5706,7 +5706,7 @@ function InvoiceContent({
                     id: "evt-12", phase: "Approval Routing", phaseKey: "routing", eventType: "lock" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: UserPlus, iconBg: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
                     event: "Lock Access Requested", actor: "Priya Nair · AP Manager", timestamp: "2024-01-15 14:33:10", outcome: "info",
-                    detail: "Priya Nair requested access while the invoice was locked by David Chen. Access request notification sent to lock holder.",
+                    detail: "Priya Nair requested access while the document was locked by David Chen. Access request notification sent to lock holder.",
                   },
                   {
                     id: "evt-13", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
@@ -5767,7 +5767,7 @@ function InvoiceContent({
                   {
                     id: "evt-17", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
-                    event: "Invoice Rejected", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 16:45:12", outcome: "fail",
+                    event: "Document Rejected", actor: "Rachel Thompson · Finance Director (Step 2)", timestamp: "2024-01-15 16:45:12", outcome: "fail",
                     detail: "Invoice workflow rejected. Reason: \"Internal Order IO-2024-Q1-007 is not approved in the current budget cycle. Please re-raise with IO-2024-Q2-003.\"",
                     workflowStatus: { status: "Awaiting Approval — Step 2 of 2", queue: "Finance Director Review", assignedTo: "Rachel Thompson" },
                     fieldChanges: [
@@ -5781,7 +5781,7 @@ function InvoiceContent({
                     id: "evt-18", phase: "Approval Routing", phaseKey: "routing", eventType: "user-actions" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: ArrowUpDown, iconBg: "bg-purple-100 text-purple-600 dark:bg-purple-900/40 dark:text-purple-300",
                     event: "Returned to AP for Correction", actor: "Rachel Thompson · Finance Director", timestamp: "2024-01-15 16:52:40", outcome: "warning",
-                    detail: "Invoice returned to AP team. Approval chain reset. SLA clock restarted.",
+                    detail: "Document returned to AP team. Approval chain reset. SLA clock restarted.",
                     fieldChanges: [
                       { field: "invoiceStatus", before: "Rejected", after: "Returned — Pending Correction" },
                       { field: "assignedTo", before: "Rachel Thompson", after: "AP Team" },
@@ -5814,7 +5814,7 @@ function InvoiceContent({
                   {
                     id: "evt-fully-approved", phase: "Approval Routing", phaseKey: "routing", eventType: "system" as const, phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: CheckCircle2, iconBg: "bg-green-100 text-green-600 dark:bg-green-900/40 dark:text-green-300",
-                    event: "Invoice Fully Approved", actor: "System", timestamp: "2024-01-15 17:25:01", outcome: "pass",
+                    event: "Document Fully Approved", actor: "System", timestamp: "2024-01-15 17:25:01", outcome: "pass",
                     detail: "All 2 approval steps completed. Invoice cleared for ERP posting and payment processing.",
                     fieldChanges: [
                       { field: "invoiceStatus", before: "Awaiting Approval", after: "Approved" },
@@ -5825,7 +5825,7 @@ function InvoiceContent({
                     id: "evt-payment", phase: "Payment", phaseKey: "payment", eventType: "system" as const, phaseColor: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
                     icon: CreditCard, iconBg: "bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300",
                     event: "Payment Recorded", actor: "System · ERP Sync (SAP S/4HANA)", timestamp: "2024-01-17 10:30:00", outcome: "pass",
-                    detail: "Payment confirmed via ERP sync. Invoice lifecycle complete. Note: Payment executed in SAP S/4HANA. Alevate records payment confirmation only.",
+                    detail: "Payment confirmed via ERP sync. Document lifecycle complete. Note: Payment executed in SAP S/4HANA. Alevate records payment confirmation only.",
                     fieldChanges: [
                       { field: "invoiceStatus", before: "Approved", after: "Paid" },
                       { field: "paymentDate", before: "—", after: "2024-01-17" },
@@ -5936,7 +5936,7 @@ function InvoiceContent({
                         mkAtt("att-s2", "Attachment Added", "Capture · System", "14:28:50",
                           "draft_supporting_doc.pdf was added as Supporting document from Capture.", "system"),
                         mkAtt("att-s3", "Attachment Deleted", actorLine, "14:29:08",
-                          "draft_supporting_doc.pdf was deleted from the invoice attachments.", "user-actions"),
+                          "draft_supporting_doc.pdf was deleted from the document attachments.", "user-actions"),
                         mkAtt("att-s4", "Attachment Added", actorLine, "14:29:15",
                           "final_delivery_note.pdf was added as Supporting document.", "user-actions"),
                       ];
@@ -5962,7 +5962,7 @@ function InvoiceContent({
                         mkAtt("att-s3", "Attachment Added", actorLine, "14:29:05",
                           "price_confirmation.pdf was added as Supporting document.", "user-actions"),
                         mkAtt("att-s4", "Attachment Deleted", actorLine, "14:29:30",
-                          "vendor_statement.pdf was deleted from the invoice attachments.", "user-actions"),
+                          "vendor_statement.pdf was deleted from the document attachments.", "user-actions"),
                         mkAtt("att-s5", "Attachment Added", actorLine, "14:29:40",
                           "approved_vendor_statement.pdf was added as Supporting document.", "user-actions"),
                       ];
@@ -5987,8 +5987,8 @@ function InvoiceContent({
                     id: "evt-br-return-vendor", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const,
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
-                    event: "Invoice returned to vendor by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 17:30:00", outcome: "fail" as const,
-                    detail: "Rule \"Missing Supplier Tax ID Check\" triggered Reject & Return to Vendor. Rejection email was sent to active AR Clerk contact(s). Invoice status changed to Rejected > Returned to Vendor.",
+                    event: "Document returned to vendor by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 17:30:00", outcome: "fail" as const,
+                    detail: "Rule \"Missing Supplier Tax ID Check\" triggered Reject & Return to Vendor. Rejection email was sent to active AR Clerk contact(s). Document status changed to Rejected > Returned to Vendor.",
                     note: "Email partially sent: sent to 1 of 2 AR Clerk contacts. Delivery to at least one active AR Clerk contact is treated as successfully sent.",
                     workflowStatus: { status: "Rejected > Returned to Vendor", queue: "Returned to Vendor", assignedTo: "—" },
                     fieldChanges: [
@@ -6009,13 +6009,13 @@ function InvoiceContent({
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
                     event: "Business Rule validation failed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:10", outcome: "fail" as const,
-                    detail: "Data Quality rule \"Line Total Mismatch Check\" triggered Block Invoice Processing. Invoice status changed to On Hold with reason \"Vendor Investigation\" and assigned to Sarah Johnson.",
+                    detail: "Data Quality rule \"Line Total Mismatch Check\" triggered Block Document Processing. Document status changed to On Hold with reason \"Vendor Investigation\" and assigned to Sarah Johnson.",
                     rules: [{ id: "DQ-005", name: "Line Total Mismatch Check", result: "fail" }],
                     workflowStatus: { status: "On Hold", queue: "Business Issues", assignedTo: "Sarah Johnson" },
                     fieldChanges: [
                       { field: "Rule", before: "—", after: "Line Total Mismatch Check" },
                       { field: "Rule Type", before: "—", after: "Data Quality" },
-                      { field: "Action", before: "—", after: "Block Invoice Processing" },
+                      { field: "Action", before: "—", after: "Block Document Processing" },
                       { field: "Block Reason", before: "—", after: "Vendor Investigation" },
                       { field: "Assigned to", before: "—", after: "Sarah Johnson" },
                       { field: "Triggered By", before: "—", after: "Business Rules" },
@@ -6026,8 +6026,8 @@ function InvoiceContent({
                     id: "evt-br-block-hold", phase: "Data Quality", phaseKey: "validation", eventType: "exceptions" as const,
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: Pause, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
-                    event: "Invoice placed on hold by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
-                    detail: "The invoice was moved to On Hold. No further processing or payment will occur until the hold is resolved.",
+                    event: "Document placed on hold by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
+                    detail: "The document was moved to On Hold. No further processing or payment will occur until the hold is resolved.",
                   },
                 ] : [];
 
@@ -6037,7 +6037,7 @@ function InvoiceContent({
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
                     event: "Data Quality validation failed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:10", outcome: "fail" as const,
-                    detail: "Data Quality rule \"Validate Invoice Date Age\" triggered Flag for Review. Invoice status changed to Needs Review and assigned to the AP Specialist group.",
+                    detail: "Data Quality rule \"Validate Invoice Date Age\" triggered Flag for Review. Document status changed to Needs Review and assigned to the AP Specialist group.",
                     rules: [{ id: "DQ-010", name: "Validate Invoice Date Age", result: "fail" }],
                     workflowStatus: { status: "Needs Review", queue: "Data Issues", assignedTo: "AP Specialist" },
                     fieldChanges: [
@@ -6054,8 +6054,8 @@ function InvoiceContent({
                     id: "evt-br-flag-review", phase: "Data Quality", phaseKey: "validation", eventType: "exceptions" as const,
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: Flag, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
-                    event: "Invoice flagged for review by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
-                    detail: "The invoice was moved to Needs Review and routed to the Resolution Center for AP review.",
+                    event: "Document flagged for review by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
+                    detail: "The document was moved to Needs Review and routed to the Resolution Center for AP review.",
                   },
                 ] : [];
 
@@ -6065,7 +6065,7 @@ function InvoiceContent({
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: AlertTriangle, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
                     event: "Data Quality warning triggered", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:12", outcome: "warning" as const,
-                    detail: "Data Quality rule \"Validate Invoice Date Age\" triggered Add Warning Note. A warning note was added to the invoice and processing continued.",
+                    detail: "Data Quality rule \"Validate Invoice Date Age\" triggered Add Warning Note. A warning note was added to the document and processing continued.",
                     rules: [{ id: "DQ-010", name: "Validate Invoice Date Age", result: "warning" }],
                     fieldChanges: [
                       { field: "Rule", before: "—", after: "Validate Invoice Date Age" },
@@ -6081,9 +6081,9 @@ function InvoiceContent({
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: MessageSquare, iconBg: "bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300",
                     event: "Warning note added by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:14", outcome: "warning" as const,
-                    detail: "Warning note \"Invoice date is older than the configured threshold. Please review before posting.\" was added to the invoice and is visible to processors. Invoice status was not changed and processing continued.",
+                    detail: "Warning note \"Document date is older than the configured threshold. Please review before posting.\" was added to the document and is visible to processors. Document status was not changed and processing continued.",
                     fieldChanges: [
-                      { field: "Warning Note", before: "—", after: "Invoice date is older than the configured threshold. Please review before posting." },
+                      { field: "Warning Note", before: "—", after: "Document date is older than the configured threshold. Please review before posting." },
                     ],
                   },
                 ] : [];

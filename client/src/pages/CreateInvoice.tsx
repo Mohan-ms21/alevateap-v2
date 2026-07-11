@@ -448,11 +448,11 @@ export default function CreateInvoice() {
   };
 
   const handleSaveDraft = () => {
-    toast({ title: "Draft saved", description: "Invoice draft has been saved successfully." });
+    toast({ title: "Draft saved", description: "Document draft has been saved successfully." });
   };
 
   const handleSubmit = () => {
-    toast({ title: "Invoice created", description: `${invoiceTypes.find(t => t.id === invoiceType)?.label} has been created and submitted for processing.` });
+    toast({ title: "Document created", description: `${invoiceTypes.find(t => t.id === invoiceType)?.label} has been created and submitted for processing.` });
     setLocation("/invoices");
   };
 
@@ -469,8 +469,8 @@ export default function CreateInvoice() {
               </Button>
             </Link>
             <div>
-              <h1 className="text-2xl font-semibold" data-testid="text-page-title">Create Invoice</h1>
-              <p className="text-sm text-muted-foreground">Create a new invoice for processing</p>
+              <h1 className="text-2xl font-semibold" data-testid="text-page-title">Create Document</h1>
+              <p className="text-sm text-muted-foreground">Create a new document for processing</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -478,7 +478,7 @@ export default function CreateInvoice() {
               <Save className="h-4 w-4 mr-2" />Save Draft
             </Button>
             <Button onClick={handleSubmit} data-testid="button-submit-invoice">
-              <Send className="h-4 w-4 mr-2" />Submit Invoice
+              <Send className="h-4 w-4 mr-2" />Submit Document
             </Button>
           </div>
         </div>
@@ -520,7 +520,7 @@ export default function CreateInvoice() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileCheck className="h-5 w-5 text-muted-foreground" />
-                      <CardTitle className="text-base font-medium">Invoice Header</CardTitle>
+                      <CardTitle className="text-base font-medium">Document Header</CardTitle>
                     </div>
                     <ChevronDown className={`h-5 w-5 text-muted-foreground transition-transform ${expandedSections.includes("header") ? 'rotate-180' : ''}`} />
                   </div>
@@ -530,11 +530,11 @@ export default function CreateInvoice() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="invoiceNumber">Invoice Number *</Label>
+                      <Label htmlFor="invoiceNumber">Document Number *</Label>
                       <Input id="invoiceNumber" placeholder="INV-2024-XXXX" value={formData.invoiceNumber} onChange={(e) => setFormData(prev => ({ ...prev, invoiceNumber: e.target.value }))} data-testid="input-invoice-number" />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="invoiceDate">Invoice Date *</Label>
+                      <Label htmlFor="invoiceDate">Document Date *</Label>
                       <Input id="invoiceDate" type="date" value={formData.invoiceDate} onChange={(e) => setFormData(prev => ({ ...prev, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
                     </div>
                     <div className="space-y-2">
@@ -649,7 +649,7 @@ export default function CreateInvoice() {
 
                   <div className="space-y-2">
                     <Label htmlFor="description">Description / Notes</Label>
-                    <Textarea id="description" placeholder="Enter invoice description..." value={formData.description} onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))} className="resize-none" data-testid="input-description" />
+                    <Textarea id="description" placeholder="Enter document description..." value={formData.description} onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))} className="resize-none" data-testid="input-description" />
                   </div>
                 </CardContent>
               </CollapsibleContent>
@@ -811,7 +811,7 @@ export default function CreateInvoice() {
                   {invoiceTax.useHeaderTax ? "Enabled" : "Enable"}
                 </Button>
               </div>
-              <CardDescription>Apply additional tax at the invoice header level (in addition to line-level taxes)</CardDescription>
+              <CardDescription>Apply additional tax at the document header level (in addition to line-level taxes)</CardDescription>
             </CardHeader>
             {invoiceTax.useHeaderTax && (
               <CardContent>
@@ -848,7 +848,7 @@ export default function CreateInvoice() {
                 <DollarSign className="h-5 w-5 text-muted-foreground" />
                 <CardTitle className="text-base font-medium">Other Charges</CardTitle>
               </div>
-              <CardDescription>Invoice-level charges: shipping, handling, freight, duties, and other supplier-added fees.</CardDescription>
+              <CardDescription>Document-level charges: shipping, handling, freight, duties, and other supplier-added fees.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -1066,7 +1066,7 @@ export default function CreateInvoice() {
             <DialogContent className="max-w-md">
               <DialogHeader>
                 <DialogTitle>Add Attachment</DialogTitle>
-                <DialogDescription>Choose what type of file you're adding to this invoice.</DialogDescription>
+                <DialogDescription>Choose what type of file you're adding to this document.</DialogDescription>
               </DialogHeader>
               <div className="grid grid-cols-1 gap-3 py-2">
                 <button
@@ -1076,7 +1076,7 @@ export default function CreateInvoice() {
                   data-testid="button-choose-primary-attachment"
                 >
                   <div className="font-medium text-sm">Primary document</div>
-                  <div className="text-xs text-muted-foreground mt-1">The main invoice file. PDF, JPG, JPEG, or PNG only.</div>
+                  <div className="text-xs text-muted-foreground mt-1">The main source file. PDF, JPG, JPEG, or PNG only.</div>
                 </button>
                 <button
                   type="button"
@@ -1095,7 +1095,7 @@ export default function CreateInvoice() {
         <div className="space-y-4">
           <Card className="sticky top-4" data-testid="card-summary-sidebar">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base font-medium">Invoice Summary</CardTitle>
+              <CardTitle className="text-base font-medium">Document Summary</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center gap-2">
@@ -1105,7 +1105,7 @@ export default function CreateInvoice() {
               <Separator />
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Invoice #</span>
+                  <span className="text-muted-foreground">Document #</span>
                   <span className="font-mono">{formData.invoiceNumber || "—"}</span>
                 </div>
                 <div className="flex justify-between">

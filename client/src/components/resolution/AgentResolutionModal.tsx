@@ -77,7 +77,7 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
         return { field: "Cost Center", before: "[Empty]", after: "CC-4200", source: "Historical Pattern", icon: Building2, actionLabel: "Set Cost Center" };
       case "Duplicate Detected":
         return {
-          field: "Invoice Status",
+          field: "Document Status",
           before: `${exception.duplicateMatch?.invoiceNumber || "Original"} (Posted)`,
           after: `${exception.invoice} (Blocked)`,
           source: "Duplicate Engine",
@@ -98,7 +98,7 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
       case "Awaiting GR":
         return { field: "GR Status", before: "Not Received", after: "Reminder Sent", source: "Warehouse System", icon: Package, actionLabel: "Send GR Reminder" };
       case "Date Logic Error":
-        return { field: "Invoice Date", before: err.detail || "Invalid", after: "Corrected", source: "Date Validation", icon: Calendar, actionLabel: "Fix Date" };
+        return { field: "Document Date", before: err.detail || "Invalid", after: "Corrected", source: "Date Validation", icon: Calendar, actionLabel: "Fix Date" };
       default:
         return { field: err.type, before: "Expected", after: "Corrected", source: "System", icon: Hash, actionLabel: "Resolve" };
     }
@@ -114,11 +114,11 @@ function generateActionSentence(diffRows: DiffRow[]): string {
       case "Adjust Qty": return `Adjust Quantity to ${row.after}`;
       case "Assign GL": return `Assign GL ${row.after}`;
       case "Set Cost Center": return `Set Cost Center ${row.after}`;
-      case "Block Duplicate": return "Block Duplicate Invoice";
+      case "Block Duplicate": return "Block Duplicate Document";
       case "Repost Period": return "Repost to Open Period";
       case "Escalate Vendor": return "Escalate Vendor Block";
       case "Send GR Reminder": return "Send GR Reminder";
-      case "Fix Date": return "Correct Invoice Date";
+      case "Fix Date": return "Correct Document Date";
       default: return `Resolve ${row.field}`;
     }
   });
@@ -194,7 +194,7 @@ export default function AgentResolutionModal({
   };
 
   const handleReject = () => {
-    onReject(exception.id, `Invoice rejected: ${errors.map(e => e.type).join(", ")}`);
+    onReject(exception.id, `Document rejected: ${errors.map(e => e.type).join(", ")}`);
     setMode("review");
     setFieldOverrides({});
     onOpenChange(false);
@@ -401,7 +401,7 @@ export default function AgentResolutionModal({
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5" />
-                  Invoice Document
+                  Source Document
                 </p>
                 <div
                   className="rounded-lg border bg-muted/20 overflow-hidden relative"
@@ -498,7 +498,7 @@ export default function AgentResolutionModal({
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                   <Package className="h-3.5 w-3.5" />
-                  Vendor Invoice History
+                  Vendor Document History
                 </p>
                 <div className="space-y-1.5" data-testid="modal-vendor-history">
                   {refData.lastThreeInvoices.map((inv, i) => (
@@ -514,7 +514,7 @@ export default function AgentResolutionModal({
                               {inv.inv}
                             </button>
                           </TooltipTrigger>
-                          <TooltipContent>View Invoice Details</TooltipContent>
+                          <TooltipContent>View Document Details</TooltipContent>
                         </Tooltip>
                       </div>
                       <div className="flex items-center gap-3">
@@ -595,7 +595,7 @@ export default function AgentResolutionModal({
                 data-testid="button-reject-invoice"
               >
                 <Ban className="h-4 w-4 mr-2" />
-                Reject Invoice
+                Reject Document
               </Button>
             </div>
           )}

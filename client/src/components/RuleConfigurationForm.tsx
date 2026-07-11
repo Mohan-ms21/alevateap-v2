@@ -135,7 +135,7 @@ const smartConditionLibrary = [
   { value: "requires_coding", label: "Requires Coding?", category: "process_flags" },
   { value: "vendor_approved", label: "Is Vendor Approved?", category: "vendor_logic" },
   { value: "vendor_type", label: "Vendor Type", category: "vendor_logic" },
-  { value: "invoice_amount", label: "Invoice Total Amount", category: "invoice_header" },
+  { value: "invoice_amount", label: "Document Total Amount", category: "invoice_header" },
   { value: "invoice_type", label: "Invoice Type", category: "invoice_header" },
   { value: "company_code", label: "Company Code", category: "invoice_header" },
   { value: "currency", label: "Currency", category: "invoice_header" },
@@ -416,7 +416,7 @@ export default function RuleConfigurationForm({
                 disabled={isDisabled}
                 data-testid="input-safety-cap"
               />
-              <p className="text-xs text-muted-foreground">Maximum invoice amount for auto-approval</p>
+              <p className="text-xs text-muted-foreground">Maximum document amount for auto-approval</p>
             </div>
             
             <div className="space-y-3">
@@ -435,7 +435,7 @@ export default function RuleConfigurationForm({
                 disabled={isDisabled}
                 data-testid="slider-audit-rate"
               />
-              <p className="text-xs text-muted-foreground">Percentage of auto-approved invoices randomly flagged for audit</p>
+              <p className="text-xs text-muted-foreground">Percentage of auto-approved documents randomly flagged for audit</p>
             </div>
             
             <div className="space-y-2">
@@ -500,9 +500,9 @@ export default function RuleConfigurationForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="non_po">Non-PO Invoices Only</SelectItem>
-                  <SelectItem value="po_only">PO Invoices Only</SelectItem>
-                  <SelectItem value="all">All Invoices</SelectItem>
+                  <SelectItem value="non_po">Non-PO Documents Only</SelectItem>
+                  <SelectItem value="po_only">PO Documents Only</SelectItem>
+                  <SelectItem value="all">All Documents</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -656,7 +656,7 @@ export default function RuleConfigurationForm({
               </Select>
               <p className="text-xs text-muted-foreground">
                 {qualitySettings.validationStrictness === "block"
-                  ? "Stop invoice processing if validation fails"
+                  ? "Stop document processing if validation fails"
                   : "Log warning but continue processing"}
               </p>
             </div>

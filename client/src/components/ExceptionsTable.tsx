@@ -186,13 +186,13 @@ const STORAGE_KEYS = {
 };
 
 const RESOLUTION_OPTIONS = [
-  { id: "match_manually", label: "Match Manually", description: "Manually match invoice to PO or GR" },
-  { id: "create_po", label: "Create Purchase Order", description: "Create a new PO for this invoice" },
+  { id: "match_manually", label: "Match Manually", description: "Manually match document to PO or GR" },
+  { id: "create_po", label: "Create Purchase Order", description: "Create a new PO for this document" },
   { id: "adjust_price", label: "Accept Price Difference", description: "Accept the price variance and proceed" },
   { id: "request_credit", label: "Request Credit Note", description: "Request vendor to issue credit note" },
   { id: "escalate", label: "Escalate to Manager", description: "Send to supervisor for review" },
-  { id: "mark_duplicate", label: "Mark as Duplicate", description: "Flag invoice as duplicate and close" },
-  { id: "reject", label: "Reject Invoice", description: "Reject and return to vendor" },
+  { id: "mark_duplicate", label: "Mark as Duplicate", description: "Flag document as duplicate and close" },
+  { id: "reject", label: "Reject Document", description: "Reject and return to vendor" },
   { id: "other", label: "Other Resolution", description: "Custom resolution with notes" },
 ];
 
@@ -226,7 +226,7 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 };
 
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
-  invoice: { label: "Invoice #", type: "text" },
+  invoice: { label: "Document #", type: "text" },
   vendor: { label: "Supplier", type: "text" },
   type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Logic Error", "Period Closed", "Vendor Blocked", "Account Locked", "Awaiting GR"] },
   status: { label: "Status", type: "select", options: ["Needs Review", "Exception", "Posting Error"] },
@@ -247,7 +247,7 @@ const QUEUE_TABS = [
 
 const GROUP_BY_OPTIONS = [
   { id: "none", label: "No Grouping", field: null },
-  { id: "invoice", label: "Invoice", field: "invoice" },
+  { id: "invoice", label: "Document", field: "invoice" },
   { id: "vendor", label: "Supplier", field: "vendor" },
   { id: "type", label: "Issue Type", field: "type" },
   { id: "status", label: "Status", field: "status" },
@@ -702,7 +702,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             data-testid="header-invoice"
           >
-            Invoice
+            Document
             {column.getIsSorted() === "asc" ? (
               <ArrowUp className="ml-2 h-3.5 w-3.5" />
             ) : column.getIsSorted() === "desc" ? (

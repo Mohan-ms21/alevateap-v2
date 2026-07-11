@@ -944,15 +944,15 @@ export default function Invoices() {
     <div className="space-y-5" data-testid="page-invoices">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">Invoices</h1>
-          <p className="text-muted-foreground mt-0.5 text-sm">Manage and process all invoices</p>
+          <h1 className="text-2xl font-semibold">Documents</h1>
+          <p className="text-muted-foreground mt-0.5 text-sm">Manage and process all documents</p>
         </div>
         <div className="flex gap-2">
           {hasAction("invoices", "create") && (
             <Link href="/invoices/create">
               <Button size="sm" data-testid="button-create-invoice">
                 <Plus className="h-4 w-4 mr-2" />
-                Create Invoice
+                Create Document
               </Button>
             </Link>
           )}

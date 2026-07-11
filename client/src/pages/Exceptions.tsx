@@ -495,7 +495,7 @@ export default function Exceptions() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Resolution Center</h1>
-          <p className="text-muted-foreground mt-0.5 text-sm">Manage and resolve all invoice blocks, data validation issues, and ERP posting errors.</p>
+          <p className="text-muted-foreground mt-0.5 text-sm">Manage and resolve all document blocks, data validation issues, and ERP posting errors.</p>
         </div>
         <div className="flex items-center gap-3">
           {/* Segmented Mode Pill */}

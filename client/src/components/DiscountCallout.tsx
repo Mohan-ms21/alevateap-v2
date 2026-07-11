@@ -54,7 +54,7 @@ export default function DiscountCallout({ invoices = mockDiscountInvoices }: Dis
               <span className="font-bold text-lg text-blue-600 dark:text-blue-400">
                 Save ${totalSavings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              {" "}by acting on {invoices.length} invoices with discount terms
+              {" "}by acting on {invoices.length} documents with discount terms
             </p>
           </div>
         </div>

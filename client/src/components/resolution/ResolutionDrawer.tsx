@@ -245,7 +245,7 @@ export default function ResolutionDrawer({
         <div className="flex-1 overflow-y-auto py-6 space-y-6">
           <Card className="p-4 bg-muted/30">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm font-medium text-muted-foreground">Invoice Summary</span>
+              <span className="text-sm font-medium text-muted-foreground">Document Summary</span>
               <Badge variant="outline" className="text-xs">{exception.invoice}</Badge>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -323,7 +323,7 @@ export default function ResolutionDrawer({
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground">
-                        This GL Account will be applied to all line items on the invoice.
+                        This GL Account will be applied to all line items on the document.
                       </p>
                     </div>
                   )}
@@ -380,7 +380,7 @@ export default function ResolutionDrawer({
 
               <div className="grid grid-cols-2 gap-3">
                 <Card className="p-3 border-2 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20">
-                  <p className="text-xs text-muted-foreground mb-1">Invoice Amount</p>
+                  <p className="text-xs text-muted-foreground mb-1">Document Amount</p>
                   <p className="text-lg font-bold text-amber-700 dark:text-amber-400">
                     {formatCurrency(exception.amount)}
                   </p>
@@ -418,7 +418,7 @@ export default function ResolutionDrawer({
                           <Label htmlFor="accept" className="font-medium cursor-pointer">Accept Variance</Label>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Pay the full invoice amount of {formatCurrency(exception.amount)}
+                          Pay the full document amount of {formatCurrency(exception.amount)}
                         </p>
                       </div>
                     </div>
@@ -537,7 +537,7 @@ export default function ResolutionDrawer({
                       <div>
                         <p className="text-sm font-medium text-blue-900 dark:text-blue-100">Goods Receipt Required</p>
                         <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
-                          The warehouse team needs to confirm receipt of goods before this invoice can be processed.
+                          The warehouse team needs to confirm receipt of goods before this document can be processed.
                         </p>
                       </div>
                     </div>
@@ -572,7 +572,7 @@ export default function ResolutionDrawer({
                   {exception.type}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  {exception.type === "Period Closed" && "The posting period for this invoice date has been closed. Contact Finance to reopen the period or change the posting date."}
+                  {exception.type === "Period Closed" && "The posting period for this document date has been closed. Contact Finance to reopen the period or change the posting date."}
                   {exception.type === "Vendor Blocked" && "This vendor has been blocked for payments. Contact Vendor Management to review the vendor status."}
                   {exception.type === "Account Locked" && "The target GL account is locked for posting. Contact the Accounting team to unlock the account."}
                 </p>

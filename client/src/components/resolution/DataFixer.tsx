@@ -27,7 +27,7 @@ function getIssueDetails(issueType: IssueType) {
       return {
         icon: Hash,
         title: "Zero Amount Detected",
-        description: "Invoice total is zero or negative, which is not allowed.",
+        description: "Document total is zero or negative, which is not allowed.",
         inputType: "number",
         inputLabel: "Correct Amount",
         inputPlaceholder: "Enter correct amount...",
@@ -36,18 +36,18 @@ function getIssueDetails(issueType: IssueType) {
     case "Date Logic Error":
       return {
         icon: Calendar,
-        title: "Invalid Invoice Date",
-        description: "Invoice date is in the future or before the vendor was created.",
+        title: "Invalid Document Date",
+        description: "Document date is in the future or before the vendor was created.",
         inputType: "date",
         inputLabel: "Correct Date",
         inputPlaceholder: "",
-        evidenceLabel: "Invoice Date",
+        evidenceLabel: "Document Date",
       };
     case "UOM Mismatch":
       return {
         icon: Scale,
         title: "Unit of Measure Mismatch",
-        description: "Invoice UOM doesn't match the PO or contract specification.",
+        description: "Document UOM doesn't match the PO or contract specification.",
         inputType: "text",
         inputLabel: "Correct UOM",
         inputPlaceholder: "e.g., EA, BOX, CASE...",

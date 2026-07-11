@@ -1,0 +1,478 @@
+Update AP 2.0 prototype terminology from Invoice to Document in user-facing UI text.
+
+Context:
+We are moving AP 2.0 toward Document terminology because the product will process multiple AP document types, such as standard invoices, credit notes, downpayment invoices, and other future document types.
+
+This must be a controlled terminology update, not a blind technical find-and-replace.
+
+Do not break existing routes, IDs, mock data, object keys, sample document numbers, or internal code references.
+
+Primary goal:
+Update customer-facing UI labels, helper text, banners, action messages, audit text, and Business Rules wording so the generic AP processing object is called Document instead of Invoice.
+
+Important:
+Do not rename internal APIs, database keys, object names, TypeScript interfaces, mock data IDs, or route paths unless required for UI display.
+
+Do not change sample document numbers such as INV-2024-0918.
+
+Do not change actual document type values such as Standard Invoice or Credit Note.
+
+1. Business Rules terminology updates
+
+Update Business Rules UI text from Invoice to Document.
+
+Examples:
+
+Current:
+Block Invoice Processing
+
+New:
+Block Document Processing
+
+Current:
+Invoice will be moved to "On Hold". No further processing or payment will occur.
+
+New:
+Document will be moved to "On Hold". No further processing or payment will occur.
+
+Current:
+Invoice will be moved to "Needs Review". It will be routed to the Resolution Center.
+
+New:
+Document will be moved to "Needs Review". It will be routed to the Resolution Center.
+
+Current:
+This note will be added to the invoice header and visible to all processors.
+
+New:
+This note will be added to the document header and visible to all processors.
+
+Current:
+Notification will be sent without stopping invoice processing.
+
+New:
+Notification will be sent without stopping document processing.
+
+Current:
+Explicitly set the exception reason shown on the invoice and in the Resolution Center.
+
+New:
+Explicitly set the exception reason shown on the document and in the Resolution Center.
+
+2. Data Quality THEN actions
+
+Update user-facing labels and messages in these actions:
+
+Reject & Return to Vendor
+
+Block Document Processing
+
+Flag for Review
+
+Add Warning Note
+
+Trigger Notification
+
+Specific requirements:
+
+* Rename the action label “Block Invoice Processing” to “Block Document Processing”.
+* Keep “Reject & Return to Vendor” as-is.
+* Keep “Flag for Review” as-is.
+* Keep “Add Warning Note” as-is.
+* Keep “Trigger Notification” as-is.
+
+Update action preview text to use Document terminology.
+
+Examples:
+
+Current:
+Flag for Review → Date Out of Range
+Invoice will be moved to "Needs Review".
+
+New:
+Flag for Review → Date Out of Range
+Document will be moved to "Needs Review".
+
+Current:
+Block Invoice Processing → Vendor Investigation
+
+New:
+Block Document Processing → Vendor Investigation
+
+3. Document detail page terminology
+
+Update generic page labels from Invoice to Document where the page is referring to the AP processing object.
+
+Examples:
+
+Current:
+Invoice Details
+
+New:
+Document Details
+
+Current:
+Invoice Number
+
+New:
+Document Number
+
+Current:
+Invoice Date
+
+New:
+Document Date
+
+Current:
+Invoice Status
+
+New:
+Document Status
+
+Current:
+Invoice Pipeline Progress
+
+New:
+Document Pipeline Progress
+
+Current:
+Invoice received
+
+New:
+Document received
+
+Current:
+Invoice flagged for review by Business Rule
+
+New:
+Document flagged for review by Business Rule
+
+Current:
+Invoice placed on hold by Business Rule
+
+New:
+Document placed on hold by Business Rule
+
+Current:
+Warning note was added to the invoice
+
+New:
+Warning note was added to the document
+
+4. Resolution Center terminology
+
+Update Resolution Center text where the item refers to the generic AP object.
+
+Examples:
+
+Current:
+Invoice moved to Needs Review
+
+New:
+Document moved to Needs Review
+
+Current:
+Assigned invoice
+
+New:
+Assigned document
+
+Current:
+Invoice exception
+
+New:
+Document exception
+
+Current:
+Invoice will remain in Needs Review until resolved
+
+New:
+Document will remain in Needs Review until resolved
+
+Do not change the core Resolution Center layout.
+
+Do not change exception behavior.
+
+5. Document timeline and Full Audit terminology
+
+Update visible timeline and audit text to use Document terminology.
+
+Examples:
+
+Current:
+Invoice received
+
+New:
+Document received
+
+Current:
+Invoice data captured
+
+New:
+Document data captured
+
+Current:
+Invoice returned to vendor by Business Rule
+
+New:
+Document returned to vendor by Business Rule
+
+Current:
+Invoice status changed to Rejected > Returned to Vendor
+
+New:
+Document status changed to Rejected > Returned to Vendor
+
+Current:
+Invoice status changed to On Hold
+
+New:
+Document status changed to On Hold
+
+Current:
+Invoice status changed to Needs Review
+
+New:
+Document status changed to Needs Review
+
+6. Email templates
+
+Update user-facing email templates to use Document terminology.
+
+Reject & Return to Vendor subject must remain locked as:
+
+Document {Document_Number} returned for correction
+
+Trigger Notification subject must use:
+
+Business Rule notification for document {Document_Number}
+
+Email bodies must use Document terminology.
+
+Examples:
+
+Document {Document_Number} was rejected
+
+Document {Document_Number} needs attention
+
+Document details
+
+Document number
+
+Document date
+
+Document status
+
+Open document
+
+7. Navigation and page names
+
+If the main AP worklist currently uses “Invoices”, update it only if the prototype can support the change safely.
+
+Preferred customer-facing terminology:
+
+Documents
+
+Document Detail
+
+Document Processing
+
+Document Timeline
+
+Document Exceptions
+
+If changing the navigation from Invoices to Documents causes routing or layout issues, keep the route unchanged internally but update only the visible label.
+
+Example:
+Route can remain /invoices.
+Visible navigation label should show Documents.
+
+8. Attachment viewer wording
+
+Important:
+Because AP 2.0 also has a primary attachment or source file, avoid ambiguity between the business object “Document” and the attached PDF/XML document.
+
+If there is a button currently labeled:
+
+View Document
+
+Update it to one of the following, depending on the current UI meaning:
+
+View source document
+
+or
+
+View primary document
+
+Use “View source document” if the button opens the captured invoice/credit note PDF or XML.
+
+Use “View primary document” if the existing attachment model uses the term primary document.
+
+Do not change attachment behavior.
+
+Only update the label.
+
+9. Terms that should not be changed blindly
+
+Do not change these when they are actual document type values, sample data, or technical identifiers:
+
+Standard Invoice
+
+Credit Note
+
+Downpayment Invoice
+
+Invoice type, if it refers to the actual type dropdown and the current data model still uses invoice type
+
+INV-2024-xxxx sample document numbers
+
+API routes
+
+Database field names
+
+Mock data keys
+
+TypeScript interface names
+
+CSS class names
+
+Test IDs
+
+File names
+
+Component names, unless changing them is necessary for visible UI text
+
+10. IF condition labels
+
+Use Document terminology where the condition is generic.
+
+Examples:
+
+Current:
+Invoice Date
+
+New:
+Document Date
+
+Current:
+Invoice Number
+
+New:
+Document Number
+
+Current:
+Zero Value Invoice
+
+New:
+Zero Value Document
+
+Current:
+Invoice Header Currency Code
+
+New:
+Document Header Currency Code
+
+Current:
+Invoice line item
+
+New:
+Document line item
+
+Do not change condition logic.
+
+Do not change comparator behavior.
+
+Do not change stored condition codes unless needed for display mapping.
+
+If internal condition codes still use invoice naming, keep them internally and map to Document labels in the UI.
+
+11. THEN action labels and exception definitions
+
+Update exception descriptions to use Document terminology.
+
+Examples:
+
+Current:
+The invoice is stopped because supplier identity needs investigation.
+
+New:
+The document is stopped because supplier identity needs investigation.
+
+Current:
+The invoice appears in the Resolution Center.
+
+New:
+The document appears in the Resolution Center.
+
+Current:
+The invoice requires review.
+
+New:
+The document requires review.
+
+12. Validation messages
+
+Update validation messages from Invoice to Document where applicable.
+
+Examples:
+
+Current:
+Select an invoice.
+
+New:
+Select a document.
+
+Current:
+Invoice cannot proceed.
+
+New:
+Document cannot proceed.
+
+Current:
+Invoice status is required.
+
+New:
+Document status is required.
+
+13. What not to change
+
+Do not do a blind global search and replace.
+
+Do not change backend schema names.
+
+Do not change API contract names.
+
+Do not rename routes unless the visible route label and route behavior are safely handled.
+
+Do not modify IF condition logic.
+
+Do not modify THEN action logic.
+
+Do not change existing sample document numbers.
+
+Do not change actual document type values such as Standard Invoice and Credit Note.
+
+Do not change attachment upload or view behavior.
+
+Do not change Resolution Center behavior.
+
+Do not change rule execution behavior.
+
+14. Validation checklist
+
+After implementation, verify:
+
+* Business Rules screens use Document terminology in visible labels and helper text.
+* “Block Invoice Processing” is renamed to “Block Document Processing”.
+* Status impact messages say Document instead of Invoice.
+* Document Detail page uses Document terminology for generic object labels.
+* Document Timeline / Full Audit entries use Document terminology.
+* Resolution Center generic labels use Document terminology.
+* Email templates use Document terminology.
+* The source attachment viewer label is not ambiguous.
+* Actual document type values such as Standard Invoice and Credit Note remain unchanged.
+* Existing routes and mock data still work.
+* Existing sample records still open correctly.
+* Business Rules create, edit, preview, and save flows still work.
+* IF condition logic is unchanged.
+* THEN action behavior is unchanged.
