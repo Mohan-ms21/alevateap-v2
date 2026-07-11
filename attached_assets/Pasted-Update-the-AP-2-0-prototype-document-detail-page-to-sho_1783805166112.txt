@@ -1,0 +1,387 @@
+Update the AP 2.0 prototype document detail page to show active document exceptions in the right-side sidebar.
+
+Context
+
+The document detail page currently has a right-side scrollable sidebar that shows the “Rules Applied” section.
+
+This sidebar should now show the document’s unresolved exceptions first, because users need quick visibility into what still needs attention before the document can move forward.
+
+Rules Applied must still remain available, but it should be collapsed by default.
+
+The right-side sidebar should behave like an accordion with two main sections:
+
+1. Active exceptions
+2. Rules applied
+
+Only one section should be expanded at a time.
+
+Default behavior
+
+When the document detail page opens:
+
+1. “Active exceptions” should be expanded by default.
+2. “Rules applied” should be collapsed by default.
+3. The user should immediately see the list of active unresolved exceptions.
+4. If the user expands “Rules applied”, “Active exceptions” should automatically collapse.
+5. If the user expands “Active exceptions”, “Rules applied” should automatically collapse.
+6. Both sections must never be expanded at the same time.
+
+Section naming
+
+Use this section title:
+
+Active exceptions
+
+Do not use:
+
+Open exceptions
+
+Reason: active exceptions can include different unresolved statuses such as Open, In Progress, Waiting, Blocked, and Overdue.
+
+Active exceptions behavior
+
+The Active exceptions section must show only unresolved exceptions that still require attention or are still impacting the document.
+
+Include exceptions with statuses such as:
+
+1. Open
+2. In Progress
+3. Waiting
+4. Blocked
+5. Overdue
+
+Do not show resolved or historical exceptions in this section.
+
+Exclude exceptions with statuses such as:
+
+1. Resolved
+2. Closed
+3. Completed
+4. Cleared
+5. Ignored, if the prototype uses this status
+6. Waived, if the prototype uses this status
+
+Resolved exceptions belong in Audit Trail/history only.
+
+Do not duplicate resolved exception history in the right-side sidebar.
+
+If an exception is resolved while the user is on the document detail page:
+
+1. Remove it from the Active exceptions list.
+2. Update the Active exceptions count.
+3. Keep the resolution event in the Audit Trail.
+4. Do not remove or rewrite any historical audit entry.
+
+Empty state
+
+If the document has no active exceptions, show this empty state inside the Active exceptions section:
+
+No active exceptions
+
+Helper text:
+
+This document has no unresolved exceptions.
+
+Active exceptions card/list design
+
+Show each active exception as a compact card or row inside the sidebar.
+
+Each exception item should show:
+
+1. Exception name
+2. Status
+3. Priority or severity, if available
+4. Current task owner, if available
+5. Due date or SLA, if available
+6. Dependency or blocking information, if available
+
+Recommended layout per exception:
+
+Exception name
+Status pill · Priority/severity pill
+
+Owner: {owner name} · {role}
+Due: {due date / SLA}
+Dependency: {dependency text}
+
+Example:
+
+Missing GR
+In Progress · High priority
+Owner: John Marsh · Buyer
+Due: Today
+Blocks: Quantity Variance
+
+Example:
+
+Quantity Variance
+Waiting · Medium priority
+Owner: John Marsh · Buyer
+Due: Paused
+Waiting on: Missing GR
+
+Example:
+
+Tax Variance
+Open · Medium priority
+Owner: Lisa Park · Tax Specialist
+Due: 2 days
+
+If some fields are missing, hide only that field. Do not show empty labels or blank values.
+
+Exception count
+
+Show the count in the Active exceptions section header.
+
+Example:
+
+Active exceptions 4
+
+The count must match the number of unresolved exceptions displayed in the section.
+
+When an exception is resolved and removed from the Active exceptions list, the count must decrease.
+
+Exception ordering
+
+Sort active exceptions in this order:
+
+1. Blocking or highest-priority exceptions first
+2. Overdue exceptions
+3. In Progress
+4. Waiting / Blocked
+5. Open
+6. Lower-priority exceptions last
+
+If the document already has an exception priority number, use that priority number as the main sort rule.
+
+Lower number means higher priority.
+
+If priority is not available, use severity, status, and due date as fallback sorting fields.
+
+Click behavior
+
+Each exception item should be clickable only if the prototype already supports opening or focusing exception details.
+
+Preferred behavior:
+
+1. Clicking an exception should navigate the user to the relevant exception/task area on the document detail page, if such UI already exists.
+2. If no detailed exception view exists, clicking should highlight or focus the related exception row in the Summary tab’s Exception Ownership card.
+3. If neither behavior exists, keep the item non-clickable for now.
+
+Do not create a new full exception detail page unless the prototype already has a reusable pattern for it.
+
+Rules applied behavior
+
+Keep the existing Rules Applied content and design.
+
+Rules Applied should still show the existing rule evaluation details, including:
+
+1. Rules Only label
+2. Rule groups such as Validation, Matching, Variance, Auto-approval, and Approval Routing
+3. Rule IDs
+4. Rule names
+5. Pass/fail status pills
+
+Change only the default collapsed state and accordion behavior.
+
+When the user clicks Rules Applied:
+
+1. Expand Rules Applied.
+2. Collapse Active exceptions.
+3. Show the existing rules list as it appears today.
+
+When the user clicks Active exceptions:
+
+1. Expand Active exceptions.
+2. Collapse Rules Applied.
+3. Show the active exception list again.
+
+Sidebar layout and scrolling
+
+Keep the existing right-side sidebar scrollable.
+
+Recommended order in the sidebar:
+
+1. Active exceptions accordion section
+2. Rules applied accordion section
+3. Quick actions, if currently shown
+
+Quick Actions must remain available if they already exist on the page.
+
+If the sidebar content is long, Quick Actions can move lower in the scroll area.
+
+Do not remove Quick Actions.
+
+Do not widen the sidebar unless absolutely necessary.
+
+Do not break the main document detail page layout.
+
+Do not introduce horizontal scrolling on the main page because of this change.
+
+Data behavior
+
+Use the existing document exception data if already available in the prototype.
+
+The Active exceptions section must be driven from the current document record.
+
+Do not hardcode this only for INV-789.
+
+Apply this behavior to all document records in the prototype.
+
+For each document:
+
+1. Read the exceptions linked to that document.
+2. Filter only unresolved/active exceptions.
+3. Render them in the Active exceptions section.
+4. Show the correct active exception count.
+5. Show the empty state if there are no active exceptions.
+
+Do not create new document records.
+
+Do not rewrite existing document data.
+
+Do not change existing audit data.
+
+Do not change existing rule evaluation data.
+
+Do not change existing approval data.
+
+Terminology and roles
+
+Use “Document” terminology in new labels, code comments, and variable names where applicable.
+
+Use only these AP 2.0 role names if role data is needed:
+
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+Do not use old role names such as:
+
+1. AP User
+2. AP Analyst
+3. AP Approver
+4. Master Data Manager
+
+Visual style
+
+Match the existing AP 2.0 prototype style.
+
+Use the same:
+
+1. Card border style
+2. Rounded corners
+3. Font sizing
+4. Status pill style
+5. Icon style
+6. Sidebar spacing
+
+The Active exceptions section should look like a native part of the existing Rules Applied sidebar, not a separate design.
+
+Recommended icon:
+
+Use a warning/alert triangle or exception-style icon for Active exceptions.
+
+Use the existing checkbox/rules icon for Rules Applied.
+
+Status pill suggestions
+
+Use existing pill styles if available.
+
+Suggested status styling:
+
+1. Open = blue/neutral
+2. In Progress = blue
+3. Waiting = gray
+4. Blocked = orange
+5. Overdue = red
+
+Resolved statuses should not appear in Active exceptions.
+
+Acceptance checks
+
+1. The document detail page right sidebar shows “Active exceptions” above “Rules applied”.
+
+2. Active exceptions is expanded by default when the document detail page opens.
+
+3. Rules applied is collapsed by default when the document detail page opens.
+
+4. Clicking Rules applied expands Rules applied and collapses Active exceptions.
+
+5. Clicking Active exceptions expands Active exceptions and collapses Rules applied.
+
+6. Both sections are never expanded at the same time.
+
+7. The Active exceptions section shows only unresolved exceptions linked to the current document.
+
+8. Resolved, closed, completed, cleared, ignored, or waived exceptions do not appear in Active exceptions.
+
+9. Resolved exceptions remain visible through Audit Trail/history only.
+
+10. The Active exceptions count matches the number of active exceptions displayed.
+
+11. When an exception is resolved, it is removed from the Active exceptions section.
+
+12. When an exception is resolved, the Active exceptions count decreases.
+
+13. If all exceptions are resolved, the section shows “No active exceptions”.
+
+14. Each exception item shows exception name, status, owner, due date/SLA, and dependency where available.
+
+15. Missing fields are hidden cleanly and do not show blank labels.
+
+16. Exceptions are sorted with highest-priority or blocking exceptions first.
+
+17. The existing Rules Applied content remains available and unchanged inside its accordion section.
+
+18. The Rules Applied rule groups, rule IDs, pass/fail pills, and Rules Only label still work.
+
+19. The sidebar remains scrollable.
+
+20. Quick Actions remain available if they already exist on the page.
+
+21. The main document detail page layout is not broken.
+
+22. The change works across all document records in the prototype, not only INV-789.
+
+23. No new document records are created.
+
+24. Existing document data, audit data, rule data, and approval data are not rewritten.
+
+Do not change
+
+1. Do not remove Rules Applied.
+
+2. Do not redesign the full right sidebar.
+
+3. Do not redesign the document header.
+
+4. Do not change the Summary tab layout.
+
+5. Do not change the existing Exception Ownership card on the Summary tab.
+
+6. Do not create a new exception detail page unless an existing reusable pattern already exists.
+
+7. Do not create new document records.
+
+8. Do not hardcode this only for INV-789.
+
+9. Do not remove Quick Actions.
+
+10. Do not show resolved exceptions in the Active exceptions section.
+
+11. Do not duplicate resolved exception history in the right-side sidebar.
+
+12. Do not change existing rules evaluation data.
+
+13. Do not change existing audit trail data.
+
+14. Do not rewrite or remove historical audit entries.
+
+15. Do not change approval behavior.
+
+16. Do not use old role names such as AP User, AP Analyst, AP Approver, or Master Data Manager.
