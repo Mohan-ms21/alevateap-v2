@@ -488,8 +488,8 @@ export default function CreateInvoice() {
         <div className="lg:col-span-3 space-y-6">
           <Card data-testid="card-invoice-type">
             <CardHeader className="pb-4">
-              <CardTitle className="text-base font-medium">Invoice Type</CardTitle>
-              <CardDescription>Select the type of invoice you want to create</CardDescription>
+              <CardTitle className="text-base font-medium">Document Type</CardTitle>
+              <CardDescription>Select the type of document you want to create</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
