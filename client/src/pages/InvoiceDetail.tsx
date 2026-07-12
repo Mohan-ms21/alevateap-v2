@@ -402,7 +402,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "David Chen",
     currentActionOwnerRole: "AP Analyst",
     taskOwners: [
-      { exceptionType: "Price Variance", ownerName: "David Chen", ownerRole: "AP Analyst", resolutionStatus: "in_progress", dueDate: "Today" },
+      { exceptionType: "Price Variance", supportingConditionText: "Unit Price Does Not Match PO Unit Price", ownerName: "David Chen", ownerRole: "AP Analyst", resolutionStatus: "in_progress", dueDate: "Today" },
     ],
   },
   "INV-2024-0891": {
@@ -411,7 +411,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Sarah Chen",
     currentActionOwnerRole: "AP Specialist",
     taskOwners: [
-      { exceptionType: "Price Variance", ownerName: "Sarah Chen", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
+      { exceptionType: "Price Variance", supportingConditionText: "Unit Price Does Not Match PO Unit Price", ownerName: "Sarah Chen", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
     ],
   },
   "INV-2024-0892": {
@@ -420,7 +420,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Michael Torres",
     currentActionOwnerRole: "AP Specialist",
     taskOwners: [
-      { exceptionType: "Price Variance", ownerName: "Michael Torres", ownerRole: "AP Specialist", resolutionStatus: "escalated", dueDate: "Overdue" },
+      { exceptionType: "Price Variance", supportingConditionText: "Unit Price Does Not Match PO Unit Price", ownerName: "Michael Torres", ownerRole: "AP Specialist", resolutionStatus: "escalated", dueDate: "Overdue" },
     ],
   },
   "INV-2024-0896": {
@@ -439,7 +439,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Mark Sullivan",
     currentActionOwnerRole: "Buyer",
     taskOwners: [
-      { exceptionType: "Quantity Variance", ownerName: "Mark Sullivan", ownerRole: "Buyer", resolutionStatus: "escalated", dueDate: "Overdue" },
+      { exceptionType: "Quantity Variance", supportingConditionText: "Line Item Count Does Not Match PO Line Items", ownerName: "Mark Sullivan", ownerRole: "Buyer", resolutionStatus: "escalated", dueDate: "Overdue" },
     ],
   },
   "INV-2024-0902": {
@@ -448,8 +448,8 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "James Wilson",
     currentActionOwnerRole: "AP Specialist",
     taskOwners: [
-      { exceptionType: "Missing Mandatory Data", ownerName: "James Wilson", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
-      { exceptionType: "Missing Tax Code", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "resolved", dueDate: "Done" },
+      { exceptionType: "Missing Mandatory Data", supportingConditionText: "Delivery Note Number Is Empty", ownerName: "James Wilson", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
+      { exceptionType: "Missing Tax Code", supportingConditionText: "Tax Code Is Empty", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "resolved", dueDate: "Done" },
     ],
   },
   "INV-2024-0904": {
@@ -458,7 +458,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Lisa Park",
     currentActionOwnerRole: "Tax Specialist",
     taskOwners: [
-      { exceptionType: "Tax Variance", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
+      { exceptionType: "Tax Variance", supportingConditionText: "Tax Amount Does Not Equal Sum of Lines", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
     ],
   },
   "INV-2024-0905": {
@@ -467,7 +467,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Emily Rodriguez",
     currentActionOwnerRole: "AP Specialist",
     taskOwners: [
-      { exceptionType: "Disputed", ownerName: "Emily Rodriguez", ownerRole: "AP Specialist", resolutionStatus: "blocked", blockedBy: "Supplier response", dueDate: "On hold" },
+      { exceptionType: "Disputed", supportingConditionText: "Supplier Dispute Raised on Invoice Amount", ownerName: "Emily Rodriguez", ownerRole: "AP Specialist", resolutionStatus: "blocked", blockedBy: "Supplier response", dueDate: "On hold" },
     ],
   },
   "INV-2024-0908": {
@@ -476,7 +476,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Sarah Chen",
     currentActionOwnerRole: "AP Specialist",
     taskOwners: [
-      { exceptionType: "Low Confidence Prediction", ownerName: "Sarah Chen", ownerRole: "AP Specialist", resolutionStatus: "open", dueDate: "Tomorrow" },
+      { exceptionType: "Low Confidence Prediction", supportingConditionText: "Field Extraction Confidence Below Threshold", ownerName: "Sarah Chen", ownerRole: "AP Specialist", resolutionStatus: "open", dueDate: "Tomorrow" },
     ],
   },
   "INV-2024-0911": {
@@ -485,7 +485,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "James Wilson",
     currentActionOwnerRole: "AP Specialist",
     taskOwners: [
-      { exceptionType: "Duplicate Detected", ownerName: "James Wilson", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
+      { exceptionType: "Duplicate Detected", supportingConditionText: "Suspected Duplicate of Existing Document Number", ownerName: "James Wilson", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
     ],
   },
   "INV-2024-0913": {
@@ -494,7 +494,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Tom Bradley",
     currentActionOwnerRole: "Warehouse Lead",
     taskOwners: [
-      { exceptionType: "Awaiting GR", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "waiting", blockedBy: "Goods receipt posting", dueDate: "Paused" },
+      { exceptionType: "Awaiting GR", supportingConditionText: "Missing Goods Receipt / Missing Service Entry", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "waiting", blockedBy: "Goods receipt posting", dueDate: "Paused" },
     ],
   },
   "INV-2024-0914": {
@@ -503,7 +503,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Rachel Green",
     currentActionOwnerRole: "Treasury Analyst",
     taskOwners: [
-      { exceptionType: "Payment Block", ownerName: "Rachel Green", ownerRole: "Treasury Analyst", resolutionStatus: "blocked", blockedBy: "Credit review", dueDate: "On hold" },
+      { exceptionType: "Payment Block", supportingConditionText: "Payment Blocked Pending Credit Review", ownerName: "Rachel Green", ownerRole: "Treasury Analyst", resolutionStatus: "blocked", blockedBy: "Credit review", dueDate: "On hold" },
     ],
   },
   "INV-2024-0915": {
@@ -512,8 +512,8 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Priya Sharma",
     currentActionOwnerRole: "Vendor Master Analyst",
     taskOwners: [
-      { exceptionType: "Vendor Investigation", ownerName: "Priya Sharma", ownerRole: "Vendor Master Analyst", resolutionStatus: "escalated", dueDate: "Overdue" },
-      { exceptionType: "Bank Detail Mismatch", ownerName: "Rachel Green", ownerRole: "Treasury Analyst", resolutionStatus: "resolved", dueDate: "Done" },
+      { exceptionType: "Vendor Investigation", supportingConditionText: "Supplier Blocked Pending Investigation", ownerName: "Priya Sharma", ownerRole: "Vendor Master Analyst", resolutionStatus: "escalated", dueDate: "Overdue" },
+      { exceptionType: "Bank Detail Mismatch", supportingConditionText: "Bank Details Changed Since Last Invoice", ownerName: "Rachel Green", ownerRole: "Treasury Analyst", resolutionStatus: "resolved", dueDate: "Done" },
     ],
   },
   "INV-2024-0917": {
@@ -522,7 +522,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Priya Sharma",
     currentActionOwnerRole: "Vendor Master Analyst",
     taskOwners: [
-      { exceptionType: "Vendor Investigation", ownerName: "Priya Sharma", ownerRole: "Vendor Master Analyst", resolutionStatus: "in_progress", dueDate: "3 days" },
+      { exceptionType: "Vendor Investigation", supportingConditionText: "Supplier Blocked Pending Investigation", ownerName: "Priya Sharma", ownerRole: "Vendor Master Analyst", resolutionStatus: "in_progress", dueDate: "3 days" },
     ],
   },
   "INV-2024-0918": {
@@ -572,6 +572,11 @@ const EXCEPTION_CONDITION_FIELD_TARGETS: Array<{ prefix: string; fieldKey: strin
   { prefix: "supplier blocked", fieldKey: "supplierName", tab: "details" },
   { prefix: "suspected duplicate", fieldKey: "documentNumber", tab: "details" },
   { prefix: "currency mismatch", fieldKey: "currency", tab: "details" },
+  { prefix: "unit price", fieldKey: "lineItemsTable", tab: "lines" },
+  { prefix: "tax code", fieldKey: "taxCode", tab: "tax" },
+  { prefix: "supplier dispute", fieldKey: "totalAmount", tab: "summary" },
+  { prefix: "field extraction confidence", fieldKey: "extractionConfidence", tab: "details" },
+  { prefix: "payment blocked", fieldKey: "paymentBlock", tab: "summary" },
 ];
 
 const EXCEPTION_TAB_FALLBACK_SELECTORS: Record<string, string> = {

@@ -83,6 +83,10 @@
     {
       "id": 21,
       "text": "Exception click-to-focus on document detail: clicking an Active exceptions card now switches to the tab containing the field that triggered the exception (per its supporting IF condition), scrolls it into view, and applies a temporary ~2.5s amber highlight; fields carry stable data-field-key attributes (poNumber, supplierTaxId, documentNumber, documentDate, dueDate, receivedDate, totalAmount, taxAmount, currency, supplierName, supplierNumber, source, documentType, erpProfile, lineItemsTable); if the exact field is missing the closest section card is highlighted instead, and exceptions without a mappable condition fall back to the Exception Ownership row jump; remaining sample exceptions (Missing GR, Quantity Variance, Missing Cost Center, Tax Variance on INV-789) now show supporting condition text"
+    },
+    {
+      "id": 22,
+      "text": "Exception click-to-focus extended to all sample invoices: every open exception across the document set now carries supporting condition text and jumps to its source field or section when clicked - Price Variance (Unit Price Does Not Match PO Unit Price, Line Items), Quantity Variance (Line Item Count, Line Items), Missing Mandatory Data (Delivery Note Number Is Empty, Line Items), Missing Tax Code (Tax Code Is Empty, Tax Summary), Tax Variance (Tax Amount, Tax Summary), Disputed (Supplier Dispute Raised on Invoice Amount, Summary), Low Confidence Prediction (Field Extraction Confidence Below Threshold, Document Details), Duplicate Detected (Suspected Duplicate of Existing Document Number, Supplier Invoice Num), Awaiting GR (Missing Goods Receipt, Line Items), Payment Block (Payment Blocked Pending Credit Review, Summary), Vendor Investigation (Supplier Blocked Pending Investigation, Supplier Name), Bank Detail Mismatch (Bank Details Changed Since Last Invoice, Document Details)"
     }
   ]
 }

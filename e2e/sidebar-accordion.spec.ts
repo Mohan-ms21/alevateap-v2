@@ -121,15 +121,30 @@ test.describe("Invoice detail sidebar accordion", () => {
     await expect(linesCard).toHaveClass(/exception-field-highlight/);
   });
 
-  test("exception without a mappable condition falls back to the ownership row", async ({ page }) => {
+  test("Price Variance on other invoices focuses the Line Items tab", async ({ page }) => {
     await page.goto("/invoices/INV-2024-0042");
 
-    await page.getByTestId("card-active-exception-price-variance").click();
+    const card = page.getByTestId("card-active-exception-price-variance");
+    await expect(card).toContainText("Unit Price Does Not Match PO Unit Price");
+    await card.click();
 
-    const row = page.locator('[data-exception-row="Price Variance"]');
-    await expect(row).toBeVisible();
-    await expect(row).toHaveClass(/bg-amber-100/);
-    await expect(row).not.toHaveClass(/bg-amber-100/, { timeout: 5_000 });
+    // "Unit Price..." maps to the Line Items tab; the line-items card is the target.
+    const linesCard = page.getByTestId("card-line-items");
+    await expect(linesCard).toBeVisible();
+    await expect(linesCard).toHaveClass(/exception-field-highlight/);
+  });
+
+  test("Payment Block focuses the Summary amounts card", async ({ page }) => {
+    await page.goto("/invoices/INV-2024-0914");
+
+    const card = page.getByTestId("card-active-exception-payment-block");
+    await expect(card).toContainText("Payment Blocked Pending Credit Review");
+    await card.click();
+
+    // "Payment Blocked..." maps to the Summary tab amounts card fallback.
+    const summaryCard = page.getByTestId("card-amounts-summary");
+    await expect(summaryCard).toBeVisible();
+    await expect(summaryCard).toHaveClass(/exception-field-highlight/);
   });
 
   test("drawer exception click closes the drawer and focuses the mapped field", async ({ page }) => {
