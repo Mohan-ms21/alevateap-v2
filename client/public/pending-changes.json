@@ -87,6 +87,10 @@
     {
       "id": 22,
       "text": "Exception click-to-focus extended to all sample invoices: every open exception across the document set now carries supporting condition text and jumps to its source field or section when clicked - Price Variance (Unit Price Does Not Match PO Unit Price, Line Items), Quantity Variance (Line Item Count, Line Items), Missing Mandatory Data (Delivery Note Number Is Empty, Line Items), Missing Tax Code (Tax Code Is Empty, Tax Summary), Tax Variance (Tax Amount, Tax Summary), Disputed (Supplier Dispute Raised on Invoice Amount, Summary), Low Confidence Prediction (Field Extraction Confidence Below Threshold, Document Details), Duplicate Detected (Suspected Duplicate of Existing Document Number, Supplier Invoice Num), Awaiting GR (Missing Goods Receipt, Line Items), Payment Block (Payment Blocked Pending Credit Review, Summary), Vendor Investigation (Supplier Blocked Pending Investigation, Supplier Name), Bank Detail Mismatch (Bank Details Changed Since Last Invoice, Document Details)"
+    },
+    {
+      "id": 23,
+      "text": "Resolution Center now offers exception-specific resolution modals: 28 new sample documents were added (8 blocking holds INV-2024-1300 to 1307 and 20 review items INV-2024-1400 to 1419) and clicking Resolve on any of these exception types opens a tailored modal - Compliance and Legal holds gate release behind a checklist and note, Variance Hold requires a justification note to accept, Suspected Duplicate shows a side-by-side document comparison with a confirm-duplicate warning, Missing Required Field asks for the missing value before reprocessing, Supplier Blocked can request MDM review while keeping the exception open, and Supplier Bank Details Changed can convert the document to a Supplier Investigation hold; resolving items updates the Resolved Today metric live"
     }
   ]
 }

@@ -50,6 +50,24 @@ export type StatusContext =
   | 'Internal Inquiry'
   | 'Awaiting Credit Note'
   | 'Disputed'
+  | 'Compliance Hold'
+  | 'Legal Hold'
+  | 'AP Processing Hold'
+  | 'Variance Hold'
+  | 'Quality Hold'
+  | 'Supplier Not Found'
+  | 'Supplier Bank Details Changed'
+  | 'Suspected Duplicate'
+  | 'Closed / Invalid PO'
+  | 'Missing PO Reference'
+  | 'Inactive GL Account'
+  | 'Currency Mismatch'
+  | 'Calculation / Amount Error'
+  | 'Supplier Identification Issue'
+  | 'Document Context Mismatch'
+  | 'Date Out of Range'
+  | 'Line Item Structure Issue'
+  | 'Payment Terms Issue'
   | 'With Buyer'
   | 'With Requisitioner'
   | 'With MDM Specialist'
@@ -98,6 +116,20 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Missing Required Field',
     'Invalid Field Format',
     'Field Value Mismatch',
+    'Supplier Blocked',
+    'Supplier Not Found',
+    'Supplier Bank Details Changed',
+    'Suspected Duplicate',
+    'Closed / Invalid PO',
+    'Missing PO Reference',
+    'Inactive GL Account',
+    'Currency Mismatch',
+    'Calculation / Amount Error',
+    'Supplier Identification Issue',
+    'Document Context Mismatch',
+    'Date Out of Range',
+    'Line Item Structure Issue',
+    'Payment Terms Issue',
   ],
   'Processing': ['Business Rules', 'AI Coding', 'AI Agent Active'],
   'Exception': [
@@ -120,6 +152,11 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Internal Inquiry',
     'Awaiting Credit Note',
     'Disputed',
+    'Compliance Hold',
+    'Legal Hold',
+    'AP Processing Hold',
+    'Variance Hold',
+    'Quality Hold',
   ],
   'Pending Approval': [
     'With Buyer',

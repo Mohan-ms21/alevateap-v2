@@ -90,6 +90,10 @@ import { useLocation } from "wouter";
 import type { InvoiceStatus, StatusContext } from "@/types/invoice";
 import StatusBadge from "@/components/StatusBadge";
 import ResolutionDrawer from "@/components/resolution/ResolutionDrawer";
+import ExceptionResolutionModal, {
+  CATALOG_EXCEPTION_TYPES,
+  type ResolutionSubmission,
+} from "@/components/resolution/ExceptionResolutionModal";
 
 export interface InvoiceLine {
   lineNumber: number;
@@ -175,6 +179,7 @@ interface ExceptionsTableProps {
   exceptions: Exception[];
   onResolve?: (id: string, resolution: string, notes: string) => void;
   onReassign?: (id: string, newAssignee: string) => void;
+  onResolutionOutcome?: (exception: Exception, submission: ResolutionSubmission) => void;
   currentUser?: string;
 }
 
@@ -255,7 +260,7 @@ const GROUP_BY_OPTIONS = [
   { id: "assignedTo", label: "Task Owner", field: "assignedTo" },
 ] as const;
 
-export default function ExceptionsTable({ exceptions, onResolve, onReassign, currentUser = "Mohan" }: ExceptionsTableProps) {
+export default function ExceptionsTable({ exceptions, onResolve, onReassign, onResolutionOutcome, currentUser = "Mohan" }: ExceptionsTableProps) {
   const [, navigate] = useLocation();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
@@ -289,6 +294,9 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
 
   const [quickResolveDrawerOpen, setQuickResolveDrawerOpen] = useState(false);
   const [quickResolveException, setQuickResolveException] = useState<Exception | null>(null);
+
+  const [catalogModalOpen, setCatalogModalOpen] = useState(false);
+  const [catalogException, setCatalogException] = useState<Exception | null>(null);
 
   const [activeFilterRules, setActiveFilterRules] = useState<FilterRule[]>([]);
   const [activeFilterLogic, setActiveFilterLogic] = useState<"and" | "or">("and");
@@ -600,7 +608,11 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
 
   const handleResolveClick = (exceptionId: string) => {
     const exception = exceptions.find(e => e.id === exceptionId);
-    if (exception) {
+    if (!exception) return;
+    if (onResolutionOutcome && CATALOG_EXCEPTION_TYPES.has(exception.type as string)) {
+      setCatalogException(exception);
+      setCatalogModalOpen(true);
+    } else {
       setQuickResolveException(exception);
       setQuickResolveDrawerOpen(true);
     }
@@ -1616,6 +1628,18 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
         }}
         exception={quickResolveException}
         onResolve={handleQuickResolve}
+      />
+
+      <ExceptionResolutionModal
+        isOpen={catalogModalOpen}
+        onClose={() => {
+          setCatalogModalOpen(false);
+          setCatalogException(null);
+        }}
+        exception={catalogException}
+        onSubmit={(exception, submission) => {
+          onResolutionOutcome?.(exception, submission);
+        }}
       />
     </div>
   );

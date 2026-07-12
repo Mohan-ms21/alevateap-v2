@@ -1,0 +1,1012 @@
+Copy-paste this into Replit:
+
+```text id="resolution-exceptions-prototype"
+We need to build a prototype implementation for exception-specific resolution actions in the Resolution Center.
+
+Goal
+
+For each AP 2.0 exception, create one sample document in the Resolution Center and design a resolution modal/drawer that opens when the user clicks Resolve.
+
+This is a prototype implementation for review. Keep the implementation practical and UI-focused. Do not over-engineer backend workflows.
+
+Important
+
+Do not redesign the Resolution Center page.
+Do not redesign the document detail page.
+Do not remove existing filters, grouping, columns, tabs, or row actions.
+Do not break existing Resolve button behavior.
+Do not change unrelated sample documents unless needed for this prototype.
+Create one sample document per exception so each resolution pattern can be reviewed.
+
+Use the existing modal style shown in the prototype:
+- Header: Resolve: <Exception>
+- Subtitle: Quick resolution for <Document Number>
+- Document Summary card
+- Exception-specific resolution section
+- Footer with Cancel and primary action button
+
+Use “Document” terminology, not “Invoice”, for generic labels.
+
+Exception model context
+
+Each open exception has:
+- assigned exception
+- supporting condition text
+- owner or task owner
+- due date
+- status
+- document number
+- supplier
+- amount
+
+The supporting condition text must continue to appear below the assigned exception in Resolution Center and document detail.
+
+Do not label supporting condition text as Reason or Reason metadata.
+
+Example:
+Missing Required Field
+Project Code Is Empty
+
+Resolution behavior
+
+When the user clicks Resolve on a Resolution Center row:
+1. Open an exception-specific resolution modal/drawer.
+2. Show the assigned exception in the modal title.
+3. Show document summary.
+4. Show the supporting condition text in the modal near the issue section, without a label called Reason.
+5. Show exception-specific resolution actions.
+6. On submit, mark the exception as Resolved in prototype state.
+7. Show a toast confirming the action.
+8. If the document has no remaining open exceptions, update document status to the next logical state:
+   - For Flag for Review: clear Needs Review and return to processing / Ready for Review / Ready for Processing based on current sample status.
+   - For Block Document Processing: release On Hold only if the resolution action explicitly releases the hold.
+9. If the action is only “send for review”, “request update”, or “keep on hold”, do not resolve the exception unless the selected CTA clearly says it resolves the issue.
+
+Use prototype state/mock data only. No actual backend integration is needed.
+
+Priority bands and exception catalogue
+
+Use the latest exception catalogue.
+
+Blocking / hold exceptions for Block Document Processing:
+
+| Priority | Exception |
+|---:|---|
+| 1000 | Compliance Hold |
+| 1050 | Legal Hold |
+| 1100 | AP Processing Hold |
+| 1150 | Supplier Investigation |
+| 1200 | Disputed |
+| 1250 | Variance Hold |
+| 1300 | Quality Hold |
+| 1350 | Internal Inquiry |
+
+Review exceptions for Flag for Review:
+
+| Priority | Exception |
+|---:|---|
+| 5000 | Supplier Blocked |
+| 5050 | Supplier Not Found |
+| 5100 | Supplier Bank Details Changed |
+| 5150 | Suspected Duplicate |
+| 5200 | Closed / Invalid PO |
+| 5250 | Missing PO Reference |
+| 5300 | Missing Goods Receipt |
+| 5350 | Inactive GL Account |
+| 5400 | Currency Mismatch |
+| 5450 | Calculation / Amount Error |
+| 5500 | Missing Required Field |
+| 5550 | Invalid Field Format |
+| 5600 | Field Value Mismatch |
+| 5650 | Supplier Identification Issue |
+| 5700 | Document Context Mismatch |
+| 5750 | Date Out of Range |
+| 5800 | Line Item Structure Issue |
+| 5850 | UOM Mismatch |
+| 5900 | Payment Terms Issue |
+| 5950 | Data Quality Review |
+
+Create sample documents
+
+Create one sample document per exception and make each available in the Resolution Center.
+
+Use these sample documents. Amounts/suppliers can be adjusted to fit existing mock data patterns, but keep one document per exception.
+
+Blocking / hold exception samples
+
+| Document | Supplier | Exception | Supporting condition text | Owner |
+|---|---|---|---|---|
+| INV-2024-1300 | Global Pharma Ltd. | Compliance Hold | Supplier Country Is One Of IR, KP | Compliance Team |
+| INV-2024-1301 | Meridian Legal Services | Legal Hold | Document Type Is One Of Credit Note | Legal Team |
+| INV-2024-1302 | Apex Industrial Supply | AP Processing Hold | Source Is Empty | AP Manager |
+| INV-2024-1303 | Prime Components GmbH | Supplier Investigation | Supplier Bank Details Changed Within configured days 30 | MDM Specialist |
+| INV-2024-1304 | Northwind Traders | Disputed | Total Amount Exceeds % of Net Amount 15 | Buyer |
+| INV-2024-1305 | Office Supplies Co. | Variance Hold | Total Amount Does Not Equal Sum of Lines | AP Specialist |
+| INV-2024-1306 | Global Supplies Ltd. | Quality Hold | UOM Mismatch System-detected | Buyer |
+| INV-2024-1307 | Delta Services | Internal Inquiry | Document Context Mismatch System-detected | AP Manager |
+
+Flag for Review exception samples
+
+| Document | Supplier | Exception | Supporting condition text | Owner |
+|---|---|---|---|---|
+| INV-2024-1400 | Blocked Supplier Inc. | Supplier Blocked | Supplier Blocked Is Any Of Payment Block, Posting Block | MDM Specialist |
+| INV-2024-1401 | Unknown Supplier | Supplier Not Found | Supplier Not Found System-detected | AP Specialist |
+| INV-2024-1402 | Secure Parts Ltd. | Supplier Bank Details Changed | Bank Details Changed Within configured days 30 | MDM Specialist |
+| INV-2024-1403 | Cloud Services | Suspected Duplicate | Suspected Duplicate System-detected | AP Specialist |
+| INV-2024-1404 | Closed PO Vendor | Closed / Invalid PO | PO Invalid / Closed System-detected | Buyer |
+| INV-2024-1405 | Missing PO Supplies | Missing PO Reference | PO Number Is Empty | Buyer |
+| INV-2024-1406 | Global Supplies Ltd. | Missing Goods Receipt | Missing Goods Receipt / Missing Service Entry System-detected | Buyer |
+| INV-2024-1407 | Tech Solutions Inc. | Inactive GL Account | GL Account Inactive / Invalid | AP Specialist |
+| INV-2024-1408 | Euro Components | Currency Mismatch | Currency Mismatch System-detected | AP Specialist |
+| INV-2024-1409 | Office Supplies Co. | Calculation / Amount Error | Total Amount Does Not Equal Sum of Lines | Tax Specialist |
+| INV-2024-1410 | Meridian Office Systems | Missing Required Field | Project Code Is Empty | AP Specialist |
+| INV-2024-1411 | Alpha Manufacturing | Invalid Field Format | Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$ | AP Specialist |
+| INV-2024-1412 | Beta Components | Field Value Mismatch | Project Code Does Not Contain CAPEX | AP Specialist |
+| INV-2024-1413 | Similar Supplier Ltd. | Supplier Identification Issue | Supplier Name Does Not Equal Similar Supplier Limited | AP Specialist |
+| INV-2024-1414 | Cross Entity Vendor | Document Context Mismatch | Supplier Country Is None Of DE, FR, ES | AP Specialist |
+| INV-2024-1415 | Late Billing Co. | Date Out of Range | Document Date Is Older Than 90 | AP Specialist |
+| INV-2024-1416 | Multi Line Vendor | Line Item Structure Issue | Line Item Count Does Not Match PO Line Items | AP Specialist |
+| INV-2024-1417 | Unit Mismatch Vendor | UOM Mismatch | UOM Mismatch System-detected | Buyer |
+| INV-2024-1418 | Terms Vendor | Payment Terms Issue | Payment Terms Invalid / Mismatch | AP Specialist |
+| INV-2024-1419 | General Review Vendor | Data Quality Review | Source Is Not Empty | AP Specialist |
+
+Resolution modal design
+
+Use a common modal structure:
+
+Header:
+Resolve: <Exception>
+
+Subtitle:
+Quick resolution for <Document Number>
+
+Document Summary:
+- Supplier
+- Amount
+- Document number badge
+- Optional due date/status if already available
+
+Issue section:
+Show the exception-specific content.
+
+Always show the supporting condition text somewhere in the issue section without using a label called Reason.
+
+Example:
+Project Code Is Empty
+
+Footer:
+- Cancel
+- Primary CTA
+
+If the exception has multiple actions, show selectable action cards similar to the screenshots:
+- radio button
+- icon
+- action title
+- short description
+
+The primary CTA text should change based on selected action.
+
+Common action behavior
+
+Use these action outcomes:
+
+1. Resolve and reprocess
+Marks exception as resolved and shows toast:
+Exception resolved. Document sent for reprocessing.
+
+2. Resolve and continue
+Marks exception as resolved and shows toast:
+Exception resolved. Document processing can continue.
+
+3. Request update
+Does not resolve exception. Shows toast:
+Update request sent. Exception remains open.
+
+4. Convert to hold
+Changes or adds a Block Document Processing exception. Shows toast:
+Document placed on hold.
+
+5. Mark reviewed
+Marks exception as resolved and shows toast:
+Exception marked as reviewed.
+
+6. Confirm duplicate
+Marks exception as resolved and updates document status to Rejected / Cancelled in prototype state. Shows toast:
+Document confirmed as duplicate.
+
+7. Mark as unique
+Marks exception as resolved and shows toast:
+Document marked as unique. Processing can continue.
+
+Resolution designs for blocking / hold exceptions
+
+These are mostly manual resolution actions. Do not create complex auto-resolution for holds.
+
+1. Compliance Hold
+
+Modal section title:
+Compliance Review
+
+Show:
+- Supporting condition text
+- Compliance checklist card:
+  - Compliance check completed
+  - Sanctions / policy risk cleared
+  - Tax / regulatory review cleared
+- Required resolution note textarea
+
+Actions:
+- Release Compliance Hold
+- Keep on Hold
+
+Primary CTA:
+Release Hold
+
+Behavior:
+Release Compliance Hold resolves the exception and releases On Hold if no other blocking exception is open.
+Keep on Hold keeps exception open and saves note.
+
+2. Legal Hold
+
+Modal section title:
+Legal Clearance
+
+Show:
+- Supporting condition text
+- Legal instruction / clearance note textarea
+- Optional reference number field
+
+Actions:
+- Release Legal Hold
+- Keep on Hold
+
+Primary CTA:
+Release Hold
+
+Behavior:
+Release resolves exception and releases hold if no other blocking exception is open.
+
+3. AP Processing Hold
+
+Modal section title:
+AP Processing Review
+
+Show:
+- Supporting condition text
+- Resolution note textarea
+
+Actions:
+- Mark AP Issue Resolved
+- Reassign to AP Manager
+- Keep on Hold
+
+Primary CTA:
+Update Hold
+
+Behavior:
+Mark AP Issue Resolved resolves the exception.
+Reassign does not resolve; updates owner.
+Keep on Hold does not resolve.
+
+4. Supplier Investigation
+
+Modal section title:
+Supplier Investigation
+
+Show:
+- Supporting condition text
+- Supplier summary
+- Supplier status / bank detail warning card if available
+
+Actions:
+- Confirm Supplier and Continue
+- Request MDM Update
+- Keep Under Investigation
+
+Primary CTA:
+Submit
+
+Behavior:
+Confirm Supplier and Continue resolves exception.
+Request MDM Update does not resolve and sets owner to MDM Specialist.
+Keep Under Investigation does not resolve.
+
+5. Disputed
+
+Modal section title:
+Dispute Resolution
+
+Show:
+- Supporting condition text
+- Dispute note textarea
+
+Actions:
+- Dispute Resolved - Continue
+- Return to AP
+- Keep Disputed
+
+Primary CTA:
+Submit Resolution
+
+Behavior:
+Dispute Resolved resolves exception.
+Return to AP changes owner but keeps exception open.
+Keep Disputed keeps exception open.
+
+6. Variance Hold
+
+Modal section title:
+Variance Comparison
+
+Use the style from the screenshot:
+- Document Amount card
+- Expected / PO Amount card
+- Variance alert card
+
+Actions:
+- Accept Variance
+- Short Pay
+- Request Credit
+
+Primary CTA:
+Submit Resolution
+
+Behavior:
+Accept Variance resolves exception and continues.
+Short Pay resolves exception and updates payable amount in prototype state.
+Request Credit does not resolve immediately; shows toast that supplier credit request was created and keeps or changes status based on current prototype pattern.
+
+7. Quality Hold
+
+Modal section title:
+Quality Review
+
+Show:
+- Supporting condition text
+- Goods/service acceptance card
+- Buyer note textarea
+
+Actions:
+- Confirm Accepted
+- Reject Goods / Services
+- Keep on Hold
+
+Primary CTA:
+Submit Review
+
+Behavior:
+Confirm Accepted resolves exception.
+Reject Goods / Services keeps exception open and marks as disputed or adds Disputed hold.
+Keep on Hold keeps exception open.
+
+8. Internal Inquiry
+
+Modal section title:
+Internal Inquiry
+
+Show:
+- Supporting condition text
+- Internal response note textarea
+
+Actions:
+- Inquiry Resolved
+- Reassign
+- Keep Open
+
+Primary CTA:
+Submit
+
+Behavior:
+Inquiry Resolved resolves exception.
+Reassign keeps exception open and updates owner.
+Keep Open keeps exception open.
+
+Resolution designs for Flag for Review exceptions
+
+1. Supplier Blocked
+
+Modal section title:
+Supplier Block Review
+
+Show:
+- Supporting condition text
+- Supplier card
+- Block indicators:
+  - Payment Block
+  - Posting Block
+  - Deletion Flag
+- Warning that processing may be restricted due to supplier master data.
+
+Actions:
+- Request MDM Review
+- Convert to Supplier Investigation Hold
+- Mark Reviewed and Continue
+
+Primary CTA:
+Submit
+
+Behavior:
+Request MDM Review keeps exception open and assigns to MDM Specialist.
+Convert to Supplier Investigation Hold creates/changes to Supplier Investigation hold and moves document to On Hold.
+Mark Reviewed and Continue resolves exception.
+
+2. Supplier Not Found
+
+Modal section title:
+Identify Supplier
+
+Show:
+- Supporting condition text
+- Captured supplier name / tax ID / bank account if available
+- Supplier search field
+
+Actions:
+- Link Existing Supplier
+- Request Supplier Creation
+- Mark Reviewed
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Link Existing Supplier requires a selected supplier, resolves exception, and sends document for reprocessing.
+Request Supplier Creation keeps exception open and assigns to MDM Specialist.
+Mark Reviewed resolves exception without supplier update.
+
+3. Supplier Bank Details Changed
+
+Modal section title:
+Bank Detail Verification
+
+Show:
+- Supporting condition text
+- Current bank details
+- Previous bank details if sample data has it
+- Last changed date
+- Warning card: Supplier bank details changed recently.
+
+Actions:
+- Confirm Bank Details Verified
+- Request MDM Verification
+- Convert to Supplier Investigation Hold
+
+Primary CTA:
+Submit Verification
+
+Behavior:
+Confirm Bank Details Verified resolves exception.
+Request MDM Verification keeps exception open and assigns to MDM Specialist.
+Convert to Supplier Investigation Hold moves document to On Hold.
+
+4. Suspected Duplicate
+
+Use the design from the screenshot.
+
+Modal section title:
+Duplicate Comparison
+
+Show:
+- Supporting condition text
+- This Document card
+- Existing Document card
+- Match badges for matching fields:
+  - Supplier
+  - Document Number
+  - Document Date
+  - Amount
+- Existing document status
+
+Actions:
+- Mark as Unique
+- Confirm Duplicate
+
+Primary CTA:
+Selected action button
+
+Behavior:
+Mark as Unique resolves exception and continues processing.
+Confirm Duplicate resolves exception and sets document status to Rejected / Cancelled in prototype state.
+
+5. Closed / Invalid PO
+
+Modal section title:
+PO Validation
+
+Show:
+- Supporting condition text
+- Current PO Number
+- PO status: Closed / Invalid
+- Entity / supplier mismatch if available
+- PO search field
+
+Actions:
+- Replace PO
+- Convert to Non-PO Review
+- Request Buyer Review
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Replace PO requires selected valid PO, resolves exception, and reprocesses.
+Convert to Non-PO Review resolves this exception and adds Data Quality Review or AP Processing task if needed.
+Request Buyer Review keeps exception open and assigns to Buyer.
+
+6. Missing PO Reference
+
+Modal section title:
+Add PO Reference
+
+Show:
+- Supporting condition text
+- PO search field
+- Option to mark document as Non-PO
+
+Actions:
+- Add PO Reference
+- Mark as Non-PO
+- Request Buyer Input
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Add PO Reference requires selected PO, resolves exception.
+Mark as Non-PO resolves exception and changes document type/context in prototype state.
+Request Buyer Input keeps exception open and assigns to Buyer.
+
+7. Missing Goods Receipt
+
+Use the manual resolution pattern from the screenshot, but make it more specific.
+
+Modal section title:
+Goods Receipt Review
+
+Show:
+- Supporting condition text
+- PO Number
+- Expected GR / SES status
+- Message:
+  Goods receipt or service entry is missing for this document.
+
+Actions:
+- Mark GR Received and Reprocess
+- Request Buyer Follow-up
+- Proceed Without GR
+
+Primary CTA:
+Submit
+
+Behavior:
+Mark GR Received and Reprocess resolves exception.
+Request Buyer Follow-up keeps exception open and assigns to Buyer.
+Proceed Without GR resolves exception but should require a note.
+
+8. Inactive GL Account
+
+Use the “Assign Missing Coding” style from the screenshot.
+
+Modal section title:
+Correct GL Account
+
+Show:
+- Supporting condition text
+- Current GL Account
+- GL Account dropdown/search
+
+Actions:
+- Replace GL Account
+- Request GL Reactivation
+- Mark Reviewed
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Replace GL Account requires selected active GL, resolves exception.
+Request GL Reactivation keeps exception open and assigns to MDM Specialist.
+Mark Reviewed resolves exception.
+
+9. Currency Mismatch
+
+Modal section title:
+Currency Review
+
+Show:
+- Supporting condition text
+- Document Currency card
+- PO / Supplier Expected Currency card
+- Mismatch warning
+
+Actions:
+- Correct Document Currency
+- Accept Document Currency
+- Request AP Review
+
+Primary CTA:
+Submit
+
+Behavior:
+Correct Document Currency requires selecting currency, resolves exception and reprocesses.
+Accept Document Currency resolves exception with note.
+Request AP Review keeps exception open.
+
+10. Calculation / Amount Error
+
+Use the variance comparison style from the screenshot.
+
+Modal section title:
+Amount Calculation Review
+
+Show:
+- Supporting condition text
+- Header Amount
+- Sum of Lines
+- Tax Amount
+- Difference alert
+
+Actions:
+- Correct Header Amount
+- Correct Line Amounts
+- Accept Difference
+
+Primary CTA:
+Submit Resolution
+
+Behavior:
+Correct Header Amount updates header amount in prototype state, resolves exception, reprocesses.
+Correct Line Amounts opens/links to Line Items tab or shows inline edit placeholder, resolves after update.
+Accept Difference resolves exception with required note.
+
+11. Missing Required Field
+
+Modal section title:
+Complete Missing Field
+
+Show:
+- Supporting condition text
+- Dynamic input based on first IF condition:
+  - Project Code -> Project Code input/search
+  - Document Number -> Document Number input
+  - Supplier Tax ID -> Supplier Tax ID input
+  - Delivery Note -> Delivery Note input
+  - IBAN -> IBAN input
+  - Source -> Source dropdown
+  - Any unknown field -> generic value input
+
+Actions:
+- Add Missing Value
+- Mark Reviewed
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Add Missing Value requires value, resolves exception, and reprocesses.
+Mark Reviewed resolves exception with required note.
+
+12. Invalid Field Format
+
+Modal section title:
+Correct Field Format
+
+Show:
+- Supporting condition text
+- Current value
+- Expected format / regex if available
+- Corrected value input
+
+Actions:
+- Correct Value
+- Mark Reviewed
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Correct Value requires corrected value, resolves exception, and reprocesses.
+Mark Reviewed resolves exception with required note.
+
+13. Field Value Mismatch
+
+Modal section title:
+Resolve Field Mismatch
+
+Show:
+- Supporting condition text
+- Current value
+- Expected/configured value if available
+
+Actions:
+- Apply Expected Value
+- Keep Current Value
+- Request Review
+
+Primary CTA:
+Submit
+
+Behavior:
+Apply Expected Value updates field, resolves exception, and reprocesses.
+Keep Current Value resolves exception with required note.
+Request Review keeps exception open and optionally reassigns.
+
+14. Supplier Identification Issue
+
+Modal section title:
+Supplier Identification
+
+Show:
+- Supporting condition text
+- Captured supplier
+- Matched supplier
+- Supplier search/select field
+
+Actions:
+- Confirm Matched Supplier
+- Select Different Supplier
+- Request MDM Review
+
+Primary CTA:
+Update and Reprocess
+
+Behavior:
+Confirm Matched Supplier resolves exception.
+Select Different Supplier requires selected supplier, resolves exception, and reprocesses.
+Request MDM Review keeps exception open and assigns to MDM Specialist.
+
+15. Document Context Mismatch
+
+Modal section title:
+Document Context Review
+
+Show:
+- Supporting condition text
+- Current context card:
+  - Source
+  - ERP Profile
+  - Document Type
+  - Supplier Country
+  - Ship-To Country
+- Expected/configured value card if available
+
+Actions:
+- Correct Context
+- Accept Current Context
+- Request AP Review
+
+Primary CTA:
+Submit
+
+Behavior:
+Correct Context allows updating the mismatched field, resolves exception, and reprocesses.
+Accept Current Context resolves exception with required note.
+Request AP Review keeps exception open.
+
+16. Date Out of Range
+
+Modal section title:
+Date Review
+
+Show:
+- Supporting condition text
+- Current date value
+- Date picker for corrected date
+
+Actions:
+- Correct Date
+- Accept Date
+- Request AP Review
+
+Primary CTA:
+Submit
+
+Behavior:
+Correct Date updates date, resolves exception, and reprocesses.
+Accept Date resolves exception with required note.
+Request AP Review keeps exception open.
+
+17. Line Item Structure Issue
+
+Modal section title:
+Line Item Structure Review
+
+Show:
+- Supporting condition text
+- Current line count
+- Expected PO line count if available
+- Link/button to open Line Items
+
+Actions:
+- Open Line Items
+- Accept Line Structure
+- Request AP Review
+
+Primary CTA:
+Submit
+
+Behavior:
+Open Line Items closes modal or navigates to Line Items tab and highlights line item table. Exception remains open.
+Accept Line Structure resolves exception with required note.
+Request AP Review keeps exception open.
+
+18. UOM Mismatch
+
+Modal section title:
+UOM Review
+
+Show:
+- Supporting condition text
+- Document UOM
+- PO UOM
+- Affected line item
+
+Actions:
+- Apply PO UOM
+- Accept Document UOM
+- Request Buyer Review
+
+Primary CTA:
+Submit
+
+Behavior:
+Apply PO UOM updates UOM, resolves exception, and reprocesses.
+Accept Document UOM resolves exception with required note.
+Request Buyer Review keeps exception open and assigns to Buyer.
+
+19. Payment Terms Issue
+
+Modal section title:
+Payment Terms Review
+
+Show:
+- Supporting condition text
+- Document payment terms
+- Supplier default payment terms
+- Payment terms dropdown/search
+
+Actions:
+- Apply Supplier Terms
+- Select Different Terms
+- Keep Current Terms
+
+Primary CTA:
+Submit
+
+Behavior:
+Apply Supplier Terms updates terms, resolves exception, and reprocesses.
+Select Different Terms requires selected terms, resolves exception, and reprocesses.
+Keep Current Terms resolves exception with required note.
+
+20. Data Quality Review
+
+Modal section title:
+Manual Review Required
+
+Use the general manual pattern from the screenshot.
+
+Show:
+- Supporting condition text
+- Message:
+  This exception requires manual review. Review the document details and mark the issue as addressed when complete.
+- Resolution note textarea
+
+Actions:
+- Mark Reviewed
+- Reassign
+
+Primary CTA:
+Resolve Issue
+
+Behavior:
+Mark Reviewed resolves exception.
+Reassign keeps exception open and updates owner.
+
+CTA validation
+
+Apply these validation rules:
+
+1. If an action requires a value, disable submit until value is selected/entered.
+2. If an action resolves without changing the document data, require a note.
+3. If action is Request Review / Request MDM Review / Request Buyer Follow-up / Reassign, require an owner or group if not already set.
+4. If the modal action creates a hold, update the document status to On Hold.
+5. If Confirm Duplicate is selected, show a confirmation state or warning before marking duplicate if easy to implement.
+
+Resolution Center list behavior
+
+Each sample document should appear in Resolution Center with:
+- Document number
+- Supplier
+- Assigned exception
+- Supporting condition text underneath the exception
+- Amount
+- Due date
+- Task owner
+- Resolve button
+
+Keep grouping by document working.
+
+For documents with one exception, group row should show 1 exception.
+
+If any existing sample document has multiple exceptions, keep it working.
+
+When an exception is resolved:
+- Remove it from open exception count.
+- Move it out of open Resolution Center list or mark as resolved based on current prototype behavior.
+- Update the “Resolved Today” metric if the prototype currently supports it.
+
+Do not implement real APIs
+
+This is prototype behavior only.
+
+Use in-memory/mock sample data.
+
+No actual ERP posting.
+No actual supplier update.
+No actual MDM ticket creation.
+No actual email sending.
+No actual PO update.
+No actual GL master update.
+
+For actions like Request MDM Review, Request Buyer Follow-up, Request Supplier Creation:
+- Show toast.
+- Keep exception open.
+- Update owner/status in prototype state if feasible.
+
+UI style requirements
+
+Use the current prototype style:
+- Serrala pink primary buttons
+- Cards with border and rounded corners
+- Warning blocks for high-risk actions
+- Action cards with radio selection where multiple resolution options exist
+- No large redesign
+
+Use concise button labels.
+
+Suggested primary button labels:
+- Update and Reprocess
+- Submit Resolution
+- Submit Review
+- Resolve Issue
+- Release Hold
+- Confirm Duplicate
+- Mark as Unique
+
+Do not use overly technical labels.
+
+Validation checklist
+
+After implementation, verify:
+
+1. Resolution Center contains one sample document for every blocking exception.
+2. Resolution Center contains one sample document for every review exception.
+3. Resolve opens a custom modal for each exception.
+4. Modal title shows Resolve: <Exception>.
+5. Modal subtitle shows Quick resolution for <Document Number>.
+6. Document Summary card appears in each modal.
+7. Supporting condition text appears in each modal without the labels Reason or Reason metadata.
+8. Supplier Blocked modal has MDM review / hold / continue options.
+9. Supplier Not Found modal allows linking supplier or requesting supplier creation.
+10. Supplier Bank Details Changed modal supports bank verification.
+11. Suspected Duplicate modal shows duplicate comparison and Mark as Unique / Confirm Duplicate.
+12. Closed / Invalid PO modal allows replacing PO or requesting buyer review.
+13. Missing PO Reference modal allows adding PO or marking as Non-PO.
+14. Missing Goods Receipt modal supports GR received / buyer follow-up / proceed without GR.
+15. Inactive GL Account modal allows replacing GL account.
+16. Currency Mismatch modal shows document vs expected currency.
+17. Calculation / Amount Error modal shows amount comparison.
+18. Missing Required Field modal dynamically shows an input for the missing field.
+19. Invalid Field Format modal shows current value, expected format, and corrected value.
+20. Field Value Mismatch modal shows current and expected values.
+21. Supplier Identification Issue modal allows confirming or selecting supplier.
+22. Document Context Mismatch modal allows correcting or accepting context.
+23. Date Out of Range modal allows correcting or accepting date.
+24. Line Item Structure Issue modal can open Line Items or mark reviewed.
+25. UOM Mismatch modal allows applying PO UOM or accepting document UOM.
+26. Payment Terms Issue modal allows applying supplier terms or selecting terms.
+27. Data Quality Review modal uses manual review pattern.
+28. Block exceptions mostly use manual release/keep hold behavior.
+29. Submitting a resolving action updates the exception status in prototype state.
+30. Request/reassign actions keep the exception open.
+31. Existing page layout and navigation remain unchanged.
+```
