@@ -59,6 +59,10 @@
     {
       "id": 15,
       "text": "Document detail right sidebar is now a two-section accordion: new Active exceptions section (expanded by default, shows count, unresolved exceptions sorted with blocking items first, empty state when none) above the existing Rules Applied / AI Analysis section (collapsed by default); clicking an exception jumps to and highlights its row in the Summary tab Exception Ownership table; Quick Actions unchanged"
+    },
+    {
+      "id": 16,
+      "text": "Terminology update: user-facing Vendor labels renamed to Supplier across all pages (statuses like Supplier Investigation and Returned to Supplier, table headers, filters, agent guardrails, business rule labels, tooltips, and email text); internal data keys and mock company names unchanged"
     }
   ]
 }

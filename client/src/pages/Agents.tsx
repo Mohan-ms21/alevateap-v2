@@ -148,8 +148,8 @@ interface Guardrail {
 
 function getDefaultGuardrails(agentId: string, agentType: string): Guardrail[] {
   const systemGuardrails: Guardrail[] = [
-    { id: "sys-fraud-flag", type: "hard-stop", source: "system", label: "Block on Active Fraud Flag", description: "Never process or advance any invoice where an active fraud flag exists on the vendor, regardless of agent confidence.", enabled: true },
-    { id: "sys-sanctioned-vendor", type: "hard-stop", source: "system", label: "Block Sanctioned Vendors", description: "Never process invoices from vendors or countries on enabled sanctions lists. Applies in all processing modes.", enabled: true },
+    { id: "sys-fraud-flag", type: "hard-stop", source: "system", label: "Block on Active Fraud Flag", description: "Never process or advance any invoice where an active fraud flag exists on the supplier, regardless of agent confidence.", enabled: true },
+    { id: "sys-sanctioned-vendor", type: "hard-stop", source: "system", label: "Block Sanctioned Suppliers", description: "Never process invoices from suppliers or countries on enabled sanctions lists. Applies in all processing modes.", enabled: true },
   ];
 
   const byType: Record<string, Guardrail[]> = {
@@ -161,11 +161,11 @@ function getDefaultGuardrails(agentId: string, agentType: string): Guardrail[] {
     coding: [
       { id: "code-inactive-gl", type: "hard-stop", source: "system", label: "Never Assign Inactive GL Account", description: "Never code to a GL account with status Closed, Blocked, or Inactive in the ERP. Prevents posting errors.", enabled: true },
       { id: "code-locked-cc", type: "hard-stop", source: "system", label: "Never Assign Locked Cost Center", description: "Never code to a Cost Center that is locked, closed, or outside its valid date range.", enabled: true },
-      { id: "code-no-precedent", type: "hard-stop", source: "recommended", label: "Hold When No Coding Precedent Exists", description: "Route to human review when no historical coding precedent exists for this vendor and expense category combination.", enabled: true },
-      { id: "code-deviation", type: "ai-guidance", source: "recommended", label: "Flag Coding Deviations", description: "Raise a warning when suggested coding differs from the coding used on this vendor's last 5 invoices.", enabled: true, threshold: "5", thresholdUnit: "invoices", editableThreshold: true },
+      { id: "code-no-precedent", type: "hard-stop", source: "recommended", label: "Hold When No Coding Precedent Exists", description: "Route to human review when no historical coding precedent exists for this supplier and expense category combination.", enabled: true },
+      { id: "code-deviation", type: "ai-guidance", source: "recommended", label: "Flag Coding Deviations", description: "Raise a warning when suggested coding differs from the coding used on this supplier's last 5 invoices.", enabled: true, threshold: "5", thresholdUnit: "invoices", editableThreshold: true },
     ],
     validation: [
-      { id: "val-bank-change", type: "hard-stop", source: "system", label: "Block Unapproved Bank Detail Changes", description: "Never advance an invoice if the vendor's bank details have changed and the change has not received secondary approval.", enabled: true },
+      { id: "val-bank-change", type: "hard-stop", source: "system", label: "Block Unapproved Bank Detail Changes", description: "Never advance an invoice if the supplier's bank details have changed and the change has not received secondary approval.", enabled: true },
       { id: "val-eu-vat", type: "hard-stop", source: "recommended", label: "Reject Invalid EU VAT Numbers", description: "Reject invoices from EU suppliers where the VAT number is missing, malformed, or fails VIES validation.", enabled: true },
       { id: "val-invoice-age", type: "ai-guidance", source: "recommended", label: "Flag Aged Invoices for Review", description: "Flag invoices older than the threshold for special period-end review before processing.", enabled: true, threshold: "90", thresholdUnit: "days", editableThreshold: true },
     ],
@@ -177,21 +177,21 @@ function getDefaultGuardrails(agentId: string, agentType: string): Guardrail[] {
       { id: "exc-partial-delivery", type: "ai-guidance", source: "recommended", label: "Recommend Short-Pay for Partial Delivery", description: "When resolving partial delivery exceptions, always recommend short-pay and credit note request before attempting full auto-resolution.", enabled: true },
     ],
     approval: [
-      { id: "appr-new-vendor", type: "hard-stop", source: "system", label: "Never Auto-Approve New Vendor Invoices", description: "Auto-approval is prohibited for vendors onboarded within the configured days threshold. Human approval required.", enabled: true, threshold: "30", thresholdUnit: "days", editableThreshold: true },
-      { id: "appr-bank-change", type: "hard-stop", source: "system", label: "Never Auto-Approve Unresolved Bank Change", description: "Auto-approval is blocked on any invoice from a vendor with an unresolved bank detail change.", enabled: true },
-      { id: "appr-cfo-threshold", type: "hard-stop", source: "recommended", label: "CFO Approval Required Above Threshold", description: "Any single invoice exceeding the configured amount must be escalated to CFO regardless of match status or vendor trust.", enabled: true, threshold: "100000", thresholdUnit: "$", editableThreshold: true },
-      { id: "appr-consecutive", type: "ai-guidance", source: "recommended", label: "Flag Consecutive Same-Vendor Approvals", description: "Raise a warning when the same approver has approved more than the threshold number of consecutive invoices from the same vendor.", enabled: true, threshold: "5", thresholdUnit: "approvals", editableThreshold: true },
+      { id: "appr-new-vendor", type: "hard-stop", source: "system", label: "Never Auto-Approve New Supplier Invoices", description: "Auto-approval is prohibited for suppliers onboarded within the configured days threshold. Human approval required.", enabled: true, threshold: "30", thresholdUnit: "days", editableThreshold: true },
+      { id: "appr-bank-change", type: "hard-stop", source: "system", label: "Never Auto-Approve Unresolved Bank Change", description: "Auto-approval is blocked on any invoice from a supplier with an unresolved bank detail change.", enabled: true },
+      { id: "appr-cfo-threshold", type: "hard-stop", source: "recommended", label: "CFO Approval Required Above Threshold", description: "Any single invoice exceeding the configured amount must be escalated to CFO regardless of match status or supplier trust.", enabled: true, threshold: "100000", thresholdUnit: "$", editableThreshold: true },
+      { id: "appr-consecutive", type: "ai-guidance", source: "recommended", label: "Flag Consecutive Same-Supplier Approvals", description: "Raise a warning when the same approver has approved more than the threshold number of consecutive invoices from the same supplier.", enabled: true, threshold: "5", thresholdUnit: "approvals", editableThreshold: true },
     ],
     vendor_communications: [
       { id: "vc-no-internal-data", type: "hard-stop", source: "system", label: "Never Share Internal Data With Suppliers", description: "Never include internal approval notes, system comments, user names, or routing details in supplier-facing communications.", enabled: true },
-      { id: "vc-verified-email", type: "hard-stop", source: "system", label: "Send Only to Verified Addresses", description: "Never send payment confirmations or financial communications to email addresses not present in the Vendor Master.", enabled: true },
+      { id: "vc-verified-email", type: "hard-stop", source: "system", label: "Send Only to Verified Addresses", description: "Never send payment confirmations or financial communications to email addresses not present in the Supplier Master.", enabled: true },
       { id: "vc-formal-disputes", type: "ai-guidance", source: "recommended", label: "Enforce Formal Tone for Disputes", description: "Always use formal tone for dispute and rejection communications, overriding the configured default tone setting.", enabled: true },
     ],
   };
 
   const byId: Record<string, Guardrail[]> = {
     "pretrained-epo": [
-      { id: "epo-fraud-vendor", type: "hard-stop", source: "system", label: "Block Discount Capture for Flagged Vendors", description: "Never capture an early payment discount on a vendor with an active fraud or integrity flag.", enabled: true },
+      { id: "epo-fraud-vendor", type: "hard-stop", source: "system", label: "Block Discount Capture for Flagged Suppliers", description: "Never capture an early payment discount on a supplier with an active fraud or integrity flag.", enabled: true },
       { id: "epo-cash-reserve", type: "hard-stop", source: "recommended", label: "Enforce Cash Reserve Before Discount Capture", description: "Never capture early payment discounts when available cash is below the configured reserve threshold.", enabled: true },
       { id: "epo-large-discount", type: "ai-guidance", source: "recommended", label: "Notify Before Large Discount Capture", description: "Notify AP Manager before autonomously capturing any single discount exceeding the configured value.", enabled: true, threshold: "5000", thresholdUnit: "$", editableThreshold: true },
     ],
@@ -201,7 +201,7 @@ function getDefaultGuardrails(agentId: string, agentType: string): Guardrail[] {
       { id: "acc-reversal", type: "hard-stop", source: "recommended", label: "Always Include Reversal Entry", description: "Always generate and attach an auto-reversal journal entry when posting accruals, regardless of posting mode setting.", enabled: true },
     ],
     "pretrained-supplier-integrity": [
-      { id: "si-bank-suspend", type: "hard-stop", source: "system", label: "Suspend Payment on Bank Detail Change", description: "Immediately suspend all pending payments to a vendor when a bank detail change is detected. Do not release until change is approved.", enabled: true },
+      { id: "si-bank-suspend", type: "hard-stop", source: "system", label: "Suspend Payment on Bank Detail Change", description: "Immediately suspend all pending payments to a supplier when a bank detail change is detected. Do not release until change is approved.", enabled: true },
       { id: "si-sanctions-required", type: "hard-stop", source: "system", label: "Sanctions Screening Mandatory for Onboarding", description: "Never complete new supplier onboarding without running all configured sanctions list checks. Partial screening is insufficient.", enabled: true },
       { id: "si-segregation", type: "hard-stop", source: "system", label: "Always Escalate Segregation of Duties Violations", description: "Immediately flag and escalate when the same user created the supplier record and approved an invoice from that supplier.", enabled: true },
       { id: "si-employee-address", type: "hard-stop", source: "recommended", label: "Block if Supplier Address Matches Employee Address", description: "Flag and block payment if a supplier's registered address matches any known internal employee address in HR records.", enabled: true },
@@ -369,10 +369,10 @@ const agentTypeConfig: Record<AgentType, { label: string; icon: React.ComponentT
     description: "Automatically assigns GL codes, cost centers, and tax codes based on invoice content"
   },
   vendor_communications: { 
-    label: "Vendor Communications Agent", 
+    label: "Supplier Communications Agent", 
     icon: MessageSquare, 
     color: "text-cyan-600 bg-cyan-100 dark:bg-cyan-900/30",
-    description: "Manages automated vendor correspondence for clarifications, disputes, and status updates"
+    description: "Manages automated supplier correspondence for clarifications, disputes, and status updates"
   },
   approval: { 
     label: "Approval Agent", 
@@ -409,7 +409,7 @@ const pipelineAgents: AgentConfig[] = [
     name: "Master Data Enrichment Agent",
     type: "matching",
     tier: "pipeline",
-    description: "Resolves vendor identity against Vendor Master, validates PO references, enriches with payment terms, GL accounts, cost centers, and tax codes from ERP master data imports.",
+    description: "Resolves supplier identity against Supplier Master, validates PO references, enriches with payment terms, GL accounts, cost centers, and tax codes from ERP master data imports.",
     status: "active",
     confidenceThreshold: 95,
     autoExecute: true,
@@ -430,7 +430,7 @@ const pipelineAgents: AgentConfig[] = [
     name: "Duplicate & Fraud Detection Agent",
     type: "validation",
     tier: "pipeline",
-    description: "Real-time duplicate screening across all entities and behavioral fraud detection — new bank accounts, unusual amounts, off-hours submissions, and vendor impersonation patterns.",
+    description: "Real-time duplicate screening across all entities and behavioral fraud detection — new bank accounts, unusual amounts, off-hours submissions, and supplier impersonation patterns.",
     status: "active",
     confidenceThreshold: 98,
     autoExecute: true,
@@ -494,7 +494,7 @@ const pipelineAgents: AgentConfig[] = [
     name: "ERP Sync Monitor Agent",
     type: "validation",
     tier: "pipeline",
-    description: "Monitors scheduled master data sync jobs (Vendor Master, POs, GL Accounts, Tax Codes, Cost Centers). Flags stale data and surfaces warnings on invoice records referencing unsynced master data.",
+    description: "Monitors scheduled master data sync jobs (Supplier Master, POs, GL Accounts, Tax Codes, Cost Centers). Flags stale data and surfaces warnings on invoice records referencing unsynced master data.",
     status: "active",
     confidenceThreshold: 99,
     autoExecute: true,
@@ -528,18 +528,18 @@ const preTrainedAgents: AgentConfig[] = [
     rulesCount: 5,
     rules: [
       { id: "pt-m1", name: "Standard tolerance match", description: "Auto-match within 2% price and 5% quantity tolerance", conditionField: "price_variance", conditionOperator: "less_than", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true, category: "ai_guidance", isSystem: true },
-      { id: "pt-m2", name: "Strict new vendor match", description: "Require exact match for new vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "require_exact_match", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
-      { id: "pt-m3", name: "Block sanctioned vendors", description: "Block all invoices from sanctioned or blacklisted vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "sanctioned", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-m2", name: "Strict new supplier match", description: "Require exact match for new suppliers", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "require_exact_match", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
+      { id: "pt-m3", name: "Block sanctioned suppliers", description: "Block all invoices from sanctioned or blacklisted suppliers", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "sanctioned", actionType: "block_invoice", actionValue: "", isActive: true, category: "hard_stop", isSystem: true },
     ],
     executionsToday: 245,
     successRate: 97.8,
     todayMetric: 245,
     todayMetricLabel: "matches",
     isPreTrained: true,
-    naturalLanguageDirective: "Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors. Prioritize preventing duplicate payments over speed.",
+    naturalLanguageDirective: "Be aggressive with matching for low-value invoices (<$50) but extremely strict with new suppliers. Prioritize preventing duplicate payments over speed.",
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
     version: "v2.4",
-    corePersona: "I am an expert Matching Agent trained on AP best practices from 50,000+ enterprise invoices. I prioritize accuracy over speed and am especially vigilant about preventing duplicate payments. I understand 2-way, 3-way, and 4-way matching scenarios and intelligently apply tolerance thresholds based on vendor history and invoice characteristics.",
+    corePersona: "I am an expert Matching Agent trained on AP best practices from 50,000+ enterprise invoices. I prioritize accuracy over speed and am especially vigilant about preventing duplicate payments. I understand 2-way, 3-way, and 4-way matching scenarios and intelligently apply tolerance thresholds based on supplier history and invoice characteristics.",
   },
   {
     id: "pretrained-coding",
@@ -563,10 +563,10 @@ const preTrainedAgents: AgentConfig[] = [
     todayMetric: 189,
     todayMetricLabel: "codes assigned",
     isPreTrained: true,
-    naturalLanguageDirective: "Prioritize historical patterns over vendor defaults. When uncertain, suggest top 3 options rather than auto-coding. Always flag unusual spending patterns.",
-    knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: ["Misc One-Time Vendor"], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
+    naturalLanguageDirective: "Prioritize historical patterns over supplier defaults. When uncertain, suggest top 3 options rather than auto-coding. Always flag unusual spending patterns.",
+    knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: ["Misc One-Time Supplier"], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
     version: "v2.3",
-    corePersona: "I am an expert GL Coding Agent trained on enterprise chart of accounts and historical coding patterns. I prioritize accuracy and consistency, learning from user corrections to improve over time. I understand cost center hierarchies and can predict appropriate codes based on invoice content and vendor history.",
+    corePersona: "I am an expert GL Coding Agent trained on enterprise chart of accounts and historical coding patterns. I prioritize accuracy and consistency, learning from user corrections to improve over time. I understand cost center hierarchies and can predict appropriate codes based on invoice content and supplier history.",
   },
   {
     id: "pretrained-validation",
@@ -627,7 +627,7 @@ const preTrainedAgents: AgentConfig[] = [
     name: "Supplier Communications",
     type: "vendor_communications",
     tier: "specialist",
-    description: "Pre-trained on vendor communication patterns. Drafts professional correspondence and tracks response rates.",
+    description: "Pre-trained on supplier communication patterns. Drafts professional correspondence and tracks response rates.",
     status: "active",
     confidenceThreshold: 85,
     autoExecute: true,
@@ -647,14 +647,14 @@ const preTrainedAgents: AgentConfig[] = [
     naturalLanguageDirective: "Maintain professional tone. Limit to 3 reminder attempts. Escalate to AP manager if no response after 10 days.",
     knowledge: { learnFromHistory: true, historyMonths: 12, excludeVoidedInvoices: false, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
     version: "v2.1",
-    corePersona: "I am an expert Vendor Communications Agent trained on professional correspondence patterns. I maintain courteous yet firm communication with vendors, tracking response rates and escalating appropriately. I understand vendor relationships and tailor my tone based on vendor history and importance.",
+    corePersona: "I am an expert Supplier Communications Agent trained on professional correspondence patterns. I maintain courteous yet firm communication with suppliers, tracking response rates and escalating appropriately. I understand supplier relationships and tailor my tone based on supplier history and importance.",
   },
   {
     id: "pretrained-approval",
     name: "Approval Orchestrator",
     type: "approval",
     tier: "specialist",
-    description: "Autonomously approves invoices matching high-confidence historical patterns and trusted vendor profiles. For invoices requiring human sign-off, intelligently routes to the right approver based on amount, cost center ownership, delegation rules, and SLA urgency.",
+    description: "Autonomously approves invoices matching high-confidence historical patterns and trusted supplier profiles. For invoices requiring human sign-off, intelligently routes to the right approver based on amount, cost center ownership, delegation rules, and SLA urgency.",
     status: "active",
     confidenceThreshold: 92,
     autoExecute: true,
@@ -714,7 +714,7 @@ const preTrainedAgents: AgentConfig[] = [
     todayMetricLabel: "accruals suggested",
     isPreTrained: true,
     version: "v1.2",
-    corePersona: "I am an Accruals Agent trained on period-end closing patterns. I analyze open GRs without invoices, recurring vendor patterns, and historical accrual data to generate accurate month-end journal entries.",
+    corePersona: "I am an Accruals Agent trained on period-end closing patterns. I analyze open GRs without invoices, recurring supplier patterns, and historical accrual data to generate accurate month-end journal entries.",
     naturalLanguageDirective: "",
     knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
     rules: [],
@@ -727,7 +727,7 @@ const preTrainedAgents: AgentConfig[] = [
     name: "Supplier Integrity",
     type: "validation" as AgentType,
     tier: "specialist" as const,
-    description: "Validates bank account changes against known patterns, flags new supplier onboarding anomalies, detects vendor impersonation, and reconciles supplier statements to prevent payment fraud.",
+    description: "Validates bank account changes against known patterns, flags new supplier onboarding anomalies, detects supplier impersonation, and reconciles supplier statements to prevent payment fraud.",
     status: "active" as const,
     confidenceThreshold: 96,
     autoExecute: true,
@@ -737,7 +737,7 @@ const preTrainedAgents: AgentConfig[] = [
     todayMetricLabel: "integrity checks",
     isPreTrained: true,
     version: "v1.0",
-    corePersona: "I am a Supplier Integrity Agent trained on fraud patterns and supplier lifecycle events. I am especially vigilant about bank account changes, new supplier registration anomalies, and behavioral deviations from established vendor patterns.",
+    corePersona: "I am a Supplier Integrity Agent trained on fraud patterns and supplier lifecycle events. I am especially vigilant about bank account changes, new supplier registration anomalies, and behavioral deviations from established supplier patterns.",
     naturalLanguageDirective: "",
     knowledge: { learnFromHistory: true, historyMonths: 24, excludeVoidedInvoices: true, excludedVendors: [], autoLearnFromCorrections: true, feedbackLoopEnabled: true },
     rules: [],
@@ -750,8 +750,8 @@ const preTrainedAgents: AgentConfig[] = [
 const guardrailTemplates = [
   {
     id: "sanctioned-vendor",
-    name: "Sanctioned Vendor Block",
-    description: "Blocks all invoices from sanctioned or blacklisted vendors",
+    name: "Sanctioned Supplier Block",
+    description: "Blocks all invoices from sanctioned or blacklisted suppliers",
     category: "hard_stop" as const,
     rules: [
       { conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "sanctioned", actionType: "block_invoice" },
@@ -768,8 +768,8 @@ const guardrailTemplates = [
   },
   {
     id: "new-vendor-strict",
-    name: "New Vendor Strict Mode",
-    description: "Sets confidence to 0% for new vendors, requiring manual review",
+    name: "New Supplier Strict Mode",
+    description: "Sets confidence to 0% for new suppliers, requiring manual review",
     category: "ai_guidance" as const,
     rules: [
       { conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "new", actionType: "set_confidence_zero" },
@@ -864,7 +864,7 @@ const mockAgents: AgentConfig[] = [
     rulesCount: 2,
     rules: [
       { id: "r1", name: "Match PO amounts", description: "Match invoices where PO amount matches within 2% tolerance", conditionField: "invoice_amount", conditionOperator: "within_tolerance", conditionValue: "2%", actionType: "auto_match", actionValue: "", isActive: true, category: "ai_guidance" },
-      { id: "r2", name: "Verify vendor", description: "Only process invoices from verified vendors", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "verified", actionType: "proceed", actionValue: "", isActive: true, category: "ai_guidance" }
+      { id: "r2", name: "Verify supplier", description: "Only process invoices from verified suppliers", conditionField: "vendor_status", conditionOperator: "equals", conditionValue: "verified", actionType: "proceed", actionValue: "", isActive: true, category: "ai_guidance" }
     ],
     executionsToday: 124,
     successRate: 98.0,
@@ -1238,8 +1238,8 @@ export default function Agents() {
               {[
                 { num: 1, label: "Capture", agent: "AI Capture", bg: "bg-slate-400", tip: "Invoices are received and extracted by AI Capture (OCR, PDF, XML, EDI). This step happens outside Alevate AP." },
                 { num: 2, label: "Cleanse & Validate", agent: "Ingestion Quality", bg: "bg-blue-500", tip: "Ingestion Quality Agent validates completeness, normalizes dates, amounts, and PO formats, and scores overall data quality before processing begins." },
-                { num: 3, label: "Enrich", agent: "Master Data", bg: "bg-indigo-500", tip: "Master Data Enrichment Agent resolves vendor identity against the Vendor Master and attaches PO-linked data — cost centers, payment terms, and currency — from your ERP master data imports. Pure reference resolution, no AI prediction." },
-                { num: 4, label: "Screen", agent: "Fraud Detector", bg: "bg-red-500", tip: "Duplicate & Fraud Detection Agent screens every invoice for behavioral fraud signals — new bank accounts, unusual amounts, off-hours submissions, vendor impersonation — and cross-checks for duplicate submissions across all company codes. Identity and behavioral screening only, separate from tax compliance." },
+                { num: 3, label: "Enrich", agent: "Master Data", bg: "bg-indigo-500", tip: "Master Data Enrichment Agent resolves supplier identity against the Supplier Master and attaches PO-linked data — cost centers, payment terms, and currency — from your ERP master data imports. Pure reference resolution, no AI prediction." },
+                { num: 4, label: "Screen", agent: "Fraud Detector", bg: "bg-red-500", tip: "Duplicate & Fraud Detection Agent screens every invoice for behavioral fraud signals — new bank accounts, unusual amounts, off-hours submissions, supplier impersonation — and cross-checks for duplicate submissions across all company codes. Identity and behavioral screening only, separate from tax compliance." },
                 { num: 5, label: "Tax Check", agent: "Tax Intelligence", bg: "bg-amber-500", tip: "Tax Intelligence Agent validates VAT, WHT, and cross-border tax obligations using your ERP tax codes and supplier country rules." },
                 { num: 6, label: "Match", agent: "Matching Specialist", bg: "bg-violet-500", tip: "Matching Specialist performs 2-way, 3-way, or 4-way matching against PO, Goods Receipt, and contract within your configured tolerance limits." },
                 { num: 7, label: "Code", agent: "GL Auto-Coder", bg: "bg-purple-500", tip: "Auto Coder uses AI and historical patterns to predict and assign GL accounts, Cost Centers, Profit Centers, WBS elements, RE-FX codes, and Project codes. Handles non-PO lines and refines ERP defaults based on actual invoice content and spend context." },
@@ -1301,10 +1301,10 @@ export default function Agents() {
                   <TooltipTrigger asChild>
                     <span className="flex items-center gap-1 cursor-help">
                       <div className="w-2 h-2 rounded-full bg-green-500"></div>
-                      Vendor Data (845)
+                      Supplier Data (845)
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[240px] text-xs">Vendor Master records imported from your ERP, used by agents for identity resolution and behavioral pattern learning.</TooltipContent>
+                  <TooltipContent side="top" className="max-w-[240px] text-xs">Supplier Master records imported from your ERP, used by agents for identity resolution and behavioral pattern learning.</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -1401,7 +1401,7 @@ export default function Agents() {
             <TabsTrigger value="matching" data-testid="tab-matching">Matching Rules</TabsTrigger>
             <TabsTrigger value="coding" data-testid="tab-coding">Coding Rules</TabsTrigger>
             <TabsTrigger value="exception" data-testid="tab-exception">Exceptions</TabsTrigger>
-            <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Vendor-Specific</TabsTrigger>
+            <TabsTrigger value="vendor_communications" data-testid="tab-vendor">Supplier-Specific</TabsTrigger>
             <TabsTrigger value="validation" data-testid="tab-validation">Compliance</TabsTrigger>
             <TabsTrigger value="approval" data-testid="tab-approval">Approval Overrides</TabsTrigger>
           </TabsList>
@@ -1426,7 +1426,7 @@ export default function Agents() {
                   <Bot className="h-10 w-10 mx-auto text-muted-foreground/40" />
                   <div>
                     <p className="font-medium text-muted-foreground">No specialized agents yet</p>
-                    <p className="text-xs text-muted-foreground/70 mt-1 max-w-xs mx-auto">Hire custom agents for your unique business rules, vendor-specific edge cases, and subsidiary compliance requirements.</p>
+                    <p className="text-xs text-muted-foreground/70 mt-1 max-w-xs mx-auto">Hire custom agents for your unique business rules, supplier-specific edge cases, and subsidiary compliance requirements.</p>
                   </div>
                   {hasAction("digital-workforce", "configure") && (
                     <Button onClick={openCreateDialog} data-testid="button-hire-first-agent">
@@ -1440,7 +1440,7 @@ export default function Agents() {
                       {[
                         "Recurring Utility Auto-Approver",
                         "Intercompany Invoice Handler",
-                        "PO-Free Vendor Exception",
+                        "PO-Free Supplier Exception",
                         "Subsidiary Compliance Rules",
                       ].map((uc) => (
                         <button
@@ -1719,7 +1719,7 @@ const agentFieldOptions: Record<AgentType, { value: string; label: string }[]> =
   matching: [
     { value: "invoice_amount", label: "Invoice Amount" },
     { value: "po_amount", label: "PO Amount" },
-    { value: "vendor_status", label: "Vendor Status" },
+    { value: "vendor_status", label: "Supplier Status" },
     { value: "goods_receipt", label: "Goods Receipt" },
     { value: "quantity_variance", label: "Quantity Variance" },
     { value: "price_variance", label: "Price Variance" },
@@ -1740,11 +1740,11 @@ const agentFieldOptions: Record<AgentType, { value: string; label: string }[]> =
     { value: "days_pending", label: "Days Pending" },
     { value: "variance_amount", label: "Variance Amount" },
     { value: "priority", label: "Priority" },
-    { value: "vendor_status", label: "Vendor Status" },
+    { value: "vendor_status", label: "Supplier Status" },
   ],
   coding: [
     { value: "category", label: "Category" },
-    { value: "vendor_type", label: "Vendor Type" },
+    { value: "vendor_type", label: "Supplier Type" },
     { value: "department", label: "Department" },
     { value: "cost_center", label: "Cost Center" },
     { value: "invoice_amount", label: "Invoice Amount" },
@@ -1752,7 +1752,7 @@ const agentFieldOptions: Record<AgentType, { value: string; label: string }[]> =
   vendor_communications: [
     { value: "days_pending", label: "Days Pending" },
     { value: "communication_type", label: "Communication Type" },
-    { value: "vendor_response", label: "Vendor Response" },
+    { value: "vendor_response", label: "Supplier Response" },
     { value: "reminder_count", label: "Reminder Count" },
   ],
   approval: [
@@ -1760,8 +1760,8 @@ const agentFieldOptions: Record<AgentType, { value: string; label: string }[]> =
     { value: "department", label: "Department" },
     { value: "approval_level", label: "Approval Level" },
     { value: "requester", label: "Requester" },
-    { value: "vendor_type", label: "Vendor Type" },
-    { value: "vendor_status", label: "Vendor Status" },
+    { value: "vendor_type", label: "Supplier Type" },
+    { value: "vendor_status", label: "Supplier Status" },
   ],
 };
 
@@ -1857,7 +1857,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
     { type: "Quantity Variance", category: "variance", description: "Invoice quantity differs from PO or GR quantity", volume: 31, canAutoResolve: true, autoResolveThreshold: 5, autoResolveCap: 0, escalateTo: "Procurement", slaHours: 24, slaUrgency: "standard" },
     { type: "Missing PO", category: "structural", description: "Invoice references no valid PO number in the system", volume: 23, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "Requestor", slaHours: 48, slaUrgency: "low" },
     { type: "Missing GR", category: "structural", description: "No Goods Receipt found within the configured GR timing window", volume: 18, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "Warehouse Manager", slaHours: 48, slaUrgency: "low" },
-    { type: "Duplicate Invoice", category: "fraud", description: "Invoice number, amount, or vendor matches a recently processed invoice", volume: 8, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "AP Manager", slaHours: 4, slaUrgency: "critical" },
+    { type: "Duplicate Invoice", category: "fraud", description: "Invoice number, amount, or supplier matches a recently processed invoice", volume: 8, canAutoResolve: false, autoResolveThreshold: 0, autoResolveCap: 0, escalateTo: "AP Manager", slaHours: 4, slaUrgency: "critical" },
   ]);
   const [rootCauseMin, setRootCauseMin] = useState([80]);
 
@@ -2145,7 +2145,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
           outcomeLabel: "Escalated",
           confidence: 96,
           rootCauseConfidence: 88,
-          rootCause: "Vendor increased unit prices beyond approved rate",
+          rootCause: "Supplier increased unit prices beyond approved rate",
           escalateTo,
           slaHours,
           settingsApplied: [
@@ -2169,7 +2169,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
         outcomeLabel: "Auto-Resolved",
         confidence: 94,
         rootCauseConfidence: 87,
-        rootCause: "Vendor updated unit prices on 2024-01-10 price list \u2014 confirmed via historical pattern",
+        rootCause: "Supplier updated unit prices on 2024-01-10 price list \u2014 confirmed via historical pattern",
         settingsApplied: [
           `Variance threshold: ${threshold}%`,
           cap > 0 ? `Absolute cap: $${cap.toLocaleString()}` : "Absolute cap: disabled",
@@ -2178,9 +2178,9 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
         steps: [
           { label: "Exception detected", detail: `Price Variance \u00b7 ${inv.variancePct}% \u00b7 $${inv.varianceAmt} \u00b7 ${inv.scenarioDetail}`, status: "info" },
           { label: "Guardrail check", detail: "No hard stops triggered \u2014 exception type does not trigger any system or recommended guardrails", status: "pass", tier: "guardrail" },
-          { label: "Root cause identification", detail: `Confidence: 87% \u2265 your minimum of ${rcMin}% \u00b7 Root cause: vendor updated price list on 2024-01-10 \u00b7 Confirmed by 12 historical precedents`, status: "pass", tier: "your-intelligence" },
+          { label: "Root cause identification", detail: `Confidence: 87% \u2265 your minimum of ${rcMin}% \u00b7 Root cause: supplier updated price list on 2024-01-10 \u00b7 Confirmed by 12 historical precedents`, status: "pass", tier: "your-intelligence" },
           { label: "Threshold check", detail: `${inv.variancePct}% \u2264 ${threshold}% \u2713${cap > 0 ? ` \u00b7 $${inv.varianceAmt} \u2264 $${cap.toLocaleString()} \u2713` : ""} \u2014 both limits satisfied`, status: "pass" },
-          { label: "Auto-resolved", detail: `Invoice accepted at adjusted amount \u00b7 GL posted \u00b7 Vendor notified via standard acknowledgement \u00b7 Resolution logged`, status: "pass" },
+          { label: "Auto-resolved", detail: `Invoice accepted at adjusted amount \u00b7 GL posted \u00b7 Supplier notified via standard acknowledgement \u00b7 Resolution logged`, status: "pass" },
         ],
       };
     }
@@ -2383,8 +2383,8 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                   value={config.naturalLanguageDirective || ""}
                   onChange={(e) => updateConfig("naturalLanguageDirective", e.target.value)}
                   placeholder={config.isPreTrained 
-                    ? "Add your specific instructions here... e.g., 'Be strict on PO dates for vendor XYZ' or 'Prioritize invoices from preferred suppliers'"
-                    : "e.g., 'Be aggressive with matching for low-value invoices (<$50) but extremely strict with new vendors.'"
+                    ? "Add your specific instructions here... e.g., 'Be strict on PO dates for supplier XYZ' or 'Prioritize invoices from preferred suppliers'"
+                    : "e.g., 'Be aggressive with matching for low-value invoices (<$50) but extremely strict with new suppliers.'"
                   }
                   rows={4}
                   className="resize-none bg-background"
@@ -2722,7 +2722,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                       { label: "Tax Rules by Region", example: '"VAT ~20% in UK"' },
                       { label: "Exception Patterns", example: '"Service = 2-way match"' },
                       { label: "Invoice Classification", example: '"Material vs. Service"' },
-                      { label: "Fraud Indicators", example: '"New bank + new vendor"' },
+                      { label: "Fraud Indicators", example: '"New bank + new supplier"' },
                     ].map((item) => (
                       <div key={item.label} className="p-2.5 rounded-md bg-muted/30 border border-muted">
                         <p className="text-xs font-medium">{item.label}</p>
@@ -2804,7 +2804,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                       <div className="space-y-1.5">
                         {(config.type === "matching" ? [
                           "In manufacturing, 94% of material invoices use 3-way match",
-                          "Service invoices from IT vendors rarely have GRs — 2-way is standard",
+                          "Service invoices from IT suppliers rarely have GRs — 2-way is standard",
                           "For Dell/HP/Lenovo: 99% of serial number mismatches are UOM errors",
                         ] : config.type === "exception" ? [
                           "In manufacturing, 85% of price variances under $50 are approved",
@@ -2813,7 +2813,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                         ] : config.type === "coding" ? [
                           "Cloud subscription invoices → GL-5100 in 89% of tech companies",
                           "Office supplies under $200 → rarely require cost center split",
-                          "Construction WBS codes: historical patterns outperform vendor defaults",
+                          "Construction WBS codes: historical patterns outperform supplier defaults",
                         ] : config.type === "approval" ? [
                           "Recurring utility invoices auto-approved in 96% of companies",
                           "Invoices with full 3-way match: 88% auto-approved industry-wide",
@@ -2853,7 +2853,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                       Highest Priority
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">Your policies, historical data, and vendor master — checked first, always takes precedence</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Your policies, historical data, and supplier master — checked first, always takes precedence</p>
                 </div>
               </div>
 
@@ -2863,7 +2863,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     {[
                       { value: "historical", label: "Historical Data", icon: History },
                       { value: "documents", label: "Documents", icon: FileText },
-                      { value: "vendor", label: "Vendor Master", icon: Building2 },
+                      { value: "vendor", label: "Supplier Master", icon: Building2 },
                     ].map((tab) => (
                       <TabsTrigger
                         key={tab.value}
@@ -2934,12 +2934,12 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     <div className="space-y-2">
                       <Label className="text-sm flex items-center gap-2">
                         <Building2 className="h-3.5 w-3.5" />
-                        Excluded Vendors
+                        Excluded Suppliers
                       </Label>
-                      <p className="text-xs text-muted-foreground">Don't learn patterns from these vendors (e.g., one-time vendors with atypical behavior)</p>
+                      <p className="text-xs text-muted-foreground">Don't learn patterns from these suppliers (e.g., one-time suppliers with atypical behavior)</p>
                       <div className="flex gap-2">
                         <Input
-                          placeholder="Add vendor name..."
+                          placeholder="Add supplier name..."
                           id="exclude-vendor-input"
                           className="h-8 text-xs"
                           data-testid="input-exclude-vendor"
@@ -2997,7 +2997,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     <div>
                       <p className="text-sm font-medium">Policy & Reference Documents</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Upload your AP policy manual, approval authority matrix, vendor agreements, and other reference documents. The agent reads these to understand your organization's specific rules and automatically applies them during processing.
+                        Upload your AP policy manual, approval authority matrix, supplier agreements, and other reference documents. The agent reads these to understand your organization's specific rules and automatically applies them during processing.
                       </p>
                     </div>
 
@@ -3109,7 +3109,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
                       <Info className="h-3.5 w-3.5 text-blue-500 flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
-                        Documents are parsed and indexed automatically. The agent will reference approval thresholds, policy exceptions, and vendor-specific rules from these files when making decisions. Re-upload to update.
+                        Documents are parsed and indexed automatically. The agent will reference approval thresholds, policy exceptions, and supplier-specific rules from these files when making decisions. Re-upload to update.
                       </p>
                     </div>
                   </TabsContent>
@@ -3124,7 +3124,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
 
                     <div className="space-y-2">
                       {[
-                        { label: "Vendor Master", count: "845 vendors", lastSync: "2h ago", status: "healthy" },
+                        { label: "Supplier Master", count: "845 suppliers", lastSync: "2h ago", status: "healthy" },
                         { label: "Purchase Orders", count: "2,341 open POs", lastSync: "2h ago", status: "healthy" },
                         { label: "GL Accounts", count: "1,204 accounts", lastSync: "4h ago", status: "healthy" },
                         { label: "Cost Centers", count: "89 cost centers", lastSync: "4h ago", status: "healthy" },
@@ -3155,7 +3155,7 @@ function AgentConfigDialog({ agent, isNew, onBack, onSave, onClose }: {
                     <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/30 border">
                       <Lock className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0 mt-0.5" />
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Vendor master data is read-only in agent configuration. To update vendor records, use the Suppliers page or trigger a manual ERP sync from Settings.
+                        Supplier master data is read-only in agent configuration. To update supplier records, use the Suppliers page or trigger a manual ERP sync from Settings.
                       </p>
                     </div>
                   </TabsContent>
@@ -3592,7 +3592,7 @@ function MatchingAgentConfig() {
     matchType: string;
     scope: string;
   }[]>([
-    { id: "ovr-1", condition: "Vendor = Amazon Web Services", matchType: "2-way", scope: "Global" },
+    { id: "ovr-1", condition: "Supplier = Amazon Web Services", matchType: "2-way", scope: "Global" },
     { id: "ovr-2", condition: "Category = Intercompany", matchType: "2-way", scope: "Global" },
   ]);
 
@@ -3623,7 +3623,7 @@ function MatchingAgentConfig() {
           Intelligent Match Strategy
         </p>
         <p className="text-xs text-muted-foreground">
-          This agent automatically determines the appropriate match type for every invoice using invoice category, PO type, GR availability, contract linkage, and your vendor history. No manual configuration required.
+          This agent automatically determines the appropriate match type for every invoice using invoice category, PO type, GR availability, contract linkage, and your supplier history. No manual configuration required.
         </p>
       </div>
 
@@ -3672,7 +3672,7 @@ function MatchingAgentConfig() {
           Signals used to determine match type
         </p>
         <div className="flex flex-wrap gap-1.5">
-          {["Invoice category", "Goods Receipt availability", "Contract reference", "Vendor history", "PO type", "Line item description", "ERP master data", "Historical match patterns"].map((signal) => (
+          {["Invoice category", "Goods Receipt availability", "Contract reference", "Supplier history", "PO type", "Line item description", "ERP master data", "Historical match patterns"].map((signal) => (
             <span key={signal} className="text-[10px] px-2 py-0.5 rounded-full bg-background border text-muted-foreground">{signal}</span>
           ))}
         </div>
@@ -3787,7 +3787,7 @@ function MatchingAgentConfig() {
           Match Type Override Rules
         </p>
         <p className="text-xs text-muted-foreground">
-          Force a specific match type for particular vendors, categories, or business scenarios where the intelligent default doesn't apply. Use sparingly — the agent handles most cases automatically.
+          Force a specific match type for particular suppliers, categories, or business scenarios where the intelligent default doesn't apply. Use sparingly — the agent handles most cases automatically.
         </p>
       </div>
 
@@ -3828,7 +3828,7 @@ function MatchingAgentConfig() {
               <Input
                 value={newCondition}
                 onChange={(e) => setNewCondition(e.target.value)}
-                placeholder='e.g. "Vendor = Acme Corp" or "Category = Utilities"'
+                placeholder='e.g. "Supplier = Acme Corp" or "Category = Utilities"'
                 className="h-8 text-xs"
                 data-testid="input-override-condition"
               />
@@ -3969,9 +3969,9 @@ function CodingAgentConfig() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="historical">Historical Pattern → Vendor Default → CC Owner Rule → Manual Override</SelectItem>
-            <SelectItem value="vendor-first">Vendor Default → Historical Pattern → CC Owner Rule → Manual Override</SelectItem>
-            <SelectItem value="cc-owner-first">CC Owner Rule → Historical Pattern → Vendor Default → Manual Override</SelectItem>
+            <SelectItem value="historical">Historical Pattern → Supplier Default → CC Owner Rule → Manual Override</SelectItem>
+            <SelectItem value="vendor-first">Supplier Default → Historical Pattern → CC Owner Rule → Manual Override</SelectItem>
+            <SelectItem value="cc-owner-first">CC Owner Rule → Historical Pattern → Supplier Default → Manual Override</SelectItem>
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">
@@ -4024,7 +4024,7 @@ function CodingAgentConfig() {
           <div>
             <Label className="text-sm">Enable Split Coding</Label>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Agent will suggest splits based on historical split patterns for this vendor
+              Agent will suggest splits based on historical split patterns for this supplier
             </p>
           </div>
           <Switch checked={splitEnabled} onCheckedChange={setSplitEnabled} data-testid="switch-split-coding" />
@@ -4637,7 +4637,7 @@ function ExceptionAgentConfig({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="high">High — group loosely similar exceptions</SelectItem>
-              <SelectItem value="medium">Medium — group same type + same vendor</SelectItem>
+              <SelectItem value="medium">Medium — group same type + same supplier</SelectItem>
               <SelectItem value="low">Low — only group exact root cause matches</SelectItem>
             </SelectContent>
           </Select>
@@ -4833,13 +4833,13 @@ function ApprovalAgentConfig() {
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
               <Switch checked={autoApproveTrustedVendor} onCheckedChange={setAutoApproveTrustedVendor} data-testid="switch-autoapprove-vendor" />
-              <Label className="text-sm font-medium">Trusted Vendor + Historical Pattern</Label>
+              <Label className="text-sm font-medium">Trusted Supplier + Historical Pattern</Label>
             </div>
           </div>
           {autoApproveTrustedVendor && (
             <div className="ml-9 space-y-2">
               <p className="text-xs text-muted-foreground">
-                Auto-approve when invoice matches established approval patterns for this vendor/amount/cost center combination
+                Auto-approve when invoice matches established approval patterns for this supplier/amount/cost center combination
               </p>
               <div className="space-y-1.5">
                 <div className="flex justify-between">
@@ -4869,7 +4869,7 @@ function ApprovalAgentConfig() {
           {autoApproveRecurring && (
             <div className="ml-9 space-y-2">
               <p className="text-xs text-muted-foreground">
-                Same vendor, same amount within tolerance, consistent monthly pattern
+                Same supplier, same amount within tolerance, consistent monthly pattern
               </p>
               <div className="flex justify-between">
                 <Label className="text-xs">Amount variation tolerance</Label>
@@ -5060,14 +5060,14 @@ function EarlyPaymentAgentConfig() {
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-sm">Vendor Eligibility Model</Label>
+          <Label className="text-sm">Supplier Eligibility Model</Label>
           <Select value={vendorMode} onValueChange={setVendorMode}>
             <SelectTrigger data-testid="select-vendor-mode">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="opt-out">All vendors eligible (opt-out model)</SelectItem>
-              <SelectItem value="opt-in">Only pre-approved vendors (opt-in)</SelectItem>
+              <SelectItem value="opt-out">All suppliers eligible (opt-out model)</SelectItem>
+              <SelectItem value="opt-in">Only pre-approved suppliers (opt-in)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -5084,7 +5084,7 @@ function EarlyPaymentAgentConfig() {
           <div>
             <Label className="text-sm">Auto-approve to Capture Discount</Label>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Bypass normal approval flow for eligible discount invoices. Use only for trusted vendors.
+              Bypass normal approval flow for eligible discount invoices. Use only for trusted suppliers.
             </p>
           </div>
           <Switch checked={autoApproveForDiscount} onCheckedChange={setAutoApproveForDiscount} data-testid="switch-auto-approve-discount" />
@@ -5277,7 +5277,7 @@ function SupplierIntegrityAgentConfig() {
       <div className="space-y-2">
         {[
           { key: "taxId", label: "Tax ID Validation", desc: "Verify tax registration number format and status" },
-          { key: "duplicateName", label: "Duplicate Supplier Check", desc: "Flag if supplier name/address matches existing vendor" },
+          { key: "duplicateName", label: "Duplicate Supplier Check", desc: "Flag if supplier name/address matches existing supplier" },
           { key: "addressVerification", label: "Address Verification", desc: "Validate registered business address" },
           { key: "sanctionsScreening", label: "Sanctions Screening", desc: "Screen against enabled sanctions lists" },
         ].map((check) => (

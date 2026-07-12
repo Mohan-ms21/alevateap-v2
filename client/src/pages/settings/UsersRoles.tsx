@@ -165,8 +165,8 @@ const MODULES = [
   },
   {
     id: "resolution", label: "Resolution Center", moduleAccess: "Access Resolution Center",
-    actions: ["View all exceptions in scope", "View assigned exceptions", "Assign unassigned exceptions", "Reassign exceptions", "Resolve exception", "Accept variance", "Short pay", "Request credit", "Fix missing GL account", "Fix missing PO", "Resolve PO variance", "Resolve duplicate detected", "Resolve vendor blocked", "Place on hold", "Return to AP", "Add resolution note", "Bulk resolve", "Bulk assign", "Export exceptions"],
-    sensitive: ["Accept variance", "Short pay", "Bulk resolve", "Resolve duplicate detected", "Resolve vendor blocked"],
+    actions: ["View all exceptions in scope", "View assigned exceptions", "Assign unassigned exceptions", "Reassign exceptions", "Resolve exception", "Accept variance", "Short pay", "Request credit", "Fix missing GL account", "Fix missing PO", "Resolve PO variance", "Resolve duplicate detected", "Resolve supplier blocked", "Place on hold", "Return to AP", "Add resolution note", "Bulk resolve", "Bulk assign", "Export exceptions"],
+    sensitive: ["Accept variance", "Short pay", "Bulk resolve", "Resolve duplicate detected", "Resolve supplier blocked"],
   },
   {
     id: "suppliers", label: "Suppliers", moduleAccess: "Access Suppliers",

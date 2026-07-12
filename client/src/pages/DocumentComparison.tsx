@@ -81,7 +81,7 @@ export default function DocumentComparison() {
     { 
       type: "info", 
       title: "Historical Context", 
-      description: "Similar price increases approved 3 times in past 6 months from this vendor. Average increase: 9.2%" 
+      description: "Similar price increases approved 3 times in past 6 months from this supplier. Average increase: 9.2%" 
     },
     { 
       type: "info", 

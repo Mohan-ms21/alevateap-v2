@@ -73,7 +73,7 @@ export default function InvoiceDetailDrawer({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Building2 className="h-3 w-3" /> Vendor
+                  <Building2 className="h-3 w-3" /> Supplier
                 </p>
                 <p className="text-sm font-medium" data-testid="drawer-vendor">{exception.vendor}</p>
               </div>

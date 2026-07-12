@@ -70,7 +70,7 @@ export default function Analytics() {
         <Card className="p-4">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-muted-foreground" />
-            <p className="text-xs font-medium text-muted-foreground">Active Vendors</p>
+            <p className="text-xs font-medium text-muted-foreground">Active Suppliers</p>
           </div>
           <p className="text-2xl font-bold mt-1" data-testid="metric-active-vendors">127</p>
           <p className="text-xs text-muted-foreground mt-1">across all categories</p>
@@ -136,14 +136,14 @@ export default function Analytics() {
 
         <Card className="lg:col-span-2">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">Vendor On-Time Performance</CardTitle>
+            <CardTitle className="text-base">Supplier On-Time Performance</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="border rounded-md">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="font-medium">Vendor</TableHead>
+                    <TableHead className="font-medium">Supplier</TableHead>
                     <TableHead className="font-medium text-right">On Time</TableHead>
                     <TableHead className="font-medium text-right">Late</TableHead>
                     <TableHead className="font-medium">Rating</TableHead>

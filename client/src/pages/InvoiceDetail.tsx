@@ -435,15 +435,15 @@ const INVOICE_BASE_DATA: Record<string, {
   "INV-2024-0912":  { invoiceNumber: "INV-2024-0912",  supplierName: "IT Infrastructure Ltd",       invoiceDate: "2024-04-13", dueDate: "2024-05-13", totalGrossAmount: 124000,  status: "Pending Approval", exceptionType: "",                         assignee: "David Kim",        poNumber: "PO-2024-1465",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0913":  { invoiceNumber: "INV-2024-0913",  supplierName: "Industrial Supplies Corp",    invoiceDate: "2024-04-14", dueDate: "2024-05-14", totalGrossAmount: 8950,    status: "On Hold",          exceptionType: "Awaiting GR",              assignee: "Sarah Chen",       poNumber: "PO-2024-1478",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0914":  { invoiceNumber: "INV-2024-0914",  supplierName: "Electronics Wholesale Inc",   invoiceDate: "2024-04-15", dueDate: "2024-05-15", totalGrossAmount: 15200,   status: "On Hold",          exceptionType: "Payment Block",            assignee: "Michael Torres",   poNumber: "PO-2024-1485",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
-  "INV-2024-0915":  { invoiceNumber: "INV-2024-0915",  supplierName: "Raw Materials Trading",       invoiceDate: "2024-04-16", dueDate: "2024-05-16", totalGrossAmount: 42800,   status: "On Hold",          exceptionType: "Vendor Investigation",     assignee: "Emily Rodriguez",  poNumber: "PO-2024-1492",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0915":  { invoiceNumber: "INV-2024-0915",  supplierName: "Raw Materials Trading",       invoiceDate: "2024-04-16", dueDate: "2024-05-16", totalGrossAmount: 42800,   status: "On Hold",          exceptionType: "Supplier Investigation",     assignee: "Emily Rodriguez",  poNumber: "PO-2024-1492",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0916":  { invoiceNumber: "INV-2024-0916",  supplierName: "Equipment Rentals Ltd",       invoiceDate: "2024-04-17", dueDate: "2024-05-17", totalGrossAmount: 6500,    status: "Processing",       exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1498",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
-  "INV-2024-0917":  { invoiceNumber: "INV-2024-0917",  supplierName: "Apex Industrial Supply",      invoiceDate: "2024-04-18", dueDate: "2024-05-18", totalGrossAmount: 23750,   status: "On Hold",          exceptionType: "Vendor Investigation",     assignee: "Sarah Johnson",    poNumber: "PO-2024-1503",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0917":  { invoiceNumber: "INV-2024-0917",  supplierName: "Apex Industrial Supply",      invoiceDate: "2024-04-18", dueDate: "2024-05-18", totalGrossAmount: 23750,   status: "On Hold",          exceptionType: "Supplier Investigation",     assignee: "Sarah Johnson",    poNumber: "PO-2024-1503",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0918":  { invoiceNumber: "INV-2024-0918",  supplierName: "Meridian Office Systems",     invoiceDate: "2024-04-19", dueDate: "2024-05-19", totalGrossAmount: 9840,    status: "Needs Review",     exceptionType: "Data Quality Review",      assignee: "AP Specialist",    poNumber: "PO-2024-1509",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0919":  { invoiceNumber: "INV-2024-0919",  supplierName: "Northwind Print Solutions",   invoiceDate: "2024-01-12", dueDate: "2024-02-11", totalGrossAmount: 6275,    status: "Pending Approval", exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "PO-2024-1512",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0871":  { invoiceNumber: "INV-2024-0871",  supplierName: "Office Depot",                invoiceDate: "2024-03-24", dueDate: "2024-04-23", totalGrossAmount: 3200,    status: "Rejected",         exceptionType: "Duplicate Invoice",        assignee: "Mohan Sivakumar",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0863":  { invoiceNumber: "INV-2024-0863",  supplierName: "FastFreight Logistics",       invoiceDate: "2024-03-20", dueDate: "2024-04-19", totalGrossAmount: 11750,   status: "Rejected",         exceptionType: "Price Mismatch",           assignee: "Sarah Chen",       poNumber: "PO-2024-1103",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0851":  { invoiceNumber: "INV-2024-0851",  supplierName: "Global Stationery Inc.",      invoiceDate: "2024-03-15", dueDate: "2024-04-14", totalGrossAmount: 1890,    status: "Rejected",         exceptionType: "Missing PO Reference",     assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
-  "CN-2024-0045":   { invoiceNumber: "CN-2024-0045",   supplierName: "Tech Solutions Inc.",         invoiceDate: "2024-03-28", dueDate: "2024-04-27", totalGrossAmount: 5400,    status: "Rejected",         exceptionType: "Vendor Dispute",           assignee: "Michael Torres",   poNumber: "PO-2024-1189",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
+  "CN-2024-0045":   { invoiceNumber: "CN-2024-0045",   supplierName: "Tech Solutions Inc.",         invoiceDate: "2024-03-28", dueDate: "2024-04-27", totalGrossAmount: 5400,    status: "Rejected",         exceptionType: "Supplier Dispute",           assignee: "Michael Torres",   poNumber: "PO-2024-1189",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
 };
 
 function getInvoiceMock(invoiceId: string) {
@@ -2038,7 +2038,7 @@ export default function InvoiceDetail() {
   const aiJourney: JourneyStep[] = [
     { id: "capture", step: "Capture", agentName: "AI Capture", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.8s", description: "Document received via email", icon: Mail },
     { id: "cleanse", step: "Cleanse", agentName: "Ingestion Quality", status: "completed", timestamp: "2024-01-15 14:35", duration: "2.3s", description: "OCR \u00b7 97% confidence", icon: FileText },
-    { id: "enrich", step: "Enrich", agentName: "Master Data", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.4s", description: "Vendor + PO validated", icon: Database },
+    { id: "enrich", step: "Enrich", agentName: "Master Data", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.4s", description: "Supplier + PO validated", icon: Database },
     { id: "screen", step: "Screen", agentName: "Fraud Detector", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.3s", description: "No fraud signals", icon: Shield },
     { id: "tax", step: "Tax Check", agentName: "Tax Intelligence", status: "completed", timestamp: "2024-01-15 14:35", duration: "0.6s", description: "2 tax lines validated", icon: Calculator },
     { id: "match", step: "Match", agentName: "Matching Specialist", status: "completed", timestamp: "2024-01-15 14:35", duration: "1.8s", description: "3-way match \u00b7 Variance +45.45%", icon: Target },
@@ -2321,7 +2321,7 @@ export default function InvoiceDetail() {
         <div className="flex items-center justify-between gap-4 px-6 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex-shrink-0" data-testid="bar-on-hold">
           <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300 flex-wrap">
             <Pause className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <span className="font-medium">On Hold — Vendor Investigation</span>
+            <span className="font-medium">On Hold — Supplier Investigation</span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="text-amber-700 dark:text-amber-400" data-testid="text-hold-reason">
               Blocked by Business Rule "Line Total Mismatch Check" (Block Document Processing). No further processing or payment will occur until the hold is resolved.
@@ -2714,7 +2714,7 @@ export default function InvoiceDetail() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="amount_mismatch">Invoice amount does not match PO or contract</SelectItem>
-                  <SelectItem value="supplier_details">Incorrect supplier or vendor details</SelectItem>
+                  <SelectItem value="supplier_details">Incorrect supplier details</SelectItem>
                   <SelectItem value="missing_docs">Missing or incorrect supporting documentation</SelectItem>
                   <SelectItem value="gl_coding">GL coding needs correction</SelectItem>
                   <SelectItem value="duplicate">Duplicate invoice suspected</SelectItem>
@@ -2950,7 +2950,7 @@ export default function InvoiceDetail() {
                 // PAGE 2 — Invoice Summary
                 doc.addPage();
                 heading("Invoice Summary", mt+5, 14); doc.setDrawColor(200,200,200); doc.line(ml, mt+10, pw-mr, mt+10);
-                const sumRows = [["Document Number","INV-2024-0892"],["Document Date","2024-03-16"],["Supplier","Tech Solutions Inc."],["Vendor ID","SUP-11087"],["Total Amount","$12,400.00 USD"],["PO Reference","PO-2024-1235"],["Match Type","3-Way Match"],["Entity","US-100 · North America HQ"],["ERP System","SAP"],["Processing Mode","Rules Only"],["Current Status","Exception — Price Variance"],["Due Date","Mar 19, 2024 (Overdue)"]];
+                const sumRows = [["Document Number","INV-2024-0892"],["Document Date","2024-03-16"],["Supplier","Tech Solutions Inc."],["Supplier ID","SUP-11087"],["Total Amount","$12,400.00 USD"],["PO Reference","PO-2024-1235"],["Match Type","3-Way Match"],["Entity","US-100 · North America HQ"],["ERP System","SAP"],["Processing Mode","Rules Only"],["Current Status","Exception — Price Variance"],["Due Date","Mar 19, 2024 (Overdue)"]];
                 let sy = mt+18; sy = drawTableRow([{text:"Field",x:ml,w:60},{text:"Value",x:ml+62,w:cw-62}], sy, true);
                 sumRows.forEach(([f,v],i) => { sy = drawTableRow([{text:f,x:ml,w:60},{text:v,x:ml+62,w:cw-62}], sy, false, i%2===0); });
                 // PAGE 3 — Field History
@@ -4425,7 +4425,7 @@ function InvoiceContent({
                     <FieldDisplay label="Baseline Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-baseline-date" icon={<Calendar className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Reference" value={invoice.invoiceNumber} testId="field-erp-reference" />
                     <FieldDisplay label="Currency" value={invoice.currency} testId="field-erp-currency" />
-                    <FieldDisplay label="Vendor Account" value={invoice.supplierId} testId="field-erp-vendor" />
+                    <FieldDisplay label="Supplier Account" value={invoice.supplierId} testId="field-erp-vendor" />
                     <FieldDisplay label="Payment Method" value="Bank Transfer" testId="field-erp-payment-method" icon={<CreditCard className="h-3.5 w-3.5" />} />
                   </div>
                 </CardContent>
@@ -6136,18 +6136,18 @@ function InvoiceContent({
                     id: "evt-br-return-vendor", phase: "Data Quality", phaseKey: "validation", eventType: "rule-evaluations" as const,
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
-                    event: "Document returned to vendor by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 17:30:00", outcome: "fail" as const,
-                    detail: "Rule \"Missing Supplier Tax ID Check\" triggered Reject & Return to Vendor. Rejection email was sent to active AR Clerk contact(s). Document status changed to Rejected > Returned to Vendor.",
+                    event: "Document returned to supplier by Business Rule", actor: "Business Rules Engine", timestamp: "2024-01-15 17:30:00", outcome: "fail" as const,
+                    detail: "Rule \"Missing Supplier Tax ID Check\" triggered Reject & Return to Supplier. Rejection email was sent to active AR Clerk contact(s). Document status changed to Rejected > Returned to Supplier.",
                     note: "Email partially sent: sent to 1 of 2 AR Clerk contacts. Delivery to at least one active AR Clerk contact is treated as successfully sent.",
-                    workflowStatus: { status: "Rejected > Returned to Vendor", queue: "Returned to Vendor", assignedTo: "—" },
+                    workflowStatus: { status: "Rejected > Returned to Supplier", queue: "Returned to Supplier", assignedTo: "—" },
                     fieldChanges: [
                       { field: "Rule", before: "—", after: "Missing Supplier Tax ID Check" },
-                      { field: "Action", before: "—", after: "Reject & Return to Vendor" },
+                      { field: "Action", before: "—", after: "Reject & Return to Supplier" },
                       { field: "Recipient Type", before: "—", after: "Supplier AR Clerk" },
                       { field: "Email Status", before: "—", after: "Sent" },
                       { field: "Email Subject", before: "—", after: "Document INV-2024-0871 returned for correction" },
                       { field: "Triggered By", before: "—", after: "Business Rules" },
-                      { field: "invoiceStatus", before: "In Review", after: "Rejected > Returned to Vendor" },
+                      { field: "invoiceStatus", before: "In Review", after: "Rejected > Returned to Supplier" },
                     ],
                   },
                 ] : [];
@@ -6158,14 +6158,14 @@ function InvoiceContent({
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
                     event: "Business Rule validation failed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:10", outcome: "fail" as const,
-                    detail: "Data Quality rule \"Line Total Mismatch Check\" triggered Block Document Processing. Document status changed to On Hold with reason \"Vendor Investigation\" and assigned to Sarah Johnson.",
+                    detail: "Data Quality rule \"Line Total Mismatch Check\" triggered Block Document Processing. Document status changed to On Hold with reason \"Supplier Investigation\" and assigned to Sarah Johnson.",
                     rules: [{ id: "DQ-005", name: "Line Total Mismatch Check", result: "fail" }],
                     workflowStatus: { status: "On Hold", queue: "Business Issues", assignedTo: "Sarah Johnson" },
                     fieldChanges: [
                       { field: "Rule", before: "—", after: "Line Total Mismatch Check" },
                       { field: "Rule Type", before: "—", after: "Data Quality" },
                       { field: "Action", before: "—", after: "Block Document Processing" },
-                      { field: "Block Reason", before: "—", after: "Vendor Investigation" },
+                      { field: "Block Reason", before: "—", after: "Supplier Investigation" },
                       { field: "Assigned to", before: "—", after: "Sarah Johnson" },
                       { field: "Triggered By", before: "—", after: "Business Rules" },
                       { field: "invoiceStatus", before: "Processing", after: "On Hold" },

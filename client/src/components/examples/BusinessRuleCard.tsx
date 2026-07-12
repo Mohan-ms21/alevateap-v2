@@ -5,7 +5,7 @@ export default function BusinessRuleCardExample() {
     <div className="space-y-4 p-8 max-w-2xl">
       <BusinessRuleCard 
         name="Auto-Approve Small Purchases"
-        description="Automatically approve invoices under $500 from verified vendors with matching PO numbers."
+        description="Automatically approve invoices under $500 from verified suppliers with matching PO numbers."
         ruleType="Auto-Approval"
         isActive={true}
         aiGenerated={true}

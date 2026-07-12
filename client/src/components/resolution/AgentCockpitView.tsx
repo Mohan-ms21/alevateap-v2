@@ -96,7 +96,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           primaryActionLabel = `Accept Variance & Pay`;
           confidence = 94;
         } else if (type === "Price Variance") {
-          reasoning = `Vendor is billing amounts above PO price. Detected on ${excs.length} documents from '${vendor}'. Credit note request recommended.`;
+          reasoning = `Supplier is billing amounts above PO price. Detected on ${excs.length} documents from '${vendor}'. Credit note request recommended.`;
           primaryAction = "request_credit_notes";
           primaryActionLabel = `Request Credit Notes (Bulk)`;
           confidence = 91;
@@ -178,7 +178,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         count: 3,
         totalAmount: 8750,
         confidence: 91,
-        reasoning: "Vendor is billing $50/unit, but PO is $45/unit. Detected on 3 documents from Uline Industrial. Credit note request recommended.",
+        reasoning: "Supplier is billing $50/unit, but PO is $45/unit. Detected on 3 documents from Uline Industrial. Credit note request recommended.",
         primaryAction: "request_credit_notes",
         primaryActionLabel: "Request Credit Notes (Bulk)",
         exceptions: [
@@ -231,7 +231,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         else if (e.type === "Missing GL Account") detail = `${e.affectedLines?.length || 1} lines`;
         else if (e.type === "Missing Cost Center") detail = "No CC assigned";
         else if (e.type === "Date Logic Error") detail = e.problematicValue || "Invalid date";
-        else if (e.type === "Vendor Blocked") detail = "Payment blocked";
+        else if (e.type === "Supplier Blocked") detail = "Payment blocked";
         else if (e.type === "Period Closed") detail = "Posting period closed";
         else if (e.type === "Awaiting GR") detail = `${e.daysOpen}d waiting`;
         else if (e.type === "Duplicate Detected") detail = e.duplicateMatch?.invoiceNumber || "Match found";
@@ -247,9 +247,9 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         aiReasoning = `Agent has analyzed ${excs.length} errors and proposes a composite fix. Review the combined proposal for accuracy.`;
         aiSuggestion = excs.map(e => "Fix " + e.type).join(" + ");
         confidenceScore = 65;
-      } else if (primary.type === "Vendor Blocked") {
-        aiReasoning = `Vendor '${primary.vendor}' has a payment block in ERP. Last 3 documents from this vendor were processed after block removal.`;
-        aiSuggestion = "Escalate to Vendor Management for block review.";
+      } else if (primary.type === "Supplier Blocked") {
+        aiReasoning = `Supplier '${primary.vendor}' has a payment block in ERP. Last 3 documents from this supplier were processed after block removal.`;
+        aiSuggestion = "Escalate to Supplier Management for block review.";
         confidenceScore = 58;
         suggestedResolution = "escalate_vendor_mgmt";
       } else if (primary.type === "Period Closed") {
@@ -258,7 +258,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         confidenceScore = 80;
         suggestedResolution = "repost_next_period";
       } else if (primary.type === "Missing Cost Center") {
-        aiReasoning = `Cost center not assigned. Vendor '${primary.vendor}' documents are typically coded to CC-4200 (Marketing). Last 8 documents used this cost center.`;
+        aiReasoning = `Cost center not assigned. Supplier '${primary.vendor}' documents are typically coded to CC-4200 (Marketing). Last 8 documents used this cost center.`;
         aiSuggestion = "Apply cost center CC-4200 (Marketing) based on history.";
         confidenceScore = 78;
         suggestedResolution = "apply_predicted_coding";
@@ -268,7 +268,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         confidenceScore = 68;
         suggestedResolution = "send_gr_reminder";
       } else {
-        aiReasoning = `Exception '${primary.type}' for vendor '${primary.vendor}'. Amount: $${primary.amount.toLocaleString()}. Open for ${primary.daysOpen} day(s). Requires human judgment.`;
+        aiReasoning = `Exception '${primary.type}' for supplier '${primary.vendor}'. Amount: $${primary.amount.toLocaleString()}. Open for ${primary.daysOpen} day(s). Requires human judgment.`;
         aiSuggestion = "Review details and determine appropriate resolution.";
         confidenceScore = 45;
       }
@@ -634,7 +634,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                                 if (e.type === "Quantity Variance") return "Adjust Quantity";
                                 if (e.type === "Date Logic Error") return "Correct Posting Date";
                                 if (e.type === "Duplicate Detected") return "Block Duplicate";
-                                if (e.type === "Vendor Blocked") return "Escalate to Vendor Mgmt";
+                                if (e.type === "Supplier Blocked") return "Escalate to Supplier Mgmt";
                                 if (e.type === "Period Closed") return "Repost to Open Period";
                                 if (e.type === "Awaiting GR") return "Send GR Reminder";
                                 return `Resolve ${e.type}`;

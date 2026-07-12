@@ -189,10 +189,10 @@ const RESOLUTION_OPTIONS = [
   { id: "match_manually", label: "Match Manually", description: "Manually match document to PO or GR" },
   { id: "create_po", label: "Create Purchase Order", description: "Create a new PO for this document" },
   { id: "adjust_price", label: "Accept Price Difference", description: "Accept the price variance and proceed" },
-  { id: "request_credit", label: "Request Credit Note", description: "Request vendor to issue credit note" },
+  { id: "request_credit", label: "Request Credit Note", description: "Request supplier to issue credit note" },
   { id: "escalate", label: "Escalate to Manager", description: "Send to supervisor for review" },
   { id: "mark_duplicate", label: "Mark as Duplicate", description: "Flag document as duplicate and close" },
-  { id: "reject", label: "Reject Document", description: "Reject and return to vendor" },
+  { id: "reject", label: "Reject Document", description: "Reject and return to supplier" },
   { id: "other", label: "Other Resolution", description: "Custom resolution with notes" },
 ];
 
@@ -228,7 +228,7 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
   invoice: { label: "Document #", type: "text" },
   vendor: { label: "Supplier", type: "text" },
-  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Logic Error", "Period Closed", "Vendor Blocked", "Account Locked", "Awaiting GR"] },
+  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Logic Error", "Period Closed", "Supplier Blocked", "Account Locked", "Awaiting GR"] },
   status: { label: "Status", type: "select", options: ["Needs Review", "Exception", "Posting Error"] },
   assignedTo: { label: "Task Owner", type: "text" },
   amount: { label: "Amount", type: "number" },

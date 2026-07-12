@@ -1641,7 +1641,7 @@ export default function GlobalSettings() {
                       <div className="p-3 bg-background">
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
                           {[
-                            "Block sanctioned vendors & countries",
+                            "Block sanctioned suppliers & countries",
                             "Block duplicate invoice payments",
                             "Block invoices with active fraud flags",
                             "Block unapproved bank detail changes",

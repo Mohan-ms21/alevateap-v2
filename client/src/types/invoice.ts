@@ -43,7 +43,7 @@ export type StatusContext =
   | 'Missing Contract'
   | 'Missing Tax Code'
   | 'Payment Block'
-  | 'Vendor Investigation'
+  | 'Supplier Investigation'
   | 'Internal Inquiry'
   | 'Awaiting Credit Note'
   | 'Disputed'
@@ -59,11 +59,11 @@ export type StatusContext =
   | 'Success'
   | 'Payment Blocked'
   | 'Period Closed'
-  | 'Vendor Blocked'
+  | 'Supplier Blocked'
   | 'Account Locked'
   | 'Full Payment'
   | 'Partial Payment'
-  | 'Returned to Vendor'
+  | 'Returned to Supplier'
   | 'Internal Reject'
   | 'Duplicate'
   | 'Entry Mistake';
@@ -110,7 +110,7 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
   ],
   'On Hold': [
     'Payment Block',
-    'Vendor Investigation',
+    'Supplier Investigation',
     'Internal Inquiry',
     'Awaiting Credit Note',
     'Disputed',
@@ -126,9 +126,9 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
   'Approved': ['Auto-Approved', 'Manually Approved'],
   'Posting': ['Syncing...'],
   'Posted': ['Success', 'Payment Blocked'],
-  'Posting Error': ['Period Closed', 'Vendor Blocked', 'Account Locked'],
+  'Posting Error': ['Period Closed', 'Supplier Blocked', 'Account Locked'],
   'Paid': ['Full Payment', 'Partial Payment'],
-  'Rejected': ['Returned to Vendor', 'Internal Reject'],
+  'Rejected': ['Returned to Supplier', 'Internal Reject'],
   'Cancelled': ['Duplicate', 'Entry Mistake'],
   'Reversed': [],
 };

@@ -131,7 +131,7 @@ export default function PaymentMethodsList() {
           </div>
           <div>
             <h1 className="text-2xl font-semibold" data-testid="text-page-title">Payment Methods</h1>
-            <p className="text-muted-foreground text-sm">Available payment methods for vendor payments</p>
+            <p className="text-muted-foreground text-sm">Available payment methods for supplier payments</p>
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">

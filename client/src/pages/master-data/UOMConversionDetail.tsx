@@ -354,7 +354,7 @@ export default function UOMConversionDetail() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Invoice</TableHead>
-                    <TableHead>Vendor</TableHead>
+                    <TableHead>Supplier</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Line Item</TableHead>
                     <TableHead>Invoice Qty</TableHead>

@@ -467,7 +467,7 @@ interface Action {
 // Block Reason options for "Block Invoice Processing" action
 const blockReasonOptions = [
   { value: "payment_block", label: "AP Payment Hold" },
-  { value: "vendor_investigation", label: "Vendor Investigation" },
+  { value: "vendor_investigation", label: "Supplier Investigation" },
   { value: "internal_inquiry", label: "Internal Inquiry" },
   { value: "disputed", label: "Disputed" },
   { value: "quality_hold", label: "Quality Hold" },
@@ -1019,7 +1019,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
     preCalculated: true
   },
 
-  // Category C: Vendor & Business Logic
+  // Category C: Supplier & Business Logic
   { 
     value: "vendor_rating", 
     label: "Supplier Rating", 
@@ -1046,7 +1046,7 @@ const smartConditionLibrary: SmartConditionDef[] = [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
-      { value: "one_time", label: "One-Time Vendor" },
+      { value: "one_time", label: "One-Time Supplier" },
       { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
@@ -1287,7 +1287,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
   },
   {
     value: "vendor_trust_score",
-    label: "Vendor Trust Score",
+    label: "Supplier Trust Score",
     description: "Supplier reliability and trust rating",
     category: "validation_trust",
     inputType: "dropdown",
@@ -1313,11 +1313,11 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
     ],
     defaultOperator: "equals"
   },
-  // Group 2: Vendor & Origin (Standard Header Data)
+  // Group 2: Supplier & Origin (Standard Header Data)
   {
     value: "supplier_name",
     label: "Supplier Name",
-    description: "Name of the supplier/vendor",
+    description: "Name of the supplier",
     category: "vendor_origin",
     inputType: "text",
     searchable: true,
@@ -1339,7 +1339,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
-      { value: "one_time", label: "One-Time Vendor" },
+      { value: "one_time", label: "One-Time Supplier" },
       { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
@@ -1460,7 +1460,7 @@ const autoApprovalConditionLibrary: AutoApprovalConditionDef[] = [
 
 const autoApprovalConditionCategories = [
   { key: "validation_trust" as AutoApprovalConditionCategory, label: "Validation & Trust" },
-  { key: "vendor_origin" as AutoApprovalConditionCategory, label: "Vendor & Origin" },
+  { key: "vendor_origin" as AutoApprovalConditionCategory, label: "Supplier & Origin" },
   { key: "financial_scope" as AutoApprovalConditionCategory, label: "Financial Scope" },
   { key: "line_coding" as AutoApprovalConditionCategory, label: "Line & Coding" }
 ];
@@ -1512,7 +1512,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   {
     value: "supplier_name",
     label: "Supplier Name",
-    description: "Filter by specific supplier for vendor-specific rules",
+    description: "Filter by specific supplier for supplier-specific rules",
     category: "context_fields",
     inputType: "text",
     operators: [
@@ -1540,7 +1540,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
-      { value: "one_time", label: "One-Time Vendor" },
+      { value: "one_time", label: "One-Time Supplier" },
       { value: "high_risk", label: "High Risk" }
     ]
   },
@@ -1718,7 +1718,7 @@ const validationConditionCategories = [
   { key: "financial_fields" as ValidationConditionCategory, label: "Financial Fields", icon: "calculator" },
   { key: "context_fields" as ValidationConditionCategory, label: "Context Fields", icon: "globe" },
   { key: "po_reference_checks" as ValidationConditionCategory, label: "PO & Reference Checks", icon: "file-text" },
-  { key: "vendor_compliance" as ValidationConditionCategory, label: "Vendor & Compliance", icon: "shield" },
+  { key: "vendor_compliance" as ValidationConditionCategory, label: "Supplier & Compliance", icon: "shield" },
   { key: "data_integrity" as ValidationConditionCategory, label: "Data Integrity", icon: "alert-triangle" }
 ];
 
@@ -2037,7 +2037,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "supplier_name", 
     label: "Supplier Name", 
-    description: "Supplier/Vendor name for allow-listing and exclusion rules",
+    description: "Supplier name for allow-listing and exclusion rules",
     category: "context_fields",
     inputType: "supplier_lookup",
     operators: [
@@ -2053,7 +2053,7 @@ const validationConditionLibrary: ValidationConditionDef[] = [
   { 
     value: "supplier_number", 
     label: "Supplier Number", 
-    description: "Supplier/Vendor ID for allow-listing and exclusion rules",
+    description: "Supplier ID for allow-listing and exclusion rules",
     category: "context_fields",
     inputType: "supplier_lookup",
     operators: [
@@ -2085,11 +2085,11 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     preCalculated: true
   },
 
-  // --- Vendor & Compliance (Migrated from Exception Rules) ---
+  // --- Supplier & Compliance (Migrated from Exception Rules) ---
   { 
     value: "supplier_age_days", 
     label: "Supplier Age (Days)", 
-    description: "Number of days since supplier was added to master data (for new vendor risk checks)",
+    description: "Number of days since supplier was added to master data (for new supplier risk checks)",
     category: "vendor_compliance",
     inputType: "validation",
     operators: [
@@ -2380,7 +2380,7 @@ const routingConditionLibrary: RoutingConditionDef[] = [
     defaultOperator: "contains"
   },
 
-  // Vendor & Invoice Details
+  // Supplier & Invoice Details
   { 
     value: "supplier_name", 
     label: "Supplier Name", 
@@ -2404,7 +2404,7 @@ const routingConditionLibrary: RoutingConditionDef[] = [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
-      { value: "one_time", label: "One-Time Vendor" },
+      { value: "one_time", label: "One-Time Supplier" },
       { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
@@ -2493,7 +2493,7 @@ const routingConditionCategories = [
   { key: "financial_scope" as RoutingConditionCategory, label: "Financial Scope" },
   { key: "organization_ownership" as RoutingConditionCategory, label: "Organization & Ownership" },
   { key: "project_classification" as RoutingConditionCategory, label: "Project & Classification" },
-  { key: "vendor_invoice_details" as RoutingConditionCategory, label: "Vendor & Document Details" }
+  { key: "vendor_invoice_details" as RoutingConditionCategory, label: "Supplier & Document Details" }
 ];
 
 const getRoutingConditionDef = (value: string): RoutingConditionDef | undefined =>
@@ -2591,11 +2591,11 @@ const codingConditionLibrary: CodingConditionDef[] = [
     ],
     defaultOperator: "starts_with"
   },
-  // Group 2: Header & Vendor (Scope: Global)
+  // Group 2: Header & Supplier (Scope: Global)
   {
     value: "supplier_name",
     label: "Supplier Name",
-    description: "Name of the supplier/vendor",
+    description: "Name of the supplier",
     category: "header_vendor",
     scope: "global",
     inputType: "text",
@@ -2618,7 +2618,7 @@ const codingConditionLibrary: CodingConditionDef[] = [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
-      { value: "one_time", label: "One-Time Vendor" },
+      { value: "one_time", label: "One-Time Supplier" },
       { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals"
@@ -2750,7 +2750,7 @@ const codingConditionLibrary: CodingConditionDef[] = [
 
 const codingConditionCategories = [
   { key: "line_item_details" as CodingConditionCategory, label: "Line Item Details", scope: "line" },
-  { key: "header_vendor" as CodingConditionCategory, label: "Header & Vendor", scope: "global" }
+  { key: "header_vendor" as CodingConditionCategory, label: "Header & Supplier", scope: "global" }
 ];
 
 const getCodingConditionDef = (value: string): CodingConditionDef | undefined =>
@@ -2794,7 +2794,7 @@ const matchingConditionLibrary: MatchingConditionDef[] = [
       { value: "strategic", label: "Strategic" },
       { value: "preferred", label: "Preferred" },
       { value: "standard", label: "Standard" },
-      { value: "one_time", label: "One-Time Vendor" },
+      { value: "one_time", label: "One-Time Supplier" },
       { value: "high_risk", label: "High Risk" }
     ],
     defaultOperator: "equals",
@@ -2960,7 +2960,7 @@ const holdTypeOptions = [
   { value: "awaiting_credit_note", label: "Awaiting Credit Note" },
   { value: "disputed", label: "Disputed" },
   { value: "payment_block", label: "Payment Block" },
-  { value: "vendor_investigation", label: "Vendor Investigation" },
+  { value: "vendor_investigation", label: "Supplier Investigation" },
   { value: "internal_inquiry", label: "Internal Inquiry" },
   { value: "legal_hold", label: "Legal Hold" },
   { value: "quality_hold", label: "Quality Hold" },
@@ -3066,7 +3066,7 @@ const actionOptions: Record<RuleType, ActionOption[]> = {
     { value: "flag_fraud", label: "Flag for Review", category: "status", requiresInput: "role" }
   ],
   validation: [
-    { value: "reject_return_vendor", label: "Reject & Return to Vendor", category: "critical", requiresInput: "rejection_reason", description: "Triggers email to vendor with rejection reason" },
+    { value: "reject_return_vendor", label: "Reject & Return to Supplier", category: "critical", requiresInput: "rejection_reason", description: "Triggers email to supplier with rejection reason" },
     { value: "block_processing", label: "Block Document Processing", category: "critical", description: "Internal block - stops document from progressing" },
     { value: "flag_for_review", label: "Flag for Review", category: "soft", requiresInput: "role", description: "Soft block - routes to reviewer queue" },
     { value: "add_warning_note", label: "Add Warning Note", category: "notification", requiresInput: "text", description: "Does not stop flow - adds header note visible to processors" },
@@ -3256,7 +3256,7 @@ const mockAuditHistory: AuditLogEntry[] = [
     timestamp: new Date(Date.now() - 3 * 24 * 60 * 60000).toISOString(),
     field: "Description",
     oldValue: "Auto approve small documents",
-    newValue: "Automatically approve documents under $500 from verified vendors with matching PO numbers.",
+    newValue: "Automatically approve documents under $500 from verified suppliers with matching PO numbers.",
     description: "Updated Description"
   },
   {
@@ -3274,7 +3274,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "1",
     name: "Auto-Approve Small Purchases",
-    description: "Automatically approve documents under $500 from verified vendors with matching PO numbers.",
+    description: "Automatically approve documents under $500 from verified suppliers with matching PO numbers.",
     ruleType: "auto_approval",
     conditionGroups: {
       id: "root",
@@ -3343,7 +3343,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "3",
     name: "GL Code Assignment for IT Services",
-    description: "Automatically assign GL code 6500 to all documents from IT service vendors.",
+    description: "Automatically assign GL code 6500 to all documents from IT service suppliers.",
     ruleType: "coding_allocation",
     conditionGroups: {
       id: "root",
@@ -3452,7 +3452,7 @@ const initialRules: BusinessRule[] = [
   {
     id: "7",
     name: "Auto-Approve Utility Bills",
-    description: "Automatically approve recurring utility documents from pre-approved vendors.",
+    description: "Automatically approve recurring utility documents from pre-approved suppliers.",
     ruleType: "auto_approval",
     conditionGroups: {
       id: "root",
@@ -5414,7 +5414,7 @@ export default function BusinessRules() {
           groups: []
         };
         generatedActions = [{ id: "1", type: "approve", value: "auto" }];
-        responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Document amount is less than $1,000\n- Vendor is verified\n\n**Action:** Auto-Approve & Post\n\nYou can adjust the threshold or add more conditions.";
+        responseMessage = "I've created an auto-approval rule:\n\n**Conditions:**\n- Document amount is less than $1,000\n- Supplier is verified\n\n**Action:** Auto-Approve & Post\n\nYou can adjust the threshold or add more conditions.";
       } else if (isRoutingRule || selectedType === "routing") {
         generatedName = "Route High-Value Invoices";
         generatedConditionGroups = {
@@ -6511,7 +6511,7 @@ export default function BusinessRules() {
                     <div className="text-center text-muted-foreground py-8">
                       <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
                       <p className="text-sm">Start by describing your rule...</p>
-                      <p className="text-xs mt-1">Example: "Auto-approve all documents under $500 from verified vendors"</p>
+                      <p className="text-xs mt-1">Example: "Auto-approve all documents under $500 from verified suppliers"</p>
                     </div>
                   )}
                   {aiMessages.map((msg, i) => (
@@ -8036,7 +8036,7 @@ export default function BusinessRules() {
                               Multi-Entity ID Validation Warning
                             </p>
                             <p className="text-xs text-amber-700 dark:text-amber-300">
-                              You have selected multiple entities. Ensure that specific IDs (Vendor ID, GL Account, Cost Center, etc.) 
+                              You have selected multiple entities. Ensure that specific IDs (Supplier ID, GL Account, Cost Center, etc.) 
                               exist in ALL selected entities, or this rule will fail for some regions. 
                               Consider using category-based conditions (e.g., "Supplier Category" instead of "Supplier ID") for better cross-entity compatibility.
                             </p>
@@ -9139,7 +9139,7 @@ export default function BusinessRules() {
                                                 </TooltipProvider>
                                               </div>
                                               <p className="text-xs text-muted-foreground">
-                                                Force a specific status. Use this when combining multiple conditions (e.g., 'Vendor Meltdown').
+                                                Force a specific status. Use this when combining multiple conditions (e.g., 'Supplier Meltdown').
                                               </p>
                                               
                                               {/* Custom Status Dropdown - only show when custom is selected */}
@@ -9158,7 +9158,7 @@ export default function BusinessRules() {
                                                     <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
                                                     <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
                                                     <SelectItem value="missing_gr">Missing GR</SelectItem>
-                                                    <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
+                                                    <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>
                                                     <SelectItem value="complex_exception">Complex Exception</SelectItem>
                                                     <SelectItem value="suspected_fraud">Suspected Fraud</SelectItem>
                                                   </SelectContent>
@@ -9205,7 +9205,7 @@ export default function BusinessRules() {
                                 <div className="space-y-2 mt-2">
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-muted-foreground" />
-                                    <span className="text-sm font-medium">Vendor Rejection Reason</span>
+                                    <span className="text-sm font-medium">Supplier Rejection Reason</span>
                                     <Badge variant="outline" className="text-xs text-destructive border-destructive">Required</Badge>
                                   </div>
                                   <Textarea
@@ -9216,7 +9216,7 @@ export default function BusinessRules() {
                                     data-testid={`textarea-rejection-reason-${action.id}`}
                                   />
                                   <p className="text-xs text-muted-foreground">
-                                    This message will be auto-emailed to the vendor explaining why the document was rejected.
+                                    This message will be auto-emailed to the supplier explaining why the document was rejected.
                                   </p>
                                 </div>
                               )}
@@ -9503,7 +9503,7 @@ export default function BusinessRules() {
                                 </div>
                               )}
                               
-                              {/* Dynamic Rejection Message for "Reject & Return to Vendor" */}
+                              {/* Dynamic Rejection Message for "Reject & Return to Supplier" */}
                               {selectedAction?.value === "reject_return_vendor" && (
                                 <div className="space-y-2 pl-2 border-l-2 border-red-300 dark:border-red-700">
                                   <div className="space-y-1">
@@ -9519,7 +9519,7 @@ export default function BusinessRules() {
                                     </p>
                                   </div>
                                   <Label className="text-sm font-medium text-red-700 dark:text-red-400">
-                                    Vendor Rejection Message <span className="text-red-500">*</span>
+                                    Supplier Rejection Message <span className="text-red-500">*</span>
                                   </Label>
                                   <textarea
                                     ref={(el) => { rejectionTextareaRefs.current[action.id] = el; }}
@@ -9561,7 +9561,7 @@ export default function BusinessRules() {
                                     <div>
                                       <p className="text-sm font-medium text-red-800 dark:text-red-300">Status Impact</p>
                                       <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">
-                                        Document will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
+                                        Document will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Supplier"</span>. An automated email will be sent to the Supplier.
                                       </p>
                                     </div>
                                   </div>
@@ -11551,7 +11551,7 @@ export default function BusinessRules() {
                                 <p className="text-sm" data-testid="text-preview-email-subject">{"Document {Document_Number} returned for correction"}</p>
                               </div>
                               <div>
-                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Vendor Rejection Message</p>
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Supplier Rejection Message</p>
                                 <p className="text-sm" data-testid="text-preview-rejection-message">
                                   {actions.find(a => a.type === "reject_return_vendor")?.value || "Your document {Document_Number} was rejected because it failed our validation checks: {Rule_Description}."}
                                 </p>
@@ -11570,7 +11570,7 @@ export default function BusinessRules() {
                                 <div>
                                   <p className="text-sm font-medium text-red-800 dark:text-red-300">Status Impact</p>
                                   <p className="text-xs text-red-700 dark:text-red-400 mt-0.5">
-                                    Document will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Vendor"</span>. An automated email will be sent to the Supplier.
+                                    Document will be moved to <span className="font-semibold">"Rejected"</span> &gt; <span className="font-semibold">"Returned to Supplier"</span>. An automated email will be sent to the Supplier.
                                   </p>
                                 </div>
                               </div>
@@ -12775,7 +12775,7 @@ export default function BusinessRules() {
                                         <SelectItem value="awaiting_credit_note">Awaiting Credit Note</SelectItem>
                                         <SelectItem value="disputed">Disputed</SelectItem>
                                         <SelectItem value="payment_block">Payment Block</SelectItem>
-                                        <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
+                                        <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>
                                         <SelectItem value="internal_inquiry">Internal Inquiry</SelectItem>
                                       </SelectContent>
                                     </Select>
@@ -12857,7 +12857,7 @@ export default function BusinessRules() {
                                         <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
                                         <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
                                         <SelectItem value="missing_gr">Missing GR</SelectItem>
-                                        <SelectItem value="vendor_investigation">Vendor Investigation</SelectItem>
+                                        <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>
                                         <SelectItem value="complex_exception">Complex Exception</SelectItem>
                                         <SelectItem value="suspected_fraud">Suspected Fraud</SelectItem>
                                       </SelectContent>

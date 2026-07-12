@@ -196,9 +196,9 @@ const getEntityInfo = (code: string): EntityInfo | null => {
 const savedViews: SavedView[] = [
   { id: "all", name: "All Suppliers", isDefault: true },
   { id: "watchlist", name: "My Watchlist", icon: "star" },
-  { id: "high-risk", name: "High Risk Vendors", icon: "alert", filters: { riskLevel: ["high", "critical"] } },
+  { id: "high-risk", name: "High Risk Suppliers", icon: "alert", filters: { riskLevel: ["high", "critical"] } },
   { id: "pending", name: "Pending Onboarding", icon: "clock", filters: { portalStatus: ["invited"] } },
-  { id: "blocked", name: "Blocked Vendors", icon: "ban", filters: { vendorStatus: ["blocked"] } },
+  { id: "blocked", name: "Blocked Suppliers", icon: "ban", filters: { vendorStatus: ["blocked"] } },
   { id: "missing-email", name: "Missing Email", icon: "mail", filters: { hasMissingEmail: true } },
 ];
 
@@ -1108,7 +1108,7 @@ export default function Suppliers() {
                   </Button>
                 </TooltipTrigger>
                 {hasOneTimeVendorSelected && (
-                  <TooltipContent>Cannot invite one-time vendors to portal</TooltipContent>
+                  <TooltipContent>Cannot invite one-time suppliers to portal</TooltipContent>
                 )}
               </Tooltip>
               
@@ -1419,7 +1419,7 @@ export default function Suppliers() {
       {sortedVendors.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
           <Building2 className="h-12 w-12 mb-4 opacity-50" />
-          <p className="text-lg font-medium">No vendors found</p>
+          <p className="text-lg font-medium">No suppliers found</p>
           <p className="text-sm">Try adjusting your search or filter criteria</p>
         </div>
       )}

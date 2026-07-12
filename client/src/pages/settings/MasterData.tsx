@@ -93,7 +93,7 @@ const masterDataCategories: MasterDataCategory[] = [
   {
     id: "payment-methods",
     title: "Payment Methods",
-    description: "Available payment methods for vendor payments",
+    description: "Available payment methods for supplier payments",
     icon: CreditCard,
     href: "/settings/master-data/payment-methods",
     count: 12,

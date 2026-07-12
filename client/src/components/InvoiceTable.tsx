@@ -403,7 +403,7 @@ const MOCK_ASSIGNEES = [
   { id: "user-9", name: "Amanda Foster", role: "Treasury Analyst", email: "amanda.foster@company.com" },
   { id: "user-10", name: "Christopher Lee", role: "Controller", email: "christopher.lee@company.com" },
   { id: "user-11", name: "Michelle Wang", role: "AP Specialist", email: "michelle.wang@company.com" },
-  { id: "user-12", name: "Daniel Garcia", role: "Vendor Manager", email: "daniel.garcia@company.com" },
+  { id: "user-12", name: "Daniel Garcia", role: "Supplier Manager", email: "daniel.garcia@company.com" },
   { id: "group-1", name: "AP Team", role: "User Group", email: "ap-team@company.com" },
   { id: "group-2", name: "Finance Leadership", role: "User Group", email: "finance-leads@company.com" },
   { id: "group-3", name: "Procurement Team", role: "User Group", email: "procurement@company.com" },

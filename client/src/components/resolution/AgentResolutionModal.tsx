@@ -72,7 +72,7 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
       case "Missing PO":
         return { field: "PO Reference", before: "[Empty]", after: "Auto-matched", source: "PO Matching Engine", icon: ClipboardList, actionLabel: "Link PO" };
       case "Missing GL Account":
-        return { field: "GL Account", before: "[Empty]", after: "6000-Software", source: "Vendor Rule", icon: ClipboardList, actionLabel: "Assign GL" };
+        return { field: "GL Account", before: "[Empty]", after: "6000-Software", source: "Supplier Rule", icon: ClipboardList, actionLabel: "Assign GL" };
       case "Missing Cost Center":
         return { field: "Cost Center", before: "[Empty]", after: "CC-4200", source: "Historical Pattern", icon: Building2, actionLabel: "Set Cost Center" };
       case "Duplicate Detected":
@@ -93,8 +93,8 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
           icon: Calendar,
           actionLabel: "Repost Period",
         };
-      case "Vendor Blocked":
-        return { field: "Vendor Status", before: "Blocked", after: "Active (Pending)", source: "Vendor Master", icon: Building2, actionLabel: "Escalate Vendor" };
+      case "Supplier Blocked":
+        return { field: "Supplier Status", before: "Blocked", after: "Active (Pending)", source: "Supplier Master", icon: Building2, actionLabel: "Escalate Supplier" };
       case "Awaiting GR":
         return { field: "GR Status", before: "Not Received", after: "Reminder Sent", source: "Warehouse System", icon: Package, actionLabel: "Send GR Reminder" };
       case "Date Logic Error":
@@ -116,7 +116,7 @@ function generateActionSentence(diffRows: DiffRow[]): string {
       case "Set Cost Center": return `Set Cost Center ${row.after}`;
       case "Block Duplicate": return "Block Duplicate Document";
       case "Repost Period": return "Repost to Open Period";
-      case "Escalate Vendor": return "Escalate Vendor Block";
+      case "Escalate Supplier": return "Escalate Supplier Block";
       case "Send GR Reminder": return "Send GR Reminder";
       case "Fix Date": return "Correct Document Date";
       default: return `Resolve ${row.field}`;
@@ -478,7 +478,7 @@ export default function AgentResolutionModal({
                     </div>
                     <div className="p-2.5 rounded-md bg-muted/50">
                       <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                        <Hash className="h-3 w-3" /> Vendor ID
+                        <Hash className="h-3 w-3" /> Supplier ID
                       </p>
                       <p className="text-xs font-semibold mt-0.5">{refData.vendorId}</p>
                     </div>
@@ -498,7 +498,7 @@ export default function AgentResolutionModal({
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                   <Package className="h-3.5 w-3.5" />
-                  Vendor Document History
+                  Supplier Document History
                 </p>
                 <div className="space-y-1.5" data-testid="modal-vendor-history">
                   {refData.lastThreeInvoices.map((inv, i) => (

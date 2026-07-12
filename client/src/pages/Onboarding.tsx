@@ -80,7 +80,7 @@ export default function Onboarding() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
           <BusinessRuleCard 
             name="Auto-Approve Small Purchases"
-            description="Automatically approve invoices under $500 from verified vendors with matching PO numbers."
+            description="Automatically approve invoices under $500 from verified suppliers with matching PO numbers."
             ruleType="Auto-Approval"
             isActive={false}
             aiGenerated={true}

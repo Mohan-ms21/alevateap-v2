@@ -37,7 +37,7 @@ export default function OnboardingChatbot({
         "Create auto-approval rule",
         "Upload approval matrix",
         "Analyze my invoices",
-        "Set up vendor rules"
+        "Set up supplier rules"
       ]
     }
   ]);
@@ -56,7 +56,7 @@ export default function OnboardingChatbot({
     const aiResponse: Message = {
       id: (Date.now() + 1).toString(),
       sender: "ai",
-      content: `I understand you want to "${input}". Let me help you with that. Based on your request, I recommend creating a business rule that automatically approves invoices under $500 from verified vendors. Would you like me to set this up?`,
+      content: `I understand you want to "${input}". Let me help you with that. Based on your request, I recommend creating a business rule that automatically approves invoices under $500 from verified suppliers. Would you like me to set this up?`,
       timestamp: new Date(),
       suggestions: ["Yes, create this rule", "No, modify it", "Tell me more"]
     };

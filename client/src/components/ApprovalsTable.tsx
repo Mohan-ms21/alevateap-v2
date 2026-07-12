@@ -139,7 +139,7 @@ const REJECTION_OPTIONS = [
   { id: "duplicate", label: "Duplicate Invoice", description: "This invoice has already been submitted" },
   { id: "invalid_amount", label: "Invalid Amount", description: "The amount does not match the purchase order" },
   { id: "missing_docs", label: "Missing Documentation", description: "Required supporting documents are not attached" },
-  { id: "wrong_vendor", label: "Incorrect Vendor Details", description: "Vendor information does not match records" },
+  { id: "wrong_vendor", label: "Incorrect Supplier Details", description: "Supplier information does not match records" },
   { id: "not_authorized", label: "Not Authorized", description: "Requester not authorized for this amount" },
   { id: "budget_exceeded", label: "Budget Exceeded", description: "This expense exceeds department budget" },
   { id: "other", label: "Other", description: "Specify reason in notes below" },

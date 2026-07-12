@@ -314,7 +314,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     invoiceSubmissionMethod: "EDI",
     onboardingStatus: "complete",
     internalNotes: [
-      { text: "Vendor under review for strategic agreement renewal Q2 2026", author: "Sarah J.", date: "Feb 28, 2026" }
+      { text: "Supplier under review for strategic agreement renewal Q2 2026", author: "Sarah J.", date: "Feb 28, 2026" }
     ],
     riskScore: 85,
     riskLevel: "low",
@@ -459,7 +459,7 @@ const mockSuppliers: Record<string, SupplierData> = {
       { type: "invoice_received", title: "Invoice INV-2024-0889 received ($3,200)", detail: "Auto-approved · Low-value recurring supplier", timestamp: "Mar 3, 2026" },
       { type: "portal_registered", title: "Supplier portal registration complete", detail: "EDI submission method configured", timestamp: "Mar 1, 2026" },
       { type: "exception_raised", title: "Exception raised — Quantity Variance 15%", detail: "INV-2024-0887 · Awaiting warehouse confirmation", timestamp: "Feb 28, 2026" },
-      { type: "manual_edit", title: "Vendor category changed to Strategic", detail: "Updated by Admin (Sarah J.)", timestamp: "Feb 25, 2026" },
+      { type: "manual_edit", title: "Supplier category changed to Strategic", detail: "Updated by Admin (Sarah J.)", timestamp: "Feb 25, 2026" },
       { type: "portal_invitation", title: "Portal invitation sent", detail: "Sent to martha@acme.com", timestamp: "Feb 20, 2026" },
     ],
     sourceSystem: "SAP",
@@ -688,8 +688,8 @@ const mockSuppliers: Record<string, SupplierData> = {
       }
     ],
     activity: [
-      { type: "vendor_blocked", title: "Vendor blocked for posting", detail: "Blocked by compliance team", timestamp: "Jan 15, 2026" },
-      { type: "manual_edit", title: "Vendor category changed to Standard", detail: "Changed by Admin", timestamp: "Jan 10, 2026" },
+      { type: "vendor_blocked", title: "Supplier blocked for posting", detail: "Blocked by compliance team", timestamp: "Jan 15, 2026" },
+      { type: "manual_edit", title: "Supplier category changed to Standard", detail: "Changed by Admin", timestamp: "Jan 10, 2026" },
     ],
     sourceSystem: "SAP",
     status: "blocked",
@@ -895,7 +895,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     invoiceSubmissionMethod: "Email",
     onboardingStatus: "in_progress",
     internalNotes: [
-      { text: "Large capital equipment vendor. Missing tax documentation — follow up required.", author: "Emma T.", date: "Feb 15, 2026" }
+      { text: "Large capital equipment supplier. Missing tax documentation — follow up required.", author: "Emma T.", date: "Feb 15, 2026" }
     ],
     riskScore: 28,
     riskLevel: "high",
@@ -1029,7 +1029,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     invoiceSubmissionMethod: "EDI",
     onboardingStatus: "complete",
     internalNotes: [
-      { text: "Critical cybersecurity vendor. Risk score under review due to recent leadership changes.", author: "Admin", date: "Mar 1, 2026" }
+      { text: "Critical cybersecurity supplier. Risk score under review due to recent leadership changes.", author: "Admin", date: "Mar 1, 2026" }
     ],
     riskScore: 15,
     riskLevel: "critical",
@@ -1405,7 +1405,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     invoiceSubmissionMethod: "Email",
     onboardingStatus: "in_progress",
     internalNotes: [
-      { text: "Bank verification pending. High-value vendor — escalate to finance team.", author: "Alex T.", date: "Feb 20, 2026" }
+      { text: "Bank verification pending. High-value supplier — escalate to finance team.", author: "Alex T.", date: "Feb 20, 2026" }
     ],
     riskScore: 35,
     riskLevel: "high",
@@ -1837,7 +1837,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     invoiceSubmissionMethod: "Email",
     onboardingStatus: "complete",
     internalNotes: [
-      { text: "Inactive vendor — no orders in 60+ days. Review for potential archival.", author: "Admin", date: "Feb 10, 2026" }
+      { text: "Inactive supplier — no orders in 60+ days. Review for potential archival.", author: "Admin", date: "Feb 10, 2026" }
     ],
     riskScore: 42,
     riskLevel: "medium",
@@ -1902,7 +1902,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     invoiceSubmissionMethod: "Email",
     onboardingStatus: "in_progress",
     internalNotes: [
-      { text: "Vendor inactive. No tax documentation on file. Do not process new invoices until verified.", author: "Admin", date: "Jan 20, 2026" }
+      { text: "Supplier inactive. No tax documentation on file. Do not process new invoices until verified.", author: "Admin", date: "Jan 20, 2026" }
     ],
     riskScore: 38,
     riskLevel: "high",
@@ -3458,7 +3458,7 @@ function BlockVendorDialog({ isOpen, onClose, supplierName }: { isOpen: boolean;
         <div className="flex items-start gap-3 p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
           <Info className="h-4 w-4 flex-shrink-0 mt-0.5" />
           <span>
-            To block this supplier, navigate to your ERP system and update the vendor master record. The block status will be reflected in Alevate on the next sync.
+            To block this supplier, navigate to your ERP system and update the supplier master record. The block status will be reflected in Alevate on the next sync.
           </span>
         </div>
         <DialogFooter>

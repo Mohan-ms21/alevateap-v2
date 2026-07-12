@@ -87,7 +87,7 @@ const ISSUE_SEVERITY: Record<string, Severity> = {
   'UOM Mismatch': 'medium',
   'Zero Value': 'high',
   'Period Closed': 'medium',
-  'Vendor Blocked': 'high',
+  'Supplier Blocked': 'high',
   'Account Locked': 'medium',
   'Awaiting GR': 'low',
 };

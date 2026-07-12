@@ -30,7 +30,7 @@ const paymentMethodsData: PaymentMethod[] = [
   { id: "3", code: "CHECK", name: "Check", description: "Paper check payment", paymentType: "Paper", bankRequired: false, status: "active" },
   { id: "4", code: "SEPA", name: "SEPA Transfer", description: "Single Euro Payments Area transfer", paymentType: "Electronic", bankRequired: true, status: "active" },
   { id: "5", code: "CARD", name: "Corporate Card", description: "Corporate credit card payment", paymentType: "Card", bankRequired: false, status: "active" },
-  { id: "6", code: "DD", name: "Direct Debit", description: "Direct debit from vendor account", paymentType: "Electronic", bankRequired: true, status: "active" },
+  { id: "6", code: "DD", name: "Direct Debit", description: "Direct debit from supplier account", paymentType: "Electronic", bankRequired: true, status: "active" },
   { id: "7", code: "PAYPAL", name: "PayPal", description: "PayPal electronic payment", paymentType: "Electronic", bankRequired: false, status: "active" },
   { id: "8", code: "SWIFT", name: "SWIFT Transfer", description: "SWIFT international transfer", paymentType: "Electronic", bankRequired: true, status: "active" },
   { id: "9", code: "CASH", name: "Cash", description: "Cash payment (petty cash)", paymentType: "Cash", bankRequired: false, status: "inactive" },
@@ -54,7 +54,7 @@ export default function PaymentMethods() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Payment Methods</h1>
-          <p className="text-muted-foreground text-sm mt-1">Available payment methods for vendor payments</p>
+          <p className="text-muted-foreground text-sm mt-1">Available payment methods for supplier payments</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" data-testid="button-sync-payment-methods"><RefreshCw className="h-4 w-4 mr-2" />Sync from ERP</Button>

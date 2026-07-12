@@ -88,7 +88,7 @@ export default function DuplicateDetective({
             <div className="flex items-start gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
-                <p className="text-xs text-muted-foreground">Vendor</p>
+                <p className="text-xs text-muted-foreground">Supplier</p>
                 <p className={`text-sm font-medium ${vendorsMatch ? "text-amber-600" : ""}`} data-testid="text-current-vendor">
                   {currentInvoice.vendor}
                   {vendorsMatch && <span className="ml-1.5 text-[10px] bg-amber-100 dark:bg-amber-900/50 px-1 py-0.5 rounded" data-testid="indicator-vendor-match">MATCH</span>}
@@ -139,7 +139,7 @@ export default function DuplicateDetective({
             <div className="flex items-start gap-2">
               <Building2 className="h-4 w-4 text-muted-foreground mt-0.5" />
               <div>
-                <p className="text-xs text-muted-foreground">Vendor</p>
+                <p className="text-xs text-muted-foreground">Supplier</p>
                 <p className="text-sm font-medium" data-testid="text-existing-vendor">{duplicateMatch.vendor}</p>
               </div>
             </div>

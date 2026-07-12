@@ -72,7 +72,7 @@ function getIssueCategory(issueType: StatusContext): IssueCategory {
   const codingIssues: StatusContext[] = ["Missing GL Account", "Missing Cost Center", "Missing Tax Code"];
   const varianceIssues: StatusContext[] = ["Price Variance", "Quantity Variance", "Tax Variance"];
   const missingDocIssues: StatusContext[] = ["Missing PO", "Missing Goods Receipt", "Missing Contract"];
-  const postingIssues: StatusContext[] = ["Period Closed", "Vendor Blocked", "Account Locked"];
+  const postingIssues: StatusContext[] = ["Period Closed", "Supplier Blocked", "Account Locked"];
   const duplicateIssues: StatusContext[] = ["Duplicate Detected"];
   const dataIntegrityIssues: StatusContext[] = ["Date Logic Error", "UOM Mismatch"];
   
@@ -460,7 +460,7 @@ export default function ResolutionDrawer({
                           <Label htmlFor="request_credit" className="font-medium cursor-pointer">Request Credit</Label>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Email vendor requesting credit note for {formatCurrency(varianceAmount)}
+                          Email supplier requesting credit note for {formatCurrency(varianceAmount)}
                         </p>
                       </div>
                     </div>
@@ -573,7 +573,7 @@ export default function ResolutionDrawer({
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {exception.type === "Period Closed" && "The posting period for this document date has been closed. Contact Finance to reopen the period or change the posting date."}
-                  {exception.type === "Vendor Blocked" && "This vendor has been blocked for payments. Contact Vendor Management to review the vendor status."}
+                  {exception.type === "Supplier Blocked" && "This supplier has been blocked for payments. Contact Supplier Management to review the supplier status."}
                   {exception.type === "Account Locked" && "The target GL account is locked for posting. Contact the Accounting team to unlock the account."}
                 </p>
               </Card>

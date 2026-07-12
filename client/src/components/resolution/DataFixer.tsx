@@ -37,7 +37,7 @@ function getIssueDetails(issueType: IssueType) {
       return {
         icon: Calendar,
         title: "Invalid Document Date",
-        description: "Document date is in the future or before the vendor was created.",
+        description: "Document date is in the future or before the supplier was created.",
         inputType: "date",
         inputLabel: "Correct Date",
         inputPlaceholder: "",

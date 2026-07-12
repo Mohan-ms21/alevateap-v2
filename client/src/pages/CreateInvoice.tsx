@@ -124,7 +124,7 @@ function attNow(): string {
 }
 
 const invoiceTypes = [
-  { id: "standard", label: "Standard Invoice", icon: FileText, description: "Regular vendor invoice for goods or services" },
+  { id: "standard", label: "Standard Invoice", icon: FileText, description: "Regular supplier invoice for goods or services" },
   { id: "credit_note", label: "Credit Note", icon: CreditCard, description: "Credit memo to reduce amounts owed" },
   { id: "downpayment", label: "Downpayment Invoice", icon: DollarSign, description: "Advance payment before goods/services delivery" },
   { id: "recurring", label: "Recurring Invoice", icon: RotateCcw, description: "Automatically generated on a schedule" },
@@ -663,7 +663,7 @@ export default function CreateInvoice() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Building2 className="h-5 w-5 text-muted-foreground" />
-                      <CardTitle className="text-base font-medium">Vendor Information</CardTitle>
+                      <CardTitle className="text-base font-medium">Supplier Information</CardTitle>
                     </div>
                     <ChevronDown className={`h-5 w-5 text-muted-foreground transition-transform ${expandedSections.includes("vendor") ? 'rotate-180' : ''}`} />
                   </div>
@@ -673,17 +673,17 @@ export default function CreateInvoice() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="vendorId">Vendor ID *</Label>
+                      <Label htmlFor="vendorId">Supplier ID *</Label>
                       <Input id="vendorId" placeholder="SUP-XXXXX" value={formData.vendorId} onChange={(e) => setFormData(prev => ({ ...prev, vendorId: e.target.value }))} data-testid="input-vendor-id" />
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="vendorName">Vendor Name *</Label>
-                      <Input id="vendorName" placeholder="Enter vendor name" value={formData.vendorName} onChange={(e) => setFormData(prev => ({ ...prev, vendorName: e.target.value }))} data-testid="input-vendor-name" />
+                      <Label htmlFor="vendorName">Supplier Name *</Label>
+                      <Input id="vendorName" placeholder="Enter supplier name" value={formData.vendorName} onChange={(e) => setFormData(prev => ({ ...prev, vendorName: e.target.value }))} data-testid="input-vendor-name" />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="vendorAddress">Vendor Address</Label>
-                    <Textarea id="vendorAddress" placeholder="Enter vendor address..." value={formData.vendorAddress} onChange={(e) => setFormData(prev => ({ ...prev, vendorAddress: e.target.value }))} className="resize-none" rows={2} data-testid="input-vendor-address" />
+                    <Label htmlFor="vendorAddress">Supplier Address</Label>
+                    <Textarea id="vendorAddress" placeholder="Enter supplier address..." value={formData.vendorAddress} onChange={(e) => setFormData(prev => ({ ...prev, vendorAddress: e.target.value }))} className="resize-none" rows={2} data-testid="input-vendor-address" />
                   </div>
                 </CardContent>
               </CollapsibleContent>
@@ -1109,7 +1109,7 @@ export default function CreateInvoice() {
                   <span className="font-mono">{formData.invoiceNumber || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Vendor</span>
+                  <span className="text-muted-foreground">Supplier</span>
                   <span className="truncate max-w-[120px]">{formData.vendorName || "—"}</span>
                 </div>
                 <div className="flex justify-between">

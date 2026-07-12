@@ -1482,7 +1482,7 @@ function LineItemsTab({
                     <span className="cursor-help">VPN</span>
                   </TooltipTrigger>
                   <TooltipContent side="top" className="max-w-[280px] text-xs">
-                    Vendor Part Number — supplier's reference for this line item
+                    Supplier Part Number — supplier's reference for this line item
                   </TooltipContent>
                 </Tooltip>
               </TableHead>

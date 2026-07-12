@@ -19,9 +19,9 @@ export default function AIInsights() {
 
         <TabsContent value="all" className="space-y-3">
           <AIInsightCard 
-            title="Vendor Consolidation Opportunity"
-            description="Analysis shows you're using 3 different office supply vendors. Consolidating to a single vendor could save $12,000 annually through volume discounts."
-            recommendation="Based on historical spend patterns, Vendor A offers the best pricing for your typical order quantities. They match 94% of your current product needs and provide 15% bulk discounts."
+            title="Supplier Consolidation Opportunity"
+            description="Analysis shows you're using 3 different office supply suppliers. Consolidating to a single supplier could save $12,000 annually through volume discounts."
+            recommendation="Based on historical spend patterns, Supplier A offers the best pricing for your typical order quantities. They match 94% of your current product needs and provide 15% bulk discounts."
             confidence={92}
             category="optimization"
             impact="$12,000 annual savings"
@@ -30,8 +30,8 @@ export default function AIInsights() {
           />
           <AIInsightCard 
             title="Potential Duplicate Invoice Detected"
-            description="Invoice #INV-2024-0891 appears to be a duplicate of #INV-2024-0856 from the same vendor with identical amounts."
-            recommendation="Both invoices have matching vendor, amount ($4,850), and service date (March 15, 2024). The invoice numbers differ only by a single digit, suggesting a re-submission error."
+            description="Invoice #INV-2024-0891 appears to be a duplicate of #INV-2024-0856 from the same supplier with identical amounts."
+            recommendation="Both invoices have matching supplier, amount ($4,850), and service date (March 15, 2024). The invoice numbers differ only by a single digit, suggesting a re-submission error."
             confidence={98}
             category="fraud"
             impact="Prevented duplicate payment of $4,850"
@@ -41,7 +41,7 @@ export default function AIInsights() {
           <AIInsightCard 
             title="Payment Cycle Optimization"
             description="By shifting 40% of payments to take advantage of early payment discounts, you could save approximately $8,400 annually."
-            recommendation="Analysis of vendor payment terms shows that 12 vendors offer 2% discount for payment within 10 days. Current average payment time is 28 days. Shifting these payments earlier would capture significant savings."
+            recommendation="Analysis of supplier payment terms shows that 12 suppliers offer 2% discount for payment within 10 days. Current average payment time is 28 days. Shifting these payments earlier would capture significant savings."
             confidence={88}
             category="recommendation"
             impact="$8,400 annual savings"
@@ -62,9 +62,9 @@ export default function AIInsights() {
 
         <TabsContent value="optimization" className="space-y-3">
           <AIInsightCard 
-            title="Vendor Consolidation Opportunity"
-            description="Analysis shows you're using 3 different office supply vendors. Consolidating to a single vendor could save $12,000 annually through volume discounts."
-            recommendation="Based on historical spend patterns, Vendor A offers the best pricing for your typical order quantities. They match 94% of your current product needs and provide 15% bulk discounts."
+            title="Supplier Consolidation Opportunity"
+            description="Analysis shows you're using 3 different office supply suppliers. Consolidating to a single supplier could save $12,000 annually through volume discounts."
+            recommendation="Based on historical spend patterns, Supplier A offers the best pricing for your typical order quantities. They match 94% of your current product needs and provide 15% bulk discounts."
             confidence={92}
             category="optimization"
             impact="$12,000 annual savings"
@@ -76,8 +76,8 @@ export default function AIInsights() {
         <TabsContent value="fraud" className="space-y-3">
           <AIInsightCard 
             title="Potential Duplicate Invoice Detected"
-            description="Invoice #INV-2024-0891 appears to be a duplicate of #INV-2024-0856 from the same vendor with identical amounts."
-            recommendation="Both invoices have matching vendor, amount ($4,850), and service date (March 15, 2024). The invoice numbers differ only by a single digit, suggesting a re-submission error."
+            description="Invoice #INV-2024-0891 appears to be a duplicate of #INV-2024-0856 from the same supplier with identical amounts."
+            recommendation="Both invoices have matching supplier, amount ($4,850), and service date (March 15, 2024). The invoice numbers differ only by a single digit, suggesting a re-submission error."
             confidence={98}
             category="fraud"
             impact="Prevented duplicate payment of $4,850"
