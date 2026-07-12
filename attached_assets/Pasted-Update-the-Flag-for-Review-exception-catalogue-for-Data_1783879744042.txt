@@ -1,0 +1,472 @@
+Update the Flag for Review exception catalogue for Data Quality Business Rules.
+
+Context:
+We have finalized the Data Quality IF conditions and THEN actions. The Flag for Review action needs an updated exception reason / sub-status catalogue so users can either allow the system to auto-detect the exception for single-condition rules or manually select the exception using Custom Override.
+
+This change applies to:
+
+Data Quality Business Rule builder
+
+Flag for Review THEN action
+
+Exception Reason / Sub-Status dropdown
+
+Auto-Detect logic
+
+Preview Rule / Review & Save
+
+Document Detail / Resolution Center sample display, where applicable
+
+Do not redesign the full Business Rules page.
+
+Do not change IF condition logic.
+
+Do not change Block Document Processing exceptions in this prompt.
+
+Do not change document processing or resolution behavior.
+
+1. Terminology
+
+Use Document terminology in visible UI text.
+
+Use:
+
+Document
+
+Document Detail
+
+Document status
+
+Document processing
+
+Do not use Invoice terminology in the new labels/messages unless it is part of an existing sample document number such as INV-2024-0918.
+
+2. Rename existing exception
+
+In the Flag for Review Custom Override dropdown, rename:
+
+Invalid Invoice Format
+
+to:
+
+Invalid Document Format
+
+This is a user-facing label change.
+
+Do not break any existing internal code if the existing key still uses the older name. Use a display label mapping if needed.
+
+3. Add new Flag for Review exceptions
+
+Add the following new exception reasons to the Flag for Review exception catalogue:
+
+Supplier Not Found
+
+Supplier Bank Details Changed
+
+Bank Account Data Issue
+
+Supplier Identification Issue
+
+Document Context Mismatch
+
+Line Item Structure Issue
+
+UOM Mismatch
+
+These must be available in the Custom Override dropdown for Flag for Review.
+
+4. Final Flag for Review exception list and order
+
+The Custom Override dropdown in Flag for Review must show the following exception reasons in this exact order:
+
+1. Supplier Blocked
+2. Supplier Not Found
+3. Supplier Bank Details Changed
+4. Bank Account Data Issue
+5. Suspected Duplicate
+6. Closed / Invalid PO
+7. Missing PO Reference
+8. Missing Goods Receipt
+9. Inactive GL Account
+10. Currency Mismatch
+11. Calculation / Amount Error
+12. Invalid / Missing Tax ID
+13. Supplier Identification Issue
+14. Document Context Mismatch
+15. Invalid Document Format
+16. Date Out of Range
+17. Line Item Structure Issue
+18. UOM Mismatch
+19. Payment Terms Issue
+20. Data Quality Review
+
+Do not show priority numbers in the dropdown.
+
+The dropdown should show only the exception display name.
+
+If the UI supports helper text or tooltip later, descriptions can be added later, but do not add a new helper panel unless one already exists.
+
+5. Exception priority values
+
+Store a priority value for each exception definition.
+
+The priority values are not shown to users in the rule builder.
+
+Use the following priority values:
+
+Supplier Blocked = 1000
+
+Supplier Not Found = 1050
+
+Supplier Bank Details Changed = 1100
+
+Bank Account Data Issue = 1150
+
+Suspected Duplicate = 1200
+
+Closed / Invalid PO = 1250
+
+Missing PO Reference = 1300
+
+Missing Goods Receipt = 1350
+
+Inactive GL Account = 1400
+
+Currency Mismatch = 1450
+
+Calculation / Amount Error = 1500
+
+Invalid / Missing Tax ID = 1550
+
+Supplier Identification Issue = 1600
+
+Document Context Mismatch = 1650
+
+Invalid Document Format = 1700
+
+Date Out of Range = 1750
+
+Line Item Structure Issue = 1800
+
+UOM Mismatch = 1850
+
+Payment Terms Issue = 1900
+
+Data Quality Review = 1950
+
+Priority model:
+
+Lower number means higher priority.
+
+1000-1999 is the Review exception priority band.
+
+The priority value will be used later during document processing when multiple active exceptions exist on the same document.
+
+Priority must not be displayed in the Flag for Review dialog in V1.
+
+6. Exception descriptions for data setup
+
+Add the following short descriptions to the exception definition data where supported:
+
+Supplier Blocked:
+Supplier is blocked or marked for deletion.
+
+Supplier Not Found:
+Supplier could not be identified.
+
+Supplier Bank Details Changed:
+Supplier bank data changed recently.
+
+Bank Account Data Issue:
+Bank account data is missing or invalid.
+
+Suspected Duplicate:
+Possible duplicate document.
+
+Closed / Invalid PO:
+Referenced PO is invalid or closed.
+
+Missing PO Reference:
+PO reference is missing.
+
+Missing Goods Receipt:
+Goods receipt or service entry is missing.
+
+Inactive GL Account:
+Accounting object is inactive or invalid.
+
+Currency Mismatch:
+Currency is missing, invalid, or inconsistent.
+
+Calculation / Amount Error:
+Amounts do not balance or appear invalid.
+
+Invalid / Missing Tax ID:
+Supplier tax identifier is missing or invalid.
+
+Supplier Identification Issue:
+Supplier value does not align with master data.
+
+Document Context Mismatch:
+Document context is inconsistent.
+
+Invalid Document Format:
+Document identifier or reference format is invalid.
+
+Date Out of Range:
+Date value is outside expected range.
+
+Line Item Structure Issue:
+Line count or line structure needs review.
+
+UOM Mismatch:
+Unit of measure does not match PO.
+
+Payment Terms Issue:
+Payment terms need review.
+
+Data Quality Review:
+General data quality review required.
+
+7. Auto-Detect behavior
+
+Update Auto-Detect behavior in Flag for Review.
+
+Auto-Detect must be available only when the rule has exactly one IF condition.
+
+If the rule has multiple IF conditions or condition groups, Auto-Detect must be disabled.
+
+When Auto-Detect is disabled, the user must use Custom Override and select an exception reason manually.
+
+Reason:
+When multiple IF conditions are configured, the rule is triggered based on combined condition logic. More than one condition may contribute to the outcome, so the system cannot reliably determine a single exception reason automatically.
+
+Suggested disabled helper text:
+
+Auto-Detect is available only when the rule has one IF condition. Select Custom Override to choose the exception reason for this rule.
+
+8. Auto-Detect mapping for single-condition rules
+
+When the rule has exactly one IF condition and Auto-Detect is selected, map the condition to the exception reason as follows:
+
+Document Date / Invoice Date → Date Out of Range
+
+Due Date → Date Out of Range
+
+Received Date → Date Out of Range
+
+PO Number - Is Empty → Missing PO Reference
+
+PO Number - Does Not Match Regex Pattern → Invalid Document Format
+
+PO Number - Matches Regex Pattern → Invalid Document Format, if the rule is intended to catch invalid PO format
+
+PO Number - Contains → Data Quality Review
+
+PO Number - Does Not Contain → Data Quality Review
+
+Supplier Tax ID → Invalid / Missing Tax ID
+
+Document Number / Invoice Number → Invalid Document Format
+
+Delivery Note → Invalid Document Format
+
+IBAN missing or invalid → Bank Account Data Issue
+
+Bank Details Changed → Supplier Bank Details Changed
+
+Total Amount → Calculation / Amount Error
+
+Tax Amount → Calculation / Amount Error
+
+Line Item Count → Line Item Structure Issue
+
+Supplier Country → Document Context Mismatch
+
+Ship-To Country → Document Context Mismatch
+
+ERP System / ERP Profile → Document Context Mismatch
+
+Source → Document Context Mismatch
+
+Document Type → Document Context Mismatch
+
+Line Type → Document Context Mismatch
+
+Supplier Name → Supplier Identification Issue
+
+Supplier Number → Supplier Identification Issue
+
+Missing Header PO Number → Missing PO Reference
+
+PO Invalid / Closed → Closed / Invalid PO
+
+Supplier Age → Supplier Identification Issue
+
+Supplier Not Found → Supplier Not Found
+
+Supplier Blocked → Supplier Blocked
+
+Suspected Duplicate → Suspected Duplicate
+
+UOM Mismatch → UOM Mismatch
+
+Currency Mismatch → Currency Mismatch
+
+Zero Value Document → Calculation / Amount Error
+
+Payment Terms condition, if supported later → Payment Terms Issue
+
+GL Account inactive condition, if supported later → Inactive GL Account
+
+Missing Goods Receipt / Missing Service Entry condition, if supported later → Missing Goods Receipt
+
+If a condition does not have a deterministic mapping, use:
+
+Data Quality Review
+
+9. Preview Rule behavior
+
+Update the Preview Rule / Review & Save screen for Flag for Review.
+
+If Auto-Detect is selected and the rule has one IF condition, show:
+
+Flag for Review → Auto-detect reason: {Mapped_Exception_Name}
+
+Example:
+
+Flag for Review → Auto-detect reason: Currency Mismatch
+
+If Custom Override is selected, show:
+
+Flag for Review → {Selected_Exception_Name}
+
+Example:
+
+Flag for Review → Supplier Identification Issue
+
+If the rule has multiple IF conditions, Auto-Detect must not be selectable and the preview must show the selected Custom Override exception.
+
+Do not show placeholder values.
+
+Do not show priority numbers.
+
+10. Validation behavior
+
+If Flag for Review is selected:
+
+The user must select Assignment Type.
+
+The user must select a user or group.
+
+If the rule has one IF condition:
+
+The user may select Auto-Detect or Custom Override.
+
+If the rule has multiple IF conditions or condition groups:
+
+Auto-Detect must be disabled.
+
+Custom Override must be selected.
+
+An exception reason must be selected.
+
+Suggested validation message:
+
+Select an exception reason.
+
+If Custom Override is selected and no exception reason is selected, block Preview Rule, Save, and Save Changes.
+
+11. Data behavior
+
+Store the selected or detected exception reason on the rule action configuration.
+
+For Auto-Detect:
+
+Store the mode as Auto-Detect.
+
+Store the mapped exception reason where it can be determined from the single IF condition.
+
+For Custom Override:
+
+Store the selected exception code and display name.
+
+Store the priority value from the exception catalogue.
+
+Use the priority value later when document exceptions are raised.
+
+Do not expose priority values in the rule builder UI.
+
+12. Sample data
+
+If existing Flag for Review sample rules use old or missing exception values, update them to one of the final exception names.
+
+If any sample rule currently uses Invalid Invoice Format, update the display value to Invalid Document Format.
+
+If the existing prototype sample document INV-2024-0918 uses Flag for Review, keep the sample document but ensure the displayed exception reason is one of the final supported values.
+
+Do not create new sample documents in this prompt.
+
+Do not delete existing sample documents.
+
+Do not change existing sample document numbers.
+
+13. What not to change
+
+Do not redesign the Business Rules page.
+
+Do not change the IF condition builder.
+
+Do not change condition evaluation logic.
+
+Do not change Block Document Processing exception values.
+
+Do not change Add Warning Note behavior.
+
+Do not change Trigger Notification behavior.
+
+Do not change Reject & Return to Vendor behavior.
+
+Do not create new sample documents.
+
+Do not expose priority numbers in the UI.
+
+Do not change document resolution behavior.
+
+Do not add resolution workflows.
+
+Do not add new backend routes unless necessary for mock data storage.
+
+14. Validation checklist
+
+After implementation, verify:
+
+The Flag for Review Custom Override dropdown shows exactly 20 exception reasons.
+
+The dropdown order matches the final ordered list.
+
+Invalid Invoice Format is no longer shown; Invalid Document Format is shown instead.
+
+The seven new exceptions are available in the dropdown.
+
+Priority values are stored in mock/config data but not displayed in the UI.
+
+Auto-Detect is available when the rule has exactly one IF condition.
+
+Auto-Detect is disabled when the rule has multiple IF conditions or condition groups.
+
+When Auto-Detect is disabled, Custom Override is required.
+
+Preview shows the mapped exception for Auto-Detect.
+
+Preview shows the selected exception for Custom Override.
+
+Preview does not show priority numbers.
+
+Existing create and edit flows still work.
+
+Existing Flag for Review sample document still opens correctly.
+
+No new sample documents are created.
+
+No unrelated Business Rules screens are redesigned.

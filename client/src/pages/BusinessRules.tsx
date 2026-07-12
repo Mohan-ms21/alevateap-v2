@@ -462,6 +462,9 @@ interface Action {
   subStatusMode?: "auto" | "custom";
   customSubStatus?: string;
   assigneeId?: string;
+  exceptionReason?: string;
+  exceptionReasonLabel?: string;
+  exceptionPriority?: number;
 }
 
 // Block Reason options for "Block Invoice Processing" action
@@ -475,6 +478,89 @@ const blockReasonOptions = [
   { value: "quality_hold", label: "Quality Hold" },
   { value: "internal_inquiry", label: "Internal Inquiry" },
 ];
+
+// Flag for Review exception catalogue (Data Quality rules).
+// Priority band 1000-1999: lower number = higher priority. Priorities are stored
+// on the rule action config for later document processing but never shown in the UI.
+const flagReviewExceptionCatalog = [
+  { value: "supplier_blocked", label: "Supplier Blocked", priority: 1000, description: "Supplier is blocked or marked for deletion." },
+  { value: "supplier_not_found", label: "Supplier Not Found", priority: 1050, description: "Supplier could not be identified." },
+  { value: "supplier_bank_details_changed", label: "Supplier Bank Details Changed", priority: 1100, description: "Supplier bank data changed recently." },
+  { value: "bank_account_data_issue", label: "Bank Account Data Issue", priority: 1150, description: "Bank account data is missing or invalid." },
+  { value: "suspected_duplicate", label: "Suspected Duplicate", priority: 1200, description: "Possible duplicate document." },
+  { value: "closed_po", label: "Closed / Invalid PO", priority: 1250, description: "Referenced PO is invalid or closed." },
+  { value: "missing_po_reference", label: "Missing PO Reference", priority: 1300, description: "PO reference is missing." },
+  { value: "missing_grn", label: "Missing Goods Receipt", priority: 1350, description: "Goods receipt or service entry is missing." },
+  { value: "invalid_gl_account", label: "Inactive GL Account", priority: 1400, description: "Accounting object is inactive or invalid." },
+  { value: "currency_mismatch", label: "Currency Mismatch", priority: 1450, description: "Currency is missing, invalid, or inconsistent." },
+  { value: "calculation_error", label: "Calculation / Amount Error", priority: 1500, description: "Amounts do not balance or appear invalid." },
+  { value: "invalid_tax_id", label: "Invalid / Missing Tax ID", priority: 1550, description: "Supplier tax identifier is missing or invalid." },
+  { value: "supplier_identification_issue", label: "Supplier Identification Issue", priority: 1600, description: "Supplier value does not align with master data." },
+  { value: "document_context_mismatch", label: "Document Context Mismatch", priority: 1650, description: "Document context is inconsistent." },
+  // Internal key kept as invalid_invoice_format for backwards compatibility; display label uses Document terminology.
+  { value: "invalid_invoice_format", label: "Invalid Document Format", priority: 1700, description: "Document identifier or reference format is invalid." },
+  { value: "date_error", label: "Date Out of Range", priority: 1750, description: "Date value is outside expected range." },
+  { value: "line_item_structure_issue", label: "Line Item Structure Issue", priority: 1800, description: "Line count or line structure needs review." },
+  { value: "uom_mismatch", label: "UOM Mismatch", priority: 1850, description: "Unit of measure does not match PO." },
+  { value: "payment_terms_issue", label: "Payment Terms Issue", priority: 1900, description: "Payment terms need review." },
+  { value: "data_quality_review", label: "Data Quality Review", priority: 1950, description: "General data quality review required." },
+];
+
+const getFlagReviewException = (value?: string) =>
+  flagReviewExceptionCatalog.find(e => e.value === value);
+
+// Auto-Detect mapping: single IF condition (field + operator) -> exception reason key.
+// Falls back to data_quality_review when no deterministic mapping exists.
+const mapConditionToFlagReviewException = (field?: string, operator?: string): string => {
+  if (!field) return "data_quality_review";
+  if (field === "po_number") {
+    if (operator === "is_empty") return "missing_po_reference";
+    if (operator === "matches_regex" || operator === "not_matches_regex") return "invalid_invoice_format";
+    return "data_quality_review";
+  }
+  const fieldMap: Record<string, string> = {
+    invoice_date: "date_error",
+    due_date: "date_error",
+    received_date: "date_error",
+    supplier_tax_id: "invalid_tax_id",
+    supplier_tax_id_compliance: "invalid_tax_id",
+    invoice_number: "invalid_invoice_format",
+    delivery_note: "invalid_invoice_format",
+    iban: "bank_account_data_issue",
+    bank_details_changed_validation: "supplier_bank_details_changed",
+    total_amount: "calculation_error",
+    tax_amount_ocr: "calculation_error",
+    tax_amount: "calculation_error",
+    net_amount: "calculation_error",
+    gross_amount: "calculation_error",
+    unit_price: "calculation_error",
+    zero_value_invoice_validation: "calculation_error",
+    line_item_count: "line_item_structure_issue",
+    supplier_country: "document_context_mismatch",
+    ship_to_country: "document_context_mismatch",
+    erp_system: "document_context_mismatch",
+    source: "document_context_mismatch",
+    invoice_type: "document_context_mismatch",
+    line_type: "document_context_mismatch",
+    supplier_name: "supplier_identification_issue",
+    supplier_number: "supplier_identification_issue",
+    supplier_age_days: "supplier_identification_issue",
+    missing_po_validation: "missing_po_reference",
+    po_invalid_closed_validation: "closed_po",
+    vendor_not_found_validation: "supplier_not_found",
+    vendor_blocked_validation: "supplier_blocked",
+    supplier_blocked_status: "supplier_blocked",
+    duplicate_invoice_validation: "suspected_duplicate",
+    uom_mismatch_validation: "uom_mismatch",
+    currency_mismatch_validation: "currency_mismatch",
+    invoice_currency_mismatch: "currency_mismatch",
+    exchange_rate: "currency_mismatch",
+    payment_terms_compliance: "payment_terms_issue",
+    gl_account_inactive: "invalid_gl_account",
+    missing_grn_validation: "missing_grn",
+  };
+  return fieldMap[field] ?? "data_quality_review";
+};
 
 // Matching Rule Configuration Types
 type MatchingModel = "2_way_match" | "3_way_match" | "4_way_match" | "contract_compliance";
@@ -5493,6 +5579,26 @@ export default function BusinessRules() {
       } : a);
     }
     
+    // Data Quality Flag for Review: resolve and store the exception reason + hidden priority
+    if (selectedType === "validation") {
+      finalActions = finalActions.map(a => {
+        if (a.type !== "flag_for_review") return a;
+        const mode: "auto" | "custom" = flagReviewAutoDetectAvailable ? (a.subStatusMode || "auto") : "custom";
+        const singleCondition = flagReviewAutoDetectAvailable ? getAllConditionsFromGroup(conditionGroups)[0] : undefined;
+        const reasonKey = mode === "auto"
+          ? mapConditionToFlagReviewException(singleCondition?.field, singleCondition?.operator)
+          : a.customSubStatus;
+        const exc = getFlagReviewException(reasonKey);
+        return {
+          ...a,
+          subStatusMode: mode,
+          exceptionReason: exc?.value,
+          exceptionReasonLabel: exc?.label,
+          exceptionPriority: exc?.priority,
+        };
+      });
+    }
+
     // EDIT MODE: update the existing rule record only — never create a new one.
     // Preserve fields not owned by the builder (id, createdAt, priority, metrics, audit, system flag, active state).
     if (editingRuleId && editingRuleOriginal) {
@@ -5681,6 +5787,16 @@ export default function BusinessRules() {
     return splitAllocationConfig.allocations.some(a => a.gl && a.value > 0);
   };
   
+  // Flag for Review (Data Quality): Auto-Detect is only available with exactly one IF condition.
+  const countAllConditions = (group: ConditionGroup): number =>
+    group.conditions.length + group.groups.reduce((sum, g) => sum + countAllConditions(g), 0);
+  const flagReviewAutoDetectAvailable =
+    countAllConditions(conditionGroups) === 1 && conditionGroups.groups.length === 0;
+  const isFlagReviewExceptionSelected = (a: Action) => {
+    const mode = flagReviewAutoDetectAvailable ? (a.subStatusMode || "auto") : "custom";
+    return mode === "auto" || !!a.customSubStatus;
+  };
+
   const isActionComplete = selectedType === "routing" 
     ? (approvalStrategy === "financial_policy" || actions.every(a => a.roleType && a.roleValue))
     : selectedType === "matching"
@@ -5695,7 +5811,8 @@ export default function BusinessRules() {
           (a.roleType === "specific_user" || a.roleType === "user_group")
         ) &&
         actions.filter(a => a.type === "flag_for_review").every(a =>
-          !!a.roleValue && (a.roleType === "specific_user" || a.roleType === "user_group")
+          !!a.roleValue && (a.roleType === "specific_user" || a.roleType === "user_group") &&
+          isFlagReviewExceptionSelected(a)
         ) &&
         actions.filter(a => a.type === "trigger_notification").every(a =>
           !!a.roleValue && (a.roleType === "specific_user" || a.roleType === "user_group")
@@ -9604,53 +9721,15 @@ export default function BusinessRules() {
                                     {(() => {
                                       const allConditions = getAllConditionsFromGroup(conditionGroups);
                                       const hasMultipleGroups = conditionGroups.groups.length > 0;
-                                      const hasComplexLogic = allConditions.length > 1 || hasMultipleGroups;
-                                      const subStatusMode = action.subStatusMode || (hasComplexLogic ? "custom" : "auto");
+                                      // Auto-Detect is only available when the rule has exactly one IF condition
+                                      const autoDetectAvailable = allConditions.length === 1 && !hasMultipleGroups;
+                                      const subStatusMode = autoDetectAvailable ? (action.subStatusMode || "auto") : "custom";
 
-                                      const fieldToSubStatus: Record<string, string> = {
-                                        invoice_date: "date_error",
-                                        due_date: "date_error",
-                                        received_date: "date_error",
-                                        po_number: "missing_po_reference",
-                                        missing_po_validation: "missing_po_reference",
-                                        po_invalid_closed_validation: "closed_po",
-                                        missing_grn_validation: "missing_grn",
-                                        duplicate_invoice_validation: "suspected_duplicate",
-                                        invoice_number: "invalid_invoice_format",
-                                        contract_id: "invalid_invoice_format",
-                                        bank_account_number: "invalid_invoice_format",
-                                        supplier_tax_id: "invalid_tax_id",
-                                        supplier_tax_id_compliance: "invalid_tax_id",
-                                        supplier_blocked_status: "supplier_blocked",
-                                        payment_terms_compliance: "payment_terms_issue",
-                                        invoice_currency_mismatch: "currency_mismatch",
-                                        exchange_rate: "currency_mismatch",
-                                        gl_account_inactive: "invalid_gl_account",
-                                        net_amount: "calculation_error",
-                                        tax_amount: "calculation_error",
-                                        gross_amount: "calculation_error",
-                                        unit_price: "calculation_error",
-                                      };
-
-                                      const subStatusLabels: Record<string, string> = {
-                                        missing_po_reference: "Missing PO Reference",
-                                        suspected_duplicate: "Suspected Duplicate",
-                                        date_error: "Date Out of Range",
-                                        invalid_invoice_format: "Invalid Document Format",
-                                        invalid_tax_id: "Invalid / Missing Tax ID",
-                                        closed_po: "Closed / Invalid PO",
-                                        missing_grn: "Missing Goods Receipt",
-                                        currency_mismatch: "Currency Mismatch",
-                                        invalid_gl_account: "Inactive GL Account",
-                                        supplier_blocked: "Supplier Blocked",
-                                        payment_terms_issue: "Payment Terms Issue",
-                                        calculation_error: "Calculation / Amount Error",
-                                        data_quality_review: "Data Quality Review",
-                                      };
-
-                                      const primaryField = allConditions[0]?.field;
-                                      const derivedKey = primaryField ? fieldToSubStatus[primaryField] : undefined;
-                                      const autoLabel = derivedKey ? subStatusLabels[derivedKey] : undefined;
+                                      const singleCondition = autoDetectAvailable ? allConditions[0] : undefined;
+                                      const derivedKey = singleCondition
+                                        ? mapConditionToFlagReviewException(singleCondition.field, singleCondition.operator)
+                                        : undefined;
+                                      const autoLabel = derivedKey ? getFlagReviewException(derivedKey)?.label : undefined;
 
                                       return (
                                         <div className="space-y-3">
@@ -9659,28 +9738,34 @@ export default function BusinessRules() {
                                             className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
                                               subStatusMode === "auto"
                                                 ? "border-blue-300 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/20"
-                                                : hasComplexLogic
+                                                : !autoDetectAvailable
                                                   ? "border-gray-200 dark:border-gray-700 opacity-50 cursor-not-allowed"
                                                   : "border-gray-200 dark:border-gray-700 hover:border-blue-200 dark:hover:border-blue-800"
                                             }`}
-                                            onClick={() => !hasComplexLogic && updateAction(action.id, "subStatusMode", "auto")}
+                                            onClick={() => autoDetectAvailable && updateAction(action.id, "subStatusMode", "auto")}
                                           >
                                             <input
                                               type="radio"
                                               checked={subStatusMode === "auto"}
-                                              disabled={hasComplexLogic}
+                                              disabled={!autoDetectAvailable}
                                               onChange={() => updateAction(action.id, "subStatusMode", "auto")}
                                               className="mt-0.5"
                                               data-testid={`radio-dq-substatus-auto-${action.id}`}
                                             />
                                             <div className="flex-1">
-                                              <p className={`text-sm font-medium ${hasComplexLogic ? "text-muted-foreground" : ""}`}>
+                                              <p className={`text-sm font-medium ${!autoDetectAvailable ? "text-muted-foreground" : ""}`}>
                                                 Auto-Detect (System Default)
                                               </p>
-                                              <p className="text-xs text-muted-foreground mt-0.5">
-                                                System assigns the exception reason based on the triggered condition field
-                                                {autoLabel ? <> &rarr; <span className="font-medium text-foreground">"{autoLabel}"</span></> : ""}.
-                                              </p>
+                                              {autoDetectAvailable ? (
+                                                <p className="text-xs text-muted-foreground mt-0.5">
+                                                  System assigns the exception reason based on the triggered condition field
+                                                  {autoLabel ? <> &rarr; <span className="font-medium text-foreground">"{autoLabel}"</span></> : ""}.
+                                                </p>
+                                              ) : (
+                                                <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-dq-autodetect-unavailable-${action.id}`}>
+                                                  Auto-Detect is available only when the rule has one IF condition. Select Custom Override to choose the exception reason for this rule.
+                                                </p>
+                                              )}
                                             </div>
                                           </div>
 
@@ -9718,29 +9803,33 @@ export default function BusinessRules() {
                                                 Explicitly set the exception reason shown on the document and in the Resolution Center.
                                               </p>
                                               {subStatusMode === "custom" && (
-                                                <Select
-                                                  value={action.customSubStatus || (derivedKey ?? "data_quality_review")}
-                                                  onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
-                                                >
-                                                  <SelectTrigger className="w-[240px] mt-2" data-testid={`select-dq-custom-substatus-${action.id}`}>
-                                                    <SelectValue placeholder="Select exception reason..." />
-                                                  </SelectTrigger>
-                                                  <SelectContent>
-                                                    <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
-                                                    <SelectItem value="suspected_duplicate">Suspected Duplicate</SelectItem>
-                                                    <SelectItem value="date_error">Date Out of Range</SelectItem>
-                                                    <SelectItem value="invalid_invoice_format">Invalid Document Format</SelectItem>
-                                                    <SelectItem value="invalid_tax_id">Invalid / Missing Tax ID</SelectItem>
-                                                    <SelectItem value="closed_po">Closed / Invalid PO</SelectItem>
-                                                    <SelectItem value="missing_grn">Missing Goods Receipt</SelectItem>
-                                                    <SelectItem value="currency_mismatch">Currency Mismatch</SelectItem>
-                                                    <SelectItem value="invalid_gl_account">Inactive GL Account</SelectItem>
-                                                    <SelectItem value="supplier_blocked">Supplier Blocked</SelectItem>
-                                                    <SelectItem value="payment_terms_issue">Payment Terms Issue</SelectItem>
-                                                    <SelectItem value="calculation_error">Calculation / Amount Error</SelectItem>
-                                                    <SelectItem value="data_quality_review">Data Quality Review</SelectItem>
-                                                  </SelectContent>
-                                                </Select>
+                                                <>
+                                                  <Select
+                                                    value={action.customSubStatus || ""}
+                                                    onValueChange={(v) => updateAction(action.id, "customSubStatus", v)}
+                                                  >
+                                                    <SelectTrigger className="w-[280px] mt-2" data-testid={`select-dq-custom-substatus-${action.id}`}>
+                                                      <SelectValue placeholder="Select exception reason..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                      {flagReviewExceptionCatalog.map((exc) => (
+                                                        <SelectItem key={exc.value} value={exc.value}>
+                                                          {exc.label}
+                                                        </SelectItem>
+                                                      ))}
+                                                    </SelectContent>
+                                                  </Select>
+                                                  {action.customSubStatus && getFlagReviewException(action.customSubStatus)?.description && (
+                                                    <p className="text-xs text-muted-foreground mt-1" data-testid={`text-dq-exception-description-${action.id}`}>
+                                                      {getFlagReviewException(action.customSubStatus)?.description}
+                                                    </p>
+                                                  )}
+                                                  {!action.customSubStatus && (
+                                                    <p className="text-xs text-red-600 dark:text-red-400 mt-1" data-testid={`text-dq-exception-required-${action.id}`}>
+                                                      Select an exception reason.
+                                                    </p>
+                                                  )}
+                                                </>
                                               )}
                                             </div>
                                           </div>
@@ -11515,6 +11604,19 @@ export default function BusinessRules() {
                                 : null;
                               const assignedTo = (a.type === "block_processing" || a.type === "flag_for_review") ? (a.roleValue || null) : null;
                               const notifyRecipient = a.type === "trigger_notification" ? (a.roleValue || null) : null;
+                              let flagReviewExceptionText: string | null = null;
+                              if (a.type === "flag_for_review" && selectedType === "validation") {
+                                const mode = flagReviewAutoDetectAvailable ? (a.subStatusMode || "auto") : "custom";
+                                if (mode === "auto") {
+                                  const singleCondition = getAllConditionsFromGroup(conditionGroups)[0];
+                                  const autoKey = mapConditionToFlagReviewException(singleCondition?.field, singleCondition?.operator);
+                                  const autoExc = getFlagReviewException(autoKey);
+                                  flagReviewExceptionText = autoExc ? `Auto-detect reason: ${autoExc.label}` : null;
+                                } else {
+                                  const customExc = getFlagReviewException(a.customSubStatus);
+                                  flagReviewExceptionText = customExc ? customExc.label : null;
+                                }
+                              }
                               
                               return (
                                 <div key={a.id} className="text-sm">
@@ -11525,6 +11627,9 @@ export default function BusinessRules() {
                                     </span>
                                     {roleLabel && <span className="text-muted-foreground"> → {roleLabel}</span>}
                                     {blockReasonLabel && <span className="text-muted-foreground"> → {blockReasonLabel}</span>}
+                                    {a.type === "flag_for_review" && flagReviewExceptionText && (
+                                      <span className="text-muted-foreground" data-testid={`text-preview-flag-exception-${a.id}`}> → {flagReviewExceptionText}</span>
+                                    )}
                                     {a.type === "flag_for_review" && assignedTo && (
                                       <span className="text-muted-foreground" data-testid={`text-preview-flag-assignee-${a.id}`}> → Assigned to: {assignedTo}</span>
                                     )}
@@ -11606,7 +11711,8 @@ export default function BusinessRules() {
                       )) ||
                       actions.some(a => a.type === "flag_for_review" && (
                         !a.roleValue ||
-                        (a.roleType !== "specific_user" && a.roleType !== "user_group")
+                        (a.roleType !== "specific_user" && a.roleType !== "user_group") ||
+                        !isFlagReviewExceptionSelected(a)
                       )) ||
                       actions.some(a => a.type === "trigger_notification" && (
                         !a.roleValue ||

@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": 1,
-      "text": "Removed Superseded status \u2014 all prior versions migrated to Deprecated"
+      "text": "Removed Superseded status — all prior versions migrated to Deprecated"
     },
     {
       "id": 2,
@@ -10,7 +10,7 @@
     },
     {
       "id": 3,
-      "text": "Auto-changelog enabled \u2014 AI agent changes now sync to active draft change log"
+      "text": "Auto-changelog enabled — AI agent changes now sync to active draft change log"
     },
     {
       "id": 4,
@@ -67,6 +67,10 @@
     {
       "id": 17,
       "text": "Business Rules: in the data quality rule dialog, the Block Reason / Sub-Status dropdown (shown when Block Document Processing is selected) was reordered to Compliance Hold, Legal Hold, AP Processing Hold, Supplier Investigation, Disputed, Variance Hold, Quality Hold, Internal Inquiry; AP Payment Hold was renamed to AP Processing Hold"
+    },
+    {
+      "id": 18,
+      "text": "Data Quality Flag for Review: updated exception catalogue to 20 reasons (added Supplier Not Found, Supplier Bank Details Changed, Bank Account Data Issue, Supplier Identification Issue, Document Context Mismatch, Line Item Structure Issue, UOM Mismatch); Auto-Detect now available only for single-condition rules with helper text otherwise; custom reason selection is required and validated; preview shows the resolved exception reason; hidden priority stored with the rule"
     }
   ]
 }
