@@ -395,6 +395,144 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
       { exceptionType: "Tax Variance", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
     ],
   },
+  "INV-2024-0042": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "David Chen",
+    currentActionOwnerRole: "AP Analyst",
+    taskOwners: [
+      { exceptionType: "Price Variance", ownerName: "David Chen", ownerRole: "AP Analyst", resolutionStatus: "in_progress", dueDate: "Today" },
+    ],
+  },
+  "INV-2024-0891": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Sarah Chen",
+    currentActionOwnerRole: "AP Specialist",
+    taskOwners: [
+      { exceptionType: "Price Variance", ownerName: "Sarah Chen", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
+    ],
+  },
+  "INV-2024-0892": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Michael Torres",
+    currentActionOwnerRole: "AP Specialist",
+    taskOwners: [
+      { exceptionType: "Price Variance", ownerName: "Michael Torres", ownerRole: "AP Specialist", resolutionStatus: "escalated", dueDate: "Overdue" },
+    ],
+  },
+  "INV-2024-0896": {
+    totalExceptions: 2,
+    resolvedExceptions: 1,
+    currentActionOwner: "Tom Bradley",
+    currentActionOwnerRole: "Warehouse Lead",
+    taskOwners: [
+      { exceptionType: "Missing Goods Receipt", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "in_progress", blocks: "Missing PO Reference", dueDate: "Today" },
+      { exceptionType: "Missing PO Reference", ownerName: "David Kim", ownerRole: "AP Specialist", resolutionStatus: "waiting", blockedBy: "Missing Goods Receipt", dueDate: "Paused" },
+    ],
+  },
+  "INV-2024-0898": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Mark Sullivan",
+    currentActionOwnerRole: "Buyer",
+    taskOwners: [
+      { exceptionType: "Quantity Variance", ownerName: "Mark Sullivan", ownerRole: "Buyer", resolutionStatus: "escalated", dueDate: "Overdue" },
+    ],
+  },
+  "INV-2024-0902": {
+    totalExceptions: 2,
+    resolvedExceptions: 1,
+    currentActionOwner: "James Wilson",
+    currentActionOwnerRole: "AP Specialist",
+    taskOwners: [
+      { exceptionType: "Missing Mandatory Data", ownerName: "James Wilson", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
+      { exceptionType: "Missing Tax Code", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "resolved", dueDate: "Done" },
+    ],
+  },
+  "INV-2024-0904": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Lisa Park",
+    currentActionOwnerRole: "Tax Specialist",
+    taskOwners: [
+      { exceptionType: "Tax Variance", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
+    ],
+  },
+  "INV-2024-0905": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Emily Rodriguez",
+    currentActionOwnerRole: "AP Specialist",
+    taskOwners: [
+      { exceptionType: "Disputed", ownerName: "Emily Rodriguez", ownerRole: "AP Specialist", resolutionStatus: "blocked", blockedBy: "Supplier response", dueDate: "On hold" },
+    ],
+  },
+  "INV-2024-0908": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Sarah Chen",
+    currentActionOwnerRole: "AP Specialist",
+    taskOwners: [
+      { exceptionType: "Low Confidence Prediction", ownerName: "Sarah Chen", ownerRole: "AP Specialist", resolutionStatus: "open", dueDate: "Tomorrow" },
+    ],
+  },
+  "INV-2024-0911": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "James Wilson",
+    currentActionOwnerRole: "AP Specialist",
+    taskOwners: [
+      { exceptionType: "Duplicate Detected", ownerName: "James Wilson", ownerRole: "AP Specialist", resolutionStatus: "in_progress", dueDate: "Today" },
+    ],
+  },
+  "INV-2024-0913": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Tom Bradley",
+    currentActionOwnerRole: "Warehouse Lead",
+    taskOwners: [
+      { exceptionType: "Awaiting GR", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "waiting", blockedBy: "Goods receipt posting", dueDate: "Paused" },
+    ],
+  },
+  "INV-2024-0914": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Rachel Green",
+    currentActionOwnerRole: "Treasury Analyst",
+    taskOwners: [
+      { exceptionType: "Payment Block", ownerName: "Rachel Green", ownerRole: "Treasury Analyst", resolutionStatus: "blocked", blockedBy: "Credit review", dueDate: "On hold" },
+    ],
+  },
+  "INV-2024-0915": {
+    totalExceptions: 2,
+    resolvedExceptions: 1,
+    currentActionOwner: "Priya Sharma",
+    currentActionOwnerRole: "Vendor Master Analyst",
+    taskOwners: [
+      { exceptionType: "Vendor Investigation", ownerName: "Priya Sharma", ownerRole: "Vendor Master Analyst", resolutionStatus: "escalated", dueDate: "Overdue" },
+      { exceptionType: "Bank Detail Mismatch", ownerName: "Rachel Green", ownerRole: "Treasury Analyst", resolutionStatus: "resolved", dueDate: "Done" },
+    ],
+  },
+  "INV-2024-0917": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Priya Sharma",
+    currentActionOwnerRole: "Vendor Master Analyst",
+    taskOwners: [
+      { exceptionType: "Vendor Investigation", ownerName: "Priya Sharma", ownerRole: "Vendor Master Analyst", resolutionStatus: "in_progress", dueDate: "3 days" },
+    ],
+  },
+  "INV-2024-0918": {
+    totalExceptions: 1,
+    resolvedExceptions: 0,
+    currentActionOwner: "Robert Kim",
+    currentActionOwnerRole: "AP Clerk",
+    taskOwners: [
+      { exceptionType: "Data Quality Review", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open", dueDate: "Tomorrow" },
+    ],
+  },
 };
 
 const INVOICE_BASE_DATA: Record<string, {
