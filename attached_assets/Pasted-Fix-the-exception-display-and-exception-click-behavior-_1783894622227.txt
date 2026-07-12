@@ -1,0 +1,290 @@
+Fix the exception display and exception click behavior on the document detail page.
+
+Context
+
+The previous implementation updated the exception catalogue and exception assignment model, but the Active exceptions list on the document detail page still does not show the supporting IF condition text under each exception.
+
+Also, clicking an exception should guide the user to the field that caused the issue.
+
+Do not redesign the page.
+Do not change the document detail layout.
+Do not change the Active exceptions sidebar layout beyond adding the missing supporting condition text and click behavior.
+Do not change the Exception Ownership card layout beyond adding the same supporting condition text if it is missing there.
+
+Part 1: Show supporting IF condition text in Active exceptions list
+
+In the Active exceptions sidebar, each exception card must show:
+
+1. Assigned exception as the main card title.
+2. Supporting IF condition text directly below the exception title, in smaller muted text.
+3. Existing owner, due date, status, dependency, and other lines below that.
+
+Do not use labels such as:
+- Reason:
+- Reason metadata:
+- IF condition:
+
+The supporting text should appear as a plain secondary line.
+
+Example:
+
+Missing Required Field
+Project Code Is Empty
+Owner: Robert Kim · AP Clerk
+Due: 2 days
+
+Another example:
+
+Invalid Field Format
+Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+Owner: Emily Rodriguez · AP Specialist
+Due: 2 days
+
+Another example with multiple conditions:
+
+Missing Required Field
+Project Code Is Empty; Delivery Note Is Empty
+Owner: Robert Kim · AP Clerk
+Due: 2 days
+
+Supporting IF condition text format
+
+Use this format:
+
+<IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+Examples:
+- Project Code Is Empty
+- Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+- Supplier Country Is One Of DE, FR, ES
+- Total Amount Exceeds % of Net Amount 20
+- Supplier Blocked Is Any Of Payment Block, Posting Block
+
+If a value does not exist, omit the value.
+
+If multiple values exist, show them comma-separated.
+
+If multiple IF conditions triggered, use semicolon-separated text in the Active exceptions card.
+
+Example:
+Project Code Is Empty; Delivery Note Is Empty
+
+Data source / fallback
+
+Use the supporting condition data already stored on the document exception record if available.
+
+Preferred fields:
+- supportingConditions[].displayText
+- reasonMetadata[].displayText
+- conditionDisplayText
+- supportingConditionText
+
+If displayText is not already available, generate it from:
+- conditionLabel
+- comparatorLabel
+- configuredValues
+
+Do not show empty placeholder text.
+If no supporting condition exists, do not render a blank line.
+
+Part 2: Show supporting IF condition text anywhere exceptions are displayed
+
+Apply the same display behavior to:
+
+1. Active exceptions sidebar
+2. Exception Ownership table
+3. Any exception detail drawer/modal/card
+4. Resolution Center list/detail if the same component is reused
+5. Document Timeline / Full Audit entries if they already display the exception details
+
+Do not create new sections.
+Just add the supporting condition as secondary text under the assigned exception where space allows.
+
+Part 3: Clicking an exception should focus the issue field
+
+When the user clicks an exception card in the Active exceptions sidebar, the page should navigate to and highlight the field that caused the exception.
+
+Expected behavior:
+
+1. User clicks an exception card.
+2. System identifies the first triggered IF condition for that exception.
+3. System determines which document field or section maps to that IF condition.
+4. System switches to the correct tab if needed.
+5. System scrolls the field into view.
+6. System applies a temporary visual highlight to the field.
+7. Highlight should last around 2-3 seconds, then fade/remove automatically.
+8. The page must not crash if the field is not found.
+
+For exceptions with multiple IF conditions:
+- Use the first IF condition in the stored supportingConditions / reasonMetadata array.
+- Highlight the field for that first IF condition.
+- Still show all triggered IF conditions as supporting text.
+
+Example:
+
+Exception:
+Missing Required Field
+
+Supporting conditions:
+Project Code Is Empty; Delivery Note Is Empty
+
+Click behavior:
+Highlight Project Code because it is the first IF condition.
+
+Part 4: Field focus and tab mapping
+
+Create a helper function similar to:
+
+focusExceptionField(exception)
+
+This function should:
+1. Read the first triggered condition.
+2. Map the condition to a UI field key and tab.
+3. Switch tab if required.
+4. Wait for the tab content to render.
+5. Scroll the element into view.
+6. Apply temporary highlight class.
+
+Use stable data attributes for field targeting.
+
+Add data attributes to fields/sections where missing, for example:
+
+data-field-key="projectCode"
+data-field-key="supplierTaxId"
+data-field-key="documentNumber"
+data-field-key="poNumber"
+data-field-key="iban"
+data-field-key="deliveryNote"
+data-field-key="supplierCountry"
+data-field-key="shipToCountry"
+data-field-key="documentDate"
+data-field-key="dueDate"
+data-field-key="receivedDate"
+data-field-key="totalAmount"
+data-field-key="taxAmount"
+data-field-key="currency"
+data-field-key="supplierName"
+data-field-key="supplierNumber"
+data-field-key="source"
+data-field-key="documentType"
+data-field-key="erpProfile"
+
+Suggested condition to field mapping:
+
+| IF condition | Target field key | Target tab |
+|---|---|---|
+| Project Code | projectCode | Line Items |
+| Delivery Note | deliveryNote | Line Items |
+| PO Number | poNumber | Document Details or Line Items, depending where currently shown |
+| Missing Header PO Number | poNumber | Document Details |
+| Supplier Tax ID | supplierTaxId | Document Details |
+| Document Number | documentNumber | Document Details |
+| IBAN | iban | Document Details or Supplier Contacts, depending where currently shown |
+| Document Date | documentDate | Document Details |
+| Due Date | dueDate | Summary or Document Details |
+| Received Date | receivedDate | Document Details |
+| Total Amount | totalAmount | Summary |
+| Tax Amount | taxAmount | Tax Summary |
+| Zero Value Document | totalAmount | Summary |
+| Line Item Count | lineItemsTable | Line Items |
+| Supplier Country | supplierCountry | Document Details |
+| Ship-To Country | shipToCountry | Document Details |
+| ERP System / ERP Profile | erpProfile | Document Details |
+| Source | source | Document Details |
+| Document Type | documentType | Document Details |
+| Line Type | lineType | Line Items |
+| Supplier Name | supplierName | Summary or Document Details |
+| Supplier Number | supplierNumber | Summary or Document Details |
+| Supplier Age | supplierName | Summary or Document Details |
+| Supplier Not Found | supplierName | Summary or Document Details |
+| Supplier Blocked | supplierName | Summary or Document Details |
+| Bank Details Changed | iban | Document Details or Supplier Contacts |
+| Suspected Duplicate | documentNumber | Document Details |
+| PO Invalid / Closed | poNumber | Document Details or Line Items |
+| UOM Mismatch | lineItemsTable | Line Items |
+| Currency Mismatch | currency | Summary or Document Details |
+
+If the exact field is not present on the target tab:
+- Highlight the closest available section.
+- Example: if Project Code cell cannot be found, highlight the Line Items table.
+- Example: if IBAN cannot be found, highlight Supplier or bank details section if available.
+- Do not show an error unless no related target can be found.
+
+Part 5: Highlight styling
+
+Add a temporary highlight style that is visible but not disruptive.
+
+Example behavior:
+- Add class: exception-field-highlight
+- Use a clear border/ring and light background.
+- Remove class after 2-3 seconds.
+- Also focus the field if it is an input/select and focus is safe.
+
+Do not permanently change the field style.
+
+Part 6: Active exception card interaction
+
+Make the entire exception card clickable, not only the title.
+
+Clicking the card should:
+1. Mark the card as selected/active if this state already exists.
+2. Focus the related field.
+3. Keep existing dependency behavior intact.
+4. Keep existing expand/collapse behavior intact.
+
+If the card already has buttons or interactive elements:
+- Do not break them.
+- The card click should not interfere with existing buttons/dropdowns.
+
+Part 7: Sample data updates
+
+Update sample exception data so the Active exceptions list demonstrates the supporting condition text.
+
+Current sample cards like:
+- Missing GR
+- Quantity Variance
+- Missing Cost Center
+- Tax Variance
+
+Can remain if they are used for exception ownership workflow, but add supporting condition text to them.
+
+Examples:
+- Missing Goods Receipt
+  Missing Goods Receipt / Missing Service Entry System-detected
+
+- Calculation / Amount Error
+  Total Amount Does Not Equal Sum of Lines
+
+- Missing Required Field
+  Project Code Is Empty
+
+- Invalid Field Format
+  Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+
+Keep the current owner, due date, dependency, and status values.
+
+Part 8: Audit/log behavior
+
+When an exception is created or shown in audit, include the supporting condition text after the assigned exception.
+
+Example:
+Business Rule "Missing project code check" triggered Flag for Review. Exception "Missing Required Field" was assigned using Auto-Detect. Project Code Is Empty.
+
+Do not label it as Reason.
+
+Part 9: Validation checklist
+
+After implementation, verify:
+
+1. Active exceptions sidebar shows the assigned exception and supporting IF condition text.
+2. Supporting text appears without a "Reason" or "Reason metadata" label.
+3. Multiple triggered IF conditions appear as semicolon-separated text or stacked secondary lines.
+4. Exception Ownership table also shows supporting IF condition text under the exception name.
+5. Clicking an Active exceptions card switches to the correct tab when needed.
+6. Clicking Project Code Is Empty opens/focuses the Line Items tab and highlights Project Code or the Line Items table.
+7. Clicking Supplier Tax ID Does Not Match Regex Pattern opens/focuses the Supplier Tax ID field.
+8. Clicking Total Amount Does Not Equal Sum of Lines opens/focuses the Summary tab and highlights Total Amount.
+9. Clicking Tax Amount Does Not Equal Sum of Lines opens/focuses the Tax Summary tab and highlights Tax Amount.
+10. For multiple IF conditions, clicking the exception highlights the first IF condition field.
+11. If the target field is missing, the app highlights the closest section and does not crash.
+12. Existing Active exceptions layout, owner lines, due date lines, dependency lines, and status badges remain unchanged.

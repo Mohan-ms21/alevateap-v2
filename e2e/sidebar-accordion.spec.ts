@@ -57,21 +57,82 @@ test.describe("Invoice detail sidebar accordion", () => {
     await expect(page.getByTestId("card-active-exception-missing-gr")).toBeVisible();
   });
 
-  test("clicking an exception card focuses the Exception Ownership row on Summary", async ({ page }) => {
+  test("shows supporting condition text under each exception title", async ({ page }) => {
+    await page.goto("/invoices/INV-789");
+
+    await expect(page.getByTestId("card-active-exception-missing-gr"))
+      .toContainText("Missing Goods Receipt / Missing Service Entry System-detected");
+    await expect(page.getByTestId("card-active-exception-quantity-variance"))
+      .toContainText("Line Item Count Does Not Match PO Line Items");
+    await expect(page.getByTestId("card-active-exception-missing-cost-center"))
+      .toContainText("Cost Center Is Empty");
+    await expect(page.getByTestId("card-active-exception-tax-variance"))
+      .toContainText("Tax Amount Does Not Equal Sum of Lines");
+
+    // Ownership table shows the same secondary text.
+    const ownershipRow = page.locator('[data-exception-row="Missing Cost Center"]');
+    await expect(ownershipRow).toContainText("Cost Center Is Empty");
+  });
+
+  test("clicking Tax Variance switches to Tax Summary and highlights Tax Amount", async ({ page }) => {
     await page.goto("/invoices/INV-789");
 
     await page.getByTestId("card-active-exception-tax-variance").click();
 
-    const row = page.locator('[data-exception-row="Tax Variance"]');
+    // Condition "Tax Amount Does Not Equal Sum of Lines" maps to the Tax Summary tab.
+    await expect(page.getByTestId("card-tax-summary")).toBeVisible();
+    const field = page.locator('[data-field-key="taxAmount"]');
+    await expect(field).toBeVisible();
+    await expect(field).toHaveClass(/exception-field-highlight/);
+    // Temporary highlight is removed after ~2.5 seconds.
+    await expect(field).not.toHaveClass(/exception-field-highlight/, { timeout: 6_000 });
+  });
+
+  test("rapid repeated clicks restart the highlight window from the last click", async ({ page }) => {
+    await page.goto("/invoices/INV-789");
+
+    const card = page.getByTestId("card-active-exception-tax-variance");
+    await card.click();
+    // Second click ~1.2s later must restart the ~2.5s highlight window.
+    await page.waitForTimeout(1_200);
+    await card.click();
+
+    const field = page.locator('[data-field-key="taxAmount"]');
+    await expect(field).toHaveClass(/exception-field-highlight/);
+    // ~1.6s after the SECOND click (which is >2.5s after the first), the
+    // highlight must still be present — the first click's timer must not
+    // remove it early.
+    await page.waitForTimeout(1_600);
+    await expect(field).toHaveClass(/exception-field-highlight/);
+    // And it is eventually removed after the second window elapses.
+    await expect(field).not.toHaveClass(/exception-field-highlight/, { timeout: 4_000 });
+  });
+
+  test("clicking Project Code Is Empty focuses the Line Items tab", async ({ page }) => {
+    await page.goto("/invoices/INV-2024-0918");
+
+    const card = page.getByTestId("card-active-exception-missing-required-field");
+    await expect(card).toContainText("Project Code Is Empty");
+    await card.click();
+
+    // projectCode has no dedicated cell, so the Line Items card is the fallback target.
+    const linesCard = page.getByTestId("card-line-items");
+    await expect(linesCard).toBeVisible();
+    await expect(linesCard).toHaveClass(/exception-field-highlight/);
+  });
+
+  test("exception without a mappable condition falls back to the ownership row", async ({ page }) => {
+    await page.goto("/invoices/INV-2024-0042");
+
+    await page.getByTestId("card-active-exception-price-variance").click();
+
+    const row = page.locator('[data-exception-row="Price Variance"]');
     await expect(row).toBeVisible();
-    // Transient highlight applied for ~2s after the 150ms focus delay.
     await expect(row).toHaveClass(/bg-amber-100/);
-    await expect(page.getByTestId("card-exception-ownership")).toBeVisible();
-    // Highlight is removed again after ~2 seconds.
     await expect(row).not.toHaveClass(/bg-amber-100/, { timeout: 5_000 });
   });
 
-  test("drawer exception click closes the drawer and focuses the Summary row", async ({ page }) => {
+  test("drawer exception click closes the drawer and focuses the mapped field", async ({ page }) => {
     await page.goto("/invoices/INV-789");
 
     // The floating AI button only renders while the document viewer is open.
@@ -85,9 +146,10 @@ test.describe("Invoice detail sidebar accordion", () => {
     await drawer.getByTestId("card-active-exception-missing-cost-center").click();
 
     await expect(page.getByTestId("drawer-ai-analysis")).toHaveCount(0);
-    const row = page.locator('[data-exception-row="Missing Cost Center"]');
-    await expect(row).toBeVisible();
-    await expect(row).toHaveClass(/bg-amber-100/);
+    // "Cost Center Is Empty" maps to the Line Items tab.
+    const linesCard = page.getByTestId("card-line-items");
+    await expect(linesCard).toBeVisible();
+    await expect(linesCard).toHaveClass(/exception-field-highlight/);
   });
 
   test("shows the empty state on a document without exceptions", async ({ page }) => {

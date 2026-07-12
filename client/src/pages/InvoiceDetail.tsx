@@ -390,10 +390,10 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "John Marsh",
     currentActionOwnerRole: "Buyer",
     taskOwners: [
-      { exceptionType: "Missing GR", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "in_progress", blocks: "Quantity Variance", dueDate: "Today" },
-      { exceptionType: "Quantity Variance", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "waiting", blockedBy: "Missing GR", dueDate: "Paused" },
-      { exceptionType: "Missing Cost Center", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open", dueDate: "2 days" },
-      { exceptionType: "Tax Variance", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
+      { exceptionType: "Missing GR", supportingConditionText: "Missing Goods Receipt / Missing Service Entry System-detected", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "in_progress", blocks: "Quantity Variance", dueDate: "Today" },
+      { exceptionType: "Quantity Variance", supportingConditionText: "Line Item Count Does Not Match PO Line Items", ownerName: "John Marsh", ownerRole: "Buyer", resolutionStatus: "waiting", blockedBy: "Missing GR", dueDate: "Paused" },
+      { exceptionType: "Missing Cost Center", supportingConditionText: "Cost Center Is Empty", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open", dueDate: "2 days" },
+      { exceptionType: "Tax Variance", supportingConditionText: "Tax Amount Does Not Equal Sum of Lines", ownerName: "Lisa Park", ownerRole: "Tax Specialist", resolutionStatus: "open", dueDate: "2 days" },
     ],
   },
   "INV-2024-0042": {
@@ -535,6 +535,66 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     ],
   },
 };
+
+const EXCEPTION_CONDITION_FIELD_TARGETS: Array<{ prefix: string; fieldKey: string; tab: string }> = [
+  { prefix: "missing header po number", fieldKey: "poNumber", tab: "details" },
+  { prefix: "missing goods receipt", fieldKey: "lineItemsTable", tab: "lines" },
+  { prefix: "missing po reference", fieldKey: "poNumber", tab: "details" },
+  { prefix: "project code", fieldKey: "projectCode", tab: "lines" },
+  { prefix: "delivery note", fieldKey: "deliveryNote", tab: "lines" },
+  { prefix: "po number", fieldKey: "poNumber", tab: "details" },
+  { prefix: "po invalid", fieldKey: "poNumber", tab: "details" },
+  { prefix: "po closed", fieldKey: "poNumber", tab: "details" },
+  { prefix: "supplier tax id", fieldKey: "supplierTaxId", tab: "details" },
+  { prefix: "document number", fieldKey: "documentNumber", tab: "details" },
+  { prefix: "iban", fieldKey: "iban", tab: "details" },
+  { prefix: "bank details changed", fieldKey: "iban", tab: "details" },
+  { prefix: "document date", fieldKey: "documentDate", tab: "details" },
+  { prefix: "due date", fieldKey: "dueDate", tab: "details" },
+  { prefix: "received date", fieldKey: "receivedDate", tab: "details" },
+  { prefix: "total amount", fieldKey: "totalAmount", tab: "summary" },
+  { prefix: "zero value", fieldKey: "totalAmount", tab: "summary" },
+  { prefix: "tax amount", fieldKey: "taxAmount", tab: "tax" },
+  { prefix: "line item count", fieldKey: "lineItemsTable", tab: "lines" },
+  { prefix: "line type", fieldKey: "lineItemsTable", tab: "lines" },
+  { prefix: "uom mismatch", fieldKey: "lineItemsTable", tab: "lines" },
+  { prefix: "cost center", fieldKey: "lineItemsTable", tab: "lines" },
+  { prefix: "supplier country", fieldKey: "supplierCountry", tab: "details" },
+  { prefix: "ship-to country", fieldKey: "shipToCountry", tab: "details" },
+  { prefix: "erp system", fieldKey: "erpProfile", tab: "details" },
+  { prefix: "erp profile", fieldKey: "erpProfile", tab: "details" },
+  { prefix: "source", fieldKey: "source", tab: "details" },
+  { prefix: "document type", fieldKey: "documentType", tab: "details" },
+  { prefix: "supplier name", fieldKey: "supplierName", tab: "details" },
+  { prefix: "supplier number", fieldKey: "supplierNumber", tab: "details" },
+  { prefix: "supplier age", fieldKey: "supplierName", tab: "details" },
+  { prefix: "supplier not found", fieldKey: "supplierName", tab: "details" },
+  { prefix: "supplier blocked", fieldKey: "supplierName", tab: "details" },
+  { prefix: "suspected duplicate", fieldKey: "documentNumber", tab: "details" },
+  { prefix: "currency mismatch", fieldKey: "currency", tab: "details" },
+];
+
+const EXCEPTION_TAB_FALLBACK_SELECTORS: Record<string, string> = {
+  summary: '[data-testid="card-amounts-summary"]',
+  details: '[data-testid="card-invoice-details"]',
+  lines: '[data-testid="card-line-items"]',
+  tax: '[data-testid="card-tax-summary"]',
+};
+
+function resolveExceptionFieldTarget(supportingConditionText?: string): { fieldKey: string; tab: string } | null {
+  if (!supportingConditionText) return null;
+  const firstCondition = supportingConditionText.split(";")[0]?.trim().toLowerCase();
+  if (!firstCondition) return null;
+  let best: { fieldKey: string; tab: string } | null = null;
+  let bestLen = 0;
+  for (const target of EXCEPTION_CONDITION_FIELD_TARGETS) {
+    if (firstCondition.startsWith(target.prefix) && target.prefix.length > bestLen) {
+      best = target;
+      bestLen = target.prefix.length;
+    }
+  }
+  return best;
+}
 
 const INVOICE_BASE_DATA: Record<string, {
   invoiceNumber: string; supplierName: string; invoiceDate: string; dueDate: string;
@@ -1035,17 +1095,73 @@ export default function InvoiceDetail() {
   const [showAIDrawer, setShowAIDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
 
-  const handleDocumentExceptionFocus = useCallback((exceptionType: string) => {
-    setActiveTab("summary");
-    setTimeout(() => {
-      const row = document.querySelector(`[data-exception-row="${CSS.escape(exceptionType)}"]`);
-      if (row) {
-        row.scrollIntoView({ behavior: "smooth", block: "center" });
-        row.classList.add("bg-amber-100", "dark:bg-amber-900/40");
-        setTimeout(() => row.classList.remove("bg-amber-100", "dark:bg-amber-900/40"), 2000);
-      }
-    }, 150);
+  const exceptionFocusTimersRef = useRef<{ timers: ReturnType<typeof setTimeout>[]; el: HTMLElement | null; classes: string[] }>({ timers: [], el: null, classes: [] });
+
+  const clearExceptionFocus = useCallback(() => {
+    const state = exceptionFocusTimersRef.current;
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
+    if (state.el) state.el.classList.remove(...state.classes);
+    state.el = null;
+    state.classes = [];
   }, []);
+
+  const handleDocumentExceptionFocus = useCallback((ex: { exceptionType: string; supportingConditionText?: string }) => {
+    clearExceptionFocus();
+    const state = exceptionFocusTimersRef.current;
+
+    const highlight = (el: HTMLElement, classes: string[], durationMs: number) => {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add(...classes);
+      state.el = el;
+      state.classes = classes;
+      state.timers.push(setTimeout(() => {
+        el.classList.remove(...classes);
+        if (state.el === el) { state.el = null; state.classes = []; }
+      }, durationMs));
+    };
+
+    // Poll for the target element (bounded) so we don't race the tab render.
+    const pollFor = (find: () => HTMLElement | null, onFound: (el: HTMLElement) => void, attempts = 10, intervalMs = 100) => {
+      const tick = (remaining: number) => {
+        const el = find();
+        if (el) { onFound(el); return; }
+        if (remaining <= 0) return;
+        state.timers.push(setTimeout(() => tick(remaining - 1), intervalMs));
+      };
+      state.timers.push(setTimeout(() => tick(attempts), 0));
+    };
+
+    const target = resolveExceptionFieldTarget(ex.supportingConditionText);
+    if (target) {
+      setActiveTab(target.tab);
+      pollFor(
+        () => {
+          const el = document.querySelector(`[data-field-key="${CSS.escape(target.fieldKey)}"]`) as HTMLElement | null;
+          if (el) return el;
+          const fallbackSelector = EXCEPTION_TAB_FALLBACK_SELECTORS[target.tab];
+          return fallbackSelector ? (document.querySelector(fallbackSelector) as HTMLElement | null) : null;
+        },
+        (el) => {
+          highlight(el, ["exception-field-highlight"], 2500);
+          const focusable = el.matches("input, select, textarea")
+            ? el
+            : el.querySelector<HTMLElement>("input, select, textarea");
+          if (focusable) {
+            try { focusable.focus({ preventScroll: true }); } catch { /* focus not safe, skip */ }
+          }
+        },
+      );
+      return;
+    }
+    setActiveTab("summary");
+    pollFor(
+      () => document.querySelector(`[data-exception-row="${CSS.escape(ex.exceptionType)}"]`) as HTMLElement | null,
+      (row) => highlight(row, ["bg-amber-100", "dark:bg-amber-900/40"], 2000),
+    );
+  }, [clearExceptionFocus]);
+
+  useEffect(() => () => { exceptionFocusTimersRef.current.timers.forEach(clearTimeout); }, []);
   const [chatTab, setChatTab] = useState<"internal"|"supplier"|"all">("all");
   const [auditViewMode, setAuditViewMode] = useState<"journey" | "full" | "timeline">(initialAuditViewMode);
   const [auditFilter, setAuditFilter] = useState("");
@@ -2698,7 +2814,7 @@ export default function InvoiceDetail() {
           onClose={() => setShowAIDrawer(false)}
           processingMode={processingMode}
           documentNumber={invoice.invoiceNumber}
-          onExceptionClick={(exceptionType) => { setShowAIDrawer(false); handleDocumentExceptionFocus(exceptionType); }}
+          onExceptionClick={(ex) => { setShowAIDrawer(false); handleDocumentExceptionFocus(ex); }}
           onViewReasoning={() => { setActiveTab("audit"); setShowAIDrawer(false); }}
           onNavigateToTab={(tab) => { setActiveTab(tab); setShowAIDrawer(false); }}
           comments={comments}
@@ -3592,7 +3708,7 @@ function DocumentSidebarSections({
   documentNumber: string;
   processingMode: string;
   onViewReasoning: () => void;
-  onExceptionClick?: (exceptionType: string) => void;
+  onExceptionClick?: (ex: DocumentExceptionItem) => void;
 }) {
   const [expandedSection, setExpandedSection] = useState<"exceptions" | "rules">("exceptions");
   const activeExceptions = getActiveDocumentExceptions(documentNumber);
@@ -3633,7 +3749,7 @@ function DocumentSidebarSections({
               return (
                 <div
                   key={`${ex.exceptionType}-${exIndex}`}
-                  onClick={() => onExceptionClick?.(ex.exceptionType)}
+                  onClick={() => onExceptionClick?.(ex)}
                   role={clickable ? "button" : undefined}
                   className={`rounded-md border bg-muted/20 p-2.5 space-y-1.5 ${clickable ? "cursor-pointer hover-elevate" : ""}`}
                   data-testid={`card-active-exception-${ex.exceptionType.replace(/\s+/g, "-").toLowerCase()}`}
@@ -4229,7 +4345,7 @@ function InvoiceContent({
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Tax</p>
                   <p className="text-2xl font-semibold mt-1" data-testid="text-tax-amount">{formatCurrency(invoice.taxAmount, invoice.currency)}</p>
                 </div>
-                <div className={`p-4 text-center ${invoice.status === "Exception" ? "bg-[#FA1468]/5" : invoice.status === "Approved" ? "bg-green-50 dark:bg-green-950/20" : "bg-primary/5"}`}>
+                <div className={`p-4 text-center ${invoice.status === "Exception" ? "bg-[#FA1468]/5" : invoice.status === "Approved" ? "bg-green-50 dark:bg-green-950/20" : "bg-primary/5"}`} data-field-key="totalAmount">
                   <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Gross</p>
                   <p className={`text-2xl font-bold mt-1 ${invoice.status === "Exception" ? "text-[#FA1468]" : invoice.status === "Approved" ? "text-green-600" : "text-primary"}`} data-testid="text-gross-amount">{formatCurrency(invoice.totalGrossAmount, invoice.currency)}</p>
                   {invoice.status === "Exception" && (
@@ -4434,16 +4550,16 @@ function InvoiceContent({
                     ) : (
                       <FieldDisplay label="Invoice Type" value={invoice.invoiceType} testId="field-invoice-type" />
                     )}
-                    <FieldDisplay label="Source" value={invoice.source} testId="field-source" />
+                    <FieldDisplay label="Source" value={invoice.source} testId="field-source" fieldKey="source" />
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-invoice-date">
                         <p className="text-xs text-muted-foreground">Document Date</p>
                         <Input type="date" value={editHeaderForm.invoiceDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, invoiceDate: e.target.value }))} data-testid="input-invoice-date" />
                       </div>
                     ) : (
-                      <FieldDisplay label="Document Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                      <FieldDisplay label="Document Date" value={new Date(invoice.invoiceDate).toLocaleDateString()} testId="field-invoice-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="documentDate" />
                     )}
-                    <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                    <FieldDisplay label="Received Date" value={new Date(invoice.receivedDate).toLocaleDateString()} testId="field-received-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="receivedDate" />
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-posting-date">
                         <p className="text-xs text-muted-foreground">Posting Date</p>
@@ -4458,7 +4574,7 @@ function InvoiceContent({
                         <Input type="date" value={editHeaderForm.dueDate ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, dueDate: e.target.value }))} data-testid="input-due-date" />
                       </div>
                     ) : (
-                      <FieldDisplay label="Due Date" value={invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "—"} testId="field-due-date" icon={<Calendar className="h-3.5 w-3.5" />} />
+                      <FieldDisplay label="Due Date" value={invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "—"} testId="field-due-date" icon={<Calendar className="h-3.5 w-3.5" />} fieldKey="dueDate" />
                     )}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-currency">
@@ -4475,7 +4591,7 @@ function InvoiceContent({
                         </Select>
                       </div>
                     ) : (
-                      <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" />
+                      <FieldDisplay label="Currency" value={invoice.currency} testId="field-currency" fieldKey="currency" />
                     )}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-payment-terms">
@@ -4522,7 +4638,7 @@ function InvoiceContent({
                         <Input value={editHeaderForm.poNumber ?? ""} onChange={e => setEditHeaderForm(f => ({ ...f, poNumber: e.target.value }))} placeholder="e.g. PO-2024-1523" data-testid="input-po-number" />
                       </div>
                     ) : (
-                      <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable />
+                      <FieldDisplay label="PO Number" value={invoice.poNumber} testId="field-po-number" icon={<Package className="h-3.5 w-3.5" />} linkable fieldKey="poNumber" />
                     )}
                     {isEditingHeader ? (
                       <div className="space-y-1" data-testid="field-contract">
@@ -4532,16 +4648,16 @@ function InvoiceContent({
                     ) : (
                       <FieldDisplay label="Contract Reference" value={invoice.contractReference || "—"} testId="field-contract" />
                     )}
-                    <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable />
-                    <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" />
+                    <FieldDisplay label="Supplier ID" value={invoice.supplierId} testId="field-supplier-id" copyable fieldKey="supplierNumber" />
+                    <FieldDisplay label="Supplier Name" value={invoice.supplierName} testId="field-supplier-name-detail" fieldKey="supplierName" />
                   </div>
                   <Separator className="my-4" />
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-doc-type" />
+                    <FieldDisplay label="Document Type" value="RE - Invoice" testId="field-doc-type" fieldKey="documentType" />
                     <FieldDisplay label="Company Code" value="1000" testId="field-company-code" icon={<Building2 className="h-3.5 w-3.5" />} />
                     <FieldDisplay label="Entity Name" value="Alevate Corp - US" testId="field-entity-name" />
                     <FieldDisplay label="Internal Reference" value={`INT-${invoice.invoiceNumber.replace("INV-", "")}`} testId="field-internal-ref" copyable />
-                    <FieldDisplay label="Supplier Invoice Num" value={`SI-${invoice.invoiceNumber.split("-").pop()}`} testId="field-supplier-inv-num" />
+                    <FieldDisplay label="Supplier Invoice Num" value={`SI-${invoice.invoiceNumber.split("-").pop()}`} testId="field-supplier-inv-num" fieldKey="documentNumber" />
                   </div>
                 </CardContent>
               </Card>
@@ -4560,7 +4676,7 @@ function InvoiceContent({
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-4">
-                    <div className="space-y-1" data-testid="field-erp-system">
+                    <div className="space-y-1" data-testid="field-erp-system" data-field-key="erpProfile">
                       <p className="text-xs text-muted-foreground">ERP System</p>
                       <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">SAP S/4HANA</Badge>
                     </div>
@@ -4584,7 +4700,7 @@ function InvoiceContent({
             <div className="space-y-4">
               {/* hidden file input for XLSX import */}
               <input ref={importFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={onImportLines} data-testid="input-import-lines" />
-              <Card data-testid="card-line-items" id="section-lines" style={{ scrollMarginTop: "140px" }}>
+              <Card data-testid="card-line-items" id="section-lines" style={{ scrollMarginTop: "140px" }} data-field-key="lineItemsTable">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-4 flex-wrap">
@@ -4916,7 +5032,7 @@ function InvoiceContent({
                     </TableBody>
                   </Table>
                   <div className="flex justify-end p-4 border-t bg-muted/20">
-                    <div className="text-right">
+                    <div className="text-right" data-field-key="taxAmount">
                       <div className="text-sm text-muted-foreground">Total Tax</div>
                       <div className="text-lg font-semibold">{formatCurrency((isEditingTax ? editingTaxLines : invoiceTaxSummary).reduce((sum, t) => sum + (isEditingTax ? t.baseAmount * (t.taxRate / 100) : t.taxAmount), 0))}</div>
                     </div>
@@ -6776,7 +6892,7 @@ function FloatingAIButton({ onClick, processingMode }: { onClick: () => void; pr
 function AISlideOverDrawer({ onClose, processingMode, documentNumber, onExceptionClick, onViewReasoning, onNavigateToTab, comments, attachments, auditTrail, approvalChain }: {
   onClose: () => void; processingMode: string; onViewReasoning: () => void;
   documentNumber: string;
-  onExceptionClick?: (exceptionType: string) => void;
+  onExceptionClick?: (ex: DocumentExceptionItem) => void;
   onNavigateToTab: (tab: string) => void;
   comments: Comment[]; attachments: Attachment[]; auditTrail: AuditEvent[]; approvalChain: ApprovalChain;
 }) {
@@ -7063,8 +7179,8 @@ function ApprovalChainCard({ approvalChain, showAddApproverDialog, setShowAddApp
   );
 }
 
-function FieldDisplay({ label, value, testId, icon, copyable, linkable }: { label: string; value: string; testId: string; icon?: React.ReactNode; copyable?: boolean; linkable?: boolean; }) {
-  return (<div className="space-y-1" data-testid={testId}><p className="text-xs text-muted-foreground">{label}</p><div className="flex items-center gap-1.5">{icon && <span className="text-muted-foreground">{icon}</span>}<span className={`text-sm ${linkable ? 'text-primary hover:underline cursor-pointer' : ''}`}>{value}</span>{copyable && <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(value)}><Copy className="h-3 w-3" /></Button>}{linkable && <ExternalLink className="h-3 w-3 text-muted-foreground" />}</div></div>);
+function FieldDisplay({ label, value, testId, icon, copyable, linkable, fieldKey }: { label: string; value: string; testId: string; icon?: React.ReactNode; copyable?: boolean; linkable?: boolean; fieldKey?: string; }) {
+  return (<div className="space-y-1" data-testid={testId} data-field-key={fieldKey}><p className="text-xs text-muted-foreground">{label}</p><div className="flex items-center gap-1.5">{icon && <span className="text-muted-foreground">{icon}</span>}<span className={`text-sm ${linkable ? 'text-primary hover:underline cursor-pointer' : ''}`}>{value}</span>{copyable && <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => navigator.clipboard.writeText(value)}><Copy className="h-3 w-3" /></Button>}{linkable && <ExternalLink className="h-3 w-3 text-muted-foreground" />}</div></div>);
 }
 
 function RiskBar({ label, score, status }: { label: string; score: number; status: string }) {

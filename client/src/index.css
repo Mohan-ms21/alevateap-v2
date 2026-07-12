@@ -421,4 +421,12 @@
   .thin-scrollbar:hover {
     scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
   }
+
+  .exception-field-highlight {
+    outline: 2px solid hsl(38 92% 50%);
+    outline-offset: 2px;
+    background-color: hsl(38 92% 50% / 0.12);
+    border-radius: 6px;
+    transition: background-color 0.4s ease, outline-color 0.4s ease;
+  }
 }

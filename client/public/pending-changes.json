@@ -79,6 +79,10 @@
     {
       "id": 20,
       "text": "AP 2.0 Data Quality exception model: priority bands introduced (1000-4999 blocking/hold, 5000-9999 review, 50-point steps, never shown in UI); Block Document Processing options now carry priorities 1000-1350 with descriptions; Flag for Review catalogue replaced with 20 reasons at 5000-5950 (removed Bank Account Data Issue, Invalid/Missing Tax ID, Project Code Mismatch, Invalid Document Format; added Missing Required Field, Invalid Field Format, Field Value Mismatch); Auto-Detect now maps field + comparator exactly per the AP 2.0 table (Is Empty to Missing Required Field, regex checks to Invalid Field Format, Is Not Empty/Contains to Field Value Mismatch, PO Number Is Empty to Missing PO Reference); open exceptions now show muted supporting condition text (e.g. Project Code Is Empty) in the document sidebar, Exception Ownership table, and Resolution Center; sample INV-2024-0918 updated from Data Quality Review to Missing Required Field via rule Validate Project Code"
+    },
+    {
+      "id": 21,
+      "text": "Exception click-to-focus on document detail: clicking an Active exceptions card now switches to the tab containing the field that triggered the exception (per its supporting IF condition), scrolls it into view, and applies a temporary ~2.5s amber highlight; fields carry stable data-field-key attributes (poNumber, supplierTaxId, documentNumber, documentDate, dueDate, receivedDate, totalAmount, taxAmount, currency, supplierName, supplierNumber, source, documentType, erpProfile, lineItemsTable); if the exact field is missing the closest section card is highlighted instead, and exceptions without a mappable condition fall back to the Exception Ownership row jump; remaining sample exceptions (Missing GR, Quantity Variance, Missing Cost Center, Tax Variance on INV-789) now show supporting condition text"
     }
   ]
 }
