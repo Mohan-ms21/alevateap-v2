@@ -113,6 +113,7 @@ export interface Exception {
   invoice: string;
   vendor: string;
   type: StatusContext;
+  supportingConditionText?: string;
   status: InvoiceStatus;
   assignedTo: string | null;
   daysOpen: number;
@@ -758,13 +759,20 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, cur
         cell: ({ row }) => {
           const exception = row.original;
           return (
-            <StatusBadge 
-              status={exception.status} 
-              context={exception.type}
-              showContext={true}
-              showSubStatusOnly={true}
-              size="sm"
-            />
+            <div className="space-y-0.5">
+              <StatusBadge 
+                status={exception.status} 
+                context={exception.type}
+                showContext={true}
+                showSubStatusOnly={true}
+                size="sm"
+              />
+              {exception.supportingConditionText && (
+                <p className="text-xs text-muted-foreground" data-testid={`text-condition-${exception.id}`}>
+                  {exception.supportingConditionText}
+                </p>
+              )}
+            </div>
           );
         },
       },

@@ -27,6 +27,9 @@ export type StatusContext =
   | 'Missing Mandatory Data'
   | 'Low Confidence Prediction'
   | 'Data Quality Review'
+  | 'Missing Required Field'
+  | 'Invalid Field Format'
+  | 'Field Value Mismatch'
   | 'Business Rules'
   | 'AI Coding'
   | 'AI Agent Active'
@@ -92,6 +95,9 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Missing Mandatory Data',
     'Low Confidence Prediction',
     'Data Quality Review',
+    'Missing Required Field',
+    'Invalid Field Format',
+    'Field Value Mismatch',
   ],
   'Processing': ['Business Rules', 'AI Coding', 'AI Agent Active'],
   'Exception': [

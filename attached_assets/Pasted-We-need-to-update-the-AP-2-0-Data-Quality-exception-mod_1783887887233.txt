@@ -1,0 +1,626 @@
+We need to update the AP 2.0 Data Quality exception model, exception catalogue, Auto-Detect mapping, and exception display behavior.
+
+Important:
+Do not redesign the document detail page layout.
+Do not make broad visual changes to the existing Active exceptions sidebar, Exception Ownership table, Rules Applied section, or document header.
+Only update the exception data model, exception dropdown values, Auto-Detect behavior, and how exception condition details are displayed.
+
+Context
+
+In Data Quality Rules, when a rule triggers Block Document Processing or Flag for Review, the system assigns one main exception to the document.
+
+The assigned exception is the main user-facing value.
+
+Examples:
+- Missing Required Field
+- Invalid Field Format
+- Supplier Blocked
+- Calculation / Amount Error
+- Data Quality Review
+
+In addition to the assigned exception, show the IF condition details as a secondary line wherever the exception is displayed.
+
+Do not label this line as "Reason".
+Do not label this line as "Reason metadata".
+Do not introduce any new visible UI label for this line.
+
+It should simply appear as supporting text below or near the exception name.
+
+Example display:
+
+Missing Required Field
+Project Code Is Empty
+
+Another example:
+
+Invalid Field Format
+Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+
+Another example with multiple values:
+
+Document Context Mismatch
+Supplier Country Is One Of DE, FR, ES
+
+Exception priority model
+
+Use the following priority bands:
+
+0-999 = Reserved for future higher priority use cases, not to be used in V1
+
+1000-4999 = Blocking / hold exceptions
+
+5000-9999 = Review exceptions
+
+10000 and above = Non-blocking informational exceptions, if needed in future
+
+Rules:
+- Lower priority number means higher priority.
+- Do not show priority numbers anywhere in the UI.
+- Block Document Processing dropdown must show only exceptions with priority 1000-4999.
+- Flag for Review Custom Override dropdown must show only exceptions with priority 5000-9999.
+- Dropdowns must be ordered by priority ascending.
+- Use 50-point intervals for V1 exceptions.
+
+Update Block Document Processing exception list
+
+Replace the existing Block Document Processing / hold exception values with the following list:
+
+| Priority | Exception |
+|---:|---|
+| 1000 | Compliance Hold |
+| 1050 | Legal Hold |
+| 1100 | AP Processing Hold |
+| 1150 | Supplier Investigation |
+| 1200 | Disputed |
+| 1250 | Variance Hold |
+| 1300 | Quality Hold |
+| 1350 | Internal Inquiry |
+
+Definitions / descriptions to use internally or in tooltip/helper text if needed:
+
+Compliance Hold:
+Document held for compliance review.
+
+Legal Hold:
+Document held due to legal instruction or legal risk.
+
+AP Processing Hold:
+Document held by AP from further processing. This is an AP 2.0 processing hold only and must not update ERP payment block or supplier payment block fields.
+
+Supplier Investigation:
+Document held while supplier details are investigated.
+
+Disputed:
+Document held due to a business dispute.
+
+Variance Hold:
+Document held due to financial or matching variance.
+
+Quality Hold:
+Document held due to goods or service quality concern.
+
+Internal Inquiry:
+Document held for internal clarification.
+
+Rename / replace existing values if present:
+- Replace AP Payment Hold with AP Processing Hold.
+- Replace Vendor Investigation with Supplier Investigation.
+- Replace Block Invoice Processing with Block Document Processing wherever this is user-facing.
+
+Update Flag for Review exception list
+
+Replace the existing Flag for Review exception catalogue with this list:
+
+| Priority | Exception |
+|---:|---|
+| 5000 | Supplier Blocked |
+| 5050 | Supplier Not Found |
+| 5100 | Supplier Bank Details Changed |
+| 5150 | Suspected Duplicate |
+| 5200 | Closed / Invalid PO |
+| 5250 | Missing PO Reference |
+| 5300 | Missing Goods Receipt |
+| 5350 | Inactive GL Account |
+| 5400 | Currency Mismatch |
+| 5450 | Calculation / Amount Error |
+| 5500 | Missing Required Field |
+| 5550 | Invalid Field Format |
+| 5600 | Field Value Mismatch |
+| 5650 | Supplier Identification Issue |
+| 5700 | Document Context Mismatch |
+| 5750 | Date Out of Range |
+| 5800 | Line Item Structure Issue |
+| 5850 | UOM Mismatch |
+| 5900 | Payment Terms Issue |
+| 5950 | Data Quality Review |
+
+Definitions / descriptions to use internally or in tooltip/helper text if needed:
+
+Supplier Blocked:
+Supplier is blocked or marked for deletion.
+
+Supplier Not Found:
+Supplier could not be identified.
+
+Supplier Bank Details Changed:
+Supplier bank data changed recently.
+
+Suspected Duplicate:
+Possible duplicate document.
+
+Closed / Invalid PO:
+Referenced PO is invalid or closed.
+
+Missing PO Reference:
+PO reference is missing.
+
+Missing Goods Receipt:
+Goods receipt or service entry is missing.
+
+Inactive GL Account:
+Accounting object is inactive or invalid.
+
+Currency Mismatch:
+Currency is missing, invalid, or inconsistent.
+
+Calculation / Amount Error:
+Amounts do not balance or appear invalid.
+
+Missing Required Field:
+A required document field is missing.
+
+Invalid Field Format:
+A field value does not match the expected format or pattern.
+
+Field Value Mismatch:
+A field value does not match the expected business rule or configured value.
+
+Supplier Identification Issue:
+Supplier name, number, or identity data does not align with expected supplier data.
+
+Document Context Mismatch:
+Document context does not match expected source, ERP profile, document type, country, or line type rule.
+
+Date Out of Range:
+Date value is too old, in the future, or inconsistent with another date.
+
+Line Item Structure Issue:
+Line count or line structure needs review.
+
+UOM Mismatch:
+Unit of measure does not match expected PO line UOM.
+
+Payment Terms Issue:
+Payment terms are missing, invalid, or inconsistent.
+
+Data Quality Review:
+General data quality review required.
+
+Do not create separate V1 exceptions such as:
+- Missing Project Code
+- Invalid Project Code
+- Missing Document Number
+- Invalid Document Number
+- Missing Delivery Note
+- Invalid Delivery Note
+- Missing Bank Account
+- Invalid Bank Account
+- Missing Tax ID
+- Invalid Tax ID
+
+These must be represented using:
+- Missing Required Field
+- Invalid Field Format
+- Field Value Mismatch
+- Data Quality Review
+
+The specific field must be shown using the supporting condition text line.
+
+Flag for Review assignment modes
+
+Flag for Review supports:
+1. Auto-Detect
+2. Custom Override
+
+Auto-Detect:
+- Available only when the rule has exactly one IF condition.
+- The system derives the assigned exception using the Auto-Detect mapping table below.
+
+Custom Override:
+- User manually selects one exception from the Flag for Review exception catalogue.
+- The selected exception is assigned when the rule triggers.
+- Do not remap or override the selected exception using the IF condition.
+
+Multiple IF conditions:
+- If the rule has more than one IF condition or condition group, disable Auto-Detect.
+- User must use Custom Override.
+- Show helper text:
+  "Auto-Detect is available only when the rule has exactly one IF condition. Use Custom Override for rules with multiple conditions."
+
+Reason/supporting condition display format
+
+Wherever an open exception is displayed, show the assigned exception and then show the triggered condition text as a secondary line.
+
+Do not use label text such as "Reason:" or "Reason metadata:".
+
+Format:
+
+<IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+Examples:
+Project Code Is Empty
+
+Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+
+Supplier Country Is One Of DE, FR, ES
+
+Total Amount Exceeds % of Net Amount 20
+
+If there is no configured value, omit the value.
+
+If there are multiple configured values, show them comma-separated.
+
+If multiple IF conditions triggered, show multiple supporting lines or one semicolon-separated line. Prefer stacked lines where space allows.
+
+Example with multiple conditions:
+Missing Required Field
+Project Code Is Empty
+Delivery Note Is Empty
+
+For compact cards, use semicolon-separated text if needed:
+Project Code Is Empty; Delivery Note Is Empty
+
+Where to display this supporting condition text
+
+Update all exception display areas, including at least:
+
+1. Active exceptions sidebar on document detail page
+2. Exception Ownership table on document summary tab
+3. Any active/open exception list in Resolution Center
+4. Any exception detail drawer/modal/card
+5. Document Timeline / Full Audit entry where exception assignment is shown
+
+Current document detail example:
+The Active exceptions sidebar currently shows cards like:
+Missing GR
+Owner: John Marsh · Buyer
+Due: Today
+Blocks: Quantity Variance
+
+After this change, if the assigned exception is Missing Required Field, show:
+Missing Required Field
+Project Code Is Empty
+Owner: John Marsh · Buyer
+Due: Today
+
+Do not add "Reason:" before Project Code Is Empty.
+
+In the Exception Ownership table, the Exception column should show:
+Missing Required Field
+Project Code Is Empty
+
+Use smaller/muted secondary text for the supporting condition line.
+
+Auto-Detect mapping table
+
+Implement the following mapping exactly.
+
+Date fields:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Document Date | Is Older Than (Days) | Date Out of Range |
+| Document Date | Is in Future | Date Out of Range |
+| Document Date | Is Before (Field) | Date Out of Range |
+| Document Date | Is After (Field) | Date Out of Range |
+| Due Date | Is Older Than (Days) | Date Out of Range |
+| Due Date | Is in Future | Date Out of Range |
+| Due Date | Is Before (Field) | Date Out of Range |
+| Due Date | Is After (Field) | Date Out of Range |
+| Received Date | Is Older Than (Days) | Date Out of Range |
+| Received Date | Is in Future | Date Out of Range |
+| Received Date | Is Before (Field) | Date Out of Range |
+| Received Date | Is After (Field) | Date Out of Range |
+
+Format and ID fields:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| PO Number | Is Empty | Missing PO Reference |
+| PO Number | Is Not Empty | Field Value Mismatch |
+| PO Number | Matches Regex Pattern | Invalid Field Format |
+| PO Number | Does Not Match Regex Pattern | Invalid Field Format |
+| PO Number | Contains | Field Value Mismatch |
+| PO Number | Does Not Contain | Field Value Mismatch |
+| Supplier Tax ID | Is Empty | Missing Required Field |
+| Supplier Tax ID | Is Not Empty | Field Value Mismatch |
+| Supplier Tax ID | Matches Regex Pattern | Invalid Field Format |
+| Supplier Tax ID | Does Not Match Regex Pattern | Invalid Field Format |
+| Supplier Tax ID | Contains | Field Value Mismatch |
+| Supplier Tax ID | Does Not Contain | Field Value Mismatch |
+| Document Number | Is Empty | Missing Required Field |
+| Document Number | Is Not Empty | Field Value Mismatch |
+| Document Number | Matches Regex Pattern | Invalid Field Format |
+| Document Number | Does Not Match Regex Pattern | Invalid Field Format |
+| Document Number | Contains | Field Value Mismatch |
+| Document Number | Does Not Contain | Field Value Mismatch |
+| Project Code | Is Empty | Missing Required Field |
+| Project Code | Is Not Empty | Field Value Mismatch |
+| Project Code | Matches Regex Pattern | Invalid Field Format |
+| Project Code | Does Not Match Regex Pattern | Invalid Field Format |
+| Project Code | Contains | Field Value Mismatch |
+| Project Code | Does Not Contain | Field Value Mismatch |
+| Delivery Note | Is Empty | Missing Required Field |
+| Delivery Note | Is Not Empty | Field Value Mismatch |
+| Delivery Note | Matches Regex Pattern | Invalid Field Format |
+| Delivery Note | Does Not Match Regex Pattern | Invalid Field Format |
+| Delivery Note | Contains | Field Value Mismatch |
+| Delivery Note | Does Not Contain | Field Value Mismatch |
+| IBAN | Is Empty | Missing Required Field |
+| IBAN | Is Not Empty | Field Value Mismatch |
+| IBAN | Matches Regex Pattern | Invalid Field Format |
+| IBAN | Does Not Match Regex Pattern | Invalid Field Format |
+| IBAN | Contains | Field Value Mismatch |
+| IBAN | Does Not Contain | Field Value Mismatch |
+
+Financial fields:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Total Amount | Does Not Equal Sum of Lines | Calculation / Amount Error |
+| Total Amount | Exceeds % of Net Amount | Calculation / Amount Error |
+| Total Amount | Is Negative | Calculation / Amount Error |
+| Tax Amount | Does Not Equal Sum of Lines | Calculation / Amount Error |
+| Tax Amount | Exceeds % of Net Amount | Calculation / Amount Error |
+| Tax Amount | Is Negative | Calculation / Amount Error |
+| Line Item Count | Greater Than | Line Item Structure Issue |
+| Line Item Count | Less Than | Line Item Structure Issue |
+| Line Item Count | Equals | Line Item Structure Issue |
+| Line Item Count | Is Zero | Line Item Structure Issue |
+| Line Item Count | Greater Than PO Line Items | Line Item Structure Issue |
+| Line Item Count | Less Than PO Line Items | Line Item Structure Issue |
+| Line Item Count | Does Not Match PO Line Items | Line Item Structure Issue |
+| Zero Value Document | System-detected | Calculation / Amount Error |
+
+Context fields:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Supplier Country | Equals | Document Context Mismatch |
+| Supplier Country | Does Not Equal | Document Context Mismatch |
+| Supplier Country | Is One Of | Document Context Mismatch |
+| Supplier Country | Is None Of | Document Context Mismatch |
+| Ship-To Country | Equals | Document Context Mismatch |
+| Ship-To Country | Does Not Equal | Document Context Mismatch |
+| Ship-To Country | Is One Of | Document Context Mismatch |
+| Ship-To Country | Is None Of | Document Context Mismatch |
+| ERP System / ERP Profile | Equals | Document Context Mismatch |
+| ERP System / ERP Profile | Does Not Equal | Document Context Mismatch |
+| Source | Equals | Document Context Mismatch |
+| Source | Does Not Equal | Document Context Mismatch |
+| Source | Is Empty | Missing Required Field |
+| Source | Is Not Empty | Document Context Mismatch |
+| Document Type | Equals | Document Context Mismatch |
+| Document Type | Does Not Equal | Document Context Mismatch |
+| Document Type | Is One Of | Document Context Mismatch |
+| Document Type | Is None Of | Document Context Mismatch |
+| Line Type | Equals | Document Context Mismatch |
+| Line Type | Does Not Equal | Document Context Mismatch |
+| Line Type | Is One Of | Document Context Mismatch |
+| Line Type | Is None Of | Document Context Mismatch |
+
+Supplier identification fields:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Supplier Name | Equals | Supplier Identification Issue |
+| Supplier Name | Does Not Equal | Supplier Identification Issue |
+| Supplier Name | Contains | Supplier Identification Issue |
+| Supplier Name | Does Not Contain | Supplier Identification Issue |
+| Supplier Name | Is One Of | Supplier Identification Issue |
+| Supplier Name | Is None Of | Supplier Identification Issue |
+| Supplier Number | Equals | Supplier Identification Issue |
+| Supplier Number | Does Not Equal | Supplier Identification Issue |
+| Supplier Number | Contains | Supplier Identification Issue |
+| Supplier Number | Does Not Contain | Supplier Identification Issue |
+| Supplier Number | Is One Of | Supplier Identification Issue |
+| Supplier Number | Is None Of | Supplier Identification Issue |
+
+PO and reference checks:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Missing Header PO Number | System-detected | Missing PO Reference |
+| PO Invalid / Closed | System-detected | Closed / Invalid PO |
+
+Supplier compliance checks:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Supplier Age | Less Than | Supplier Identification Issue |
+| Supplier Age | Less Than or Equal | Supplier Identification Issue |
+| Supplier Age | Greater Than | Supplier Identification Issue |
+| Supplier Age | Equals | Supplier Identification Issue |
+| Supplier Not Found | System-detected | Supplier Not Found |
+| Supplier Blocked | Is Any Of | Supplier Blocked |
+| Supplier Blocked | Is None Of | Field Value Mismatch |
+| Bank Details Changed | Within configured days | Supplier Bank Details Changed |
+| Suspected Duplicate | System-detected | Suspected Duplicate |
+| UOM Mismatch | System-detected | UOM Mismatch |
+| Currency Mismatch | System-detected | Currency Mismatch |
+
+Future or condition-dependent mappings:
+
+| IF condition | Comparator | Assigned exception |
+|---|---|---|
+| Missing Goods Receipt / Missing Service Entry | System-detected | Missing Goods Receipt |
+| GL Account | Is Empty | Missing Required Field |
+| GL Account | Inactive / Invalid | Inactive GL Account |
+| Payment Terms | Is Empty | Payment Terms Issue |
+| Payment Terms | Invalid / Mismatch | Payment Terms Issue |
+| Contract Expired | Any | Out of scope for V1 |
+
+Reason/supporting condition generation
+
+For each triggered IF condition, generate display text using:
+
+<IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+Examples:
+- Project Code Is Empty
+- Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+- Supplier Country Is One Of DE, FR, ES
+- Total Amount Exceeds % of Net Amount 20
+- Supplier Blocked Is Any Of Payment Block, Posting Block
+- Bank Details Changed Within configured days 30
+
+For Match all:
+- The rule triggers only when all configured IF conditions evaluate to true.
+- Show all true IF conditions as supporting condition text.
+
+For Match any:
+- The rule triggers when at least one IF condition evaluates to true.
+- Show only the IF conditions that evaluated to true.
+- Do not show false conditions.
+- Do not show skipped or not evaluated conditions.
+
+Not Evaluated handling:
+- If a condition cannot be evaluated due to missing source/master data, mark it as Not Evaluated internally.
+- Not Evaluated must not be treated as true.
+- Not Evaluated conditions must not be displayed as supporting condition text.
+
+Runtime behavior
+
+When a rule triggers:
+1. Evaluate the IF condition logic.
+2. Determine the assigned exception.
+3. For Block Document Processing, use the selected blocking exception.
+4. For Flag for Review with Auto-Detect, use the mapping table.
+5. For Flag for Review with Custom Override, use the selected review exception.
+6. Generate supporting condition text from the triggered IF condition(s).
+7. Create/update the open document exception with:
+   - assignedExceptionCode
+   - assignedExceptionLabel
+   - supportingConditionText or reasonMetadata
+   - ruleId
+   - ruleName
+   - actionType
+   - status Open
+   - owner/assignee if applicable
+8. Show the assigned exception and supporting condition text wherever open exceptions are displayed.
+
+Data model guidance
+
+Use any existing model if already present, but make sure it can store the supporting condition text.
+
+Example:
+
+{
+  "documentId": "DOC-123",
+  "ruleId": "RULE-456",
+  "ruleName": "Missing project code check",
+  "actionType": "FLAG_FOR_REVIEW",
+  "exceptionAssignmentMode": "AUTO_DETECT",
+  "assignedExceptionCode": "MISSING_REQUIRED_FIELD",
+  "assignedExceptionLabel": "Missing Required Field",
+  "supportingConditions": [
+    {
+      "conditionLabel": "Project Code",
+      "comparatorLabel": "Is Empty",
+      "configuredValues": [],
+      "displayText": "Project Code Is Empty"
+    }
+  ],
+  "status": "OPEN"
+}
+
+For multiple conditions:
+
+{
+  "assignedExceptionCode": "MISSING_REQUIRED_FIELD",
+  "assignedExceptionLabel": "Missing Required Field",
+  "supportingConditions": [
+    {
+      "conditionLabel": "Project Code",
+      "comparatorLabel": "Is Empty",
+      "displayText": "Project Code Is Empty"
+    },
+    {
+      "conditionLabel": "Delivery Note",
+      "comparatorLabel": "Is Empty",
+      "displayText": "Delivery Note Is Empty"
+    }
+  ]
+}
+
+Audit behavior
+
+Audit entries should mention the assigned exception and the supporting condition text.
+
+Example:
+Business Rule "Missing project code check" triggered Flag for Review. Exception "Missing Required Field" was assigned using Auto-Detect. Project Code Is Empty.
+
+Example:
+Business Rule "Project and delivery note validation" triggered Flag for Review. Exception "Missing Required Field" was assigned using Custom Override. Project Code Is Empty; Delivery Note Is Empty.
+
+Do not use UI labels like "Reason:" in the Active exceptions cards or Exception Ownership table.
+
+Sample data updates
+
+Update existing sample exceptions if needed so that the document detail page demonstrates the new model.
+
+Example sample exception cards:
+
+Missing Required Field
+Project Code Is Empty
+Owner: Robert Kim · AP Clerk
+Due: 2 days
+
+Calculation / Amount Error
+Total Amount Does Not Equal Sum of Lines
+Owner: Lisa Park · Tax Specialist
+Due: 2 days
+
+Missing PO Reference
+PO Number Is Empty
+Owner: John Marsh · Buyer
+Due: Today
+
+Invalid Field Format
+Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+Owner: Emily Rodriguez · AP Specialist
+Due: 2 days
+
+Keep the current sidebar/card/table style. Only add the secondary supporting condition text below the exception name.
+
+Do not change:
+- Overall document detail layout
+- Existing tab structure
+- View source document button
+- Analyze button
+- Export button
+- Rules Applied collapse/expand behavior
+- Exception ownership layout, except adding the supporting condition text line
+- Active exceptions sidebar layout, except adding the supporting condition text line
+- Existing audit entries already present in sample invoices, unless the current mock data needs new sample entries for the new exceptions
+
+Validation checklist
+
+After implementation:
+1. Block Document Processing dropdown shows only priority 1000-4999 exceptions.
+2. Flag for Review Custom Override dropdown shows only priority 5000-9999 exceptions.
+3. Priority is not shown in the UI.
+4. Dropdowns are ordered by priority.
+5. Auto-Detect is available only when exactly one IF condition exists.
+6. Auto-Detect is disabled when multiple IF conditions exist.
+7. Custom Override uses the selected exception and does not remap it.
+8. Missing Project Code with Auto-Detect assigns Missing Required Field.
+9. Supplier Tax ID regex failure with Auto-Detect assigns Invalid Field Format.
+10. PO Number Is Empty with Auto-Detect assigns Missing PO Reference.
+11. Currency Mismatch assigns Currency Mismatch.
+12. Total Amount Does Not Equal Sum of Lines assigns Calculation / Amount Error.
+13. Active exceptions sidebar shows assigned exception plus supporting condition text without a "Reason" label.
+14. Exception Ownership table shows assigned exception plus supporting condition text without a "Reason" label.
+15. Resolution Center exception list/detail shows assigned exception plus supporting condition text without a "Reason" label.
+16. Match any shows only true triggered conditions in the supporting condition text.
+17. Not Evaluated conditions are not displayed as supporting condition text.

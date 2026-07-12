@@ -467,103 +467,129 @@ interface Action {
   exceptionPriority?: number;
 }
 
-// Block Reason options for "Block Invoice Processing" action
+// Block Document Processing exception options.
+// Priority bands: 0-999 reserved (not used in V1), 1000-4999 blocking/hold exceptions,
+// 5000-9999 review exceptions, 10000+ informational (future). Lower number = higher
+// priority; 50-point intervals for V1. Priorities are never shown in the UI and the
+// dropdown is ordered by priority ascending.
 const blockReasonOptions = [
-  { value: "compliance_hold", label: "Compliance Hold" },
-  { value: "legal_hold", label: "Legal Hold" },
-  { value: "payment_block", label: "AP Processing Hold" },
-  { value: "vendor_investigation", label: "Supplier Investigation" },
-  { value: "disputed", label: "Disputed" },
-  { value: "variance_hold", label: "Variance Hold" },
-  { value: "quality_hold", label: "Quality Hold" },
-  { value: "internal_inquiry", label: "Internal Inquiry" },
+  { value: "compliance_hold", label: "Compliance Hold", priority: 1000, description: "Document held for compliance review." },
+  { value: "legal_hold", label: "Legal Hold", priority: 1050, description: "Document held due to legal instruction or legal risk." },
+  { value: "payment_block", label: "AP Processing Hold", priority: 1100, description: "Document held by AP from further processing. AP 2.0 processing hold only; must not update ERP payment block or supplier payment block fields." },
+  { value: "vendor_investigation", label: "Supplier Investigation", priority: 1150, description: "Document held while supplier details are investigated." },
+  { value: "disputed", label: "Disputed", priority: 1200, description: "Document held due to a business dispute." },
+  { value: "variance_hold", label: "Variance Hold", priority: 1250, description: "Document held due to financial or matching variance." },
+  { value: "quality_hold", label: "Quality Hold", priority: 1300, description: "Document held due to goods or service quality concern." },
+  { value: "internal_inquiry", label: "Internal Inquiry", priority: 1350, description: "Document held for internal clarification." },
 ];
 
 // Flag for Review exception catalogue (Data Quality rules).
-// Priority band 1000-1999: lower number = higher priority. Priorities are stored
-// on the rule action config for later document processing but never shown in the UI.
+// Priority band 5000-9999 (review exceptions): lower number = higher priority;
+// 50-point intervals for V1. Priorities are stored on the rule action config but
+// never shown in the UI; the dropdown is ordered by priority ascending.
+// Field-specific issues (e.g. missing/invalid Project Code, Document Number,
+// Delivery Note, IBAN, Tax ID) are represented by Missing Required Field,
+// Invalid Field Format, Field Value Mismatch, or Data Quality Review, with the
+// specific field shown via supporting condition text.
 const flagReviewExceptionCatalog = [
-  { value: "supplier_blocked", label: "Supplier Blocked", priority: 1000, description: "Supplier is blocked or marked for deletion." },
-  { value: "supplier_not_found", label: "Supplier Not Found", priority: 1050, description: "Supplier could not be identified." },
-  { value: "supplier_bank_details_changed", label: "Supplier Bank Details Changed", priority: 1100, description: "Supplier bank data changed recently." },
-  { value: "bank_account_data_issue", label: "Bank Account Data Issue", priority: 1150, description: "Bank account data is missing or invalid." },
-  { value: "suspected_duplicate", label: "Suspected Duplicate", priority: 1200, description: "Possible duplicate document." },
-  { value: "closed_po", label: "Closed / Invalid PO", priority: 1250, description: "Referenced PO is invalid or closed." },
-  { value: "missing_po_reference", label: "Missing PO Reference", priority: 1300, description: "PO reference is missing." },
-  { value: "missing_grn", label: "Missing Goods Receipt", priority: 1350, description: "Goods receipt or service entry is missing." },
-  { value: "invalid_gl_account", label: "Inactive GL Account", priority: 1400, description: "Accounting object is inactive or invalid." },
-  { value: "currency_mismatch", label: "Currency Mismatch", priority: 1450, description: "Currency is missing, invalid, or inconsistent." },
-  { value: "calculation_error", label: "Calculation / Amount Error", priority: 1500, description: "Amounts do not balance or appear invalid." },
-  { value: "invalid_tax_id", label: "Invalid / Missing Tax ID", priority: 1550, description: "Supplier tax identifier is missing or invalid." },
-  { value: "supplier_identification_issue", label: "Supplier Identification Issue", priority: 1600, description: "Supplier value does not align with master data." },
-  { value: "document_context_mismatch", label: "Document Context Mismatch", priority: 1650, description: "Document context is inconsistent." },
-  // In SAP-based contexts, Project Code represents the WBS ID / WBS Element ID. This exception
-  // covers text/format rule mismatches only — it does not validate against WBS master data.
-  { value: "project_code_mismatch", label: "Project Code Mismatch", priority: 1675, description: "Project code does not match the expected rule." },
-  // Internal key kept as invalid_invoice_format for backwards compatibility; display label uses Document terminology.
-  { value: "invalid_invoice_format", label: "Invalid Document Format", priority: 1700, description: "Document identifier or reference format is invalid." },
-  { value: "date_error", label: "Date Out of Range", priority: 1750, description: "Date value is outside expected range." },
-  { value: "line_item_structure_issue", label: "Line Item Structure Issue", priority: 1800, description: "Line count or line structure needs review." },
-  { value: "uom_mismatch", label: "UOM Mismatch", priority: 1850, description: "Unit of measure does not match PO." },
-  { value: "payment_terms_issue", label: "Payment Terms Issue", priority: 1900, description: "Payment terms need review." },
-  { value: "data_quality_review", label: "Data Quality Review", priority: 1950, description: "General data quality review required." },
+  { value: "supplier_blocked", label: "Supplier Blocked", priority: 5000, description: "Supplier is blocked or marked for deletion." },
+  { value: "supplier_not_found", label: "Supplier Not Found", priority: 5050, description: "Supplier could not be identified." },
+  { value: "supplier_bank_details_changed", label: "Supplier Bank Details Changed", priority: 5100, description: "Supplier bank data changed recently." },
+  { value: "suspected_duplicate", label: "Suspected Duplicate", priority: 5150, description: "Possible duplicate document." },
+  { value: "closed_po", label: "Closed / Invalid PO", priority: 5200, description: "Referenced PO is invalid or closed." },
+  { value: "missing_po_reference", label: "Missing PO Reference", priority: 5250, description: "PO reference is missing." },
+  { value: "missing_grn", label: "Missing Goods Receipt", priority: 5300, description: "Goods receipt or service entry is missing." },
+  { value: "invalid_gl_account", label: "Inactive GL Account", priority: 5350, description: "Accounting object is inactive or invalid." },
+  { value: "currency_mismatch", label: "Currency Mismatch", priority: 5400, description: "Currency is missing, invalid, or inconsistent." },
+  { value: "calculation_error", label: "Calculation / Amount Error", priority: 5450, description: "Amounts do not balance or appear invalid." },
+  { value: "missing_required_field", label: "Missing Required Field", priority: 5500, description: "A required document field is missing." },
+  { value: "invalid_field_format", label: "Invalid Field Format", priority: 5550, description: "A field value does not match the expected format or pattern." },
+  { value: "field_value_mismatch", label: "Field Value Mismatch", priority: 5600, description: "A field value does not match the expected business rule or configured value." },
+  { value: "supplier_identification_issue", label: "Supplier Identification Issue", priority: 5650, description: "Supplier name, number, or identity data does not align with expected supplier data." },
+  { value: "document_context_mismatch", label: "Document Context Mismatch", priority: 5700, description: "Document context does not match expected source, ERP profile, document type, country, or line type rule." },
+  { value: "date_error", label: "Date Out of Range", priority: 5750, description: "Date value is too old, in the future, or inconsistent with another date." },
+  { value: "line_item_structure_issue", label: "Line Item Structure Issue", priority: 5800, description: "Line count or line structure needs review." },
+  { value: "uom_mismatch", label: "UOM Mismatch", priority: 5850, description: "Unit of measure does not match expected PO line UOM." },
+  { value: "payment_terms_issue", label: "Payment Terms Issue", priority: 5900, description: "Payment terms are missing, invalid, or inconsistent." },
+  { value: "data_quality_review", label: "Data Quality Review", priority: 5950, description: "General data quality review required." },
 ];
 
 const getFlagReviewException = (value?: string) =>
   flagReviewExceptionCatalog.find(e => e.value === value);
 
 // Auto-Detect mapping: single IF condition (field + operator) -> exception reason key.
-// Falls back to data_quality_review when no deterministic mapping exists.
+// Implements the AP 2.0 Auto-Detect mapping table exactly. Custom Override selections
+// are never remapped. Falls back to data_quality_review when no deterministic mapping exists.
 const mapConditionToFlagReviewException = (field?: string, operator?: string): string => {
   if (!field) return "data_quality_review";
-  if (field === "po_number") {
-    if (operator === "is_empty") return "missing_po_reference";
-    if (operator === "matches_regex" || operator === "not_matches_regex") return "invalid_invoice_format";
-    return "data_quality_review";
+
+  // Date fields -> Date Out of Range (all comparators)
+  if (["invoice_date", "due_date", "received_date"].includes(field)) {
+    return "date_error";
   }
-  const fieldMap: Record<string, string> = {
-    invoice_date: "date_error",
-    due_date: "date_error",
-    received_date: "date_error",
-    project_code: "project_code_mismatch",
-    supplier_tax_id: "invalid_tax_id",
-    supplier_tax_id_compliance: "invalid_tax_id",
-    invoice_number: "invalid_invoice_format",
-    delivery_note: "invalid_invoice_format",
-    iban: "bank_account_data_issue",
-    bank_details_changed_validation: "supplier_bank_details_changed",
-    total_amount: "calculation_error",
-    tax_amount_ocr: "calculation_error",
-    tax_amount: "calculation_error",
-    net_amount: "calculation_error",
-    gross_amount: "calculation_error",
-    unit_price: "calculation_error",
-    zero_value_invoice_validation: "calculation_error",
-    line_item_count: "line_item_structure_issue",
-    supplier_country: "document_context_mismatch",
-    ship_to_country: "document_context_mismatch",
-    erp_system: "document_context_mismatch",
-    source: "document_context_mismatch",
-    invoice_type: "document_context_mismatch",
-    line_type: "document_context_mismatch",
-    supplier_name: "supplier_identification_issue",
-    supplier_number: "supplier_identification_issue",
-    supplier_age_days: "supplier_identification_issue",
-    missing_po_validation: "missing_po_reference",
-    po_invalid_closed_validation: "closed_po",
-    vendor_not_found_validation: "supplier_not_found",
-    vendor_blocked_validation: "supplier_blocked",
-    supplier_blocked_status: "supplier_blocked",
-    duplicate_invoice_validation: "suspected_duplicate",
-    uom_mismatch_validation: "uom_mismatch",
-    currency_mismatch_validation: "currency_mismatch",
-    invoice_currency_mismatch: "currency_mismatch",
-    exchange_rate: "currency_mismatch",
-    payment_terms_compliance: "payment_terms_issue",
-    gl_account_inactive: "invalid_gl_account",
-    missing_grn_validation: "missing_grn",
-  };
-  return fieldMap[field] ?? "data_quality_review";
+
+  // Format & ID fields: comparator decides the exception.
+  // Is Empty -> Missing Required Field (PO Number -> Missing PO Reference);
+  // regex comparators -> Invalid Field Format;
+  // Is Not Empty / Contains / Does Not Contain -> Field Value Mismatch.
+  if (["po_number", "supplier_tax_id", "invoice_number", "contract_id", "project_code", "delivery_note", "iban"].includes(field)) {
+    if (operator === "is_empty") {
+      return field === "po_number" ? "missing_po_reference" : "missing_required_field";
+    }
+    if (operator === "matches_regex" || operator === "not_matches_regex") {
+      return "invalid_field_format";
+    }
+    return "field_value_mismatch";
+  }
+
+  // Financial fields -> Calculation / Amount Error
+  if (["total_amount", "tax_amount_ocr", "tax_amount", "net_amount", "gross_amount", "zero_value_invoice_validation"].includes(field)) {
+    return "calculation_error";
+  }
+  if (field === "line_item_count") return "line_item_structure_issue";
+
+  // Context fields -> Document Context Mismatch (Source Is Empty -> Missing Required Field)
+  if (field === "source") {
+    return operator === "is_empty" ? "missing_required_field" : "document_context_mismatch";
+  }
+  if (["supplier_country", "ship_to_country", "erp_system", "invoice_type", "line_type"].includes(field)) {
+    return "document_context_mismatch";
+  }
+
+  // Supplier identification fields -> Supplier Identification Issue
+  if (["supplier_name", "supplier_number", "supplier_age_days"].includes(field)) {
+    return "supplier_identification_issue";
+  }
+
+  // PO and reference checks (system-detected)
+  if (field === "missing_po_validation") return "missing_po_reference";
+  if (field === "po_invalid_closed_validation") return "closed_po";
+
+  // Supplier compliance checks
+  if (field === "vendor_not_found_validation") return "supplier_not_found";
+  if (field === "vendor_blocked_validation") {
+    return operator === "is_none_of" ? "field_value_mismatch" : "supplier_blocked";
+  }
+  if (field === "bank_details_changed_validation") return "supplier_bank_details_changed";
+
+  // Data integrity checks (system-detected)
+  if (field === "duplicate_invoice_validation") return "suspected_duplicate";
+  if (field === "uom_mismatch_validation") return "uom_mismatch";
+  if (["currency_mismatch_validation", "invoice_currency_mismatch", "exchange_rate"].includes(field)) {
+    return "currency_mismatch";
+  }
+
+  // Future or condition-dependent mappings
+  if (field === "missing_grn_validation") return "missing_grn";
+  if (field === "gl_account" || field === "gl_account_inactive") {
+    return operator === "is_empty" ? "missing_required_field" : "invalid_gl_account";
+  }
+  if (field === "payment_terms" || field === "payment_terms_compliance") {
+    return "payment_terms_issue";
+  }
+
+  // No deterministic mapping (e.g. Contract Expired is out of scope for V1)
+  return "data_quality_review";
 };
 
 // Matching Rule Configuration Types
@@ -1968,6 +1994,8 @@ const validationConditionLibrary: ValidationConditionDef[] = [
     inputType: "validation",
     showRegexInput: true,
     operators: [
+      { value: "is_empty", label: "Is Empty" },
+      { value: "is_not_empty", label: "Is Not Empty" },
       { value: "matches_regex", label: "Matches Regex Pattern" },
       { value: "not_matches_regex", label: "Does Not Match Regex Pattern" },
       { value: "contains", label: "Contains" },
@@ -9767,7 +9795,7 @@ export default function BusinessRules() {
                                                 </p>
                                               ) : (
                                                 <p className="text-xs text-muted-foreground mt-0.5" data-testid={`text-dq-autodetect-unavailable-${action.id}`}>
-                                                  Auto-Detect is available only when the rule has one IF condition. Select Custom Override to choose the exception reason for this rule.
+                                                  Auto-Detect is available only when the rule has exactly one IF condition. Use Custom Override for rules with multiple conditions.
                                                 </p>
                                               )}
                                             </div>

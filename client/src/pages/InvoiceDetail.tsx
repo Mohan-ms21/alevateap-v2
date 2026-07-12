@@ -375,6 +375,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
   currentActionOwnerRole: string;
   taskOwners: Array<{
     exceptionType: string;
+    supportingConditionText?: string;
     ownerName: string;
     ownerRole: string;
     resolutionStatus: "open" | "in_progress" | "waiting" | "resolved" | "blocked" | "escalated";
@@ -428,8 +429,8 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Tom Bradley",
     currentActionOwnerRole: "Warehouse Lead",
     taskOwners: [
-      { exceptionType: "Missing Goods Receipt", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "in_progress", blocks: "Missing PO Reference", dueDate: "Today" },
-      { exceptionType: "Missing PO Reference", ownerName: "David Kim", ownerRole: "AP Specialist", resolutionStatus: "waiting", blockedBy: "Missing Goods Receipt", dueDate: "Paused" },
+      { exceptionType: "Missing Goods Receipt", supportingConditionText: "Missing Goods Receipt / Missing Service Entry", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "in_progress", blocks: "Missing PO Reference", dueDate: "Today" },
+      { exceptionType: "Missing PO Reference", supportingConditionText: "PO Number Is Empty", ownerName: "David Kim", ownerRole: "AP Specialist", resolutionStatus: "waiting", blockedBy: "Missing Goods Receipt", dueDate: "Paused" },
     ],
   },
   "INV-2024-0898": {
@@ -530,7 +531,7 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Robert Kim",
     currentActionOwnerRole: "AP Clerk",
     taskOwners: [
-      { exceptionType: "Data Quality Review", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open", dueDate: "Tomorrow" },
+      { exceptionType: "Missing Required Field", supportingConditionText: "Project Code Is Empty", ownerName: "Robert Kim", ownerRole: "AP Clerk", resolutionStatus: "open", dueDate: "Tomorrow" },
     ],
   },
 };
@@ -576,7 +577,7 @@ const INVOICE_BASE_DATA: Record<string, {
   "INV-2024-0915":  { invoiceNumber: "INV-2024-0915",  supplierName: "Raw Materials Trading",       invoiceDate: "2024-04-16", dueDate: "2024-05-16", totalGrossAmount: 42800,   status: "On Hold",          exceptionType: "Supplier Investigation",     assignee: "Emily Rodriguez",  poNumber: "PO-2024-1492",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0916":  { invoiceNumber: "INV-2024-0916",  supplierName: "Equipment Rentals Ltd",       invoiceDate: "2024-04-17", dueDate: "2024-05-17", totalGrossAmount: 6500,    status: "Processing",       exceptionType: "",                         assignee: "James Wilson",     poNumber: "PO-2024-1498",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0917":  { invoiceNumber: "INV-2024-0917",  supplierName: "Apex Industrial Supply",      invoiceDate: "2024-04-18", dueDate: "2024-05-18", totalGrossAmount: 23750,   status: "On Hold",          exceptionType: "Supplier Investigation",     assignee: "Sarah Johnson",    poNumber: "PO-2024-1503",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
-  "INV-2024-0918":  { invoiceNumber: "INV-2024-0918",  supplierName: "Meridian Office Systems",     invoiceDate: "2024-04-19", dueDate: "2024-05-19", totalGrossAmount: 9840,    status: "Needs Review",     exceptionType: "Data Quality Review",      assignee: "AP Specialist",    poNumber: "PO-2024-1509",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0918":  { invoiceNumber: "INV-2024-0918",  supplierName: "Meridian Office Systems",     invoiceDate: "2024-04-19", dueDate: "2024-05-19", totalGrossAmount: 9840,    status: "Needs Review",     exceptionType: "Missing Required Field",   assignee: "AP Specialist",    poNumber: "PO-2024-1509",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0919":  { invoiceNumber: "INV-2024-0919",  supplierName: "Northwind Print Solutions",   invoiceDate: "2024-01-12", dueDate: "2024-02-11", totalGrossAmount: 6275,    status: "Pending Approval", exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "PO-2024-1512",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0871":  { invoiceNumber: "INV-2024-0871",  supplierName: "Office Depot",                invoiceDate: "2024-03-24", dueDate: "2024-04-23", totalGrossAmount: 3200,    status: "Rejected",         exceptionType: "Duplicate Invoice",        assignee: "Mohan Sivakumar",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0863":  { invoiceNumber: "INV-2024-0863",  supplierName: "FastFreight Logistics",       invoiceDate: "2024-03-20", dueDate: "2024-04-19", totalGrossAmount: 11750,   status: "Rejected",         exceptionType: "Price Mismatch",           assignee: "Sarah Chen",       poNumber: "PO-2024-1103",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
@@ -2479,10 +2480,10 @@ export default function InvoiceDetail() {
         <div className="flex items-center justify-between gap-4 px-6 py-2.5 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-200 dark:border-amber-800 flex-shrink-0" data-testid="bar-needs-review">
           <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-300 flex-wrap">
             <Flag className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <span className="font-medium">Needs Review — Data Quality Review</span>
+            <span className="font-medium">Needs Review — Missing Required Field</span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="text-amber-700 dark:text-amber-400" data-testid="text-review-reason">
-              Flagged by Business Rule "Validate Invoice Date Age" (Flag for Review). Awaiting AP review before processing can continue.
+              Project Code Is Empty &middot; Flagged by Business Rule "Validate Project Code" (Flag for Review). Awaiting AP review before processing can continue.
             </span>
             <span className="text-amber-600/70 dark:text-amber-400/70">&middot;</span>
             <span className="flex items-center gap-1.5">
@@ -3646,6 +3647,9 @@ function DocumentSidebarSections({
                     )}
                   </div>
                   <div className="space-y-0.5">
+                    {ex.supportingConditionText && (
+                      <p className="text-xs text-muted-foreground" data-testid={`text-exception-condition-${ex.exceptionType.replace(/\s+/g, "-").toLowerCase()}`}>{ex.supportingConditionText}</p>
+                    )}
                     {ex.ownerName && (
                       <p className="text-xs text-muted-foreground">Owner: {ex.ownerName}{ex.ownerRole ? ` \u00b7 ${ex.ownerRole}` : ""}</p>
                     )}
@@ -4183,7 +4187,12 @@ function InvoiceContent({
                           <tbody className="divide-y">
                             {exData.taskOwners.map((t, i) => (
                               <tr key={i} data-exception-row={t.exceptionType} className={`transition-colors ${t.resolutionStatus === "waiting" ? "bg-muted/20" : ""}`}>
-                                <td className="px-3 py-2 text-sm font-medium">{t.exceptionType}</td>
+                                <td className="px-3 py-2">
+                                  <p className="text-sm font-medium">{t.exceptionType}</p>
+                                  {t.supportingConditionText && (
+                                    <p className="text-xs text-muted-foreground">{t.supportingConditionText}</p>
+                                  )}
+                                </td>
                                 <td className="px-3 py-2">
                                   <div>
                                     <span className="text-sm">{t.ownerName}</span>
@@ -5682,7 +5691,7 @@ function InvoiceContent({
                   { id: "st-1", status: "Received", category: "automated", owner: "System", entered: "Jan 15, 14:28", exited: "Jan 15, 14:28", durationSec: 2, slaTargetMin: null, isActive: false },
                   { id: "st-2", status: "Processing — Data Extraction", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:28", exited: "Jan 15, 14:28", durationSec: 13, slaTargetMin: null, isActive: false },
                   { id: "st-3", status: "Processing — Validation · 1 rule triggered review", category: "automated", owner: "System (Business Rules Engine)", entered: "Jan 15, 14:28", exited: "Jan 15, 14:29", durationSec: 15, slaTargetMin: null, isActive: false },
-                  { id: "st-4", status: "Needs Review — Data Quality Review", category: "exception", owner: "AP Specialist (User Group)", entered: "Jan 15, 14:29", exited: null, durationSec: 540 * 60, slaTargetMin: 24 * 60, isActive: true },
+                  { id: "st-4", status: "Needs Review — Missing Required Field", category: "exception", owner: "AP Specialist (User Group)", entered: "Jan 15, 14:29", exited: null, durationSec: 540 * 60, slaTargetMin: 24 * 60, isActive: true },
                 ] : [
                   { id: "st-1", status: "Received", category: "automated", owner: "System", entered: "Mar 16, 08:30", exited: "Mar 16, 08:30", durationSec: 2, slaTargetMin: null, isActive: false },
                   { id: "st-2", status: "Processing — Data Extraction", category: "automated", owner: "System (Business Rules Engine)", entered: "Mar 16, 08:30", exited: "Mar 16, 08:30", durationSec: 13, slaTargetMin: null, isActive: false },
@@ -6324,14 +6333,15 @@ function InvoiceContent({
                     phaseColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
                     icon: XCircle, iconBg: "bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-300",
                     event: "Data Quality validation failed", actor: "Business Rules Engine", timestamp: "2024-01-15 14:29:10", outcome: "fail" as const,
-                    detail: "Data Quality rule \"Validate Invoice Date Age\" triggered Flag for Review. Document status changed to Needs Review and assigned to the AP Specialist group.",
-                    rules: [{ id: "DQ-010", name: "Validate Invoice Date Age", result: "fail" }],
+                    detail: "Data Quality rule \"Validate Project Code\" triggered Flag for Review (Project Code Is Empty). Document status changed to Needs Review with exception Missing Required Field and assigned to the AP Specialist group.",
+                    rules: [{ id: "DQ-010", name: "Validate Project Code", result: "fail" }],
                     workflowStatus: { status: "Needs Review", queue: "Data Issues", assignedTo: "AP Specialist" },
                     fieldChanges: [
-                      { field: "Rule", before: "—", after: "Validate Invoice Date Age" },
+                      { field: "Rule", before: "—", after: "Validate Project Code" },
                       { field: "Rule Type", before: "—", after: "Data Quality" },
                       { field: "Action", before: "—", after: "Flag for Review" },
-                      { field: "Sub-Status", before: "—", after: "Data Quality Review" },
+                      { field: "Exception", before: "—", after: "Missing Required Field" },
+                      { field: "Condition", before: "—", after: "Project Code Is Empty" },
                       { field: "Assigned to", before: "—", after: "AP Specialist (User Group)" },
                       { field: "Triggered By", before: "—", after: "Business Rules" },
                       { field: "invoiceStatus", before: "Processing", after: "Needs Review" },
