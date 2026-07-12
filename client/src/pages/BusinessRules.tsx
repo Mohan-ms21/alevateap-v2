@@ -497,6 +497,9 @@ const flagReviewExceptionCatalog = [
   { value: "invalid_tax_id", label: "Invalid / Missing Tax ID", priority: 1550, description: "Supplier tax identifier is missing or invalid." },
   { value: "supplier_identification_issue", label: "Supplier Identification Issue", priority: 1600, description: "Supplier value does not align with master data." },
   { value: "document_context_mismatch", label: "Document Context Mismatch", priority: 1650, description: "Document context is inconsistent." },
+  // In SAP-based contexts, Project Code represents the WBS ID / WBS Element ID. This exception
+  // covers text/format rule mismatches only — it does not validate against WBS master data.
+  { value: "project_code_mismatch", label: "Project Code Mismatch", priority: 1675, description: "Project code does not match the expected rule." },
   // Internal key kept as invalid_invoice_format for backwards compatibility; display label uses Document terminology.
   { value: "invalid_invoice_format", label: "Invalid Document Format", priority: 1700, description: "Document identifier or reference format is invalid." },
   { value: "date_error", label: "Date Out of Range", priority: 1750, description: "Date value is outside expected range." },
@@ -522,6 +525,7 @@ const mapConditionToFlagReviewException = (field?: string, operator?: string): s
     invoice_date: "date_error",
     due_date: "date_error",
     received_date: "date_error",
+    project_code: "project_code_mismatch",
     supplier_tax_id: "invalid_tax_id",
     supplier_tax_id_compliance: "invalid_tax_id",
     invoice_number: "invalid_invoice_format",
