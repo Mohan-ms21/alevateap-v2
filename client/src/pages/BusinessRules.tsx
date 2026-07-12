@@ -466,14 +466,14 @@ interface Action {
 
 // Block Reason options for "Block Invoice Processing" action
 const blockReasonOptions = [
-  { value: "payment_block", label: "AP Payment Hold" },
-  { value: "vendor_investigation", label: "Supplier Investigation" },
-  { value: "internal_inquiry", label: "Internal Inquiry" },
-  { value: "disputed", label: "Disputed" },
-  { value: "quality_hold", label: "Quality Hold" },
-  { value: "variance_hold", label: "Variance Hold" },
-  { value: "legal_hold", label: "Legal Hold" },
   { value: "compliance_hold", label: "Compliance Hold" },
+  { value: "legal_hold", label: "Legal Hold" },
+  { value: "payment_block", label: "AP Processing Hold" },
+  { value: "vendor_investigation", label: "Supplier Investigation" },
+  { value: "disputed", label: "Disputed" },
+  { value: "variance_hold", label: "Variance Hold" },
+  { value: "quality_hold", label: "Quality Hold" },
+  { value: "internal_inquiry", label: "Internal Inquiry" },
 ];
 
 // Matching Rule Configuration Types

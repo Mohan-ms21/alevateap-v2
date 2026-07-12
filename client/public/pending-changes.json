@@ -63,6 +63,10 @@
     {
       "id": 16,
       "text": "Terminology update: user-facing Vendor labels renamed to Supplier across all pages (statuses like Supplier Investigation and Returned to Supplier, table headers, filters, agent guardrails, business rule labels, tooltips, and email text); internal data keys and mock company names unchanged"
+    },
+    {
+      "id": 17,
+      "text": "Business Rules: in the data quality rule dialog, the Block Reason / Sub-Status dropdown (shown when Block Document Processing is selected) was reordered to Compliance Hold, Legal Hold, AP Processing Hold, Supplier Investigation, Disputed, Variance Hold, Quality Hold, Internal Inquiry; AP Payment Hold was renamed to AP Processing Hold"
     }
   ]
 }
