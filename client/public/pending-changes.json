@@ -91,6 +91,10 @@
     {
       "id": 23,
       "text": "Resolution Center now offers exception-specific resolution modals: 28 new sample documents were added (8 blocking holds INV-2024-1300 to 1307 and 20 review items INV-2024-1400 to 1419) and clicking Resolve on any of these exception types opens a tailored modal - Compliance and Legal holds gate release behind a checklist and note, Variance Hold requires a justification note to accept, Suspected Duplicate shows a side-by-side document comparison with a confirm-duplicate warning, Missing Required Field asks for the missing value before reprocessing, Supplier Blocked can request MDM review while keeping the exception open, and Supplier Bank Details Changed can convert the document to a Supplier Investigation hold; resolving items updates the Resolved Today metric live"
+    },
+    {
+      "id": 24,
+      "text": "Exception resolution UI changed from a centered dialog to a right-side slide-in panel: clicking Resolve in the Resolution Center now opens the resolution form in a panel that slides in from the right edge of the screen, with a fixed header and footer and a scrollable body, keeping the exceptions table partially visible behind it"
     }
   ]
 }

@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -678,16 +678,20 @@ export default function ExceptionResolutionModal({ isOpen, onClose, exception, o
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto" data-testid="modal-exception-resolution">
-        <DialogHeader>
-          <DialogTitle data-testid="text-resolution-modal-title">Resolve: {exception.type}</DialogTitle>
-          <DialogDescription data-testid="text-resolution-modal-subtitle">
+    <Sheet open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-xl flex flex-col gap-0 p-0"
+        data-testid="modal-exception-resolution"
+      >
+        <SheetHeader className="px-6 pt-6 pb-4 border-b">
+          <SheetTitle data-testid="text-resolution-modal-title">Resolve: {exception.type}</SheetTitle>
+          <SheetDescription data-testid="text-resolution-modal-subtitle">
             Quick resolution for {exception.invoice}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 flex-1 overflow-y-auto px-6 py-4">
           <Card className="p-3" data-testid="card-resolution-doc-summary">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-2 min-w-0">
@@ -766,15 +770,15 @@ export default function ExceptionResolutionModal({ isOpen, onClose, exception, o
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
+        <SheetFooter className="gap-2 px-6 py-4 border-t flex-row justify-end">
           <Button variant="outline" onClick={onClose} data-testid="button-resolution-cancel">
             Cancel
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit} data-testid="button-resolution-submit">
             {action.cta}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
