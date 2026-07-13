@@ -102,7 +102,6 @@ export const NOTE_FALLBACK: ResolutionSectionSpec = {
   id: "note",
   type: "note",
   label: FIELD_LABELS.resolutionNote,
-  placeholder: FIELD_LABELS.noteFallbackPlaceholder,
 };
 
 /**
@@ -142,7 +141,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     sectionTitle: SECTION_LABELS.complianceReview,
     fields: [
       { id: "checklist", type: "checklist", label: "Compliance checklist", items: ["Compliance check completed", "Sanctions / policy risk cleared", "Tax / regulatory review cleared"] },
-      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, placeholder: "Document the compliance review outcome..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
     ],
     actions: [
       { id: "release", title: "Release Compliance Hold", description: "Compliance review complete, release the document for processing", icon: ShieldCheck, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["checklist", "note"] },
@@ -152,7 +151,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Legal Hold": () => ({
     sectionTitle: SECTION_LABELS.legalClearance,
     fields: [
-      { id: "note", type: "note", label: "Legal instruction / clearance note", placeholder: "Enter legal clearance details..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
       { id: "reference", type: "input", label: "Reference number (optional)", placeholder: "e.g. LGL-2026-0042" },
     ],
     actions: [
@@ -163,7 +162,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "AP Processing Hold": () => ({
     sectionTitle: SECTION_LABELS.apProcessingReview,
     fields: [
-      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, placeholder: "Describe the AP processing issue and resolution..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
       { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
     ],
     actions: [
@@ -187,7 +186,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   Disputed: () => ({
     sectionTitle: SECTION_LABELS.disputeResolution,
     fields: [
-      { id: "note", type: "note", label: "Dispute note", placeholder: "Summarize the dispute outcome..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
     ],
     actions: [
       { id: "resolved", title: "Dispute Resolved - Continue", description: "Dispute settled with the supplier, continue processing", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
@@ -218,7 +217,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     sectionTitle: SECTION_LABELS.qualityReview,
     fields: [
       { id: "acceptance", type: "kv", label: "Goods / service acceptance", rows: [["Goods received", "Yes - partial inspection"], ["Inspection result", "UOM mismatch flagged by system"], ["Buyer sign-off", "Pending"]] },
-      { id: "note", type: "note", label: "Buyer note", placeholder: "Record the quality review outcome..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
     ],
     actions: [
       { id: "accept", title: "Confirm Accepted", description: "Goods or services accepted, release the document", icon: CheckCircle, cta: CTA_LABELS.submitReview, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
@@ -229,7 +228,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Internal Inquiry": () => ({
     sectionTitle: SECTION_LABELS.internalInquiry,
     fields: [
-      { id: "note", type: "note", label: "Internal response note", placeholder: "Record the inquiry outcome..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
       { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
     ],
     actions: [
@@ -321,7 +320,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     fields: [
       { id: "gr", type: "kv", rows: [["PO Number", "PO-2026-1104"], ["Expected GR / SES", "Not recorded"]] },
       { id: "msg", type: "info", text: HELPER_TEXT.missingGoodsReceipt },
-      { id: "note", type: "note", label: "Note", placeholder: "Required when proceeding without a goods receipt...", showFor: ["proceed"] },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, showFor: ["proceed"] },
     ],
     actions: [
       { id: "received", title: "Mark GR Received and Reprocess", description: "Goods receipt has been posted, reprocess the document", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
@@ -493,7 +492,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     sectionTitle: SECTION_LABELS.manualReviewRequired,
     fields: [
       { id: "msg", type: "info", text: HELPER_TEXT.manualReview },
-      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, placeholder: "Record the review outcome..." },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote },
       { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
     ],
     actions: [

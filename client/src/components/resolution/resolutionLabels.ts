@@ -91,9 +91,8 @@ export const HELPER_TEXT = {
 } as const;
 
 export const FIELD_LABELS = {
-  resolutionNote: "Resolution note",
+  resolutionNote: "Resolution notes",
   reassignTo: "Reassign to",
-  noteFallbackPlaceholder: "Add a short note explaining this resolution...",
 } as const;
 
 export const OWNER_OPTIONS = [
