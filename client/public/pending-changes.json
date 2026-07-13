@@ -103,6 +103,10 @@
     {
       "id": 26,
       "text": "Fixed Resolution Center grouped view showing invoice groups with an exception count but no rows when expanded: grouped rows were only rendered if they fell on the current pagination page, so groups beyond the first 25 rows appeared empty; grouping now renders every exception in each group and the pagination controls are hidden while grouping is active since all groups are shown at once"
+    },
+    {
+      "id": 27,
+      "text": "Fixed Resolution Center grouped view showing invoice group rows that had no matching exceptions when a search or filter was active: groups are now built from the filtered result set, so invoices with no matching exceptions no longer appear and group counts reflect only the matching exceptions"
     }
   ]
 }

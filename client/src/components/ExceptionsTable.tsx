@@ -553,40 +553,6 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, onR
     return result;
   }, [exceptions, activeFilterRules, activeFilterLogic, activeQueueTab, currentUser]);
 
-  // Group exceptions based on selected groupBy field
-  const groupedExceptions = useMemo(() => {
-    if (groupBy === "none") return null;
-    
-    const groupOption = GROUP_BY_OPTIONS.find(opt => opt.id === groupBy);
-    if (!groupOption?.field) return null;
-    
-    const field = groupOption.field as keyof Exception;
-    const groups: Record<string, Exception[]> = {};
-    
-    filteredExceptions.forEach(exception => {
-      const value = exception[field];
-      const groupKey = value === null || value === undefined ? "(Unassigned)" : String(value);
-      if (!groups[groupKey]) {
-        groups[groupKey] = [];
-      }
-      groups[groupKey].push(exception);
-    });
-    
-    // Sort groups alphabetically, but put "(Unassigned)" at the end
-    const sortedKeys = Object.keys(groups).sort((a, b) => {
-      if (a === "(Unassigned)") return 1;
-      if (b === "(Unassigned)") return -1;
-      return a.localeCompare(b);
-    });
-    
-    return sortedKeys.map(key => ({
-      key,
-      label: key,
-      exceptions: groups[key],
-      count: groups[key].length,
-    }));
-  }, [filteredExceptions, groupBy]);
-
   const toggleGroupCollapse = (groupKey: string) => {
     setCollapsedGroups(prev => {
       const next = new Set(prev);
@@ -989,6 +955,43 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, onR
   });
 
   const allColumns = table.getAllColumns().filter(col => col.id !== "select" && col.id !== "actions");
+
+  // Group exceptions based on selected groupBy field, using the table's
+  // filtered rows so search and column filters exclude non-matching groups
+  const tableFilteredRows = table.getPrePaginationRowModel().rows;
+  const groupedExceptions = useMemo(() => {
+    if (groupBy === "none") return null;
+
+    const groupOption = GROUP_BY_OPTIONS.find(opt => opt.id === groupBy);
+    if (!groupOption?.field) return null;
+
+    const field = groupOption.field as keyof Exception;
+    const groups: Record<string, Exception[]> = {};
+
+    tableFilteredRows.forEach(row => {
+      const exception = row.original;
+      const value = exception[field];
+      const groupKey = value === null || value === undefined ? "(Unassigned)" : String(value);
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+      groups[groupKey].push(exception);
+    });
+
+    // Sort groups alphabetically, but put "(Unassigned)" at the end
+    const sortedKeys = Object.keys(groups).sort((a, b) => {
+      if (a === "(Unassigned)") return 1;
+      if (b === "(Unassigned)") return -1;
+      return a.localeCompare(b);
+    });
+
+    return sortedKeys.map(key => ({
+      key,
+      label: key,
+      exceptions: groups[key],
+      count: groups[key].length,
+    }));
+  }, [tableFilteredRows, groupBy]);
 
   return (
     <div className="space-y-4">
