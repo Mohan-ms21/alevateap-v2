@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useLocation } from "wouter";
 import ExceptionsTable, { Exception, InvoiceLine, DuplicateMatch } from "@/components/ExceptionsTable";
-import type { ResolutionSubmission } from "@/components/resolution/ExceptionResolutionModal";
+import type { ResolutionSubmission } from "@/components/resolution/ExceptionResolutionPanel";
 import AgentCockpitView from "@/components/resolution/AgentCockpitView";
 import { Card } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

@@ -1,0 +1,550 @@
+import {
+  ArrowRightLeft,
+  Ban,
+  Banknote,
+  Calendar,
+  CheckCircle,
+  ClipboardCheck,
+  Copy,
+  FileSearch,
+  FileText,
+  Landmark,
+  Link2,
+  ListChecks,
+  Mail,
+  PauseCircle,
+  Scale,
+  Search,
+  Send,
+  ShieldCheck,
+  UserCog,
+  type LucideIcon,
+} from "lucide-react";
+import type { Exception } from "@/components/ExceptionsTable";
+import {
+  CTA_LABELS,
+  FIELD_LABELS,
+  HELPER_TEXT,
+  OWNER_OPTIONS,
+  SECTION_LABELS,
+  TOAST_LABELS,
+  formatCurrency as fmt,
+} from "./resolutionLabels";
+
+export type ResolutionOutcome =
+  | "resolve"
+  | "resolve_reject"
+  | "keep_open"
+  | "reassign"
+  | "convert_hold"
+  | "open_lines";
+
+export interface ResolutionSubmission {
+  actionId: string;
+  actionTitle: string;
+  outcome: ResolutionOutcome;
+  toastTitle: string;
+  toastDescription?: string;
+  newOwner?: string;
+  note?: string;
+  holdType?: string;
+}
+
+export interface ResolutionSectionSpec {
+  id: string;
+  type:
+    | "note"
+    | "input"
+    | "search"
+    | "select"
+    | "date"
+    | "checklist"
+    | "kv"
+    | "compare"
+    | "alert"
+    | "badges"
+    | "info"
+    | "dynamicField";
+  label?: string;
+  placeholder?: string;
+  options?: string[];
+  items?: string[];
+  rows?: [string, string][];
+  cards?: { title: string; rows: [string, string][] }[];
+  variant?: "warning" | "destructive" | "info";
+  text?: string;
+  showFor?: string[];
+  fieldKind?: "input" | "search" | "select" | "date";
+}
+
+export interface ResolutionActionSpec {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  cta: string;
+  outcome: ResolutionOutcome;
+  toastTitle: string;
+  toastDescription?: string;
+  requires?: string[];
+  newOwner?: string;
+  warning?: string;
+  holdType?: string;
+}
+
+export interface ResolutionPanelConfig {
+  sectionTitle: string;
+  fields: ResolutionSectionSpec[];
+  actions: ResolutionActionSpec[];
+}
+
+export const NOTE_FALLBACK: ResolutionSectionSpec = {
+  id: "note",
+  type: "note",
+  label: FIELD_LABELS.resolutionNote,
+  placeholder: FIELD_LABELS.noteFallbackPlaceholder,
+};
+
+/**
+ * Dynamic field mapping: given the first supporting condition of a
+ * Missing Required Field / Invalid Field Format exception, decide which
+ * correction input to render.
+ */
+export interface DynamicFieldSpec {
+  kind: "input" | "search" | "select" | "date";
+  label: string;
+  placeholder?: string;
+  options?: string[];
+}
+
+const DYNAMIC_FIELD_MAP: { match: RegExp; build: (fieldName: string) => DynamicFieldSpec }[] = [
+  { match: /project code/i, build: (f) => ({ kind: "search", label: f, placeholder: `Search ${f}...` }) },
+  { match: /document number/i, build: (f) => ({ kind: "input", label: f, placeholder: `Enter ${f}...` }) },
+  { match: /tax id/i, build: (f) => ({ kind: "input", label: f, placeholder: `Enter ${f}...` }) },
+  { match: /delivery note/i, build: (f) => ({ kind: "input", label: f, placeholder: `Enter ${f}...` }) },
+  { match: /iban/i, build: (f) => ({ kind: "input", label: f, placeholder: `Enter ${f}...` }) },
+  { match: /source/i, build: (f) => ({ kind: "select", label: f, options: ["Email Capture", "Portal Upload", "EDI", "Scan"] }) },
+  { match: /(document date|due date|received date)/i, build: (f) => ({ kind: "date", label: f }) },
+  { match: /currency/i, build: (f) => ({ kind: "select", label: f, options: ["EUR", "USD", "GBP", "CAD", "CHF"] }) },
+];
+
+export function resolveDynamicField(supportingCondition: string | undefined): DynamicFieldSpec {
+  const condition = supportingCondition || "";
+  const fieldName = condition.replace(/\s+(Is Empty|Does Not Match.*|Is Not.*|Is One Of.*).*/i, "").trim() || "Value";
+  for (const entry of DYNAMIC_FIELD_MAP) {
+    if (entry.match.test(fieldName)) return entry.build(fieldName);
+  }
+  return { kind: "input", label: fieldName, placeholder: `Enter ${fieldName}...` };
+}
+
+export const exceptionResolutionConfig: Record<string, (exc: Exception) => ResolutionPanelConfig> = {
+  "Compliance Hold": () => ({
+    sectionTitle: SECTION_LABELS.complianceReview,
+    fields: [
+      { id: "checklist", type: "checklist", label: "Compliance checklist", items: ["Compliance check completed", "Sanctions / policy risk cleared", "Tax / regulatory review cleared"] },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, placeholder: "Document the compliance review outcome..." },
+    ],
+    actions: [
+      { id: "release", title: "Release Compliance Hold", description: "Compliance review complete, release the document for processing", icon: ShieldCheck, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["checklist", "note"] },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Compliance review still in progress, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.keepOnHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
+    ],
+  }),
+  "Legal Hold": () => ({
+    sectionTitle: SECTION_LABELS.legalClearance,
+    fields: [
+      { id: "note", type: "note", label: "Legal instruction / clearance note", placeholder: "Enter legal clearance details..." },
+      { id: "reference", type: "input", label: "Reference number (optional)", placeholder: "e.g. LGL-2026-0042" },
+    ],
+    actions: [
+      { id: "release", title: "Release Legal Hold", description: "Legal clearance received, release the document", icon: Scale, cta: CTA_LABELS.releaseHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Awaiting legal instruction, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.keepOnHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
+    ],
+  }),
+  "AP Processing Hold": () => ({
+    sectionTitle: SECTION_LABELS.apProcessingReview,
+    fields: [
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, placeholder: "Describe the AP processing issue and resolution..." },
+      { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
+    ],
+    actions: [
+      { id: "resolved", title: "Mark AP Issue Resolved", description: "The AP processing issue has been addressed", icon: CheckCircle, cta: CTA_LABELS.updateHold, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "reassign", title: "Reassign to AP Manager", description: "Route this hold to a different owner for handling", icon: UserCog, cta: CTA_LABELS.updateHold, outcome: "reassign", toastTitle: TOAST_LABELS.holdReassigned, requires: ["owner"], newOwner: "AP Manager" },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Issue not yet resolved, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.updateHold, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
+    ],
+  }),
+  "Supplier Investigation": (exc) => ({
+    sectionTitle: SECTION_LABELS.supplierInvestigation,
+    fields: [
+      { id: "supplier", type: "kv", label: "Supplier summary", rows: [["Supplier", exc.vendor], ["Supplier status", "Active - Under Investigation"], ["Bank details", "Changed within last 30 days"]] },
+      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.bankDetailsChanged },
+    ],
+    actions: [
+      { id: "confirm", title: "Confirm Supplier and Continue", description: "Supplier verified, release the document for processing", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue },
+      { id: "mdm", title: "Request MDM Update", description: "Ask Master Data Management to verify the supplier record", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+      { id: "keep", title: "Keep Under Investigation", description: "Investigation ongoing, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold },
+    ],
+  }),
+  Disputed: () => ({
+    sectionTitle: SECTION_LABELS.disputeResolution,
+    fields: [
+      { id: "note", type: "note", label: "Dispute note", placeholder: "Summarize the dispute outcome..." },
+    ],
+    actions: [
+      { id: "resolved", title: "Dispute Resolved - Continue", description: "Dispute settled with the supplier, continue processing", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "return", title: "Return to AP", description: "Send back to AP for further handling", icon: ArrowRightLeft, cta: CTA_LABELS.submitResolution, outcome: "reassign", toastTitle: TOAST_LABELS.returnedToAp, newOwner: "AP Specialist" },
+      { id: "keep", title: "Keep Disputed", description: "Dispute unresolved, keep the document blocked", icon: PauseCircle, cta: CTA_LABELS.submitResolution, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold, requires: ["note"] },
+    ],
+  }),
+  "Variance Hold": (exc) => {
+    const expected = Math.round(exc.amount * 0.9 * 100) / 100;
+    const diff = Math.round((exc.amount - expected) * 100) / 100;
+    return {
+      sectionTitle: SECTION_LABELS.varianceComparison,
+      fields: [
+        { id: "cmp", type: "compare", cards: [
+          { title: "Document Amount", rows: [["Total", fmt(exc.amount)]] },
+          { title: "Expected / PO Amount", rows: [["Total", fmt(expected)]] },
+        ] },
+        { id: "warn", type: "alert", variant: "warning", text: `Variance of ${fmt(diff)} detected. Total amount does not equal the sum of lines.` },
+      ],
+      actions: [
+        { id: "accept", title: "Accept Variance", description: "Approve the difference and continue processing", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        { id: "shortpay", title: "Short Pay", description: `Pay the expected amount of ${fmt(expected)} instead of the document amount`, icon: Banknote, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: `Payable amount updated to ${fmt(expected)}.` },
+        { id: "credit", title: "Request Credit", description: "Ask the supplier for a credit note covering the difference", icon: Mail, cta: CTA_LABELS.submitResolution, outcome: "keep_open", toastTitle: TOAST_LABELS.creditRequested },
+      ],
+    };
+  },
+  "Quality Hold": () => ({
+    sectionTitle: SECTION_LABELS.qualityReview,
+    fields: [
+      { id: "acceptance", type: "kv", label: "Goods / service acceptance", rows: [["Goods received", "Yes - partial inspection"], ["Inspection result", "UOM mismatch flagged by system"], ["Buyer sign-off", "Pending"]] },
+      { id: "note", type: "note", label: "Buyer note", placeholder: "Record the quality review outcome..." },
+    ],
+    actions: [
+      { id: "accept", title: "Confirm Accepted", description: "Goods or services accepted, release the document", icon: CheckCircle, cta: CTA_LABELS.submitReview, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "reject", title: "Reject Goods / Services", description: "Quality issue confirmed, mark the document as disputed", icon: Ban, cta: CTA_LABELS.submitReview, outcome: "convert_hold", toastTitle: TOAST_LABELS.placedOnHold, toastDescription: "Marked as disputed pending supplier resolution.", requires: ["note"], holdType: "Disputed" },
+      { id: "keep", title: CTA_LABELS.keepOnHold, description: "Quality review still in progress", icon: PauseCircle, cta: CTA_LABELS.submitReview, outcome: "keep_open", toastTitle: TOAST_LABELS.remainsOnHold },
+    ],
+  }),
+  "Internal Inquiry": () => ({
+    sectionTitle: SECTION_LABELS.internalInquiry,
+    fields: [
+      { id: "note", type: "note", label: "Internal response note", placeholder: "Record the inquiry outcome..." },
+      { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
+    ],
+    actions: [
+      { id: "resolved", title: "Inquiry Resolved", description: "Internal question answered, release the document", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "reassign", title: CTA_LABELS.reassign, description: "Route the inquiry to a different owner", icon: UserCog, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.inquiryReassigned, requires: ["owner"] },
+      { id: "keep", title: CTA_LABELS.keepOpen, description: "Awaiting internal response", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.inquiryRemainsOpen },
+    ],
+  }),
+  "Supplier Blocked": (exc) => ({
+    sectionTitle: SECTION_LABELS.supplierBlockReview,
+    fields: [
+      { id: "supplier", type: "kv", label: "Supplier", rows: [["Supplier", exc.vendor], ["Supplier number", "V-88214"]] },
+      { id: "blocks", type: "badges", label: "Block indicators", items: ["Payment Block", "Posting Block"] },
+      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.supplierBlockRestricted },
+    ],
+    actions: [
+      { id: "mdm", title: CTA_LABELS.requestMdmReview, description: "Ask Master Data Management to review the supplier block", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+      { id: "hold", title: "Convert to Supplier Investigation Hold", description: "Escalate to a blocking investigation and place the document on hold", icon: PauseCircle, cta: CTA_LABELS.submit, outcome: "convert_hold", toastTitle: TOAST_LABELS.placedOnHold },
+      { id: "continue", title: "Mark Reviewed and Continue", description: "Block reviewed and acceptable, continue processing", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+    ],
+  }),
+  "Supplier Not Found": () => ({
+    sectionTitle: SECTION_LABELS.identifySupplier,
+    fields: [
+      { id: "captured", type: "kv", label: "Captured supplier data", rows: [["Name", "Unknown Supplier"], ["Tax ID", "DE812940571"], ["Bank account", "DE44 5001 0517 5407 3249 31"]] },
+      { id: "supplier", type: "search", label: "Supplier search", placeholder: "Search suppliers by name or number...", showFor: ["link"] },
+    ],
+    actions: [
+      { id: "link", title: "Link Existing Supplier", description: "Match this document to an existing supplier record", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplier"] },
+      { id: "create", title: "Request Supplier Creation", description: "Ask Master Data Management to create the supplier", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+      { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without a supplier update", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+    ],
+  }),
+  "Supplier Bank Details Changed": () => ({
+    sectionTitle: SECTION_LABELS.bankDetailVerification,
+    fields: [
+      { id: "cmp", type: "compare", cards: [
+        { title: "Current bank details", rows: [["IBAN", "DE89 3704 0044 0532 0130 00"], ["Bank", "Commerzbank AG"]] },
+        { title: "Previous bank details", rows: [["IBAN", "DE02 1203 0000 0000 2020 51"], ["Bank", "Deutsche Kreditbank"]] },
+      ] },
+      { id: "changed", type: "kv", rows: [["Last changed", "June 18, 2026 (24 days ago)"]] },
+      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.bankDetailsChangedPayment },
+    ],
+    actions: [
+      { id: "verified", title: "Confirm Bank Details Verified", description: "Change verified with the supplier through a trusted channel", icon: Landmark, cta: CTA_LABELS.submitVerification, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "mdm", title: "Request MDM Verification", description: "Ask Master Data Management to verify the bank change", icon: Send, cta: CTA_LABELS.submitVerification, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+      { id: "hold", title: "Convert to Supplier Investigation Hold", description: "Escalate to a blocking investigation and place the document on hold", icon: PauseCircle, cta: CTA_LABELS.submitVerification, outcome: "convert_hold", toastTitle: TOAST_LABELS.placedOnHold },
+    ],
+  }),
+  "Suspected Duplicate": (exc) => ({
+    sectionTitle: SECTION_LABELS.duplicateComparison,
+    fields: [
+      { id: "cmp", type: "compare", cards: [
+        { title: "This Document", rows: [["Document number", exc.invoice], ["Supplier", exc.vendor], ["Date", exc.invoiceDate || "2026-07-01"], ["Amount", fmt(exc.amount)]] },
+        { title: "Existing Document", rows: [["Document number", exc.duplicateMatch?.invoiceNumber || "INV-2024-1288"], ["Supplier", exc.duplicateMatch?.vendor || exc.vendor], ["Date", exc.duplicateMatch?.invoiceDate || "2026-07-01"], ["Amount", fmt(exc.duplicateMatch?.amount ?? exc.amount)], ["Status", exc.duplicateMatch?.status || "Posted"]] },
+      ] },
+      { id: "matches", type: "badges", label: "Matching fields", items: ["Supplier", "Document Number", "Document Date", "Amount"] },
+    ],
+    actions: [
+      { id: "unique", title: CTA_LABELS.markAsUnique, description: "This is a distinct document, continue processing", icon: CheckCircle, cta: CTA_LABELS.markAsUnique, outcome: "resolve", toastTitle: TOAST_LABELS.markedUnique },
+      { id: "duplicate", title: CTA_LABELS.confirmDuplicate, description: "Reject this document as a duplicate of the existing one", icon: Copy, cta: CTA_LABELS.confirmDuplicate, outcome: "resolve_reject", toastTitle: TOAST_LABELS.confirmedDuplicate, warning: "This will reject and cancel the document. The existing document remains unaffected." },
+    ],
+  }),
+  "Closed / Invalid PO": () => ({
+    sectionTitle: SECTION_LABELS.poValidation,
+    fields: [
+      { id: "po_info", type: "kv", label: "Current PO", rows: [["PO Number", "PO-2023-8841"], ["PO Status", "Closed"], ["Entity", "US-100"]] },
+      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["replace"] },
+    ],
+    actions: [
+      { id: "replace", title: "Replace PO", description: "Link the document to a valid open purchase order", icon: FileSearch, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "nonpo", title: "Convert to Non-PO Review", description: "Process this document without a purchase order reference", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document routed to non-PO review." },
+      { id: "buyer", title: CTA_LABELS.requestBuyerReview, description: "Ask the buyer to confirm the correct purchase order", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
+    ],
+  }),
+  "Missing PO Reference": () => ({
+    sectionTitle: SECTION_LABELS.addPoReference,
+    fields: [
+      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
+    ],
+    actions: [
+      { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "nonpo", title: "Mark as Non-PO", description: "This document does not require a purchase order", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." },
+      { id: "buyer", title: "Request Buyer Input", description: "Ask the buyer to provide the purchase order reference", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
+    ],
+  }),
+  "Missing Goods Receipt": () => ({
+    sectionTitle: SECTION_LABELS.goodsReceiptReview,
+    fields: [
+      { id: "gr", type: "kv", rows: [["PO Number", "PO-2026-1104"], ["Expected GR / SES", "Not recorded"]] },
+      { id: "msg", type: "info", text: HELPER_TEXT.missingGoodsReceipt },
+      { id: "note", type: "note", label: "Note", placeholder: "Required when proceeding without a goods receipt...", showFor: ["proceed"] },
+    ],
+    actions: [
+      { id: "received", title: "Mark GR Received and Reprocess", description: "Goods receipt has been posted, reprocess the document", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
+      { id: "buyer", title: "Request Buyer Follow-up", description: "Ask the buyer to post the goods receipt", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
+      { id: "proceed", title: "Proceed Without GR", description: "Continue processing without a goods receipt", icon: ArrowRightLeft, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+    ],
+  }),
+  "Inactive GL Account": () => ({
+    sectionTitle: SECTION_LABELS.correctGlAccount,
+    fields: [
+      { id: "current", type: "kv", rows: [["Current GL Account", "6900-900 - Discontinued Services (Inactive)"]] },
+      { id: "gl", type: "select", label: "Replacement GL account", options: ["6100-100 - Office Supplies", "6200-200 - IT Equipment", "6300-300 - Professional Services", "6400-400 - Marketing Expenses", "6500-500 - Travel & Entertainment", "6600-600 - Utilities"], showFor: ["replace"] },
+    ],
+    actions: [
+      { id: "replace", title: "Replace GL Account", description: "Recode the document to an active GL account", icon: ListChecks, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["gl"] },
+      { id: "reactivate", title: "Request GL Reactivation", description: "Ask Master Data Management to reactivate the account", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+      { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without changing the GL account", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+    ],
+  }),
+  "Currency Mismatch": () => ({
+    sectionTitle: SECTION_LABELS.currencyReview,
+    fields: [
+      { id: "cmp", type: "compare", cards: [
+        { title: "Document Currency", rows: [["Currency", "GBP"]] },
+        { title: "PO / Supplier Expected Currency", rows: [["Currency", "EUR"]] },
+      ] },
+      { id: "warn", type: "alert", variant: "warning", text: HELPER_TEXT.currencyMismatch },
+      { id: "currency", type: "select", label: "Corrected currency", options: ["EUR", "USD", "GBP", "CAD", "CHF"], showFor: ["correct"] },
+    ],
+    actions: [
+      { id: "correct", title: "Correct Document Currency", description: "Update the document to the expected currency", icon: Banknote, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["currency"] },
+      { id: "accept", title: "Accept Document Currency", description: "The document currency is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
+    ],
+  }),
+  "Calculation / Amount Error": (exc) => {
+    const lines = Math.round(exc.amount * 0.94 * 100) / 100;
+    const tax = Math.round(exc.amount * 0.05 * 100) / 100;
+    const diff = Math.round((exc.amount - lines - tax) * 100) / 100;
+    return {
+      sectionTitle: SECTION_LABELS.amountCalculationReview,
+      fields: [
+        { id: "cmp", type: "compare", cards: [
+          { title: "Header Amount", rows: [["Total", fmt(exc.amount)]] },
+          { title: "Sum of Lines", rows: [["Total", fmt(lines)], ["Tax Amount", fmt(tax)]] },
+        ] },
+        { id: "warn", type: "alert", variant: "warning", text: `Difference of ${fmt(diff)} between header amount and sum of lines plus tax.` },
+        { id: "amount", type: "input", label: "Corrected header amount", placeholder: fmt(lines + tax), showFor: ["header"] },
+      ],
+      actions: [
+        { id: "header", title: "Correct Header Amount", description: "Update the header total to match the lines", icon: Banknote, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["amount"] },
+        { id: "lines", title: "Correct Line Amounts", description: "Adjust line amounts in the Line Items tab", icon: ListChecks, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
+        { id: "accept", title: "Accept Difference", description: "Approve the difference and continue", icon: CheckCircle, cta: CTA_LABELS.submitResolution, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ],
+    };
+  },
+  "Missing Required Field": (exc) => {
+    const dyn = resolveDynamicField(exc.supportingConditionText);
+    return {
+      sectionTitle: SECTION_LABELS.completeMissingField,
+      fields: [
+        { id: "value", type: "dynamicField", label: dyn.label, placeholder: dyn.placeholder, options: dyn.options, fieldKind: dyn.kind, showFor: ["add"] },
+      ],
+      actions: [
+        { id: "add", title: "Add Missing Value", description: `Provide the missing ${dyn.label} and reprocess`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+        { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without adding the value", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+      ],
+    };
+  },
+  "Invalid Field Format": () => ({
+    sectionTitle: SECTION_LABELS.correctFieldFormat,
+    fields: [
+      { id: "current", type: "kv", rows: [["Current value", "de-8129405"], ["Expected format", "^[A-Z0-9]{10}$"]] },
+      { id: "value", type: "input", label: "Corrected value", placeholder: "e.g. DE81294057", showFor: ["correct"] },
+    ],
+    actions: [
+      { id: "correct", title: "Correct Value", description: "Enter a value matching the expected format", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+      { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without correcting the value", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
+    ],
+  }),
+  "Field Value Mismatch": () => ({
+    sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+    fields: [
+      { id: "current", type: "kv", rows: [["Current value", "OPEX-4471"], ["Expected value", "Contains CAPEX"]] },
+    ],
+    actions: [
+      { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
+      { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "review", title: CTA_LABELS.requestReview, description: "Route to another reviewer", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
+    ],
+  }),
+  "Supplier Identification Issue": (exc) => ({
+    sectionTitle: SECTION_LABELS.supplierIdentification,
+    fields: [
+      { id: "cmp", type: "compare", cards: [
+        { title: "Captured supplier", rows: [["Name", exc.vendor]] },
+        { title: "Matched supplier", rows: [["Name", "Similar Supplier Limited"], ["Number", "V-77321"]] },
+      ] },
+      { id: "supplier", type: "search", label: "Supplier search", placeholder: "Search suppliers...", showFor: ["different"] },
+    ],
+    actions: [
+      { id: "confirm", title: "Confirm Matched Supplier", description: "The matched supplier record is correct", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue },
+      { id: "different", title: "Select Different Supplier", description: "Match the document to another supplier record", icon: Search, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["supplier"] },
+      { id: "mdm", title: CTA_LABELS.requestMdmReview, description: "Ask Master Data Management to review the supplier match", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "MDM Specialist" },
+    ],
+  }),
+  "Document Context Mismatch": () => ({
+    sectionTitle: SECTION_LABELS.documentContextReview,
+    fields: [
+      { id: "cmp", type: "compare", cards: [
+        { title: "Current context", rows: [["Source", "Email Capture"], ["ERP Profile", "S4H-EU"], ["Document Type", "Invoice"], ["Supplier Country", "US"], ["Ship-To Country", "DE"]] },
+        { title: "Expected", rows: [["Supplier Country", "One of DE, FR, ES"]] },
+      ] },
+      { id: "value", type: "input", label: "Corrected value", placeholder: "e.g. DE", showFor: ["correct"] },
+    ],
+    actions: [
+      { id: "correct", title: "Correct Context", description: "Update the mismatched context field", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
+      { id: "accept", title: "Accept Current Context", description: "The captured context is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
+    ],
+  }),
+  "Date Out of Range": () => ({
+    sectionTitle: SECTION_LABELS.dateReview,
+    fields: [
+      { id: "current", type: "kv", rows: [["Document date", "2026-03-28 (106 days old)"], ["Allowed range", "Within last 90 days"]] },
+      { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
+    ],
+    actions: [
+      { id: "correct", title: "Correct Date", description: "Update the document date", icon: Calendar, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["date"] },
+      { id: "accept", title: "Accept Date", description: "The document date is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
+    ],
+  }),
+  "Line Item Structure Issue": () => ({
+    sectionTitle: SECTION_LABELS.lineItemStructureReview,
+    fields: [
+      { id: "counts", type: "kv", rows: [["Document line count", "7"], ["PO line count", "5"]] },
+    ],
+    actions: [
+      { id: "open", title: CTA_LABELS.openLineItems, description: "Review the line item table on the document detail page", icon: FileSearch, cta: CTA_LABELS.openLineItems, outcome: "open_lines", toastTitle: TOAST_LABELS.openingLineItems },
+      { id: "accept", title: "Accept Line Structure", description: "The line structure is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
+    ],
+  }),
+  "UOM Mismatch": () => ({
+    sectionTitle: SECTION_LABELS.uomReview,
+    fields: [
+      { id: "uom", type: "kv", rows: [["Document UOM", "EA (Each)"], ["PO UOM", "BX (Box of 12)"], ["Affected line", "Line 3 - Industrial Fasteners"]] },
+    ],
+    actions: [
+      { id: "applypo", title: "Apply PO UOM", description: "Update the document line to the purchase order unit of measure", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
+      { id: "acceptdoc", title: "Accept Document UOM", description: "The document unit of measure is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      { id: "buyer", title: CTA_LABELS.requestBuyerReview, description: "Ask the buyer to confirm the correct unit of measure", icon: Send, cta: CTA_LABELS.submit, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
+    ],
+  }),
+  "Payment Terms Issue": () => ({
+    sectionTitle: SECTION_LABELS.paymentTermsReview,
+    fields: [
+      { id: "terms_info", type: "kv", rows: [["Document payment terms", "Net 60"], ["Supplier default terms", "Net 30"]] },
+      { id: "terms", type: "select", label: "Payment terms", options: ["Net 15", "Net 30", "Net 45", "Net 60", "2/10 Net 30"], showFor: ["different"] },
+    ],
+    actions: [
+      { id: "applysupplier", title: "Apply Supplier Terms", description: "Use the supplier default payment terms (Net 30)", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
+      { id: "different", title: "Select Different Terms", description: "Choose specific payment terms for this document", icon: ListChecks, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["terms"] },
+      { id: "keepterms", title: "Keep Current Terms", description: "The document payment terms are correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+    ],
+  }),
+  "Data Quality Review": () => ({
+    sectionTitle: SECTION_LABELS.manualReviewRequired,
+    fields: [
+      { id: "msg", type: "info", text: HELPER_TEXT.manualReview },
+      { id: "note", type: "note", label: FIELD_LABELS.resolutionNote, placeholder: "Record the review outcome..." },
+      { id: "owner", type: "select", label: FIELD_LABELS.reassignTo, options: OWNER_OPTIONS, showFor: ["reassign"] },
+    ],
+    actions: [
+      { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Review complete, resolve the exception", icon: CheckCircle, cta: CTA_LABELS.resolveIssue, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed },
+      { id: "reassign", title: CTA_LABELS.reassign, description: "Route the review to a different owner", icon: UserCog, cta: CTA_LABELS.resolveIssue, outcome: "reassign", toastTitle: TOAST_LABELS.reviewReassigned, requires: ["owner"] },
+    ],
+  }),
+};
+
+export const CATALOG_EXCEPTION_TYPES = new Set(Object.keys(exceptionResolutionConfig));
+
+/** Shared validation: which visible fields an action requires, and whether each is satisfied. */
+export function getVisibleFields(config: ResolutionPanelConfig, actionId: string): ResolutionSectionSpec[] {
+  const visible = config.fields.filter((f) => !f.showFor || f.showFor.includes(actionId));
+  const action = config.actions.find((a) => a.id === actionId);
+  const needsNoteFallback = action?.requires?.includes("note") && !visible.some((f) => f.id === "note");
+  return needsNoteFallback ? [...visible, NOTE_FALLBACK] : visible;
+}
+
+export function isRequirementMet(
+  fieldId: string,
+  fields: ResolutionSectionSpec[],
+  values: Record<string, string>,
+  checked: Record<string, boolean>,
+): boolean {
+  const field = fields.find((f) => f.id === fieldId);
+  if (field?.type === "checklist") {
+    return (field.items || []).every((_, i) => checked[`${fieldId}-${i}`]);
+  }
+  return !!values[fieldId]?.trim();
+}
+
+export function canSubmitAction(
+  action: ResolutionActionSpec,
+  fields: ResolutionSectionSpec[],
+  values: Record<string, string>,
+  checked: Record<string, boolean>,
+): boolean {
+  return (action.requires || []).every((req) => isRequirementMet(req, fields, values, checked));
+}
+
+/** Shared submission builder used by the panel's single submit handler. */
+export function buildSubmission(action: ResolutionActionSpec, values: Record<string, string>): ResolutionSubmission {
+  return {
+    actionId: action.id,
+    actionTitle: action.title,
+    outcome: action.outcome,
+    toastTitle: action.toastTitle,
+    toastDescription: action.toastDescription,
+    newOwner: action.newOwner || (action.outcome === "reassign" ? values["owner"] : undefined),
+    note: values["note"],
+    holdType: action.holdType || (action.outcome === "convert_hold" ? "Supplier Investigation" : undefined),
+  };
+}

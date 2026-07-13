@@ -1,0 +1,309 @@
+import { AlertTriangle, Building2, Search, type LucideIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import StatusBadge from "@/components/StatusBadge";
+import { formatCurrency } from "./resolutionLabels";
+
+export interface DocumentSummaryProps {
+  documentNumber: string;
+  supplier: string;
+  amount: number;
+  currency?: string;
+  dueDate?: string;
+  status?: string;
+}
+
+export function DocumentSummaryCard({ documentNumber, supplier, amount, currency, dueDate, status }: DocumentSummaryProps) {
+  return (
+    <Card className="p-3" data-testid="card-resolution-doc-summary">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2 min-w-0">
+          <Building2 className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span className="text-sm font-medium truncate">{supplier}</span>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Badge variant="outline" className="text-xs font-mono">{documentNumber}</Badge>
+          {status && <StatusBadge status={status} size="sm" />}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3 mt-2 flex-wrap">
+        <span className="text-sm text-muted-foreground">Amount</span>
+        <span className="text-sm font-semibold">
+          {formatCurrency(amount)}
+          {currency && currency !== "USD" ? ` ${currency}` : ""}
+        </span>
+      </div>
+      {dueDate && (
+        <div className="flex items-center justify-between gap-3 mt-1 flex-wrap">
+          <span className="text-sm text-muted-foreground">Due date</span>
+          <span className="text-sm">{dueDate}</span>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function SupportingConditionText({ text }: { text?: string }) {
+  if (!text || !text.trim()) return null;
+  const conditions = text.split(";").map((c) => c.trim()).filter(Boolean);
+  return (
+    <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-resolution-condition">
+      {conditions.length > 1
+        ? conditions.map((c, i) => (
+            <span key={i} className="block">{c}</span>
+          ))
+        : text}
+    </p>
+  );
+}
+
+export interface ResolutionActionCardProps {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+  selected: boolean;
+  disabled?: boolean;
+  variant?: "default" | "warning" | "success";
+  onSelect: (id: string) => void;
+}
+
+export function ResolutionActionCard({ id, title, description, icon: Icon, selected, disabled, onSelect }: ResolutionActionCardProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => onSelect(id)}
+      className={`w-full flex items-start gap-3 rounded-md border p-3 text-left transition-colors ${
+        selected ? "border-pink-500 bg-pink-50 dark:bg-pink-950/20" : "border-border"
+      } ${disabled ? "opacity-50 cursor-not-allowed" : "hover-elevate"}`}
+      data-testid={`action-card-${id}`}
+    >
+      <span
+        className={`mt-0.5 h-4 w-4 shrink-0 rounded-full border flex items-center justify-center ${
+          selected ? "border-pink-500" : "border-muted-foreground/40"
+        }`}
+      >
+        {selected && <span className="h-2 w-2 rounded-full bg-pink-500" />}
+      </span>
+      <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${selected ? "text-pink-600" : "text-muted-foreground"}`} />
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted-foreground">{description}</span>
+      </span>
+    </button>
+  );
+}
+
+export type MessageVariant = "info" | "warning" | "error" | "success";
+
+const MESSAGE_STYLES: Record<MessageVariant, string> = {
+  info: "border-border bg-muted/40 text-foreground",
+  warning: "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200",
+  error: "border-destructive/40 bg-destructive/5 text-destructive",
+  success: "border-green-300 bg-green-50 text-green-900 dark:border-green-700 dark:bg-green-900/20 dark:text-green-200",
+};
+
+export function ResolutionMessageCard({ variant, text, testId }: { variant: MessageVariant; text: string; testId?: string }) {
+  return (
+    <div
+      className={`flex items-start gap-2 rounded-md border p-3 text-sm ${MESSAGE_STYLES[variant]}`}
+      data-testid={testId}
+    >
+      <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+      <span>{text}</span>
+    </div>
+  );
+}
+
+export function VarianceAlert({ text }: { text: string }) {
+  return <ResolutionMessageCard variant="warning" text={text} />;
+}
+
+export interface ComparisonCardData {
+  title?: string;
+  label?: string;
+  rows: [string, string][];
+  statusBadge?: string;
+  matchBadge?: string;
+  state?: "warning" | "success";
+}
+
+export function ComparisonCard({ title, label, rows, statusBadge, matchBadge, state }: ComparisonCardData) {
+  const heading = title || label;
+  return (
+    <Card className={`p-3 ${state === "warning" ? "border-amber-300 dark:border-amber-700" : ""}${state === "success" ? "border-green-300 dark:border-green-700" : ""}`}>
+      {(heading || statusBadge || matchBadge) && (
+        <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
+          {heading && <p className="text-xs font-medium text-muted-foreground">{heading}</p>}
+          <span className="flex items-center gap-1.5">
+            {statusBadge && <StatusBadge status={statusBadge} size="sm" />}
+            {matchBadge && <Badge variant="secondary" className="text-xs">{matchBadge}</Badge>}
+          </span>
+        </div>
+      )}
+      <div className="space-y-1">
+        {rows.map(([k, v], i) => (
+          <div key={i} className="flex items-start justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">{k}</span>
+            <span className="font-medium text-right">{v}</span>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+export function ComparisonSection({ cards }: { cards: ComparisonCardData[] }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {cards.map((card, i) => (
+        <ComparisonCard key={i} {...card} />
+      ))}
+    </div>
+  );
+}
+
+interface FieldCorrectionBaseProps {
+  id: string;
+  label?: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  helperText?: string;
+}
+
+function FieldWrapper({ label, helperText, children }: { label?: string; helperText?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      {label && <Label className="text-xs">{label}</Label>}
+      {children}
+      {helperText && <p className="text-xs text-muted-foreground">{helperText}</p>}
+    </div>
+  );
+}
+
+export function FieldCorrectionInput({ id, label, value, onChange, placeholder, helperText }: FieldCorrectionBaseProps) {
+  return (
+    <FieldWrapper label={label} helperText={helperText}>
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        data-testid={`input-resolution-${id}`}
+      />
+    </FieldWrapper>
+  );
+}
+
+export function FieldCorrectionSearch({ id, label, value, onChange, placeholder, helperText }: FieldCorrectionBaseProps) {
+  return (
+    <FieldWrapper label={label} helperText={helperText}>
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <Input
+          className="pl-8"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          data-testid={`input-resolution-${id}`}
+        />
+      </div>
+    </FieldWrapper>
+  );
+}
+
+export function FieldCorrectionDatePicker({ id, label, value, onChange, helperText }: FieldCorrectionBaseProps) {
+  return (
+    <FieldWrapper label={label} helperText={helperText}>
+      <Input
+        type="date"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        data-testid={`input-resolution-${id}`}
+      />
+    </FieldWrapper>
+  );
+}
+
+export function FieldCorrectionSelect({ id, label, value, onChange, options, helperText }: FieldCorrectionBaseProps & { options: string[] }) {
+  return (
+    <FieldWrapper label={label} helperText={helperText}>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger data-testid={`select-resolution-${id}`}>
+          <SelectValue placeholder="Select..." />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((opt) => (
+            <SelectItem key={opt} value={opt}>{opt}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </FieldWrapper>
+  );
+}
+
+export function ResolutionNote({ id, label, value, onChange, placeholder, helperText }: FieldCorrectionBaseProps) {
+  return (
+    <FieldWrapper label={label} helperText={helperText}>
+      <Textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="min-h-[72px] text-sm"
+        data-testid={`textarea-resolution-${id}`}
+      />
+    </FieldWrapper>
+  );
+}
+
+export function ResolutionChecklist({ id, label, items, checked, onToggle }: {
+  id: string;
+  label?: string;
+  items: string[];
+  checked: Record<string, boolean>;
+  onToggle: (key: string, value: boolean) => void;
+}) {
+  return (
+    <Card className="p-3 space-y-2">
+      {label && <p className="text-xs font-medium text-muted-foreground">{label}</p>}
+      {items.map((item, i) => (
+        <label key={i} className="flex items-center gap-2 text-sm cursor-pointer" data-testid={`checkbox-resolution-${id}-${i}`}>
+          <Checkbox
+            checked={!!checked[`${id}-${i}`]}
+            onCheckedChange={(c) => onToggle(`${id}-${i}`, c === true)}
+          />
+          <span>{item}</span>
+        </label>
+      ))}
+    </Card>
+  );
+}
+
+export function ResolutionBadgeList({ label, items }: { label?: string; items: string[] }) {
+  return (
+    <div className="space-y-1.5">
+      {label && <p className="text-xs font-medium text-muted-foreground">{label}</p>}
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((item, i) => (
+          <Badge key={i} variant="secondary" className="text-xs">{item}</Badge>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ResolutionHelperText({ text }: { text: string }) {
+  return <p className="text-sm text-muted-foreground">{text}</p>;
+}

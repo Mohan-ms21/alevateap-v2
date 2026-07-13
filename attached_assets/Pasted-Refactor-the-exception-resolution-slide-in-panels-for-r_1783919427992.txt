@@ -1,0 +1,443 @@
+Refactor the exception resolution slide-in panels for reusability.
+
+Context
+
+The resolution UI has been changed from a modal/dialog to a right-side slide-in panel. Keep that approach.
+
+Each exception currently has unique labels, layouts, and UI sections. We need to reduce duplicate code and make the resolution panels reusable as much as possible.
+
+Goal
+
+Implement the exception resolution panels using shared reusable components, shared label definitions, and configuration-driven panel rendering wherever possible.
+
+Do not redesign the Resolution Center.
+Do not change the right-side slide-in behavior.
+Do not remove the exception-specific resolution experience.
+Do not make every exception look generic.
+The goal is to keep exception-specific content, but build it from reusable components and reusable labels.
+
+Core requirement
+
+Create a shared resolution framework with:
+
+1. A common slide-in shell.
+2. Shared document summary component.
+3. Shared issue/supporting condition display component.
+4. Shared action card component.
+5. Shared warning/info card component.
+6. Shared comparison card component.
+7. Shared input/select/date picker sections.
+8. Shared footer button handling.
+9. Shared validation handling.
+10. A configuration object per exception that defines what sections/actions to show.
+
+Common slide-in shell
+
+Create one reusable component for the right-side resolution panel.
+
+Suggested component name:
+ExceptionResolutionPanel
+
+It should handle:
+
+1. Opening and closing the slide-in.
+2. Header title:
+   Resolve: <Exception>
+3. Subtitle:
+   Quick resolution for <Document Number>
+4. Close icon.
+5. Document Summary section.
+6. Exception-specific body content.
+7. Footer with Cancel and primary CTA.
+8. Submit handling.
+9. Validation errors.
+10. Toast after action.
+
+Do not duplicate this shell per exception.
+
+Shared document summary component
+
+Create one reusable DocumentSummaryCard component.
+
+It should support:
+1. Document number
+2. Supplier
+3. Amount
+4. Optional currency
+5. Optional due date
+6. Optional status
+
+Use this component in every resolution panel.
+
+Shared supporting condition component
+
+Create one reusable component to show the supporting IF condition text.
+
+Suggested component name:
+SupportingConditionText
+
+Rules:
+1. Show the supporting condition text without labels like Reason or Reason metadata.
+2. Use muted secondary text.
+3. If there are multiple supporting conditions, show them as stacked lines or semicolon-separated text depending on available space.
+4. If there is no supporting condition, render nothing.
+
+Format remains:
+
+<IF condition label> <Comparator label> <Value, if it exists - comma separated if multiple>
+
+Examples:
+Project Code Is Empty
+Supplier Tax ID Does Not Match Regex Pattern ^[A-Z0-9]{10}$
+Supplier Country Is One Of DE, FR, ES
+
+Shared action card component
+
+Create one reusable ResolutionActionCard component.
+
+It should support:
+1. Radio selection
+2. Icon
+3. Title
+4. Description
+5. Optional warning style
+6. Optional success style
+7. Disabled state
+8. Click selection
+
+Use this for all panels where the user chooses between multiple actions.
+
+Examples:
+Accept Variance
+Short Pay
+Request Credit
+
+Mark as Unique
+Confirm Duplicate
+
+Correct Value
+Mark Reviewed
+
+Shared comparison components
+
+Create reusable components for comparison-based panels.
+
+Suggested components:
+
+ComparisonCard
+ComparisonSection
+VarianceAlert
+
+Use these for:
+1. Calculation / Amount Error
+2. Variance Hold
+3. Currency Mismatch
+4. Suspected Duplicate
+5. UOM Mismatch
+6. Field Value Mismatch
+7. Document Context Mismatch
+
+ComparisonCard should support:
+1. Label
+2. Value
+3. Optional status badge
+4. Optional match badge
+5. Optional warning/success state
+
+Do not create separate comparison card code for each exception.
+
+Shared field correction components
+
+Create reusable components for editable fields.
+
+Suggested components:
+
+FieldCorrectionInput
+FieldCorrectionSelect
+FieldCorrectionDatePicker
+FieldCorrectionSearch
+
+Use these for:
+1. Missing Required Field
+2. Invalid Field Format
+3. Field Value Mismatch
+4. Missing PO Reference
+5. Closed / Invalid PO
+6. Supplier Not Found
+7. Supplier Identification Issue
+8. Inactive GL Account
+9. Date Out of Range
+10. Payment Terms Issue
+11. Currency Mismatch
+
+These components should support:
+1. Label
+2. Current value
+3. Expected value
+4. Placeholder
+5. Required validation
+6. Helper text
+7. Options/search callback where mocked
+
+Shared warning/info card component
+
+Create one reusable ResolutionMessageCard component.
+
+It should support variants:
+1. info
+2. warning
+3. error
+4. success
+
+Use this for:
+1. High probability duplicate
+2. Bank details changed recently
+3. Supplier blocked
+4. PO closed/invalid
+5. Manual resolution required
+6. Variance amount warning
+7. Hold release warning
+
+Do not duplicate alert/card styles per exception.
+
+Shared note component
+
+Create one reusable ResolutionNote component.
+
+It should support:
+1. Optional note
+2. Required note
+3. Placeholder text
+4. Validation message
+
+Use this where actions require a note:
+1. Accept Current Context
+2. Accept Date
+3. Accept Difference
+4. Accept Document UOM
+5. Keep Current Value
+6. Mark Reviewed
+7. Hold release or keep-hold actions where applicable
+
+Configuration-driven resolution panels
+
+Create a central configuration object for exception resolution behavior.
+
+Suggested name:
+exceptionResolutionConfig
+
+Each exception config should define:
+
+1. exceptionCode
+2. exceptionLabel
+3. panelTitle, if different from exception label
+4. sectionTitle
+5. sections to render
+6. action options
+7. primary CTA label
+8. validation rules
+9. submit behavior
+10. default owner changes, if applicable
+11. whether the action resolves the exception
+12. whether the action keeps the exception open
+13. whether the action creates/converts to a hold
+
+Example structure:
+
+{
+  exceptionCode: "MISSING_REQUIRED_FIELD",
+  sectionTitle: "Complete Missing Field",
+  sections: [
+    {
+      type: "supportingCondition"
+    },
+    {
+      type: "fieldCorrection",
+      fieldMode: "dynamicFromFirstCondition"
+    }
+  ],
+  actions: [
+    {
+      id: "ADD_MISSING_VALUE",
+      label: "Add Missing Value",
+      description: "Update the missing value and send the document for reprocessing.",
+      resolvesException: true,
+      requiresValue: true,
+      primaryCta: "Update and Reprocess"
+    },
+    {
+      id: "MARK_REVIEWED",
+      label: "Mark Reviewed",
+      description: "Mark the issue as reviewed without updating document data.",
+      resolvesException: true,
+      requiresNote: true,
+      primaryCta: "Mark Reviewed"
+    }
+  ]
+}
+
+Use a similar config-driven approach for all exceptions.
+
+Label reuse
+
+Move repeated labels into shared constants.
+
+Examples:
+
+Common labels:
+- Cancel
+- Submit
+- Submit Resolution
+- Update and Reprocess
+- Resolve Issue
+- Release Hold
+- Keep Open
+- Keep on Hold
+- Mark Reviewed
+- Request Review
+- Request Buyer Review
+- Request MDM Review
+- Reassign
+- Supporting condition text should not have a visible label
+
+Common section labels:
+- Document Summary
+- Manual Review Required
+- Choose Resolution
+- Supplier Review
+- PO Validation
+- Amount Calculation Review
+- Date Review
+- Correct Field Format
+- Complete Missing Field
+- Resolve Field Mismatch
+- Payment Terms Review
+
+Common helper text:
+- This exception requires manual review. Review the document details and mark the issue as addressed when complete.
+- This action will keep the exception open.
+- This action will resolve the exception and send the document for reprocessing.
+- A note is required to continue.
+
+Do not hardcode repeated labels inside individual exception components.
+
+Exception-specific labels should still remain where they are meaningful, but define them inside the exception config, not scattered in component JSX.
+
+Reusable submit handler
+
+Create one shared submit handler for resolution actions.
+
+It should:
+1. Validate selected action.
+2. Validate required value/note/owner.
+3. Resolve or keep open based on selected action config.
+4. Update owner/status if configured.
+5. Create hold if configured.
+6. Show toast.
+7. Close panel only when appropriate.
+
+Do not write separate submit logic for every exception unless truly unavoidable.
+
+Reusable validation
+
+Create shared validation logic based on action config.
+
+Validation options should include:
+1. requiresValue
+2. requiresNote
+3. requiresOwner
+4. requiresSelection
+5. requiresConfirmation
+
+Examples:
+- Correct Value requires corrected value.
+- Accept Difference requires note.
+- Request MDM Review requires owner/group if not already set.
+- Confirm Duplicate should show warning/confirmation if implemented.
+
+Shared dynamic field mapping
+
+For Missing Required Field and Invalid Field Format, use the first supporting condition to determine which input to show.
+
+Create a reusable mapping:
+
+Project Code -> Project Code input/search
+Document Number -> Document Number input
+Supplier Tax ID -> Supplier Tax ID input
+Delivery Note -> Delivery Note input
+IBAN -> IBAN input
+Source -> Source dropdown
+Document Date -> Date picker
+Due Date -> Date picker
+Received Date -> Date picker
+Currency -> Currency dropdown
+Unknown -> Generic value input
+
+Do not build a separate Missing Required Field panel per field.
+
+Keep exception-specific content through config
+
+Even with reusable components, each exception should still have the right resolution experience.
+
+For example:
+
+Suspected Duplicate should still show duplicate comparison and Mark as Unique / Confirm Duplicate.
+
+Calculation / Amount Error should still show amount comparison and correction actions.
+
+Supplier Not Found should still show supplier search and supplier creation request.
+
+Missing Required Field should still show a dynamic field input.
+
+Block exceptions should still mostly show manual release / keep hold actions.
+
+But these should be composed using shared components.
+
+Do not implement real integrations
+
+This remains prototype behavior only.
+
+Do not implement:
+1. Real ERP posting
+2. Real supplier update
+3. Real MDM ticket creation
+4. Real buyer notification
+5. Real email sending
+6. Real PO update
+7. Real GL master update
+
+Use mock state and toasts.
+
+Required refactor outcome
+
+After this refactor, adding a new exception resolution panel should usually require:
+
+1. Adding an exception entry to the resolution config.
+2. Selecting reusable section components.
+3. Defining actions and validation.
+4. Not writing a completely new panel component from scratch.
+
+Validation checklist
+
+After implementation:
+
+1. All resolution experiences still open in a right-side slide-in panel.
+2. The slide-in shell is reusable.
+3. Document Summary is rendered by one shared component.
+4. Supporting condition text is rendered by one shared component.
+5. Action cards are rendered by one shared component.
+6. Warning/info cards are rendered by one shared component.
+7. Comparison cards are rendered by shared components.
+8. Field correction inputs/selects/date pickers are reusable.
+9. Repeated button labels and section labels are stored in shared constants/config.
+10. Exception-specific behavior is driven mostly by config.
+11. Missing Required Field uses dynamic field rendering based on the first supporting condition.
+12. Invalid Field Format uses reusable corrected value input.
+13. Suspected Duplicate keeps its comparison design.
+14. Calculation / Amount Error keeps its amount comparison design.
+15. Supplier Not Found keeps supplier search behavior.
+16. Block exceptions keep manual release / keep hold behavior.
+17. Submit validation works using shared validation rules.
+18. Submit handling uses shared logic where possible.
+19. No existing Resolution Center layout is broken.
+20. No unrelated document detail page behavior is changed.

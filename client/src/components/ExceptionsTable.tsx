@@ -90,10 +90,10 @@ import { useLocation } from "wouter";
 import type { InvoiceStatus, StatusContext } from "@/types/invoice";
 import StatusBadge from "@/components/StatusBadge";
 import ResolutionDrawer from "@/components/resolution/ResolutionDrawer";
-import ExceptionResolutionModal, {
+import ExceptionResolutionPanel, {
   CATALOG_EXCEPTION_TYPES,
   type ResolutionSubmission,
-} from "@/components/resolution/ExceptionResolutionModal";
+} from "@/components/resolution/ExceptionResolutionPanel";
 
 export interface InvoiceLine {
   lineNumber: number;
@@ -1630,7 +1630,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, onR
         onResolve={handleQuickResolve}
       />
 
-      <ExceptionResolutionModal
+      <ExceptionResolutionPanel
         isOpen={catalogModalOpen}
         onClose={() => {
           setCatalogModalOpen(false);

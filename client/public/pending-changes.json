@@ -95,6 +95,10 @@
     {
       "id": 24,
       "text": "Exception resolution UI changed from a centered dialog to a right-side slide-in panel: clicking Resolve in the Resolution Center now opens the resolution form in a panel that slides in from the right edge of the screen, with a fixed header and footer and a scrollable body, keeping the exceptions table partially visible behind it"
+    },
+    {
+      "id": 25,
+      "text": "Exception resolution panels refactored into a reusable framework: a single shared slide-in shell now drives all 28 catalogue exception types from a central configuration, with shared components for the document summary, supporting condition text, action cards, warning and info messages, comparison cards, field correction inputs, selects, date pickers, search fields and resolution notes, plus shared label constants, shared validation rules and one shared submit handler; Missing Required Field now picks its input type (text, search, dropdown or date picker) dynamically from the supporting condition, and all resolution behavior and layouts remain unchanged"
     }
   ]
 }
