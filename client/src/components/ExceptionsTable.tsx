@@ -1363,7 +1363,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, onR
                         </TableCell>
                       </TableRow>
                       {!isCollapsed && group.exceptions.map((exception) => {
-                        const row = table.getRowModel().rows.find(r => r.original.id === exception.id);
+                        const row = table.getPrePaginationRowModel().rows.find(r => r.original.id === exception.id);
                         if (!row) return null;
                         return (
                           <TableRow 
@@ -1418,6 +1418,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, onR
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{table.getFilteredSelectedRowModel().rows.length} of {table.getFilteredRowModel().rows.length} row(s) selected.</span>
         </div>
+        {groupBy === "none" && (
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Rows per page</span>
@@ -1461,6 +1462,7 @@ export default function ExceptionsTable({ exceptions, onResolve, onReassign, onR
             <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()} data-testid="button-exceptions-last-page"><ChevronsRight className="h-4 w-4" /></Button>
           </div>
         </div>
+        )}
       </div>
 
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>

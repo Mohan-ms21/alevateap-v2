@@ -99,6 +99,10 @@
     {
       "id": 25,
       "text": "Exception resolution panels refactored into a reusable framework: a single shared slide-in shell now drives all 28 catalogue exception types from a central configuration, with shared components for the document summary, supporting condition text, action cards, warning and info messages, comparison cards, field correction inputs, selects, date pickers, search fields and resolution notes, plus shared label constants, shared validation rules and one shared submit handler; Missing Required Field now picks its input type (text, search, dropdown or date picker) dynamically from the supporting condition, and all resolution behavior and layouts remain unchanged"
+    },
+    {
+      "id": 26,
+      "text": "Fixed Resolution Center grouped view showing invoice groups with an exception count but no rows when expanded: grouped rows were only rendered if they fell on the current pagination page, so groups beyond the first 25 rows appeared empty; grouping now renders every exception in each group and the pagination controls are hidden while grouping is active since all groups are shown at once"
     }
   ]
 }
