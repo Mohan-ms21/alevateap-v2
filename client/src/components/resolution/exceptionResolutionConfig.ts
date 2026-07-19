@@ -449,9 +449,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
     ],
     actions: [
-      { id: "correct", title: "Correct Date", description: "Update the document date", icon: Calendar, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["date"] },
+      { id: "correct", title: "Date updated", description: "Confirm the date was updated and send the document for reprocessing.", icon: Calendar, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["date"] },
       { id: "accept", title: "Accept Date", description: "The document date is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
     ],
   }),
   "Line Item Structure Issue": () => ({
