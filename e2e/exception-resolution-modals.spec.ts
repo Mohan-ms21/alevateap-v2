@@ -79,7 +79,7 @@ test.describe("Exception resolution modals", () => {
     // Selecting Confirm Duplicate shows a warning and changes the CTA.
     await page.getByTestId("action-card-duplicate").click();
     await expect(page.getByTestId("alert-action-warning")).toBeVisible();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Confirm Duplicate");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Document confirmed as duplicate.").first()).toBeVisible();
