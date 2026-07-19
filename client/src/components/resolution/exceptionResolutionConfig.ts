@@ -415,18 +415,13 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
         sectionTitle: SECTION_LABELS.completeMissingField,
         fields: [
           {
-            id: "wbs",
-            type: "wbsLineTable" as const,
-            wbsLines: [
-              { lineNo: 1, description: "Office Furniture", amount: 3100 },
-              { lineNo: 2, description: "Desk Accessories", amount: 1650, hasMultipleAssignments: true },
-              { lineNo: 3, description: "Storage Units", amount: 2500 },
-            ],
+            id: "acct-obj-note",
+            type: "alert" as const,
+            variant: "warning" as const,
+            text: "Accounting object fields such as Project Code (WBS) must be corrected in the document coding view. Open the document to edit accounting distributions directly.",
           },
         ],
-        actions: [
-          { id: "add", title: "Save WBS Codes and Reprocess", description: "Apply the entered WBS codes to the line items and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["wbs"] },
-        ],
+        actions: [],
       };
     }
     const dyn = resolveDynamicField(exc.supportingConditionText);

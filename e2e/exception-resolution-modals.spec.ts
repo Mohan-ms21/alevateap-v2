@@ -98,26 +98,21 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByText("Document placed on hold.").first()).toBeVisible();
   });
 
-  test("Missing Required Field: WBS line table gates Update and Reprocess", async ({ page }) => {
+  test("Missing Required Field: accounting object shows warning, no submit action", async ({ page }) => {
     await openResolveFor(page, "INV-2024-1410", "EXC-1410-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Missing Required Field");
     await expect(page.getByTestId("text-resolution-condition")).toHaveText("Project Code Is Empty");
 
-    // Submit is disabled until all simple (non-split) WBS lines are filled.
-    // Line 2 has multiple assignments (split) — no input shown, does not block submit.
-    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
+    // No quick resolution available — submit button must not be present.
+    await expect(page.getByTestId("button-resolution-submit")).toHaveCount(0);
 
-    await page.getByTestId("input-wbs-line-1").fill("WBS-1100-01");
-    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
+    // Warning note and Open document link are shown.
+    await expect(page.getByTestId("button-open-invoice")).toBeVisible();
 
-    await page.getByTestId("input-wbs-line-3").fill("WBS-1100-03");
-    await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
-
-    await page.getByTestId("button-resolution-submit").click();
-    await expect(page.getByText("Exception resolved. Document sent for reprocessing.").first()).toBeVisible();
-    await expect(page.getByTestId("button-resolve-EXC-1410-001")).toHaveCount(0);
+    // Close button dismisses the panel.
+    await page.getByTestId("button-resolution-cancel").click();
+    await expect(page.getByTestId("modal-exception-resolution")).toHaveCount(0);
   });
 
   test("Supplier Bank Details Changed: convert to hold keeps row and moves it On Hold", async ({ page }) => {

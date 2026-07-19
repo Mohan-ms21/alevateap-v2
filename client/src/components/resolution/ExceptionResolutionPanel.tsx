@@ -157,11 +157,12 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
   if (!exception || !config) return null;
 
-  const action = config.actions.find((a) => a.id === selectedAction) || config.actions[0];
-  const fields = getVisibleFields(config, action.id);
-  const canSubmit = canSubmitAction(action, fields, values, checked);
+  const action = config.actions.find((a) => a.id === selectedAction) || config.actions[0] || null;
+  const fields = getVisibleFields(config, action?.id ?? "");
+  const canSubmit = action ? canSubmitAction(action, fields, values, checked) : false;
 
   const handleSubmit = () => {
+    if (!action) return;
     onSubmit(exception, buildSubmission(action, values));
     onClose();
   };
@@ -408,7 +409,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                 </div>
               )}
 
-              {action.warning && (
+              {action?.warning && (
                 <ResolutionMessageCard variant="error" text={action.warning} testId="alert-action-warning" />
               )}
             </div>
@@ -426,11 +427,13 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
           <SheetFooter className="gap-2 px-6 py-4 border-t flex-row justify-end">
             <Button variant="outline" onClick={onClose} data-testid="button-resolution-cancel">
-              {CTA_LABELS.cancel}
+              {action ? CTA_LABELS.cancel : "Close"}
             </Button>
-            <Button onClick={handleSubmit} disabled={!canSubmit} data-testid="button-resolution-submit">
-              Submit
-            </Button>
+            {action && (
+              <Button onClick={handleSubmit} disabled={!canSubmit} data-testid="button-resolution-submit">
+                Submit
+              </Button>
+            )}
           </SheetFooter>
         </SheetContent>
       </Sheet>
