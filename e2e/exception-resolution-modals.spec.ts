@@ -98,17 +98,24 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByText("Document placed on hold.").first()).toBeVisible();
   });
 
-  test("Missing Required Field: dynamic input gates Update and Reprocess", async ({ page }) => {
+  test("Missing Required Field: WBS line table gates Update and Reprocess", async ({ page }) => {
     await openResolveFor(page, "INV-2024-1410", "EXC-1410-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Missing Required Field");
     await expect(page.getByTestId("text-resolution-condition")).toHaveText("Project Code Is Empty");
 
-    // Add Missing Value requires the field value.
+    // Submit is disabled until all WBS lines are filled.
     await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
-    await page.getByTestId("input-resolution-value").fill("PRJ-2026-014");
+
+    await page.getByTestId("input-wbs-line-1").fill("WBS-1100-01");
+    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
+
+    await page.getByTestId("input-wbs-line-2").fill("WBS-1100-02");
+    await expect(page.getByTestId("button-resolution-submit")).toBeDisabled();
+
+    await page.getByTestId("input-wbs-line-3").fill("WBS-1100-03");
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Update and Reprocess");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Exception resolved. Document sent for reprocessing.").first()).toBeVisible();
