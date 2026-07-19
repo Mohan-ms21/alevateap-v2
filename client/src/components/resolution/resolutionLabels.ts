@@ -38,7 +38,7 @@ export const SECTION_LABELS = {
   bankDetailVerification: "Bank Detail Verification",
   duplicateComparison: "Duplicate Comparison",
   poValidation: "PO Validation",
-  addPoReference: "Add PO Reference",
+  addPoReference: "Missing PO Reference",
   goodsReceiptReview: "Goods Receipt Review",
   correctGlAccount: "Correct GL Account",
   currencyReview: "Currency Review",

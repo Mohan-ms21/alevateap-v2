@@ -154,6 +154,7 @@ export default function Exceptions() {
       invoice: "INV-2024-1240", 
       vendor: "Office Supplies Co.", 
       type: "Missing PO Reference",
+      supportingConditionText: "PO Number Is Empty",
       status: "Exception",
       assignedTo: "Mohan", 
       daysOpen: 2,
