@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { Exception } from "@/components/ExceptionsTable";
 import { CTA_LABELS } from "./resolutionLabels";
+import type { StatusContext } from "@/types/invoice";
 import {
   CATALOG_EXCEPTION_TYPES,
   buildSubmission,
@@ -37,6 +38,29 @@ import {
 
 export { CATALOG_EXCEPTION_TYPES };
 export type { ResolutionSubmission };
+
+const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
+  "Price Variance": "Price Review",
+  "Quantity Variance": "Quantity Review",
+  "Tax Variance": "Tax Review",
+  "Missing PO": "PO Validation",
+  "Missing Header PO Reference": "PO Validation",
+  "Missing GL Account": "GL Coding Review",
+  "Missing Cost Center": "Cost Center Review",
+  "Missing Tax Code": "Tax Code Review",
+  "Missing Contract": "Contract Validation",
+  "Missing Goods Receipt": "GR Validation",
+  "Awaiting GR": "GR Validation",
+  "Duplicate Detected": "Duplicate Detection",
+  "Date Out of Range": "Date Review",
+  "Date Logic Error": "Date Review",
+  "Period Closed": "Posting Validation",
+  "Supplier Blocked": "Supplier Validation",
+  "Account Locked": "Account Validation",
+  "UOM Mismatch": "UOM Validation",
+  "Missing Required Field": "Data Completeness",
+  "Missing Mandatory Data": "Data Completeness",
+};
 
 interface ExceptionResolutionPanelProps {
   isOpen: boolean;
@@ -219,7 +243,9 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
           <div className="space-y-3">
             <div>
-              <h3 className="text-sm font-semibold">{config.sectionTitle}</h3>
+              <p className="text-xs text-muted-foreground">
+                Matched rule: <span className="font-medium text-foreground">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
+              </p>
               <SupportingConditionText text={exception.supportingConditionText} />
             </div>
 
