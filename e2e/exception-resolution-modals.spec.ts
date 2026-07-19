@@ -86,18 +86,16 @@ test.describe("Exception resolution modals", () => {
     await expect(page.getByTestId("button-resolve-EXC-1403-001")).toHaveCount(0);
   });
 
-  test("Supplier Blocked: request MDM review keeps exception open", async ({ page }) => {
+  test("Supplier Blocked: convert to hold resolves the exception", async ({ page }) => {
     await openResolveFor(page, "INV-2024-1400", "EXC-1400-001");
 
     await expect(page.getByTestId("text-resolution-modal-title")).toHaveText("Resolve: Supplier Blocked");
 
-    // Request MDM Review is the default action and needs no input.
+    // "Convert to Supplier Investigation Hold" is the default action and needs no input.
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
     await page.getByTestId("button-resolution-submit").click();
 
-    await expect(page.getByText("Update request sent. Exception remains open.").first()).toBeVisible();
-    // Row still present (kept open).
-    await expect(page.getByTestId("button-resolve-EXC-1400-001")).toBeVisible();
+    await expect(page.getByText("Document placed on hold.").first()).toBeVisible();
   });
 
   test("Missing Required Field: dynamic input gates Update and Reprocess", async ({ page }) => {
