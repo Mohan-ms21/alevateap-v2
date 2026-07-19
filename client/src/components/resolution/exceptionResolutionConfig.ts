@@ -416,7 +416,6 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       ],
       actions: [
         { id: "add", title: "Add Missing Value", description: `Provide the missing ${dyn.label} and reprocess`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
-        { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without adding the value", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
       ],
     };
   },
