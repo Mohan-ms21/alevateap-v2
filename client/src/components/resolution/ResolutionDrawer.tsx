@@ -68,6 +68,28 @@ const COST_CENTERS = [
   { code: "CC-6000", name: "Human Resources" },
 ];
 
+const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
+  "Price Variance": "Price Review",
+  "Quantity Variance": "Quantity Review",
+  "Tax Variance": "Tax Review",
+  "Missing PO": "PO Validation",
+  "Missing GL Account": "GL Coding Review",
+  "Missing Cost Center": "Cost Center Review",
+  "Missing Tax Code": "Tax Code Review",
+  "Missing Contract": "Contract Validation",
+  "Missing Goods Receipt": "GR Validation",
+  "Awaiting GR": "GR Validation",
+  "Duplicate Detected": "Duplicate Detection",
+  "Date Out of Range": "Date Review",
+  "Date Logic Error": "Date Review",
+  "Period Closed": "Posting Validation",
+  "Supplier Blocked": "Supplier Validation",
+  "Account Locked": "Account Validation",
+  "UOM Mismatch": "UOM Validation",
+  "Missing Required Field": "Data Completeness",
+  "Missing Mandatory Data": "Data Completeness",
+};
+
 function getIssueCategory(issueType: StatusContext): IssueCategory {
   const codingIssues: StatusContext[] = ["Missing GL Account", "Missing Cost Center", "Missing Tax Code"];
   const varianceIssues: StatusContext[] = ["Price Variance", "Quantity Variance", "Tax Variance"];
@@ -265,6 +287,19 @@ export default function ResolutionDrawer({
               </div>
             </div>
           </Card>
+
+          {(RULE_NAME_BY_TYPE[exception.type] || exception.supportingConditionText) && (
+            <Card className="p-4 bg-muted/30" data-testid="card-business-rule">
+              <p className="text-sm font-semibold">
+                {RULE_NAME_BY_TYPE[exception.type] ?? exception.type}
+              </p>
+              {exception.supportingConditionText && (
+                <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-supporting-condition">
+                  {exception.supportingConditionText}
+                </p>
+              )}
+            </Card>
+          )}
 
           <Separator />
 
