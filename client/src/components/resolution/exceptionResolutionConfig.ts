@@ -474,8 +474,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
 
     if (!isPO && !isTaxID && !isDocNum) {
       // Generic fallback (e.g. Project Code Does Not Contain CAPEX)
-      const expectedLabel = comparator === "Contains" ? `Must not contain any of ${value}`
-        : comparator === "Does Not Contain" ? `Must contain one of ${value}`
+      const expectedLabel = comparator === "Contains" ? `Must not contain ${value}`
+        : comparator === "Does Not Contain" ? `Must contain ${value}`
         : comparator === "Is Not Empty" ? "Empty value expected"
         : "Expected value";
       return {
@@ -491,8 +491,8 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
     }
 
     const expectedLabel = comparator === "Is Not Empty" ? "Empty value expected"
-      : comparator === "Contains" ? `Must not contain any of ${value}`
-      : comparator === "Does Not Contain" ? `Must contain one of ${value}`
+      : comparator === "Contains" ? `Must not contain ${value}`
+      : comparator === "Does Not Contain" ? `Must contain ${value}`
       : "Expected value";
     const rowLabel = isPO ? "Header PO number" : isTaxID ? "Supplier Tax ID" : "Document Number";
     const kvRows: [string, string][] = [[rowLabel, current], ["Expected value", expectedLabel]];
