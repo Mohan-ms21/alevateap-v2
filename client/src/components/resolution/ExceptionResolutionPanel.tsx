@@ -428,7 +428,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
               {CTA_LABELS.cancel}
             </Button>
             <Button onClick={handleSubmit} disabled={!canSubmit} data-testid="button-resolution-submit">
-              Submit
+              {action.cta || CTA_LABELS.submit}
             </Button>
           </SheetFooter>
         </SheetContent>
