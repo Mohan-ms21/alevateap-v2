@@ -120,7 +120,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           primaryAction = "apply_predicted_gl";
           primaryActionLabel = `Apply GL Codes & Approve`;
           confidence = 82;
-        } else if (type === "Date Logic Error") {
+        } else if (type === "Date Logic Error" || type === "Date Out of Range") {
           reasoning = `${excs.length} documents have date anomalies (future dates or closed periods). Dates need correction before posting.`;
           primaryAction = "correct_dates";
           primaryActionLabel = `Correct Dates & Reprocess`;
@@ -230,7 +230,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
         else if (e.type === "Tax Variance") detail = "Rate difference";
         else if (e.type === "Missing GL Account") detail = `${e.affectedLines?.length || 1} lines`;
         else if (e.type === "Missing Cost Center") detail = "No CC assigned";
-        else if (e.type === "Date Logic Error") detail = e.problematicValue || "Invalid date";
+        else if (e.type === "Date Logic Error" || e.type === "Date Out of Range") detail = e.problematicValue || "Invalid date";
         else if (e.type === "Supplier Blocked") detail = "Payment blocked";
         else if (e.type === "Period Closed") detail = "Posting period closed";
         else if (e.type === "Awaiting GR") detail = `${e.daysOpen}d waiting`;
@@ -632,7 +632,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                                 if (e.type === "Missing GL Account") return "Apply GL Code";
                                 if (e.type === "Missing Cost Center") return "Assign Cost Center";
                                 if (e.type === "Quantity Variance") return "Adjust Quantity";
-                                if (e.type === "Date Logic Error") return "Correct Posting Date";
+                                if (e.type === "Date Logic Error" || e.type === "Date Out of Range") return "Correct Posting Date";
                                 if (e.type === "Duplicate Detected") return "Block Duplicate";
                                 if (e.type === "Supplier Blocked") return "Escalate to Supplier Mgmt";
                                 if (e.type === "Period Closed") return "Repost to Open Period";

@@ -234,7 +234,7 @@ const FILTER_OPERATORS: Record<string, { label: string; operators: { value: stri
 const COLUMN_CONFIG: Record<string, { label: string; type: "text" | "number" | "select"; options?: string[] }> = {
   invoice: { label: "Document #", type: "text" },
   vendor: { label: "Supplier", type: "text" },
-  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Logic Error", "Period Closed", "Supplier Blocked", "Account Locked", "Awaiting GR"] },
+  type: { label: "Issue", type: "select", options: ["Price Variance", "Quantity Variance", "Tax Variance", "Missing PO", "Missing GL Account", "Missing Cost Center", "Missing Tax Code", "Missing Contract", "Missing Goods Receipt", "Duplicate Detected", "Date Out of Range", "Period Closed", "Supplier Blocked", "Account Locked", "Awaiting GR"] },
   status: { label: "Status", type: "select", options: ["Needs Review", "Exception", "Posting Error"] },
   assignedTo: { label: "Task Owner", type: "text" },
   amount: { label: "Amount", type: "number" },

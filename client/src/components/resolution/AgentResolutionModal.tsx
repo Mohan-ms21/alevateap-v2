@@ -98,6 +98,7 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
       case "Awaiting GR":
         return { field: "GR Status", before: "Not Received", after: "Reminder Sent", source: "Warehouse System", icon: Package, actionLabel: "Send GR Reminder" };
       case "Date Logic Error":
+      case "Date Out of Range":
         return { field: "Document Date", before: err.detail || "Invalid", after: "Corrected", source: "Date Validation", icon: Calendar, actionLabel: "Fix Date" };
       default:
         return { field: err.type, before: "Expected", after: "Corrected", source: "System", icon: Hash, actionLabel: "Resolve" };

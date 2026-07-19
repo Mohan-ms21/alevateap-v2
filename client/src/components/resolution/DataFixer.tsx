@@ -13,7 +13,7 @@ import {
   CheckCircle,
 } from "lucide-react";
 
-type IssueType = "Zero Value" | "Date Logic Error" | "UOM Mismatch";
+type IssueType = "Zero Value" | "Date Logic Error" | "Date Out of Range" | "UOM Mismatch";
 
 interface DataFixerProps {
   issueType: IssueType;
@@ -34,10 +34,11 @@ function getIssueDetails(issueType: IssueType) {
         evidenceLabel: "Current Value",
       };
     case "Date Logic Error":
+    case "Date Out of Range":
       return {
         icon: Calendar,
-        title: "Invalid Document Date",
-        description: "Document date is in the future or before the supplier was created.",
+        title: "Date Out of Range",
+        description: "Document date falls outside the allowed posting range (future date or closed period).",
         inputType: "date",
         inputLabel: "Correct Date",
         inputPlaceholder: "",

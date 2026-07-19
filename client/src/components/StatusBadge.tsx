@@ -84,6 +84,7 @@ const ISSUE_SEVERITY: Record<string, Severity> = {
   'Missing Goods Receipt': 'medium',
   'Duplicate Detected': 'high',
   'Date Logic Error': 'high',
+  'Date Out of Range': 'high',
   'UOM Mismatch': 'medium',
   'Zero Value': 'high',
   'Period Closed': 'medium',

@@ -323,7 +323,7 @@ export default function Exceptions() {
       id: "EXC-247-001", 
       invoice: "INV-2024-1247", 
       vendor: "Software Vendors Inc.", 
-      type: "Date Logic Error",
+      type: "Date Out of Range",
       status: "Needs Review",
       assignedTo: "David Lee", 
       daysOpen: 6,
@@ -424,12 +424,12 @@ export default function Exceptions() {
         paidDate: "2026-01-22"
       }
     },
-    // Date Logic Error (future date)
+    // Date Out of Range (future date)
     { 
       id: "EXC-251-001", 
       invoice: "INV-2024-1251", 
       vendor: "Future Tech Corp.", 
-      type: "Date Logic Error",
+      type: "Date Out of Range",
       status: "Needs Review",
       assignedTo: null,
       daysOpen: 1,

@@ -74,7 +74,7 @@ function getIssueCategory(issueType: StatusContext): IssueCategory {
   const missingDocIssues: StatusContext[] = ["Missing PO", "Missing Goods Receipt", "Missing Contract"];
   const postingIssues: StatusContext[] = ["Period Closed", "Supplier Blocked", "Account Locked"];
   const duplicateIssues: StatusContext[] = ["Duplicate Detected"];
-  const dataIntegrityIssues: StatusContext[] = ["Date Logic Error", "UOM Mismatch"];
+  const dataIntegrityIssues: StatusContext[] = ["Date Logic Error", "Date Out of Range", "UOM Mismatch"];
   
   if (duplicateIssues.includes(issueType)) return "duplicate";
   if (dataIntegrityIssues.includes(issueType)) return "data_integrity";
@@ -284,7 +284,7 @@ export default function ResolutionDrawer({
 
           {issueCategory === "data_integrity" && exception.problematicValue && (
             <DataFixer
-              issueType={exception.type as "Date Logic Error" | "UOM Mismatch" | "Zero Value"}
+              issueType={exception.type as "Date Logic Error" | "Date Out of Range" | "UOM Mismatch" | "Zero Value"}
               problematicValue={exception.problematicValue}
               onUpdate={handleDataFix}
             />
