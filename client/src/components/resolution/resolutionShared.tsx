@@ -165,10 +165,10 @@ export function ComparisonCard({ title, label, rows, statusBadge, matchBadge, st
       <div className="space-y-1">
         {rows.map(([k, v], i) => (
           <div key={i} className="flex items-start justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">{k}</span>
-            <span className={`font-medium text-right flex items-center gap-1 justify-end ${i === warningRowIndex ? "text-amber-600 dark:text-amber-400" : ""}`}>
-              {i === warningRowIndex && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
-              {v}
+            <span className="text-muted-foreground shrink-0">{k}</span>
+            <span className={`font-medium text-right flex items-start gap-1 justify-end min-w-0 ${i === warningRowIndex ? "text-amber-600 dark:text-amber-400" : ""}`}>
+              {i === warningRowIndex && <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />}
+              <span className="break-words min-w-0">{v}</span>
             </span>
           </div>
         ))}
