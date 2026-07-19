@@ -243,8 +243,8 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
 
           <div className="space-y-3">
             <div>
-              <p className="text-xs text-muted-foreground">
-                Matched rule: <span className="font-medium text-foreground">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
+              <p className="text-sm font-semibold">
+                Matched rule: <span className="font-semibold">{RULE_NAME_BY_TYPE[exception.type as StatusContext] ?? config.sectionTitle}</span>
               </p>
               <SupportingConditionText text={exception.supportingConditionText} />
             </div>
