@@ -73,7 +73,7 @@ const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
   "Quantity Variance": "Quantity Review",
   "Tax Variance": "Tax Review",
   "Missing PO": "PO Validation",
-  "Missing PO Reference": "PO Validation",
+  "Missing Header PO Reference": "PO Validation",
   "Missing GL Account": "GL Coding Review",
   "Missing Cost Center": "Cost Center Review",
   "Missing Tax Code": "Tax Code Review",
@@ -94,7 +94,7 @@ const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
 function getIssueCategory(issueType: StatusContext): IssueCategory {
   const codingIssues: StatusContext[] = ["Missing GL Account", "Missing Cost Center", "Missing Tax Code"];
   const varianceIssues: StatusContext[] = ["Price Variance", "Quantity Variance", "Tax Variance"];
-  const missingDocIssues: StatusContext[] = ["Missing PO", "Missing PO Reference", "Missing Goods Receipt", "Missing Contract"];
+  const missingDocIssues: StatusContext[] = ["Missing PO", "Missing Header PO Reference", "Missing Goods Receipt", "Missing Contract"];
   const postingIssues: StatusContext[] = ["Period Closed", "Supplier Blocked", "Account Locked"];
   const duplicateIssues: StatusContext[] = ["Duplicate Detected"];
   const dataIntegrityIssues: StatusContext[] = ["Date Logic Error", "Date Out of Range", "UOM Mismatch"];
@@ -513,7 +513,7 @@ export default function ResolutionDrawer({
                 <span>Link Missing Document</span>
               </div>
 
-              {(exception.type === "Missing PO" || exception.type === "Missing PO Reference" || exception.type === "Missing Contract") && (
+              {(exception.type === "Missing PO" || exception.type === "Missing Header PO Reference" || exception.type === "Missing Contract") && (
                 <div className="space-y-3">
                   <Label htmlFor="po-search">Search & Link {exception.type === "Missing Contract" ? "Contract" : "Purchase Order"}</Label>
                   <div className="relative">

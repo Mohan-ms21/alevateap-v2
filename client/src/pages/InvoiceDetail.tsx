@@ -429,8 +429,8 @@ const INVOICE_EXCEPTIONS_MAP: Record<string, {
     currentActionOwner: "Tom Bradley",
     currentActionOwnerRole: "Warehouse Lead",
     taskOwners: [
-      { exceptionType: "Missing Goods Receipt", supportingConditionText: "Missing Goods Receipt / Missing Service Entry", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "in_progress", blocks: "Missing PO Reference", dueDate: "Today" },
-      { exceptionType: "Missing PO Reference", supportingConditionText: "PO Number Is Empty", ownerName: "David Kim", ownerRole: "AP Specialist", resolutionStatus: "waiting", blockedBy: "Missing Goods Receipt", dueDate: "Paused" },
+      { exceptionType: "Missing Goods Receipt", supportingConditionText: "Missing Goods Receipt / Missing Service Entry", ownerName: "Tom Bradley", ownerRole: "Warehouse Lead", resolutionStatus: "in_progress", blocks: "Missing Header PO Reference", dueDate: "Today" },
+      { exceptionType: "Missing Header PO Reference", supportingConditionText: "PO Number Is Empty", ownerName: "David Kim", ownerRole: "AP Specialist", resolutionStatus: "waiting", blockedBy: "Missing Goods Receipt", dueDate: "Paused" },
     ],
   },
   "INV-2024-0898": {
@@ -646,7 +646,7 @@ const INVOICE_BASE_DATA: Record<string, {
   "INV-2024-0919":  { invoiceNumber: "INV-2024-0919",  supplierName: "Northwind Print Solutions",   invoiceDate: "2024-01-12", dueDate: "2024-02-11", totalGrossAmount: 6275,    status: "Pending Approval", exceptionType: "",                         assignee: "Emily Rodriguez",  poNumber: "PO-2024-1512",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0871":  { invoiceNumber: "INV-2024-0871",  supplierName: "Office Depot",                invoiceDate: "2024-03-24", dueDate: "2024-04-23", totalGrossAmount: 3200,    status: "Rejected",         exceptionType: "Duplicate Invoice",        assignee: "Mohan Sivakumar",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "INV-2024-0863":  { invoiceNumber: "INV-2024-0863",  supplierName: "FastFreight Logistics",       invoiceDate: "2024-03-20", dueDate: "2024-04-19", totalGrossAmount: 11750,   status: "Rejected",         exceptionType: "Price Mismatch",           assignee: "Sarah Chen",       poNumber: "PO-2024-1103",  currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
-  "INV-2024-0851":  { invoiceNumber: "INV-2024-0851",  supplierName: "Global Stationery Inc.",      invoiceDate: "2024-03-15", dueDate: "2024-04-14", totalGrossAmount: 1890,    status: "Rejected",         exceptionType: "Missing PO Reference",     assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
+  "INV-2024-0851":  { invoiceNumber: "INV-2024-0851",  supplierName: "Global Stationery Inc.",      invoiceDate: "2024-03-15", dueDate: "2024-04-14", totalGrossAmount: 1890,    status: "Rejected",         exceptionType: "Missing Header PO Reference",     assignee: "Emily Rodriguez",  poNumber: "",              currency: "USD", invoiceType: "Standard Invoice",       processingMode: "ai-assisted" },
   "CN-2024-0045":   { invoiceNumber: "CN-2024-0045",   supplierName: "Tech Solutions Inc.",         invoiceDate: "2024-03-28", dueDate: "2024-04-27", totalGrossAmount: 5400,    status: "Rejected",         exceptionType: "Supplier Dispute",           assignee: "Michael Torres",   poNumber: "PO-2024-1189",  currency: "USD", invoiceType: "Credit Note",            processingMode: "ai-assisted" },
 };
 

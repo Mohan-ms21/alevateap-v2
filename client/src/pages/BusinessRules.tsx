@@ -497,7 +497,7 @@ const flagReviewExceptionCatalog = [
   { value: "supplier_bank_details_changed", label: "Supplier Bank Details Changed", priority: 5100, description: "Supplier bank data changed recently." },
   { value: "suspected_duplicate", label: "Suspected Duplicate", priority: 5150, description: "Possible duplicate document." },
   { value: "closed_po", label: "Closed / Invalid PO", priority: 5200, description: "Referenced PO is invalid or closed." },
-  { value: "missing_po_reference", label: "Missing PO Reference", priority: 5250, description: "PO reference is missing." },
+  { value: "missing_po_reference", label: "Missing Header PO Reference", priority: 5250, description: "PO reference is missing." },
   { value: "missing_grn", label: "Missing Goods Receipt", priority: 5300, description: "Goods receipt or service entry is missing." },
   { value: "invalid_gl_account", label: "Inactive GL Account", priority: 5350, description: "Accounting object is inactive or invalid." },
   { value: "currency_mismatch", label: "Currency Mismatch", priority: 5400, description: "Currency is missing, invalid, or inconsistent." },
@@ -529,7 +529,7 @@ const mapConditionToFlagReviewException = (field?: string, operator?: string): s
   }
 
   // Format & ID fields: comparator decides the exception.
-  // Is Empty -> Missing Required Field (PO Number -> Missing PO Reference);
+  // Is Empty -> Missing Required Field (PO Number -> Missing Header PO Reference);
   // regex comparators -> Invalid Field Format;
   // Is Not Empty / Contains / Does Not Contain -> Field Value Mismatch.
   if (["po_number", "supplier_tax_id", "invoice_number", "contract_id", "project_code", "delivery_note", "iban"].includes(field)) {
@@ -1739,7 +1739,7 @@ const exceptionConditionLibrary: ExceptionConditionDef[] = [
   },
   { 
     value: "missing_po_reference", 
-    label: "Missing PO Reference", 
+    label: "Missing Header PO Reference", 
     description: "Document has no PO number and matching engine could not suggest a match — routes to human for manual PO assignment",
     category: "matching_discrepancies",
     inputType: "boolean",
@@ -9304,7 +9304,7 @@ export default function BusinessRules() {
                                                     <SelectItem value="price_variance">Price Variance</SelectItem>
                                                     <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
                                                     <SelectItem value="tax_variance">Tax Variance</SelectItem>
-                                                    <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
+                                                    <SelectItem value="missing_po_reference">Missing Header PO Reference</SelectItem>
                                                     <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
                                                     <SelectItem value="missing_gr">Missing GR</SelectItem>
                                                     <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>
@@ -12992,7 +12992,7 @@ export default function BusinessRules() {
                                         <SelectItem value="price_variance">Price Variance</SelectItem>
                                         <SelectItem value="quantity_variance">Quantity Variance</SelectItem>
                                         <SelectItem value="tax_variance">Tax Variance</SelectItem>
-                                        <SelectItem value="missing_po_reference">Missing PO Reference</SelectItem>
+                                        <SelectItem value="missing_po_reference">Missing Header PO Reference</SelectItem>
                                         <SelectItem value="missing_cost_objects">Missing Cost Objects</SelectItem>
                                         <SelectItem value="missing_gr">Missing GR</SelectItem>
                                         <SelectItem value="vendor_investigation">Supplier Investigation</SelectItem>

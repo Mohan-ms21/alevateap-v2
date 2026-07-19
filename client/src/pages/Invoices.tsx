@@ -906,7 +906,7 @@ export default function Invoices() {
       amount: "$1,890.00",
       amountRaw: 1890,
       status: "Rejected",
-      statusContext: "Missing PO Reference",
+      statusContext: "Missing Header PO Reference",
       aiConfidence: 61,
       docType: "Invoice",
       assignee: { name: "Emily Rodriguez", role: "AP Specialist" },

@@ -59,7 +59,7 @@ export type StatusContext =
   | 'Supplier Bank Details Changed'
   | 'Suspected Duplicate'
   | 'Closed / Invalid PO'
-  | 'Missing PO Reference'
+  | 'Missing Header PO Reference'
   | 'Inactive GL Account'
   | 'Currency Mismatch'
   | 'Calculation / Amount Error'
@@ -121,7 +121,7 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Supplier Bank Details Changed',
     'Suspected Duplicate',
     'Closed / Invalid PO',
-    'Missing PO Reference',
+    'Missing Header PO Reference',
     'Inactive GL Account',
     'Currency Mismatch',
     'Calculation / Amount Error',
@@ -141,7 +141,7 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Missing GL Account',
     'Missing Cost Center',
     'Missing Tax Code',
-    'Missing PO Reference',
+    'Missing Header PO Reference',
     'Missing Contract',
     'Awaiting GR',
     'Missing Goods Receipt',

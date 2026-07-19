@@ -243,7 +243,7 @@ const mockApproved = [
 const mockRejected = [
   { invoiceNumber: "INV-2024-0871", vendor: "Office Depot", amount: 3200, rejectionReason: "Duplicate Invoice", rejectedOn: "2024-03-24", returnedTo: "AP Team", notes: "Invoice already submitted as INV-2024-0822. Returned for cancellation." },
   { invoiceNumber: "INV-2024-0863", vendor: "FastFreight Logistics", amount: 11750, rejectionReason: "Price Mismatch", rejectedOn: "2024-03-20", returnedTo: "Procurement", notes: "Invoice unit price ($47) exceeds PO rate ($38). Requires credit note and re-invoicing." },
-  { invoiceNumber: "INV-2024-0851", vendor: "Global Stationery Inc.", amount: 1890, rejectionReason: "Missing PO Reference", rejectedOn: "2024-03-15", returnedTo: "AP Team", notes: "No valid PO found. Supplier must provide PO number before resubmission." },
+  { invoiceNumber: "INV-2024-0851", vendor: "Global Stationery Inc.", amount: 1890, rejectionReason: "Missing Header PO Reference", rejectedOn: "2024-03-15", returnedTo: "AP Team", notes: "No valid PO found. Supplier must provide PO number before resubmission." },
   { invoiceNumber: "CN-2024-0045", vendor: "Tech Solutions Inc.", amount: 5400, rejectionReason: "Supplier Dispute", rejectedOn: "2024-03-28", returnedTo: "Supplier", notes: "Credit note disputed — does not correspond to any open debit. Escalated to supplier relations." },
 ];
 

@@ -1432,7 +1432,7 @@ const mockSuppliers: Record<string, SupplierData> = {
     ],
     activity: [
       { type: "invoice_received", title: "Invoice INV-2024-1150 received ($34,500)", detail: "Data integration platform license", timestamp: "2 weeks ago" },
-      { type: "exception_raised", title: "Exception raised — Missing PO Reference", detail: "INV-2024-1148 has no PO number", timestamp: "Feb 20, 2026" },
+      { type: "exception_raised", title: "Exception raised — Missing Header PO Reference", detail: "INV-2024-1148 has no PO number", timestamp: "Feb 20, 2026" },
     ],
     sourceSystem: "Dynamics",
     status: "active",

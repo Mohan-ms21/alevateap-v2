@@ -305,7 +305,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "buyer", title: CTA_LABELS.requestBuyerReview, description: "Ask the buyer to confirm the correct purchase order", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
     ],
   }),
-  "Missing PO Reference": () => ({
+  "Missing Header PO Reference": () => ({
     sectionTitle: SECTION_LABELS.addPoReference,
     fields: [
       { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
