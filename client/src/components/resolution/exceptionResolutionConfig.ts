@@ -401,16 +401,32 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without correcting the value", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
     ],
   }),
-  "Field Value Mismatch": () => ({
-    sectionTitle: SECTION_LABELS.resolveFieldMismatch,
-    fields: [
-      { id: "current", type: "kv", rows: [["Current value", "OPEX-4471"], ["Expected value", "Contains CAPEX"]] },
-    ],
-    actions: [
-      { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess },
-      { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-    ],
-  }),
+  "Field Value Mismatch": (exc) => {
+    const isPOCase = exc.supportingConditionText === "PO Number Is Not Empty";
+    if (isPOCase) {
+      const currentPO = exc.problematicValue || "PO-2024-5821";
+      return {
+        sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+        fields: [
+          { id: "current", type: "kv", rows: [["Header PO number", currentPO], ["Expected value", "Empty value expected"]] as [string, string][] },
+        ],
+        actions: [
+          { id: "mark_non_po", title: "Mark as Non-PO", description: "Remove the PO reference from document header and line items", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+          { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+        ],
+      };
+    }
+    return {
+      sectionTitle: SECTION_LABELS.resolveFieldMismatch,
+      fields: [
+        { id: "current", type: "kv", rows: [["Current value", "OPEX-4471"], ["Expected value", "Contains CAPEX"]] as [string, string][] },
+      ],
+      actions: [
+        { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+      ],
+    };
+  },
   "Supplier Identification Issue": (exc) => ({
     sectionTitle: SECTION_LABELS.supplierIdentification,
     fields: [

@@ -1174,6 +1174,25 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-01-26",
     },
+    {
+      id: "EXC-1420-001",
+      invoice: "INV-2024-1420",
+      vendor: "Horizon Facility Services",
+      type: "Field Value Mismatch",
+      supportingConditionText: "PO Number Is Not Empty",
+      status: "Needs Review",
+      assignedTo: "AP Specialist",
+      taskOwner: "AP Specialist",
+      taskOwnerRole: "User Group",
+      severity: "medium",
+      resolutionStatus: "open",
+      daysOpen: 2,
+      amount: 14380,
+      dueDate: "2026-02-15",
+      entityId: "US-100",
+      receivedDate: "2026-07-17",
+      problematicValue: "PO-2024-5821",
+    },
   ]);
 
   // Filter exceptions based on selected scope
