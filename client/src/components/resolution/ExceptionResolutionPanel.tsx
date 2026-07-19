@@ -104,14 +104,27 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
         );
       case "search":
         return (
-          <FieldCorrectionSearch
-            key={field.id}
-            id={field.id}
-            label={field.label}
-            value={values[field.id] || ""}
-            onChange={setValue(field.id)}
-            placeholder={field.placeholder}
-          />
+          <div key={field.id} className="space-y-2">
+            <FieldCorrectionSearch
+              id={field.id}
+              label={field.label}
+              value={values[field.id] || ""}
+              onChange={setValue(field.id)}
+              placeholder={field.placeholder}
+            />
+            {field.applyToAllLines && (
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-border accent-pink-500"
+                  checked={checked[`${field.id}-apply-all`] ?? false}
+                  onChange={(e) => setChecked(prev => ({ ...prev, [`${field.id}-apply-all`]: e.target.checked }))}
+                  data-testid={`checkbox-${field.id}-apply-all`}
+                />
+                <span className="text-sm text-muted-foreground">Apply this PO number to all lines</span>
+              </label>
+            )}
+          </div>
         );
       case "date":
         return (

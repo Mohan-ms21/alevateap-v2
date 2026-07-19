@@ -75,6 +75,7 @@ export interface ResolutionSectionSpec {
   text?: string;
   showFor?: string[];
   fieldKind?: "input" | "search" | "select" | "date";
+  applyToAllLines?: boolean;
 }
 
 export interface ResolutionActionSpec {
@@ -308,7 +309,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
   "Missing Header PO Reference": () => ({
     sectionTitle: SECTION_LABELS.addPoReference,
     fields: [
-      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
+      { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"], applyToAllLines: true },
     ],
     actions: [
       { id: "add", title: "Added PO Reference", description: "Linked the document to purchase order", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
