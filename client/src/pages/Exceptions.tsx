@@ -984,7 +984,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-18",
       invoiceDate: "2026-08-15",
-      dateMatchingRows: [["Document date", "2026-08-15 (future)"], ["Allowed range", "On or before 2026-07-19"]],
+      dateMatchingRows: [["Document date", "2026-08-15"], ["Allowed range", "Before current date"]],
     },
     // 3. Document Date — Is Before (Field): doc date before received date
     {
@@ -1001,7 +1001,7 @@ export default function Exceptions() {
       entityId: "DE-100",
       receivedDate: "2026-07-10",
       invoiceDate: "2026-06-01",
-      dateMatchingRows: [["Document date", "2026-06-01"], ["Received date", "2026-07-10"], ["Allowed range", "After Received Date (2026-07-10)"]],
+      dateMatchingRows: [["Document date", "2026-06-01"], ["Received date", "2026-07-10"], ["Allowed range", "After Received Date"]],
     },
     // 4. Document Date — Is After (Field): doc date after due date
     {
@@ -1018,7 +1018,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-16",
       invoiceDate: "2026-07-15",
-      dateMatchingRows: [["Document date", "2026-07-15"], ["Due date", "2026-07-01"], ["Allowed range", "Before Due Date (2026-07-01)"]],
+      dateMatchingRows: [["Document date", "2026-07-15"], ["Due date", "2026-07-01"], ["Allowed range", "Before Due Date"]],
     },
     // 5. Due Date — Is Older Than (Days)
     {
@@ -1052,7 +1052,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-18",
       invoiceDate: "2026-07-15",
-      dateMatchingRows: [["Due date", "2026-09-30 (future)"], ["Allowed range", "On or before 2026-07-19"]],
+      dateMatchingRows: [["Due date", "2026-09-30"], ["Allowed range", "Before current date"]],
     },
     // 7. Due Date — Is Before (Field): due date before document date
     {
@@ -1069,7 +1069,7 @@ export default function Exceptions() {
       entityId: "CA-100",
       receivedDate: "2026-07-14",
       invoiceDate: "2026-07-01",
-      dateMatchingRows: [["Due date", "2026-06-15"], ["Document date", "2026-07-01"], ["Allowed range", "After Document Date (2026-07-01)"]],
+      dateMatchingRows: [["Due date", "2026-06-15"], ["Document date", "2026-07-01"], ["Allowed range", "After Document Date"]],
     },
     // 8. Due Date — Is After (Field): due date after received date
     {
@@ -1086,7 +1086,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-10",
       invoiceDate: "2026-07-08",
-      dateMatchingRows: [["Due date", "2026-07-25"], ["Received date", "2026-07-10"], ["Allowed range", "Before Received Date (2026-07-10)"]],
+      dateMatchingRows: [["Due date", "2026-07-25"], ["Received date", "2026-07-10"], ["Allowed range", "Before Received Date"]],
     },
     // 9. Received Date — Is Older Than (Days)
     {
@@ -1120,7 +1120,7 @@ export default function Exceptions() {
       entityId: "CA-100",
       receivedDate: "2026-08-01",
       invoiceDate: "2026-07-17",
-      dateMatchingRows: [["Received date", "2026-08-01 (future)"], ["Allowed range", "On or before 2026-07-19"]],
+      dateMatchingRows: [["Received date", "2026-08-01"], ["Allowed range", "Before current date"]],
     },
     // 11. Received Date — Is Before (Field): received date before document date
     {
@@ -1137,7 +1137,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-06-10",
       invoiceDate: "2026-06-15",
-      dateMatchingRows: [["Received date", "2026-06-10"], ["Document date", "2026-06-15"], ["Allowed range", "After Document Date (2026-06-15)"]],
+      dateMatchingRows: [["Received date", "2026-06-10"], ["Document date", "2026-06-15"], ["Allowed range", "After Document Date"]],
     },
     // 12. Received Date — Is After (Field): received date after due date
     {
@@ -1154,7 +1154,7 @@ export default function Exceptions() {
       entityId: "US-100",
       receivedDate: "2026-07-10",
       invoiceDate: "2026-06-25",
-      dateMatchingRows: [["Received date", "2026-07-10"], ["Due date", "2026-06-30"], ["Allowed range", "Before Due Date (2026-06-30)"]],
+      dateMatchingRows: [["Received date", "2026-07-10"], ["Due date", "2026-06-30"], ["Allowed range", "Before Due Date"]],
     },
     {
       id: "EXC-1419-001",
