@@ -313,7 +313,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"], applyToAllLines: true },
     ],
     actions: [
-      { id: "add", title: "Added PO Reference", description: "Linked the document to purchase order", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order and send for reprocessing.", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
       { id: "nonpo", title: "Mark as Non-PO", description: "This document does not require a purchase order", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." },
       { id: "buyer", title: "Request Buyer Input", description: "Ask the buyer to provide the purchase order reference", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer", future: true },
     ],
@@ -452,7 +452,7 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
     ],
     actions: [
-      { id: "correct", title: "Date updated", description: "Confirm the date was updated and send the document for reprocessing.", icon: Calendar, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["date"] },
+      { id: "correct", title: "Update date", description: "Update the date and send the document for reprocessing.", icon: Calendar, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["date"] },
       { id: "accept", title: "Accept Date", description: "The document date is correct as captured", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
     ],
   }),
