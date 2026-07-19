@@ -1,6 +1,13 @@
-import { useState, Fragment } from "react";
+import { useState } from "react";
 import { AlertTriangle, Building2, Search, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -341,7 +348,8 @@ export function WbsLineTable({
   onChange: (value: string) => void;
 }) {
   const [wbsValues, setWbsValues] = useState<Record<number, string>>({});
-  const [splitConfirmLine, setSplitConfirmLine] = useState<number | null>(null);
+  const [splitDialogOpen, setSplitDialogOpen] = useState(false);
+  const [splitDialogLine, setSplitDialogLine] = useState<number | null>(null);
 
   const simpleLines = lines.filter((l) => !l.hasMultipleAssignments);
 
@@ -355,14 +363,22 @@ export function WbsLineTable({
   const handleOpenCoding = () => {
     const url = invoiceId ? `/invoices/${invoiceId}` : "/";
     window.open(url, "_blank");
-    setSplitConfirmLine(null);
+    setSplitDialogOpen(false);
+  };
+
+  const openSplitDialog = (lineNo: number) => {
+    setSplitDialogLine(lineNo);
+    setSplitDialogOpen(true);
   };
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
-        Quick fix supports one WBS per line. To split a line across multiple WBS elements or other accounting objects, open the document and edit coding details.
-      </p>
+      <div className="flex gap-2.5 rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3">
+        <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <p className="text-sm text-amber-800 dark:text-amber-200">
+          Quick fix supports one WBS per line. To split a line across multiple WBS elements or other accounting objects, open the document and edit coding details.
+        </p>
+      </div>
       <div className="rounded-md border border-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -375,71 +391,69 @@ export function WbsLineTable({
           </thead>
           <tbody className="divide-y divide-border">
             {lines.map((line) => (
-              <Fragment key={line.lineNo}>
-                <tr>
-                  <td className="px-3 py-2.5 text-muted-foreground tabular-nums">{line.lineNo}</td>
-                  <td className="px-3 py-2.5">{line.description}</td>
-                  <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
-                    {formatCurrency(line.amount)}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    {line.hasMultipleAssignments ? (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="secondary" className="text-xs">Split assignment</Badge>
-                        <button
-                          type="button"
-                          className="text-xs text-primary underline-offset-2 hover:underline"
-                          onClick={handleOpenCoding}
-                          data-testid={`link-open-coding-${line.lineNo}`}
-                        >
-                          Open coding
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <Input
-                          value={wbsValues[line.lineNo] || ""}
-                          onChange={(e) => handleChange(line.lineNo, e.target.value)}
-                          placeholder="Search WBS"
-                          className="h-7 text-xs min-w-0"
-                          data-testid={`input-wbs-line-${line.lineNo}`}
-                        />
-                        <button
-                          type="button"
-                          className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:underline whitespace-nowrap"
-                          onClick={() => setSplitConfirmLine(splitConfirmLine === line.lineNo ? null : line.lineNo)}
-                          data-testid={`link-split-required-${line.lineNo}`}
-                        >
-                          Split required?
-                        </button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-                {splitConfirmLine === line.lineNo && (
-                  <tr>
-                    <td colSpan={4} className="px-3 pb-3 pt-0">
-                      <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2.5">
-                        <p className="text-xs text-muted-foreground">
-                          Split assignment must be maintained in the document coding view.
-                        </p>
-                        <div className="flex gap-2">
-                          <Button size="sm" variant="ghost" onClick={() => setSplitConfirmLine(null)}>
-                            Cancel
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={handleOpenCoding}>
-                            Open coding
-                          </Button>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
+              <tr key={line.lineNo}>
+                <td className="px-3 py-2.5 text-muted-foreground tabular-nums">{line.lineNo}</td>
+                <td className="px-3 py-2.5">{line.description}</td>
+                <td className="px-3 py-2.5 text-right font-mono text-xs text-muted-foreground">
+                  {formatCurrency(line.amount)}
+                </td>
+                <td className="px-3 py-2.5">
+                  {line.hasMultipleAssignments ? (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Badge variant="secondary" className="text-xs">Split assignment</Badge>
+                      <button
+                        type="button"
+                        className="text-xs text-primary underline-offset-2 hover:underline"
+                        onClick={handleOpenCoding}
+                        data-testid={`link-open-coding-${line.lineNo}`}
+                      >
+                        Open coding
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        value={wbsValues[line.lineNo] || ""}
+                        onChange={(e) => handleChange(line.lineNo, e.target.value)}
+                        placeholder="Search WBS"
+                        className="h-7 text-xs min-w-0"
+                        data-testid={`input-wbs-line-${line.lineNo}`}
+                      />
+                      <button
+                        type="button"
+                        className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:underline whitespace-nowrap"
+                        onClick={() => openSplitDialog(line.lineNo)}
+                        data-testid={`link-split-required-${line.lineNo}`}
+                      >
+                        Split required?
+                      </button>
+                    </div>
+                  )}
+                </td>
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      <Dialog open={splitDialogOpen} onOpenChange={setSplitDialogOpen}>
+        <DialogContent data-testid="dialog-split-required">
+          <DialogHeader>
+            <DialogTitle>Split Assignment</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Split assignment must be maintained in the document coding view.
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSplitDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleOpenCoding}>
+              Open coding
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
