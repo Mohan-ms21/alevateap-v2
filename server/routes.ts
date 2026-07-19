@@ -1,7 +1,47 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { readFileSync, writeFileSync, existsSync } from "fs";
+import { resolve } from "path";
 import { storage } from "./storage";
 import type { AppVersion, VersionStatus } from "@shared/schema";
+
+// ── Prototype version registry (file-backed) ──────────────────────────────────
+const REGISTRY_PATH = resolve(process.cwd(), "prototype-versions/versions.json");
+
+interface ProtoVersion {
+  versionId: string;
+  versionName: string;
+  status: "Draft" | "Ready for dev" | "Archived";
+  gitRef: string;
+  gitTag: string;
+  url: string;
+  createdAt: string;
+  createdBy: string;
+  readyForDev: boolean;
+  currentDevReference: boolean;
+  description: string;
+  changeSummary: string[];
+  snapshotBuilt: boolean;
+  snapshotBuiltAt?: string;
+}
+
+interface ProtoRegistry {
+  currentDevReference: string | null;
+  versions: ProtoVersion[];
+}
+
+function readRegistry(): ProtoRegistry {
+  try {
+    if (existsSync(REGISTRY_PATH)) {
+      return JSON.parse(readFileSync(REGISTRY_PATH, "utf-8")) as ProtoRegistry;
+    }
+  } catch {}
+  return { currentDevReference: null, versions: [] };
+}
+
+function writeRegistry(registry: ProtoRegistry): void {
+  writeFileSync(REGISTRY_PATH, JSON.stringify(registry, null, 2) + "\n");
+}
 
 // ── Changelog queue (in-memory, consumed by frontend polling) ─────────────────
 const changelogQueue: string[] = [];
@@ -188,6 +228,108 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/versions/reset", async (_req, res) => {
     const versions = await storage.resetVersions();
     res.json(versions);
+  });
+
+  // ── Prototype version registry API (file-backed, internal tooling) ────────────
+
+  // GET the full prototype version registry
+  app.get("/api/prototype-versions", (_req, res) => {
+    res.json(readRegistry());
+  });
+
+  // PATCH mark a version as current dev reference
+  app.patch("/api/prototype-versions/:versionId/mark-dev-reference", (req, res) => {
+    const { versionId } = req.params;
+    const registry = readRegistry();
+    const target = registry.versions.find((v) => v.versionId === versionId);
+    if (!target) {
+      res.status(404).json({ error: "Version not found" });
+      return;
+    }
+    if (target.status === "Archived") {
+      res.status(400).json({ error: "Cannot mark an Archived version as the dev reference" });
+      return;
+    }
+    registry.versions = registry.versions.map((v) => ({ ...v, currentDevReference: false }));
+    const t = registry.versions.find((v) => v.versionId === versionId)!;
+    t.currentDevReference = true;
+    t.status = "Ready for dev";
+    t.readyForDev = true;
+    registry.currentDevReference = versionId;
+    writeRegistry(registry);
+    res.json(registry);
+  });
+
+  // PATCH archive a version
+  app.patch("/api/prototype-versions/:versionId/archive", (req, res) => {
+    const { versionId } = req.params;
+    const registry = readRegistry();
+    const target = registry.versions.find((v) => v.versionId === versionId);
+    if (!target) {
+      res.status(404).json({ error: "Version not found" });
+      return;
+    }
+    if (target.currentDevReference) {
+      res.status(400).json({ error: "Cannot archive the current dev reference. Mark another version as dev reference first." });
+      return;
+    }
+    target.status = "Archived";
+    writeRegistry(registry);
+    res.json(registry);
+  });
+
+  // ── Serve frozen prototype snapshots from public/versions/:versionId/ ─────────
+  // These routes must be registered before Vite's catch-all SPA handler.
+  const { join } = await import("path");
+  const { existsSync: fsExists } = await import("fs");
+  const versionsPublicDir = join(process.cwd(), "public", "versions");
+
+  // /versions/current-dev/ → redirect to the current dev reference snapshot
+  app.get("/versions/current-dev", (req, res) => {
+    const registry = readRegistry();
+    if (!registry.currentDevReference) {
+      res.status(404).send("<h1>No current dev reference set</h1><p>Use <code>npm run prototype:version:mark-ready</code> to set one.</p>");
+      return;
+    }
+    res.redirect(`/versions/${registry.currentDevReference}/`);
+  });
+
+  app.get("/versions/current-dev/*", (req, res) => {
+    const registry = readRegistry();
+    if (!registry.currentDevReference) {
+      res.status(404).send("<h1>No current dev reference set</h1>");
+      return;
+    }
+    const rest = (req.params as any)[0] || "";
+    res.redirect(`/versions/${registry.currentDevReference}/${rest}`);
+  });
+
+  // /versions/:versionId/ → serve frozen snapshot index.html
+  app.get("/versions/:versionId", (req, res, next) => {
+    const { versionId } = req.params;
+    const indexPath = join(versionsPublicDir, versionId, "index.html");
+    if (fsExists(indexPath)) {
+      res.sendFile(indexPath);
+    } else {
+      next();
+    }
+  });
+
+  app.get("/versions/:versionId/*", (req, res, next) => {
+    const { versionId } = req.params;
+    const rest = (req.params as any)[0] || "index.html";
+    const filePath = join(versionsPublicDir, versionId, rest);
+    if (fsExists(filePath)) {
+      res.sendFile(filePath);
+    } else {
+      // SPA fallback — serve the versioned index.html for client-side routes
+      const indexPath = join(versionsPublicDir, versionId, "index.html");
+      if (fsExists(indexPath)) {
+        res.sendFile(indexPath);
+      } else {
+        next();
+      }
+    }
   });
 
   const httpServer = createServer(app);

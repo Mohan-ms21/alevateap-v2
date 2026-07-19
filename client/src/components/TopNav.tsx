@@ -13,17 +13,14 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Bell, Search, User, Settings, LogOut, Moon, Sun,
-  ChevronDown, Check, AlertTriangle, GitBranch, Code2, FlaskConical,
-  CheckCircle2, ExternalLink,
+  ChevronDown, Check, AlertTriangle, GitBranch,
 } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { HelpButton } from "@/components/GuideManager";
 import { useRoleImpersonation, ALL_ROLES, type SystemRole } from "@/context/RoleImpersonationContext";
-import { useVersion, STATUS_CONFIG, type VersionStatus } from "@/context/VersionContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
-import { Skeleton } from "@/components/ui/skeleton";
 
 interface TopNavProps {
   notificationCount?: number;
@@ -39,18 +36,11 @@ const ROLE_COLORS: Record<SystemRole, string> = {
   "MDM Specialist": "#06b6d4",
 };
 
-function VersionStatusDot({ status }: { status: VersionStatus }) {
-  if (status === "Approved for development") return <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />;
-  if (status === "Draft") return <span className="h-2 w-2 rounded-full bg-blue-500 flex-shrink-0 inline-block" />;
-  if (status === "Experimental") return <FlaskConical className="h-3 w-3 text-violet-600 dark:text-violet-400" />;
-  return <span className="h-2 w-2 rounded-full bg-slate-400 flex-shrink-0 inline-block" />;
-}
 
 export default function TopNav({ notificationCount = 3 }: TopNavProps) {
   const [darkMode, setDarkMode] = useState(false);
   const [, navigate] = useLocation();
-  const { currentRole, currentUser, setRole, isAdmin, scopeLabel, erpLabel } = useRoleImpersonation();
-  const { versions, selectedVersion, developerMode, isLoading, setSelectedVersionId, setDeveloperMode, visibleVersions } = useVersion();
+  const { currentRole, currentUser, setRole, scopeLabel, erpLabel } = useRoleImpersonation();
   const { toast } = useToast();
 
   const handleThemeToggle = () => {
@@ -68,34 +58,7 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
     });
   };
 
-  const handleVersionChange = (id: string) => {
-    setSelectedVersionId(id);
-    const v = versions.find((v) => v.id === id);
-    if (v) {
-      toast({
-        title: `Switched to v${v.number}`,
-        description: v.status !== "Approved for development"
-          ? "This version is not approved. Use for reference only."
-          : "Current development baseline selected.",
-        duration: 3000,
-      });
-    }
-  };
-
-  const handleDevModeToggle = () => {
-    const next = !developerMode;
-    setDeveloperMode(next);
-    toast({
-      title: next ? "Developer Mode enabled" : "Developer Mode disabled",
-      description: next
-        ? "Defaulted to the current approved baseline. Experimental versions hidden."
-        : "All versions visible.",
-      duration: 3000,
-    });
-  };
-
   const roleColor = ROLE_COLORS[currentRole];
-  const versionConfig = STATUS_CONFIG[selectedVersion.status];
 
   return (
     <header className="flex items-center justify-between gap-2 px-4 py-2 border-b bg-background" data-testid="header-main">
@@ -115,89 +78,20 @@ export default function TopNav({ notificationCount = 3 }: TopNavProps) {
       {/* Right: Controls */}
       <div className="flex items-center gap-2">
 
-        {/* ── Version Selector ── */}
-        <div className="flex items-center gap-1.5 border rounded-md px-2.5 py-1 bg-muted/40">
-          {isLoading ? (
-            <div className="flex items-center gap-1.5 px-0.5" data-testid="button-version-selector">
-              <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-muted-foreground hidden sm:inline text-xs">Version:</span>
-              <Skeleton className="h-3.5 w-10" />
-            </div>
-          ) : (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="flex items-center gap-1.5 text-xs focus:outline-none hover-elevate rounded-sm px-0.5"
-                data-testid="button-version-selector"
-              >
-                <GitBranch className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-muted-foreground hidden sm:inline">Version:</span>
-                <span className={`font-semibold ${versionConfig.color} ${versionConfig.darkColor}`}>
-                  v{selectedVersion.number}
-                </span>
-                <ChevronDown className="h-3 w-3 text-muted-foreground" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64" data-testid="dropdown-version-list">
-              <DropdownMenuLabel className="text-xs text-muted-foreground font-normal">
-                Select prototype version
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {visibleVersions.map((version) => (
-                <DropdownMenuItem
-                  key={version.id}
-                  onClick={() => handleVersionChange(version.id)}
-                  className="flex items-center justify-between gap-2"
-                  data-testid={`version-option-${version.id}`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <VersionStatusDot status={version.status} />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium">v{version.number}</span>
-                      <span className="text-[10px] text-muted-foreground truncate">
-                        {STATUS_CONFIG[version.status].label}
-                        {version.isCurrentBaseline ? " · Baseline" : ""}
-                      </span>
-                    </div>
-                  </div>
-                  {selectedVersion.id === version.id && (
-                    <Check className="h-3.5 w-3.5 text-primary flex-shrink-0" />
-                  )}
-                </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <div className="px-2 py-1.5 text-[10px] text-muted-foreground">
-                <p>{selectedVersion.description}</p>
-              </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() => navigate("/version-history")}
-                className="flex items-center gap-2 text-xs"
-                data-testid="button-view-version-history"
-              >
-                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                View version history
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          )}
-        </div>
-
-        {/* ── Developer Mode Toggle ── */}
+        {/* ── Working prototype indicator ── */}
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleDevModeToggle}
-              data-testid="button-developer-mode"
-              className={developerMode ? "toggle-elevate toggle-elevated" : "toggle-elevate"}
+            <button
+              className="flex items-center gap-1.5 border rounded-md px-2.5 py-1 bg-muted/40 text-xs hover-elevate"
+              onClick={() => navigate("/version-history")}
+              data-testid="button-working-prototype"
             >
-              <Code2 className="h-4 w-4" />
-            </Button>
+              <GitBranch className="h-3.5 w-3.5 text-violet-500 dark:text-violet-400" />
+              <span className="font-semibold text-violet-700 dark:text-violet-300 hidden sm:inline">Working prototype</span>
+            </button>
           </TooltipTrigger>
           <TooltipContent side="bottom" className="text-xs">
-            {developerMode ? "Developer Mode: ON — click to disable" : "Developer Mode: OFF — click to enable"}
+            View Prototype Versions (internal tooling)
           </TooltipContent>
         </Tooltip>
 

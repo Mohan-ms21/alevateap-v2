@@ -1,0 +1,59 @@
+Strict rule: do not create sample versions
+
+Do not create fake, sample, placeholder, demo, or illustrative version records.
+
+Do not add example versions such as:
+
+1. v1.0.0
+2. v1.1.0
+3. v1.2.0
+4. v0.1.0
+5. “Baseline version”
+6. “Approval routing update”
+7. “Document detail prototype”
+
+Only show and use versions that actually exist in the real version registry, Git tags, or generated frozen builds.
+
+If no real versions exist yet, the Prototype versions UI should show an empty state.
+
+Empty state title:
+
+No prototype versions created yet
+
+Helper text:
+
+Create a prototype version when the current working prototype is ready to be saved as a snapshot.
+
+The UI must not show sample version cards just to fill the screen.
+
+The version registry must not be seeded with fake versions.
+
+The app must not create any default version records unless there is an actual Git tag/snapshot/build behind it.
+
+If the implementation needs example data for documentation, keep examples only inside PROTOTYPE_VERSIONING.md, not in runtime app data.
+
+Runtime behavior
+
+1. The Prototype versions page must read only from the real version registry.
+2. The version selector must show only real registered versions.
+3. The current dev reference must exist in the real version registry.
+4. If currentDevReference is empty or missing, show:
+
+No current dev reference set
+
+5. Do not invent a current dev reference.
+6. Do not auto-create v1.0.0 unless the user explicitly creates it.
+7. Do not create demo versions during app startup.
+8. Do not create demo versions during database/mock data initialization.
+9. Do not fallback to sample versions if the registry is empty.
+10. Do not use hardcoded version arrays in UI components.
+
+Acceptance checks
+
+1. If no real versions exist, the UI shows “No prototype versions created yet”.
+2. No fake version cards appear in the UI.
+3. No sample versions are inserted into the version registry.
+4. No hardcoded versions are rendered from frontend components.
+5. Version list and selector show only versions that exist in the real registry.
+6. Documentation examples do not appear in runtime app data.
+7. The app does not invent a current dev reference when none is set.

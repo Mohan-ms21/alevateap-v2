@@ -1,0 +1,579 @@
+Fix the AP 2.0 prototype versioning implementation so it uses Git-backed prototype versions and allows users to switch between frozen prototype versions from the UI or URL.
+
+Important correction
+
+The current implementation appears to treat versioning like a demo feature inside the AP 2.0 product.
+
+That is not the requirement.
+
+Prototype versioning is internal product/dev tooling.
+
+The goal is to let Product continue experimenting on the latest working prototype while developers can safely refer to a previously approved frozen prototype version.
+
+The versioning must be backed by Git/source snapshots, not fake UI cards.
+
+Goal
+
+Implement prototype versioning where:
+
+1. Git is the source of truth for version history.
+2. Each approved prototype version maps to a Git tag or Git reference.
+3. Each version has metadata in a version registry.
+4. Each version can be opened from a stable URL.
+5. The app can show a version selector UI so developers can switch between frozen versions.
+6. The current working prototype can continue changing without affecting the version marked as the current dev reference.
+
+This is not an AP 2.0 business feature.
+
+This is internal prototype management tooling.
+
+Recommended architecture
+
+Use Git tags and built static snapshots.
+
+High-level flow:
+
+1. Product works on the current prototype.
+2. When a prototype state is finalized, Product creates a version.
+3. The system creates or records a Git tag for that version.
+4. The version build is generated and stored as a frozen snapshot.
+5. The version registry is updated.
+6. Product marks one version as “Current dev reference”.
+7. Developers open the current dev reference URL or switch to another version from the version selector.
+
+Do not rely on browser-side logic pretending to snapshot the app.
+
+Do not rely on fake sample version cards.
+
+Do not create AP document/invoice versioning.
+
+Version storage approach
+
+Create a version registry file, for example:
+
+prototype-versions/versions.json
+
+The registry should track all known prototype versions.
+
+Example structure:
+
+{
+  "currentDevReference": "v1.2.0",
+  "versions": [
+    {
+      "versionId": "v1.0.0",
+      "versionName": "Baseline document detail prototype",
+      "status": "Archived",
+      "gitRef": "prototype-v1.0.0",
+      "url": "/versions/v1.0.0/",
+      "createdAt": "2026-07-10T10:00:00Z",
+      "createdBy": "Product",
+      "readyForDev": true,
+      "currentDevReference": false,
+      "description": "Initial approved AP 2.0 prototype baseline.",
+      "changeSummary": [
+        "Document list",
+        "Document detail page",
+        "Basic approval tabs"
+      ]
+    },
+    {
+      "versionId": "v1.2.0",
+      "versionName": "Level-based approval routing",
+      "status": "Ready for dev",
+      "gitRef": "prototype-v1.2.0",
+      "url": "/versions/v1.2.0/",
+      "createdAt": "2026-07-19T10:30:00Z",
+      "createdBy": "Product",
+      "readyForDev": true,
+      "currentDevReference": true,
+      "description": "Approved prototype version for level-based approval routing.",
+      "changeSummary": [
+        "Merged sequential and parallel approval into level-based approval",
+        "Added minimum approvals required per level",
+        "Added required approver checkbox"
+      ]
+    }
+  ]
+}
+
+Version statuses
+
+Support these statuses:
+
+1. Draft
+2. Ready for dev
+3. Archived
+
+Meaning:
+
+Draft:
+A prototype version created for Product review or experimentation. Not the official developer reference.
+
+Ready for dev:
+A finalized version that developers can use.
+
+Archived:
+An older version kept for reference.
+
+Only one version should be clearly marked as:
+
+Current dev reference
+
+It is acceptable for older versions to still have status “Ready for dev”, but only one should have currentDevReference = true.
+
+URL behavior
+
+Each frozen prototype version should have a stable URL.
+
+Preferred URL patterns:
+
+1. /versions/current-dev/
+2. /versions/v1.0.0/
+3. /versions/v1.1.0/
+4. /versions/v1.2.0/
+
+Behavior:
+
+1. /versions/current-dev/ should open the version marked as currentDevReference.
+2. /versions/v1.2.0/ should open the frozen v1.2.0 prototype.
+3. Opening an older version must not be affected by changes in the current working prototype.
+4. If a version does not exist, show a clear not-found state.
+5. The user should be able to copy/share the URL with developers.
+
+Important:
+
+Do not implement version switching by checking out Git branches inside the browser.
+
+Do not mutate the running app source when the user selects a version.
+
+Selecting a version should navigate to that version’s frozen build/snapshot URL.
+
+UI behavior
+
+If the versioning UI already exists, fix it so it becomes a real internal prototype version selector.
+
+Suggested screen or menu label:
+
+Prototype versions
+
+Suggested helper text:
+
+Manage frozen AP 2.0 prototype snapshots used by Product and Development. The current dev reference is the approved version developers should use.
+
+The UI should show:
+
+1. Version ID
+2. Version name
+3. Status
+4. Current dev reference badge
+5. Created date
+6. Created by
+7. Git reference/tag
+8. Version URL
+9. Change summary
+10. Actions
+
+Suggested actions:
+
+1. Open version
+2. Copy version URL
+3. Mark as current dev reference
+4. Archive
+5. View details
+
+Optional action if safe:
+
+6. Restore version to working prototype
+
+Only include restore if it can be implemented safely with a clear warning and backup behavior.
+
+Version selector
+
+Add a compact version selector where useful for internal users.
+
+Recommended placement:
+
+1. Top header near the existing Prototype badge, or
+2. Internal Prototype versions page
+
+The selector should show:
+
+Current working prototype
+
+Current dev reference: vX.X.X
+
+Other versions
+
+When a user selects a frozen version:
+
+1. Navigate to the version URL.
+2. Do not modify the current working app.
+3. Do not change currentDevReference unless the user explicitly selects “Mark as current dev reference”.
+
+Example selector entries:
+
+Working prototype
+Current dev reference · v1.2.0
+v1.1.0 · Archived
+v1.0.0 · Archived
+
+Internal access only
+
+This must not appear as a normal AP 2.0 customer-facing feature.
+
+Do not expose prototype versioning as a normal business feature to:
+
+1. AP Specialist
+2. AP Manager
+3. Admin
+4. Approver
+5. Buyer
+6. Requisitioner
+7. MDM Specialist
+
+Even Admin should not see this as an AP product setting.
+
+This is internal prototype tooling.
+
+If the prototype has an internal/dev mode, show it only there.
+
+If there is no internal/dev mode, place it near the Prototype badge and clearly label it as internal.
+
+Git-backed version creation
+
+Add scripts or backend tooling to create and manage versions.
+
+Use the current project’s package manager and coding style.
+
+Suggested scripts:
+
+1. npm run prototype:version:create
+2. npm run prototype:version:list
+3. npm run prototype:version:mark-ready
+4. npm run prototype:version:build
+5. npm run prototype:version:restore, only if safe
+
+Create version script
+
+Command example:
+
+npm run prototype:version:create -- --version v1.2.0 --name "Level-based approval routing" --status Draft
+
+Expected behavior:
+
+1. Validate version ID.
+2. Validate version ID does not already exist.
+3. Create or prepare a Git tag/reference, for example prototype-v1.2.0.
+4. Build the current prototype state.
+5. Store the frozen build under a stable version path, for example:
+   public/versions/v1.2.0/
+   or
+   prototype-versions/v1.2.0/
+6. Create metadata for the version.
+7. Update prototype-versions/versions.json.
+8. Do not overwrite existing versions.
+9. Do not mark it current dev reference unless explicitly requested.
+
+Mark current dev reference script
+
+Command example:
+
+npm run prototype:version:mark-ready -- --version v1.2.0
+
+Expected behavior:
+
+1. Find the version in the registry.
+2. Set status = Ready for dev.
+3. Set readyForDev = true.
+4. Set currentDevReference = true.
+5. Set all other versions currentDevReference = false.
+6. Update /versions/current-dev/ to point to or redirect to the selected frozen version.
+7. Do not modify the frozen snapshot content.
+8. Do not modify the Git tag content.
+
+List versions script
+
+Command example:
+
+npm run prototype:version:list
+
+Expected behavior:
+
+1. List all registered versions.
+2. Show version ID.
+3. Show version name.
+4. Show status.
+5. Show Git reference.
+6. Show URL.
+7. Clearly mark the current dev reference.
+
+Build version script
+
+Command example:
+
+npm run prototype:version:build -- --version v1.2.0
+
+Expected behavior:
+
+1. Build the frozen version from the Git reference if possible.
+2. Output the built version into the configured version directory.
+3. Do not affect the current working prototype.
+
+Restore script, optional
+
+Command example:
+
+npm run prototype:version:restore -- --version v1.2.0
+
+Expected behavior:
+
+1. Confirm the version exists.
+2. Warn that current working files may be overwritten.
+3. Create a backup of current working state if possible.
+4. Restore from the Git ref or snapshot.
+5. Do not delete version history.
+6. Do not change current dev reference automatically.
+
+Do not implement restore if it is unsafe in the current Replit setup.
+
+Build and hosting behavior
+
+The implementation should support opening frozen versions from URLs.
+
+If the app is a single-page app, ensure routing works correctly for versioned builds.
+
+Possible implementation:
+
+1. Build each version as static files.
+2. Store each build under /public/versions/{versionId}/.
+3. Serve /versions/{versionId}/index.html for that version.
+4. Serve assets from the same version folder to avoid asset mismatch.
+5. Create /versions/current-dev/ as a redirect or copy of the current dev reference build.
+
+Important:
+
+Each frozen version must use its own build assets.
+
+Do not load latest JavaScript/CSS assets for older version URLs.
+
+Older version URLs must continue showing the old prototype behavior.
+
+Source control behavior
+
+Use Git tags or Git references as the source of truth.
+
+Suggested tag naming:
+
+prototype-v1.0.0
+prototype-v1.1.0
+prototype-v1.2.0
+
+Each registry entry should store the related Git ref.
+
+Once a version is marked Ready for dev, it should be treated as immutable.
+
+Do not mutate the snapshot for an existing Ready for dev version.
+
+If Product changes the prototype after a Ready for dev version is created, those changes should remain in the working prototype until a new version is created.
+
+Do not silently update v1.2.0 when the working app changes.
+
+Version immutability
+
+Ready for dev snapshots must be frozen.
+
+After a version is marked Ready for dev:
+
+1. Do not overwrite its snapshot.
+2. Do not point the same version ID to different source later.
+3. Do not mutate its Git tag.
+4. Do not update its UI/data when the working prototype changes.
+5. Do not auto-promote new work into that version.
+
+If changes are needed after approval:
+
+1. Continue in working prototype.
+2. Create a new version, for example v1.3.0.
+3. Review it.
+4. Mark v1.3.0 as current dev reference when approved.
+
+Do not edit v1.2.0 in place.
+
+Current working prototype
+
+The latest working prototype should remain available separately.
+
+Suggested URL:
+
+/prototype/working
+
+or just the normal root URL:
+
+/
+
+This working version is allowed to change frequently.
+
+It should be visually clear when the user is viewing the working version versus a frozen version.
+
+Suggested indicator in header:
+
+Working prototype
+
+For frozen versions:
+
+Viewing prototype version v1.2.0 · Ready for dev
+
+For current dev reference:
+
+Viewing prototype version v1.2.0 · Current dev reference
+
+This will reduce confusion for developers.
+
+Version details page
+
+Each version details view should show:
+
+1. Version ID
+2. Version name
+3. Status
+4. Current dev reference marker
+5. Git reference/tag
+6. Version URL
+7. Created date
+8. Created by
+9. Ready for dev date, if applicable
+10. Description
+11. Change summary
+12. Notes for developers
+
+Add a copy button for the version URL.
+
+Add a clear button/action:
+
+Open version
+
+For non-current Ready for dev versions, show:
+
+Mark as current dev reference
+
+Do not make a version current just by opening it.
+
+Data safety
+
+Do not create new AP documents/invoices for this change.
+
+Do not modify AP document data, audit data, approval data, business rules, attachments, exception data, or seeded invoice records as part of this task.
+
+Do not redesign AP business screens.
+
+Only change the internal prototype versioning implementation.
+
+Documentation
+
+Create or update:
+
+PROTOTYPE_VERSIONING.md
+
+The documentation should explain:
+
+1. Why prototype versioning exists.
+2. Difference between working prototype, draft version, ready for dev version, archived version, and current dev reference.
+3. How Product creates a version.
+4. How Product marks a version as current dev reference.
+5. How developers open the approved version.
+6. How developers use version URLs.
+7. Why users should not rely on the latest working prototype unless it is marked ready for dev.
+8. How Git tags are used.
+9. How frozen builds are stored.
+10. How to avoid overwriting approved versions.
+
+Include this guidance:
+
+Developers should refer to the version marked “Current dev reference” unless Product explicitly tells them otherwise. The working prototype may contain unfinished design experiments.
+
+Remove wrong implementation
+
+Remove or refactor any current implementation that makes versioning look like a fake in-product demo.
+
+Do not keep fake version cards that are not connected to real version metadata.
+
+Do not keep sample-only version behavior that does not switch to real frozen versions.
+
+Do not expose prototype versioning as an AP 2.0 business feature.
+
+Acceptance checks
+
+1. Prototype versioning is backed by Git references/tags and a real version registry.
+
+2. Version cards/list entries are not fake; they read from real version metadata.
+
+3. A version can be created as a frozen snapshot of the current prototype.
+
+4. Each frozen version has a stable URL.
+
+5. Opening a frozen version URL shows that version, not the latest working prototype.
+
+6. /versions/current-dev/ opens or redirects to the version marked as current dev reference.
+
+7. Developers can switch between versions using the UI.
+
+8. Developers can switch between versions using URLs.
+
+9. Opening or switching to a version does not change the current working prototype.
+
+10. Marking a version as current dev reference must be an explicit action.
+
+11. Draft versions are not automatically treated as dev reference.
+
+12. Ready for dev versions are not silently modified when the working prototype changes.
+
+13. Only one version is clearly marked as current dev reference.
+
+14. The current working prototype remains available separately.
+
+15. The UI clearly shows whether the user is viewing the working prototype or a frozen version.
+
+16. Version metadata includes version ID, name, status, Git ref, URL, created date, created by, description, and change summary.
+
+17. The version selector or Prototype versions page lets users open and copy version URLs.
+
+18. The versioning UI is clearly internal prototype tooling.
+
+19. Versioning is not shown as a normal AP 2.0 business feature.
+
+20. Existing AP documents/invoices are not created, deleted, or modified.
+
+21. Existing AP screens and business behavior continue to work.
+
+22. PROTOTYPE_VERSIONING.md explains the correct workflow.
+
+Do not change
+
+1. Do not implement fake/demo version cards.
+
+2. Do not create a customer-facing AP versioning feature.
+
+3. Do not version only invoices/documents.
+
+4. Do not version only business rules.
+
+5. Do not expose this as a normal AP 2.0 menu item for business users.
+
+6. Do not switch Git branches inside the browser runtime.
+
+7. Do not mutate a frozen Ready for dev version.
+
+8. Do not overwrite an existing version ID.
+
+9. Do not silently update older version builds when the working prototype changes.
+
+10. Do not make the latest working prototype the dev reference automatically.
+
+11. Do not create AP sample invoice/document records.
+
+12. Do not rewrite unrelated AP 2.0 screens.
+
+13. Do not break existing prototype routes.
+
+14. Do not use AP 2.0 roles for this feature as if it were a customer-facing feature.

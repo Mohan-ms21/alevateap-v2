@@ -1,81 +1,56 @@
-import { useVersion, STATUS_CONFIG } from "@/context/VersionContext";
-import { AlertTriangle, CheckCircle2, FlaskConical, GitBranch, Info } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { GitBranch, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+
+interface ProtoRegistry {
+  currentDevReference: string | null;
+  versions: Array<{ versionId: string; versionName: string; status: string }>;
+}
 
 export default function VersionBanner() {
-  const { selectedVersion, developerMode, isLoading } = useVersion();
+  const { data: registry } = useQuery<ProtoRegistry>({
+    queryKey: ["/api/prototype-versions"],
+    staleTime: 60_000,
+  });
 
-  if (isLoading) {
-    return (
-      <div className="border-b px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-1" data-testid="version-banner">
-        <Skeleton className="h-4 w-16" />
-        <Skeleton className="h-5 w-28" />
-        <Skeleton className="h-3 w-64" />
-      </div>
-    );
-  }
-
-  const config = STATUS_CONFIG[selectedVersion.status];
-  const isApproved = selectedVersion.status === "Approved for development";
-  const isNotApproved = !isApproved;
+  const currentRef = registry?.currentDevReference ?? null;
+  const refVersion = currentRef
+    ? registry?.versions.find((v) => v.versionId === currentRef)
+    : null;
 
   return (
     <div
-      className={`border-b px-4 py-2 flex flex-wrap items-start gap-x-4 gap-y-1 text-xs ${config.bg} ${config.darkBg}`}
+      className="border-b px-4 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs bg-violet-50/60 dark:bg-violet-950/20 border-violet-200/60 dark:border-violet-800/40"
       data-testid="version-banner"
     >
-      {/* Left cluster: version meta */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1.5">
-          <GitBranch className={`h-3.5 w-3.5 ${config.color} ${config.darkColor} flex-shrink-0`} />
-          <span className="font-semibold text-foreground" data-testid="banner-version-number">
-            v{selectedVersion.number}
-          </span>
-        </div>
-
+      <div className="flex items-center gap-1.5">
+        <GitBranch className="h-3.5 w-3.5 text-violet-500 dark:text-violet-400 flex-shrink-0" />
+        <span className="font-semibold text-violet-700 dark:text-violet-300" data-testid="banner-working-label">
+          Working prototype
+        </span>
         <Badge
           variant="outline"
-          className={`text-[10px] h-5 px-1.5 font-medium no-default-hover-elevate no-default-active-elevate border ${config.color} ${config.darkColor} ${config.bg} ${config.darkBg}`}
-          data-testid="banner-version-status"
+          className="text-[10px] h-5 px-1.5 font-medium no-default-hover-elevate no-default-active-elevate border-violet-300 text-violet-600 bg-violet-50 dark:border-violet-700 dark:text-violet-400 dark:bg-violet-950/40"
+          data-testid="banner-internal-badge"
         >
-          {selectedVersion.status === "Approved for development" ? (
-            <CheckCircle2 className="h-2.5 w-2.5 mr-1" />
-          ) : selectedVersion.status === "Experimental" ? (
-            <FlaskConical className="h-2.5 w-2.5 mr-1" />
-          ) : null}
-          {selectedVersion.status}
+          Internal
         </Badge>
-
-        {selectedVersion.isCurrentBaseline && (
-          <Badge
-            variant="outline"
-            className="text-[10px] h-5 px-1.5 font-medium no-default-hover-elevate no-default-active-elevate border-emerald-400 text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40"
-            data-testid="banner-baseline-indicator"
-          >
-            Current baseline
-          </Badge>
-        )}
       </div>
 
-      {/* Middle: note */}
-      <div className="flex items-center gap-1.5 flex-1 min-w-0">
-        <Info className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-        <span className="text-muted-foreground truncate" data-testid="banner-description">
-          {developerMode && selectedVersion.implementationNote
-            ? selectedVersion.implementationNote
-            : selectedVersion.description}
-        </span>
-      </div>
-
-      {/* Right: warning if not approved */}
-      {isNotApproved && (
-        <div className="flex items-center gap-1 text-amber-700 dark:text-amber-400 flex-shrink-0" data-testid="banner-warning">
-          <AlertTriangle className="h-3 w-3 flex-shrink-0" />
-          <span className="font-medium">
-            This version is not approved for development. Use for reference only.
+      {refVersion ? (
+        <div className="flex items-center gap-1.5 text-muted-foreground" data-testid="banner-dev-ref">
+          <Star className="h-3 w-3 text-emerald-500 flex-shrink-0" />
+          <span>
+            Dev reference:{" "}
+            <span className="font-medium text-foreground">{refVersion.versionId}</span>
+            {" · "}
+            <span>{refVersion.versionName}</span>
           </span>
         </div>
+      ) : (
+        <span className="text-muted-foreground/70 text-[11px]" data-testid="banner-no-dev-ref">
+          No dev reference set
+        </span>
       )}
     </div>
   );
