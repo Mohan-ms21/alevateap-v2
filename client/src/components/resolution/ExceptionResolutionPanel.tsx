@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
@@ -207,9 +206,6 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
       >
         <SheetHeader className="px-6 pt-6 pb-4 border-b">
           <SheetTitle data-testid="text-resolution-modal-title">Resolve: {exception.type}</SheetTitle>
-          <SheetDescription data-testid="text-resolution-modal-subtitle">
-            Quick resolution for {exception.invoice}
-          </SheetDescription>
         </SheetHeader>
 
         <div className="space-y-4 flex-1 overflow-y-auto px-6 py-4">
