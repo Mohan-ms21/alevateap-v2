@@ -1,0 +1,285 @@
+IF condition
+
+Comparator
+
+Auto Assigned exception
+
+Resolution Options
+
+PO Number
+
+Is Empty
+
+Missing Header PO Reference
+
+Show Current value = PO number from document header. Expected value = “Non-empty value expected”
+
+Options:
+
+Update PO Reference (default): 
+
+When selected, show a PO search field where user can search for open PO’s by their PO numbers, and a checkbox to apply the PO number to all line items.
+
+Submit button is enabled only when user adds a PO number in PO Search.
+
+On Submit, the user selected PO reference should be inserted into the invoice header.
+
+Line-item PO numbers should not be auto changed unless user selects the apply to lines checkbox.
+
+Mark as Non-PO: Remove the PO reference from document header and line items and change the document type from PO Invoice to Non-PO Invoice.
+
+Prototype document: INV-2024-1405
+
+PO Number
+
+Is Not Empty
+
+Field Value Mismatch
+
+Current Value= PO Number from document header, Expected value = ‘Empty value expected’.
+
+Options:
+
+Mark as Non-PO (default): Remove the PO reference from document header and line items.
+
+Submitting should delete PO numbers from header and lines from document.
+
+Also change document type from PO Invoice to Non-PO Invoice.
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header and lines as is.
+
+PO Number
+
+Matches Regex Pattern
+
+Invalid Field Format
+
+Show Current value = PO number from document header. Expected value = “Not matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options:
+
+Update PO reference (default)
+
+When selected, show a PO edit field where user can search for open PO’s by their PO numbers, and a checkbox to apply the PO number to all line items.
+
+On Submit, apply PO number to header and line items (only if checkbox is selected). 
+
+Mark as Non-PO: Remove PO reference from header and line items and change the document type to Non-PO invoice. 
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header and lines as is.
+
+PO Number
+
+Does Not Match Regex Pattern
+
+Invalid Field Format
+
+Show Current value = PO number from document header. Expected value = “Matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options: 
+
+Same as condition ‘PO Number Matches Regex Pattern Invalid Field Format’
+
+PO Number
+
+Contains
+
+Field Value Mismatch
+
+Show Current value = PO number from document header. Expected value = “Must not contain any of <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘PO Number Matches Regex Pattern Invalid Field Format’.
+
+PO Number
+
+Does Not Contain
+
+Field Value Mismatch
+
+Show Current value = PO number from document header. Expected value = “Must contain one of <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘PO Number Matches Regex Pattern’.
+
+Supplier Tax ID
+
+Is Empty
+
+Missing Required Field
+
+Show a Tax ID field where user can enter a Tax ID. Submit button is enabled only when user enters Tax ID value. On Submit, the user entered Tax ID should be inserted into the invoice header.
+
+Supplier Tax ID
+
+Is Not Empty
+
+Field Value Mismatch
+
+Current value = Tax ID from the document. Expected value will be ‘Empty value expected’.
+
+Option:
+
+Delete Tax ID from Document
+
+Submitting should delete the Tax ID from document header.
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header
+
+Supplier Tax ID
+
+Matches Regex Pattern
+
+Invalid Field Format
+
+Current value = Tax ID from document header. Expected value = “Not matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options:
+
+Update Tax ID (default)
+
+When selected, show a Tax ID field where user can enter a Tax ID. 
+
+Submit button is enabled only when user enters Tax ID value. 
+
+On Submit, the user entered Tax ID should be inserted into the invoice header. 
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the value in header as is.
+
+Supplier Tax ID
+
+Does Not Match Regex Pattern
+
+Invalid Field Format
+
+Show Current value = Tax ID from document header. Expected value = “Matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options: 
+
+Same as condition ‘Supplier Tax ID Matches Regex Pattern’
+
+Supplier Tax ID
+
+Contains
+
+Field Value Mismatch
+
+Show Current value = Supplier Tax ID from document header. Expected value = “Must not contain any of <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘Supplier Tax ID Matches Regex Pattern’.
+
+Supplier Tax ID
+
+Does Not Contain
+
+Field Value Mismatch
+
+Show Current value = Supplier Tax ID from document header. Expected value = “Must contain one of <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘Supplier Tax ID Matches Regex Pattern’.
+
+Document Number
+
+Is Empty
+
+Missing Required Field
+
+Show a Document Number field where user can enter the document reference. Submit button is enabled only when user enters reference value. On Submit, the user entered Document Number should be inserted into the invoice header.
+
+Document Number
+
+Is Not Empty
+
+Field Value Mismatch
+
+Current value = Document Number from the document. Expected = ‘Empty value expected’.
+
+Option:
+
+Delete Document Number from Document
+
+Submitting should delete the Document Number from document header.
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the values in header
+
+Document Number
+
+Matches Regex Pattern
+
+Invalid Field Format
+
+Current value = Document Number from document header. Expected value = “Not matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options:
+
+Update Document Number (default)
+
+When selected, show a Document Number field where user can enter a value. 
+
+Submit button is enabled only when user enters Document Number value. 
+
+On Submit, the user entered Document Number should be inserted into the invoice header. 
+
+Keep Current Value: The captured value is correct.
+
+Submitting should keep the value in header as is.
+
+Document Number
+
+Does Not Match Regex Pattern
+
+Invalid Field Format
+
+Show Current value = Document Number from document header. Expected value = “Matching the pattern <RegexPatternFromRuleCondition>.”
+
+Options: 
+
+Same as condition ‘Document Number Matches Regex Pattern’
+
+Document Number
+
+Contains
+
+Field Value Mismatch
+
+Show Current value = Document Number from document header. Expected value = “Must not contain any of <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘Document Number Matches Regex Pattern’.
+
+Document Number
+
+Does Not Contain
+
+Field Value Mismatch
+
+Show Current value = Document Number from document header. Expected value = “Must contain one of <valueFromRuleCondition>.”
+
+Options:
+
+Same as condition ‘Document Number Matches Regex Pattern’.
+
+Project Code (WBS)
+
+Is Empty
+
+Missing Required Field
+
+Show a table of line items where Project Code (WBS) is missing with a column providing input box for each line item to enter the WBS ID. Add a prominent note indicating the user that if the lines need to be split for Multi Account Assignment, the user should open the invoice and make corrections in the lines and then reprocess the document.

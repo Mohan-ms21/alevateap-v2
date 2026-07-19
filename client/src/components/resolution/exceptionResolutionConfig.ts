@@ -139,6 +139,36 @@ export function resolveDynamicField(supportingCondition: string | undefined): Dy
   return { kind: "input", label: fieldName, placeholder: `Enter ${fieldName}...` };
 }
 
+/**
+ * Parses a supportingConditionText into { field, comparator, value }.
+ * Handles: PO Number, Supplier Tax ID, Document Number, Project Code.
+ * Comparators: Is Empty, Is Not Empty, Matches Regex Pattern, Does Not Match Regex Pattern, Contains, Does Not Contain.
+ */
+function parseFieldCondition(text: string | undefined): { field: string; comparator: string; value: string } {
+  const t = text || "";
+  const FIELDS = ["PO Number", "Supplier Tax ID", "Document Number", "Project Code"];
+  // Order matters: longer/more-specific comparators first
+  const COMPARATORS = [
+    "Does Not Match Regex Pattern",
+    "Matches Regex Pattern",
+    "Does Not Contain",
+    "Is Not Empty",
+    "Is Empty",
+    "Contains",
+  ];
+  for (const field of FIELDS) {
+    if (t.startsWith(field + " ")) {
+      const rest = t.slice(field.length + 1);
+      for (const comp of COMPARATORS) {
+        if (rest.startsWith(comp)) {
+          return { field, comparator: comp, value: rest.slice(comp.length).trim() };
+        }
+      }
+    }
+  }
+  return { field: "", comparator: "", value: "" };
+}
+
 export const exceptionResolutionConfig: Record<string, (exc: Exception) => ResolutionPanelConfig> = {
   "Compliance Hold": () => ({
     sectionTitle: SECTION_LABELS.complianceReview,
@@ -390,42 +420,90 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       ],
     };
   },
-  "Invalid Field Format": () => ({
-    sectionTitle: SECTION_LABELS.correctFieldFormat,
-    fields: [
-      { id: "current", type: "kv", rows: [["Current value", "de-8129405"], ["Expected format", "^[A-Z0-9]{10}$"]] },
-      { id: "value", type: "input", label: "Corrected value", placeholder: "e.g. DE81294057", showFor: ["correct"] },
-    ],
-    actions: [
-      { id: "correct", title: "Correct Value", description: "Enter a value matching the expected format", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] },
-      { id: "reviewed", title: CTA_LABELS.markReviewed, description: "Reviewed without correcting the value", icon: ClipboardCheck, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.markedReviewed, requires: ["note"] },
-    ],
-  }),
+  "Invalid Field Format": (exc) => {
+    const { field, comparator, value } = parseFieldCondition(exc.supportingConditionText);
+    const current = exc.problematicValue || "—";
+    const isPO = field === "PO Number";
+    const expectedLabel = comparator === "Matches Regex Pattern"
+      ? `Not matching the pattern ${value}`
+      : `Matching the pattern ${value}`;
+    const rowLabel = isPO ? "Header PO number"
+      : field === "Supplier Tax ID" ? "Supplier Tax ID"
+      : field === "Document Number" ? "Document Number"
+      : "Current value";
+    const kvRows: [string, string][] = [[rowLabel, current], ["Expected value", expectedLabel]];
+    const updateTitle = isPO ? "Update PO Reference"
+      : field === "Supplier Tax ID" ? "Update Tax ID"
+      : field === "Document Number" ? "Update Document Number"
+      : "Correct Value";
+    const correctionSpec: ResolutionSectionSpec = isPO
+      ? { id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"], applyToAllLines: true }
+      : { id: "value", type: "input", label: `Corrected ${field}`, placeholder: `Enter ${field}...`, showFor: ["update"] };
+    const actions: ResolutionActionSpec[] = [
+      { id: "update", title: updateTitle, description: "Enter a corrected value and reprocess", icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: [isPO ? "po" : "value"] },
+      ...(isPO ? [{ id: "nonpo", title: "Mark as Non-PO", description: "Remove PO reference and change to Non-PO invoice", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." }] : []),
+      { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
+    ];
+    return {
+      sectionTitle: SECTION_LABELS.correctFieldFormat,
+      fields: [{ id: "current", type: "kv", rows: kvRows }, correctionSpec],
+      actions,
+    };
+  },
   "Field Value Mismatch": (exc) => {
-    const isPOCase = exc.supportingConditionText === "PO Number Is Not Empty";
-    if (isPOCase) {
-      const currentPO = exc.problematicValue || "PO-2024-5821";
+    const { field, comparator, value } = parseFieldCondition(exc.supportingConditionText);
+    const current = exc.problematicValue || "—";
+    const isPO = field === "PO Number";
+    const isTaxID = field === "Supplier Tax ID";
+    const isDocNum = field === "Document Number";
+
+    if (!isPO && !isTaxID && !isDocNum) {
+      // Generic fallback (e.g. Project Code Does Not Contain CAPEX)
+      const expectedLabel = comparator === "Contains" ? `Must not contain any of ${value}`
+        : comparator === "Does Not Contain" ? `Must contain one of ${value}`
+        : comparator === "Is Not Empty" ? "Empty value expected"
+        : "Expected value";
       return {
         sectionTitle: SECTION_LABELS.resolveFieldMismatch,
         fields: [
-          { id: "current", type: "kv", rows: [["Header PO number", currentPO], ["Expected value", "Empty value expected"]] as [string, string][] },
+          { id: "current", type: "kv", rows: [[field || "Current value", current], ["Expected value", expectedLabel]] as [string, string][] },
         ],
         actions: [
-          { id: "mark_non_po", title: "Mark as Non-PO", description: "Remove the PO reference from document header and line items", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
+          { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
           { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
         ],
       };
     }
-    return {
-      sectionTitle: SECTION_LABELS.resolveFieldMismatch,
-      fields: [
-        { id: "current", type: "kv", rows: [["Current value", "OPEX-4471"], ["Expected value", "Contains CAPEX"]] as [string, string][] },
-      ],
-      actions: [
-        { id: "apply", title: "Apply Expected Value", description: "Update the field to the configured expected value", icon: CheckCircle, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedReprocess },
-        { id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve" as const, toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] },
-      ],
-    };
+
+    const expectedLabel = comparator === "Is Not Empty" ? "Empty value expected"
+      : comparator === "Contains" ? `Must not contain any of ${value}`
+      : comparator === "Does Not Contain" ? `Must contain one of ${value}`
+      : "Expected value";
+    const rowLabel = isPO ? "Header PO number" : isTaxID ? "Supplier Tax ID" : "Document Number";
+    const kvRows: [string, string][] = [[rowLabel, current], ["Expected value", expectedLabel]];
+    const sectionFields: ResolutionSectionSpec[] = [{ id: "current", type: "kv", rows: kvRows }];
+    const actions: ResolutionActionSpec[] = [];
+
+    if (isPO) {
+      if (comparator === "Is Not Empty") {
+        actions.push({ id: "mark_non_po", title: "Mark as Non-PO", description: "Remove the PO reference from document header and line items", icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
+      } else {
+        sectionFields.push({ id: "po", type: "search", label: "Replacement PO", placeholder: "Search open purchase orders...", showFor: ["update"], applyToAllLines: true });
+        actions.push({ id: "update", title: "Update PO Reference", description: "Replace the PO reference with a valid one", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] });
+        actions.push({ id: "nonpo", title: "Mark as Non-PO", description: "Remove PO reference and change to Non-PO invoice", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." });
+      }
+    } else {
+      const fieldLabel = isTaxID ? "Tax ID" : "Document Number";
+      if (comparator === "Is Not Empty") {
+        actions.push({ id: "delete", title: `Delete ${fieldLabel} from Document`, description: `Remove the ${fieldLabel} from the document header`, icon: Ban, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess });
+      } else {
+        sectionFields.push({ id: "value", type: "input", label: `Corrected ${fieldLabel}`, placeholder: `Enter ${fieldLabel}...`, showFor: ["update"] });
+        actions.push({ id: "update", title: `Update ${fieldLabel}`, description: `Enter a corrected ${fieldLabel} value`, icon: CheckCircle, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["value"] });
+      }
+    }
+
+    actions.push({ id: "keepval", title: "Keep Current Value", description: "The captured value is correct", icon: ClipboardCheck, cta: CTA_LABELS.submit, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedContinue, requires: ["note"] });
+    return { sectionTitle: SECTION_LABELS.resolveFieldMismatch, fields: sectionFields, actions };
   },
   "Supplier Identification Issue": (exc) => ({
     sectionTitle: SECTION_LABELS.supplierIdentification,
