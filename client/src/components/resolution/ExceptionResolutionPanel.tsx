@@ -227,6 +227,7 @@ export default function ExceptionResolutionPanel({ isOpen, onClose, exception, o
                     description={a.description}
                     icon={a.icon}
                     selected={a.id === action.id}
+                    future={a.future}
                     onSelect={setSelectedAction}
                   />
                 ))}

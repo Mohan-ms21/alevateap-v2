@@ -75,11 +75,12 @@ export interface ResolutionActionCardProps {
   icon: LucideIcon;
   selected: boolean;
   disabled?: boolean;
+  future?: boolean;
   variant?: "default" | "warning" | "success";
   onSelect: (id: string) => void;
 }
 
-export function ResolutionActionCard({ id, title, description, icon: Icon, selected, disabled, onSelect }: ResolutionActionCardProps) {
+export function ResolutionActionCard({ id, title, description, icon: Icon, selected, disabled, future, onSelect }: ResolutionActionCardProps) {
   return (
     <button
       type="button"
@@ -99,7 +100,14 @@ export function ResolutionActionCard({ id, title, description, icon: Icon, selec
       </span>
       <Icon className={`h-4 w-4 mt-0.5 shrink-0 ${selected ? "text-pink-600" : "text-muted-foreground"}`} />
       <span className="min-w-0">
-        <span className="block text-sm font-medium">{title}</span>
+        <span className="flex items-center gap-2">
+          <span className="text-sm font-medium">{title}</span>
+          {future && (
+            <span className="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-900/40 px-2 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-300">
+              Future
+            </span>
+          )}
+        </span>
         <span className="block text-xs text-muted-foreground">{description}</span>
       </span>
     </button>

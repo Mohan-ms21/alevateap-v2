@@ -90,6 +90,7 @@ export interface ResolutionActionSpec {
   newOwner?: string;
   warning?: string;
   holdType?: string;
+  future?: boolean;
 }
 
 export interface ResolutionPanelConfig {
@@ -310,9 +311,9 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "po", type: "search", label: "PO search", placeholder: "Search open purchase orders...", showFor: ["add"] },
     ],
     actions: [
-      { id: "add", title: "Add PO Reference", description: "Link the document to a purchase order", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
+      { id: "add", title: "Added PO Reference", description: "Linked the document to purchase order", icon: Link2, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolvedReprocess, requires: ["po"] },
       { id: "nonpo", title: "Mark as Non-PO", description: "This document does not require a purchase order", icon: FileText, cta: CTA_LABELS.updateAndReprocess, outcome: "resolve", toastTitle: TOAST_LABELS.resolved, toastDescription: "Document marked as non-PO." },
-      { id: "buyer", title: "Request Buyer Input", description: "Ask the buyer to provide the purchase order reference", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer" },
+      { id: "buyer", title: "Request Buyer Input", description: "Ask the buyer to provide the purchase order reference", icon: Send, cta: CTA_LABELS.updateAndReprocess, outcome: "reassign", toastTitle: TOAST_LABELS.requestSent, newOwner: "Buyer", future: true },
     ],
   }),
   "Missing Goods Receipt": () => ({
