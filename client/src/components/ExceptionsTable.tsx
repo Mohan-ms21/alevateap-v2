@@ -139,6 +139,7 @@ export interface Exception {
   resolutionStatus?: "open" | "in_progress" | "waiting" | "resolved" | "blocked" | "escalated";
   blocks?: string;
   blockedBy?: string;
+  dateMatchingRows?: [string, string][];
 }
 
 const AVAILABLE_ASSIGNEES = [

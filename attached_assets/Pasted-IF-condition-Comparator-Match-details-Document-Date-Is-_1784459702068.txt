@@ -1,0 +1,113 @@
+IF condition
+
+Comparator
+
+Match details
+
+Document Date
+
+Is Older Than (Days)
+
+Document Date: Doc Date from the current document.
+
+Allowed range: “Within last X days”, where X is value specified in comparator’s value.
+
+Document Date
+
+Is in Future
+
+Document Date: Doc Date from the current document.
+
+Allowed range: “After X”, where X is current date.
+
+Document Date
+
+Is Before (Field)
+
+Document Date: Doc Date from the current document.
+
+Allowed range: “After X”, where X is field name selected in the comparator’s value.
+
+X (i.e. the field name in comparator’s value): Date value of X field present in current document.
+
+Document Date
+
+Is After (Field)
+
+Document Date: Doc Date from the current document.
+
+Allowed range: “Before X”, where X is field name selected in the comparator’s value.
+
+X (i.e. the field name in comparator’s value): Date value of X field present in current document.
+
+Due Date
+
+Is Older Than (Days)
+
+Due Date: Due Date from the current document.
+
+Allowed range: “Within last X days”, where X is value specified in comparator’s value.
+
+Due Date
+
+Is in Future
+
+Due Date: Due Date from the current document.
+
+Allowed range: “After X”, where X is current date.
+
+Due Date
+
+Is Before (Field)
+
+Due Date: Due Date from the current document.
+
+Allowed range: “After X”, where X is field name selected in the comparator’s value.
+
+X (i.e. the field name in comparator’s value): Date value of X field present in current document.
+
+Due Date
+
+Is After (Field)
+
+Due Date: Due Date from the current document.
+
+Allowed range: “Before X”, where X is field name selected in the comparator’s value.
+
+X (i.e. the field name in comparator’s value): Date value of X field present in current document.
+
+Received Date
+
+Is Older Than (Days)
+
+Received Date: Received Date from the current document.
+
+Allowed range: “Within last X days”, where X is value specified in comparator’s value.
+
+Received Date
+
+Is in Future
+
+Received Date: Received Date from the current document.
+
+Allowed range: “After X”, where X is current date.
+
+Received Date
+
+Is Before (Field)
+
+Received Date: Received Date from the current document.
+
+Allowed range: “After X”, where X is field name selected in the comparator’s value.
+
+X (i.e. the field name in comparator’s value): Date value of X field present in current document.
+
+Received Date
+
+Is After (Field)
+
+Received Date: Received Date from the current document.
+
+Allowed range: “Before X”, where X is field name selected in the comparator’s value.
+
+X (i.e. the field name in comparator’s value): Date value of X field present in current document.

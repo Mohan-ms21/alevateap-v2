@@ -444,10 +444,10 @@ export const exceptionResolutionConfig: Record<string, (exc: Exception) => Resol
       { id: "review", title: "Request AP Review", description: "Route to AP for further review", icon: Send, cta: CTA_LABELS.submit, outcome: "keep_open", toastTitle: TOAST_LABELS.requestSent },
     ],
   }),
-  "Date Out of Range": () => ({
+  "Date Out of Range": (exception) => ({
     sectionTitle: SECTION_LABELS.dateReview,
     fields: [
-      { id: "current", type: "kv", rows: [["Document date", "2026-03-28 (106 days old)"], ["Allowed range", "Within last 90 days"]] },
+      { id: "current", type: "kv", rows: exception.dateMatchingRows || [["Document date", "2026-03-28 (113 days old)"], ["Allowed range", "Within last 90 days"]] },
       { id: "date", type: "date", label: "Corrected date", showFor: ["correct"] },
     ],
     actions: [
