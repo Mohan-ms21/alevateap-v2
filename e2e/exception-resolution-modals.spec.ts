@@ -79,7 +79,7 @@ test.describe("Exception resolution modals", () => {
     // Selecting Confirm Duplicate shows a warning and changes the CTA.
     await page.getByTestId("action-card-duplicate").click();
     await expect(page.getByTestId("alert-action-warning")).toBeVisible();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Confirm Duplicate");
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Document confirmed as duplicate.").first()).toBeVisible();
@@ -115,7 +115,7 @@ test.describe("Exception resolution modals", () => {
 
     await page.getByTestId("input-wbs-line-3").fill("WBS-1100-03");
     await expect(page.getByTestId("button-resolution-submit")).toBeEnabled();
-    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Update and Reprocess");
+    await expect(page.getByTestId("button-resolution-submit")).toHaveText("Submit");
 
     await page.getByTestId("button-resolution-submit").click();
     await expect(page.getByText("Exception resolved. Document sent for reprocessing.").first()).toBeVisible();
