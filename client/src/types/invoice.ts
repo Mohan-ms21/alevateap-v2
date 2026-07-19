@@ -141,7 +141,7 @@ export const CONTEXT_BY_STATUS: Record<InvoiceStatus, StatusContext[]> = {
     'Missing GL Account',
     'Missing Cost Center',
     'Missing Tax Code',
-    'Missing PO',
+    'Missing PO Reference',
     'Missing Contract',
     'Awaiting GR',
     'Missing Goods Receipt',

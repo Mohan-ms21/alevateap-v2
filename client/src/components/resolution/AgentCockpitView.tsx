@@ -105,7 +105,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
           primaryAction = "block_reject";
           primaryActionLabel = `Block & Reject`;
           confidence = 96;
-        } else if (type === "Missing PO") {
+        } else if (type === "Missing PO" || type === "Missing PO Reference") {
           reasoning = `${excs.length} documents from '${vendor}' have no matching Purchase Order. Pattern suggests a blanket PO may be needed.`;
           primaryAction = "route_procurement";
           primaryActionLabel = `Route to Procurement`;
@@ -225,7 +225,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
       const errors = excs.map(e => {
         let detail = "";
         if (e.type === "Price Variance") detail = `+$${Math.round(e.amount * 0.03).toLocaleString()}`;
-        else if (e.type === "Missing PO") detail = "No PO reference";
+        else if (e.type === "Missing PO" || e.type === "Missing PO Reference") detail = "No PO reference";
         else if (e.type === "Quantity Variance") detail = "Qty mismatch";
         else if (e.type === "Tax Variance") detail = "Rate difference";
         else if (e.type === "Missing GL Account") detail = `${e.affectedLines?.length || 1} lines`;
@@ -627,7 +627,7 @@ export default function AgentCockpitView({ exceptions, onResolve, onReassign }: 
                             <p className="text-xs font-medium text-muted-foreground">
                               Proposed Action: {currentFocus.errors.map(e => {
                                 if (e.type === "Price Variance") return `Short Pay Document ($${currentFocus.exception.amount.toLocaleString()})`;
-                                if (e.type === "Missing PO") return "Link to PO-7477";
+                                if (e.type === "Missing PO" || e.type === "Missing PO Reference") return "Link to PO-7477";
                                 if (e.type === "Tax Variance") return "Update Tax Code";
                                 if (e.type === "Missing GL Account") return "Apply GL Code";
                                 if (e.type === "Missing Cost Center") return "Assign Cost Center";

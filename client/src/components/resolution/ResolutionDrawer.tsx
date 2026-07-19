@@ -73,6 +73,7 @@ const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
   "Quantity Variance": "Quantity Review",
   "Tax Variance": "Tax Review",
   "Missing PO": "PO Validation",
+  "Missing PO Reference": "PO Validation",
   "Missing GL Account": "GL Coding Review",
   "Missing Cost Center": "Cost Center Review",
   "Missing Tax Code": "Tax Code Review",
@@ -93,7 +94,7 @@ const RULE_NAME_BY_TYPE: Partial<Record<StatusContext, string>> = {
 function getIssueCategory(issueType: StatusContext): IssueCategory {
   const codingIssues: StatusContext[] = ["Missing GL Account", "Missing Cost Center", "Missing Tax Code"];
   const varianceIssues: StatusContext[] = ["Price Variance", "Quantity Variance", "Tax Variance"];
-  const missingDocIssues: StatusContext[] = ["Missing PO", "Missing Goods Receipt", "Missing Contract"];
+  const missingDocIssues: StatusContext[] = ["Missing PO", "Missing PO Reference", "Missing Goods Receipt", "Missing Contract"];
   const postingIssues: StatusContext[] = ["Period Closed", "Supplier Blocked", "Account Locked"];
   const duplicateIssues: StatusContext[] = ["Duplicate Detected"];
   const dataIntegrityIssues: StatusContext[] = ["Date Logic Error", "Date Out of Range", "UOM Mismatch"];
@@ -512,14 +513,14 @@ export default function ResolutionDrawer({
                 <span>Link Missing Document</span>
               </div>
 
-              {(exception.type === "Missing PO" || exception.type === "Missing Contract") && (
+              {(exception.type === "Missing PO" || exception.type === "Missing PO Reference" || exception.type === "Missing Contract") && (
                 <div className="space-y-3">
-                  <Label htmlFor="po-search">Search & Link {exception.type === "Missing PO" ? "Purchase Order" : "Contract"}</Label>
+                  <Label htmlFor="po-search">Search & Link {exception.type === "Missing Contract" ? "Contract" : "Purchase Order"}</Label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="po-search"
-                      placeholder={exception.type === "Missing PO" ? "Search PO number..." : "Search contract..."}
+                      placeholder={exception.type === "Missing Contract" ? "Search contract..." : "Search PO number..."}
                       value={poSearchQuery}
                       onChange={(e) => setPOSearchQuery(e.target.value)}
                       className="pl-9"

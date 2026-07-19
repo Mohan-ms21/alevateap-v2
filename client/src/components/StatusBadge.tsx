@@ -77,6 +77,7 @@ const ISSUE_SEVERITY: Record<string, Severity> = {
   'Quantity Variance': 'high',
   'Tax Variance': 'medium',
   'Missing PO': 'high',
+  'Missing PO Reference': 'high',
   'Missing GL Account': 'medium',
   'Missing Cost Center': 'medium',
   'Missing Tax Code': 'low',

@@ -70,6 +70,7 @@ function generateDiffRows(exception: Exception, errors: Array<{ type: string; de
       case "Quantity Variance":
         return { field: "Quantity", before: "100 units", after: "115 units", source: "Goods Receipt", icon: Package, actionLabel: "Adjust Qty" };
       case "Missing PO":
+      case "Missing PO Reference":
         return { field: "PO Reference", before: "[Empty]", after: "Auto-matched", source: "PO Matching Engine", icon: ClipboardList, actionLabel: "Link PO" };
       case "Missing GL Account":
         return { field: "GL Account", before: "[Empty]", after: "6000-Software", source: "Supplier Rule", icon: ClipboardList, actionLabel: "Assign GL" };
